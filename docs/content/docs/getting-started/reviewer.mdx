@@ -29,9 +29,14 @@ A request for changes lasts only while what it names does: once those threads ar
 
 1. Open **Code review**, then **Reviewer**, then **Settings**. Under **Settings for**, pick a repository.
 2. Switch on **Enable reviewer for this repo**.
-3. Keep the **Trigger label** `ch-review`, or change it.
+3. Under **Review**, pick what starts a review: **When labelled** (the default) or **Every pull request**.
+4. Keep the **Trigger label** `ch-review`, or change it.
 
-Add the label to a pull request to get a review. Once a pull request has the label, every new push is reviewed again. Draft pull requests are skipped until they are marked ready.
+**When labelled:** add the label to a pull request to get a review. Once a pull request has the label, every new push is reviewed again.
+
+**Every pull request:** every pull request is reviewed when it is opened, reopened, marked ready for review or pushed to, with no label needed. That includes pull requests from dependency bots, since they change your code too. The label still works: add it to ask for a review by hand. Pull requests CoderHelm opens itself are reviewed once, through the label it adds to them.
+
+Either way, draft pull requests are skipped until they are marked ready, each commit is reviewed once, and every review counts against your team's monthly token limit.
 
 ## Follow a review while it runs
 
@@ -64,7 +69,7 @@ Open **Settings** on the **Reviewer** page. **Settings for** at the top picks wh
 
 | Section | What you can set |
 | --- | --- |
-| Reviews | On or off, trigger label, what to focus on |
+| Reviews | On or off, when labelled or every pull request, trigger label, what to focus on |
 | Tests | Check the change by running tests (a failing run requests changes); require tests (a missing test is a Suggestion, and CoderHelm writes tests for its own changes) |
 | CI labels | Labels it may add, labels that must go together, guidance |
 | Auto-merge | Merge when it approves, merge method, deploy labels, also require a person's approval |

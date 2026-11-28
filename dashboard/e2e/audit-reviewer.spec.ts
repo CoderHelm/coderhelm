@@ -148,7 +148,7 @@ const RELEASES = [
 ];
 
 const CONFIG = {
-  enabled: true, label: "ch-review", killed: false, instructions: "Watch database changes.", auto_merge: false, merge_method: "squash",
+  enabled: true, label: "ch-review", trigger: "label", killed: false, instructions: "Watch database changes.", auto_merge: false, merge_method: "squash",
   require_human_approval: true, auto_tag: false, tag_mode: "semver", tag_prefix: "v", tag_batch_minutes: 15, health_check: false,
   verify_tests: false, require_tests: false, auto_labels: false, auto_label_allow: "", auto_label_requires: "", auto_label_guide: "",
   release_notes: false, release_notes_branch: "", release_notes_confluence_space: "", release_notes_confluence_parent_id: "",
@@ -876,6 +876,39 @@ test("a reminder webhook on the wrong host is caught before saving, and Slack wo
   expect(db.bodies.at(-1)).toMatchObject({ slack_webhook: { url: "https://hooks.slack.com/services/T0EXAMPLE/B0EXAMPLE/abcdefghijklmnop" } });
   expect(db.bodies.at(-1)).not.toHaveProperty("teams_webhook");
   expect(db.bodies.at(-1)).not.toHaveProperty("webhooks");
+  expect(errors).toEqual([]);
+});
+
+test("the review trigger switches between the label and every pull request, and saves", async ({ page }) => {
+  const errors = watchConsole(page);
+  const db = await mockApi(page);
+  await page.goto("/reviewer/config?repo=your-team%2Fweb");
+  const control = page.getByRole("group", { name: "Review" });
+  const byLabel = control.getByRole("button", { name: "When labelled ch-review" });
+  const every = control.getByRole("button", { name: "Every pull request" });
+  // A repo saved before the setting existed reviews by label.
+  await expect(byLabel).toHaveAttribute("aria-pressed", "true");
+  await expect(every).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText("Only pull requests someone adds the label to are reviewed, and again on each push.")).toBeVisible();
+  // The option names the label as it is typed.
+  await page.getByRole("textbox", { name: "Trigger label" }).fill("needs-review");
+  await expect(control.getByRole("button", { name: "When labelled needs-review" })).toBeVisible();
+  await page.getByRole("textbox", { name: "Trigger label" }).fill("ch-review");
+
+  await every.click();
+  await expect(every).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Every pull request is reviewed when it is opened, marked ready or pushed to. Drafts wait until they are ready.")).toBeVisible();
+  await expect(page.getByText("Only pull requests someone adds the label to are reviewed")).toHaveCount(0);
+  // The label stays: it asks for a review by hand.
+  await expect(page.getByText("Add this label to ask for a review by hand")).toBeVisible();
+  await expect(page.getByTestId("reviewer-summary")).toContainText("Reviews every pull request, and any labelled “ch-review”.");
+  await expect(page.getByTestId("save-bar")).toContainText("1 unsaved change on your-team/web");
+  await shot(page, "audit-reviewer-config-every-pr");
+
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Reviewer settings saved")).toBeVisible();
+  const { webhooks: _saved, ...base } = CONFIG;
+  expect(db.bodies.at(-1)).toMatchObject({ ...base, trigger: "every_pr", label: "ch-review" });
   expect(errors).toEqual([]);
 });
 

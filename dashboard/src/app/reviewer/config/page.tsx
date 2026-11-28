@@ -5,7 +5,7 @@ import { ANY_CHANGE } from "@/lib/capabilities";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { api, type ReviewerConfig as ApiReviewerConfig, type Repo } from "@/lib/api";
+import { api, type ReviewerConfig as ApiReviewerConfig, type Repo, type ReviewTrigger } from "@/lib/api";
 import { ChannelPicker, channelsPayload, channelsSummary, draftFrom, draftValid, type ChannelsDraft } from "@/components/chat-channels";
 
 /** The form: the API's settings plus the reminder channels being edited
@@ -77,6 +77,7 @@ export default function ReviewerConfigGuarded() {
 const DEFAULTS: ReviewerConfig = {
   enabled: false,
   label: "ch-review",
+  trigger: "label",
   killed: false,
   instructions: "",
   auto_merge: false,
@@ -120,6 +121,12 @@ const MERGE_METHODS = [
   { value: "rebase", label: "Rebase" },
 ];
 
+/** What starts a review, one short line for each. */
+const TRIGGER_HELP: Record<ReviewTrigger, string> = {
+  label: "Only pull requests someone adds the label to are reviewed, and again on each push.",
+  every_pr: "Every pull request is reviewed when it is opened, marked ready or pushed to. Drafts wait until they are ready.",
+};
+
 const TAG_MODES = [
   { value: "semver", label: "Version number" },
   { value: "date", label: "Date and time" },
@@ -148,7 +155,7 @@ const STOP_SECTION = "stop";
 
 /** Which settings each section holds, for its tab's unsaved dot. */
 const SECTION_KEYS: Record<SectionId, Key[]> = {
-  reviews: ["enabled", "label", "instructions", "killed"],
+  reviews: ["enabled", "trigger", "label", "instructions", "killed"],
   tests: ["verify_tests", "require_tests"],
   labels: ["auto_labels", "auto_label_allow", "auto_label_requires", "auto_label_guide"],
   merge: ["auto_merge", "merge_method", "require_human_approval", "deploy_label", "deploy_workflows"],
@@ -195,7 +202,11 @@ function stateOf(cfg: ReviewerConfig): StatusLook {
 function summaryLines(cfg: ReviewerConfig): string[] {
   if (cfg.killed) return ["Every reviewer action on this repo is stopped, whatever else is set below."];
   if (!cfg.enabled) return ["The reviewer ignores this repo. Turn it on under Reviews."];
-  const lines = [`Reviews pull requests labelled “${cfg.label || DEFAULTS.label}”.`];
+  const lines = [
+    cfg.trigger === "every_pr"
+      ? `Reviews every pull request, and any labelled “${cfg.label || DEFAULTS.label}”.`
+      : `Reviews pull requests labelled “${cfg.label || DEFAULTS.label}”.`,
+  ];
   if (cfg.verify_tests) lines.push(`Runs the affected tests before it reviews${cfg.require_tests ? ", and requests changes when a behavior change comes without tests" : ""}.`);
   else lines.push(`Reads the code without running tests${cfg.require_tests ? ", and requests changes when a behavior change comes without tests" : ""}.`);
   if (cfg.auto_labels) lines.push("Adds the CI labels each pull request needs.");
@@ -586,8 +597,31 @@ function ReviewerConfigPage() {
                 />
                 <SettingsRow
                   layout="stacked"
+                  label="Review"
+                  help={TRIGGER_HELP[cfg.trigger] ?? TRIGGER_HELP.label}
+                  {...marks("trigger")}
+                  control={({ helpId }) => (
+                    <div aria-describedby={helpId} data-testid="review-trigger">
+                      <Segmented
+                        label="Review"
+                        options={[
+                          { value: "label", label: `When labelled ${cfg.label || DEFAULTS.label}` },
+                          { value: "every_pr", label: "Every pull request" },
+                        ]}
+                        value={cfg.trigger === "every_pr" ? "every_pr" : "label"}
+                        onChange={(v: ReviewTrigger) => set("trigger", v)}
+                      />
+                    </div>
+                  )}
+                />
+                <SettingsRow
+                  layout="stacked"
                   label="Trigger label"
-                  help="Add this label to a pull request to have it reviewed."
+                  help={
+                    cfg.trigger === "every_pr"
+                      ? "Add this label to ask for a review by hand, for example on a commit already reviewed."
+                      : "Add this label to a pull request to have it reviewed."
+                  }
                   {...marks("label")}
                   control={({ inputId, helpId }) => (
                     <input id={inputId} aria-describedby={helpId} value={cfg.label} onChange={(e) => set("label", e.target.value)} placeholder="ch-review" className={monoInputClass} />
