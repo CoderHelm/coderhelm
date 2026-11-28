@@ -324,26 +324,39 @@ export function GroupsList({
           </button>
         )}
       </div>
-      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-        {g && status === "open" && (
-          <p className="text-xs text-zinc-400" data-testid="group-count">
-            {g.open} fix{g.open === 1 ? "" : "es"} for {c.open} advisor
-            {c.open === 1 ? "y" : "ies"}
-          </p>
-        )}
+      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 basis-72 text-xs leading-5">
+          {g && status === "open" && (
+            <p className="text-zinc-300" data-testid="group-count">
+              {g.open} fix{g.open === 1 ? "" : "es"} for {c.open} advisor
+              {c.open === 1 ? "y" : "ies"}
+            </p>
+          )}
+          {admin && !loading && items.length > 0 && <SelectableLine rows={items} fixable={fixable.length} />}
+        </div>
         {admin && !loading && fixable.length > 0 && (
-          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:ml-auto" role="group" aria-label="Quick select" data-testid="quick-select">
-            <button type="button" className={`${smallSecondaryButton} gap-1.5`} onClick={() => selectOnly(fixable)} data-testid="select-fixable">
-              Select everything fixable <span className="tabular-nums text-zinc-400">{fixable.length}</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Quick select, from the fixes that can be selected now" data-testid="quick-select">
+            <span className="text-xs text-zinc-400" aria-hidden="true">
+              Select
+            </span>
+            <button
+              type="button"
+              className={`${smallSecondaryButton} gap-1.5`}
+              onClick={() => selectOnly(fixable)}
+              title={`Selects the ${fixable.length} shown that can be selected now`}
+              data-testid="select-fixable"
+            >
+              All fixable <span className="tabular-nums text-zinc-400">{fixable.length}</span>
             </button>
             <button
               type="button"
               className={`${smallSecondaryButton} gap-1.5`}
               onClick={() => selectOnly(urgent)}
               disabled={urgent.length === 0}
+              title={`Selects the ${urgent.length} P0 and P1 fix${urgent.length === 1 ? "" : "es"} that can be selected now`}
               data-testid="select-urgent"
             >
-              Select P0 and P1 <span className="tabular-nums text-zinc-400">{urgent.length}</span>
+              P0 and P1 <span className="tabular-nums text-zinc-400">{urgent.length}</span>
             </button>
             {repo || fixableRepos.length === 1 ? (
               <button
@@ -352,14 +365,14 @@ export function GroupsList({
                 onClick={() => selectOnly(repoRows(repo || fixableRepos[0]))}
                 data-testid="select-repo"
               >
-                Select this repo <span className="tabular-nums text-zinc-400">{repoRows(repo || fixableRepos[0]).length}</span>
+                This repo <span className="tabular-nums text-zinc-400">{repoRows(repo || fixableRepos[0]).length}</span>
               </button>
             ) : (
               <Select
                 size="sm"
                 value=""
-                placeholder="Select a repo…"
-                aria-label="Select every fix in a repo"
+                placeholder="One repo…"
+                aria-label="Select every fix in a repo that can be selected now"
                 onChange={(r) => r && selectOnly(repoRows(r))}
                 options={fixableRepos.map((r) => ({
                   value: r,
@@ -412,6 +425,31 @@ export function GroupsList({
         {!loading && !error && <LoadMore hasMore={!!next} loading={loadingMore} failed={moreFailed} onClick={loadMore} />}
       </div>
     </section>
+  );
+}
+
+/**
+ * What the quick selects count: of the fixes shown, how many can be selected
+ * now, and what holds the rest (an open pull request, a fix run, no fixed
+ * version), so "All fixable 3" never reads as a slip beside "P1 40".
+ */
+function SelectableLine({ rows, fixable }: { rows: FindingGroup[]; fixable: number }) {
+  const held = rows.filter((g) => isActive(g) && cannotFix(g));
+  const inPr = held.filter((g) => g.pr?.state === "open").length;
+  const fixing = held.filter((g) => g.pr?.state !== "open" && g.status === "fixing").length;
+  const noFix = held.filter((g) => g.pr?.state !== "open" && g.status !== "fixing" && !g.fixed_version).length;
+  const parts = [
+    inPr > 0 ? `${inPr} already in open pull requests` : null,
+    fixing > 0 ? `${fixing} with a fix run working on ${fixing === 1 ? "it" : "them"}` : null,
+    noFix > 0 ? `${noFix} with no fixed version yet` : null,
+  ].filter(Boolean);
+  return (
+    <p className="text-zinc-400" data-testid="selectable-count">
+      <span className="text-zinc-200">
+        {fixable} of {rows.length} shown can be selected now
+      </span>
+      {parts.length > 0 && `; ${parts.join(", ")}`}
+    </p>
   );
 }
 
@@ -624,8 +662,12 @@ function detailHref(id: string) {
   return `/security/detail?id=${encodeURIComponent(id)}`;
 }
 
-/** The package and its fix: the row's main label, as a fix is a package bump. One line each, cut with a tooltip. */
-function PackageCell({ g }: { g: FindingGroup }) {
+/**
+ * The package and its fix: the row's main label, as a fix is a package bump.
+ * One line each, cut with a tooltip. `showRepo`: the repo leads the last line
+ * (in the table, where a column of its own would squeeze the package's).
+ */
+function PackageCell({ g, showRepo = false }: { g: FindingGroup; showRepo?: boolean }) {
   const lead = g.advisories[0];
   const facts = [lead?.primary, g.kev ? "on exploited list" : null, epssText(g.epss)].filter(Boolean).join(" · ");
   const label = `${g.package} ${g.version}, ${fixWords(g)}`;
@@ -645,8 +687,16 @@ function PackageCell({ g }: { g: FindingGroup }) {
       <p className="mt-0.5 truncate text-sm text-zinc-300" title={lead?.title}>
         {lead?.title || lead?.primary || "Advisory with no title"}
       </p>
-      <p className="mt-0.5 truncate font-mono text-xs text-zinc-400" title={facts}>
-        {facts}
+      <p className="mt-0.5 truncate text-xs text-zinc-400" title={showRepo ? `${g.repo} · ${facts}` : facts}>
+        {showRepo && (
+          <>
+            <span className="text-zinc-300" data-testid="repo-cell">
+              {repoName(g.repo)}
+            </span>
+            {facts && " · "}
+          </>
+        )}
+        <span className="font-mono">{facts}</span>
         {g.malware && <span className="ml-1 text-red-300">· malicious package</span>}
       </p>
     </div>
@@ -696,22 +746,6 @@ function FixCell({ g }: { g: FindingGroup }) {
         </Link>
       )}
     </span>
-  );
-}
-
-/**
- * Why an open row has no checkbox to tick, in the row itself (the
- * checkbox's tooltip says the same, for a pointer). Rows already fixed or
- * dismissed say so by where they are listed.
- */
-function PickWhy({ g }: { g: FindingGroup }) {
-  const why = isActive(g) ? cannotFix(g) : null;
-  if (!why) return null;
-  const words = why.startsWith("PR ") ? why : why.charAt(0).toLowerCase() + why.slice(1);
-  return (
-    <p className="mt-1 text-xs text-zinc-400" data-testid="pick-why">
-      Can&apos;t be selected: {words}.
-    </p>
   );
 }
 
@@ -791,24 +825,44 @@ interface Pick {
   setActive: (k: string | null) => void;
 }
 
-function PickBox({ g, pick }: { g: FindingGroup; pick: Pick }) {
+/**
+ * The row's checkbox, or, for an open fix that can't be selected now, a quiet
+ * lock that says why on hover and to a screen reader (the Fix column says it
+ * in words), instead of a greyed-out checkbox that looks broken. Rows inside a
+ * pull request's group show nothing: the group's header says it once.
+ */
+function PickBox({ g, pick, nested = false }: { g: FindingGroup; pick: Pick; nested?: boolean }) {
   const why = cannotFix(g);
+  if (why) {
+    if (nested || !isActive(g)) return null;
+    return (
+      <span
+        role="img"
+        aria-label={`${g.package} ${g.version}: ${why}`}
+        title={why}
+        className="inline-flex h-4 w-4 items-center justify-center text-zinc-500"
+        data-testid="pick-held"
+      >
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+          <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+          <path d="M5.5 7V5a2.5 2.5 0 015 0v2" />
+        </svg>
+      </span>
+    );
+  }
   return (
-    <span title={why ?? undefined} className="inline-flex">
-      <input
-        type="checkbox"
-        className="h-4 w-4 accent-zinc-200 disabled:opacity-40"
-        checked={pick.isOn(g)}
-        disabled={!!why}
-        onClick={(e) => {
-          e.preventDefault();
-          pick.toggle(g.key, e.shiftKey);
-        }}
-        onChange={() => {}}
-        aria-label={why ? `${g.package} ${g.version}: ${why}` : `Select ${g.package} ${g.version}`}
-        data-testid="pick"
-      />
-    </span>
+    <input
+      type="checkbox"
+      className="h-4 w-4 accent-zinc-200"
+      checked={pick.isOn(g)}
+      onClick={(e) => {
+        e.preventDefault();
+        pick.toggle(g.key, e.shiftKey);
+      }}
+      onChange={() => {}}
+      aria-label={`Select ${g.package} ${g.version}`}
+      data-testid="pick"
+    />
   );
 }
 
@@ -851,30 +905,191 @@ function AllBox({
   );
 }
 
+/** Several fixes on the page held by one open pull request: listed once, with its fixes under it. */
+export interface PrGroup {
+  key: string;
+  rows: FindingGroup[];
+}
+export type Block = { row: FindingGroup; pr?: undefined } | { pr: PrGroup; row?: undefined };
+
+/**
+ * The rows as the list shows them: a pull request that holds two or more of
+ * them becomes one group, where its first row stood (so the sort holds);
+ * a pull request holding one row leaves it as a row.
+ */
+export function prBlocks(rows: FindingGroup[]): Block[] {
+  const held = (g: FindingGroup) => (g.pr && g.pr.state === "open" ? `${g.repo.toLowerCase()}#${g.pr.number}` : null);
+  const by = new Map<string, FindingGroup[]>();
+  for (const g of rows) {
+    const k = held(g);
+    if (k) by.set(k, [...(by.get(k) ?? []), g]);
+  }
+  const out: Block[] = [];
+  const seen = new Set<string>();
+  for (const g of rows) {
+    const k = held(g);
+    const members = k ? by.get(k) : undefined;
+    if (!k || !members || members.length < 2) {
+      out.push({ row: g });
+    } else if (!seen.has(k)) {
+      seen.add(k);
+      out.push({ pr: { key: k, rows: members } });
+    }
+  }
+  return out;
+}
+
+/** A group's header in words: the worst tier, the soonest due date, what it fixes. */
+function groupFacts(rows: FindingGroup[]) {
+  const worst = rows.reduce((a, g) => (TIERS.indexOf(g.tier) < TIERS.indexOf(a.tier) || (g.tier === a.tier && a.tier_provisional && !g.tier_provisional) ? g : a));
+  const due = rows
+    .filter(isActive)
+    .map((g) => g.due_at)
+    .filter(Boolean)
+    .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
+  const names = [...new Set(rows.map((g) => g.package))];
+  const shown = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
+  const advisories = rows.reduce((n, g) => n + g.advisories.length, 0);
+  return { worst, due, names, shown, advisories };
+}
+
+function GroupToggle({ n, open, onToggle, pr, controls }: { n: number; open: boolean; onToggle: () => void; pr: number; controls: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-controls={controls}
+      aria-label={`${open ? "Hide" : "Show"} the ${n} fixes in pull request #${pr}`}
+      title="These can be selected again if the pull request closes without merging."
+      className={`-ml-1 flex min-w-0 items-start gap-1 rounded px-1 text-left text-sm ${focusRing}`}
+      data-testid="pr-group-toggle"
+    >
+      <span aria-hidden="true" className={`mt-0.5 shrink-0 text-zinc-400 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+        <ChevronRightIcon />
+      </span>
+      <span className="min-w-0">
+        <span className="font-medium text-zinc-100">{n} fixes</span> <span className="text-zinc-400">in one open pull request</span>
+      </span>
+    </button>
+  );
+}
+
 function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo: boolean; pick: Pick | null }) {
   const now = Date.now();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
-  const head = ["Tier", "Package and fix", ...(showRepo ? ["Repo"] : []), "Verdict", "Fix", "Due"];
+  const blocks = prBlocks(rows);
+  // A page that is one pull request's group alone opens it: there is nothing else to see.
+  const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});
+  const isGroupOpen = (k: string) => groupOpen[k] ?? blocks.length === 1;
+  const toggleGroup = (k: string) => setGroupOpen((o) => ({ ...o, [k]: !isGroupOpen(k) }));
+  const head = ["Tier", "Package and fix", "Verdict", "Fix", "Due"];
   const selectable = rows.filter((g) => !cannotFix(g));
   const on = pick ? selectable.filter((g) => pick.isOn(g)).length : 0;
   const allOn = selectable.length > 0 && on === selectable.length;
   const someOn = on > 0 && !allOn;
   // No row to select: the header says why and what to do, instead of a dead checkbox.
   const none = pick ? whyNoneSelectable(rows) : null;
+  const domId = (k: string) => `pr-group-${k.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+
+  const row = (g: FindingGroup, nested = false) => (
+    <Fragment key={g.key}>
+      <tr
+        className={`align-top ${pick?.isOn(g) ? "bg-zinc-800/40" : nested ? "bg-zinc-950/30" : ""}`}
+        data-testid="finding-row"
+        data-key={g.key}
+        data-nested={nested ? "true" : undefined}
+        onMouseEnter={pick ? () => pick.setActive(g.key) : undefined}
+        onFocus={pick ? () => pick.setActive(g.key) : undefined}
+      >
+        {pick && (
+          <td className={`py-3 pl-4 ${nested ? "border-l-2 border-zinc-700" : ""}`}>
+            <PickBox g={g} pick={pick} nested={nested} />
+          </td>
+        )}
+        <td className={`px-3 py-3 ${nested && !pick ? "border-l-2 border-zinc-700" : ""}`}>
+          <TierPill tier={g.tier} provisional={g.tier_provisional} />
+        </td>
+        <td className="min-w-0 px-3 py-3">
+          <PackageCell g={g} showRepo={showRepo} />
+          <div className="mt-1">
+            <Expander g={g} open={!!open[g.key]} onToggle={() => toggle(g.key)} />
+          </div>
+        </td>
+        <td className="px-3 py-3">
+          <VerdictPill verdict={g.verdict} scope={g.scope} reason={g.evidence?.summary} lines={g.evidence?.lines.length} />
+        </td>
+        <td className="px-3 py-3">{nested ? null : <FixCell g={g} />}</td>
+        <td className="px-3 py-3 text-right">
+          <DueDate due={g.due_at} active={isActive(g)} now={now} />
+        </td>
+      </tr>
+      {open[g.key] && (
+        <tr data-testid="group-detail" className={nested ? "bg-zinc-950/30" : ""}>
+          {pick && <td className={nested ? "border-l-2 border-zinc-700" : ""} />}
+          <td className={nested && !pick ? "border-l-2 border-zinc-700" : ""} />
+          <td colSpan={head.length - 1} className="px-3 pb-4">
+            <AdvisoryList g={g} />
+          </td>
+        </tr>
+      )}
+    </Fragment>
+  );
+
+  const card = (g: FindingGroup, nested = false) => (
+    <li
+      key={g.key}
+      className={`min-w-0 space-y-2 py-3 ${nested ? "pl-3 pr-0" : "px-4"} ${pick?.isOn(g) ? "bg-zinc-800/40" : ""}`}
+      data-testid="finding-card"
+      data-key={g.key}
+      data-nested={nested ? "true" : undefined}
+      onMouseEnter={pick ? () => pick.setActive(g.key) : undefined}
+      onFocus={pick ? () => pick.setActive(g.key) : undefined}
+    >
+      <div className="flex min-w-0 items-start gap-2">
+        {pick && <PickBox g={g} pick={pick} nested={nested} />}
+        <TierPill tier={g.tier} provisional={g.tier_provisional} />
+        <div className="min-w-0 flex-1">
+          <PackageCell g={g} />
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <VerdictPill verdict={g.verdict} scope={g.scope} reason={g.evidence?.summary} lines={g.evidence?.lines.length} />
+        {showRepo && (
+          <span className="max-w-[10rem] truncate text-zinc-400" title={g.repo}>
+            {repoName(g.repo)}
+          </span>
+        )}
+        <span className="ml-auto">
+          <DueDate due={g.due_at} active={isActive(g)} now={now} />
+        </span>
+      </div>
+      {!nested && (
+        <div>
+          <FixCell g={g} />
+        </div>
+      )}
+      <div>
+        <Expander g={g} open={!!open[g.key]} onToggle={() => toggle(g.key)} />
+      </div>
+      {open[g.key] && <AdvisoryList g={g} />}
+    </li>
+  );
+
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="findings">
       {none && <NoneSelectable rows={rows} />}
-      <div className="hidden lg:block">
+      {/* The table from `xl:` (1280 and up, with the side menu open): below that the columns can't all fit, and cards take over. */}
+      <div className="hidden xl:block">
         <table aria-label="Findings" className="w-full table-fixed text-sm">
           <colgroup>
             {pick && <col className="w-10" />}
-            <col className="w-20" />
+            <col className="w-[4.5rem]" />
             <col />
-            {showRepo && <col className="w-28" />}
-            <col className="w-40" />
-            <col className="w-44" />
-            <col className="w-24" />
+            <col className="w-[11rem]" />
+            <col className="w-[8.5rem]" />
+            <col className="w-[8.5rem]" />
           </colgroup>
           <thead>
             <tr className="border-b border-zinc-800 text-left text-xs text-zinc-400">
@@ -898,107 +1113,90 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800">
-            {rows.map((g) => (
-              <Fragment key={g.key}>
-                <tr
-                  className={`align-top ${pick?.isOn(g) ? "bg-zinc-800/40" : ""}`}
-                  data-testid="finding-row"
-                  data-key={g.key}
-                  onMouseEnter={pick ? () => pick.setActive(g.key) : undefined}
-                  onFocus={pick ? () => pick.setActive(g.key) : undefined}
-                >
-                  {pick && (
-                    <td className="py-3 pl-4">
-                      <PickBox g={g} pick={pick} />
-                    </td>
-                  )}
+          {blocks.map((b) => {
+            if (b.row) {
+              return (
+                <tbody key={b.row.key} className="border-t border-zinc-800 first-of-type:border-t-0">
+                  {row(b.row)}
+                </tbody>
+              );
+            }
+            const { key, rows: members } = b.pr;
+            const f = groupFacts(members);
+            const pr = members[0].pr!;
+            const isOpen = isGroupOpen(key);
+            return (
+              <tbody key={key} id={domId(key)} className="border-t border-zinc-800 first-of-type:border-t-0" data-testid="pr-group" data-pr={pr.number}>
+                <tr className="bg-zinc-800/30 align-top">
+                  {pick && <td className="py-3 pl-4" />}
                   <td className="px-3 py-3">
-                    <TierPill tier={g.tier} provisional={g.tier_provisional} />
+                    <TierPill tier={f.worst.tier} provisional={f.worst.tier_provisional} />
                   </td>
                   <td className="min-w-0 px-3 py-3">
-                    <PackageCell g={g} />
-                    <div className="mt-1">
-                      <Expander g={g} open={!!open[g.key]} onToggle={() => toggle(g.key)} />
-                    </div>
+                    <GroupToggle n={members.length} open={isOpen} onToggle={() => toggleGroup(key)} pr={pr.number} controls={domId(key)} />
+                    <p className="mt-0.5 truncate pl-5 text-xs text-zinc-400" title={f.names.join(", ")} data-testid="pr-group-names">
+                      {showRepo && <span className="text-zinc-300">{repoName(members[0].repo)} · </span>}
+                      {f.shown} · {f.advisories} advisor{f.advisories === 1 ? "y" : "ies"}
+                    </p>
                   </td>
-                  {showRepo && (
-                    <td className="px-3 py-3 text-zinc-300">
-                      <span className="block truncate whitespace-nowrap" title={g.repo} data-testid="repo-cell">
-                        {repoName(g.repo)}
-                      </span>
-                    </td>
-                  )}
+                  <td className="px-3 py-3" />
                   <td className="px-3 py-3">
-                    <VerdictPill verdict={g.verdict} scope={g.scope} reason={g.evidence?.summary} lines={g.evidence?.lines.length} />
+                    <FixCell g={members[0]} />
                   </td>
-                  <td className="px-3 py-3">
-                    <FixCell g={g} />
-                    {pick && <PickWhy g={g} />}
-                  </td>
-                  <td className="px-3 py-3 text-right">
-                    <DueDate due={g.due_at} active={isActive(g)} now={now} />
-                  </td>
+                  <td className="px-3 py-3 text-right">{f.due ? <DueDate due={f.due} now={now} /> : null}</td>
                 </tr>
-                {open[g.key] && (
-                  <tr data-testid="group-detail">
-                    {pick && <td />}
-                    <td />
-                    <td colSpan={head.length - 1} className="px-3 pb-4">
-                      <AdvisoryList g={g} />
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            ))}
-          </tbody>
+                {isOpen && members.map((g) => row(g, true))}
+              </tbody>
+            );
+          })}
         </table>
       </div>
-      {/* Below `lg:` one card per fix, so nothing hides off the right edge; the header checkbox is a row of its own. */}
+      {/* Below `xl:` one card per fix, so nothing hides off the right edge; the header checkbox is a row of its own. */}
       {pick && !none && (
-        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-zinc-800 px-4 py-2 text-sm text-zinc-300 lg:hidden">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-zinc-800 px-4 py-2 text-sm text-zinc-300 xl:hidden">
           <AllBox all={allOn} some={someOn} disabled={selectable.length === 0} onChange={() => pick.all(!allOn)} testId="pick-all-cards" />
           Select all {selectable.length} on this page
         </label>
       )}
-      <ul aria-label="Findings" className="divide-y divide-zinc-800 lg:hidden">
-        {rows.map((g) => (
-          <li
-            key={g.key}
-            className={`min-w-0 space-y-2 px-4 py-3 ${pick?.isOn(g) ? "bg-zinc-800/40" : ""}`}
-            data-testid="finding-card"
-            data-key={g.key}
-            onMouseEnter={pick ? () => pick.setActive(g.key) : undefined}
-            onFocus={pick ? () => pick.setActive(g.key) : undefined}
-          >
-            <div className="flex min-w-0 items-start gap-2">
-              {pick && <PickBox g={g} pick={pick} />}
-              <TierPill tier={g.tier} provisional={g.tier_provisional} />
-              <div className="min-w-0 flex-1">
-                <PackageCell g={g} />
+      <ul aria-label="Findings" className="divide-y divide-zinc-800 xl:hidden">
+        {blocks.map((b) => {
+          if (b.row) return card(b.row);
+          const { key, rows: members } = b.pr;
+          const f = groupFacts(members);
+          const isOpen = isGroupOpen(key);
+          const cardId = `${domId(key)}-cards`;
+          return (
+            <li key={key} className="min-w-0 bg-zinc-800/20 px-4 py-3" data-testid="pr-group-card" data-pr={members[0].pr!.number}>
+              <div className="flex min-w-0 items-start gap-2">
+                <TierPill tier={f.worst.tier} provisional={f.worst.tier_provisional} />
+                <div className="min-w-0 flex-1">
+                  <GroupToggle n={members.length} open={isOpen} onToggle={() => toggleGroup(key)} pr={members[0].pr!.number} controls={cardId} />
+                  <p className="mt-0.5 pl-5 text-xs text-zinc-400 [overflow-wrap:anywhere]" data-testid="pr-group-names">
+                    {f.shown} · {f.advisories} advisor{f.advisories === 1 ? "y" : "ies"}
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <VerdictPill verdict={g.verdict} scope={g.scope} reason={g.evidence?.summary} lines={g.evidence?.lines.length} />
-              {showRepo && (
-                <span className="max-w-[10rem] truncate text-zinc-400" title={g.repo}>
-                  {repoName(g.repo)}
-                </span>
+              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <FixCell g={members[0]} />
+                {showRepo && (
+                  <span className="max-w-[10rem] truncate text-zinc-400" title={members[0].repo}>
+                    {repoName(members[0].repo)}
+                  </span>
+                )}
+                {f.due && (
+                  <span className="ml-auto">
+                    <DueDate due={f.due} now={now} />
+                  </span>
+                )}
+              </div>
+              {isOpen && (
+                <ul id={cardId} aria-label={`Fixes in pull request #${members[0].pr!.number}`} className="mt-3 divide-y divide-zinc-800 border-l-2 border-zinc-700">
+                  {members.map((g) => card(g, true))}
+                </ul>
               )}
-              <span className="ml-auto">
-                <DueDate due={g.due_at} active={isActive(g)} now={now} />
-              </span>
-            </div>
-            <div>
-              <FixCell g={g} />
-              {pick && <PickWhy g={g} />}
-            </div>
-            <div>
-              <Expander g={g} open={!!open[g.key]} onToggle={() => toggle(g.key)} />
-            </div>
-            {open[g.key] && <AdvisoryList g={g} />}
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

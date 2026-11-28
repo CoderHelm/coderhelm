@@ -704,11 +704,11 @@ test.describe("Security", () => {
     await page.goto("/security");
     const rows = page.getByTestId("finding-row");
     await expect(rows).toHaveCount(4);
-    // A row with an open PR or no fixed version can't be picked, and says why.
-    await expect(rows.nth(0).getByTestId("pick")).toBeDisabled();
-    await expect(rows.nth(0).getByTestId("pick")).toHaveAttribute("aria-label", /PR #1532 is already open/);
-    await expect(rows.nth(3).getByTestId("pick")).toBeDisabled();
-    await expect(rows.nth(3).getByTestId("pick")).toHaveAttribute("aria-label", /No fixed version yet/);
+    // A row with an open PR or no fixed version has no checkbox: a quiet lock that says why.
+    await expect(rows.nth(0).getByTestId("pick")).toHaveCount(0);
+    await expect(rows.nth(0).getByTestId("pick-held")).toHaveAttribute("aria-label", /PR #1532 is already open/);
+    await expect(rows.nth(3).getByTestId("pick")).toHaveCount(0);
+    await expect(rows.nth(3).getByTestId("pick-held")).toHaveAttribute("aria-label", /No fixed version yet/);
     await page.getByTestId("pick-all").check();
     const bar = page.getByTestId("bulk-bar");
     // Two repos: a PR lives in one, so one PR each.
@@ -1091,7 +1091,7 @@ test.describe("Security", () => {
     await rowOf(page, "tar").getByTestId("pick").click();
     await rowOf(page, "ws").getByTestId("pick").click({ modifiers: ["Shift"] });
     await expect(summary).toContainText("3 fixes selected in 2 repos");
-    await expect(rowOf(page, "undici").getByTestId("pick")).not.toBeChecked();
+    await expect(rowOf(page, "undici").getByTestId("pick")).toHaveCount(0);
     // The bar sits in the flow above the list: it never covers a row.
     await expectClearOfRows(page);
 
@@ -1347,7 +1347,7 @@ test.describe("Security", () => {
     expect(await web.getByTestId("fix-title").evaluate((e) => getComputedStyle(e).fontFamily)).not.toMatch(/mono/i);
     await expect(web.getByTestId("fix-branch")).toHaveText("coderhelm/security-updates-2026-11-11-web-app");
     await expect(web.getByTestId("fix-label")).toHaveText(["security", "dependencies", "severity:critical", "reachable", "breaking", "javascript"]);
-    await expect(web.getByTestId("fix-reachability")).toHaveText("Reachability: 2 reachable, 1 unknown, 1 not reachable, 1 not loaded");
+    await expect(web.getByTestId("fix-reachability")).toHaveText("Reachability: 2 reachable, 1 not settled yet, 1 not reachable, 1 not loaded");
     expect(await web.getByTestId("fix-tier").evaluateAll((els) => els.map((e) => e.getAttribute("data-tier")))).toEqual(["P0", "P1", "P2"]);
     await expect(web.getByTestId("fix-tier-count")).toHaveText(["1 package", "2 packages", "2 packages"]);
     // Most urgent first: by tier, then reachable before the rest.
@@ -1461,11 +1461,15 @@ test.describe("Security", () => {
     await expect(all).toHaveAttribute("title", "All 20 are in pull request #412");
     await expect(all).toHaveAttribute("aria-describedby", "pick-none");
     await expect(all).toHaveAccessibleName("No fix on this page can be selected: All 20 are in pull request #412");
-    // Each row: off, with the reason in the row itself.
-    await expect(page.getByTestId("finding-row").first().getByTestId("pick")).toBeDisabled();
-    await expect(page.getByTestId("finding-row").getByTestId("pick-why")).toHaveCount(20);
-    await expect(page.getByTestId("finding-row").getByTestId("pick-why").first()).toBeVisible();
-    await expect(page.getByTestId("finding-row").getByTestId("pick-why").first()).toHaveText("Can't be selected: PR #412 is already open.");
+    // The rows are one group under the pull request, open as it is all the page holds; no row repeats why.
+    const group = page.getByTestId("pr-group");
+    await expect(group).toHaveCount(1);
+    await expect(group.getByTestId("pr-group-toggle")).toHaveText("20 fixes in one open pull request");
+    await expect(group.getByTestId("pr-group-toggle")).toHaveAttribute("aria-expanded", "true");
+    await expect(group.getByTestId("finding-row")).toHaveCount(20);
+    await expect(page.getByTestId("finding-row").getByTestId("pick")).toHaveCount(0);
+    await expect(page.getByTestId("finding-row").getByTestId("pick-held")).toHaveCount(0);
+    await expect(page.getByText("Can't be selected")).toHaveCount(0);
     await expect(page.getByTestId("quick-select")).toHaveCount(0);
     await expect(page.getByTestId("bulk-bar")).toHaveCount(0);
     await shot(page, "none-selectable-one-pr", "list-toolbar");
@@ -1479,7 +1483,7 @@ test.describe("Security", () => {
     await expect(none).toContainText("Their pull request shows here when it opens. Cancel the run to select them again.");
     await expect(none.getByTestId("pick-none-link")).toHaveText("See the run");
     await expect(none.getByTestId("pick-none-link")).toHaveAttribute("href", /\/\?q=SEC-0A1B2C3D4E5F$/);
-    await expect(page.getByTestId("finding-row").getByTestId("pick-why").first()).toHaveText("Can't be selected: a fix run is already working on it.");
+    await expect(page.getByTestId("finding-row").getByTestId("pick-held").first()).toHaveAttribute("aria-label", /: A fix run is already working on it$/);
     await expect(page.getByTestId("finding-row").first().getByTestId("fix-run")).toHaveAttribute("href", /\/\?q=SEC-0A1B2C3D4E5F$/);
     await expect(page.getByTestId("pick-all")).toBeDisabled();
   });
@@ -1490,7 +1494,7 @@ test.describe("Security", () => {
     await expect(page.getByTestId("pick-none")).toContainText("None of these 3 has a fixed version yet.");
     await expect(page.getByTestId("pick-none")).toContainText("CoderHelm opens the fix when a fixed version is published.");
     await expect(page.getByTestId("pick-none-link")).toHaveCount(0);
-    await expect(page.getByTestId("finding-row").getByTestId("pick-why").first()).toHaveText("Can't be selected: no fixed version yet.");
+    await expect(page.getByTestId("finding-row").getByTestId("pick-held").first()).toHaveAttribute("aria-label", /: No fixed version yet$/);
 
     db.groups = listOf(oneRepo(1, { status: "pr_open", pr: PR412 })).groups;
     await page.reload();
@@ -1520,7 +1524,7 @@ test.describe("Security", () => {
     db.groups = listOf(oneRepo(2, { status: "fixed", pr: { ...PR412, state: "merged" } })).groups;
     await page.goto("/security?status=fixed");
     await expect(page.getByTestId("pick-none")).toContainText("None of these 2 needs a fix.");
-    await expect(page.getByTestId("finding-row").getByTestId("pick-why")).toHaveCount(0);
+    await expect(page.getByTestId("finding-row").getByTestId("pick-held")).toHaveCount(0);
   });
 
   test("one selectable row keeps the header as it was, and a closed pull request's fix can be selected again", async ({ page }) => {
@@ -1528,16 +1532,18 @@ test.describe("Security", () => {
     const rows = [...oneRepo(3, { status: "pr_open", pr: PR412 }).slice(0, 2), ...oneRepo(3, { status: "open", pr: closed }).slice(2)];
     await mockApi(page, { groups: { groups: rows, total: 3, fixable_total: 1, next_cursor: null }, plan: { ...PLAN, units: [PLAN.units[0]] } });
     await page.goto("/security");
-    await expect(page.getByTestId("finding-row")).toHaveCount(3);
+    // Two in the open pull request are its group (closed), the third a row.
+    await expect(page.getByTestId("finding-row")).toHaveCount(1);
     await expect(page.getByTestId("pick-none")).toHaveCount(0);
     const all = page.getByTestId("pick-all");
     await expect(all).toBeEnabled();
     await expect(all).toHaveAccessibleName("Select every fix on this page");
     await expect(all).not.toHaveAttribute("title", /.+/);
-    // The rows in the open pull request still say why; the released one doesn't.
-    await expect(page.getByTestId("finding-row").getByTestId("pick-why")).toHaveCount(2);
+    // The two rows in the open pull request are its group; the released one is a row of its own.
+    await expect(page.getByTestId("pr-group")).toHaveCount(1);
+    await expect(page.getByTestId("pr-group").getByTestId("pr-group-toggle")).toHaveText("2 fixes in one open pull request");
     const released = rowOf(page, "pkg-002");
-    await expect(released.getByTestId("pick-why")).toHaveCount(0);
+    await expect(released.getByTestId("pick-held")).toHaveCount(0);
     await expect(released.getByTestId("fix-state")).toContainText("PR #412");
     await expect(released.getByTestId("fix-state")).toContainText(/closed by octo on \w+ \d+/);
     await expect(released.getByTestId("pick")).toBeEnabled();
@@ -1555,7 +1561,8 @@ test.describe("Security", () => {
     await expect(page.getByTestId("pick-none")).toContainText("All 20 are in pull request #412.");
     await expect(page.getByTestId("pick-none-link")).toBeVisible();
     await expect(page.getByTestId("pick-all-cards")).toHaveCount(0);
-    await expect(page.getByTestId("finding-card").first().getByTestId("pick-why")).toBeVisible();
+    await expect(page.getByTestId("pr-group-card")).toHaveCount(1);
+    await expect(page.getByTestId("pr-group-card").getByTestId("finding-card")).toHaveCount(20);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await shot(page, "390-none-selectable", "list-toolbar");
   });
@@ -1565,7 +1572,8 @@ test.describe("Security", () => {
     await page.goto("/security");
     await expect(page.getByTestId("finding-row")).toHaveCount(3);
     await expect(page.getByTestId("pick-none")).toHaveCount(0);
-    await expect(page.getByTestId("finding-row").getByTestId("pick-why")).toHaveCount(0);
+    await expect(page.getByTestId("finding-row").getByTestId("pick-held")).toHaveCount(0);
+    await expect(page.getByTestId("pr-group")).toHaveCount(1);
   });
 
   test("a finding whose pull request a person closed says who and when, and a new fix can be asked for", async ({ page }) => {
@@ -1589,4 +1597,125 @@ test.describe("Security", () => {
     await expect(page.getByTestId("open-fix-pr")).toHaveCount(0);
     await expect(page.getByTestId("fix-closed")).toHaveCount(0);
   });
+});
+
+// A page like a busy install's: most fixes already sit in one open pull
+// request, a few in another, a few can be selected, and no verdict has
+// settled. Made-up packages and repos.
+const PR613 = { number: 613, url: "https://github.com/acme/web-app/pull/613", ci: "passing", state: "open", adopted: false };
+const PR618 = { number: 618, url: "https://github.com/acme/api/pull/618", ci: "failing", state: "open", adopted: false };
+function busyPage() {
+  const row = (i: number, repo: string, pkg: string, over: Record<string, unknown>) => {
+    const f = finding({
+      id: `busy_${i}`,
+      repo,
+      package: pkg,
+      version: "2.3.1",
+      fixed_version: "2.3.4",
+      tier: i % 4 === 0 ? "P0" : "P1",
+      verdict: "unknown",
+      status: "open",
+      pr: null,
+      due_at: iso(-(i + 2) * 24 - 5),
+      evidence: { summary: "", lines: [], checked: "", confidence: "low" },
+      advisory: { ...finding().advisory, ids: [`CVE-2026-90${String(i).padStart(3, "0")}`], primary: `CVE-2026-90${String(i).padStart(3, "0")}`, title: `${pkg} prototype pollution in option parsing`, kev: false, epss: 0.04 },
+      ...over,
+    });
+    return group(f, { finding_ids: [f.id], advisories: [1, 2].map((k) => ({ finding_id: `${f.id}_${k}`, primary: f.advisory.primary, ids: f.advisory.ids, title: f.advisory.title, tier: f.tier, fixed_version: f.fixed_version, status: f.status })) });
+  };
+  const web = ["left-pad", "is-even", "tiny-glob", "fast-qs", "mini-yaml", "ansi-tint"].map((p, i) => row(i, "acme/web-app", p, { status: "pr_open", pr: PR613 }));
+  const api = ["py-tokens", "slim-jwt"].map((p, i) => row(10 + i, "acme/api", p, { status: "pr_open", pr: PR618 }));
+  const free = ["word-wrap", "glob-lite", "url-join"].map((p, i) => row(20 + i, i === 2 ? "acme/api" : "acme/web-app", p, { verdict: i === 0 ? "reachable" : "unknown" }));
+  const all = [web[0], free[0], web[1], web[2], api[0], free[1], web[3], web[4], api[1], web[5], free[2]];
+  return { groups: { groups: all, total: all.length, fixable_total: free.length, next_cursor: null } };
+}
+
+const busyOverview = () =>
+  overview({ counts: { open: 22, p0: 3, p1: 8, p2: 0, p3: 0, due_7d: 11, fixed_30d: 2, dismissed: 0, noise_removed: 4 }, groups: { open: 11, p0: 3, p1: 8, p2: 0, p3: 0, due_7d: 11 } });
+
+/** Every Due cell, and every cell of the list, shows its text whole: nothing runs past its box, nothing scrolls sideways. */
+async function expectNothingClipped(page: Page) {
+  const r = await page.evaluate(() => {
+    const list = document.querySelector('[data-testid="findings"]')!.getBoundingClientRect();
+    const dues = [...document.querySelectorAll<HTMLElement>('[data-testid="due"]')].filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().width > 0);
+    const dueCut = dues.filter((e) => {
+      const box = e.getBoundingClientRect();
+      const cell = (e.closest("td, li") as HTMLElement).getBoundingClientRect();
+      return box.right > cell.right + 0.5 || box.left < cell.left - 0.5 || box.right > list.right + 0.5;
+    }).length;
+    const cells = [...document.querySelectorAll<HTMLElement>('[data-testid="findings"] td')].filter((e) => e.getClientRects().length > 0 && e.scrollWidth > e.clientWidth + 1).length;
+    const doc = document.documentElement;
+    return { dues: dues.length, dueCut, cells, sideways: doc.scrollWidth - doc.clientWidth };
+  });
+  expect(r.dues).toBeGreaterThan(0);
+  expect(r.dueCut).toBe(0);
+  expect(r.cells).toBe(0);
+  expect(r.sideways).toBeLessThanOrEqual(0);
+}
+
+test.describe("Security fixes, a busy page", () => {
+  test("fixes held by one open pull request are one group under it, and say so once", async ({ page }) => {
+    await mockApi(page, { ...busyPage(), overview: busyOverview() });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/security");
+    // Two pull requests hold 6 and 2 fixes: two groups, closed; the 3 others are rows.
+    const groups = page.getByTestId("pr-group");
+    await expect(groups).toHaveCount(2);
+    await expect(page.getByTestId("finding-row")).toHaveCount(3);
+    const web = groups.filter({ has: page.getByRole("link", { name: "PR #613" }) });
+    await expect(web.getByTestId("pr-group-toggle")).toHaveText("6 fixes in one open pull request");
+    await expect(web.getByTestId("pr-group-toggle")).toHaveAttribute("aria-expanded", "false");
+    await expect(web.getByTestId("pr-group-names")).toHaveText("web-app · left-pad, is-even, tiny-glob and 3 more · 12 advisories");
+    await expect(web.getByTestId("fix-state")).toHaveText(/PR #613\s*CI passing/);
+    await expect(web.getByTestId("tier-pill").first()).toHaveText("P0");
+    // The soonest due date of the six.
+    await expect(web.getByTestId("due")).toContainText("7 days overdue");
+    // No row repeats the pull request, and none carries a dead checkbox.
+    await expect(page.getByText("Can't be selected", { exact: false })).toHaveCount(0);
+    await expect(page.getByTestId("finding-row").getByTestId("pick")).toHaveCount(3);
+    // The counts by the quick selects are what can be selected now.
+    await expect(page.getByTestId("group-count")).toHaveText("11 fixes for 22 advisories");
+    await expect(page.getByTestId("selectable-count")).toHaveText("3 of 11 shown can be selected now; 8 already in open pull requests");
+    await expect(page.getByTestId("select-fixable")).toHaveText("All fixable 3");
+    // Opened: its six fixes under it, without a checkbox or a Fix of their own.
+    await web.getByTestId("pr-group-toggle").click();
+    await expect(web.getByTestId("pr-group-toggle")).toHaveAttribute("aria-expanded", "true");
+    const nested = web.getByTestId("finding-row");
+    await expect(nested).toHaveCount(6);
+    await expect(nested.first()).toHaveAttribute("data-nested", "true");
+    await expect(nested.getByTestId("pick")).toHaveCount(0);
+    await expect(nested.getByTestId("pick-held")).toHaveCount(0);
+    await expect(nested.getByTestId("fix-state")).toHaveCount(0);
+    // A verdict not settled yet is muted words, not a pill like a real verdict.
+    const unsettled = rowOf(page, "glob-lite").getByTestId("verdict-pill");
+    await expect(unsettled).toHaveText("Not settled yet");
+    await expect(unsettled.locator(".rounded-full.px-2")).toHaveCount(0);
+    await expect(rowOf(page, "word-wrap").getByTestId("verdict-pill")).toHaveText("Reachable");
+    if (SHOTS) {
+      await page.getByTestId("list-toolbar").evaluate((e) => e.scrollIntoView({ block: "start" }));
+      await page.screenshot({ path: `${SHOTS}/busy-1440-open.png` });
+    }
+    await web.getByTestId("pr-group-toggle").click();
+    await expect(web.getByTestId("finding-row")).toHaveCount(0);
+  });
+
+  for (const width of [1920, 1440, 1280, 1024, 390]) {
+    test(`at ${width} wide nothing is cut: the Due column whole, no cell running over, nothing scrolls sideways`, async ({ page }) => {
+      await mockApi(page, { ...busyPage(), overview: busyOverview() });
+      await page.setViewportSize({ width, height: 1100 });
+      await page.goto("/security");
+      const group = width >= 1280 ? "pr-group" : "pr-group-card";
+      await expect(page.getByTestId(group)).toHaveCount(2);
+      await expectNothingClipped(page);
+      if (SHOTS) {
+        await page.getByTestId("list-toolbar").evaluate((e) => e.scrollIntoView({ block: "start" }));
+        await page.screenshot({ path: `${SHOTS}/busy-${width}.png`, fullPage: width === 390 });
+      }
+      // A group opened: its rows fit as well.
+      const first = page.getByTestId(group).first();
+      await first.getByTestId("pr-group-toggle").click();
+      await expect(first.getByTestId(width >= 1280 ? "finding-row" : "finding-card")).toHaveCount(6);
+      await expectNothingClipped(page);
+    });
+  }
 });
