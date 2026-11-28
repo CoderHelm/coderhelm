@@ -66,8 +66,9 @@ export function TierPill({ tier, provisional }: { tier: Tier; provisional?: bool
 }
 
 /**
- * The verdict: "Checking" is a quiet spinner, "Unknown" carries its reason on
- * hover, reachable and not reachable say how many code lines back them.
+ * The verdict: "Checking" is a quiet spinner; a verdict not settled yet is
+ * plain muted words with its reason on hover, never a pill that looks like a
+ * real answer; reachable and not reachable say how many code lines back them.
  */
 export function VerdictPill({
   verdict,
@@ -81,23 +82,36 @@ export function VerdictPill({
   lines?: number;
 }) {
   const look = VERDICT_LOOK[verdict] ?? VERDICT_LOOK.unknown;
-  if (verdict === "pending") {
+  if (verdict === "pending" || verdict === "unknown" || !VERDICT_LOOK[verdict]) {
+    const pending = verdict === "pending";
     return (
-      <span title={reason || look.hover} data-testid="verdict-pill" data-verdict={verdict} className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-zinc-400">
-        <span aria-hidden="true" className="h-3 w-3 animate-spin rounded-full border border-zinc-600 border-t-zinc-300 motion-reduce:animate-none" />
-        Checking
+      <span
+        title={reason || look.hover}
+        data-testid="verdict-pill"
+        data-verdict={verdict}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-zinc-400"
+      >
+        {pending ? (
+          <span aria-hidden="true" className="h-3 w-3 animate-spin rounded-full border border-zinc-600 border-t-zinc-300 motion-reduce:animate-none" />
+        ) : (
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-zinc-500" />
+        )}
+        {look.label}
       </span>
     );
   }
   // A package only used in development reads better as just that.
   const label = verdict === "not_loaded" && scope === "dev" ? "Dev only" : look.label;
-  const count = (verdict === "reachable" || verdict === "not_reachable") && lines ? ` · ${lines} line${lines === 1 ? "" : "s"}` : "";
+  const count = (verdict === "reachable" || verdict === "not_reachable") && lines ? `${lines} line${lines === 1 ? "" : "s"}` : "";
   return (
-    <span title={reason || look.hover} data-testid="verdict-pill" data-verdict={verdict} className="whitespace-nowrap">
-      <Chip tone={look.tone}>
-        {label}
-        {count}
-      </Chip>
+    <span
+      title={reason || look.hover}
+      data-testid="verdict-pill"
+      data-verdict={verdict}
+      className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5"
+    >
+      <Chip tone={look.tone}>{label}</Chip>
+      {count && <span className="whitespace-nowrap text-xs text-zinc-400"> · {count}</span>}
     </span>
   );
 }

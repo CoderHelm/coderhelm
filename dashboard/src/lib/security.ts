@@ -662,7 +662,7 @@ export const VERDICT_LOOK: Record<Verdict, { tone: Tone; label: string; hover: s
   reachable: { tone: "danger", label: "Reachable", hover: "Your code calls the vulnerable part of the package." },
   not_reachable: { tone: "waiting", label: "Present, not reachable", hover: "The package is loaded, but nothing calls the vulnerable part." },
   not_loaded: { tone: "muted", label: "Not loaded", hover: "Only used in development or tests, never loaded in production." },
-  unknown: { tone: "info", label: "Unknown", hover: "CoderHelm couldn't tell from the code. An unknown verdict is at most P1, and only for a runtime dependency with a high score." },
+  unknown: { tone: "muted", label: "Not settled yet", hover: "CoderHelm hasn't settled whether your code reaches the vulnerable part. Until it does, the tier is at most P1, and only for a runtime dependency with a high score." },
   pending: { tone: "queued", label: "Checking", hover: "CoderHelm is reading the code to decide." },
 };
 

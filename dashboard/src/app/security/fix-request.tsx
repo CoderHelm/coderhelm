@@ -533,7 +533,7 @@ function byTier(bumps: PlanBump[]): { tier: Tier | null; bumps: PlanBump[] }[] {
 const VERDICT_WORDS: Record<Verdict, string> = {
   reachable: "reachable",
   pending: "still being checked",
-  unknown: "unknown",
+  unknown: "not settled yet",
   not_reachable: "not reachable",
   not_loaded: "not loaded",
 };
