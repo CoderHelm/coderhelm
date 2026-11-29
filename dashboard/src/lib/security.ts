@@ -132,8 +132,13 @@ export interface FindingGroup {
   package: string;
   version: string;
   fixed_version: string | null;
-  /** Advisories with no fixed version yet. */
+  /** Advisories with no fix yet: no fixed version, and no next build that takes one. */
   no_fix: number;
+  /**
+   * A runtime line (a JDK `17`, a floating image tag) whose newest published build is fixed for every advisory:
+   * the build a rebuild and redeploy takes. `fixed_version` is then an optional pin (older servers: absent).
+   */
+  next_build?: string | null;
   tier: Tier;
   tier_provisional: boolean;
   due_at: string;
@@ -148,7 +153,16 @@ export interface FindingGroup {
   /** The fix run working on it, or behind its open pull request (older servers: absent). */
   ticket?: string | null;
   finding_ids: string[];
-  advisories: { finding_id: string; primary: string; ids: string[]; title: string; tier: Tier; fixed_version: string | null; status: FindingStatus }[];
+  advisories: {
+    finding_id: string;
+    primary: string;
+    ids: string[];
+    title: string;
+    tier: Tier;
+    fixed_version: string | null;
+    next_build?: string | null;
+    status: FindingStatus;
+  }[];
   /** Why its fix hasn't started though it's due (a daily limit). */
   waiting: string | null;
   evidence: Finding["evidence"];
@@ -198,6 +212,8 @@ export interface Finding {
   package: string;
   version: string;
   fixed_version: string | null;
+  /** Fixed on next build: the build a rebuild and redeploy takes; `fixed_version` is then an optional pin (older servers: absent). */
+  next_build?: string | null;
   advisory: Advisory;
   scope: "runtime" | "dev" | "unknown";
   relation: "direct" | "transitive" | "unknown";
@@ -536,13 +552,21 @@ function checkFixResult(r: unknown): FixResult {
 }
 
 /** Why a fix can't be asked for now, in plain words; null when it can. */
-export function cannotFix(f: { status: FindingStatus; fixed_version: string | null; pr: Finding["pr"] }): string | null {
+export function cannotFix(f: { status: FindingStatus; fixed_version: string | null; next_build?: string | null; pr: Finding["pr"] }): string | null {
   if (f.pr && f.pr.state === "open") return `PR #${f.pr.number} is already open`;
   if (f.status === "fixed") return "Already fixed";
   if (f.status === "dismissed" || f.status === "withdrawn") return "Dismissed";
   if (f.status === "fixing") return "A fix run is already working on it";
+  if (!f.fixed_version && f.next_build) return `Fixed on next build: rebuild and redeploy to take ${f.next_build}. This file can't pin a build, so there is no pull request`;
   if (!f.fixed_version) return "No fixed version yet";
   return null;
+}
+
+/** "Rebuild and redeploy to take 17.0.21.1, or pin it with a pull request": a line's fix, in a sentence. Null when no next build fixes it. */
+export function nextBuildWords(f: { fixed_version: string | null; next_build?: string | null }): string | null {
+  if (!f.next_build) return null;
+  const pin = f.fixed_version ? `, or pin ${f.fixed_version} with a pull request (optional)` : "";
+  return `Rebuild and redeploy to take ${f.next_build}${pin}`;
 }
 
 /** The runs list, searched for a fix run's ticket. */
@@ -578,8 +602,9 @@ export function whyNoneSelectable(rows: FindingGroup[]): NoneSelectable | null {
   const one = n === 1;
   const inPr = rows.filter((g) => g.pr?.state === "open");
   const fixing = rows.filter((g) => g.pr?.state !== "open" && g.status === "fixing");
-  const noFix = rows.filter((g) => g.pr?.state !== "open" && g.status !== "fixing" && isActive(g) && !g.fixed_version);
-  const done = n - inPr.length - fixing.length - noFix.length;
+  const rebuild = rows.filter((g) => g.pr?.state !== "open" && g.status !== "fixing" && isActive(g) && !g.fixed_version && !!g.next_build);
+  const noFix = rows.filter((g) => g.pr?.state !== "open" && g.status !== "fixing" && isActive(g) && !g.fixed_version && !g.next_build);
+  const done = n - inPr.length - fixing.length - rebuild.length - noFix.length;
   const prs = [...new Map(inPr.map((g) => [`${g.repo}#${g.pr!.number}`, g.pr!])).values()];
   const tickets = [...new Set(fixing.map((g) => g.ticket).filter((t): t is string => !!t))];
   const prLink = prs.length === 1 ? { href: prs[0].url, label: `Open pull request #${prs[0].number}`, external: true } : null;
@@ -603,6 +628,12 @@ export function whyNoneSelectable(rows: FindingGroup[]): NoneSelectable | null {
       next: `${one ? "Its" : "Their"} pull request shows here when it opens. Cancel the run to select ${one ? "it" : "them"} again.`,
       link: runLink,
     };
+  if (rebuild.length === n)
+    return {
+      words: one ? "This is fixed on its next build" : `All ${n} are fixed on their next build`,
+      next: "Rebuild and redeploy to take the fixed build: nothing in the code has to change, and these files can't pin a build.",
+      link: null,
+    };
   if (noFix.length === n)
     return {
       words: one ? "This has no fixed version yet" : `None of these ${n} has a fixed version yet`,
@@ -618,6 +649,7 @@ export function whyNoneSelectable(rows: FindingGroup[]): NoneSelectable | null {
   const parts = [
     inPr.length > 0 ? `${inPr.length} ${inPr.length === 1 ? "is" : "are"} in ${prs.length === 1 ? `pull request #${prs[0].number}` : "open pull requests"}` : null,
     fixing.length > 0 ? `${fixing.length} ${fixing.length === 1 ? "has" : "have"} a fix run working on ${fixing.length === 1 ? "it" : "them"}` : null,
+    rebuild.length > 0 ? `${rebuild.length} ${rebuild.length === 1 ? "is" : "are"} fixed on the next build` : null,
     noFix.length > 0 ? `${noFix.length} ${noFix.length === 1 ? "has" : "have"} no fixed version yet` : null,
     done > 0 ? `${done} ${done === 1 ? "is" : "are"} fixed or dismissed` : null,
   ].filter(Boolean);
@@ -732,7 +764,8 @@ export function shortTokens(n: number): string {
 }
 
 /** What the fix is, in a few words: "upgrade to 2.0.8", "no fix yet". */
-export function fixWords(g: Pick<FindingGroup, "fixed_version" | "no_fix" | "advisories">): string {
+export function fixWords(g: Pick<FindingGroup, "fixed_version" | "no_fix" | "advisories" | "next_build">): string {
+  if (g.next_build) return g.fixed_version ? `fixed on next build (${g.next_build}), pin optional` : `fixed on next build (${g.next_build})`;
   if (!g.fixed_version) return "no fix yet";
   if (g.no_fix > 0) return `upgrade to ${g.fixed_version} (${g.no_fix} of ${g.advisories.length} have no fix yet)`;
   return `upgrade to ${g.fixed_version}`;

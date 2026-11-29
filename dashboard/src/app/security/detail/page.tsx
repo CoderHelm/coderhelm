@@ -180,7 +180,7 @@ function FindingView({ f, timeline, admin, reload }: { f: Finding; timeline: Tim
         eyebrow={
           <span className="font-mono [overflow-wrap:anywhere]" data-testid="finding-eyebrow">
             {f.package} {f.version || "(version unknown)"}
-            {f.fixed_version ? ` · fixed in ${f.fixed_version}` : " · no fix yet"} · {name}
+            {f.next_build ? ` · fixed on next build (${f.next_build})` : f.fixed_version ? ` · fixed in ${f.fixed_version}` : " · no fix yet"} · {name}
           </span>
         }
         title={a.title || a.primary || "Advisory with no title"}
@@ -395,7 +395,22 @@ function FixBlock({
           <h2 id="fix-heading" className="text-sm font-semibold text-zinc-100">
             The fix
           </h2>
-          {f.fixed_version ? (
+          {f.next_build ? (
+            <div className="mt-1 space-y-1 text-zinc-200 [overflow-wrap:anywhere]" data-testid="fix-next-build">
+              <p>
+                Fixed on next build. This file names only the line, so a rebuild and redeploy takes{" "}
+                <span className="font-mono">
+                  {f.package} {f.next_build}
+                </span>
+                . Nothing in the code has to change.
+              </p>
+              <p className="text-zinc-300">
+                {f.fixed_version
+                  ? `Optional: pin ${f.fixed_version} with a pull request so no build can take an older one.`
+                  : "This file can't pin a build, so there is no pull request."}
+              </p>
+            </div>
+          ) : f.fixed_version ? (
             <p className="mt-1 text-zinc-200 [overflow-wrap:anywhere]">
               Fixed in{" "}
               <span className="font-mono">

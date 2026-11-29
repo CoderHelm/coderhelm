@@ -893,6 +893,64 @@ test.describe("Security", () => {
     await expect(page.getByTestId("fix")).toContainText("No fixed version is out yet. CoderHelm checks again when the advisory gets one.");
   });
 
+  test("a JDK line whose newest build is fixed reads fixed on next build, with the rebuild and the optional pin", async ({ page }) => {
+    // A JDK named only as a line (`17`) in a CI step and a Gradle toolchain: the newest 17 build is past every advisory.
+    const jdk = (id: string, manifest: string, pin: string | null) =>
+      finding({
+        id,
+        repo: "acme/shelf-app",
+        manifest,
+        ecosystem: "runtime",
+        package: "java",
+        version: "17",
+        fixed_version: pin,
+        next_build: "17.0.31.1",
+        tier: "P3",
+        verdict: "not_loaded",
+        scope: "dev",
+        status: "open",
+        pr: null,
+        due_at: iso(88 * 24),
+        dependabot_alert: null,
+        evidence: null,
+        path: ["Fixed on next build: the newest 17 build published is 17.0.31.1, past the last affected 17.0.31.0.2."],
+        advisory: { ...finding().advisory, ids: ["CVE-2099-10002"], primary: "CVE-2099-10002", title: "CVE-2099-10002 in the Java (JDK) 17 runtime", kev: false, epss: 0.73 },
+      });
+    const ci = jdk("jdk_ci", ".github/workflows/android.yml", "17.0.31.1");
+    const gradle = jdk("jdk_gradle", "app/build.gradle.kts", null);
+    const adv = (f: ReturnType<typeof jdk>) => ({ finding_id: f.id, primary: f.advisory.primary, ids: f.advisory.ids, title: f.advisory.title, tier: f.tier, fixed_version: f.fixed_version, next_build: "17.0.31.1", status: f.status });
+    const line = group(ci, { key: "acme/shelf-app|runtime|java|17", manifests: [ci.manifest, gradle.manifest], finding_ids: [ci.id, gradle.id], next_build: "17.0.31.1", no_fix: 0, advisories: [adv(ci), adv(gradle)] });
+    const toolchain = group(gradle, { key: "acme/shelf-app|runtime|java|17-gradle", next_build: "17.0.31.1", no_fix: 0, advisories: [adv(gradle)] });
+    await mockApi(page, { groups: { groups: [line, toolchain], total: 2, next_cursor: null }, detail: { finding: ci, timeline: [] } });
+    await page.goto("/security");
+    const rows = page.getByTestId("finding-row");
+    await expect(rows).toHaveCount(2);
+    // With a pin: selectable, the fix says the rebuild and the pin, never "No fix yet".
+    const pinned = rows.first();
+    await expect(pinned.getByTestId("fix-state")).toContainText("Fixed on next build");
+    await expect(pinned.getByTestId("fix-state")).toContainText("rebuild, or pin 17.0.31.1");
+    await expect(pinned.getByTestId("fix-state")).toHaveAttribute("title", "Rebuild and redeploy to take 17.0.31.1, or pin 17.0.31.1 with a pull request (optional)");
+    await expect(pinned).toContainText("java 17, fixed on next build (17.0.31.1), pin optional");
+    await expect(pinned.getByRole("checkbox")).toHaveCount(1);
+    await expect(pinned.getByTestId("pick-held")).toHaveCount(0);
+    await pinned.getByTestId("expand").click();
+    await expect(page.locator('[data-testid="group-advisories"]:visible')).toContainText("fixed on next build (17.0.31.1)");
+    // Without one (a Gradle toolchain): fixed on next build, held with the reason, still not "No fix yet".
+    const held = rows.nth(1);
+    await expect(held.getByTestId("fix-state")).toContainText("Fixed on next build");
+    await expect(held.getByTestId("fix-state")).toContainText("rebuild and redeploy");
+    await expect(held.getByTestId("pick-held")).toHaveAttribute("title", /^Fixed on next build: rebuild and redeploy to take 17\.0\.31\.1/);
+    await expect(page.getByText("No fix yet")).toHaveCount(0);
+    await expect(page.getByTestId("selectable-count")).toContainText("1 fixed on the next build");
+
+    // The finding's page: the rebuild first, the pin as an option with its button.
+    await page.goto("/security/detail?id=jdk_ci");
+    await expect(page.getByTestId("finding-eyebrow")).toContainText("java 17 · fixed on next build (17.0.31.1)");
+    await expect(page.getByTestId("fix-next-build")).toContainText("Fixed on next build. This file names only the line, so a rebuild and redeploy takes java 17.0.31.1.");
+    await expect(page.getByTestId("fix-next-build")).toContainText("Optional: pin 17.0.31.1 with a pull request so no build can take an older one.");
+    await expect(page.getByTestId("open-fix-pr")).toBeEnabled();
+  });
+
   test("the policy recommends opening PRs, and saves the daily limits", async ({ page }) => {
     const db = await mockApi(page);
     await page.goto("/security/policy");
