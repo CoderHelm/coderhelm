@@ -95,12 +95,12 @@ class LogWriter {
 }
 
 const FILES = [
-  "src/components/more-menu/index.tsx",
-  "src/components/venue-subnav.ts",
+  "src/components/account-menu/index.tsx",
+  "src/components/account-subnav.ts",
   "src/components/layout/header.tsx",
   "src/lib/flags.ts",
   "src/lib/cms/menu-query.ts",
-  "src/components/more-menu/more-menu.test.tsx",
+  "src/components/account-menu/account-menu.test.tsx",
 ];
 
 const fileText = (path: string, lines: number) =>
@@ -126,10 +126,10 @@ export function formatTwoLog() {
   const plan = new LogWriter("plan", 20);
   plan.startCall(20);
   plan.turnWith({
-    text: "**Reading the ticket's menu code**\nThe ticket asks for the More menu items to sit behind the `menuV2` flag. I'll find the menu and how flags are read first.",
-    tools: [search("MoreMenu", [FILES[0], FILES[2]]), read(FILES[0], 180), read(FILES[3], 40)],
+    text: "**Reading the ticket's menu code**\nThe ticket asks for the account menu items to sit behind the `navV2` flag. I'll find the menu and how flags are read first.",
+    tools: [search("AccountMenu", [FILES[0], FILES[2]]), read(FILES[0], 180), read(FILES[3], 40)],
   });
-  plan.turnWith({ final: "The plan: gate the three items in `more-menu/index.tsx` on `menuV2`, default it off, and update the menu test." });
+  plan.turnWith({ final: "The plan: gate the three items in `account-menu/index.tsx` on `navV2`, default it off, and update the menu test." });
   const planEnd = plan.t;
 
   const planReview = new LogWriter("planrev", planEnd + 5);
@@ -142,14 +142,14 @@ export function formatTwoLog() {
   build.startCall(40);
   build.turnWith({
     thinking: "The menu renders from a static list; the flag helper lives in lib/flags. I need both before editing.",
-    text: "**Finding where the More menu is defined**\nI'll start by locating the MoreMenu component and the venue sub-nav that renders it.",
-    tools: [search("export function MoreMenu", [FILES[0], FILES[2]]), read(FILES[0], 180), readLines(FILES[1], 1, 80), readLines(FILES[2], 40, 140)],
+    text: "**Finding where the account menu is defined**\nI'll start by locating the AccountMenu component and the account sub-nav that renders it.",
+    tools: [search("export function AccountMenu", [FILES[0], FILES[2]]), read(FILES[0], 180), readLines(FILES[1], 1, 80), readLines(FILES[2], 40, 140)],
   });
   build.turnWith({
     text: "Checking the CMS query the menu uses",
     tools: [
       { name: "check_url", input: { urls: ["https://cms.example.io/v1/query?menu=main&fields=menuItems"], find: ["menuItems"] }, result: "Found \"menuItems\" on https://cms.example.io/v1/query", ms: 1800, summary: "found" },
-      { name: "github_history", input: { kind: "commits", path: "src/components/more-menu" }, result: "abc1234 Move menu items\nbcd2345 Add flag helper", ms: 900 },
+      { name: "github_history", input: { kind: "commits", path: "src/components/account-menu" }, result: "abc1234 Move menu items\nbcd2345 Add flag helper", ms: 900 },
       // A refused call: the policy would not let the agent open this host.
       { name: "check_url", input: { urls: ["https://internal.example.net/admin/menu"] }, result: "The agent policy did not allow opening internal.example.net.", text: true, status: "refused", summary: "the agent policy did not allow it", ms: 0 },
     ],
@@ -161,7 +161,7 @@ export function formatTwoLog() {
   build.turnWith({
     text: "**Moving the menu items behind the feature flag**",
     tools: [
-      { name: "edit_file", input: { path: FILES[0], edits: [{ old_text: "const items = [a, b, c];", new_text: "const items = flags.menuV2\n  ? [a, b, c]\n  : [];" }, { old_text: "import { a } from './a';", new_text: "import { a } from './a';\nimport { flags } from '@/lib/flags';" }] }, result: `Applied 2 edit(s) to ${FILES[0]}`, summary: "2 edit(s), +4/-1 lines", ms: 400 },
+      { name: "edit_file", input: { path: FILES[0], edits: [{ old_text: "const items = [a, b, c];", new_text: "const items = flags.navV2\n  ? [a, b, c]\n  : [];" }, { old_text: "import { a } from './a';", new_text: "import { a } from './a';\nimport { flags } from '@/lib/flags';" }] }, result: `Applied 2 edit(s) to ${FILES[0]}`, summary: "2 edit(s), +4/-1 lines", ms: 400 },
       { name: "edit_file", input: { path: FILES[1], edits: [{ old_text: "renderMore()", new_text: "renderMore(flags)" }] }, result: `NO edits applied to ${FILES[1]} — all edits in one call must succeed atomically, and 1 failed: the text to replace wasn't found. Re-read the current file content.`, status: "soft_fail", summary: "no edits applied: 1 of 1 did not match", ms: 200 },
     ],
   });
@@ -169,7 +169,7 @@ export function formatTwoLog() {
   build.turnWith({
     tools: [
       { name: "edit_file", input: { path: FILES[1], edits: [{ old_text: "renderMore(items)", new_text: "renderMore(items, flags)" }] }, result: `Applied 1 edit(s) to ${FILES[1]}`, summary: "1 edit(s), +1/-1 lines", ms: 300 },
-      { name: "write_file", input: { path: "src/components/more-menu/flag.ts", content: "export const MENU_V2 = true;\n".repeat(22) }, result: "Wrote src/components/more-menu/flag.ts", summary: "created, +22 lines", ms: 500 },
+      { name: "write_file", input: { path: "src/components/account-menu/flag.ts", content: "export const NAV_V2 = true;\n".repeat(22) }, result: "Wrote src/components/account-menu/flag.ts", summary: "created, +22 lines", ms: 500 },
     ],
   });
   // More reading so the log passes 100 steps.
@@ -183,7 +183,7 @@ export function formatTwoLog() {
       {
         name: "run_checks",
         input: {},
-        result: "Sandbox checks FAILED ❌ (exit 1)\n- Types: PASS `npm run typecheck`\n- Lint: PASS `npm run lint`\n- Tests: FAIL (exit 1) `npm test`\n--- real output (tail) ---\nmore-menu.test.tsx > hides items when the flag is off\n  expected 3, got 5",
+        result: "Sandbox checks FAILED ❌ (exit 1)\n- Types: PASS `npm run typecheck`\n- Lint: PASS `npm run lint`\n- Tests: FAIL (exit 1) `npm test`\n--- real output (tail) ---\naccount-menu.test.tsx > hides items when the flag is off\n  expected 3, got 5",
         status: "soft_fail",
         summary: "2 of 3 checks passed, 1 failed",
         ms: 184_000,
@@ -196,15 +196,15 @@ export function formatTwoLog() {
   build.turnWith({
     text: "The test still renders the old items; the flag default is wrong.",
     tools: [
-      { name: "edit_file", input: { path: "src/components/more-menu/flag.ts", edits: [{ old_text: "export const MENU_V2 = true;", new_text: "export const MENU_V2 = false;" }] }, result: "Applied 1 edit(s) to src/components/more-menu/flag.ts", summary: "1 edit(s), +1/-1 lines", ms: 300 },
-      { name: "get_diff", input: {}, result: "src/components/more-menu/index.tsx (modified, +4/-1)\nsrc/components/venue-subnav.ts (modified, +1/-1)\nsrc/components/more-menu/flag.ts (added, +22/-0)", summary: "3 files changed, +27/-2", ms: 700 },
+      { name: "edit_file", input: { path: "src/components/account-menu/flag.ts", edits: [{ old_text: "export const NAV_V2 = true;", new_text: "export const NAV_V2 = false;" }] }, result: "Applied 1 edit(s) to src/components/account-menu/flag.ts", summary: "1 edit(s), +1/-1 lines", ms: 300 },
+      { name: "get_diff", input: {}, result: "src/components/account-menu/index.tsx (modified, +4/-1)\nsrc/components/account-subnav.ts (modified, +1/-1)\nsrc/components/account-menu/flag.ts (added, +22/-0)", summary: "3 files changed, +27/-2", ms: 700 },
     ],
   });
   build.note("wrap_up", "[SYSTEM NOTE] Time is nearly up. Wrap up now: run the checks once and give your final answer.");
   build.turnWith({
     tools: [{ name: "run_checks", input: {}, result: "Sandbox checks PASSED ✅\n- Types: PASS `npm run typecheck`\n- Lint: PASS `npm run lint`\n- Tests: PASS `npm test`", summary: "3 of 3 checks passed", ms: 171_000 }],
   });
-  build.turnWith({ final: "Moved the More menu items behind `menuV2` and updated the test.\n\nThe flag defaults off, so nothing changes until it is turned on.", stop: "end_turn" });
+  build.turnWith({ final: "Moved the account menu items behind `navV2` and updated the test.\n\nThe flag defaults off, so nothing changes until it is turned on.", stop: "end_turn" });
 
   // ── CI fix, two rounds ──
   const ci1 = new LogWriter("ci1", build.t + 120);
@@ -256,7 +256,7 @@ function liveEvents(passes: { pass: string; conversation: Json[] }[]) {
       for (const r of e.content as Json[]) {
         out.push({
           tool: r.tool,
-          input_summary: "path: src/components/more-menu/index.tsx",
+          input_summary: "path: src/components/account-menu/index.tsx",
           duration_ms: r.duration_ms,
           is_error: !!r.is_error,
           timestamp: r.started_at,
@@ -298,10 +298,10 @@ export function formatOneLog() {
       turn: 1,
       role: "assistant",
       content: [
-        { type: "text", text: "Let me find the schedule table first." },
-        { type: "tool_use", id: "toolu_old_1", name: "search_code", input: { query: "ScheduleTable" } },
-        { type: "tool_use", id: "toolu_old_2", name: "read_file", input: { path: "src/lib/schedule.ts" } },
-        { type: "tool_use", id: "toolu_old_3", name: "read_file", input: { path: "src/app/classes/page.tsx" } },
+        { type: "text", text: "Let me find the stock table first." },
+        { type: "tool_use", id: "toolu_old_1", name: "search_code", input: { query: "StockTable" } },
+        { type: "tool_use", id: "toolu_old_2", name: "read_file", input: { path: "src/lib/stock.ts" } },
+        { type: "tool_use", id: "toolu_old_3", name: "read_file", input: { path: "src/app/books/page.tsx" } },
       ],
       usage: { input_tokens: 3000, output_tokens: 200, cache_read: 0, cache_write: 0 },
     },
@@ -309,7 +309,7 @@ export function formatOneLog() {
       turn: 1,
       role: "tool_results",
       content: [
-        { type: "tool_result", tool_use_id: "toolu_old_1", content: enc("src/app/classes/page.tsx\n  4: import { ScheduleTable }\n---\nsrc/components/schedule-table.tsx\n  1: export function ScheduleTable") },
+        { type: "tool_result", tool_use_id: "toolu_old_1", content: enc("src/app/books/page.tsx\n  4: import { StockTable }\n---\nsrc/components/stock-table.tsx\n  1: export function StockTable") },
         { type: "tool_result", tool_use_id: "toolu_old_2", content: enc("export function times() {\n  return [];\n}\n") },
         { type: "tool_result", tool_use_id: "toolu_old_3", content: enc("export default function Page() {\n  return null;\n}\n") },
       ],
@@ -319,22 +319,22 @@ export function formatOneLog() {
       role: "assistant",
       content: [
         { type: "text", text: "Adding the table." },
-        { type: "tool_use", id: "toolu_old_4", name: "edit_file", input: { path: "src/lib/schedule.ts", edits: [{ old_text: "return [];", new_text: "return load();" }] } },
+        { type: "tool_use", id: "toolu_old_4", name: "edit_file", input: { path: "src/lib/stock.ts", edits: [{ old_text: "return [];", new_text: "return load();" }] } },
       ],
       usage: { input_tokens: 1200, output_tokens: 300, cache_read: 2000, cache_write: 0 },
     },
     {
       turn: 2,
       role: "tool_results",
-      content: [{ type: "tool_result", tool_use_id: "toolu_old_4", content: enc("NO edits applied to src/lib/schedule.ts — all edits in one call must succeed atomically, and 1 failed: not found.") }],
+      content: [{ type: "tool_result", tool_use_id: "toolu_old_4", content: enc("NO edits applied to src/lib/stock.ts — all edits in one call must succeed atomically, and 1 failed: not found.") }],
     },
     {
       turn: 3,
       role: "assistant",
-      content: [{ type: "tool_use", id: "toolu_old_5", name: "edit_file", input: { path: "src/lib/schedule.ts", edits: [{ old_text: "  return [];", new_text: "  return load();" }] } }],
+      content: [{ type: "tool_use", id: "toolu_old_5", name: "edit_file", input: { path: "src/lib/stock.ts", edits: [{ old_text: "  return [];", new_text: "  return load();" }] } }],
       usage: { input_tokens: 1200, output_tokens: 300, cache_read: 2000, cache_write: 0 },
     },
-    { turn: 3, role: "tool_results", content: [{ type: "tool_result", tool_use_id: "toolu_old_5", content: enc("Applied 1 edit(s) to src/lib/schedule.ts") }] },
+    { turn: 3, role: "tool_results", content: [{ type: "tool_result", tool_use_id: "toolu_old_5", content: enc("Applied 1 edit(s) to src/lib/stock.ts") }] },
     {
       turn: 4,
       role: "assistant",
@@ -352,11 +352,11 @@ export function formatOneLog() {
       role: "assistant",
       content: [
         { type: "text", text: "The test expects two times; load() returns none in tests." },
-        { type: "tool_use", id: "toolu_old_7", name: "write_file", input: { path: "src/lib/schedule.test.ts", content: "test('two', () => {});\n" } },
+        { type: "tool_use", id: "toolu_old_7", name: "write_file", input: { path: "src/lib/stock.test.ts", content: "test('two', () => {});\n" } },
       ],
       usage: { input_tokens: 900, output_tokens: 150, cache_read: 2000, cache_write: 0 },
     },
-    { turn: 1, role: "tool_results", content: [{ type: "tool_result", tool_use_id: "toolu_old_7", content: enc("Wrote src/lib/schedule.test.ts") }] },
+    { turn: 1, role: "tool_results", content: [{ type: "tool_result", tool_use_id: "toolu_old_7", content: enc("Wrote src/lib/stock.test.ts") }] },
     {
       turn: 2,
       role: "assistant",
@@ -364,17 +364,17 @@ export function formatOneLog() {
       usage: { input_tokens: 900, output_tokens: 100, cache_read: 2000, cache_write: 0 },
     },
     { turn: 2, role: "tool_results", content: [{ type: "tool_result", tool_use_id: "toolu_old_8", content: enc("Sandbox checks PASSED ✅\n- Types: PASS `tsc`\n- Tests: PASS `npm test`") }] },
-    { turn: 3, role: "assistant", content: [{ type: "text", text: "Added the schedule table and its test." }], usage: { input_tokens: 900, output_tokens: 80, cache_read: 2000, cache_write: 0 }, stop_reason: "end_turn" },
+    { turn: 3, role: "assistant", content: [{ type: "text", text: "Added the stock table and its test." }], usage: { input_tokens: 900, output_tokens: 80, cache_read: 2000, cache_write: 0 }, stop_reason: "end_turn" },
   ];
   // Old events: no pass, no id, and a JSON input summary on the oldest.
   const live_events = [
-    { tool: "search_code", input_summary: '{"query":"ScheduleTable"}', duration_ms: 420, is_error: false, timestamp: at(100) },
-    { tool: "read_file", input_summary: "path: src/lib/schedule.ts", duration_ms: 90, is_error: false, timestamp: at(101) },
-    { tool: "read_file", input_summary: "path: src/app/classes/page.tsx", duration_ms: 80, is_error: false, timestamp: at(102) },
-    { tool: "edit_file", input_summary: "path: src/lib/schedule.ts", duration_ms: 150, is_error: false, timestamp: at(110) },
-    { tool: "edit_file", input_summary: "path: src/lib/schedule.ts", duration_ms: 160, is_error: false, timestamp: at(115) },
+    { tool: "search_code", input_summary: '{"query":"StockTable"}', duration_ms: 420, is_error: false, timestamp: at(100) },
+    { tool: "read_file", input_summary: "path: src/lib/stock.ts", duration_ms: 90, is_error: false, timestamp: at(101) },
+    { tool: "read_file", input_summary: "path: src/app/books/page.tsx", duration_ms: 80, is_error: false, timestamp: at(102) },
+    { tool: "edit_file", input_summary: "path: src/lib/stock.ts", duration_ms: 150, is_error: false, timestamp: at(110) },
+    { tool: "edit_file", input_summary: "path: src/lib/stock.ts", duration_ms: 160, is_error: false, timestamp: at(115) },
     { tool: "run_checks", input_summary: "", duration_ms: 64_000, is_error: false, timestamp: at(190) },
-    { tool: "write_file", input_summary: "path: src/lib/schedule.test.ts", duration_ms: 300, is_error: false, timestamp: at(200) },
+    { tool: "write_file", input_summary: "path: src/lib/stock.test.ts", duration_ms: 300, is_error: false, timestamp: at(200) },
     { tool: "run_checks", input_summary: "", duration_ms: 58_000, is_error: false, timestamp: at(260) },
   ];
   return { passes: [{ pass: "implement", conversation }], live_events } as unknown as AgentLog;

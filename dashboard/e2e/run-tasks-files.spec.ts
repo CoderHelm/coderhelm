@@ -16,14 +16,14 @@ const RUN_ID = "01RUNTASKS0000000000000000";
 
 const TASKS = [
   "## acme/web",
-  "- [x] `e2e/pages/site-subnav.ts`: add the More menu to the page object",
-  "- [ ] `e2e/specs/site.md`: list the new More menu test",
-  "- [ ] `e2e/tests/site/site-subnav-more-menu.spec.ts`: new test that opens the More menu",
+  "- [x] `e2e/pages/account-nav.ts`: add the account menu to the page object",
+  "- [ ] `e2e/specs/shop.md`: list the new account menu test",
+  "- [ ] `e2e/tests/shop/account-nav-menu.spec.ts`: new test that opens the account menu",
 ].join("\n");
 
 const PLAN_CHECK = {
   timestamp: iso(1300),
-  message: "Plan check: 3 of 3 planned tasks done\n- [x] e2e/pages/site-subnav.ts\n- [x] e2e/specs/site.md\n- [x] e2e/tests/site/site-subnav-more-menu.spec.ts",
+  message: "Plan check: 3 of 3 planned tasks done\n- [x] e2e/pages/account-nav.ts\n- [x] e2e/specs/shop.md\n- [x] e2e/tests/shop/account-nav-menu.spec.ts",
 };
 
 type Run = Record<string, unknown>;
@@ -34,7 +34,7 @@ function run(over: Run = {}): Run {
     status: "completed",
     ticket_source: "github",
     ticket_id: "acme/web#41",
-    title: "Test: the subnav More menu opens on a phone",
+    title: "Test: the account menu opens on a small screen",
     repo: "acme/web",
     pr_url: "https://github.com/acme/web/pull/1508",
     pr_number: 1508,
@@ -73,7 +73,7 @@ async function mockApi(page: Page, r: Run, tasks = TASKS) {
     if (p === "/api/repos") return json(route, { repos: [{ name: "acme/web", enabled: true, ticket_source: "github" }] });
     if (p === "/api/plugins/catalog") return json(route, { plugins: [] });
     if (p === `/api/runs/${RUN_ID}`) return json(route, r);
-    if (p === `/api/runs/${RUN_ID}/openspec`) return json(route, { proposal: "Add a test for the More menu.", tasks });
+    if (p === `/api/runs/${RUN_ID}/openspec`) return json(route, { proposal: "Add a test for the account menu.", tasks });
     if (p === `/api/runs/${RUN_ID}/traces`) return json(route, { traces: [] });
     if (p === `/api/runs/${RUN_ID}/agent-log`) return json(route, { passes: [], live_events: [] });
     if (p === `/api/runs/${RUN_ID}/asks`) return json(route, { asks: [] });
@@ -88,7 +88,7 @@ async function noSideways(page: Page) {
 
 test.describe("plan check helpers", () => {
   test("a task's file is read as the worker's plan check reads it", () => {
-    expect(taskPath("`e2e/pages/site-subnav.ts`: add the menu")).toBe("e2e/pages/site-subnav.ts");
+    expect(taskPath("`e2e/pages/account-nav.ts`: add the menu")).toBe("e2e/pages/account-nav.ts");
     expect(taskPath("**src/a.ts**: x")).toBe("src/a.ts");
     expect(taskPath("./src/../lib/b.ts: x")).toBe("lib/b.ts");
     expect(taskPath("Run the whole suite: once")).toBeNull();
@@ -118,7 +118,7 @@ test("a finished run ticks its tasks from the plan check, not a stale checklist"
   await expect(card).not.toContainText("`");
 
   // A plan check that left a task out shows it as not done, whatever the checklist says.
-  await mockApi(page, run({ progress_notes: [{ ...PLAN_CHECK, message: "Plan check: 2 of 3 planned tasks done\n- [x] e2e/pages/site-subnav.ts\n- [x] e2e/specs/site.md\n- [ ] e2e/tests/site/site-subnav-more-menu.spec.ts (optional)" }] }));
+  await mockApi(page, run({ progress_notes: [{ ...PLAN_CHECK, message: "Plan check: 2 of 3 planned tasks done\n- [x] e2e/pages/account-nav.ts\n- [x] e2e/specs/shop.md\n- [ ] e2e/tests/shop/account-nav-menu.spec.ts (optional)" }] }));
   await page.goto(`/runs/detail?id=${RUN_ID}`);
   await expect(page.getByTestId("run-tasks-count")).toHaveText("2 of 3 done");
   await expect(page.getByTestId("run-task").nth(2)).toHaveAttribute("data-done", "false");
@@ -155,9 +155,9 @@ test("an open pull request with no recorded file list never reads as no change",
   await expect(page.getByText("This run didn't change any code.")).toHaveCount(0);
 
   // With the list recorded, it shows each file: the directory muted, the name plain.
-  await mockApi(page, run({ files_modified: ["e2e/pages/site-subnav.ts", "e2e/specs/site.md"] }));
+  await mockApi(page, run({ files_modified: ["e2e/pages/account-nav.ts", "e2e/specs/shop.md"] }));
   await page.goto(`/runs/detail?id=${RUN_ID}`);
-  await expect(page.getByTestId("run-files")).toContainText("site-subnav.ts");
+  await expect(page.getByTestId("run-files")).toContainText("account-nav.ts");
   await expect(page.getByTestId("run-files-empty")).toHaveCount(0);
 
   // A finished run with no pull request and no files did change nothing.

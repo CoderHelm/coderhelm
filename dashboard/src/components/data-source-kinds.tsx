@@ -24,7 +24,7 @@ const KINDS: { href: string; icon: ReactNode; title: string; time: string; text:
   { href: `${CONNECT}?step=address`, icon: <CodeIcon />, title: "A GraphQL API", time: "About 2 minutes",
     text: "The web address your apps already talk to. CoderHelm asks it questions." },
   { href: "/data-sources/connect/reader?kind=rest", icon: <CloudIcon />, title: "A REST API", time: "About 2 minutes",
-    text: "A booking, payments or vendor API, read with GET requests under the paths you allow." },
+    text: "An orders, payments or vendor API, read with GET requests under the paths you allow." },
   { href: `${CONNECT_AWS}?for=database`, icon: <DatabaseIcon />, title: "A database in your AWS account", time: "About 5 minutes",
     text: "Read only access to a PostgreSQL database or a Redshift warehouse, to check the records a ticket names." },
   { href: "/data-sources/connect/reader?kind=search", icon: <ScanIcon />, title: "An OpenSearch cluster", time: "About 2 minutes",

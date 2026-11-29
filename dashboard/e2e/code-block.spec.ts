@@ -9,18 +9,18 @@ const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots"
 const NOW = new Date().toISOString();
 const DAY = 86_400_000;
 
-const LONG_LINE = `export const scheduleUrl = "https://example.com/api/classes?day=2026-01-15&location=downtown&include=instructors,rooms,waitlist&sort=start_time";`;
+const LONG_LINE = `export const ordersUrl = "https://example.com/api/orders?month=2026-01&shop=main-street&include=line_items,shipments,refunds&sort=placed_at_desc";`;
 
 const OPENSPEC = {
-  proposal: "# Proposal\n\nMembers ask for the class schedule on the web.\n\n## What changes\n\n- A schedule page under `/schedule`\n- An endpoint that lists classes by day",
+  proposal: "# Proposal\n\nShoppers want to look up past orders on the website.\n\n## What changes\n\n- An order history page under `/orders`\n- An endpoint that lists orders by month",
   design: [
     "# Design",
     "",
-    "The page reads `GET /api/classes?day=` and groups classes by hour.",
+    "The page reads `GET /api/orders?month=` and groups orders by week.",
     "",
-    '```ts title="web/src/lib/classes.ts" {2}',
-    "export async function classesFor(day: string) {",
-    "  return fetch(`/api/classes?day=${day}`).then((r) => r.json());",
+    '```ts title="web/src/lib/orders.ts" {2}',
+    "export async function ordersFor(month: string) {",
+    "  return fetch(`/api/orders?month=${month}`).then((r) => r.json());",
     "}",
     LONG_LINE,
     "```",
@@ -39,13 +39,13 @@ const OPENSPEC = {
     "```diff",
     "@@ -1,3 +1,3 @@",
     " export const routes = [",
-    '-  "/classes",',
-    '+  "/schedule",',
+    '-  "/history",',
+    '+  "/orders",',
     " ];",
     "```",
   ].join("\n"),
-  spec: "# Spec\n\n### Requirement: schedule by day\n\nThe page SHALL show every class for the chosen day, earliest first.",
-  tasks: "# Tasks\n\n- [ ] 1. Add the schedule table",
+  spec: "# Spec\n\n### Requirement: orders by month\n\nThe page SHALL show every order for the chosen month, newest first.",
+  tasks: "# Tasks\n\n- [ ] 1. Add the order table",
 };
 
 async function mockApi(page: Page) {
@@ -76,9 +76,9 @@ async function mockApi(page: Page) {
     const one = p.match(/^\/api\/plans\/(\w+)$/);
     if (one) {
       return json(route, {
-        plan_id: one[1], title: "Add a class schedule page", description: "Members can see classes by day.", repo: "your-team/web", status: "draft",
+        plan_id: one[1], title: "Add an order history page", description: "Shoppers can see past orders by month.", repo: "your-team/web", status: "draft",
         task_count: 1, destination: "github", created_at: NOW, updated_at: NOW, chat_id: "chat-1",
-        tasks: [{ task_id: "T1", plan_id: one[1], title: "Add the schedule table", description: "Do it", acceptance_criteria: "- It works", status: "draft", order: 0, created_at: NOW }],
+        tasks: [{ task_id: "T1", plan_id: one[1], title: "Add the order table", description: "Do it", acceptance_criteria: "- It works", status: "draft", order: 0, created_at: NOW }],
       });
     }
     return json(route, { error: `Not mocked: ${p}` }, 404);
@@ -175,8 +175,8 @@ test("code block: a plan spec's fences get a language, a filename, prompts that 
   // The design and requirements are folded under "Technical plan".
   await page.getByText("Technical plan").click();
 
-  // ```ts title="web/src/lib/classes.ts" {2}
-  const ts = page.getByRole("region", { name: "web/src/lib/classes.ts" });
+  // ```ts title="web/src/lib/orders.ts" {2}
+  const ts = page.getByRole("region", { name: "web/src/lib/orders.ts" });
   await expect(ts).toHaveAttribute("data-lang", "typescript");
   await expect(ts.locator('[data-line="2"]')).toHaveAttribute("data-marked", "true");
   await expect(ts.locator("code span[style]", { hasText: "async" }).first()).toBeVisible();
@@ -195,10 +195,10 @@ test("code block: a plan spec's fences get a language, a filename, prompts that 
   await expect(diff.locator('[data-kind="add"]')).toHaveCount(1);
   await expect(diff.locator('[data-kind="del"]')).toHaveCount(1);
   await diff.getByRole("button", { name: /^Copy/ }).click();
-  expect((await copied(page)).at(-1)).toBe('@@ -1,3 +1,3 @@\n export const routes = [\n-  "/classes",\n+  "/schedule",\n ];');
+  expect((await copied(page)).at(-1)).toBe('@@ -1,3 +1,3 @@\n export const routes = [\n-  "/history",\n+  "/orders",\n ];');
 
   // Inline code in the same markdown stays inline.
-  await expect(page.getByTestId("spec").locator("p code", { hasText: "GET /api/classes?day=" })).toBeVisible();
+  await expect(page.getByTestId("spec").locator("p code", { hasText: "GET /api/orders?month=" })).toBeVisible();
 
   await shot(page, "plan-spec");
 });
@@ -208,7 +208,7 @@ test("code block: on a phone a long line scrolls inside the block, not the page"
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/plans/detail/?id=PLANA");
   await page.getByText("Technical plan").click();
-  const ts = page.getByRole("region", { name: "web/src/lib/classes.ts" });
+  const ts = page.getByRole("region", { name: "web/src/lib/orders.ts" });
   await expect(ts).toBeVisible();
   await expect(ts.locator("code")).toContainText(LONG_LINE);
 

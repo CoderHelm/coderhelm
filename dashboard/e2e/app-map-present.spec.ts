@@ -3,14 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { v2Map } from "./app-map-v2-data";
 
-// The App map's presentation (public/app-map/present.js) on a made-up map
-// shaped like a large team's real one (e2e/app-map-v2-data.ts): about 4,000
-// files, about 140 phone app screens, about 15 cloud resources and outside
-// services, and four journeys. It checks what a person sees: the System
-// board first and small, a journey found by typing and played on one board
-// that doesn't move, the signed-out screens, inferred links dashed with a
-// key, the image resizer connected, the biggest part opening quickly, and no
-// errors in the frame. Every API call is answered here.
+// The App map's presentation (public/app-map/present.js) on a made-up
+// bookstore's map (e2e/app-map-v2-data.ts): about 3,500 files, 120 reading
+// app screens, cloud resources and outside services, and four journeys. It
+// checks what a person sees: the System board first and small, a journey
+// found by typing and played on one board that doesn't move, the signed-out
+// screens, inferred links dashed with a key, the cover thumbnails connected,
+// the biggest part opening quickly, and no errors in the frame. Every API
+// call is answered here.
 
 const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots");
 const MAP = v2Map();
@@ -23,7 +23,7 @@ async function mockApi(page: Page, graph: unknown = MAP) {
     const p = new URL(route.request().url()).pathname;
     if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: null, email: "person@example.com", avatar_url: "", role: "admin", auth_provider: "email", mfa_enabled: false });
     if (p === "/api/banners") return json(route, { banners: [] });
-    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "riverside", status: "active", current: true }] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "acme-books", status: "active", current: true }] });
     if (p === "/api/app-map") return json(route, { status: { state: "ready", updating: false, step: "", note: "", floorplan: "floorplan--v0.11.0", built_at: Math.floor(Date.now() / 1000) - 600, built_repos: 10 }, graph });
     return json(route, {});
   });
@@ -98,11 +98,11 @@ test.describe("App map presentation", () => {
     expect(st.cards).toBeLessThanOrEqual(30);
     await expect(frame.locator('#ch-start [data-lv="system"]')).toHaveAttribute("aria-pressed", "true");
     // What people use, what runs behind it, where it runs, and outside services, on one board.
-    // The eight outside services are one card, and the cloud resources that run no code are
-    // shown by their cloud setup part; the CDN and functions on the resizer's path stay.
-    for (const name of ["Website", "Fitness mobile app", "Main server", "Image CDN", "Image resizer function", "Cloud setup", "Outside services"]) await expect(frame.locator("#viewport g.node", { hasText: name }).first()).toBeVisible();
-    await expect(frame.locator("#viewport g.node", { hasText: "Outside services" })).toContainText("8 services");
-    await expect(frame.locator("#viewport g.node .title", { hasText: /^Member system sign-in API$/ })).toHaveCount(0);
+    // The seven outside services are one card, and the cloud resources that run no code are
+    // shown by their cloud setup part; the CDN and functions on the thumbnails' path stay.
+    for (const name of ["Store website", "Reading app", "Store API", "Cover CDN", "Cover thumbnail function", "Cloud setup", "Outside services"]) await expect(frame.locator("#viewport g.node", { hasText: name }).first()).toBeVisible();
+    await expect(frame.locator("#viewport g.node", { hasText: "Outside services" })).toContainText("7 services");
+    await expect(frame.locator("#viewport g.node .title", { hasText: /^Identity provider$/ })).toHaveCount(0);
     // Developer tools and the cloud setup's own folder stay a level down.
     await expect(frame.locator("#viewport g.node", { hasText: "Developer tools" })).toHaveCount(0);
     await expect(frame.locator("#tour")).toBeHidden();
@@ -161,7 +161,7 @@ test.describe("App map presentation", () => {
     expect(Math.max(use.w, use.h)).toBeGreaterThan(0.7);
     timings.journeyAreaUsed = Number(Math.max(use.w, use.h).toFixed(2));
     // Each step says where it is in the code, and opens it on GitHub.
-    await expect(frame.locator("#ch-start button.ev").first()).toContainText(/app\/src\/screens\/auth\/SignInLanding\.tsx:12/);
+    await expect(frame.locator("#ch-start button.ev").first()).toContainText(/reader\/src\/screens\/auth\/Welcome\.tsx:12/);
     await shot(page, "app-map-present-journey-step1");
 
     // Next and Back light the steps on the same board: nothing is laid out again.
@@ -180,14 +180,14 @@ test.describe("App map presentation", () => {
     await expect(frame.locator("#viewport g.node.ch-seen")).toHaveCount(5);
     await expect(frame.locator(".ch-step.seen")).toHaveCount(3);
     await expect(frame.locator(".ch-step.now")).toHaveCount(1);
-    // The member system's sign-in API was joined by an env var: that step's line is dashed.
+    // The identity provider was joined by an env var: that step's line is dashed.
     await expect(frame.locator(".ch-step.inferred")).not.toHaveCount(0);
     await shot(page, "app-map-present-journey-step5");
     await nav.getByRole("button", { name: "Back" }).click();
     await expect(frame.locator("#ch-start [data-step]").nth(3)).toHaveAttribute("aria-current", "step");
     await frame.locator("#ch-start button.ev").nth(3).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).toEqual([
-      "https://github.com/riverside-example/server/blob/5555555555555555555555555555555555555555/src/member-signin/signin-proxy.module.ts#L31",
+      "https://github.com/acme-books/api/blob/1111111111111111111111111111111111111111/src/routes/auth.ts#L31",
     ]);
     expect(await frame.locator("#ch-start").innerText()).not.toMatch(ARROWS);
     // All journeys: back to the list and the System board.
@@ -201,20 +201,20 @@ test.describe("App map presentation", () => {
     const { frame } = await open(page);
     const mobile = frame.locator('#ch-start details[data-app="mobile"]');
     await mobile.locator("summary").first().click();
-    await expect(mobile.locator("summary").first()).toContainText("141");
+    await expect(mobile.locator("summary").first()).toContainText("120");
     const gates = mobile.locator(".gate");
-    await expect(gates.nth(0)).toHaveText("Signed out (4)");
-    await expect(gates.nth(1)).toHaveText("Signed in (137)");
+    await expect(gates.nth(0)).toHaveText("Signed out (3)");
+    await expect(gates.nth(1)).toHaveText("Signed in (117)");
     const out = mobile.locator('details[data-group="signed_out|Signing in"]');
     await out.locator("summary").click();
-    await expect(out.locator("[data-sc]")).toHaveCount(4);
-    await expect(out.locator("[data-sc]").nth(1)).toContainText("Sign In Landing");
+    await expect(out.locator("[data-sc]")).toHaveCount(3);
+    await expect(out.locator("[data-sc]").nth(1)).toContainText("Sign In");
     await shot(page, "app-map-present-screens-signed-out");
     // Search reaches inside the groups.
-    await frame.locator("#ch-q").fill("forgot");
+    await frame.locator("#ch-q").fill("reset");
     await expect(frame.locator("#ch-start [data-sc]")).toHaveCount(1);
     await frame.locator("#ch-start [data-sc]").click();
-    await expect.poll(async () => (await viewerState(frame)).board).toBe("Forgot Password");
+    await expect.poll(async () => (await viewerState(frame)).board).toBe("Reset Password");
   });
 
   test("the System board reads at its first fit on a laptop, with the panel open", async ({ page }) => {
@@ -275,18 +275,18 @@ test.describe("App map presentation", () => {
     expect(dashes.some((d) => !d.inferred && d.dash === "none")).toBe(true);
   });
 
-  test("the image resizer is connected on the System board", async ({ page }) => {
+  test("the cover thumbnails are connected on the System board", async ({ page }) => {
     const { frame } = await open(page);
     const pairs = await frame.evaluate(() => {
       const F = (window as unknown as { Floorplan: { state: { edgeEls: Map<string, { e: { a: string; b: string; k: string } }> } } }).Floorplan;
       return Array.from(F.state.edgeEls.values()).map((x) => `${x.e.a} ${x.e.k} ${x.e.b}`);
     });
-    expect(pairs).toContain("n:web http n:cdn-images");
-    expect(pairs).toContain("n:cdn-images trigger n:fn-resizer");
-    expect(pairs).toContain("n:fn-resizer trigger n:lambdas");
-    expect(pairs).toContain("n:lambdas deploy n:fn-resizer");
-    await frame.locator("#viewport g.node", { hasText: "Image resizer function" }).first().click();
-    await shot(page, "app-map-present-system-resizer");
+    expect(pairs).toContain("n:web http n:cdn-covers");
+    expect(pairs).toContain("n:cdn-covers trigger n:fn-thumbs");
+    expect(pairs).toContain("n:fn-thumbs trigger n:workers");
+    expect(pairs).toContain("n:workers deploy n:fn-thumbs");
+    await frame.locator("#viewport g.node", { hasText: "Cover thumbnail function" }).first().click();
+    await shot(page, "app-map-present-system-thumbnails");
   });
 
   test("Parts and Code: the viewer's parts, then the biggest part opened in under 2 seconds", async ({ page }) => {
@@ -315,10 +315,10 @@ test.describe("App map presentation", () => {
   });
 
   test("?flow= opens that journey; an unknown one says so and shows the System board", async ({ page }) => {
-    const { frame } = await open(page, "/app-map?flow=image-resize");
-    await expect(page.getByTestId("app-map-flow")).toContainText("Opened on the journey Show a resized image");
-    await expect(page.getByTestId("app-map-frame").locator("iframe")).toHaveAttribute("src", "/app-map/frame.html#ask=host&tour=0&full=1&flow=image-resize");
-    await expect.poll(async () => (await viewerState(frame)).journey).toEqual({ id: "image-resize", step: 0, steps: 5 });
+    const { frame } = await open(page, "/app-map?flow=cover-thumbnail");
+    await expect(page.getByTestId("app-map-flow")).toContainText("Opened on the journey Show a cover thumbnail");
+    await expect(page.getByTestId("app-map-frame").locator("iframe")).toHaveAttribute("src", "/app-map/frame.html#ask=host&tour=0&full=1&flow=cover-thumbnail");
+    await expect.poll(async () => (await viewerState(frame)).journey).toEqual({ id: "cover-thumbnail", step: 0, steps: 5 });
     await shot(page, "app-map-present-flow-link");
     // A hidden journey never shows, and an unknown id falls back to the System board.
     const p2 = await page.context().newPage();

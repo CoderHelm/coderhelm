@@ -56,7 +56,7 @@ function detail(id: string) {
         "x-amz-cf-id": "cf-abc",
         "x-amzn-trace-id": "Root=1-abc",
       },
-      payload_preview: JSON.stringify({ action: "opened", number: 42, pull_request: { title: "Show the class schedule", html_url: "https://github.com/example-org/web/pull/42" }, sender: { login: "dana" }, repository: { full_name: row.repo || "example-org/web" } }),
+      payload_preview: JSON.stringify({ action: "opened", number: 42, pull_request: { title: "Show stock levels", html_url: "https://github.com/example-org/web/pull/42" }, sender: { login: "dana" }, repository: { full_name: row.repo || "example-org/web" } }),
       payload_bytes: 18_432,
       redeliver: row.source === "relay" ? "relay" : "github",
     },
@@ -355,7 +355,7 @@ test("detail reads as a summary first; payload and headers wait behind a click, 
     const drawer = page.getByTestId("delivery-drawer");
     const summary = drawer.getByTestId("delivery-summary");
     await expect(summary).toContainText("Pull request opened");
-    await expect(drawer.getByTestId("delivery-about")).toHaveText("Show the class schedule");
+    await expect(drawer.getByTestId("delivery-about")).toHaveText("Show stock levels");
     await expect(drawer.getByTestId("delivery-sender")).toHaveText("by dana");
     await expect(drawer.getByTestId("delivery-outcome")).toBeVisible();
     // Collapsed until asked for.

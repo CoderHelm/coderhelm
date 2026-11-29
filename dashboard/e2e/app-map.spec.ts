@@ -646,32 +646,32 @@ test.describe("App map reading", () => {
     const v = viewer(page);
     const card = (name: string) => v.locator("svg .node .card").filter({ has: v.locator(".title", { hasText: new RegExp(`^${name}$`) }) });
     // One repository: its name as the title, the plain role as a small label, the description kept.
-    for (const [repo, role] of [["site", "Website"], ["server", "Main server"], ["app", "Fitness mobile app"], ["app-cms", "Mobile app content editor"]]) {
+    for (const [repo, role] of [["storefront", "Store website"], ["api", "Store API"], ["reader", "Reading app"], ["reader-cms", "Reading app content editor"]]) {
       await expect(card(repo).first()).toBeVisible();
       await expect(card(repo).first().locator(".ch-role")).toHaveText(role);
     }
-    await expect(card("server").first()).toContainText("Takes every booking");
+    await expect(card("api").first()).toContainText("Takes every order");
     // A cloud setup made from a repository is that repository too.
-    await expect(card("cloud").first().locator(".ch-role")).toHaveText("Cloud setup");
-    await expect(card("server").first()).toHaveAttribute("title", "server\nMain server");
+    await expect(card("infra").first().locator(".ch-role")).toHaveText("Cloud setup");
+    await expect(card("api").first()).toHaveAttribute("title", "api\nStore API");
     // Not a repository: an outside service keeps its own name and has no role label.
-    await expect(v.locator("svg .node .card .title", { hasText: /^Main server$/ })).toHaveCount(0);
-    await expect(v.locator("svg .node .card", { hasText: "Member system" }).first().locator(".ch-role")).toHaveCount(0);
+    await expect(v.locator("svg .node .card .title", { hasText: /^Store API$/ })).toHaveCount(0);
+    await expect(v.locator("svg .node .card", { hasText: "Identity provider" }).first().locator(".ch-role")).toHaveCount(0);
     // Journeys say which repositories they pass through.
     const row = v.locator("#ch-start [data-flow='web-sign-in']");
-    await expect(row).toContainText("then server");
-    await expect(row).not.toContainText("Main server");
-    await expect(row).not.toContainText("Website,");
+    await expect(row).toContainText("then api");
+    await expect(row).not.toContainText("Store API");
+    await expect(row).not.toContainText("Store website,");
     fs.mkdirSync(SHOTS_DIR, { recursive: true });
     await page.screenshot({ path: path.join(SHOTS_DIR, "app-map-system-repo-names.png"), fullPage: true });
     // The side panel names the repository and the role.
-    await card("server").first().click();
-    await expect(v.locator("[data-ch-repos]")).toContainText("Main server");
+    await card("api").first().click();
+    await expect(v.locator("[data-ch-repos]")).toContainText("Store API");
     await expect(v.locator("[data-ch-repos]")).toContainText("Repository");
     // A journey's steps name the repository the step is in.
     await row.click();
-    await expect(v.locator("#ch-start .js")).toContainText("server");
-    await expect(v.locator("#ch-start .js")).not.toContainText("Main server");
+    await expect(v.locator("#ch-start .js")).toContainText("api");
+    await expect(v.locator("#ch-start .js")).not.toContainText("Store API");
   });
 
   test("the screens list groups every screen under the card its file is in, with no bare repository group", async ({ page }) => {

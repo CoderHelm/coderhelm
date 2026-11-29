@@ -930,7 +930,7 @@ function SourceRow({
                       value={guide}
                       onChange={setGuide}
                       previewNote="Agents get this text as written with the source."
-                      placeholder="quantity on a product is sessions per week on weekly packs, but the session count on season packs."
+                      placeholder="quantity on a line item is copies on print orders, but licences on e-book orders."
                     />
                   )}
                 </Field>

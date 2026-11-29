@@ -5,7 +5,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 // nothing reaches a real backend.
 
 const REPORT = `<!doctype html><html><body><h1>Weekly visit count, 2026-11-30</h1>
-<ul><li><b>/classes</b> grew from 120 to 400</li></ul><script>document.body.innerHTML = "scripts ran"</script></body></html>`;
+<ul><li><b>/books</b> grew from 100 to 300</li></ul><script>document.body.innerHTML = "scripts ran"</script></body></html>`;
 
 interface Backend {
   schedules: Record<string, unknown>[];
@@ -142,7 +142,7 @@ test("an admin picks a skill and a time, presses Run now and reads the run's rep
   await outputs.getByRole("button", { name: "View" }).click();
   const frame = page.frameLocator('iframe[title="Report reports/2026-11-30.html"]');
   await expect(frame.getByRole("heading", { name: "Weekly visit count, 2026-11-30" })).toBeVisible();
-  await expect(frame.getByText("/classes")).toBeVisible();
+  await expect(frame.getByText("/books")).toBeVisible();
   await expect(frame.getByText("scripts ran")).toHaveCount(0);
   await expect(page.locator("iframe[data-testid=run-output-view]")).toHaveAttribute("sandbox", "");
 

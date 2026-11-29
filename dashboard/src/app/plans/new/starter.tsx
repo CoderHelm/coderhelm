@@ -14,7 +14,7 @@ import { Composer } from "./composer";
 // where tasks go are folded under "More options".
 
 const EXAMPLES = [
-  "Add a page that shows the class schedule by day",
+  "Add an order history page to the account area",
   "Retry failed sync jobs with a backoff",
   "Move billing calls to the new payments API",
 ];
@@ -66,7 +66,7 @@ export function Starter({
           busy={false}
           large
           sendLabel="Draft a plan"
-          placeholder="e.g. Add a page that shows the class schedule by day, with the API it needs"
+          placeholder="e.g. Add an order history page to the account area, with the API it needs"
         />
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 text-xs text-zinc-400">
           {repoLine ? (

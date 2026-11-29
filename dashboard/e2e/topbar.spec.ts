@@ -41,7 +41,7 @@ test("the trail names where you are, ending on the current page", async ({ page 
     { url: "/settings/guardrails", trail: ["your-team", "Settings", "Instructions", "Rules"] },
     { url: "/settings/integrations/jira", trail: ["your-team", "Settings", "Integrations", "Jira"] },
     { url: "/", trail: ["your-team", "Runs"] },
-    { url: `/runs/detail?id=${RUN_ID}`, trail: ["your-team", "Runs", "Show the class schedule on the details page"] },
+    { url: `/runs/detail?id=${RUN_ID}`, trail: ["your-team", "Runs", "Show stock on the product page"] },
     { url: `/reviewer/detail?sk=${encodeURIComponent(REVIEW_SK)}`, trail: ["your-team", "Reviewer", "web #130"] },
   ];
   for (const c of cases) {
@@ -63,8 +63,8 @@ test("the trail names where you are, ending on the current page", async ({ page 
   // An item's page shows its title under the bar; the bar's crumb is not a second heading.
   await page.goto(`/runs/detail?id=${RUN_ID}`);
   await settle(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Show the class schedule on the details page");
-  await expect(page).toHaveTitle("Show the class schedule on the details page · CoderHelm");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Show stock on the product page");
+  await expect(page).toHaveTitle("Show stock on the product page · CoderHelm");
 });
 
 test("the page's actions sit beside its title", async ({ page }) => {

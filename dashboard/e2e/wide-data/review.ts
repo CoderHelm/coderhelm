@@ -32,7 +32,7 @@ function review(i: number) {
     thumbs_up: 1,
     thumbs_down: 1,
     rating_comments: [{ by: EMAIL, text: `${SENTENCE} ${TOKEN}`, rating: "down", at: iso(4) }],
-    applied_standards: [FILE, ".claude/skills/schedule-table-conventions/SKILL.md"],
+    applied_standards: [FILE, ".claude/skills/stock-table-conventions/SKILL.md"],
     created_at: iso(5 + i * 30),
     body: MARKDOWN,
     findings: FINDINGS,
@@ -235,12 +235,12 @@ const SUPPORT_ACCESS = {
 
 // ---- Skills ----------------------------------------------------------------
 
-const SKILL_PATH = ".claude/skills/schedule-table-conventions/SKILL.md";
+const SKILL_PATH = ".claude/skills/stock-table-conventions/SKILL.md";
 const AGENT_PATH = ".claude/agents/payments-reconciliation-reviewer.md";
 
 function skill(i: number, kind: "skill" | "agent" | "command", path: string) {
   return {
-    repo: REPO, path, kind, name: i === 0 ? "schedule-table-conventions-and-accessibility-rules" : `payments-reconciliation-reviewer-${i}`,
+    repo: REPO, path, kind, name: i === 0 ? "stock-table-conventions-and-accessibility-rules" : `payments-reconciliation-reviewer-${i}`,
     description: `${SENTENCE} ${TOKEN}`, sha: SHA, hash: SHA, enabled: true, files: [path, FILE, FILE_2],
     missing_tools: ["newrelic_query_nrql_for_the_payments_reconciliation_service"], uses: 12, last_used_at: iso(30), last_used_by: EMAIL,
     updated_at: iso(DAY), asks: 3, last_asked_at: iso(40), switched_by: EMAIL, switched_at: iso(2 * DAY),
@@ -383,12 +383,12 @@ export const reviewData: Handler = ({ method, path, url }) => {
   if (path === "/api/tests/coverage") {
     return {
       areas: [
-        { area: "schedule-and-waitlist-badges-for-the-class-details-page", paths: [FILE, "src/app/(dashboard)/classes/**"], tests: [], runs_30d: 0, covered: false },
+        { area: "stock-and-sold-out-badges-for-the-product-details-page", paths: [FILE, "src/app/(shop)/books/**"], tests: [], runs_30d: 0, covered: false },
         { area: "checkout", paths: [FILE_2], tests: [{ id: TEST_ID, title: TITLE }], runs_30d: 120, covered: true },
       ],
       recommendations: [
         {
-          id: "rec_1", repo: REPO, area: "schedule", title: TITLE, why: `${SENTENCE} ${TOKEN}`, status: "pr_opened", pr_url: PR_URL,
+          id: "rec_1", repo: REPO, area: "stock", title: TITLE, why: `${SENTENCE} ${TOKEN}`, status: "pr_opened", pr_url: PR_URL,
           evidence: [{ kind: "bug_ticket", text: TITLE, url: LONG_URL }, { kind: "changed_code", text: `${FILE} changed in 3 PRs this month` }],
         },
       ],

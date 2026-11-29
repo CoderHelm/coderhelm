@@ -35,7 +35,7 @@ const RUN = {
   cache_read_tokens: 800_000,
   cache_write_tokens: 12_000,
   cost_usd: 4.2,
-  files_modified: [FILE, FILE_2, "src/lib/schedule.ts"],
+  files_modified: [FILE, FILE_2, "src/lib/stock.ts"],
   mcp_servers: ["linear", "payments-reconciliation-ledger-readonly-production"],
   duration_s: 754,
   error: TOKEN,
@@ -54,7 +54,7 @@ const RUN = {
     { pass: "pr", started_at: iso(14) },
     { pass: "review", started_at: iso(12) },
   ],
-  applied_standards: [`${REPO}/.claude/skills/schedule-table-conventions-and-accessibility-rules/SKILL.md`],
+  applied_standards: [`${REPO}/.claude/skills/stock-table-conventions-and-accessibility-rules/SKILL.md`],
   progress_notes: [
     { message: `Read ${FILE}`, timestamp: iso(24) },
     { message: `Ran npm test -- --run ${FILE_2} and every test passed after the change`, timestamp: iso(17) },
@@ -134,7 +134,7 @@ const ASKS = [
 ];
 
 const USED = {
-  skills: [{ name: "schedule-table-conventions-and-accessibility-rules", kind: "skill", repo: REPO, path: ".claude/skills/schedule-table-conventions-and-accessibility-rules/SKILL.md", count: 2 }],
+  skills: [{ name: "stock-table-conventions-and-accessibility-rules", kind: "skill", repo: REPO, path: ".claude/skills/stock-table-conventions-and-accessibility-rules/SKILL.md", count: 2 }],
   agents: [{ name: "payments-reconciliation-reviewer", kind: "agent", repo: REPO, path: ".claude/agents/payments-reconciliation-reviewer.md", count: 1, tools: ["read_file", "search_code"] }],
   sources: [{ id: "s1", name: LOG_GROUP, lookups: 3 }],
   standards: [{ name: "code-standards", kind: "skill", repo: REPO_2, path: `.claude/skills/${TOKEN}/SKILL.md`, count: 1 }],

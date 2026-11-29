@@ -15,9 +15,9 @@ const RUN = {
   status: "completed",
   ticket_source: "github",
   ticket_id: "your-team/web#1234",
-  title: "Show the class schedule on the details page",
+  title: "Show stock on the product page",
   repo: "your-team/web",
-  branch: "coderhelm/web-1234-class-schedule",
+  branch: "coderhelm/web-1234-product-stock",
   pr_url: "https://github.com/your-team/web/pull/101",
   pr_number: 101,
   pr_urls: null,
@@ -29,7 +29,7 @@ const RUN = {
   cache_read_tokens: 800_000,
   cache_write_tokens: 12_000,
   cost_usd: 4.2,
-  files_modified: ["src/app/classes/schedule-table.tsx", "src/lib/schedule.ts"],
+  files_modified: ["src/app/books/stock-table.tsx", "src/lib/stock.ts"],
   mcp_servers: [],
   duration_s: 754,
   error: null,
@@ -43,12 +43,12 @@ const RUN = {
     { pass: "pr", started_at: iso(14) },
     { pass: "review", started_at: iso(12) },
   ],
-  progress_notes: [{ message: "Read src/lib/schedule.ts", timestamp: iso(24) }],
+  progress_notes: [{ message: "Read src/lib/stock.ts", timestamp: iso(24) }],
 };
 
 const RUNS = [
   { run_id: RUN_ID, status: "completed", ticket_id: "WEB-1234", title: RUN.title, repo: "your-team/web", created_at: iso(30), duration_s: 754 },
-  { run_id: "01RUN00000000000000000003", status: "needs_input", ticket_id: "WEB-12", title: "Add a waitlist badge to full classes", repo: "your-team/web", created_at: iso(65), duration_s: 300 },
+  { run_id: "01RUN00000000000000000003", status: "needs_input", ticket_id: "WEB-12", title: "Add a sold-out badge to book cards", repo: "your-team/web", created_at: iso(65), duration_s: 300 },
   { run_id: "01RUN00000000000000000002", status: "failed", ticket_id: "API-7", title: "Retry the sync job once when the upstream times out", repo: "your-team/api", created_at: iso(200), duration_s: 42 },
   { run_id: "01RUN00000000000000000001", status: "merged", ticket_id: "API-6", title: "Log the second failure of the nightly import", repo: "your-team/api", created_at: iso(900), duration_s: 4000 },
 ];

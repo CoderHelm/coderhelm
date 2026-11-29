@@ -37,7 +37,7 @@ import { ReviewStepsBadge } from "./review-steps";
 import { NO_FILTERS, SkillActivity, type ActivityFilters } from "./skill-activity";
 import { RANGES, type Range } from "@/lib/activity";
 
-/** "schedule-table-conventions" reads as "Schedule table conventions". */
+/** "stock-table-conventions" reads as "Stock table conventions". */
 function readableName(name: string): string {
   const words = name.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : name;

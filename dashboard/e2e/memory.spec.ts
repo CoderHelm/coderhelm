@@ -22,7 +22,7 @@ function seed(): Mem[] {
     { id: "m1", content: "Run unit tests with pnpm test:unit; the e2e suite needs staging.", topic: "procedure", pinned: true, source: "person", added_by: "admin@example.com", uses: 7, created: 20 },
     { id: "m2", content: "Prices come from the pricing service; never hardcode amounts in copy.", topic: "anti-pattern", pinned: false, source: "run", title: "Fix the checkout total after a coupon", uses: 3, created: 5,
       flagged: { at: iso(1), note: "`src/pricing/client.ts:14`: the pricing service was replaced by the prices table", link: "https://github.com/your-team/web/pull/33" } },
-    { id: "m3", content: "Components live in src/components and use the shared Button.", topic: "code-style", pinned: false, source: "run", title: "Add the class filter chips", uses: 0, created: 2 },
+    { id: "m3", content: "Components live in src/components and use the shared Button.", topic: "code-style", pinned: false, source: "run", title: "Add the genre filter chips", uses: 0, created: 2 },
   ];
 }
 
@@ -33,7 +33,7 @@ function toItem(m: Mem) {
     topic: m.topic, topic_label: m.topic, pinned: m.pinned,
     origin: { source: m.source, title: m.title, added_by: m.added_by, edited_by: m.edited_by, run_id: m.source === "run" ? "01RUN" : undefined },
     uses: m.uses,
-    last_used: m.uses ? { at: iso(1), run_id: "01RUNLAST", title: "Show the schedule on the class page" } : null,
+    last_used: m.uses ? { at: iso(1), run_id: "01RUNLAST", title: "Show stock on the product page" } : null,
     flagged: m.flagged ?? null,
   };
 }
@@ -206,7 +206,7 @@ test("memories are grouped by topic with where they came from and how often they
   const pinned = list.filter({ hasText: "pnpm test:unit" });
   await expect(pinned).toContainText("Pinned");
   await expect(pinned).toContainText("Added by admin@example.com");
-  await expect(pinned).toContainText("Used 7 times, last on “Show the schedule on the class page”");
+  await expect(pinned).toContainText("Used 7 times, last on “Show stock on the product page”");
   await expect(pinned).not.toContainText("May be out of date");
   const learned = list.filter({ hasText: "pricing service" });
   await expect(learned).toContainText("Learned on “Fix the checkout total after a coupon”");
