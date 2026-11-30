@@ -155,8 +155,7 @@ for (const width of WIDTHS) {
       await expect(page.getByText("This install is for one organization.", { exact: false }).first()).toBeVisible();
       await expect(page.getByTestId("domains")).toContainText("example.org");
       await expect(page.getByText("2 invites are waiting.")).toBeVisible();
-      await expect(page.getByTestId("people-2fa")).toContainText("Not set up");
-      await expect(page.getByText("3 of 4 set up.", { exact: false })).toBeVisible();
+      await expect(page.getByTestId("without-2fa")).toContainText("1 of 4 people hasn't set it up yet.");
       await expect(page.getByTestId("api-keys")).toContainText("Nightly report");
       // A key made before the rule, by someone without a second factor, is marked.
       await expect(page.getByTestId("api-keys").getByTestId("key-review")).toHaveText(
@@ -183,8 +182,9 @@ for (const width of WIDTHS) {
       await expect(page.getByTestId("require-2fa")).toHaveAttribute("aria-checked", "true");
 
       // Reset needs a reason of 10+ characters; it goes with the request.
-      const ann = page.getByTestId("people-2fa").getByRole("listitem").filter({ hasText: "Ann Lee" });
-      await ann.getByRole("button", { name: "Reset" }).click();
+      await page.goto("/settings/sign-in/members");
+      await page.getByRole("button", { name: "Actions for Ann Lee" }).click();
+      await page.getByRole("menuitem", { name: "Reset two-factor sign-in…" }).click();
       const dialog = page.getByTestId("reset-2fa-dialog");
       await expect(dialog).toContainText("Reset two-factor sign-in for Ann Lee?");
       await expect(dialog.getByRole("button", { name: "Reset" })).toBeDisabled();
@@ -193,7 +193,9 @@ for (const width of WIDTHS) {
       await dialog.getByRole("button", { name: "Reset" }).click();
       await expect.poll(() => state.resets).toEqual([{ user: "ann", body: { verified_how: "Video call, saw their badge" } }]);
       // Nobody resets their own.
-      await expect(page.getByTestId("people-2fa").getByRole("listitem").filter({ hasText: "(you)" }).getByRole("button", { name: "Reset" })).toHaveCount(0);
+      const you = page.getByTestId("sign-in-member").filter({ hasText: "(you)" });
+      await expect(you).toHaveCount(1);
+      await expect(you.getByRole("button", { name: /^Actions for/ })).toHaveCount(0);
     });
 
     test("the switch waits until your own session used a code", async ({ page }) => {

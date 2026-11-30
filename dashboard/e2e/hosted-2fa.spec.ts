@@ -155,7 +155,6 @@ for (const width of WIDTHS) {
       await expect(page.getByText("for self-hosted installs")).toHaveCount(0);
       await expect(page.getByText("Require two-factor sign-in for this team")).toBeVisible();
       await expect(page.getByTestId("without-2fa")).toHaveText("1 of 3 people hasn't set it up yet.");
-      await expect(page.getByTestId("people-2fa")).toContainText("Not set up");
       await expect(page.getByTestId("api-keys").getByTestId("key-review")).toHaveCount(1);
       await noSidewaysScroll(page);
       await shot(page, "hosted-sign-in-settings", width);
@@ -170,8 +169,9 @@ for (const width of WIDTHS) {
       await expect(page.getByTestId("require-2fa")).toHaveAttribute("aria-checked", "true");
       await expect(page.getByText("Emailed 1 person who hasn't set it up.", { exact: false })).toBeVisible();
 
-      const ann = page.getByTestId("people-2fa").getByRole("listitem").filter({ hasText: "Ann Lee" });
-      await ann.getByRole("button", { name: "Reset" }).click();
+      await page.goto("/settings/sign-in/members");
+      await page.getByRole("button", { name: "Actions for Ann Lee" }).click();
+      await page.getByRole("menuitem", { name: "Reset two-factor sign-in…" }).click();
       const dialog = page.getByTestId("reset-2fa-dialog");
       await expect(dialog).toContainText("same on every team they're on");
       await dialog.getByLabel("How did you check it's them?").fill("Video call, saw their badge");
