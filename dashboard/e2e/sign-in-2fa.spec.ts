@@ -153,18 +153,18 @@ for (const width of WIDTHS) {
       await page.goto("/settings/sign-in");
       await expect(page.getByRole("heading", { name: "Sign-in", level: 1 })).toBeVisible();
       await expect(page.getByText("This install is for one organization.", { exact: false }).first()).toBeVisible();
-      await expect(page.getByTestId("domains")).toContainText("example.org");
-      await expect(page.getByText("2 invites are waiting.")).toBeVisible();
+      // The overview says who may join in one line; invites and domains are on Members.
+      await expect(page.getByTestId("who-may-join-summary")).toContainText("anyone with an email at example.org");
+      await expect(page.getByTestId("who-may-join-summary")).toContainText("2 invites are waiting.");
       await expect(page.getByTestId("without-2fa")).toContainText("1 of 4 people hasn't set it up yet.");
-      await expect(page.getByTestId("api-keys")).toContainText("Nightly report");
-      // A key made before the rule, by someone without a second factor, is marked.
-      await expect(page.getByTestId("api-keys").getByTestId("key-review")).toHaveText(
-        "(made before two-factor sign-in was required, by someone who still has no second factor)",
-      );
+      // Keys are counted in one line, keys made before the rule among them; API keys marks each.
+      await expect(page.getByTestId("api-keys-summary")).toContainText("made before two-factor sign-in was required");
       await noSidewaysScroll(page);
       await shot(page, "sign-in-settings", width);
 
       // Nobody signs up on their own: no way to open joining to a domain here.
+      await page.getByTestId("who-may-join-summary").getByRole("link", { name: "Invites and domains" }).click();
+      await expect(page.getByTestId("domains")).toContainText("example.org");
       await expect(page.getByText("Nobody can sign up on their own.", { exact: false })).toBeVisible();
       await expect(page.getByLabel("Let anyone with an email at")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Allow" })).toHaveCount(0);
@@ -174,6 +174,7 @@ for (const width of WIDTHS) {
       await expect.poll(() => state.puts.at(-1)).toEqual({ domains: [] });
 
       // Require it: a confirmation that says how many will be held.
+      await page.goto("/settings/sign-in");
       await page.getByTestId("require-2fa").click();
       await expect(page.getByRole("alertdialog").or(page.getByRole("dialog"))).toContainText("1 person hasn't set it up yet");
       await shot(page, "sign-in-require-confirm", width);
@@ -207,7 +208,7 @@ for (const width of WIDTHS) {
       });
       await page.goto("/settings/sign-in");
       await expect(page.getByTestId("domains")).toHaveCount(0);
-      await expect(page.getByText("Nobody can sign up on their own.", { exact: false })).toBeVisible();
+      await expect(page.getByTestId("who-may-join-summary")).toContainText("Only people an admin invites.");
       await expect(page.getByTestId("require-2fa")).toBeDisabled();
       await expect(page.getByTestId("set-up-yours-first")).toBeVisible();
       await noSidewaysScroll(page);

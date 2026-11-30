@@ -101,6 +101,15 @@ export async function mockSignIn(page: Page, over: Partial<SignInMock> = {}): Pr
     keysUnread: false,
     ...over,
   };
+  // An install without Microsoft's app can't have a tenant set up, on, or
+  // anyone linked to it: the mock says the same thing everywhere.
+  if (!state.microsoftAvailable) {
+    state.microsoftSetUp = false;
+    state.options = state.options.map((o) =>
+      o.provider === "microsoft" ? { ...o, set_up: false, enabled: false, domains_verified: false, session_from_provider: false } : o,
+    );
+    state.people = state.people.map((p) => ({ ...p, microsoft_linked: false }));
+  }
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   const linkedTo = (p: MockPerson, provider: Provider) => (provider === "okta" ? !!p.okta_linked : !!p.microsoft_linked);

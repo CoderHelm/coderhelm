@@ -9,7 +9,7 @@ Microsoft vouches for an email only when its token says the email's domain is ve
 
 ## Okta for a team
 
-A team's admins and owners can let people sign in with the team's own Okta: **Settings, Sign-in rules, Okta**. Sign-in rules has four tabs: **Overview** (the rules in force and each provider's state), **Members** (how each person signs in), and one page each for **Okta** and **Microsoft Entra**.
+A team's admins and owners can let people sign in with the team's own Okta: **Settings, Sign-in rules, Okta**. Sign-in rules has four tabs: **Overview** (one line each for two-factor sign-in, each provider, who may join and API keys, and the Require single sign-on card), **Members** (how each person signs in, and on a self-hosted install who may join), and one page each for **Okta** and **Microsoft Entra**.
 
 1. In Okta, create an app integration: **OIDC - OpenID Connect**, **Web Application**, grant type Authorization Code. Its **Sign-in redirect URI** is `https://api.coderhelm.com/auth/okta/callback` (the section shows it with a **Copy** button). Assign the people or groups who use CoderHelm.
 2. In CoderHelm, enter your Okta domain (such as `acme.okta.com`) or issuer, the app's **Client ID** and **Client secret**, and your work email domains. The secret is encrypted with AWS KMS and never shown again.
@@ -60,7 +60,7 @@ A team's admins and owners can require two-factor sign-in for that team: **Setti
 - **Settings, Sign-in rules shows how many people haven't set it up**, and its **Members** tab shows who. When you turn it on, each of them gets an email with a link to set it up.
 - **With it on, someone without a second factor in this session sees only a setup screen** in this team: they can set one up (if they have none), sign out, or read why. Nothing else in the team works until they finish. Sessions from before the switch are checked at their next request. The rule is read on every request.
 - **The rule applies to the team you are acting in.** If you are on several teams, a team without the rule isn't held back by another team's rule. Your second factor stays on while any team you are on requires it.
-- **API keys** are not people and keep working: a key never signs in. **Settings, Sign-in** and **Settings, API keys** mark each live key made before the rule was turned on, with whether the person who made it has a second factor now (or has left the team). Check those and revoke any you don't recognize.
+- **API keys** are not people and keep working: a key never signs in. **Settings, API keys** marks each live key (and **Settings, Sign-in rules** counts them) made before the rule was turned on, with whether the person who made it has a second factor now (or has left the team). Check those and revoke any you don't recognize.
 
 Turning the rule on or off goes in the log under **Settings, Roles**.
 
