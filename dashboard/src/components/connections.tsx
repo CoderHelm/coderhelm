@@ -166,8 +166,8 @@ export function ConnectorForm({
           (v) => setName(v.trim().toLowerCase()),
           nameInvalid
             ? "Lowercase letters, digits, - and _, starting with a letter."
-            : `How agents pick this one, like ${k === "rest" ? "billing or bookings" : "search or logs"}. It can't be changed later.`,
-          k === "rest" ? "bookings" : "search",
+            : `How agents pick this one, like ${k === "rest" ? "billing or orders" : "search or logs"}. It can't be changed later.`,
+          k === "rest" ? "orders" : "search",
         )}
       {noKey ? null : replacingKey ? (
         <Field
@@ -283,7 +283,7 @@ export function ConnectorForm({
             value={guide}
             onChange={setGuide}
             previewNote="Agents get this text as written with the source."
-            placeholder="quantity on a product is sessions per week on weekly packs, but the session count on season packs. Raw copies of these records are in the warehouse."
+            placeholder="quantity on a line item is copies on print orders, but licences on e-book orders. Raw copies of these records are in the warehouse."
           />
         )}
       </Field>

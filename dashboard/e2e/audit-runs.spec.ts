@@ -9,7 +9,7 @@ const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots"
 const now = Date.now();
 const iso = (minsAgo: number) => new Date(now - minsAgo * 60_000).toISOString();
 
-const LONG_BRANCH = "coderhelm/your-team-web-1234-show-the-class-schedule-on-the-details-page-with-a-very-long-name";
+const LONG_BRANCH = "coderhelm/your-team-web-1234-show-stock-on-the-product-page-with-a-very-long-name";
 
 function baseRun(over: Record<string, unknown> = {}) {
   return {
@@ -17,7 +17,7 @@ function baseRun(over: Record<string, unknown> = {}) {
     status: "completed",
     ticket_source: "github",
     ticket_id: "your-team/web#1234",
-    title: "Show the class schedule on the details page",
+    title: "Show stock on the product page",
     repo: "your-team/web",
     branch: LONG_BRANCH,
     pr_url: "https://github.com/your-team/web/pull/101",
@@ -32,8 +32,8 @@ function baseRun(over: Record<string, unknown> = {}) {
     cache_write_tokens: 12_000,
     cost_usd: 4.2,
     files_modified: [
-      "src/app/classes/details/schedule/components/really-long-folder-name/class-schedule-table.tsx",
-      "src/lib/schedule.ts",
+      "src/app/books/details/stock/components/really-long-folder-name/stock-level-table.tsx",
+      "src/lib/stock.ts",
     ],
     mcp_servers: ["linear"],
     duration_s: 754,
@@ -49,8 +49,8 @@ function baseRun(over: Record<string, unknown> = {}) {
       { pass: "review", started_at: iso(12) },
     ],
     progress_notes: [
-      { message: "Read src/lib/schedule.ts", timestamp: iso(24) },
-      { message: "Ran npm test -- --run src/lib/schedule.test.ts and every test passed after the change", timestamp: iso(17) },
+      { message: "Read src/lib/stock.ts", timestamp: iso(24) },
+      { message: "Ran npm test -- --run src/lib/stock.test.ts and every test passed after the change", timestamp: iso(17) },
     ],
     // Null when the run has no open pull request or GitHub couldn't be read; null before a review.
     checks: null,
@@ -61,9 +61,9 @@ function baseRun(over: Record<string, unknown> = {}) {
 
 const OPENSPEC = {
   // No proposal on purpose: the first tab must still show a document.
-  design: "## Design\n\nAdd a schedule table to the details page.",
-  spec: "## Spec\n\nThe table lists each class time.",
-  tasks: "## Implementation\n- [ ] Add the table in `class-schedule-table.tsx`\n- [ ] Load times in `schedule.ts`\n## Verification\n- [ ] Run the tests",
+  design: "## Design\n\nAdd a stock table to the product page.",
+  spec: "## Spec\n\nThe table lists stock at each shop.",
+  tasks: "## Implementation\n- [ ] Add the table in `stock-level-table.tsx`\n- [ ] Load counts in `stock.ts`\n## Verification\n- [ ] Run the tests",
 };
 
 const TRACES = [
@@ -88,8 +88,8 @@ function ask(id: string, over: Record<string, unknown>): Ask {
 }
 
 const PLAN_GAPS = [
-  "- proposal.md: the goal never says which page the schedule replaces, so the scope can't be checked.",
-  "- spec.md: no rule for a class with no times; say whether the table is hidden or shows `No classes`.",
+  "- proposal.md: the goal never says which page the stock table replaces, so the scope can't be checked.",
+  "- spec.md: no rule for a book with no stock; say whether the table is hidden or shows `Out of stock`.",
   "- tasks.md: nothing verifies the table on a phone width.",
 ].join("\n");
 
@@ -102,8 +102,8 @@ const MANY_ASKS = [
   ask("a4", { by: "writer", path: "agents/copy-editor.md", question: REVIEW_Q("pull request description"), answer: "- The summary says \"fixes\" twice; say what changed instead.", at: iso(13) }),
   ask("a5", { by: "writer", path: "agents/release-notes-checker.md", question: REVIEW_Q("pull request description"), answer: "none", at: iso(13) }),
   ask("a6", { by: "writer", path: "agents/link-checker.md", question: REVIEW_Q("pull request description"), outcome: "timed_out", answer: "", input_tokens: 0, output_tokens: 0, ms: 120000, at: iso(13) }),
-  ask("a7", { by: "planner", path: "agents/domain-expert.md", question: "Does a class with a waitlist count as full on the details page?", answer: "Yes. A class is **full** when its waitlist is open; show `Waitlist` instead of the time.", at: iso(28) }),
-  ask("a8", { by: "coder", path: "agents/domain-expert.md", question: "Which time zone are class times stored in?", outcome: "failed", answer: "", input_tokens: 0, output_tokens: 0, ms: 900, at: iso(22) }),
+  ask("a7", { by: "planner", path: "agents/domain-expert.md", question: "Does a book on back order count as sold out on the product page?", answer: "Yes. A book is **sold out** when only back orders are open; show `Back order` instead of the count.", at: iso(28) }),
+  ask("a8", { by: "coder", path: "agents/domain-expert.md", question: "Which warehouse do stock counts come from?", outcome: "failed", answer: "", input_tokens: 0, output_tokens: 0, ms: 900, at: iso(22) }),
 ];
 
 const reviewTrace = (pass: string, step: string, revised: boolean, reviews: { path: string; cost_usd: number }[], minsAgo: number) => ({
@@ -175,7 +175,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
         if (db.agentLogFail) return route.fulfill({ status: 500, body: "" });
         return json(route, {
           passes: [{ pass: "implement", conversation: [{ turn: 1, role: "assistant", content: [{ type: "text", text: "Adding the table." }, { type: "tool_use", name: "write_file" }], usage: { input_tokens: 1200, output_tokens: 300, cache_read: 0, cache_write: 0 } }] }],
-          live_events: [{ tool: "read_file", input_summary: "src/lib/schedule.ts and a very long summary that keeps going past the edge of a phone", duration_ms: 12, is_error: false, timestamp: iso(24) }],
+          live_events: [{ tool: "read_file", input_summary: "src/lib/stock.ts and a very long summary that keeps going past the edge of a phone", duration_ms: 12, is_error: false, timestamp: iso(24) }],
         });
       }
     }
@@ -229,7 +229,7 @@ test("a finished run shows its pull request, steps, documents and tasks without 
   await mockApi(page);
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
 
-  await expect(page.getByRole("heading", { name: "Show the class schedule on the details page" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Show stock on the product page" })).toBeVisible();
   await expect(page.getByText("Done", { exact: true }).first()).toBeVisible();
   // The outcome leads, with the one next step: open the pull request.
   const outcome = page.getByTestId("run-outcome");
@@ -249,9 +249,9 @@ test("a finished run shows its pull request, steps, documents and tasks without 
   await expect(build).toContainText("1 note");
   await expect(build).toContainText("7m 0s");
   await build.getByText("Built the change").click();
-  await expect(build.getByTestId("step-notes")).toContainText("Read src/lib/schedule.ts");
+  await expect(build.getByTestId("step-notes")).toContainText("Read src/lib/stock.ts");
   // The files the run changed, with the diff on GitHub.
-  await expect(page.getByTestId("run-files")).toContainText("schedule.ts");
+  await expect(page.getByTestId("run-files")).toContainText("stock.ts");
   await expect(page.getByTestId("run-files").getByRole("link", { name: /See the diff on GitHub/ })).toHaveAttribute("href", "https://github.com/your-team/web/pull/101/files");
   // Tasks are never guessed from the run's status: with no plan check result
   // and nothing ticked, a finished run says where the work is, not empty boxes.
@@ -282,20 +282,20 @@ test("a finished run shows its pull request, steps, documents and tasks without 
 const OUTSIDE_REPORT = [
   "**Needs a change outside the code**",
   "",
-  "**Cause:** The class's term is set to not be available on the web in the booking system, so the sync job marks the class inactive, as it is designed to.",
+  "**Cause:** The product's catalog is set to not be visible online in the inventory system, so the sync marks the product hidden, as it is designed to.",
   "",
   "**What I checked**",
-  "- programs where external id = 12345: one row, term id 678, active = false",
-  "- terms where id = 678: available_on_web = false",
+  "- products where sku = BK-1001: one row, catalog_id 40, hidden = true",
+  "- catalogs where id = 40: visible_online = false",
   "",
-  "**What the code is meant to do:** The sync job marks a program inactive when its term is not available on the web.",
+  "**What the code is meant to do:** The sync hides a product when its catalog is not visible online.",
   "",
-  "**What the data shows:** Term 678 has available_on_web = false in the booking system, so program 12345 is correctly inactive.",
+  "**What the data shows:** Catalog 40 has visible_online = false in the inventory system, so product BK-1001 is correctly hidden.",
   "",
   "**The change to make**",
-  "- **Where:** the booking system (the term's settings page in the booking system's admin)",
-  "- **What to change:** Set term 678 (the term of program 12345) to available on web.",
-  "- **How to confirm:** After the next sync runs, program 12345 is active and the Saturday class shows on the site.",
+  "- **Where:** the inventory system (the catalog's settings page in its admin)",
+  "- **What to change:** Set catalog 40 (the catalog of product BK-1001) to visible online.",
+  "- **How to confirm:** After the next sync runs, product BK-1001 is shown and the blue jacket is back in the store.",
   "",
   "No code was changed and no pull request was opened: the code works as designed, and changing it would override the data in the source system. Once the change above is made, nothing else is needed here.",
 ].join("\n");
@@ -320,7 +320,7 @@ test("the details show the run's id from the link when the answer leaves it out"
   delete bare.run_id;
   await mockApi(page, { run: bare });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A&tab=details");
-  await expect(page.getByRole("heading", { name: "Show the class schedule on the details page" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Show stock on the product page" })).toBeVisible();
   await expect(runIdRow(page)).toContainText("01RUNDONE000000000000000A");
   await expect(runIdRow(page).getByRole("button", { name: "Copy run ID" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -331,7 +331,7 @@ test("a run whose fix is outside the code shows what to change there and opens n
   await mockApi(page, {
     run: baseRun({
       status: "needs_outside_change",
-      title: "Saturday class missing from the site",
+      title: "Blue jacket missing from the store",
       current_pass: "done",
       branch: null,
       pr_url: null,
@@ -346,9 +346,9 @@ test("a run whose fix is outside the code shows what to change there and opens n
   await expect(page.getByText("Needs a change outside the code", { exact: true }).first()).toBeVisible();
   const report = page.getByRole("region", { name: "The fix is a change outside the code" });
   await expect(report).toBeVisible();
-  await expect(report).toContainText("Set term 678 (the term of program 12345) to available on web.");
+  await expect(report).toContainText("Set catalog 40 (the catalog of product BK-1001) to visible online.");
   await expect(report).toContainText("After the next sync runs");
-  await expect(report).toContainText("terms where id = 678: available_on_web = false");
+  await expect(report).toContainText("catalogs where id = 40: visible_online = false");
   // The box has its own heading; the report's first line is not repeated as text.
   await expect(report.getByText("Needs a change outside the code")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /pull request #/i })).toHaveCount(0);
@@ -364,11 +364,11 @@ test("a run whose fix is outside the code shows what to change there and opens n
 
 test("a run that learned the fix was elsewhere shows the lesson it saved", async ({ page }) => {
   await mockApi(page, {
-    run: baseRun({ lesson: "Classes missing from the site are often because their semester is not available on web in the booking system; check that setting first." }),
+    run: baseRun({ lesson: "Products missing from the store are often because their catalog is not visible online in the inventory system; check that setting first." }),
   });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
   await expect(page.getByText("CoderHelm learned")).toBeVisible();
-  await expect(page.getByText(/semester is not available on web in the booking system/)).toBeVisible();
+  await expect(page.getByText(/catalog is not visible online in the inventory system/)).toBeVisible();
 });
 
 test("the spec documents open on a document that exists, never an empty tab", async ({ page }) => {
@@ -376,10 +376,10 @@ test("the spec documents open on a document that exists, never an empty tab", as
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A&tab=plan");
   await expect(page.getByTestId("run-tab-plan")).toBeVisible();
   await expect(page.getByRole("button", { name: "design" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Add a schedule table to the details page.")).toBeVisible();
+  await expect(page.getByText("Add a stock table to the product page.")).toBeVisible();
   await expect(page.getByText("undefined")).toHaveCount(0);
   await page.getByRole("button", { name: "spec" }).click();
-  await expect(page.getByText("The table lists each class time.")).toBeVisible();
+  await expect(page.getByText("The table lists stock at each shop.")).toBeVisible();
 });
 
 test("a merged run offers no start over, since that would close a merged pull request", async ({ page }) => {
@@ -577,14 +577,14 @@ const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAw
 const PREVIEW = {
   stage: "checked",
   url: "https://pr-101.preview-web.example.com",
-  labels_added: ["E2E:schedule"],
+  labels_added: ["E2E:stock"],
   checks: [
     { name: "Deploy Preview Web App", outcome: "passed", url: "https://github.com/your-team/web/actions/runs/4" },
     { name: "E2E on preview", outcome: "passed", url: "https://github.com/your-team/web/actions/runs/5" },
   ],
   shots: [
-    { page: "/classes", width: "desktop", src: "https://github.com/your-team/web/blob/abc1234/shots/classes-desktop.png?raw=true" },
-    { page: "/classes", width: "phone", src: "https://github.com/your-team/web/blob/abc1234/shots/classes-phone.png?raw=true" },
+    { page: "/books", width: "desktop", src: "https://github.com/your-team/web/blob/abc1234/shots/books-desktop.png?raw=true" },
+    { page: "/books", width: "phone", src: "https://github.com/your-team/web/blob/abc1234/shots/books-phone.png?raw=true" },
   ],
   why: "",
   e2e_required: true,
@@ -626,12 +626,12 @@ test("the server's line is shown as written, and a preview shows its checks and 
   await expect(panel).toHaveAttribute("data-stage", "checked");
   await expect(page.getByTestId("run-preview-stage")).toContainText("Preview checked: deployed, end-to-end passed, pages captured");
   await expect(page.getByTestId("run-preview-url")).toHaveAttribute("href", PREVIEW.url);
-  await expect(page.getByTestId("run-preview-labels")).toContainText("E2E:schedule");
+  await expect(page.getByTestId("run-preview-labels")).toContainText("E2E:stock");
   await expect(page.getByTestId("run-preview-check")).toHaveCount(2);
   await expect(panel.getByRole("link", { name: "E2E on preview" })).toHaveAttribute("href", "https://github.com/your-team/web/actions/runs/5");
   await expect(page.getByTestId("run-preview-shot")).toHaveCount(2);
-  await expect(page.locator('[data-testid="run-preview-shot"][data-width="desktop"]')).toHaveAttribute("alt", "/classes at desktop width");
-  await expect(page.locator('[data-testid="run-preview-shot"][data-width="phone"]')).toHaveAttribute("alt", "/classes at phone width");
+  await expect(page.locator('[data-testid="run-preview-shot"][data-width="desktop"]')).toHaveAttribute("alt", "/books at desktop width");
+  await expect(page.locator('[data-testid="run-preview-shot"][data-width="phone"]')).toHaveAttribute("alt", "/books at phone width");
   await shot(page, "run-preview-checked");
   expect(errors).toEqual([]);
 });
@@ -731,14 +731,14 @@ test("a run links the reviewer's verdict on its own pull request", async ({ page
 
 test("a running run ticks its time, pulses the step it is on and says what is still to come", async ({ page }) => {
   await mockApi(page, {
-    run: baseRun({ status: "running", current_pass: "implement", pr_url: null, pr_number: null, duration_s: null, created_at: iso(5), pass_history: [{ pass: "triage", started_at: iso(5) }, { pass: "implement", started_at: iso(2) }], progress_notes: [{ message: "Edited src/lib/schedule.ts", timestamp: iso(1) }] }),
+    run: baseRun({ status: "running", current_pass: "implement", pr_url: null, pr_number: null, duration_s: null, created_at: iso(5), pass_history: [{ pass: "triage", started_at: iso(5) }, { pass: "implement", started_at: iso(2) }], progress_notes: [{ message: "Edited src/lib/stock.ts", timestamp: iso(1) }] }),
   });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
   const steps = page.getByRole("list", { name: "Steps" }).getByTestId("run-step");
   await expect(steps.last()).toHaveAttribute("data-state", "running");
   await expect(steps.last()).toContainText("Building the change");
   // The running step is open on what it is doing.
-  await expect(steps.last().getByTestId("step-notes")).toContainText("Edited src/lib/schedule.ts");
+  await expect(steps.last().getByTestId("step-notes")).toContainText("Edited src/lib/stock.ts");
   await expect(page.getByTestId("run-upcoming")).toHaveText("Still to come: tests, a security check, the pull request, its checks");
   const before = await page.getByTestId("run-elapsed").textContent();
   await expect.poll(async () => page.getByTestId("run-elapsed").textContent(), { timeout: 5_000 }).not.toBe(before);
@@ -804,7 +804,7 @@ test("a failed run shows what went wrong with one retry, and a refused retry say
 test("a viewer sees the run but no buttons the server would refuse", async ({ page }) => {
   await mockApi(page, { role: "viewer", run: baseRun({ status: "failed", current_pass: "test" }) });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
-  await expect(page.getByRole("heading", { name: "Show the class schedule on the details page" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Show stock on the product page" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Open pull request #101/ }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Start over/ })).toHaveCount(0);
@@ -833,7 +833,7 @@ test("a run that doesn't exist says so, and a server error offers a retry", asyn
   await shot(page, "runs-detail-error");
   db.runStatus = 200;
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { name: "Show the class schedule on the details page" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Show stock on the product page" })).toBeVisible();
 });
 
 test("the agent log tab shows a failed load that can be retried", async ({ page }) => {
@@ -889,7 +889,7 @@ test("one ask to a team agent is one row: who asked, which agent, its gaps, and 
   // The chip names the file; the line doesn't say it again.
   await expect(section.getByTestId("gap").first()).toContainText("The goal never says which page");
   await expect(section.getByTestId("gap").first()).not.toContainText("proposal.md:");
-  await expect(section.getByTestId("gap").nth(1).locator("code")).toHaveText("No classes");
+  await expect(section.getByTestId("gap").nth(1).locator("code")).toHaveText("Out of stock");
   await asksShot(page, "run-asks-one");
   expect(errors).toEqual([]);
 });
@@ -916,8 +916,8 @@ test("eight asks group by step, open one at a time, and say what each step did",
   await expect(section.getByTestId("gap")).toHaveCount(1);
   await rows.filter({ hasText: "Asked by the Planner" }).filter({ hasText: "domain-expert" }).getByRole("button", { name: /Show domain-expert/ }).click();
   await expect(section.getByTestId("gap")).toHaveCount(0);
-  await expect(section.getByText("Does a class with a waitlist count as full on the details page?")).toBeVisible();
-  await expect(section.locator("strong", { hasText: "full" })).toBeVisible();
+  await expect(section.getByText("Does a book on back order count as sold out on the product page?")).toBeVisible();
+  await expect(section.locator("strong", { hasText: "sold out" })).toBeVisible();
   await asksShot(page, "run-asks-many");
   expect(errors).toEqual([]);
 });

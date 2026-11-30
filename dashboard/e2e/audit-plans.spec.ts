@@ -26,7 +26,7 @@ function task(id: string, title: string, status: string, order: number, extra: R
 const counts = (c: Partial<Record<string, number>>) => ({ draft: 0, queued: 0, working: 0, needs_you: 0, failed: 0, in_review: 0, merged: 0, dropped: 0, ...c });
 
 const PLANS = [
-  plan("PLANA", "Add a class schedule page", "draft", { state: "drafting", summary: "3 tasks to review, 1 dropped", counts: counts({ draft: 3, dropped: 1 }) }),
+  plan("PLANA", "Add an order history page", "draft", { state: "drafting", summary: "3 tasks to review, 1 dropped", counts: counts({ draft: 3, dropped: 1 }) }),
   plan("PLANB", "Retry the sync job", "executing", {
     state: "running", summary: "1 of 3 merged, 1 in review, 1 working", counts: counts({ merged: 1, in_review: 1, working: 1 }), cost_usd: 14.2, attempts: 4, last_activity_at: NOW,
   }),
@@ -42,10 +42,10 @@ const TEMPLATES = [
 ];
 
 const OPENSPEC = {
-  proposal: "# Proposal\n\nMembers ask for the class schedule on the web. Today it only lives in the app.\n\n## What changes\n\n- A schedule page under `/schedule`\n- An endpoint that lists classes by day",
-  design: "# Design\n\nThe page reads `GET /api/classes?day=` and groups classes by hour.\n\n```ts\nexport async function classesFor(day: string) {\n  return fetch(`/api/classes?day=${day}`).then((r) => r.json());\n}\n```",
-  spec: "# Spec\n\n### Requirement: schedule by day\n\nThe page SHALL show every class for the chosen day, earliest first.",
-  tasks: "# Tasks\n\n- [ ] 1. Add the schedule table\n- [ ] 2. Show the schedule on the page",
+  proposal: "# Proposal\n\nShoppers want to look up past orders on the website. Order emails are the only record today.\n\n## What changes\n\n- An order history page under `/orders`\n- An endpoint that lists orders by month",
+  design: "# Design\n\nThe page reads `GET /api/orders?month=` and groups orders by week.\n\n```ts\nexport async function ordersFor(month: string) {\n  return fetch(`/api/orders?month=${month}`).then((r) => r.json());\n}\n```",
+  spec: "# Spec\n\n### Requirement: orders by month\n\nThe page SHALL show every order for the chosen month, newest first.",
+  tasks: "# Tasks\n\n- [ ] 1. Add the order table\n- [ ] 2. Show the orders on the page",
 };
 
 interface Backend {
@@ -73,9 +73,9 @@ interface Backend {
 
 function freshTasks() {
   return [
-    task("T1", "Add the schedule table", "draft", 0, { state: "draft" }),
-    task("T2", "Show the schedule on the page", "rejected", 1, { state: "dropped", state_detail: "Dropped by a-person" }),
-    task("T3", "Wire the schedule API", "draft", 2, { state: "draft" }),
+    task("T1", "Add the order table", "draft", 0, { state: "draft" }),
+    task("T2", "Show the orders on the page", "rejected", 1, { state: "dropped", state_detail: "Dropped by a-person" }),
+    task("T3", "Wire the orders API", "draft", 2, { state: "draft" }),
     task("T4", "Write the tests", "draft", 3, { state: "draft", depends_on: "T1" }),
   ];
 }
@@ -89,17 +89,17 @@ const pr = (n: number, tone: string, extra: Record<string, unknown> = {}) => ({
 /** A plan at work: one merged, one in review, one needing a person, one failed, one still a draft. */
 function runningTasks() {
   return [
-    task("T1", "Add the schedule table", "filed", 0, {
+    task("T1", "Add the order table", "filed", 0, {
       state: "merged", state_detail: "Pull request #41 merged", attempts: 1, cost_usd: 3.4, ticket_filed: true, covers: ["C1"],
       runs: [{ run_id: "RUN41", status: "merged", created_at: NOW, cost_usd: 3.4 }], prs: [pr(41, "merged", { state: "merged", additions: 120, deletions: 8 })],
       issue_url: "https://github.com/your-team/web/issues/40", issue_number: 40,
     }),
-    task("T2", "Show the schedule on the page", "filed", 1, {
+    task("T2", "Show the orders on the page", "filed", 1, {
       state: "in_review", state_detail: "Checks are still running on `9f1c2ab`.", attempts: 1, cost_usd: 4.1, ticket_filed: true, covers: ["C2"],
       runs: [{ run_id: "RUN52", status: "completed", created_at: NOW, cost_usd: 4.1 }],
       prs: [pr(52, "waiting", { checks: "running", additions: 64, deletions: 3 })],
     }),
-    task("T3", "Wire the schedule API", "filed", 2, {
+    task("T3", "Wire the orders API", "filed", 2, {
       state: "needs_you", state_detail: "Approve pull request #53", attempts: 2, cost_usd: 9.8, ticket_filed: true,
       runs: [{ run_id: "RUN50", status: "retried", created_at: NOW, cost_usd: 5.0 }, { run_id: "RUN53", status: "completed", created_at: NOW, cost_usd: 4.8 }],
       prs: [pr(53, "waiting", { review: "waiting", additions: 210, deletions: 41 }), pr(50, "closed", { state: "closed" })],
@@ -120,9 +120,9 @@ const RUNNING_NEEDS = [
 ];
 
 const RUNNING_CRITERIA = [
-  { id: "C1", text: "The schedule table stores classes by day", tasks: ["T1"], met: true, evidence: [{ task_id: "T1", run_id: "RUN41", state: "proven", words: "proven", by: "tests with and without the change", tests: ["schedule.test.ts"] }] },
-  { id: "C2", text: "The page shows today's classes by default", tasks: ["T2"], met: false, evidence: [{ task_id: "T2", run_id: "RUN52", state: "not_run", words: "not run yet" }] },
-  { id: "C3", text: "The page says when a class is full", tasks: [], met: false, evidence: [] },
+  { id: "C1", text: "The order table stores orders by month", tasks: ["T1"], met: true, evidence: [{ task_id: "T1", run_id: "RUN41", state: "proven", words: "proven", by: "tests with and without the change", tests: ["orders.test.ts"] }] },
+  { id: "C2", text: "The page shows this month's orders by default", tasks: ["T2"], met: false, evidence: [{ task_id: "T2", run_id: "RUN52", state: "not_run", words: "not run yet" }] },
+  { id: "C3", text: "The page says when an order has shipped", tasks: [], met: false, evidence: [] },
 ];
 
 const RUNNING_PLAN = {
@@ -173,9 +173,9 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
         ev("tool_start", { id, name }) + ev("tool_result", { id, name, status: "success", summary: "Done", used });
       const stream = (body: string) => route.fulfill({ status: 200, contentType: "text/event-stream", body });
       const planJson = (tasks: { title: string; description: string; acceptance_criteria: string }[]) =>
-        "```json\n" + JSON.stringify({ title: "Add a class schedule page", description: "Members can see classes by day.", repo: "your-team/web", tasks: tasks.map((t, i) => ({ ...t, order: i })) }, null, 2) + "\n```";
-      const T1 = { title: "Add the classes endpoint", description: "GET /api/classes?day= returns classes for a day.", acceptance_criteria: "- Returns classes sorted by time" };
-      const T2 = { title: "Show the schedule page", description: "A page at /schedule with a day picker.", acceptance_criteria: "- Shows today by default" };
+        "```json\n" + JSON.stringify({ title: "Add an order history page", description: "Shoppers can see past orders by month.", repo: "your-team/web", tasks: tasks.map((t, i) => ({ ...t, order: i })) }, null, 2) + "\n```";
+      const T1 = { title: "Add the orders endpoint", description: "GET /api/orders?month= returns orders for a month.", acceptance_criteria: "- Returns orders newest first" };
+      const T2 = { title: "Show the order history page", description: "A page at /orders with a month picker.", acceptance_criteria: "- Shows this month by default" };
       if (last.includes("fail")) return stream(ev("error", { message: "The model is busy. Try again." }));
       if (last.includes("plan it")) {
         return stream(
@@ -187,12 +187,12 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       }
       if (last.includes("print view")) {
         return stream(
-          ev("text_delta", { text: "Added a print view and tightened the page task.\n\n" + planJson([T1, { ...T2, description: T2.description + " Days are tabs." }, { title: "Add a print view", description: "A print stylesheet for the schedule.", acceptance_criteria: "- Prints one day per page" }]) }) +
+          ev("text_delta", { text: "Added a print view and tightened the page task.\n\n" + planJson([T1, { ...T2, description: T2.description + " Months are tabs." }, { title: "Add a print view", description: "A print stylesheet for the order list.", acceptance_criteria: "- Prints one month per page" }]) }) +
           ev("done", {}),
         );
       }
       if (last.includes("long")) {
-        const para = "The schedule needs an endpoint, a page, and a way to pick a day. ".repeat(6);
+        const para = "The order history needs an endpoint, a page, and a way to pick a month. ".repeat(6);
         return stream(ev("text_delta", { text: Array.from({ length: 10 }, (_, i) => `### Part ${i + 1}\n\n${para}`).join("\n\n") }) + ev("done", {}));
       }
       return stream(
@@ -200,7 +200,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
           call("tu2", "ask_team_agent", { kind: "agent", label: "spec-checker", href: "/skills/agent/?repo=your-team%2Fplaybook&path=agents%2Fspec-checker.md" }) +
           call("tu3", "logs_search", { kind: "source", label: "Service logs", href: "/data-sources/activity" }) +
           call("tu4", "read_skill", { kind: "skill", label: "api-conventions", href: "/skills/item?repo=your-team%2Fplaybook&path=skills%2Fapi-conventions%2FSKILL.md" }) +
-          ev("text_delta", { text: "The schedule page needs an endpoint first, the way your API conventions lay out." }) +
+          ev("text_delta", { text: "The order history page needs an endpoint first, the way your API conventions lay out." }) +
           ev("done", {}),
       );
     }
@@ -238,7 +238,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       if (db.planStatus !== 200) return route.fulfill({ status: db.planStatus, body: "" });
       if (db.slowPlan) await new Promise((r) => setTimeout(r, 1500));
       return json(route, {
-        ...plan(one[1], "Add a class schedule page", "draft", { chat_id: "chat-1", state: "drafting", summary: "3 tasks to review, 1 dropped", ...db.planExtra }),
+        ...plan(one[1], "Add an order history page", "draft", { chat_id: "chat-1", state: "drafting", summary: "3 tasks to review, 1 dropped", ...db.planExtra }),
         task_count: db.tasks.length, tasks: db.tasks, criteria: db.criteria, needs: db.needs, estimate: db.estimate,
       });
     }
@@ -312,7 +312,7 @@ test("plans list shows each plan's progress by state, what needs you, and the co
   await mockApi(page);
   await page.goto("/plans/");
   await expect(page.getByRole("heading", { name: "Plans", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add a class schedule page" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add an order history page" })).toBeVisible();
   const list = page.getByRole("list", { name: "Plans" });
   await expect(list.getByText("Running", { exact: true })).toBeVisible();
   // A running plan sits above a draft one; New plan stays.
@@ -364,8 +364,8 @@ test("plans toolbar: Active counts running plans, Needs you and Done are their o
   await toggles.getByRole("button", { name: /^Done/ }).click();
   await expect(list.getByRole("link", { name: "Clean up old flags" })).toBeVisible();
   await toggles.getByRole("button", { name: /^All/ }).click();
-  await page.getByRole("searchbox", { name: "Search plans" }).fill("class schedule");
-  await expect(page).toHaveURL(/q=class/);
+  await page.getByRole("searchbox", { name: "Search plans" }).fill("order history");
+  await expect(page).toHaveURL(/q=order/);
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("searchbox", { name: "Search plans" }).fill("nothing like this");
   await expect(page.getByText(/No plans match/)).toBeVisible();
@@ -391,7 +391,7 @@ test("plans list error offers a retry that works", async ({ page }) => {
   await expect(page.getByText("Couldn't load your plans")).toBeVisible();
   db.plansFail = false;
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("link", { name: "Add a class schedule page" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add an order history page" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -399,7 +399,7 @@ test("a draft plan: one status line, the estimate before starting, criteria, tas
   const errors = watchConsole(page);
   await mockApi(page, { criteria: RUNNING_CRITERIA.map((c) => ({ ...c, met: false, evidence: [] })) });
   await page.goto("/plans/detail/?id=PLANA");
-  await expect(page.getByRole("heading", { level: 1, name: "Add a class schedule page" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Add an order history page" })).toBeVisible();
   const summary = page.getByRole("list", { name: "About this plan" });
   await expect(summary).toContainText("Drafting");
   await expect(summary).toContainText("3 tasks to review, 1 dropped");
@@ -420,7 +420,7 @@ test("a draft plan: one status line, the estimate before starting, criteria, tas
   await expect(page.getByTestId("criteria-count")).toContainText("3 criteria, 0 proven");
   await expect(page.getByTestId("criterion")).toHaveCount(3);
   // The spec sits below the tasks, open while the plan is a draft.
-  await expect(page.getByText("Why: add a class schedule page")).toBeVisible();
+  await expect(page.getByText("Why: add an order history page")).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Proposal" })).toBeVisible();
   const tasks = page.getByRole("list", { name: "Tasks" });
   await expect(tasks.getByTestId("task")).toHaveCount(4);
@@ -449,7 +449,7 @@ test("approving one task starts it and leaves the other drafts approvable", asyn
   const errors = watchConsole(page);
   const db = await mockApi(page);
   await page.goto("/plans/detail/?id=PLANA");
-  const heading = page.getByRole("heading", { level: 1, name: "Add a class schedule page" });
+  const heading = page.getByRole("heading", { level: 1, name: "Add an order history page" });
   await expect(heading).toBeVisible();
   await page.getByRole("list", { name: "Tasks" }).getByTestId("task").first().getByRole("button", { name: "Approve", exact: true }).click();
   const dialog = page.getByRole("alertdialog", { name: "Approve and start this task?" });
@@ -474,18 +474,18 @@ test("a task opens to what it says; edit sends only what changed, add sends the 
   const errors = watchConsole(page);
   const db = await mockApi(page);
   await page.goto("/plans/detail/?id=PLANA");
-  await page.getByRole("button", { name: "Show details of Add the schedule table" }).click();
-  await expect(page.getByText("Do add the schedule table")).toBeVisible();
+  await page.getByRole("button", { name: "Show details of Add the order table" }).click();
+  await expect(page.getByText("Do add the order table")).toBeVisible();
   await expect(page.getByText("Done when", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Remove task Add the schedule table" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove task Add the order table" })).toBeVisible();
   await shot(page, "plans-detail-task-open");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByLabel("Title").fill("Add the schedule tables");
+  await page.getByLabel("Title").fill("Add the order tables");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect.poll(() => db.writes.find((w) => w.call === "PUT /api/plans/PLANA/tasks/T1")?.body).toEqual({ title: "Add the schedule tables" });
+  await expect.poll(() => db.writes.find((w) => w.call === "PUT /api/plans/PLANA/tasks/T1")?.body).toEqual({ title: "Add the order tables" });
 
   // Run after, from the open task.
-  await page.getByRole("button", { name: "Show details of Show the schedule on the page" }).click();
+  await page.getByRole("button", { name: "Show details of Show the orders on the page" }).click();
   await pickOption(page.getByLabel("Run after"), "T1");
   await expect.poll(() => db.writes.filter((w) => w.call === "PUT /api/plans/PLANA/tasks/T2").map((w) => w.body)).toEqual([{ depends_on: "T1" }]);
 
@@ -544,7 +544,7 @@ test("the Needs you strip names each exact ask with its button", async ({ page }
   // Handled: the strip goes.
   db.needs = [];
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Add a class schedule page" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Add an order history page" })).toBeVisible();
   await expect(page.getByTestId("needs-strip")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -575,14 +575,14 @@ test("each task shows its pull requests as chips coloured by checks and review, 
   // The draft added after approval can still be approved.
   await expect(rows.nth(4).getByRole("button", { name: "Approve and start" })).toBeVisible();
   // Opening a task lists every attempt.
-  await page.getByRole("button", { name: "Show details of Wire the schedule API" }).click();
+  await page.getByRole("button", { name: "Show details of Wire the orders API" }).click();
   await expect(page.getByRole("link", { name: "Attempt 2" })).toHaveAttribute("href", /RUN53/);
   await expect(page.getByRole("link", { name: "Attempt 1" })).toHaveAttribute("href", /RUN50/);
   await expect(page.getByText("Changed since approval")).toBeVisible();
   // Once the plan runs, the spec is folded below the work.
-  await expect(page.getByText("Why: add a class schedule page")).toBeHidden();
+  await expect(page.getByText("Why: add an order history page")).toBeHidden();
   await page.getByTestId("plan-spec").locator("summary").first().click();
-  await expect(page.getByText("Why: add a class schedule page")).toBeVisible();
+  await expect(page.getByText("Why: add an order history page")).toBeVisible();
   // Criteria with their evidence.
   await expect(page.getByTestId("criteria-count")).toContainText("3 criteria, 1 proven");
   await expect(page.getByTestId("criteria-count")).toBeVisible();
@@ -626,11 +626,11 @@ test("a plan reads Done only when every task merged or was dropped", async ({ pa
   await mockApi(page, {
     planExtra: { status: "done", state: "done", summary: "1 of 2 merged, 1 dropped", counts: counts({ merged: 1, dropped: 1 }), cost_usd: 3.4, attempts: 1, destination: "jira", executed_at: NOW, executed_by: "a-person" },
     tasks: [
-      task("T1", "Add the schedule table", "filed", 0, {
+      task("T1", "Add the order table", "filed", 0, {
         state: "merged", state_detail: "Pull request #41 merged", ticket_filed: true, prs: [pr(41, "merged", { state: "merged" })],
         runs: [{ run_id: "RUN41", status: "merged", created_at: NOW, cost_usd: 3.4 }], jira_ticket_key: "WEB-12", jira_ticket_url: "https://your-team.atlassian.net/browse/WEB-12",
       }),
-      task("T2", "Show the schedule on the page", "rejected", 1, { state: "dropped" }),
+      task("T2", "Show the orders on the page", "rejected", 1, { state: "dropped" }),
     ],
     estimate: null,
   });
@@ -643,7 +643,7 @@ test("a plan reads Done only when every task merged or was dropped", async ({ pa
   await expect(page.getByRole("button", { name: "Approve and start" })).toHaveCount(0);
   await expect(page.getByTestId("needs-strip")).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Tasks" }).getByTestId("pr-chip")).toHaveAttribute("data-tone", "merged");
-  await page.getByRole("button", { name: "Show details of Add the schedule table" }).click();
+  await page.getByRole("button", { name: "Show details of Add the order table" }).click();
   await expect(page.getByRole("link", { name: "WEB-12" })).toBeVisible();
   await shot(page, "plans-detail-done");
   expect(errors).toEqual([]);
@@ -691,7 +691,7 @@ test("a missing plan says not found; a failed load offers a retry", async ({ pag
   await shot(page, "plans-detail-error");
   db.planStatus = 200;
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Add a class schedule page" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Add an order history page" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -704,16 +704,16 @@ test("save as template opens from More as a labelled dialog that Escape closes",
   const dialog = page.getByRole("dialog", { name: "Save as template" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("Title")).toBeFocused();
-  await expect(dialog.getByLabel("Title")).toHaveValue("Add a class schedule page template");
+  await expect(dialog.getByLabel("Title")).toHaveValue("Add an order history page template");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Save as template" }).click();
-  await dialog.getByLabel("Tags (optional, separated by commas)").fill("web, schedule");
+  await dialog.getByLabel("Tags (optional, separated by commas)").fill("web, orders");
   await dialog.getByRole("button", { name: "Save template" }).click();
   await expect(dialog).toHaveCount(0);
   expect(db.writes.find((w) => w.call === "POST /api/plans/templates/from-plan/PLANA")?.body).toEqual({
-    title: "Add a class schedule page template", description: "Why: add a class schedule page", tags: ["web", "schedule"],
+    title: "Add an order history page template", description: "Why: add an order history page", tags: ["web", "orders"],
   });
   expect(errors).toEqual([]);
 });
@@ -782,7 +782,7 @@ test("new plan asks one question first, with templates and the destination folde
   await shot(page, "plans-new-options");
   await page.getByRole("button", { name: "Use template New API endpoint" }).click();
   await expect(page).toHaveURL(/\/plans\/detail\/?\?id=PLANA/);
-  await expect(page.getByRole("heading", { name: "Add a class schedule page" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add an order history page" }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -790,7 +790,7 @@ test("a plan chat answer folds its steps into one line and links what it used", 
   const errors = watchConsole(page);
   const db = await mockApi(page);
   await page.goto("/plans/new/");
-  await page.getByRole("textbox", { name: "Message" }).fill("Plan a class schedule page");
+  await page.getByRole("textbox", { name: "Message" }).fill("Plan an order history page");
   await page.keyboard.press("Enter");
   const chips = page.getByRole("list", { name: "What this answer used" });
   await expect(chips).toBeVisible();
@@ -806,7 +806,7 @@ test("a plan chat answer folds its steps into one line and links what it used", 
   await expect(work.getByRole("button", { name: /read skill/ })).toHaveCount(2);
   // The chat sends its id, so what it read is logged together.
   expect(String(db.chatBody?.chat_id ?? "")).toMatch(/^[\w-]{8,64}$/);
-  await expect(page.getByTestId("user-message")).toContainText("Plan a class schedule page");
+  await expect(page.getByTestId("user-message")).toContainText("Plan an order history page");
   await shot(page, "plans-chat-used");
   expect(errors).toEqual([]);
 });
@@ -815,7 +815,7 @@ test("the draft sits beside the chat, marks what an answer changed, and saves th
   const errors = watchConsole(page);
   const db = await mockApi(page);
   await page.goto("/plans/new/");
-  await page.getByRole("textbox", { name: "Message" }).fill("Plan it: a class schedule page");
+  await page.getByRole("textbox", { name: "Message" }).fill("Plan it: an order history page");
   await page.getByRole("button", { name: "Draft a plan" }).click();
   await expect(page.getByTestId("plan-card")).toContainText("Drafted the plan");
   await expect(page.getByTestId("plan-card")).toContainText("2 tasks");
@@ -823,7 +823,7 @@ test("the draft sits beside the chat, marks what an answer changed, and saves th
   // The JSON is not shown as text.
   await expect(page.getByText('"acceptance_criteria"')).toHaveCount(0);
   const panel = page.getByRole("complementary", { name: "Draft plan" });
-  await expect(panel.getByRole("heading", { name: "Add a class schedule page" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Add an order history page" })).toBeVisible();
   await expect(panel.getByRole("list", { name: "Draft tasks" }).getByRole("listitem")).toHaveCount(2);
   // Suggested replies once a draft exists.
   await expect(page.getByRole("list", { name: "Suggested replies" })).toBeVisible();
@@ -849,7 +849,7 @@ test("the draft sits beside the chat, marks what an answer changed, and saves th
   await expect(page).toHaveURL(/\/plans\/detail\/?\?id=PLANA/);
   // Same body as before the redesign: the plan, the destination (GitHub, since Jira is not connected), the chat id.
   expect(Object.keys(db.created ?? {}).sort()).toEqual(["chat_id", "description", "destination", "repo", "tasks", "title"]);
-  expect(db.created).toMatchObject({ title: "Add a class schedule page", repo: "your-team/web", destination: "github" });
+  expect(db.created).toMatchObject({ title: "Add an order history page", repo: "your-team/web", destination: "github" });
   expect((db.created?.tasks as unknown[]).length).toBe(3);
   expect(errors).toEqual([]);
 });

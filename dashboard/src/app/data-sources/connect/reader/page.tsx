@@ -131,7 +131,7 @@ function ConnectReaderPage() {
           if (!missing && !saving) connect();
         }}
       >
-        {text("reader-name", "Name", name, setName, "How agents and your team refer to it, like Bookings.", rest ? "Bookings" : "Search")}
+        {text("reader-name", "Name", name, setName, "How agents and your team refer to it, like Orders.", rest ? "Orders" : "Search")}
         {text("reader-url", rest ? "API address" : "Cluster address", url, setUrl, undefined, rest ? "https://api.example.com" : "https://search.example.com")}
         {rest ? (
           <>
@@ -174,7 +174,7 @@ function ConnectReaderPage() {
               value={guide}
               onChange={setGuide}
               previewNote="Agents get this text as written with the source."
-              placeholder={rest ? "quantity on a product is sessions per week on weekly packs, but the session count on season packs." : "schedule_class holds one document per class; facility_id is the class's own."}
+              placeholder={rest ? "quantity on a line item is copies on print orders, but licences on e-book orders." : "book_editions holds one document per edition; work_id links the editions of one book."}
             />
           )}
         </Field>

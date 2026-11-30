@@ -131,7 +131,7 @@ const FINDINGS: Finding[] = [
   }),
   finding({
     rec_id: "rec_img",
-    title: "Image resize worker runs out of memory on large uploads",
+    title: "PDF render worker runs out of memory on large invoices",
     severity: "warning",
     status: "fixed",
     log_group: "/ecs/prod-web-worker",

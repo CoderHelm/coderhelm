@@ -139,7 +139,7 @@ function analytics(period: string, repo: string | null, deployState: DeployState
     ],
     steps_window_days: 30,
     merged_recent: [
-      { run_id: "01RUNMERGED00000000000000A", title: "Show the class schedule on the details page", repo: "your-team/web", pr_number: 101, pr_url: "https://github.com/your-team/web/pull/101", hours_to_merge: 3.5, human_commits: 0 },
+      { run_id: "01RUNMERGED00000000000000A", title: "Show stock on the product page", repo: "your-team/web", pr_number: 101, pr_url: "https://github.com/your-team/web/pull/101", hours_to_merge: 3.5, human_commits: 0 },
       { run_id: "01RUNMERGED00000000000000B", title: "Retry the sync job once", repo: "your-team/backend", pr_number: 55, pr_url: "https://github.com/your-team/backend/pull/55", hours_to_merge: null, human_commits: null },
     ],
     failed_recent: [
@@ -257,7 +257,7 @@ test("the scorecard answers whether it is worth it, against the previous period"
   // People first, CoderHelm's own work next, runs that recorded nobody last.
   await expect(page.getByRole("table", { name: "By person" }).locator("tbody tr td:first-child")).toHaveText(["Ada Lovelace", "CoderHelm (E2E tests)", "Not recorded"]);
   // Drill-downs open the run behind a number.
-  await expect(page.getByRole("link", { name: "Show the class schedule on the details page" })).toHaveAttribute("href", /^\/runs\/detail\/?\?id=01RUNMERGED00000000000000A$/);
+  await expect(page.getByRole("link", { name: "Show stock on the product page" })).toHaveAttribute("href", /^\/runs\/detail\/?\?id=01RUNMERGED00000000000000A$/);
   await expect(page.getByRole("link", { name: "#101" })).toHaveAttribute("href", "https://github.com/your-team/web/pull/101");
   expect(db.calls).toContain("/api/analytics?days=30");
   await shot(page, "analytics");

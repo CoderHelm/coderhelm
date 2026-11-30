@@ -142,8 +142,8 @@ const SOURCES = [
     aws: { account: ACCOUNT, region: "us-east-1", role_arn: ARN, log_groups: [LOG_GROUP, `${LOG_GROUP}-worker`], cluster: "", database: "" },
   },
   {
-    ...SOURCE_BASE, id: "ds_rest", kind: "rest", name: "Class schedule service REST API", url: `${API_URL}/rest`, kinds: null, schema_available: false,
-    header_name: "X-Readonly-Api-Key-For-CoderHelm", paths: ["/v1/programs/{programId}/schedule-entries-for-the-selected-location"], instructions: NOTES,
+    ...SOURCE_BASE, id: "ds_rest", kind: "rest", name: "Inventory service REST API", url: `${API_URL}/rest`, kinds: null, schema_available: false,
+    header_name: "X-Readonly-Api-Key-For-CoderHelm", paths: ["/v1/warehouses/{warehouseId}/stock-levels-for-every-edition-of-the-selected-book"], instructions: NOTES,
   },
 ];
 

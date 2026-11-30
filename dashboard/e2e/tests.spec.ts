@@ -46,7 +46,7 @@ const FLAKY = makeTest({
   prs_blocked_7d: 4, minutes_lost_7d: 96, cause: { label: "animation_loader", evidence: "The pay button is clicked while the loading overlay is still visible in 5 of 6 failed attempts." },
 });
 const BROKEN = makeTest({
-  id: "t_broken", title: "classes: filters by location", file: "e2e/specs/classes.spec.ts", state: "broken", fail_rate_30d: 0.95,
+  id: "t_broken", title: "books: filters by genre", file: "e2e/specs/books.spec.ts", state: "broken", fail_rate_30d: 0.95,
   prs_blocked_7d: 2, minutes_lost_7d: 40, cause: { label: "selector_changed", evidence: "The filter button lost its label in the last release." },
 });
 const QUARANTINED = makeTest({
@@ -299,11 +299,11 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     calls: [],
     recommendations: [
       {
-        id: "rec_1", repo: WEB, area: "freeze", title: "Freeze a membership for one month", status: "open",
-        why: "A bug in this flow was fixed last week with no test, and no E2E test covers the freeze screens.",
+        id: "rec_1", repo: WEB, area: "pause", title: "Pause a subscription for one month", status: "open",
+        why: "A bug in this flow was fixed last week with no test, and no E2E test covers the pause screens.",
         evidence: [
-          { kind: "bug_ticket", text: "Freeze shows the wrong end date", url: "https://github.com/your-team/web/issues/51" },
-          { kind: "changed_code", text: "src/app/freeze/page.tsx changed in 3 PRs this month" },
+          { kind: "bug_ticket", text: "Pause shows the wrong end date", url: "https://github.com/your-team/web/issues/51" },
+          { kind: "changed_code", text: "src/app/pause/page.tsx changed in 2 PRs this month" },
         ],
       },
       { id: "rec_2", repo: WEB, area: "account", title: "Update the email preferences", status: "open", why: "A busy page with no test.", evidence: [{ kind: "traffic", text: "About 900 visits a day" }] },
@@ -386,7 +386,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     if (p === "/api/tests/coverage") {
       return json(route, {
         areas: [
-          { area: "freeze", paths: ["src/app/freeze/**", "src/components/freeze/**"], tests: [], runs_30d: 0, covered: false },
+          { area: "pause", paths: ["src/app/pause/**", "src/components/pause/**"], tests: [], runs_30d: 0, covered: false },
           { area: "checkout", paths: ["src/app/checkout/**"], tests: [{ id: FLAKY.id, title: FLAKY.title }], runs_30d: 120, covered: true },
         ],
         recommendations: db.recommendations,
@@ -519,7 +519,7 @@ test("tests: needs attention filters by state and search, kept in the address", 
   await page.getByRole("group", { name: "Show tests" }).getByRole("button", { name: /Broken/ }).click();
   await expect(page).toHaveURL(/state=broken/);
   await expect(list.getByRole("listitem")).toHaveCount(1);
-  await expect(list).toContainText("classes: filters by location");
+  await expect(list).toContainText("books: filters by genre");
   await page.goBack();
   await expect(list.getByRole("listitem")).toHaveCount(3);
   await page.getByRole("searchbox", { name: "Search tests" }).fill("saved card");
@@ -582,7 +582,7 @@ test("tests: asking for a fix confirms first and shows the fix status", async ({
 test("tests: a broken test can't be quarantined", async ({ page }) => {
   await mockApi(page);
   await page.goto("/tests/test?id=t_broken");
-  await expect(page.getByRole("heading", { level: 1, name: /classes: filters by location/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /books: filters by genre/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Quarantine", exact: true })).toHaveCount(0);
   await expect(page.getByText(/Broken tests can't be quarantined/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Fix this test" })).toHaveCount(0);
@@ -620,7 +620,7 @@ test("tests: runs, a branch filter, older runs and a run's tests", async ({ page
   await expect(page).toHaveURL(/\/tests\/run\/?\?key=r_/);
   const tests = page.getByRole("list", { name: "Tests in this run" });
   await expect(tests.getByRole("listitem")).toHaveCount(2);
-  await expect(tests.getByRole("listitem").first()).toContainText("classes: filters by location");
+  await expect(tests.getByRole("listitem").first()).toContainText("books: filters by genre");
   await expect(tests).toContainText("element is covered by [data-testid=page-loader]");
   await shot(page, "run-detail");
   await page.getByRole("button", { name: "All tests" }).click();
@@ -683,15 +683,15 @@ test("tests: coverage shows gaps, and a suggestion can be accepted or dismissed"
   const db = await mockApi(page);
   await page.goto("/tests?view=coverage");
   const recs = page.getByRole("list", { name: "Suggested tests" });
-  await expect(recs.getByRole("listitem").filter({ hasText: "Freeze a membership" })).toContainText("Bug ticket:");
-  await expect(recs.getByRole("link", { name: "Freeze shows the wrong end date" })).toHaveAttribute("href", /issues\/51/);
-  await expect(page.getByRole("list", { name: "Areas without a test" })).toContainText("freeze");
+  await expect(recs.getByRole("listitem").filter({ hasText: "Pause a subscription" })).toContainText("Bug ticket:");
+  await expect(recs.getByRole("link", { name: "Pause shows the wrong end date" })).toHaveAttribute("href", /issues\/51/);
+  await expect(page.getByRole("list", { name: "Areas without a test" })).toContainText("pause");
   await expect(page.getByRole("list", { name: "Areas without a test" })).not.toContainText("checkout");
   await page.getByRole("button", { name: "Show 1 covered area" }).click();
   await expect(page.getByRole("list", { name: "Areas without a test" })).toContainText("checkout");
   await shot(page, "coverage");
 
-  const first = recs.getByRole("listitem").filter({ hasText: "Freeze a membership" });
+  const first = recs.getByRole("listitem").filter({ hasText: "Pause a subscription" });
   await first.getByRole("button", { name: "Write this test" }).click();
   await expect(page.getByText(/passes 10 runs in a row/)).toBeVisible();
   await page.getByRole("button", { name: "Write the test" }).click();

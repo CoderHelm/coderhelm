@@ -532,13 +532,13 @@ test("the file table fits the paths, reads code as code, and stacks on a phone",
         finished_at: iso(5),
         verdict: "APPROVE",
         findings: 0,
-        activity: [{ kind: "note", title: "Checking `PHONE_BAR_ITEMS` order", started_at: msIso(78), ended_at: msIso(78), text: "It ends with `More`.", items: [] }],
+        activity: [{ kind: "note", title: "Checking `MOBILE_NAV_ITEMS` order", started_at: msIso(78), ended_at: msIso(78), text: "It ends with `Account`.", items: [] }],
         overview: {
-          summary: "Moves the phone bar's extra links into a `More` menu.",
-          changes: ["Adds `PHONE_BAR_ITEMS` with the links in order", "Keeps `fetchColumns` as it was"],
+          summary: "Moves the mobile nav's extra links into an `Account` menu.",
+          changes: ["Adds `MOBILE_NAV_ITEMS` with the links in order", "Keeps `fetchColumns` as it was"],
           files: [
-            { path: "src/nav/phone-bar.tsx", description: "Reads the links from `PHONE_BAR_ITEMS` and renders the last three inside a `More` menu, so the bar fits a phone screen." },
-            { path: "src/nav/items.ts", description: "Adds `PHONE_BAR_ITEMS`." },
+            { path: "src/nav/mobile-nav.tsx", description: "Reads the links from `MOBILE_NAV_ITEMS` and renders the last three inside an `Account` menu, so the nav fits a small screen." },
+            { path: "src/nav/items.ts", description: "Adds `MOBILE_NAV_ITEMS`." },
             { path: LONG, description: "No behaviour change: `fetchColumns` is only renamed in a comment." },
           ],
           files_total: 3,
@@ -553,10 +553,10 @@ test("the file table fits the paths, reads code as code, and stacks on a phone",
   await expect(table.getByRole("row")).toHaveCount(4);
 
   // Backticks are code everywhere on the page: the summary, the changes, each file's line, the notes.
-  for (const word of ["More", "PHONE_BAR_ITEMS", "fetchColumns"]) await expect(card.locator("code", { hasText: word }).first()).toBeVisible();
-  await expect(table.getByRole("row").nth(1).getByRole("cell").nth(1).locator("code")).toHaveText(["PHONE_BAR_ITEMS", "More"]);
+  for (const word of ["Account", "MOBILE_NAV_ITEMS", "fetchColumns"]) await expect(card.locator("code", { hasText: word }).first()).toBeVisible();
+  await expect(table.getByRole("row").nth(1).getByRole("cell").nth(1).locator("code")).toHaveText(["MOBILE_NAV_ITEMS", "Account"]);
   await expect(card).not.toContainText("`");
-  await expect(page.getByTestId("session-activity").getByRole("heading", { level: 3 }).locator("code")).toHaveText("PHONE_BAR_ITEMS");
+  await expect(page.getByTestId("session-activity").getByRole("heading", { level: 3 }).locator("code")).toHaveText("MOBILE_NAV_ITEMS");
   await expect(page.getByTestId("session-activity")).not.toContainText("`");
 
   // The directory is muted and the file name plain; the full path is the hover text.

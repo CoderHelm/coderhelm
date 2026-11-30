@@ -13,12 +13,12 @@ const now = Date.now();
 const iso = (minsAgo: number) => new Date(now - minsAgo * 60_000).toISOString();
 
 const REASON =
-  "The current rule already matches the crawler: 516 requests blocked in the last hour, 93% on the expected fingerprint. The counting rule stayed under its 500 an hour threshold for 72 hours (at most 292).\n\nThe stream behind the open pull request is down to 2 requests.";
+  "The current rule already matches the bot traffic: 400 requests blocked in the last hour, 90% from the listed bots. The counting rule stayed under its 300 an hour threshold for 48 hours (at most 150).\n\nThe traffic behind the open pull request is down to 10 requests.";
 
 const BASE = {
   ticket_source: "alert",
   ticket_id: "ALERT-1F2E3D4C",
-  title: "ALARM: edge-signature-drift",
+  title: "ALARM: bot-traffic-high",
   repo: "your-team/infra",
   cost_usd: 1.2,
   tokens_in: 1000,
@@ -41,16 +41,16 @@ const RUNS: Record<string, unknown> = {
     status: "no_change",
     no_change: {
       reason: REASON,
-      checks: ["firewall logs, last hour: 516 blocked, 93% on the expected fingerprint", "counting rule, last 72 hours: at most 292 an hour"],
+      checks: ["firewall logs, last hour: 400 blocked, 90% from the listed bots", "counting rule, last 48 hours: at most 150 an hour"],
       open_pr: {
         repo: "your-team/infra",
         number: 31,
         url: "https://github.com/your-team/infra/pull/31",
-        title: "Block the scraper stream at the edge",
+        title: "Block the bot traffic at the firewall",
         verdict: "not_needed",
-        why: "The stream it blocks is down to 2 requests",
+        why: "The traffic it blocks is down to 10 requests",
         closed: true,
-        line: "Pull request #31 is no longer needed, so CoderHelm closed it: The stream it blocks is down to 2 requests. Its branch `coderhelm/alert-1f2e3d4c` is kept.",
+        line: "Pull request #31 is no longer needed, so CoderHelm closed it: The traffic it blocks is down to 10 requests. Its branch `coderhelm/alert-1f2e3d4c` is kept.",
       },
     },
   },
@@ -121,10 +121,10 @@ for (const [label, width, height] of [
     await expect(outcome).toContainText("No change needed");
     await expect(outcome).not.toContainText(/^Done$/);
     const reason = page.getByTestId("no-change-reason");
-    await expect(reason).toContainText("The current rule already matches the crawler");
-    await expect(reason).toContainText("at most 292");
-    await expect(reason).toContainText("down to 2 requests");
-    await expect(page.getByTestId("no-change-checks")).toContainText("firewall logs, last hour: 516 blocked");
+    await expect(reason).toContainText("The current rule already matches the bot traffic");
+    await expect(reason).toContainText("at most 150");
+    await expect(reason).toContainText("down to 10 requests");
+    await expect(page.getByTestId("no-change-checks")).toContainText("firewall logs, last hour: 400 blocked");
     const pr = page.getByTestId("no-change-pr");
     await expect(pr).toHaveAttribute("data-verdict", "not_needed");
     await expect(pr).toContainText("Pull request #31 is no longer needed, so CoderHelm closed it");

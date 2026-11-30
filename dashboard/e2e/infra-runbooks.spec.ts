@@ -106,7 +106,7 @@ test.describe("Infrastructure: database updates", () => {
   test("an unsure match opens no pull request and says what was found; a refused change says why", async ({ page }) => {
     await mockApi(page, overview());
     await page.goto("/security/infrastructure");
-    const unsure = rows(page).filter({ hasText: "terraform-20240311094512345600000001" });
+    const unsure = rows(page).filter({ hasText: "terraform-20200101000000000000000001" });
     await expect(unsure.getByTestId("fix-chip")).toHaveText("Runbook");
     await unsure.getByRole("button", { name: /details of terraform-/ }).click();
     await expect(unsure.getByTestId("fix-decision")).toContainText("is not sure where this resource is defined, so it opens no pull request");

@@ -137,16 +137,16 @@ export const kitem = (over: Partial<KItem>): KItem => ({
   ...over,
 });
 
-/** Two Sanity projects after a sync Sanity rate limited: most documents wait to be read again, a few are read, two can't be seen. */
+/** A Notion source after a sync Notion rate limited: most pages wait to be read again, a few are read, two can't be seen. */
 function waitingItems(): KItem[] {
   const out: KItem[] = [];
   const doc = (i: number, over: Partial<KItem>) =>
-    kitem({ id: `w${i}`, kind: "sanity", source_id: "src_sanity", name: `Location page ${i + 1}`, path: "Marketing site / production", url: `https://www.sanity.io/docs/w${i}`, ...over });
-  for (let i = 0; i < 6; i++) out.push(doc(i, { name: ["Membership policy", "Guest policy", "Summer camp page", "Gift cards", "Parking", "Accessibility"][i], chunks: 40 + i }));
-  for (let i = 6; i < 171; i++) {
-    if (i < 168) out.push(doc(i, { status: "failed", searchable: false, chunks: 0, error: "Sanity is limiting how fast CoderHelm reads. The server asked CoderHelm to slow down (429).", reason: "rate_limited", retry_at: iso(-4) }));
-    else if (i < 169) out.push(doc(i, { status: "failed", searchable: false, chunks: 0, error: "Sanity didn't answer in time. The server is overloaded right now (503).", reason: "unavailable", retry_at: iso(-6) }));
-    else out.push(doc(i, { name: `Private draft ${i}`, status: "failed", searchable: false, chunks: 0, error: "The Sanity connection can't see this.", reason: "forbidden" }));
+    kitem({ id: `w${i}`, kind: "notion", source_id: "src_help", name: `Store page ${i + 1}`, path: "Help center", url: `https://www.notion.so/w${i}`, ...over });
+  for (let i = 0; i < 7; i++) out.push(doc(i, { name: ["Return policy", "Shipping times", "Warranty", "Careers", "Accessibility", "Store hours", "Gift wrapping"][i], chunks: 20 + i }));
+  for (let i = 7; i < 50; i++) {
+    if (i < 47) out.push(doc(i, { status: "failed", searchable: false, chunks: 0, error: "Notion is limiting how fast CoderHelm reads. The server asked CoderHelm to slow down (429).", reason: "rate_limited", retry_at: iso(-4) }));
+    else if (i < 48) out.push(doc(i, { status: "failed", searchable: false, chunks: 0, error: "Notion didn't answer in time. The server is overloaded right now (503).", reason: "unavailable", retry_at: iso(-6) }));
+    else out.push(doc(i, { name: `Private draft ${i}`, status: "failed", searchable: false, chunks: 0, error: "The Notion connection can't see this.", reason: "forbidden" }));
   }
   return out;
 }
@@ -212,17 +212,17 @@ function sourcesFor(state: State): Src[] {
     case "waiting":
       return [
         source({
-          id: "src_sanity",
-          kind: "sanity",
-          label: "Sanity",
-          name: "Marketing site",
-          options: { project_id: "p1abc", dataset: "production" },
-          selection: [{ id: "dataset:p1abc:production", title: "production", kind: "dataset", path: [], include_children: true }],
+          id: "src_help",
+          kind: "notion",
+          label: "Notion",
+          name: "Help center",
+          options: {},
+          selection: [{ id: "page:help", title: "Help center", kind: "page", path: [], include_children: true }],
           status: "syncing",
-          progress: { phase: "waiting", done: 6, total: 171 },
-          items: 6,
+          progress: { phase: "waiting", done: 7, total: 50 },
+          items: 7,
           failed_items: 2,
-          waiting_items: 163,
+          waiting_items: 41,
           next_retry_at: iso(-4),
           live_updates: false,
           interval_mins: 15,
@@ -414,40 +414,40 @@ export const run = (over: Partial<Run>): Run => ({
 
 export function runsFor(db: Backend): Run[] {
   if (db.state === "waiting") {
-    const limited = Array.from({ length: 48 }, (_, i) => ({
-      name: `Location page ${i + 7}`,
-      url: `https://www.sanity.io/docs/w${i + 6}`,
+    const limited = Array.from({ length: 40 }, (_, i) => ({
+      name: `Store page ${i + 8}`,
+      url: `https://www.notion.so/w${i + 7}`,
       kind: "waiting",
-      error: "Sanity is limiting how fast CoderHelm reads. The server asked CoderHelm to slow down (429).",
+      error: "Notion is limiting how fast CoderHelm reads. The server asked CoderHelm to slow down (429).",
       fix: "Nothing to do: it's read again on its own.",
       reason: "rate_limited",
     }));
     return [
       run({
-        source_id: "src_sanity",
+        source_id: "src_help",
         trigger: "added",
         started_at: iso(6),
         ended_at: iso(5),
-        took_secs: 64,
+        took_secs: 30,
         result: "problems",
-        listed: 171,
-        added: 6,
+        listed: 50,
+        added: 7,
         updated: 0,
         unchanged: 0,
         failed: 2,
-        waiting: 163,
-        embedded: 251,
+        waiting: 41,
+        embedded: 140,
         reused: 0,
         via: "sign_in",
         reasons: [
-          { kind: "waiting", reason: "rate_limited", count: 162 },
+          { kind: "waiting", reason: "rate_limited", count: 40 },
           { kind: "failed", reason: "forbidden", count: 2 },
           { kind: "waiting", reason: "unavailable", count: 1 },
         ],
         problems: [
           ...limited,
-          { name: "Location page 169", url: "https://www.sanity.io/docs/w168", kind: "waiting", error: "Sanity didn't answer in time. The server is overloaded right now (503).", fix: "Nothing to do: it's read again on its own.", reason: "unavailable" },
-          { name: "Private draft 169", url: "", kind: "failed", error: "The Sanity connection can't see this.", fix: "Give the connection access to it in the app, then check for changes.", reason: "forbidden" },
+          { name: "Store page 48", url: "https://www.notion.so/w47", kind: "waiting", error: "Notion didn't answer in time. The server is overloaded right now (503).", fix: "Nothing to do: it's read again on its own.", reason: "unavailable" },
+          { name: "Private draft 49", url: "", kind: "failed", error: "The Notion connection can't see this.", fix: "Give the connection access to it in the app, then check for changes.", reason: "forbidden" },
         ],
       }),
     ];

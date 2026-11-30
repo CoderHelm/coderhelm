@@ -20,7 +20,7 @@ export const SAMPLE_QUERY: Record<string, string> = {
   "/alerts/detail": `?id=${encodeURIComponent(ALERT_ID)}`,
   "/setup/run": `?id=${SETUP_RUN_ID}`,
   "/security/detail": `?id=${encodeURIComponent(SECURITY_FINDING_ID)}`,
-  "/skills/item": `?repo=${encodeURIComponent(REPO)}&path=${encodeURIComponent(".claude/skills/schedule-table-conventions/SKILL.md")}`,
+  "/skills/item": `?repo=${encodeURIComponent(REPO)}&path=${encodeURIComponent(".claude/skills/stock-table-conventions/SKILL.md")}`,
   "/skills/agent": `?repo=${encodeURIComponent(REPO)}&path=${encodeURIComponent(".claude/agents/payments-reconciliation-reviewer.md")}`,
   "/support/ticket": `?id=${SUPPORT_TICKET_ID}`,
   "/brain/knowledge/base": "?id=kb_wide",

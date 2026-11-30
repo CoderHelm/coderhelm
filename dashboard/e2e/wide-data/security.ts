@@ -40,7 +40,7 @@ const finding = (over: Record<string, unknown>) => ({
   evidence: {
     summary: `The vulnerable function Parser.onHeadersComplete runs on every request through the proxy route. ${SENTENCE}`,
     lines: [
-      { file: FILE, line: 44, text: "fetch(upstream, { dispatcher: agentWithPipeliningEnabledForTheUpstreamScheduleService })" },
+      { file: FILE, line: 44, text: "fetch(upstream, { dispatcher: agentWithPipeliningEnabledForTheUpstreamInventoryService })" },
       { file: FILE_2, line: 12, text: `new Agent({ pipelining: 1 }) // ${TOKEN}` },
     ],
     checked: "3 symbols from the fix commit, 2 call sites, the deployment config",
