@@ -133,30 +133,68 @@ for (const mode of ["hosted", "selfhosted"] as const) {
 
 test.describe("who isn't linked", () => {
   for (const width of [390, 768, 1440, 1920]) {
-    test(`at ${width}px: every member reads as someone, the list is short, the words wrap`, async ({ page }) => {
+    test(`at ${width}px: one line on the overview, every member a row with words in Members`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await mockSignIn(page);
       await page.goto("/settings/sign-in");
-      const block = page.getByTestId("sso-unlinked-microsoft");
-      await expect(block).toContainText("Not linked to Microsoft Entra yet (7)");
-      // The first five, then the way to the rest.
-      await expect(block.getByTestId("unlinked-member")).toHaveCount(5);
-      await noEmptyRows(page, "unlinked-list");
-      await expect(block.getByTestId("unlinked-list")).toContainText("dev@example.org");
-      await expect(block.getByTestId("unlinked-list")).toContainText("@octo-example");
-      await expect(block.getByTestId("unlinked-list")).toContainText("A member without an email");
-      await expect(block.getByTestId("unlinked-see-all")).toHaveText("Show all 7 in Members");
-      await notClipped(page, "unlinked-intro");
+      // No list of people on the overview: one line and the way to them.
+      await expect(page.getByTestId("member-line")).toHaveCount(0);
+      const line = page.getByTestId("sso-impact-microsoft");
+      await expect(line).toContainText("7 people haven't linked Microsoft Entra yet.");
+      await notClipped(page, "sso-impact-microsoft");
       await notClipped(page, "sso-recovery-microsoft");
       await noSidewaysScroll(page);
 
-      await block.getByTestId("unlinked-see-all").click();
+      await line.getByTestId("unlinked-see-all").click();
       await expect(page).toHaveURL(/\/settings\/sign-in\/members\/?\?provider=microsoft$/);
       await expect(page.getByTestId("sign-in-member")).toHaveCount(7);
       await noEmptyRows(page, "sign-in-member");
       await noSidewaysScroll(page);
     });
   }
+});
+
+test.describe("one state for each provider", () => {
+  test("ready: the provider row says On, and the checks fold to one line", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockSignIn(page);
+    await page.goto("/settings/sign-in");
+    await expect(page.getByTestId("provider-state-microsoft")).toHaveText("On");
+    await expect(page.getByTestId("sso-choose-microsoft")).toContainText("Ready");
+    await expect(page.getByTestId("sso-checks-summary-microsoft")).toHaveText("Ready: 4 of 4 checks");
+    await expect(page.getByTestId("need-on-microsoft")).toBeHidden();
+    await expect(page.getByTestId("need-on-microsoft")).toHaveAttribute("data-ok", "yes");
+    await expect(page.getByTestId("require-sso-microsoft")).toBeEnabled();
+    // The overview is a summary: the Require button is on the first screen.
+    const box = await page.getByTestId("require-sso-microsoft").boundingBox();
+    expect((box?.y ?? 9999) + (box?.height ?? 0)).toBeLessThanOrEqual(1000);
+  });
+
+  test("no Microsoft app on the install: the row and the Require card both say it isn't there", async ({ page }) => {
+    await mockSignIn(page, { selfHosted: true, microsoftAvailable: false });
+    await page.goto("/settings/sign-in");
+    await expect(page.getByTestId("provider-state-microsoft")).toHaveText("Not available on this install yet");
+    await expect(page.getByTestId("provider-microsoft")).not.toContainText("linked");
+    await expect(page.getByTestId("provider-open-microsoft")).toHaveText("See what it needs");
+    await page.getByTestId("sso-choose-microsoft").click();
+    await expect(page.getByTestId("sso-choose-microsoft")).not.toContainText("Ready");
+    await expect(page.getByTestId("need-on-microsoft")).toHaveAttribute("data-ok", "no");
+    await expect(page.getByTestId("go-setup-microsoft")).toHaveText("See what it needs");
+    await expect(page.getByTestId("require-sso-microsoft")).toBeDisabled();
+  });
+
+  test("the row and the card agree even if the server calls a provider ready that the install can't offer", async ({ page }) => {
+    // Microsoft's app removed after a tenant was set up: the server still reports the old setup.
+    await mockSignIn(page, { microsoftAvailable: true });
+    await page.route((url) => url.pathname === "/api/sign-in/microsoft", (route) =>
+      route.fulfill({ contentType: "application/json", body: JSON.stringify({ available: false, redirect_uri: "http://localhost:3111/auth/microsoft/callback", setup: null, self_hosted: false, domains: [] }) }),
+    );
+    await page.goto("/settings/sign-in");
+    await expect(page.getByTestId("provider-state-microsoft")).toHaveText("Not available on this install yet");
+    await page.getByTestId("sso-choose-microsoft").click();
+    await expect(page.getByTestId("need-on-microsoft")).toHaveAttribute("data-ok", "no");
+    await expect(page.getByTestId("require-sso-microsoft")).toBeDisabled();
+  });
 });
 
 test.describe("Members", () => {
@@ -221,7 +259,7 @@ test.describe("requiring it", () => {
     await expect(page.getByText(/and other details/)).toHaveCount(0);
     await expect(page.getByTestId("sso-recovery-microsoft")).toContainText("If Microsoft Entra is down, nobody can sign in until it's back.");
     await expect(page.getByTestId("sso-recovery-microsoft").getByRole("link", { name: /Learn more/ })).toHaveAttribute("href", /docs\.coderhelm\.com\/concepts\/sign-in/);
-    await expect(page.getByTestId("require-sso-keys")).toContainText("suspended, not deleted");
+    await expect(page.getByTestId("api-keys-summary")).toContainText("works only while its maker is linked");
 
     await page.getByTestId("require-sso-microsoft").click();
     const dialog = page.getByTestId("require-sso-confirm");

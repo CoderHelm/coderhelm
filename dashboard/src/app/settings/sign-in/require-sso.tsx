@@ -13,7 +13,7 @@ import { CheckIcon } from "@/components/icons";
 import { api, ApiError, type SignInSettings, type SsoOption, type SsoProvider, type UnlinkedMember } from "@/lib/api";
 import { apiBase } from "@/lib/runtime-config";
 import { buttonClass, focusRing, fullWidthOnPhone, linkButton, secondaryButton, dangerButton } from "@/components/ui";
-import { MemberLine, SIGN_IN_PAGES, SSO_DOCS_URL, memberName, providerPage } from "./shared";
+import { SIGN_IN_PAGES, SSO_DOCS_URL, memberName, providerPage, providerStatus } from "./shared";
 
 /**
  * Words the server writes name the product too; show them with its one
@@ -32,14 +32,11 @@ export function names(list: UnlinkedMember[], max = 5): string {
   return `${words.slice(0, max).join(", ")} and ${rest} ${rest === 1 ? "other" : "others"}`;
 }
 
-/** How many unlinked members the overview shows before "See all". */
-const PREVIEW = 5;
-
 /** The one line an owner reads before requiring a provider: what happens if it is down, and the way back. */
 export function recoveryLine(name: string, selfHosted: boolean): string {
   return selfHosted
-    ? `If ${name} is down, nobody can sign in until it's back. To turn the rule off without it, someone with this install's AWS access runs the recovery script.`
-    : `If ${name} is down, nobody can sign in until it's back. To turn the rule off without it, an owner contacts CoderHelm support, who verify them first.`;
+    ? `If ${name} is down, nobody can sign in until it's back. Only someone with this install's AWS access can turn the rule off.`
+    : `If ${name} is down, nobody can sign in until it's back. Only CoderHelm support can turn the rule off, after checking it's an owner.`;
 }
 
 function ProviderMark({ provider }: { provider: SsoProvider }) {
@@ -47,8 +44,14 @@ function ProviderMark({ provider }: { provider: SsoProvider }) {
 }
 
 /** How many of a provider's requirements are still open. */
-function openSteps(o: SsoOption, selfHosted: boolean): number {
-  return [o.is_owner, o.set_up && o.enabled, selfHosted || o.domains_verified, o.session_from_provider].filter((ok) => !ok).length;
+function openSteps(o: SsoOption, selfHosted: boolean, microsoftAvailable: boolean): number {
+  const on = providerStatus(o, selfHosted, microsoftAvailable).on;
+  return [o.is_owner, on, selfHosted || o.domains_verified, o.session_from_provider].filter((ok) => !ok).length;
+}
+
+/** "7 people haven't" / "1 person hasn't". */
+function peopleHavent(n: number): string {
+  return `${n} ${n === 1 ? "person hasn't" : "people haven't"}`;
 }
 
 /**
@@ -90,7 +93,7 @@ export function RequireSso({
 
   // The provider whose checklist shows: the person's pick, else the readiest one.
   const [picked, setPicked] = useState<SsoProvider | null>(null);
-  const readiest = [...options].sort((a, b) => openSteps(a, selfHosted) - openSteps(b, selfHosted))[0] ?? null;
+  const readiest = [...options].sort((a, b) => openSteps(a, selfHosted, microsoftAvailable) - openSteps(b, selfHosted, microsoftAvailable))[0] ?? null;
   const chosen = options.find((o) => o.provider === picked) ?? readiest;
 
   const sendRequireSso = async (to: SsoProvider | "", acknowledge: boolean) => {
@@ -149,7 +152,6 @@ export function RequireSso({
     }
   };
 
-  const shown = inUse ?? chosen;
   const since = data.require_sso_since ? new Date(data.require_sso_since).toLocaleDateString() : "";
 
   return (
@@ -203,13 +205,13 @@ export function RequireSso({
       </div>
 
       {!inUse && options.length > 0 && chosen && (
-        <div className="space-y-4 px-4 py-4">
+        <div className="space-y-3 px-4 py-4">
           <fieldset className="min-w-0">
-            <legend className="text-sm font-medium text-zinc-200">Provider</legend>
-            <div role="radiogroup" aria-label="Provider" className="mt-2 grid gap-2 sm:grid-cols-2">
+            <legend className="sr-only">Provider</legend>
+            <div role="radiogroup" aria-label="Provider" className="grid gap-2 sm:grid-cols-2">
               {options.map((o) => {
                 const on = o.provider === chosen.provider;
-                const left = openSteps(o, selfHosted);
+                const left = openSteps(o, selfHosted, microsoftAvailable);
                 return (
                   <button
                     key={o.provider}
@@ -241,47 +243,33 @@ export function RequireSso({
             selfEmail={selfEmail}
             teamId={teamId}
             saving={saving}
-            available={chosen.provider !== "microsoft" || microsoftAvailable}
+            microsoftAvailable={microsoftAvailable}
             onRequire={() => setConfirming(chosen)}
           />
         </div>
       )}
 
-      {shown && (
-        <div className="min-w-0 space-y-3 px-4 py-4" data-testid={`sso-unlinked-${shown.provider}`}>
-          <h3 className="text-sm font-medium text-zinc-200">
-            {shown.unlinked.length === 0 ? `Everyone has linked ${shown.name}` : `Not linked to ${shown.name} yet (${shown.unlinked.length})`}
-          </h3>
-          {shown.unlinked.length > 0 && (
-            <>
-              <p className="max-w-prose text-sm text-zinc-400" data-testid="unlinked-intro">
-                {inUse
-                  ? `They can't sign in until they're linked. Give each of them a one-time link from Members.`
-                  : `Each of them links ${shown.name} in Settings, Security. Once it's required, anyone who hasn't can't sign in until an admin gives them a one-time link.`}
-              </p>
-              <ul className="space-y-3" data-testid="unlinked-list">
-                {shown.unlinked.slice(0, PREVIEW).map((m) => (
-                  <li key={m.user_id} className="min-w-0" data-testid="unlinked-member">
-                    <MemberLine m={m} />
-                  </li>
-                ))}
-              </ul>
-              <Link href={`${SIGN_IN_PAGES.members}?provider=${shown.provider}`} className={linkButton} data-testid="unlinked-see-all">
-                {inUse
-                  ? "Make one-time links in Members"
-                  : shown.unlinked.length > PREVIEW
-                    ? `Show all ${shown.unlinked.length} in Members`
-                    : "See them in Members"}
-              </Link>
-            </>
-          )}
-          {inUse && inUse.keys_unread && (
-            <p className="text-sm text-amber-300" data-testid="keys-unread">
+      {inUse && (
+        <div className="min-w-0 space-y-1 px-4 py-3 text-sm" data-testid={`sso-unlinked-${inUse.provider}`}>
+          <p className="text-zinc-400">
+            {inUse.unlinked.length === 0 ? (
+              `Everyone has linked ${inUse.name}.`
+            ) : (
+              <>
+                {peopleHavent(inUse.unlinked.length)} linked {inUse.name}, so they can&apos;t sign in.{" "}
+                <Link href={`${SIGN_IN_PAGES.members}?provider=${inUse.provider}`} className={linkButton} data-testid="unlinked-see-all">
+                  Give them one-time links in Members
+                </Link>
+              </>
+            )}
+          </p>
+          {inUse.keys_unread && (
+            <p className="text-amber-300" data-testid="keys-unread">
               CoderHelm couldn&apos;t read the team&apos;s keys, so it can&apos;t say which are suspended. Try again in a minute.
             </p>
           )}
-          {inUse && !inUse.keys_unread && (inUse.suspended_keys ?? []).length > 0 && (
-            <p className="text-sm text-amber-300" data-testid={`suspended-keys-${inUse.provider}`}>
+          {!inUse.keys_unread && (inUse.suspended_keys ?? []).length > 0 && (
+            <p className="text-amber-300" data-testid={`suspended-keys-${inUse.provider}`}>
               Suspended now: {(inUse.suspended_keys ?? []).map((k) => k.name).join(", ")}
             </p>
           )}
@@ -309,7 +297,7 @@ function ChosenProvider({
   selfEmail,
   teamId,
   saving,
-  available,
+  microsoftAvailable,
   onRequire,
 }: {
   o: SsoOption;
@@ -318,27 +306,27 @@ function ChosenProvider({
   selfEmail: string;
   teamId: string;
   saving: boolean;
-  /** The provider can be set up on this install at all. */
-  available: boolean;
+  microsoftAvailable: boolean;
   onRequire: () => void;
 }) {
-  const on = o.set_up && o.enabled;
+  // The same state the provider's row on the overview shows.
+  const { available, on } = providerStatus(o, selfHosted, microsoftAvailable);
   // Each step links to the part of the provider's own page that does it.
   const page = providerPage(o.provider);
   const setupHref = `${page}#${o.set_up ? "turn-on" : "setup"}`;
-  const left = openSteps(o, selfHosted);
+  const left = openSteps(o, selfHosted, microsoftAvailable);
+  const total = selfHosted ? 3 : 4;
+  const ready = o.ready && available;
   const keys = o.suspended_keys ?? [];
   const reason = !o.is_owner
     ? "Only the owner can turn this on."
     : left > 0
-      ? `Finish the ${left === 1 ? "step" : `${left} steps`} above first.`
+      ? `Finish the ${left === 1 ? "step" : `${left} steps`} first.`
       : "";
 
   return (
-    <div className="space-y-4" data-testid={`sso-option-${o.provider}`}>
-      <div>
-        <h3 className="text-sm font-medium text-zinc-200">Before you require {o.name}</h3>
-        <ol className="mt-2 space-y-3">
+    <div className="space-y-3" data-testid={`sso-option-${o.provider}`}>
+      <Checks allDone={left === 0} done={total - left} total={total} provider={o.provider} name={o.name}>
           <Need ok={o.is_owner} testId={`need-owner-${o.provider}`} title="You're the owner">
             {o.is_owner ? null : "Only the owner can turn single sign-on on or off. Ask them to do it here."}
           </Need>
@@ -379,19 +367,17 @@ function ChosenProvider({
               <span className="text-zinc-400">Sign in with {o.name} so you know it works for you.</span>
             )}
           </Need>
-        </ol>
-      </div>
+      </Checks>
 
-      <div className="space-y-1 text-sm" data-testid={`sso-impact-${o.provider}`}>
-        <p className="text-zinc-400">
-          {o.unlinked.length === 0
-            ? `Everyone has linked ${o.name}.`
-            : `${o.unlinked.length} ${o.unlinked.length === 1 ? "person hasn't" : "people haven't"} linked ${o.name} yet.`}{" "}
-          {o.keys_unread
-            ? null
-            : keys.length === 0
-              ? "No keys would be suspended."
-              : `${keys.length} ${keys.length === 1 ? "key" : "keys"} would be suspended.`}
+      <div className="space-y-1 text-sm" data-testid={`sso-unlinked-${o.provider}`}>
+        <p className="text-zinc-400" data-testid={`sso-impact-${o.provider}`}>
+          {o.unlinked.length === 0 ? `Everyone has linked ${o.name}.` : `${peopleHavent(o.unlinked.length)} linked ${o.name} yet.`}
+          {o.keys_unread ? null : keys.length > 0 ? ` ${keys.length} ${keys.length === 1 ? "key" : "keys"} would be suspended.` : null}{" "}
+          {o.unlinked.length > 0 && (
+            <Link href={`${SIGN_IN_PAGES.members}?provider=${o.provider}`} className={linkButton} data-testid="unlinked-see-all">
+              See who
+            </Link>
+          )}
         </p>
         {o.keys_unread && (
           <p className="text-amber-300" data-testid="keys-unread">
@@ -404,14 +390,14 @@ function ChosenProvider({
         <button
           type="button"
           onClick={onRequire}
-          disabled={saving || !o.ready}
+          disabled={saving || !ready}
           aria-describedby={reason ? `require-sso-reason-${o.provider}` : undefined}
           className={`${buttonClass("primary")} ${fullWidthOnPhone}`}
           data-testid={`require-sso-${o.provider}`}
         >
           Require {o.name}
         </button>
-        {!o.ready && (
+        {!ready && (
           <p id={`require-sso-reason-${o.provider}`} className="text-sm text-zinc-400" data-testid="require-sso-reason">
             {reason || `${o.name} isn't ready yet. Reload the page and try again.`}
           </p>
@@ -424,6 +410,40 @@ function ChosenProvider({
           <span className="sr-only"> about requiring single sign-on (opens in a new tab)</span>
         </a>
       </p>
+    </div>
+  );
+}
+
+/**
+ * What turning it on needs. While any step is open the list shows, each with
+ * how to do it; once every step is done it folds to one line.
+ */
+function Checks({ allDone, done, total, provider, name, children }: { allDone: boolean; done: number; total: number; provider: string; name: string; children: ReactNode }) {
+  if (allDone) {
+    return (
+      <details className="group min-w-0 text-sm" data-testid={`sso-checks-${provider}`}>
+        <summary className={`flex cursor-pointer list-none items-center gap-2 rounded text-zinc-200 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+          <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-emerald-950">
+            <span className="scale-75">
+              <CheckIcon />
+            </span>
+          </span>
+          <span data-testid={`sso-checks-summary-${provider}`}>
+            Ready: {done} of {total} checks
+          </span>
+          <span className="text-zinc-400 group-open:hidden">Show</span>
+          <span className="hidden text-zinc-400 group-open:inline">Hide</span>
+        </summary>
+        <ol className="mt-3 space-y-3">{children}</ol>
+      </details>
+    );
+  }
+  return (
+    <div className="min-w-0" data-testid={`sso-checks-${provider}`}>
+      <h3 className="text-sm font-medium text-zinc-200">
+        Before you require {name}: {done} of {total} done
+      </h3>
+      <ol className="mt-2 space-y-3">{children}</ol>
     </div>
   );
 }
