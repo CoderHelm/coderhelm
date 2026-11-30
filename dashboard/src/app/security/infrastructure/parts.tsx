@@ -7,19 +7,22 @@
 // runbook when a person applies it.
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Callout } from "@/components/callout";
 import { PermissionCheckNote } from "@/components/permission-check-note";
 import { useCan } from "@/hooks/use-can";
-import { infraMissingOf, usePermissionChecks } from "@/hooks/use-permission-checks";
+import { infraMissingOf, usePermissionChecks, type AccountPermissions } from "@/hooks/use-permission-checks";
 import type { AwsPermissions } from "@/lib/api";
 import { CodeBlock } from "@/components/code-block";
 import { Chip, DetailBlock, Time } from "@/components/list";
 import { Code } from "@/components/settings";
-import { linkButton } from "@/components/ui";
+import { linkButton, smallPrimaryButton } from "@/components/ui";
 import {
+  APPLY_STAGE_LOOK,
   CONFIDENCE_LOOK,
   FIX_LOOK,
+  MAINTENANCE_ABILITY,
+  applyStage,
   isClosed,
   howWords,
   locationHref,
@@ -399,16 +402,94 @@ export function PrNotesBlocks({ n }: { n: InfraPrNotes }) {
   );
 }
 
-/** What CoderHelm applies after an approval, and what AWS answered. */
+/** A permission check says the role may apply approved database maintenance (null: the check doesn't say). */
+function maintenanceAllowedBy(v: AwsPermissions | null | undefined): boolean | null {
+  if (!v || v.status === "error") return null;
+  const g = v.abilities.find((x) => x.key === MAINTENANCE_ABILITY);
+  return g ? g.missing.length === 0 : null;
+}
+
+/**
+ * An approved action AWS refused because the account's role may not apply
+ * database maintenance: what happened, who does the one step, and the step
+ * itself (the account's update stack with database maintenance already on).
+ * The approval stays; once a check says the role may, CoderHelm sends it
+ * again by itself and the row moves on.
+ */
+export function AccessNeeded({
+  f,
+  account,
+  access,
+  onOpen,
+  onGranted,
+}: {
+  f: InfraFinding;
+  account?: InfraAccount;
+  access?: AccountPermissions;
+  onOpen?: () => void;
+  onGranted?: () => void;
+}) {
+  const acct = f.account;
+  const url = account?.apply_access_url ?? null;
+  const granted = maintenanceAllowedBy(access?.view) === true;
+  // The worker sends it on the check that saw the access: read the row again shortly after.
+  useEffect(() => {
+    if (!granted || !onGranted) return;
+    const timers = [20_000, 60_000].map((ms) => window.setTimeout(onGranted, ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [granted, onGranted]);
+  if (granted) {
+    return (
+      <p className="mt-2 text-xs text-sky-300" role="status" data-testid="apply-access-granted">
+        Access is in place in account {acct}. CoderHelm is sending the approved update to AWS with the approval it has; this row updates by itself.
+      </p>
+    );
+  }
+  return (
+    <div className="mt-2 max-w-prose rounded-md border border-amber-500/30 bg-amber-500/5 p-3" data-testid="apply-access">
+      <p className="text-sm text-amber-200">
+        AWS refused: CoderHelm&apos;s role in account {acct} may not apply database maintenance yet. Your approval is kept.
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+        One step for an AWS admin of account {acct}: open AWS from the button, check it shows that account, and press Create stack. It lets the role apply pending RDS and
+        Aurora maintenance on this account&apos;s own databases, only after an approval like this one. CoderHelm then applies this update by itself.
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {url ? (
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className={smallPrimaryButton}
+            onClick={() => onOpen?.()}
+            data-testid="apply-access-link"
+            title={`Opens AWS CloudFormation with the update stack for CoderHelm's role, database maintenance already on (it adds ${f.fix.apply?.permission || "the permission to apply pending maintenance"}).`}
+          >
+            Allow database maintenance in AWS
+          </a>
+        ) : (
+          <Link href={`/settings/integrations/aws?account=${encodeURIComponent(acct)}`} className={linkButton} data-testid="apply-access-settings">
+            Open account {acct} in Settings
+          </Link>
+        )}
+        <span className="text-xs text-zinc-400">Needs an AWS admin of account {acct}</span>
+      </div>
+      {access && (access.checking || access.pressedAt) ? <PermissionCheckNote s={access} /> : null}
+    </div>
+  );
+}
+
+/** What CoderHelm applies after an approval, and where it stands. */
 function ApplyBlock({ f }: { f: InfraFinding }) {
   const plan = f.fix.apply;
   if (!plan) return null;
   const a = f.apply;
+  const stage = applyStage(f);
   return (
     <DetailBlock title="What CoderHelm applies">
       <p className="max-w-prose text-sm leading-relaxed text-zinc-300 [overflow-wrap:anywhere]" data-testid="apply-plan">
-        <Code>{plan.action}</Code> through AWS&apos;s apply-pending-maintenance-action, on {plan.arns.length} resource{plan.arns.length === 1 ? "" : "s"}, in the next
-        maintenance window unless you pick now. {plan.effect}
+        CoderHelm asks AWS to apply this pending maintenance on {plan.arns.length} resource{plan.arns.length === 1 ? "" : "s"}, in the next maintenance window unless
+        you pick now. {plan.effect}
       </p>
       {a?.approved_at && (
         <p className="mt-1 text-xs text-zinc-400" data-testid="apply-approved">
@@ -422,9 +503,9 @@ function ApplyBlock({ f }: { f: InfraFinding }) {
           ) : null}
         </p>
       )}
-      {a?.missing_permission && (
-        <p className="mt-1 text-xs text-amber-300" data-testid="apply-missing-permission">
-          The role in this account lacks <Code>{a.missing_permission}</Code>. Turn ApplyMaintenance on in the role&apos;s update stack, or follow the runbook below.
+      {stage && (
+        <p className="mt-1 max-w-prose text-xs text-zinc-300" data-testid="apply-stage-words" data-stage={stage}>
+          {APPLY_STAGE_LOOK[stage].hover}
         </p>
       )}
     </DetailBlock>
@@ -447,6 +528,10 @@ export function FindingDetails({ f }: { f: InfraFinding }) {
             {f.status === "removed" ? (
               <>
                 A full read of the account <Time iso={f.removed_at ?? f.fixed_at} /> no longer lists this resource. Nothing to do.
+              </>
+            ) : applyStage(f) === "applied" ? (
+              <>
+                AWS accepted CoderHelm&apos;s request, and the read of the account <Time iso={f.fixed_at} /> no longer lists it as pending. Nothing to do.
               </>
             ) : (
               <>

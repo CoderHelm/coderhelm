@@ -40,16 +40,33 @@ export interface InfraApplyPlan {
   effect: string;
 }
 
+/**
+ * Where an approved action stands, from what AWS answered and what a later
+ * read saw, never from the approval alone:
+ * - waiting: approved, its turn has not come (the note says why);
+ * - blocked_on_access: AWS refused because the role may not apply it; the
+ *   approval stays and CoderHelm sends it again once the role may;
+ * - refused: AWS refused for another reason (the note says it);
+ * - sent: AWS accepted it; the next read confirms it;
+ * - applied: a read after AWS accepted it no longer lists it.
+ */
+export type ApplyStage = "waiting" | "blocked_on_access" | "refused" | "sent" | "applied";
+
 /** A person's approval, and what AWS answered. */
 export interface InfraApplyState {
   opt_in: ApplyWhen;
   approved_by: string;
   approved_at: string;
+  /** When AWS accepted the request (not yet confirmed by a read). */
   applied_at?: string;
   applied?: string[];
   note?: string;
   /** The IAM action the role lacks, when AWS refused for that. */
   missing_permission?: string;
+  /** When AWS last refused it. */
+  refused_at?: string;
+  /** The server's word on where it stands (older servers leave it out: {@link applyStage}). */
+  stage?: ApplyStage;
 }
 
 export type InfraConfidence = "high" | "medium" | "low";
@@ -236,6 +253,8 @@ export interface InfraAccount {
   read: { read_at: string; resources: number; errors: InfraReadError[] } | null;
   /** Whether the role may apply approved maintenance (null until checked). */
   apply_maintenance?: boolean | null;
+  /** An approved action here was refused for the permission: the account's update stack with database maintenance already on, for an AWS admin of the account. */
+  apply_access_url?: string | null;
 }
 
 export interface InfraOverview {
@@ -463,7 +482,8 @@ export function countWords(kind: InfraKind, n: number): string {
 
 export const FIX_LOOK: Record<FixKind, { label: string; tone: Tone; hover: string }> = {
   pr: { label: "Fix PR", tone: "info", hover: "A pull request in the code that defines it." },
-  apply: { label: "Applied by CoderHelm", tone: "info", hover: "A step in AWS with no code change. CoderHelm applies it after one approval, non-production first, and checks the result." },
+  // What it takes, never a claim that it happened: once approved, the row shows the stage instead.
+  apply: { label: "Needs approval", tone: "info", hover: "A step in AWS with no code change. CoderHelm applies it after one approval, non-production first, and calls it applied only once a later read no longer lists it." },
   runbook: { label: "Runbook", tone: "attention", hover: "A step to apply in AWS. CoderHelm shows it; it never runs it." },
   aws: { label: "AWS-managed", tone: "muted", hover: "AWS patches it. Nothing to do." },
 };
@@ -478,6 +498,60 @@ export const INFRA_STATUS_LOOK: Record<InfraStatus, { label: string; tone: Tone 
   removed: { label: "Removed", tone: "muted" },
   merged: { label: "Merged", tone: "muted" },
 };
+
+/** Where an approved action stands; null before anyone approved it. */
+export function applyStage(f: Pick<InfraFinding, "apply" | "status">): ApplyStage | null {
+  const a = f.apply;
+  if (!a) return null;
+  if (a.stage) return a.stage;
+  if (a.applied_at) return f.status === "fixed" ? "applied" : "sent";
+  if (a.missing_permission) return "blocked_on_access";
+  if (a.refused_at) return "refused";
+  return "waiting";
+}
+
+export const APPLY_STAGE_LOOK: Record<ApplyStage, { label: string; tone: Tone; hover: string }> = {
+  waiting: { label: "Approved · waiting its turn", tone: "info", hover: "Approved. CoderHelm sends it to AWS when its turn comes; the line below says what it waits for." },
+  blocked_on_access: {
+    label: "Approved · waiting for access",
+    tone: "attention",
+    hover: "Approved, and AWS refused because CoderHelm's role in this account may not apply database maintenance yet. The approval is kept; CoderHelm sends it again by itself once an AWS admin allows it.",
+  },
+  refused: { label: "Approved · AWS refused", tone: "danger", hover: "Approved, and AWS refused it. The line below has AWS's answer." },
+  sent: { label: "Sent to AWS · confirming", tone: "info", hover: "AWS accepted the request. It counts as applied once CoderHelm reads the database again and AWS no longer lists it as pending." },
+  applied: { label: "Applied, confirmed", tone: "success", hover: "AWS accepted it and a later read of the database no longer lists it as pending." },
+};
+
+/** The ability a permission check calls applying approved maintenance. */
+export const MAINTENANCE_ABILITY = "maintenance";
+
+/**
+ * What the row's reference says: the first CVE; for a pending action with
+ * none, AWS's own description and its date; otherwise the kind of advisory.
+ * Never a bare bulletin number.
+ */
+export function referenceWords(f: Pick<InfraFinding, "cves" | "sources" | "fix">, day: (d: string) => string): string | null {
+  if (f.cves.length > 0) return f.cves[0];
+  if (f.sources.some((s) => s.kind === "maintenance") && f.fix.reason) {
+    return `${f.fix.reason.replace(/\.$/, "")} · ${f.fix.apply_by ? `AWS's date ${day(f.fix.apply_by)}` : "no date from AWS"}`;
+  }
+  const s = f.sources[0];
+  if (!s) return null;
+  switch (s.kind) {
+    case "bulletin":
+      return "AWS security bulletin";
+    case "alas":
+      return "Amazon Linux advisory";
+    case "bottlerocket":
+      return "Bottlerocket advisory";
+    case "inspector":
+      return "Amazon Inspector";
+    case "runtime":
+      return "Lambda runtime end of support";
+    default:
+      return null;
+  }
+}
 
 /** A GitHub link to where the resource is defined, when the location names a file. */
 export function locationHref(l: InfraLocation | null | undefined): string | null {
