@@ -53,9 +53,9 @@ const FIXING = finding({
 const SKIPPED = finding({
   rec_id: "rec_skipped",
   status: "new",
-  title: "Image resizer runs out of memory",
+  title: "PDF render worker runs out of memory",
   severity: "critical",
-  log_group: "/aws/lambda/image-resizer",
+  log_group: "/aws/lambda/pdf-render",
   error_count: 9,
   auto: { status: "skipped", reason: "daily cap reached" },
 });
@@ -188,7 +188,7 @@ test("a quiet finding says when it resolves on its own, and a resolved one says 
   const resolved = finding({
     rec_id: "rec_resolved",
     status: "fixed",
-    title: "Image resize worker ran out of memory",
+    title: "PDF render worker ran out of memory",
     last_seen: ago(5 * day),
     resolved_at: ago(2 * day),
     resolved_reason: "Resolved: no new lines for 3 days",
@@ -330,7 +330,7 @@ test("findings list with status toggles, filters and the inline detail", async (
   await pickOption(page.getByRole("combobox", { name: "Severity" }), "warning");
   await expect(page.locator("[data-testid^=finding-]")).toHaveCount(1);
   await pickOption(page.getByRole("combobox", { name: "Severity" }), "");
-  await pickOption(page.getByRole("combobox", { name: "Log group" }), "/aws/lambda/image-resizer");
+  await pickOption(page.getByRole("combobox", { name: "Log group" }), "/aws/lambda/pdf-render");
   await expect(page.locator("[data-testid^=finding-]")).toHaveCount(1);
   await page.getByRole("button", { name: "Clear filters" }).first().click();
 

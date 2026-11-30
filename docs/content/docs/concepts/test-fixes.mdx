@@ -109,11 +109,11 @@ CoderHelm doesn't assume a failing test was broken by its change. For each faili
 
 1. Reads what the page actually showed: the failing attempt's screenshot and its page snapshot from the report, not only the error text.
 2. Maps the failing steps to the app code they run: the test ids, roles and texts the step and its page objects use, and the requests the trace recorded, found in your app's code. Then it checks whether the change edits that code, and writes "Diff touches failing path: yes" or "no" with the evidence. A spec or helper file the change shares with the test is not evidence.
-3. Checks whether the page behaved correctly for its data. Shared test environments move on: a registration window not open yet, a full class, a season that ended. When the page was right for its data, the test is wrong, not the app.
+3. Checks whether the page behaved correctly for its data. Shared test environments move on: a sale not started yet, an item out of stock, a coupon that expired. When the page was right for its data, the test is wrong, not the app.
 
 When the failure is unrelated to the change, CoderHelm spends no fix rounds on the pull request. It opens a separate small pull request that fixes the test, citing the page snapshot as the evidence that the expectation was wrong, and says on the original: "Unrelated to this change; fixed in #N. Re-run E2E after it merges." The original pull request's run and auto-merge show it as blocked on that fix, not as failing.
 
-When CoderHelm writes or fixes a check like "a way to register", it accepts every valid state of the page (open, full with a waitlist, not open yet, restricted), or it picks test data in the state it needs instead of the first item listed. The reviewer checks the same in every review.
+When CoderHelm writes or fixes a check like "a way to buy", it accepts every valid state of the page (in stock, sold out with a back-order list, not on sale yet, limited to some regions), or it picks test data in the state it needs instead of the first item listed. The reviewer checks the same in every review.
 
 ## Quarantined tests
 

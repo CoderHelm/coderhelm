@@ -11,7 +11,7 @@ import { LIMITS, baseJson, iso, mockKnowledge, newBackend, source, type Backend,
 
 type Extra = Record<string, unknown>;
 
-const sanity = (over: Extra): Src =>
+const bigSource = (over: Extra): Src =>
   source({
     id: "src_big",
     kind: "sanity",
@@ -93,7 +93,7 @@ const row = (page: Page, name: string) => page.getByTestId("source-card").filter
 
 test.describe("a big source on the knowledge base page", () => {
   test("a first sync counts what is searchable of the real total, and the button and status say the same", async ({ page }) => {
-    const db = await setup(page, [sanity({ name: "First sync", status: "syncing", items: 265, total: 4_812, listed: 4_812, last_success_at: "", progress: { phase: "fetching", done: 300, total: 4_812 } })]);
+    const db = await setup(page, [bigSource({ name: "First sync", status: "syncing", items: 265, total: 5_000, listed: 5_000, last_success_at: "", progress: { phase: "fetching", done: 300, total: 5_000 } })]);
     // The base holds what the sync brought in so far, as the server counts it.
     const one = db.items.find((i) => i.status === "ready")!;
     db.items = Array.from({ length: 265 }, (_, n) => ({ ...one, id: `big_${n}`, name: `Article ${n}`, source_id: "src_big", skipped: "", truncated: false }));
@@ -101,12 +101,12 @@ test.describe("a big source on the knowledge base page", () => {
     await expect(page.getByTestId("tile-pages")).toContainText("265");
     const r = row(page, "First sync");
     await expect(r.getByTestId("connection-meta")).toContainText("265 documents");
-    await expect(r.getByTestId("source-health")).toHaveText("Syncing (265 of 4,812)");
+    await expect(r.getByTestId("source-health")).toHaveText("Syncing (265 of 5,000)");
     await expect(r.getByTestId("source-sync")).toBeDisabled();
-    await expect(r.getByTestId("source-sync")).toHaveText("Syncing (265 of 4,812)");
+    await expect(r.getByTestId("source-sync")).toHaveText("Syncing (265 of 5,000)");
     await expect(r.getByRole("progressbar")).toBeVisible();
-    await expect(page.getByTestId("base-status")).toHaveText("Syncing (265 of 4,812)");
-    await expect(page.getByTestId("tile-first-sync")).toHaveText("Syncing (265 of 4,812)");
+    await expect(page.getByTestId("base-status")).toHaveText("Syncing (265 of 5,000)");
+    await expect(page.getByTestId("tile-first-sync")).toHaveText("Syncing (265 of 5,000)");
     // Never the progress against the limit, never "0 documents".
     await expect(page.getByTestId("tiles")).not.toContainText("of 300");
     await expect(r).not.toContainText("0 documents");
@@ -114,18 +114,18 @@ test.describe("a big source on the knowledge base page", () => {
 
   test("a later sync counts the changes it brings in; a slow down continues by itself; no numbers says so", async ({ page }) => {
     await setup(page, [
-      sanity({ id: "s1", name: "Changes", status: "syncing", items: 4_812, total: 4_812, listed: 4_812, progress: { phase: "fetching", done: 3, total: 12 } }),
-      sanity({ id: "s2", name: "Waiting", status: "syncing", items: 900, total: 4_812, listed: 4_812, last_success_at: "", progress: { phase: "waiting", done: 0, total: 0 } }),
-      sanity({ id: "s3", name: "No numbers", status: "syncing", items: 0, total: null, listed: 0, last_success_at: "", progress: { phase: "listing", done: 0, total: 0 } }),
+      bigSource({ id: "s1", name: "Changes", status: "syncing", items: 5_000, total: 5_000, listed: 5_000, progress: { phase: "fetching", done: 3, total: 12 } }),
+      bigSource({ id: "s2", name: "Waiting", status: "syncing", items: 900, total: 5_000, listed: 5_000, last_success_at: "", progress: { phase: "waiting", done: 0, total: 0 } }),
+      bigSource({ id: "s3", name: "No numbers", status: "syncing", items: 0, total: null, listed: 0, last_success_at: "", progress: { phase: "listing", done: 0, total: 0 } }),
     ]);
     await page.goto("/knowledge/base/?id=kb_dw");
     const changes = row(page, "Changes");
     await expect(changes.getByTestId("source-health")).toHaveText("Bringing in 3 of 12 changes");
     await expect(changes.getByTestId("source-sync")).toHaveText("Syncing (3 of 12)");
-    await expect(changes.getByTestId("connection-meta")).toContainText("4,812 documents");
+    await expect(changes.getByTestId("connection-meta")).toContainText("5,000 documents");
     const wait = row(page, "Waiting");
     await expect(wait.getByTestId("source-health")).toHaveText("Sanity asked us to slow down. Continuing in a moment.");
-    await expect(wait.getByTestId("source-sync")).toHaveText("Syncing (900 of 4,812)");
+    await expect(wait.getByTestId("source-sync")).toHaveText("Syncing (900 of 5,000)");
     const none = row(page, "No numbers");
     await expect(none.getByTestId("source-health")).toHaveText("Getting started");
     await expect(none.getByTestId("source-sync")).toHaveText("Syncing…");
@@ -133,12 +133,12 @@ test.describe("a big source on the knowledge base page", () => {
 
   test("a large first sync shows its estimate and starts when an admin says so", async ({ page }) => {
     const db = await setup(page, [
-      sanity({ name: "Big", status: "approval", items: 0, total: 4_812, listed: 4_812, last_success_at: "", estimate: { items: 4_812, tokens: 3_900_000, usd: 0.08, token_left: 42_000_000 } }),
+      bigSource({ name: "Big", status: "approval", items: 0, total: 5_000, listed: 5_000, last_success_at: "", estimate: { items: 5_000, tokens: 3_900_000, usd: 0.08, token_left: 42_000_000 } }),
     ]);
     await page.goto("/knowledge/base/?id=kb_dw");
     const r = row(page, "Big");
     await expect(r.getByTestId("source-health")).toHaveText(
-      "About 4,812 documents to embed: about 3.9M tokens (about $0.08). This counts against your team's monthly token limit. 42M tokens are left this month.",
+      "About 5,000 documents to embed: about 3.9M tokens (about $0.08). This counts against your team's monthly token limit. 42M tokens are left this month.",
     );
     await r.getByTestId("source-approve").click();
     await expect.poll(() => db.calls.includes("POST /api/knowledge/kb_dw/sources/src_big/approve")).toBe(true);
@@ -146,7 +146,7 @@ test.describe("a big source on the knowledge base page", () => {
   });
 
   test("a refused start says why", async ({ page }) => {
-    await setup(page, [sanity({ name: "Big", status: "approval", total: 90_000, last_success_at: "", estimate: { items: 90_000, tokens: 72_000_000, usd: 1.44, token_left: 1_000_000 } })], {
+    await setup(page, [bigSource({ name: "Big", status: "approval", total: 90_000, last_success_at: "", estimate: { items: 90_000, tokens: 72_000_000, usd: 1.44, token_left: 1_000_000 } })], {
       approveError: "This sync needs about 72M tokens; 1M are left this month. Raise the monthly limit or lower the item limit.",
     });
     await page.goto("/knowledge/base/?id=kb_dw");
@@ -156,11 +156,11 @@ test.describe("a big source on the knowledge base page", () => {
 
   test("a source past its limit says so plainly, with a way to raise it", async ({ page }) => {
     const db = await setup(page, [
-      sanity({ id: "s1", name: "Over", items: 50_000, total: 63_210, listed: 50_000, item_limit: 50_000, truncated: true, limit_reason: "source" }),
+      bigSource({ id: "s1", name: "Over", items: 50_000, total: 60_000, listed: 50_000, item_limit: 50_000, truncated: true, limit_reason: "source" }),
       source({ id: "s2", name: "Base full", items: 20_000, total: null, listed: 20_000, item_limit: 20_000, truncated: true, limit_reason: "base" } as Partial<Src>),
     ]);
     await page.goto("/knowledge/base/?id=kb_dw");
-    await expect(row(page, "Over").getByTestId("source-truncated")).toContainText("Holds 50,000 of 63,210 documents; the rest aren't searchable. That is your team's limit per source.");
+    await expect(row(page, "Over").getByTestId("source-truncated")).toContainText("Holds 50,000 of 60,000 documents; the rest aren't searchable. That is your team's limit per source.");
     await expect(row(page, "Base full").getByTestId("source-truncated")).toContainText(
       "Holds 20,000 pages; there are more than 20,000, and the rest aren't searchable. This knowledge base is at its own cap of 100,000 synced items across its sources.",
     );
@@ -175,7 +175,7 @@ test.describe("a big source on the knowledge base page", () => {
 
   test("a sync stopped by the monthly token limit says what to do and links to it", async ({ page }) => {
     await setup(page, [
-      sanity({
+      bigSource({
         name: "Capped",
         status: "error",
         items: 1_200,
@@ -193,7 +193,7 @@ test.describe("a big source on the knowledge base page", () => {
 
 test.describe("Sync limits", () => {
   test("admins see the cost of a full source and can only save a number in range", async ({ page }) => {
-    const db = await setup(page, [sanity({ name: "Fine", items: 10 })]);
+    const db = await setup(page, [bigSource({ name: "Fine", items: 10 })]);
     await page.goto("/knowledge/");
     await page.getByTestId("sync-limits-open").click();
     const dialog = page.getByTestId("sync-limits");
@@ -214,7 +214,7 @@ test.describe("Sync limits", () => {
   });
 
   test("everyone else reads the limit and can't change it", async ({ page }) => {
-    const db = await setup(page, [sanity({ name: "Fine", items: 10 })], { role: "member" });
+    const db = await setup(page, [bigSource({ name: "Fine", items: 10 })], { role: "member" });
     await page.goto("/knowledge/");
     await page.getByTestId("sync-limits-open").click();
     const dialog = page.getByTestId("sync-limits");

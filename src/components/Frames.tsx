@@ -216,24 +216,24 @@ function TestsFrame() {
 function LookupFrame() {
   return (
     <Window url="app.coderhelm.com/data-sources/activity" label="Lookups">
-      <p className="font-semibold text-text-primary">Bug: renewal date shows last year</p>
+      <p className="font-semibold text-text-primary">Bug: ship date shows last year</p>
       <div className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0">
         <div className="rounded-lg border border-line">
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-[12px]">
             <Pill tone="info">database</Pill>
             <span className="text-text-muted">read only · rolled back · 1 row</span>
           </div>
-          <pre className="whitespace-pre-wrap break-words px-3 py-2.5 font-mono text-[12px] text-text-secondary">SELECT id, renews_on FROM memberships WHERE id = 4182</pre>
+          <pre className="whitespace-pre-wrap break-words px-3 py-2.5 font-mono text-[12px] text-text-secondary">SELECT id, ships_on FROM orders WHERE id = 1001</pre>
         </div>
         <div className="rounded-lg border border-line">
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-[12px]">
             <Pill tone="info">logs</Pill>
             <span className="text-text-muted">/ecs/api · last 24h</span>
           </div>
-          <pre className="whitespace-pre-wrap break-words px-3 py-2.5 font-mono text-[12px] text-text-secondary">RenewalJob: skipped 214 rows, timezone not set</pre>
+          <pre className="whitespace-pre-wrap break-words px-3 py-2.5 font-mono text-[12px] text-text-secondary">ShippingJob: skipped 12 rows, timezone not set</pre>
         </div>
         <div className="rounded-lg border border-accent/30 bg-accent/[0.06] p-3 text-text-secondary">
-          <b className="text-text-primary">Cause, with evidence:</b> the renewal job skips rows with no timezone. Plan: fix the job, not the screen.
+          <b className="text-text-primary">Cause, with evidence:</b> the shipping job skips rows with no timezone. Plan: fix the job, not the screen.
         </div>
       </div>
       <p className="mt-3 text-[12px] text-text-muted">2 lookups · recorded with who asked and for which pull request</p>

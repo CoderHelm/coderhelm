@@ -2,7 +2,7 @@ import { expect, test, type Frame, type Page, type Route } from "@playwright/tes
 import fs from "node:fs";
 import path from "node:path";
 
-// The App map's layout on a map shaped like a real team's: about twenty
+// The App map's layout on a busy made-up map: about twenty
 // parts in four columns, four outside services, a busy main server with
 // eight connections, two content editors that both reach the content
 // service, a long app name and a three-line description. Made-up names.
@@ -48,7 +48,7 @@ const CALLS: [string, string][] = [
   ["billing", "stripe"], ["billing", "db"], ["bookings", "db"], ["media", "mux"], ["media", "queue"], ["analytics", "db"], ["reports", "db"], ["reports", "analytics"],
 ];
 
-/** A map shaped like the team's: one file per part, a line per call between parts. */
+/** A made-up map: one file per part, a line per call between parts. */
 export function marinaMap() {
   const nodes = PARTS.map(([id, label, kind, summary]) => ({
     id, parent: null, label, kind, summary, details: "", tags: [],
@@ -72,29 +72,29 @@ export function marinaMap() {
 }
 
 /**
- * A map shaped like a large team's real one: 12 top-level parts (a website,
- * a phone app, two content editors, a main server, pipelines, cloud setup,
- * outside services) over 9 repositories, about 3,800 files spread unevenly
- * between them, about 11,000 import lines between files and 75 web requests
- * matched to endpoints, 110 endpoints, 20 Floorplan checks, and a long name
- * with a three-line description. Made-up names.
+ * A large made-up map for a made-up bookstore: 12 top-level parts (a shop,
+ * a reading app, two content editors, an API, reports, cloud setup, outside
+ * services) over 9 repositories, about 3,500 files spread unevenly between
+ * them, 10,000 import lines between files, 60 web requests matched to
+ * endpoints, 100 endpoints, 20 Floorplan checks, and a long name with a
+ * three-line description. Every name and number is invented.
  */
-export function largeRealShapedMap() {
+export function largeMadeUpMap() {
   const parts: [string, string, string, string, number][] = [
-    ["web", "Website", "ui", "The public website where members find classes, book them and pay.", 1090],
-    ["studio", "Website content editor", "ui", "Where staff write the website's pages and offers.", 180],
-    ["mobile", "Fitness mobile app", "ui", "The phone app for bookings, check-in and the member card.", 760],
-    ["mobilecms", "Mobile app content editor", "ui", "Where staff write the screens and notices the app shows.", 80],
-    ["api", "Main server", "service", "Takes every booking, payment and account request from the website and the app.", 900],
-    ["lambdas", "Image and video helpers", "worker", "Small cloud functions that resize images and make video previews.", 5],
-    ["data", "Analytics pipelines", "worker", "Scheduled data jobs and models that count bookings and visits.", 320],
-    ["display", "Class schedule display", "ui", "A screen listing upcoming classes at each location.", 38],
-    ["tools", "Developer tools", "library", "Scripts and helpers the team runs by hand.", 260],
-    ["infra", "Cloud setup", "infra", "The cloud hosting, set up as code.", 170],
+    ["web", "Store website", "ui", "The online shop where readers find books, order them and pay.", 1000],
+    ["studio", "Store content editor", "ui", "Where staff write the shop's pages and reading lists.", 200],
+    ["mobile", "Reading app", "ui", "The phone app for orders, the reading list and e-books.", 700],
+    ["mobilecms", "Reading app content editor", "ui", "Where staff write the notices and picks the app shows.", 100],
+    ["api", "Store API", "service", "Takes every order, payment and account request from the shop and the app.", 800],
+    ["workers", "Cover and sample workers", "worker", "Small cloud functions that make cover thumbnails and sample chapters.", 10],
+    ["data", "Sales reports", "worker", "Nightly jobs that add up sales and stock.", 300],
+    ["display", "In-store kiosk", "ui", "A screen in each shop that finds the shelf a book is on.", 50],
+    ["tools", "Developer tools", "library", "Scripts and helpers the team runs by hand.", 200],
+    ["infra", "Cloud setup", "infra", "The cloud hosting, set up as code.", 150],
     ["payments", "Payments provider", "external", "Card payments and refunds.", 0],
-    ["content", "Content service", "external", "Holds the written content the website and the app show.", 0],
+    ["content", "Content service", "external", "Holds the written content the shop and the app show.", 0],
   ];
-  const repos = ["site", "site-studio", "app", "app-cms", "server", "helpers", "pipelines", "screens", "devtools"];
+  const repos = ["storefront", "store-cms", "reader", "reader-cms", "api", "workers", "reports", "kiosk", "scripts"];
   const nodes = parts.map(([id, label, kind, summary, n]) => ({
     id, parent: null, label, kind, summary, details: "", tags: [], paths: n ? [`${repos[parts.findIndex((p) => p[0] === id) % repos.length]}/`] : [], packages: [], hosts: [],
     stats: { files: n, loc: n * 90, langs: n ? { typescript: n * 90 } : {}, repos: n ? [repos[parts.findIndex((p) => p[0] === id) % repos.length]] : [] },
@@ -108,41 +108,41 @@ export function largeRealShapedMap() {
   for (const f of files) byPart.set(f.n, [...(byPart.get(f.n) ?? []), f.p]);
   const pick = (part: string, i: number) => { const xs = byPart.get(part)!; return xs[i % xs.length]; };
   const links: { a: string; b: string; k: string; w: number }[] = [];
-  for (let i = 0; i < 11_142; i++) {
+  for (let i = 0; i < 10_000; i++) {
     const f = files[(i * 7) % files.length];
-    // Most imports stay inside a part; some cross to the server, the tools or the content editor.
+    // Most imports stay inside a part; some cross to the API, the tools or the content editor.
     const to = i % 9 === 0 ? pick(["api", "tools", "studio"][i % 3], i) : pick(f.n, i * 13 + 1);
     links.push({ a: `f:${f.p}`, b: `f:${to}`, k: "import", w: 1 });
   }
-  for (let i = 0; i < 75; i++) links.push({ a: `f:${pick(["web", "mobile", "display"][i % 3], i)}`, b: `f:${pick("api", i * 3)}`, k: "http", w: 1 });
+  for (let i = 0; i < 60; i++) links.push({ a: `f:${pick(["web", "mobile", "display"][i % 3], i)}`, b: `f:${pick("api", i * 3)}`, k: "http", w: 1 });
   links.push({ a: `f:${pick("api", 1)}`, b: "n:payments", k: "import", w: 4 }, { a: `f:${pick("web", 2)}`, b: "n:content", k: "import", w: 6 }, { a: `f:${pick("mobilecms", 3)}`, b: "n:content", k: "import", w: 3 });
-  const routes = Array.from({ length: 110 }, (_, i) => ({ m: ["GET", "POST", "PUT"][i % 3], p: `/api/area${i % 20}/item${i}`, f: pick("api", i * 5), l: 10 + i, name: `Endpoint ${i}`, d: "Answers a booking request." }));
+  const routes = Array.from({ length: 100 }, (_, i) => ({ m: ["GET", "POST", "PUT"][i % 3], p: `/api/area${i % 20}/item${i}`, f: pick("api", i * 5), l: 10 + i, name: `Endpoint ${i}`, d: "Answers an order request." }));
   const issues = Array.from({ length: 20 }, (_, i) => ({ id: `open-endpoints:${pick("web", i * 11)}`, kind: "open-endpoints", severity: i % 4 ? "medium" : "high", title: "An endpoint anyone can call", detail: "", items: [`f:${pick("web", i * 11)}`], notes: {}, locations: [{ file: pick("web", i * 11), line: 3 }], fix: "" }));
   return {
     ...HARBOR,
     project: {
-      name: "Riverside Clubs Digital Platform",
-      summary: "Riverside Clubs' apps and back office: a public website (Next.js with a hosted content service), a fitness mobile app (React Native), a main server (NestJS) behind them, analytics pipelines, and cloud hosting set up as code.",
+      name: "Acme Books Shop, Reading App and Back Office",
+      summary: "Acme Books' apps and back office: an online shop and its content editor, a reading app for phones, a store API behind them, nightly sales reports, and cloud hosting set up as code, with card payments and written content from outside services.",
     },
     nodes, files, routes, links, flows: [], tour: [], screens: [],
     health: { summary: { high: 5, medium: 15, low: 0 }, issues: issues.map((x) => ({ ...x, source: "floorplan", title: `Floorplan check: ${x.title}` })), checked: [], appWide: [] },
     recent: undefined,
-    coderhelm: { repos: Object.fromEntries(repos.map((r) => [r, `riverside/${r}`])), floorplan: "floorplan--v0.11.0" },
+    coderhelm: { repos: Object.fromEntries(repos.map((r) => [r, `acme-books/${r}`])), floorplan: "floorplan--v0.11.0" },
     meta: { ...HARBOR.meta, repos },
   };
 }
 
 /**
- * A part as big as the largest on a real map: a member portal of 1,008 files
- * in 60 feature folders of 14 files, 40 tests and 128 files loose in its
- * root, which the viewer alone drew as one board of 1,008 cards.
+ * One part of about a thousand files: a customer portal of 50 feature
+ * folders of 16 files, 50 tests and 150 files loose in its root, which the
+ * viewer alone would draw as one board of a thousand cards.
  */
 export function onePartOfAThousandFiles() {
   const g = marinaMap();
   const files: { p: string; n: string; r: string; l: string; loc: number; name: string; d: string }[] = [];
-  for (let f = 0; f < 60; f++) for (let i = 0; i < 14; i++) files.push({ p: `marina/portal/feature${String(f).padStart(2, "0")}/part${i}.ts`, n: "web", r: "marina", l: "typescript", loc: 40, name: `Feature ${f} part ${i}`, d: "One piece of the member portal." });
-  for (let i = 0; i < 40; i++) files.push({ p: `marina/portal/__tests__/case${i}.test.ts`, n: "web", r: "marina", l: "typescript", loc: 40, name: `Test ${i}`, d: "A test." });
-  for (let i = 0; i < 128; i++) files.push({ p: `marina/portal/loose${String(i).padStart(3, "0")}.ts`, n: "web", r: "marina", l: "typescript", loc: 40, name: `Loose ${i}`, d: "A helper." });
+  for (let f = 0; f < 50; f++) for (let i = 0; i < 16; i++) files.push({ p: `marina/portal/feature${String(f).padStart(2, "0")}/part${i}.ts`, n: "web", r: "marina", l: "typescript", loc: 40, name: `Feature ${f} part ${i}`, d: "One piece of the customer portal." });
+  for (let i = 0; i < 50; i++) files.push({ p: `marina/portal/__tests__/case${i}.test.ts`, n: "web", r: "marina", l: "typescript", loc: 40, name: `Test ${i}`, d: "A test." });
+  for (let i = 0; i < 150; i++) files.push({ p: `marina/portal/loose${String(i).padStart(3, "0")}.ts`, n: "web", r: "marina", l: "typescript", loc: 40, name: `Loose ${i}`, d: "A helper." });
   const links = [...g.links, ...files.slice(0, 600).map((f, i) => ({ a: `f:${f.p}`, b: `f:${files[(i * 7 + 3) % files.length].p}`, k: "import", w: 1 }))];
   return { ...g, files: [...g.files, ...files], links };
 }
@@ -252,7 +252,8 @@ async function open(page: Page, graph: unknown = marinaMap()): Promise<Frame> {
   await mockApi(page, graph);
   await page.goto("/app-map");
   const outer = page.getByTestId("app-map-frame").frameLocator("iframe");
-  await expect(outer.getByText("Main server").first()).toBeVisible({ timeout: 60_000 });
+  // Any card: the maps here name their parts differently.
+  await expect(outer.locator("#viewport g.node").first()).toBeVisible({ timeout: 60_000 });
   const frame = page.frames().find((f) => f.url().includes("/app-map/frame.html"));
   expect(frame).toBeTruthy();
   // The cards finish rising in.
@@ -315,7 +316,7 @@ test.describe("App map layout", () => {
   });
 
   for (const size of [{ name: "desktop", width: 1440, height: 1000 }, { name: "laptop", width: 1280, height: 800 }, { name: "phone", width: 390, height: 844 }])
-  for (const map of [{ name: "23-parts", graph: marinaMap }, { name: "large", graph: largeRealShapedMap }]) {
+  for (const map of [{ name: "23-parts", graph: marinaMap }, { name: "large", graph: largeMadeUpMap }]) {
     test(`the title and description never sit over the cards (${map.name}, ${size.name})`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
       const g = map.graph();

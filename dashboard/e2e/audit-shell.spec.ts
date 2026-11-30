@@ -10,9 +10,9 @@ const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots"
 const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
 const RUNS = [
-  { run_id: "01RUN00000000000000000003", status: "needs_input", ticket_id: "WEB-12", title: "Show the class schedule on the details page", repo: "your-team/web", created_at: iso(5), duration_s: 754 },
-  { run_id: "01RUN00000000000000000004", status: "needs_outside_change", ticket_id: "OPS-3", title: "Saturday class missing from the site", repo: "your-team/data-sync", created_at: iso(30), duration_s: 95 },
-  { run_id: "01RUN00000000000000000002", status: "failed", ticket_id: "WEB-12", title: "Show the class schedule on the details page", repo: "your-team/web", created_at: iso(60), duration_s: 42 },
+  { run_id: "01RUN00000000000000000003", status: "needs_input", ticket_id: "WEB-12", title: "Show stock on the product page", repo: "your-team/web", created_at: iso(5), duration_s: 754 },
+  { run_id: "01RUN00000000000000000004", status: "needs_outside_change", ticket_id: "OPS-3", title: "Blue jacket missing from the store", repo: "your-team/catalog-sync", created_at: iso(30), duration_s: 95 },
+  { run_id: "01RUN00000000000000000002", status: "failed", ticket_id: "WEB-12", title: "Show stock on the product page", repo: "your-team/web", created_at: iso(60), duration_s: 42 },
   { run_id: "01RUN00000000000000000001", status: "merged", ticket_id: "API-7", title: "Retry the sync job once when the upstream times out and log the second failure", repo: "your-team/a-backend-service-with-a-long-name", created_at: iso(600), duration_s: 4000 },
   { run_id: "01RUN00000000000000000000", status: "awaiting_ci", ticket_id: "", title: "", repo: "your-team/web", created_at: iso(3000) },
 ];

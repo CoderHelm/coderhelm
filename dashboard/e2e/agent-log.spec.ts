@@ -33,15 +33,15 @@ test.describe("buildLog", () => {
     const m = buildLog(formatTwoLog());
     const read = step(m, "toolu_build_002");
     expect(read.verb).toBe("Read");
-    expect(read.target).toBe("src/components/more-menu/index.tsx");
+    expect(read.target).toBe("src/components/account-menu/index.tsx");
     expect(read.summary).toBe("180 lines");
-    expect(read.result?.startsWith("// src/components/more-menu/index.tsx\n")).toBe(true);
+    expect(read.result?.startsWith("// src/components/account-menu/index.tsx\n")).toBe(true);
     expect(read.durationMs).toBe(300);
     const edit = allSteps(m).find((s) => s.tool === "edit_file" && s.status === "ok")!;
     expect(edit.summary).toBe("2 changes, +4 −1");
     expect(edit.diff).toEqual({ add: 4, del: 1 });
     const created = allSteps(m).find((s) => s.tool === "write_file")!;
-    expect(`${created.verb} ${created.target} · ${created.summary}`).toBe("Created src/components/more-menu/flag.ts · 22 lines");
+    expect(`${created.verb} ${created.target} · ${created.summary}`).toBe("Created src/components/account-menu/flag.ts · 22 lines");
   });
 
   test("soft fails, refusals and errors are problems, never folded, and a retry is the 2nd try", () => {
@@ -60,7 +60,7 @@ test.describe("buildLog", () => {
     for (const s of build.sections) {
       for (const it of s.items) if (it.kind === "group") expect(it.steps.some((x) => x.status !== "ok")).toBe(false);
     }
-    const retry = allSteps(m).find((s) => s.tool === "edit_file" && s.files[0] === "src/components/venue-subnav.ts" && s.status === "ok")!;
+    const retry = allSteps(m).find((s) => s.tool === "edit_file" && s.files[0] === "src/components/account-subnav.ts" && s.status === "ok")!;
     expect(retry.attempt).toBe(2);
     expect(retry.retryOf).toBe(recovered[0].id);
     expect(recovered[0].recoveredBy).toBe(retry.id);
@@ -74,22 +74,22 @@ test.describe("buildLog", () => {
     const m = buildLog(formatTwoLog());
     const build = m.passes[2];
     expect(build.sections.map((s) => s.heading).filter(Boolean)).toEqual([
-      "Finding where the More menu is defined",
+      "Finding where the account menu is defined",
       "Checking the CMS query the menu uses",
       "Moving the menu items behind the feature flag",
       "Running the checks",
     ]);
-    expect(build.sections[0].prose).toContain("locating the MoreMenu component");
+    expect(build.sections[0].prose).toContain("locating the AccountMenu component");
     expect(build.sections[0].thinking[0]).toContain("flag helper lives in lib/flags");
     const group = build.sections[0].items.find((i) => i.kind === "group");
     expect(group && group.kind === "group" && group.title).toBe("Read 3 files and searched once");
-    expect(group && group.kind === "group" && group.names).toBe("export function MoreMenu, index.tsx, venue-subnav.ts and 1 more");
+    expect(group && group.kind === "group" && group.names).toBe("export function AccountMenu, index.tsx, account-subnav.ts and 1 more");
     // The second model call is marked, and says why.
     expect(build.sections.find((s) => s.divider)?.divider).toBe("Fixing the failing checks");
     // The worker's notes show as notes, in plain words.
     const notes = build.sections.flatMap((s) => s.items).filter((i) => i.kind === "note");
     expect(notes.map((n) => n.kind === "note" && n.text)).toEqual(["CoderHelm told the agent it had used 30 of its 40 steps", "Time was nearly up: CoderHelm asked the agent to wrap up"]);
-    expect(build.final?.text).toContain("Moved the More menu items behind `menuV2`");
+    expect(build.final?.text).toContain("Moved the account menu items behind `navV2`");
     expect(m.passes[3].final?.cutOff).toBe(true);
   });
 
@@ -99,7 +99,7 @@ test.describe("buildLog", () => {
     const changes = filterPass(build, "changes", "", "");
     expect(changes.sections.flatMap((s) => s.items).every((i) => i.kind === "step" && i.step.category === "change")).toBe(true);
     expect(changes.sections.some((s) => s.heading === "Moving the menu items behind the feature flag")).toBe(true);
-    const byFile = filterPass(build, "all", "src/components/venue-subnav.ts", "");
+    const byFile = filterPass(build, "all", "src/components/account-subnav.ts", "");
     expect(byFile.sections.flatMap((s) => s.items).length).toBe(4);
     const found = filterPass(build, "all", "", "menuitem3");
     expect(found.sections.flatMap((s) => s.items).length).toBeGreaterThan(0);
@@ -124,7 +124,7 @@ test.describe("buildLog", () => {
     expect(p.steps[5].durationMs).toBe(64_000);
     expect(p.sections.find((s) => s.divider)?.divider).toBe("Fixing the failing checks");
     expect(p.sections[0].heading).toBeNull();
-    expect(p.sections[0].prose).toBe("Let me find the schedule table first.");
+    expect(p.sections[0].prose).toBe("Let me find the stock table first.");
     expect(m.digest.checks).toBe("Checks passed on the 2nd run");
     expect(m.digest.changed).toBe("Changed 2 files (+2 −1)");
   });
@@ -139,7 +139,7 @@ test.describe("buildLog", () => {
     expect(live.problems).toHaveLength(1);
     // Old events with no logs at all: each event is a step.
     const old = buildLog({ passes: [], live_events: formatOneLog().live_events });
-    expect(old.passes[0].steps[0].target).toBe('"ScheduleTable"');
+    expect(old.passes[0].steps[0].target).toBe('"StockTable"');
   });
 
   test("a refused shell command always names its command, and a live refusal carries its reason", () => {
@@ -224,8 +224,8 @@ test("the new log reads as sentences under the agent's words, with problems firs
   // Only what nothing fixed counts, in a neutral note (the run didn't fail because of it).
   await expect(build.getByTestId("log-problems")).toContainText("1 thing didn't work · 2 more worked on a later try");
   await expect(build.getByTestId("log-problems")).toHaveAttribute("data-tone", "neutral");
-  await expect(build.getByRole("heading", { name: "Finding where the More menu is defined" })).toBeVisible();
-  await expect(build.getByRole("button", { name: /Read 3 files and searched once · export function MoreMenu, index\.tsx, venue-subnav\.ts and 1 more/ })).toHaveAttribute("aria-expanded", "false");
+  await expect(build.getByRole("heading", { name: "Finding where the account menu is defined" })).toBeVisible();
+  await expect(build.getByRole("button", { name: /Read 3 files and searched once · export function AccountMenu, index\.tsx, account-subnav\.ts and 1 more/ })).toHaveAttribute("aria-expanded", "false");
   // A problem is open by default with its reason.
   const failedEdit = build.locator('[data-testid="log-step"][data-status="soft_fail"][data-tool="edit_file"]');
   await expect(failedEdit).toContainText("Didn't apply: Edited");
@@ -312,7 +312,7 @@ test("the old log (format 1) still reads, with its problems and times", async ({
   const pass = page.getByTestId("log-pass");
   await expect(pass).toHaveCount(1);
   await expect(pass.getByRole("heading", { name: /Build/ })).toBeVisible();
-  await expect(pass.getByText("Let me find the schedule table first.")).toBeVisible();
+  await expect(pass.getByText("Let me find the stock table first.")).toBeVisible();
   // Both of its problems worked on a later try: no banner, each row says so.
   await expect(pass.getByTestId("log-problems")).toHaveCount(0);
   await expect(pass.getByTestId("log-step-recovered")).toHaveCount(2);

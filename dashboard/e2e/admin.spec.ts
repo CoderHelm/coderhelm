@@ -100,7 +100,7 @@ function signups(): Signup[] {
     email,
     original_email: email,
     company,
-    domain: email.endsWith("@gmail.com") ? "" : email.split("@")[1],
+    domain: email.endsWith("@mail.example") ? "" : email.split("@")[1],
     reason,
     created_at: ago(daysAgo * DAY),
     status,
@@ -108,7 +108,7 @@ function signups(): Signup[] {
   });
   return [
     s("dana@umbrella.test", "new", 1, "Umbrella", "We review 40 PRs a day and want help with the boring ones."),
-    s("eli.park@gmail.com", "new", 3, "", "Side project"),
+    s("eli.park@mail.example", "new", 3, "", "Side project"),
     s("fay@hooli.test", "invited", 6, "Hooli"),
     s("gus@acme.test", "joined", 20, "Acme Labs"),
   ];

@@ -209,7 +209,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
         last_checked_at: now, created_at: now,
       };
       db.sources.push(created);
-      return json(route, { source: created, checks: [{ id: "read", label: "Read with the key", ok: true, detail: "GET /v1/programs answered" }] });
+      return json(route, { source: created, checks: [{ id: "read", label: "Read with the key", ok: true, detail: "GET /v1/shops/7/orders answered" }] });
     }
     if (p === "/api/data-sources/api" && method === "POST") {
       if (db.rejectKey) return json(route, { error: "The key was not accepted.", ok: false, checks: REJECTED_CHECKS }, 400);
@@ -402,25 +402,25 @@ test("a REST API reads as a data source: its key, its paths, and a guide for age
   const db = await mockApi(page, {
     sources: [
       makeSource({
-        id: "ds_rest", kind: "rest", name: "bookings", url: "https://api.example.com", key_hint: "AB12", enabled: true,
+        id: "ds_rest", kind: "rest", name: "orders", url: "https://api.example.com", key_hint: "AB12", enabled: true,
         setup_complete: true, has_mutations: false, kinds: null, schema_available: false, header_name: "X-Api-Key",
-        paths: ["/v1/org/7/programs"], instructions: "",
+        paths: ["/v1/shops/7/orders"], instructions: "",
       }),
     ],
   });
   await page.goto("/data-sources");
-  const card = await openSource(page, "bookings");
+  const card = await openSource(page, "orders");
   await expect(card.getByText("REST", { exact: true })).toBeVisible();
   await expect(card.getByText("Key ending AB12")).toBeVisible();
-  await expect(card.getByText("/v1/org/7/programs")).toBeVisible();
+  await expect(card.getByText("/v1/shops/7/orders")).toBeVisible();
   await expect(card.getByRole("button", { name: "Replace key" })).toBeVisible();
   await card.getByRole("button", { name: "Guide for agents" }).click();
-  await card.getByLabel("Guide for agents").fill("quantity is sessions per week on weekly packs.");
+  await card.getByLabel("Guide for agents").fill("quantity is copies on print orders.");
   await card.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => callsTo(db, "PUT", /\/api\/data-sources\/ds_rest$/).length).toBe(1);
-  expect(callsTo(db, "PUT", /\/api\/data-sources\/ds_rest$/)[0].body).toEqual({ instructions: "quantity is sessions per week on weekly packs." });
+  expect(callsTo(db, "PUT", /\/api\/data-sources\/ds_rest$/)[0].body).toEqual({ instructions: "quantity is copies on print orders." });
   await card.getByRole("button", { name: "Address and paths" }).click();
-  await expect(card.getByLabel("Paths agents may read")).toHaveValue("/v1/org/7/programs");
+  await expect(card.getByLabel("Paths agents may read")).toHaveValue("/v1/shops/7/orders");
   await shot(page, "data-sources-rest");
 });
 
@@ -429,20 +429,20 @@ test("connect a REST API or a cluster from the hub, with a guide, switched on", 
   await page.goto("/data-sources");
   await page.getByRole("link", { name: /A REST API/ }).click();
   await expect(page.getByRole("heading", { name: "Connect a REST API" })).toBeVisible();
-  await page.getByLabel("Name").fill("bookings");
+  await page.getByLabel("Name").fill("orders");
   await page.getByLabel("API address").fill("https://api.example.com");
-  await page.getByLabel("Paths agents may read").fill("/v1/org/7/programs, /v1/org/7/facilities");
+  await page.getByLabel("Paths agents may read").fill("/v1/shops/7/orders, /v1/shops/7/inventory");
   await page.getByLabel("API key").fill("k-123456789");
-  await page.getByLabel("Guide for agents").fill("Programs hold sessions.");
+  await page.getByLabel("Guide for agents").fill("Orders hold line items.");
   await shot(page, "data-sources-connect-rest");
   await page.getByRole("button", { name: "Check and connect" }).click();
   await expect(page).toHaveURL(/\/data-sources\/?$/);
   const post = callsTo(db, "POST", /\/api\/data-sources\/rest$/)[0].body!;
   expect(post).toEqual({
-    name: "bookings", url: "https://api.example.com", key: "k-123456789", instructions: "Programs hold sessions.",
-    header_name: "X-Api-Key", paths: ["/v1/org/7/programs", "/v1/org/7/facilities"], enabled: true,
+    name: "orders", url: "https://api.example.com", key: "k-123456789", instructions: "Orders hold line items.",
+    header_name: "X-Api-Key", paths: ["/v1/shops/7/orders", "/v1/shops/7/inventory"], enabled: true,
   });
-  await expect(page.getByRole("article", { name: "bookings" })).toBeVisible();
+  await expect(page.getByRole("article", { name: "orders" })).toBeVisible();
 
   await page.goto("/data-sources/connect/reader?kind=search");
   await expect(page.getByRole("heading", { name: "Connect an OpenSearch cluster" })).toBeVisible();
