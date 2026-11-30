@@ -119,9 +119,17 @@ Some database updates have no code equivalent. For a pending RDS or Aurora actio
 - **Apply in next maintenance window**: AWS applies it in the database's next maintenance window.
 - **Apply now**: AWS applies it right away.
 
-The row then says who approved it and when. The copy outside production goes first: a production database waits until its other copy is done. CoderHelm reads the database again afterwards, and the finding closes once AWS no longer lists the action. Nothing is applied without an approval.
+The copy outside production goes first: a production database waits until its other copy is done. Nothing is applied without an approval. After the approval, the row says where the update stands, from what AWS answered and what the next read saw:
 
-Applying needs one permission on the account's `CoderHelmLogReader` role, which is off until you turn it on: set the `ApplyMaintenance` parameter to `on` on the role's stack, or on its update stack (`CoderHelmLogReaderUpdate-<id>`). It allows only `rds:ApplyPendingMaintenanceAction`, only on that account's own database clusters and instances. While it is off, the row says the role lacks the permission and shows the runbook, so there is still a way to apply the update by hand.
+| The row says | What happened |
+| --- | --- |
+| Approved · waiting its turn | Approved, not sent yet: the line under it says what it waits for, such as the copy outside production. |
+| Approved · waiting for access | AWS refused because CoderHelm's role in that account may not apply database maintenance yet. The approval is kept. |
+| Approved · AWS refused | AWS refused for another reason; the line under it has AWS's answer. |
+| Sent to AWS · confirming | AWS accepted the request. It is not applied yet. |
+| Applied, confirmed | A read of the database after AWS accepted it no longer lists the action. The finding closes. |
+
+**Waiting for access.** Applying needs one permission on the account's `CoderHelmLogReader` role, off until an AWS admin of that account allows it. The row then shows **Allow database maintenance in AWS**: it opens AWS CloudFormation with the role's update stack and its `ApplyMaintenance` parameter already on. An AWS admin of that account checks the account shown and presses **Create stack**; nothing else is needed. It allows only `rds:ApplyPendingMaintenanceAction`, only on that account's own database clusters and instances, and CoderHelm uses it only after an approval. The page checks the role again by itself, and once the role may, CoderHelm sends the approved update to AWS with the approval it already has. If no check notices, CoderHelm asks AWS again a day after the refusal. Until then the row also shows the runbook, so the update can still be applied by hand.
 
 ## A worked example: bulletin 2026-160-AWS
 

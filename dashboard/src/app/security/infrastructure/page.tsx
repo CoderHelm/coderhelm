@@ -9,7 +9,7 @@
 // resource is gone. Opening the page refreshes a read older than a few
 // minutes; the list updates when that read is done.
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCan } from "@/hooks/use-can";
@@ -26,18 +26,25 @@ import { Chip, List, ListRow, ListSkeleton, StatusToggles, Time, type Tone } fro
 import { linkButton, primaryButton, smallSecondaryButton } from "@/components/ui";
 import { SECURITY_ADMIN, TIERS, closedWords, type Tier } from "@/lib/security";
 import {
+  APPLY_STAGE_LOOK,
   INFRA_STATUS_LOOK,
+  MAINTENANCE_ABILITY,
+  applyStage,
   countWords,
   inAws,
   infraApi,
   isClosed,
+  referenceWords,
   type ApplyWhen,
+  type InfraAccount,
   type InfraFeed,
   type InfraFinding,
   type InfraOverview,
 } from "@/lib/infra-security";
+import { usePermissionChecks, type AccountPermissions } from "@/hooks/use-permission-checks";
+import type { AwsPermissions } from "@/lib/api";
 import { TierPill } from "../parts";
-import { ExposureText, FindingDetails, FixChip, InspectorChips, MissingReads } from "./parts";
+import { AccessNeeded, ExposureText, FindingDetails, FixChip, InspectorChips, MissingReads, dayWords } from "./parts";
 
 export default function SecurityInfrastructurePage() {
   return (
@@ -125,6 +132,15 @@ function InfrastructureFindings() {
       window.clearInterval(t);
     };
   }, [refreshing, readAt]);
+
+  // A quiet reload (no skeleton): after an account's role gets the access
+  // an approved action waited for, the row moves on by itself.
+  const reload = useCallback(() => {
+    infraApi.overview().then(
+      (o) => setData(o),
+      () => {},
+    );
+  }, []);
 
   const check = async () => {
     setChecking(true);
@@ -221,6 +237,7 @@ function InfrastructureFindings() {
             setFixKind={setFixKind}
             view={view}
             setView={setView}
+            reload={reload}
           />
           <Sources feeds={feeds} readAt={data.read_at} />
         </>
@@ -276,6 +293,7 @@ function FindingsSection({
   setFixKind,
   view,
   setView,
+  reload,
 }: {
   data: InfraOverview;
   admin: boolean;
@@ -286,6 +304,7 @@ function FindingsSection({
   setFixKind: (f: FixFilter) => void;
   view: View;
   setView: (v: View) => void;
+  reload: () => void;
 }) {
   // Fixed and removed rows are history: never in the open list, never with
   // a Runbook or Fix PR button.
@@ -302,6 +321,12 @@ function FindingsSection({
   );
   const c = data.counts;
   const focused = focus && closed.some((f) => f.id === focus) && !open.some((f) => f.id === focus);
+  // Accounts where an approved action waits for the role's access: their
+  // role is checked live, and again after someone opens the access step.
+  const { ready, can } = useCan();
+  const blockedKey = [...new Set(open.filter((f) => applyStage(f) === "blocked_on_access").map((f) => f.account))].sort().join(",");
+  const blockedTargets = useMemo(() => (blockedKey ? blockedKey.split(",").map((account) => ({ account })) : []), [blockedKey]);
+  const perms = usePermissionChecks(blockedTargets, { enabled: ready && can("integrations"), settled: maintenanceAllowed });
   useEffect(() => {
     if (focused) setView("closed");
   }, [focused, setView]);
@@ -347,7 +372,17 @@ function FindingsSection({
         ) : (
           <List label={view === "open" ? "Infrastructure findings" : "Fixed or removed findings"}>
             {shown.map((f) => (
-              <FindingRow key={f.id} f={f} admin={admin} dryRun={data.dry_run} defaultOpen={f.id === focus} />
+              <FindingRow
+                key={f.id}
+                f={f}
+                admin={admin}
+                dryRun={data.dry_run}
+                defaultOpen={f.id === focus}
+                account={data.accounts.find((a) => a.account === f.account)}
+                access={perms.of(f.account)}
+                onOpenAccess={() => perms.pressed(f.account)}
+                reload={reload}
+              />
             ))}
           </List>
         )}
@@ -368,7 +403,30 @@ function FindingsSection({
   );
 }
 
-function FindingRow({ f, admin, dryRun, defaultOpen }: { f: InfraFinding; admin: boolean; dryRun: boolean; defaultOpen: boolean }) {
+/** A permission check says the role may apply approved database maintenance. */
+function maintenanceAllowed(v: AwsPermissions): boolean {
+  return v.abilities.find((g) => g.key === MAINTENANCE_ABILITY)?.missing.length === 0;
+}
+
+function FindingRow({
+  f,
+  admin,
+  dryRun,
+  defaultOpen,
+  account,
+  access,
+  onOpenAccess,
+  reload,
+}: {
+  f: InfraFinding;
+  admin: boolean;
+  dryRun: boolean;
+  defaultOpen: boolean;
+  account?: InfraAccount;
+  access?: AccountPermissions;
+  onOpenAccess?: () => void;
+  reload?: () => void;
+}) {
   const { toast } = useToast();
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState<string | null>(null);
@@ -411,8 +469,10 @@ function FindingRow({ f, admin, dryRun, defaultOpen }: { f: InfraFinding; admin:
   // A pull request closed without merging is history, not a fix on its way: the fix is offered again.
   // (A finding the replacement check moved to its runbook is no longer a "pr" fix, so it gets no button.)
   const canAsk = !done && admin && f.fix.kind === "pr" && f.status === "open" && (!f.pr || closed) && !asked;
-  const applied = !!f.apply?.applied_at;
-  const canApprove = !done && admin && f.fix.kind === "apply" && f.status === "open" && !applied && !f.apply?.approved_at && !asked;
+  const stage = f.fix.kind === "apply" ? applyStage(f) : null;
+  const stageLook = stage ? APPLY_STAGE_LOOK[stage] : null;
+  const canApprove = !done && admin && f.fix.kind === "apply" && f.status === "open" && !stage && !asked;
+  const applied = stage === "applied";
   return (
     <ListRow
       testId="infra-row"
@@ -426,7 +486,7 @@ function FindingRow({ f, admin, dryRun, defaultOpen }: { f: InfraFinding; admin:
       meta={[
         countWords(f.kind, f.count),
         aws ? null : <ExposureText key="x" exposure={f.exposure} />,
-        f.cves[0] ?? f.sources[0]?.id,
+        referenceWords(f, dayWords),
         f.kev ? <span className="text-red-300">on exploited list</span> : null,
         f.inspector && (f.inspector.exploit_available || f.inspector.reachable) ? (
           <span key="insp" className="inline-flex flex-wrap gap-1.5">
@@ -437,14 +497,20 @@ function FindingRow({ f, admin, dryRun, defaultOpen }: { f: InfraFinding; admin:
       summary={aws ? f.fix.reason : f.fix.summary}
       chips={
         done ? (
-          <span data-testid="infra-closed" data-status={f.status}>
+          <span data-testid="infra-closed" data-status={f.status} data-stage={stage ?? undefined}>
             <Chip tone={status.tone}>
-              {status.label} <Time iso={f.status === "removed" ? (f.removed_at ?? f.fixed_at) : f.fixed_at} />
+              {applied ? "Applied, confirmed" : status.label} <Time iso={f.status === "removed" ? (f.removed_at ?? f.fixed_at) : f.fixed_at} />
             </Chip>
           </span>
         ) : (
         <>
-          <FixChip fix={f.fix} />
+          {stageLook ? (
+            <span title={stageLook.hover} data-testid="infra-apply-stage" data-stage={stage}>
+              <Chip tone={stageLook.tone}>{stageLook.label}</Chip>
+            </span>
+          ) : (
+            <FixChip fix={f.fix} />
+          )}
           {f.pr && (
             <a href={f.pr.url} target="_blank" rel="noreferrer" className={`${linkButton} !text-xs`} data-testid="infra-pr">
               PR #{f.pr.number}
@@ -452,11 +518,6 @@ function FindingRow({ f, admin, dryRun, defaultOpen }: { f: InfraFinding; admin:
             </a>
           )}
           {!aws && !f.pr && f.status !== "open" && <Chip tone={status.tone}>{status.label}</Chip>}
-          {f.fix.kind === "apply" && f.apply?.approved_at && (
-            <span data-testid="infra-approved">
-              <Chip tone={applied ? "success" : "info"}>{applied ? "Sent to AWS" : "Approved"}</Chip>
-            </span>
-          )}
         </>
         )
       }
@@ -500,10 +561,15 @@ function FindingRow({ f, admin, dryRun, defaultOpen }: { f: InfraFinding; admin:
         </p>
       )}
       {asked && <p className="mt-1 text-xs text-sky-300">{asked}</p>}
-      {!done && f.apply?.note && (
-        <p className={`mt-1 text-xs ${f.apply.missing_permission ? "text-amber-300" : "text-zinc-300"}`} data-testid="infra-apply-note">
-          {f.apply.note}
-        </p>
+      {!done && stage === "blocked_on_access" ? (
+        <AccessNeeded f={f} account={account} access={access} onOpen={onOpenAccess} onGranted={reload} />
+      ) : (
+        !done &&
+        f.apply?.note && (
+          <p className={`mt-1 text-xs ${stage === "refused" ? "text-red-300" : "text-zinc-300"}`} data-testid="infra-apply-note">
+            {f.apply.note}
+          </p>
+        )
       )}
     </ListRow>
   );

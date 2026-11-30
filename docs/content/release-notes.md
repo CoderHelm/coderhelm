@@ -6,6 +6,12 @@ pull requests that shipped it. Leave out CI, pins and dependency bumps. The page
 groups releases by day: one heading per day, each release a subheading under it.
 -->
 
+## November 30, 2026: an approved database update says where it stands
+
+- **Never "applied" on a refusal.** A database update CoderHelm applies after an approval now shows where it stands, from what AWS answered and what the next read saw: **Approved · waiting its turn**, **Approved · waiting for access**, **Approved · AWS refused**, **Sent to AWS · confirming**, and **Applied, confirmed** only once a read of the database no longer lists it. Before, a row could read "Applied by CoderHelm" while AWS had refused. ([coderhelm-platform #920](https://github.com/CoderHelm/coderhelm-platform/pull/920))
+- **One step when the role lacks the permission.** When AWS refuses because CoderHelm's role in the account may not apply database maintenance, the row says so in plain words, keeps the approval, and offers **Allow database maintenance in AWS**: the role's update stack with database maintenance already on, for an AWS admin of that account to create. Once the role may, CoderHelm sends the approved update again by itself, with no new approval.
+- **Plain words on the row.** The row's reference is AWS's own description of the action and its date instead of a bulletin number, and the summary no longer shows AWS's raw action name.
+
 ## November 23, 2026: the App map is rebuilt by itself after a release that finds more
 
 - **No more maps stuck on an older release.** Each map now remembers which version of the map maker built it. When a release finds more (new kinds of screens, a newer Floorplan), the map is built again once, by itself, reading every file again, the next time the page is opened, even if no default branch moved. Meanwhile the page shows the map from before, saying it is being rebuilt with this release's improvements. A map made before used to keep its old content until someone pressed **Build the map again**. ([coderhelm-platform #819](https://github.com/CoderHelm/coderhelm-platform/pull/819), [dashboard #477](https://github.com/CoderHelm/coderhelm/pull/477))
