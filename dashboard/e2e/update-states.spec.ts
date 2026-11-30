@@ -374,16 +374,29 @@ test.describe("Version and updates: every state", () => {
   });
 
   test("failed partway: may not be fully working, roll back is offered; raw AWS text only in Technical details", async ({ page }) => {
-    await setup(page, { version: { latest: LATEST, update_available: true, history: [{ id: "UPDATE#2", version: "v0.9.0", from_version: "v0.8.32", actor: "auto", mode: "update", status: "failed", started_at: ago(50), reason: RAW }, ...OK_HISTORY] } });
+    const { calls } = await setup(page, { version: { latest: LATEST, update_available: true, history: [{ id: "UPDATE#2", version: "v0.9.0", from_version: "v0.8.32", actor: "auto", mode: "update", status: "failed", started_at: ago(50), reason: RAW }, ...OK_HISTORY] } });
     await page.goto("/settings/system/");
     await expect(status(page)).toContainText("The update to v0.9.0 stopped partway");
     await expect(status(page)).toContainText("CoderHelm may not be fully working");
     await expect(status(page)).not.toContainText("arn:aws");
-    await expect(status(page).getByRole("link", { name: "Roll back" })).toHaveAttribute("href", "#history");
     await page.locator("#version").getByText("Technical details", { exact: true }).click();
     await expect(page.getByTestId("update-failed-raw")).toContainText("UPDATE_ROLLBACK_COMPLETE");
     await page.locator("#version").getByText("Technical details", { exact: true }).click();
     await shoot(page, "15-failed-partway");
+    // "Roll back" does what it says: it starts the roll back, never a jump
+    // to another part of the page.
+    await expect(status(page).getByRole("link", { name: "Roll back" })).toHaveCount(0);
+    await status(page).getByRole("button", { name: "Roll back" }).click();
+    await expect.poll(() => calls.includes("/api/system/rollback")).toBe(true);
+  });
+
+  test("failed partway with nothing to go back to: no roll back is offered or mentioned", async ({ page }) => {
+    await setup(page, { version: { latest: LATEST, update_available: true, history: [{ id: "UPDATE#2", version: "v0.9.0", from_version: "v0.8.32", actor: "auto", mode: "update", status: "failed", started_at: ago(50), reason: RAW }] } });
+    await page.goto("/settings/system/");
+    await expect(status(page)).toContainText("The update to v0.9.0 stopped partway");
+    await expect(status(page).getByRole("button", { name: "Roll back" })).toHaveCount(0);
+    await expect(status(page)).not.toContainText("roll back");
+    await expect(page.getByTestId("history-next-step")).not.toContainText("roll back");
   });
 
   test("couldn't start: nothing changed", async ({ page }) => {

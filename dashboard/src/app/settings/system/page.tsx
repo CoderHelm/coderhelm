@@ -318,6 +318,7 @@ function System() {
               data={data}
               busy={busy}
               onUpdate={() => start("update")}
+              onRollback={canRollBack ? () => start("rollback") : null}
               onChanged={load}
               onModelChecked={(c) => {
                 setData({ ...data, model_check: c });
@@ -483,7 +484,7 @@ function System() {
                       <p className="mt-1 text-xs text-zinc-300" data-testid="history-next-step">
                         {h.status === "rolled_back"
                           ? `Back on ${h.from_version ?? "the previous version"}; your data is untouched. Fix what Install health lists, then update to ${h.version} again. Automatic updates skip it until then.`
-                          : "CoderHelm may not be fully working. Fix what Install health lists, or roll back below."}{" "}
+                          : `CoderHelm may not be fully working. Fix what Install health lists${canRollBack ? ", or roll back below" : ""}.`}{" "}
                         <a href="#health" className={linkButton}>See install health</a>
                       </p>
                     )}
@@ -593,6 +594,7 @@ function UpdateStatus({
   data,
   busy,
   onUpdate,
+  onRollback,
   onChanged,
   onModelChecked,
   onSkipModel,
@@ -602,6 +604,8 @@ function UpdateStatus({
   data: SystemVersion;
   busy: "" | "update" | "rollback";
   onUpdate: () => void;
+  /** Starts the roll back; null when there is no version to go back to. */
+  onRollback: (() => void) | null;
   onChanged: () => void;
   onModelChecked: (c: ModelCheck | null) => void;
   onSkipModel: () => void;
@@ -735,7 +739,11 @@ function UpdateStatus({
                 </button>
               )}
               {healthLink}
-              {failure.status === "failed" && <a href="#history" className={linkButton}>Roll back</a>}
+              {failure.status === "failed" && onRollback && (
+                <button type="button" className={secondaryButton} disabled={!!busy} onClick={onRollback} data-testid="update-failed-rollback">
+                  {busy === "rollback" ? "Starting the roll back…" : "Roll back"}
+                </button>
+              )}
             </>
           }
         >
@@ -750,7 +758,9 @@ function UpdateStatus({
           </p>
           <p className="text-zinc-400">
             {failure.status === "failed"
-              ? "Fix what Install health lists and try again, or roll back under Update history."
+              ? onRollback
+                ? "Fix what Install health lists and try again, or roll back to the version before it."
+                : "Fix what Install health lists and try again."
               : "If Install health below lists a check that fails, fix it first."}
             {failure.status !== "not_started" ? ` Automatic updates skip ${failure.version} until it works.` : ""}
           </p>
