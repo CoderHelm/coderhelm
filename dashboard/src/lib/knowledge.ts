@@ -188,6 +188,8 @@ export interface Source {
   error: SourceError | null;
   /** The last sync stopped for a passing reason (the app or its sign-in server briefly unavailable): nothing to do, the next sync tries again (newer gateways). */
   retrying?: SourceError | null;
+  /** When a stopped source tries again by itself: a passing stop after its backoff, a budget stop at its next look for room (newer gateways). */
+  retry_at?: string;
   /** Syncs in a row that stopped, and since when (newer gateways). */
   stops?: number;
   stopped_since?: string;
@@ -640,9 +642,48 @@ export function stopsLine(s: Partial<Pick<Source, "stops" | "stopped_since">>): 
   return `${n} syncs in a row${since}.`;
 }
 
+/** When a stopped source tries again by itself: "Retrying at 3:40 PM", or the day when it isn't today. */
+export function retryAtWords(iso: string | null | undefined, now = Date.now()): string {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "";
+  if (t <= now + 30_000) return "Retrying in a moment.";
+  const d = new Date(t);
+  const clock = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === new Date(now).toDateString()) return `Retrying at ${clock}.`;
+  return `Retrying ${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${clock}.`;
+}
+
+/** Where the settings for the team's monthly token limit are. */
+export const TOKEN_LIMIT_HREF = "/settings/budget/#limits";
+
+/** A Retry pressed on the page: running until the sync it started ends, then how it went. */
+export type RetryState =
+  /** `error`: the problem it was pressed on, still shown while the sync runs. */
+  | { state: "running"; before: string; at: number; error?: SourceError | null }
+  | { state: "done"; ok: boolean; words: string };
+
+/**
+ * How a retry went, once the sync it started has ended (`null` while it
+ * runs): the source's own words, never a guess.
+ */
+export function retryOutcome(
+  before: string,
+  s: Pick<Source, "status" | "last_sync_at" | "error" | "retrying" | "retry_at">,
+  now = Date.now(),
+): { ok: boolean; words: string } | null {
+  if (s.status === "syncing" || s.status === "queued" || s.status === "approval" || s.last_sync_at === before) return null;
+  if (s.status === "error") {
+    const when = s.error?.action === "budget" ? "" : ` ${retryAtWords(s.retry_at, now)}`;
+    return { ok: false, words: `Still stopped: ${s.error?.message || "it stopped again."}${when}`.trim() };
+  }
+  if (s.retrying) return { ok: false, words: `Not yet: ${s.retrying.message} ${retryAtWords(s.retry_at, now)}`.trim() };
+  return { ok: true, words: "Synced. It's up to date." };
+}
+
 export function sourceHealth(
   s: Pick<Source, "status" | "paused" | "progress" | "last_success_at" | "error" | "kind"> &
-    Partial<Pick<Source, "items" | "total" | "listed" | "estimate" | "retrying" | "stops" | "stopped_since">>,
+    Partial<Pick<Source, "items" | "total" | "listed" | "estimate" | "retrying" | "stops" | "stopped_since" | "retry_at">>,
   now = Date.now(),
 ): Health {
   const label = KIND_LABEL[s.kind] ?? "the app";
@@ -667,7 +708,7 @@ export function sourceHealth(
   }
   if (s.paused) return { tone: "muted", words: `Paused. Changes in ${label} aren't brought in.` };
   // A passing stop: the cause once, nothing for anyone to do.
-  if (s.retrying) return { tone: "queued", words: stops ? `${s.retrying.message} ${stops}` : s.retrying.message };
+  if (s.retrying) return { tone: "queued", words: [s.retrying.message, retryAtWords(s.retry_at, now), stops].filter(Boolean).join(" ") };
   if (s.status === "queued") return { tone: "queued", words: "Starting in a moment" };
   const when = ago(s.last_success_at, now);
   return { tone: "success", words: when ? `Up to date, checked ${when}` : "Up to date" };
@@ -703,10 +744,12 @@ export function fixLabel(s: Pick<Source, "error" | "kind">): string | null {
       return "Sign in again";
     case "edit":
       return s.kind === "archive" ? "Upload a newer export" : "Choose pages again";
+    // Every stop has its own Retry next to the fix; a passing one needs
+    // nothing else.
     case "retry":
-      return "Try again";
-    // The team's monthly token limit is reached: the fix says what to do,
-    // and the card links to the budget settings for admins.
+      return null;
+    // The team's monthly token limit is reached: the fix says when it goes
+    // on by itself, and the page links to the limit for admins.
     case "budget":
       return null;
     default:
