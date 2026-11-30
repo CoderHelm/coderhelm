@@ -1931,7 +1931,7 @@ export const api = {
     request<{ queued: boolean; test?: TestCase }>(`/api/tests/${encodeURIComponent(id)}/remove`, { method: "POST", body: "{}" }),
   listFailureGroups: (repo?: string) => request<{ groups: FailureGroup[] }>(`/api/tests/failure-groups${qs({ repo })}`),
   getTestCoverage: (repo?: string) =>
-    request<{ areas: CoverageArea[]; recommendations: TestRecommendation[] }>(`/api/tests/coverage${qs({ repo })}`),
+    request<TestCoverage>(`/api/tests/coverage${qs({ repo })}`),
   acceptTestRecommendation: (id: string) =>
     request<{ queued: boolean }>(`/api/tests/recommendations/${encodeURIComponent(id)}/accept`, { method: "POST", body: "{}" }),
   dismissTestRecommendation: (id: string, reason?: string) =>
@@ -1939,6 +1939,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ reason }),
     }),
+  dismissTestRecommendations: (ids: string[]) =>
+    request<{ ok: boolean; dismissed: number }>(`/api/tests/recommendations/dismiss`, { method: "POST", body: JSON.stringify({ ids }) }),
 };
 
 /** A query string from the set values only, e.g. `?repo=a%2Fb&limit=50`. */
@@ -4918,15 +4920,54 @@ export interface CoverageArea {
   covered: boolean;
 }
 
+/** Why a page or journey is worth a test, strongest first. */
+export type TestReason = "errors" | "risky" | "busy" | "changes" | "bug_fix";
+
 export interface TestRecommendation {
   id: string;
   repo: string;
   area?: string | null;
+  /** The page's or journey's plain name ("Checkout page"). */
   title: string;
+  /** One line on why it matters. */
   why: string;
-  evidence: { kind: "bug_ticket" | "changed_code" | "route" | "traffic"; text: string; url?: string | null }[];
+  evidence: {
+    kind: "bug_ticket" | "changed_code" | "route" | "traffic" | "pr" | "bug_fix" | "error" | "alert";
+    text: string;
+    url?: string | null;
+  }[];
   status: "open" | "accepted" | "generating" | "pr_opened" | "dismissed";
   pr_url?: string | null;
+  kind?: "page" | "journey" | null;
+  route?: string | null;
+  reason?: TestReason | null;
+  reasons?: TestReason[];
+  score?: number;
+  /** The pull requests that changed it, newest first. */
+  prs?: { number: number; title: string; url: string; at?: string; fix?: boolean }[];
+  /** Dismissed before, back because new evidence arrived. */
+  reopened?: boolean;
+  created_at?: string;
+}
+
+/** Pages and journeys counted with and without a test. */
+export interface CoverageSummary {
+  pages: number;
+  pages_covered: number;
+  journeys: number;
+  journeys_covered: number;
+  suggestions: number;
+  unplaced_files?: number;
+}
+
+export interface TestCoverage {
+  areas: CoverageArea[];
+  recommendations: TestRecommendation[];
+  /** Absent from servers before suggestions were about pages. */
+  summary?: CoverageSummary | null;
+  dismissed?: number;
+  /** Suggestions are being built again under new rules. */
+  rebuilding?: boolean;
 }
 
 export type ConnectorKind = "newrelic" | "confluence" | "opensearch" | "rest" | "metrics" | "airflow";
