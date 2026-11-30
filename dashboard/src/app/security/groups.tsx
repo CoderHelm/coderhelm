@@ -30,6 +30,7 @@ import {
   closedWords,
   epssText,
   fixWords,
+  nextBuildWords,
   isActive,
   isMajor,
   prCount,
@@ -437,10 +438,12 @@ function SelectableLine({ rows, fixable }: { rows: FindingGroup[]; fixable: numb
   const held = rows.filter((g) => isActive(g) && cannotFix(g));
   const inPr = held.filter((g) => g.pr?.state === "open").length;
   const fixing = held.filter((g) => g.pr?.state !== "open" && g.status === "fixing").length;
-  const noFix = held.filter((g) => g.pr?.state !== "open" && g.status !== "fixing" && !g.fixed_version).length;
+  const rebuild = held.filter((g) => g.pr?.state !== "open" && g.status !== "fixing" && !g.fixed_version && !!g.next_build).length;
+  const noFix = held.filter((g) => g.pr?.state !== "open" && g.status !== "fixing" && !g.fixed_version && !g.next_build).length;
   const parts = [
     inPr > 0 ? `${inPr} already in open pull requests` : null,
     fixing > 0 ? `${fixing} with a fix run working on ${fixing === 1 ? "it" : "them"}` : null,
+    rebuild > 0 ? `${rebuild} fixed on the next build` : null,
     noFix > 0 ? `${noFix} with no fixed version yet` : null,
   ].filter(Boolean);
   return (
@@ -736,10 +739,24 @@ function FixCell({ g }: { g: FindingGroup }) {
   const lockOnly =
     g.manifests.length > 0 &&
     g.manifests.every((m) => /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Cargo\.lock|go\.sum|Gemfile\.lock|composer\.lock)$/.test(m));
-  const words = g.status === "fixing" ? "Working on the fix" : !g.fixed_version ? "No fix yet" : lockOnly ? "Lockfile update" : `Upgrade to ${g.fixed_version}`;
+  const words =
+    g.status === "fixing"
+      ? "Working on the fix"
+      : g.next_build
+        ? "Fixed on next build"
+        : !g.fixed_version
+          ? "No fix yet"
+          : lockOnly
+            ? "Lockfile update"
+            : `Upgrade to ${g.fixed_version}`;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-400" data-testid="fix-state">
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-400" data-testid="fix-state" title={nextBuildWords(g) ?? undefined}>
       {words}
+      {g.status !== "fixing" && g.next_build && (
+        <span className="text-zinc-500" data-testid="fix-next-build">
+          {g.fixed_version ? `rebuild, or pin ${g.fixed_version}` : "rebuild and redeploy"}
+        </span>
+      )}
       {g.status === "fixing" && g.ticket && (
         <Link href={runsHref(g.ticket)} className={`${linkButton} !text-xs`} data-testid="fix-run">
           See the run
@@ -788,7 +805,7 @@ function AdvisoryList({ g }: { g: FindingGroup }) {
             </Link>
             <p className="font-mono text-xs text-zinc-400 [overflow-wrap:anywhere]">
               {[...new Set([a.primary, ...a.ids])].join(" · ")}
-              {a.fixed_version ? ` · fixed in ${a.fixed_version}` : " · no fix yet"}
+              {a.next_build ? ` · fixed on next build (${a.next_build})` : a.fixed_version ? ` · fixed in ${a.fixed_version}` : " · no fix yet"}
             </p>
           </div>
         </li>
