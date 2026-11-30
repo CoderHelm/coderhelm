@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/support";
-import { api, type SignInSettings, type SsoProvider, type UnlinkedMember } from "@/lib/api";
+import { api, type SignInSettings, type SsoOption, type SsoProvider, type UnlinkedMember } from "@/lib/api";
 
 export type Person = NonNullable<SignInSettings["people"]>[number];
 
@@ -35,6 +35,43 @@ export function useSignInSettings() {
   }, []);
   useEffect(load, [load]);
   return { data, setData, failed, load };
+}
+
+/**
+ * Whether this install can set up Microsoft Entra at all: it needs the
+ * deployment's own Microsoft app. Okta always can. Read once per page.
+ */
+export function useMicrosoftAvailable(): boolean {
+  const [available, setAvailable] = useState(true);
+  useEffect(() => {
+    api.microsoftTenant().then((m) => setAvailable(m.available), () => {});
+  }, []);
+  return available;
+}
+
+export interface ProviderStatus {
+  /** It can be set up on this install. */
+  available: boolean;
+  /** Set up and turned on, so people can sign in with it now. */
+  on: boolean;
+  /** A few words for its state. */
+  words: string;
+  tone: "success" | "attention" | "muted";
+}
+
+/**
+ * One provider's state, the one place it is decided: the provider rows on
+ * the overview and Require single sign-on's checklist both read it, so they
+ * can never say different things.
+ */
+export function providerStatus(o: SsoOption, selfHosted: boolean, microsoftAvailable: boolean): ProviderStatus {
+  const available = o.provider !== "microsoft" || microsoftAvailable;
+  const on = available && o.set_up && o.enabled;
+  if (!available) return { available, on, words: "Not available on this install yet", tone: "muted" };
+  if (!o.set_up) return { available, on, words: "Not set up", tone: "muted" };
+  if (!o.enabled) return { available, on, words: "Set up, turned off", tone: "muted" };
+  if (!selfHosted && !o.domains_verified) return { available, on, words: "On, a domain isn't verified", tone: "attention" };
+  return { available, on, words: "On", tone: "success" };
 }
 
 type Named = Pick<UnlinkedMember, "name" | "email" | "label" | "github_login">;
