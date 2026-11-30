@@ -7,8 +7,10 @@
 //
 // Errors (fail the run):
 //   model-name       a Claude model named in page text; names come from lib/models.ts
-//   brand            "Coderhelm" anywhere in src; the product is "CoderHelm", as on the site,
-//                    the logo, the repositories and the docs
+//   brand            "Coderhelm" or "Coder Helm" anywhere in src or in the e2e specs and their
+//                    mock data (what the screenshots show); the product is "CoderHelm", as on
+//                    the site, the logo, the repositories and the docs. Words the server sends
+//                    are shown through productWords() (settings/sign-in/require-sso.tsx)
 //   jargon           openspec, "<something> pass", TOTP, HMAC, "Log Analyzer" in UI copy
 //   unlabeled-input  an <input>, <textarea> or <select> with no label, beyond the baseline
 //   page-route       a page (src/app/**/page.tsx) with no entry in lib/routes.ts, so the top bar can't name it
@@ -63,7 +65,8 @@ const GITHUB = !!process.env.GITHUB_ACTIONS;
 const REPO_PREFIX = path.relative(path.resolve(ROOT, ".."), ROOT);
 
 const MODEL_NAME = /\b(?:Claude\s+)?(?:Opus|Sonnet|Haiku|Fable)\s+\d+(?:\.\d+)?\b|\bClaude\s+\d+(?:\.\d+)?\b/;
-const BRAND = /\bCoderhelm\b/g;
+const BRAND = /\bCoder(?:helm|\s+Helm)\b/g;
+const E2E = path.join(ROOT, "e2e");
 const JARGON = [
   { re: /\bopen\s?spec\b/i, say: "openspec: say \"spec\" or what the files are" },
   {
@@ -207,19 +210,26 @@ function wideFromSm(cls) {
   return !tokens.some((t) => /^sm:(w-|max-w-|inline-flex|inline-block|flex-none|self-)/.test(t));
 }
 
-for (const file of walk(SRC)) {
-  const rel = path.relative(ROOT, file).split(path.sep).join("/");
-  const source = fs.readFileSync(file, "utf8");
-  const tsx = file.endsWith(".tsx");
-
-  // brand: the whole file, comments included.
+/** brand: the whole file, comments included. */
+function brandCheck(rel, source) {
   for (const m of source.matchAll(BRAND)) {
     const lineText = source.slice(source.lastIndexOf("\n", m.index) + 1, source.indexOf("\n", m.index));
     if (allowed("brand", rel, lineText)) continue;
     const before = source.slice(0, m.index);
     const line = before.split("\n").length;
-    errors.push({ rule: "brand", file: rel, line, col: m.index - before.lastIndexOf("\n"), message: "\"Coderhelm\": the product is spelled \"CoderHelm\"" });
+    errors.push({ rule: "brand", file: rel, line, col: m.index - before.lastIndexOf("\n"), message: `"${m[0]}": the product is spelled "CoderHelm"` });
   }
+}
+
+// The e2e specs and their mock data are what the screenshots show: brand only.
+for (const file of walk(E2E)) brandCheck(path.relative(ROOT, file).split(path.sep).join("/"), fs.readFileSync(file, "utf8"));
+
+for (const file of walk(SRC)) {
+  const rel = path.relative(ROOT, file).split(path.sep).join("/");
+  const source = fs.readFileSync(file, "utf8");
+  const tsx = file.endsWith(".tsx");
+
+  brandCheck(rel, source);
 
   // break-all: cuts words that would fit on the next line.
   for (const m of source.matchAll(/\bbreak-all\b/g)) {
