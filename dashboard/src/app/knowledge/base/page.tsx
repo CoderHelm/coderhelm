@@ -29,6 +29,7 @@ import {
   itemWord,
   knowledge,
   rememberReturn,
+  retryOutcome,
   signInWindow,
   uploadProblem,
   uploadToSignedUrl,
@@ -37,6 +38,7 @@ import {
   type BaseInput,
   type ConnectProblem,
   type KnowledgeLimits,
+  type RetryState,
   type Selected,
   type SourceKind,
 } from "@/lib/knowledge";
@@ -140,8 +142,36 @@ function BaseView() {
     }
   }, [params, base, sources, id, router, canManage, load, toast]);
 
+  // Retry on a stopped source: "Retrying…" until the sync it started ends,
+  // then how it went, from the source's own record.
+  const [retries, setRetries] = useState<Record<string, RetryState>>({});
+  const retrying = Object.values(retries).some((r) => r.state === "running");
+  useEffect(() => {
+    if (!retrying) return;
+    setRetries((cur) => {
+      let changed = false;
+      const next = { ...cur };
+      for (const [sid, r] of Object.entries(cur)) {
+        if (r.state !== "running") continue;
+        const s = sources.find((x) => x.id === sid);
+        const out = s ? retryOutcome(r.before, s) : { ok: false, words: "This source was removed." };
+        if (out) {
+          next[sid] = { state: "done", ...out };
+          changed = true;
+        } else if (Date.now() - r.at > 120_000) {
+          next[sid] = { state: "done", ok: true, words: "Still working on it. This page updates when it's done." };
+          changed = true;
+        }
+      }
+      return changed ? next : cur;
+    });
+  }, [sources, retrying]);
+
   const busy =
-    sources.some((s) => s.status === "syncing" || s.status === "queued") || (base?.processing ?? 0) > 0 || (files ?? []).some((f) => f.status === "processing" || f.status === "uploading");
+    retrying ||
+    sources.some((s) => s.status === "syncing" || s.status === "queued") ||
+    (base?.processing ?? 0) > 0 ||
+    (files ?? []).some((f) => f.status === "processing" || f.status === "uploading");
   // While anything syncs: only the sources and the counts, every 3 seconds.
   // When a source finishes (or uploads are read), the items are read again.
   const pollKey = useRef("");
@@ -282,6 +312,17 @@ function BaseView() {
       setSources((cur) => cur.map((x) => (x.id === s.id ? r.source : x)));
     } catch (e) {
       toast(errorMessage(e, "Couldn't check for changes."), "error");
+    }
+  };
+
+  const retry = async (s: PageSource) => {
+    setRetries((cur) => ({ ...cur, [s.id]: { state: "running", before: s.last_sync_at, at: Date.now(), error: s.status === "error" ? s.error : null } }));
+    try {
+      const r = await knowledge.syncSource(id, s.id);
+      // The sync runs on its own: the poll reads how it ends.
+      setSources((cur) => cur.map((x) => (x.id === s.id ? { ...r.source, status: "syncing" } : x)));
+    } catch (e) {
+      setRetries((cur) => ({ ...cur, [s.id]: { state: "done", ok: false, words: errorMessage(e, "The retry didn't start.") } }));
     }
   };
 
@@ -447,6 +488,8 @@ function BaseView() {
     onNewExport: pickArchive,
     onApprove: approve,
     onRaiseLimit: () => setLimitsOpen(true),
+    onRetry: retry,
+    retries,
   };
   // Files go only to bases kept here.
   const canUpload = canManage && !inPlace;
@@ -526,7 +569,7 @@ function BaseView() {
               sources={sources}
               onShow={showState}
             />
-            <ProblemsBanner sources={sources} failed={base.failed} canManage={canManage} onFix={fixSource} onShowFailed={() => showState("failed")} />
+            <ProblemsBanner sources={sources} failed={base.failed} canManage={canManage} onFix={fixSource} onRetry={retry} retries={retries} onShowFailed={() => showState("failed")} />
           </>
         )}
 

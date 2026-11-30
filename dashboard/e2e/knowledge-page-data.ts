@@ -23,7 +23,7 @@ export const LIMITS = {
   read_roles: ["viewer", "member", "admin"],
 };
 
-export type State = "healthy" | "first_sync" | "error" | "empty" | "in_place" | "waiting" | "retrying";
+export type State = "healthy" | "first_sync" | "error" | "empty" | "in_place" | "waiting" | "retrying" | "budget";
 
 export interface Src {
   id: string;
@@ -36,6 +36,8 @@ export interface Src {
   status: "queued" | "syncing" | "ready" | "error";
   error: { message: string; fix: string; action: string; at: string } | null;
   retrying?: { message: string; fix: string; action: string; at: string } | null;
+  /** When a stopped source tries again by itself (newer gateways). */
+  retry_at?: string;
   stops?: number;
   stopped_since?: string;
   progress: { phase: string; done: number; total: number } | null;
@@ -266,10 +268,60 @@ function sourcesFor(state: State): Src[] {
           last_success_at: iso(95),
         }),
       ];
+    case "budget":
+      // The team's monthly token limit stopped the catalog; the handbook's
+      // last sync timed out and retries by itself.
+      return [
+        source({
+          id: "src_catalog",
+          kind: "sanity",
+          label: "Sanity",
+          name: "Bookstore catalog",
+          options: { project_id: "p1books", dataset: "production" },
+          selection: [{ id: "type:book", title: "Books", kind: "type", path: [], include_children: true }],
+          status: "error",
+          error: BUDGET_ERROR,
+          items: 180,
+          failed_items: 0,
+          last_sync_at: iso(6),
+          last_success_at: iso(60 * 20),
+          next_sync_at: iso(-9),
+          retry_at: iso(-9),
+          interval_mins: 60,
+          via: "saved_key",
+          account: "p1books",
+        }),
+        source({
+          id: "src_handbook",
+          name: "Store handbook",
+          items: 64,
+          failed_items: 0,
+          retrying: {
+            message: "Confluence didn't answer in time; retrying.",
+            fix: "Nothing to do: the sync tries again on its own.",
+            action: "retry",
+            at: iso(2),
+          },
+          stops: 2,
+          stopped_since: iso(5),
+          last_sync_at: iso(2),
+          last_success_at: iso(70),
+          next_sync_at: iso(-2),
+          retry_at: iso(-2),
+        }),
+      ];
     default:
       return [];
   }
 }
+
+/** What the gateway says when the team's monthly token limit stopped a source. */
+export const BUDGET_ERROR = {
+  message: "Your team's monthly token limit is reached, and so is the share of it kept for knowledge syncs.",
+  fix: "Stopped because the monthly token limit is reached. Resumes by itself on April 1, or as soon as the limit is raised.",
+  action: "budget",
+  at: iso(6),
+};
 
 export interface Backend {
   role: string;
@@ -280,6 +332,8 @@ export interface Backend {
   items: KItem[];
   /** Answers the gateway gives the page, by route name (for the wide or odd cases). */
   over: Record<string, unknown>;
+  /** How a sync started from the page ends, by source id: the poll after it reads this. */
+  settle?: Record<string, Partial<Src>>;
 }
 
 export function baseJson(db: Backend) {
@@ -662,7 +716,14 @@ export async function mockKnowledge(page: Page, db: Backend, extra?: (p: string,
             limits: LIMITS,
             visibility_note: "Everyone who can read this knowledge base can read what you add, even if they can't open it in the app it comes from.",
           });
-        if (rest === "/sources" && method === "GET") return json(route, { base: baseJson(db), sources: db.sources, uploads_working: false });
+        if (rest === "/sources" && method === "GET") {
+          // A sync started from the page has ended: its outcome shows.
+          for (const s of db.sources) {
+            const end = db.settle?.[s.id];
+            if (end && s.status === "syncing") Object.assign(s, { progress: null, ...end });
+          }
+          return json(route, { base: baseJson(db), sources: db.sources, uploads_working: false });
+        }
         if (rest === "/usage" && method === "GET") return json(route, db.over.usage ?? usageFor(db));
         if (rest === "/suggestions" && method === "GET") return json(route, { questions: db.items.length ? ["How do we backfill the orders table?", "Where is PII masked?", "Who owns the dbt jobs?"] : [], from: "model", built_at: 0 });
         if (rest === "/search" && method === "POST") {
