@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { normalizePath } from "@/lib/routes";
-import { SETTINGS_GROUPS, SETTINGS_TABS, navItemFor, settingsItemFor, type SettingsItem } from "./settings-items";
+import { SETTINGS_GROUPS, SETTINGS_TABS, SETTINGS_TABS_LABEL, navItemFor, settingsItemFor, type SettingsItem } from "./settings-items";
 import type { ItemStatus } from "@/app/settings/use-settings-status";
 import type { SettingsStatusKey } from "./settings-items";
 import { focusRing, inputClass } from "./ui";
@@ -150,9 +150,12 @@ export function SettingsPageTabs() {
   const item = settingsItemFor(normalizePath(pathname));
   const tabs = item?.tabs ? SETTINGS_TABS[item.tabs] : undefined;
   if (!item || !tabs) return null;
+  // A tab page under the item (Sign-in, Members) is its own tab; else the item's.
+  const path = normalizePath(pathname);
+  const current = tabs.find((t) => t.href === path)?.href ?? item.href;
   return (
     <div className={`${pageWidthClass} mb-6`} data-testid="settings-page-tabs">
-      <Tabs label="Instructions pages" items={tabs.map((t) => ({ value: t.href, label: t.label, href: t.href }))} value={item.href} className="" />
+      <Tabs label={SETTINGS_TABS_LABEL[item.tabs ?? ""] ?? "Pages"} items={tabs.map((t) => ({ value: t.href, label: t.label, href: t.href }))} value={current} className="" />
     </div>
   );
 }

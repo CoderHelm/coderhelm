@@ -58,7 +58,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     label: "Team",
     items: [
       { href: "/settings/team", title: "Members and roles", description: "Who is on the team and what each role can do.", icon: <UsersIcon />, view: "view_team", edit: "people", status: "team" },
-      { href: "/settings/sign-in", title: "Sign-in rules", description: "Whether everyone must use two-factor sign-in, and who has it set up.", icon: <LockIcon />, view: "sign_in", edit: "sign_in" },
+      { href: "/settings/sign-in", title: "Sign-in rules", description: "Two-factor sign-in, single sign-on with Okta or Microsoft Entra, and how each member signs in.", icon: <LockIcon />, view: "sign_in", edit: "sign_in", tabs: "signin" },
       { href: "/settings/api-keys", title: "API keys", description: "Keys for your own scripts and tools.", icon: <KeyIcon />, view: "api_keys", edit: "api_keys" },
       { href: "/settings/support-access", title: "Support access", description: "Let CoderHelm support look, read only, for a while.", icon: <LifeBuoyIcon />, view: "support", edit: "support" },
     ],
@@ -108,8 +108,14 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   },
 ];
 
-/** Pages shown as tabs of one settings item (Instructions: rules, voice, conventions). */
+/** Pages shown as tabs of one settings item (Instructions: rules, voice, conventions; Sign-in: overview, members, each provider). */
 export const SETTINGS_TABS: Record<string, { href: string; label: string }[]> = {
+  signin: [
+    { href: "/settings/sign-in", label: "Overview" },
+    { href: "/settings/sign-in/members", label: "Members" },
+    { href: "/settings/sign-in/okta", label: "Okta" },
+    { href: "/settings/sign-in/microsoft", label: "Microsoft Entra" },
+  ],
   instructions: [
     { href: "/settings/instructions", label: "Conventions" },
     { href: "/settings/guardrails", label: "Rules" },
@@ -125,6 +131,9 @@ export function offered(item: SettingsItem, selfHosted: boolean, platformAdmin: 
   if (item.selfHosted) return selfHosted;
   return true;
 }
+
+/** The spoken name of a tab row. */
+export const SETTINGS_TABS_LABEL: Record<string, string> = { signin: "Sign-in rules pages", instructions: "Instructions pages" };
 
 /** The settings item for a path such as "/settings/budget/" (trailing slash optional). */
 export function settingsItemFor(pathname: string): SettingsItem | undefined {

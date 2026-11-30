@@ -4,7 +4,7 @@ import path from "node:path";
 // Replacing the authenticator app on a self-hosted install, where the
 // organization requires two-step sign-in: it can't be turned off, but it can
 // move to a new phone. The old app is proved first, then a code from the new
-// one finishes the swap. Lost phone: an admin resets it (Settings, Sign-in).
+// one finishes the swap. Lost phone: an admin resets it (Settings, Sign-in rules, Members).
 // Every API call is mocked; screenshots at 1440 and 390 go to E2E_SHOTS_DIR.
 
 const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots");
@@ -168,9 +168,9 @@ for (const width of WIDTHS) {
 
     test("lost phone: an admin resets a member's two-step sign-in", async ({ page }) => {
       const state = await mock(page);
-      await page.goto("/settings/sign-in");
-      const bo = page.getByTestId("people-2fa").getByRole("listitem").filter({ hasText: "Bo Park" });
-      await bo.getByRole("button", { name: "Reset" }).click();
+      await page.goto("/settings/sign-in/members");
+      await page.getByRole("button", { name: "Actions for Bo Park" }).click();
+      await page.getByRole("menuitem", { name: "Reset two-factor sign-in…" }).click();
       const dialog = page.getByTestId("reset-2fa-dialog");
       await expect(dialog).toBeVisible();
       await dialog.getByRole("textbox").fill("Video call, saw their face and badge");

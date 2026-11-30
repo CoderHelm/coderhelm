@@ -7,6 +7,7 @@
 // sealed on the server and never comes back here.
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useLandOnHash } from "./shared";
 import { api, type OktaSettings, type OktaSetup } from "@/lib/api";
 import { Code, Field, SettingsSection, Switch } from "@/components/settings";
 import { CopyButton } from "@/components/copy-button";
@@ -100,6 +101,8 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
     }
     load();
   }, [load]);
+
+  useLandOnHash(!!data || failed);
 
   const draft = data?.draft ?? null;
   const live = data?.live ?? null;
@@ -248,7 +251,7 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
         ) : (
           <>
             {live && (
-              <div className="flex min-w-0 flex-wrap items-start justify-between gap-4" data-testid="okta-live">
+              <div id="turn-on" className="flex min-w-0 scroll-mt-6 flex-wrap items-start justify-between gap-4" data-testid="okta-live">
                 <div className="min-w-0">
                   <p id="okta-on-label" className="flex items-center gap-2 text-sm font-medium text-zinc-100">
                     <OktaMark />
@@ -285,7 +288,7 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
             </div>
 
             {!selfHosted && (data.domains ?? []).length > 0 && (
-              <div className="space-y-2" data-testid="okta-domains">
+              <div id="domains" className="scroll-mt-6 space-y-2" data-testid="okta-domains">
                 <p className="text-sm font-medium text-zinc-200">Prove each email domain</p>
                 <p className="text-sm text-zinc-400">
                   Add each TXT record in your domain&apos;s DNS, then choose Verify domains. Okta sign-in turns on only when every domain is verified.
@@ -347,7 +350,7 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
               </div>
             )}
 
-            <form onSubmit={test} className="space-y-4" aria-label="Okta settings">
+            <form onSubmit={test} id="setup" className="scroll-mt-6 space-y-4" aria-label="Okta settings">
               <Field
                 id="okta-issuer"
                 label="Okta domain or issuer"

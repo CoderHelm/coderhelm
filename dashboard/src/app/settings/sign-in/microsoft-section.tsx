@@ -13,7 +13,10 @@ import { MicrosoftMark } from "@/components/brand-icons";
 import { StatusDot } from "@/components/list";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
-import { buttonClass, fullWidthOnPhone } from "@/components/ui";
+import { Problem } from "@/components/problem";
+import { Skeleton } from "@/components/skeleton";
+import { buttonClass, fullWidthOnPhone, linkButton } from "@/components/ui";
+import { SELF_HOST_SIGN_IN_DOCS_URL, useLandOnHash } from "./shared";
 
 /** The sentence for a Test sign-in that came back failed (`?microsoft_test=failed&reason=`). */
 export function microsoftTestFailure(reason: string | null): string {
@@ -48,6 +51,7 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const [data, setData] = useState<MicrosoftTenantSettings | null>(null);
+  const [failed, setFailed] = useState(false);
   const [tenant, setTenant] = useState("");
   const [domains, setDomains] = useState("");
   const [error, setError] = useState("");
@@ -60,7 +64,8 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
     setDomains((d.setup?.domains ?? []).join(", "));
   }, []);
   const load = useCallback(() => {
-    api.microsoftTenant().then(fill, () => setData(null));
+    setFailed(false);
+    api.microsoftTenant().then(fill, () => setFailed(true));
   }, [fill]);
 
   useEffect(() => {
@@ -73,7 +78,56 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
     load();
   }, [load]);
 
-  if (!data || !data.available) return null;
+  useLandOnHash(!!data);
+
+  const title = "Microsoft Entra (your own tenant)";
+  const description = `For Require single sign-on with Microsoft: only accounts in ${selfHosted ? "the organization's" : "this team's"} own tenant count, never personal accounts or other companies' tenants. Members link their account in Settings, Security.`;
+
+  // The section is always drawn, so a link to it always lands: loading, a
+  // failed read and an install without Microsoft's app each say so here.
+  if (failed) {
+    return (
+      <SettingsSection id="microsoft" title={title} description={description}>
+        <div className="px-4 py-4">
+          <Problem title="Couldn't load the Microsoft Entra settings" onRetry={load}>
+            Nothing has changed. Check your connection and try again.
+          </Problem>
+        </div>
+      </SettingsSection>
+    );
+  }
+  if (!data) {
+    return (
+      <SettingsSection id="microsoft" title={title} description={description}>
+        <div className="px-4 py-4" aria-busy="true" aria-label="Loading">
+          <Skeleton className="h-24 w-full" />
+        </div>
+      </SettingsSection>
+    );
+  }
+  if (!data.available) {
+    return (
+      <SettingsSection id="microsoft" title={title} description={description}>
+        <div className="space-y-2 px-4 py-4 text-sm" id="setup" data-testid="microsoft-unavailable">
+          <p className="font-medium text-zinc-100">{selfHosted ? "This install has no Microsoft app yet" : "Microsoft sign-in isn't available right now"}</p>
+          <p className="text-zinc-400">
+            {selfHosted
+              ? "A tenant can only be added once the install has its own Microsoft Entra app registration: its client ID and secret, with the redirect address below. Whoever runs the install adds them, then this page asks for your tenant ID."
+              : "CoderHelm's Microsoft app isn't set up on this service at the moment, so a tenant can't be added. Try again later, or contact support."}
+          </p>
+          <p className="text-zinc-400">
+            Redirect address: <Code>{data.redirect_uri}</Code>
+          </p>
+          {selfHosted && (
+            <a href={SELF_HOST_SIGN_IN_DOCS_URL} target="_blank" rel="noreferrer" className={linkButton} data-testid="microsoft-app-docs">
+              How to add the Microsoft app to this install
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
+        </div>
+      </SettingsSection>
+    );
+  }
   const setup = data.setup;
 
   const run = async (f: () => Promise<MicrosoftTenantSettings | void>, done?: string) => {
@@ -115,14 +169,10 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
   };
 
   return (
-    <SettingsSection
-      id="microsoft"
-      title="Microsoft Entra (your own tenant)"
-      description={`For Require single sign-on with Microsoft: only accounts in ${selfHosted ? "the organization's" : "this team's"} own tenant count, never personal accounts or other companies' tenants. Members link their account in Settings, Security.`}
-    >
+    <SettingsSection id="microsoft" title={title} description={description}>
       <div className="space-y-4 px-4 py-4" data-testid="microsoft-tenant">
         {setup && (
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div id="turn-on" className="flex min-w-0 scroll-mt-6 flex-wrap items-center justify-between gap-3">
             <p className="flex min-w-0 items-center gap-2 text-sm">
               <MicrosoftMark />
               <StatusDot tone={setup.enabled ? "success" : "muted"} />
@@ -149,7 +199,7 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
         <p className="text-sm text-zinc-400">
           The deployment&apos;s Microsoft app redirects to <Code>{data.redirect_uri}</Code>.
         </p>
-        <form onSubmit={save} className="space-y-3">
+        <form onSubmit={save} className="scroll-mt-6 space-y-3" id="setup">
           <Field
             id="ms-tenant"
             label="Tenant ID"
@@ -185,6 +235,7 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
           {!isOwner && <p className="text-sm text-zinc-400">Only the owner can change the tenant.</p>}
         </form>
         {(data.domains ?? []).length > 0 && (
+          <div id="domains" className="scroll-mt-6 space-y-2">
           <button
             type="button"
             onClick={() => run(async () => { await api.oktaVerifyDomains(); load(); }, "Domains checked")}
@@ -194,8 +245,6 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
           >
             Verify domains
           </button>
-        )}
-        {(data.domains ?? []).length > 0 && (
           <ul className="space-y-2">
             {data.domains.map((d) => (
               <li key={d.domain} className="min-w-0 rounded-md border border-zinc-800 px-3 py-2 text-sm" data-testid="microsoft-domain">
@@ -212,6 +261,7 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
               </li>
             ))}
           </ul>
+          </div>
         )}
       </div>
     </SettingsSection>
