@@ -6,7 +6,7 @@ import { StatusDot } from "@/components/list/status";
 import { Chip, MoreMenu } from "@/components/list";
 import { buttonClass, focusRing } from "@/components/ui";
 import { errorMessage } from "@/lib/data-sources";
-import { KIND_LABEL, fixLabel, itemWord, sourceHealth, syncCount, syncingLabel, truncatedLine, type KnowledgeLimits } from "@/lib/knowledge";
+import { KIND_LABEL, TOKEN_LIMIT_HREF, fixLabel, itemWord, sourceHealth, syncCount, syncingLabel, truncatedLine, type KnowledgeLimits, type RetryState } from "@/lib/knowledge";
 import {
   VIA_SHORT,
   dayWords,
@@ -21,6 +21,7 @@ import {
   type PageSource,
 } from "@/lib/knowledge-page";
 import { ProgressBar } from "./add-flow";
+import { RetryButton, RetryResult } from "./base-parts";
 import { SourceLogo } from "./logos";
 
 // Connections: one row per source with how it connects and whether it is
@@ -45,6 +46,10 @@ export interface ConnectionActions {
   onApprove?: (s: PageSource) => void;
   /** Opens the team's sync limits. */
   onRaiseLimit?: () => void;
+  /** A stopped source: sync it now. */
+  onRetry: (s: PageSource) => void;
+  /** Retries pressed on the page, by source id. */
+  retries?: Record<string, RetryState>;
 }
 
 export function ConnectionRow({
@@ -116,17 +121,28 @@ export function ConnectionRow({
         </span>
         {canManage && (
           <span className="flex w-full items-center gap-1.5 pl-[3.25rem] sm:w-auto sm:pl-0" data-testid="row-actions">
-            {s.status === "error" && s.error?.action === "budget" ? (
-              <Link href="/settings/budget/" className={buttonClass("primary", "sm")} data-testid="source-budget">
-                Open the token limit
-              </Link>
+            {actions.retries?.[s.id]?.state === "running" ? (
+              <RetryButton retry={actions.retries[s.id]} onRetry={() => actions.onRetry(s)} />
+            ) : s.status === "error" ? (
+              <>
+                {s.error?.action === "budget" ? (
+                  <Link href={TOKEN_LIMIT_HREF} className={buttonClass("secondary", "sm")} data-testid="source-budget">
+                    Raise the limit
+                  </Link>
+                ) : (
+                  fix && (
+                    <button type="button" className={buttonClass("primary", "sm")} onClick={() => actions.onFix(s)} data-testid="source-fix">
+                      {fix}
+                    </button>
+                  )
+                )}
+                <RetryButton retry={actions.retries?.[s.id]} onRetry={() => actions.onRetry(s)} primary={!fix} />
+              </>
+            ) : s.retrying && !s.paused && !syncing ? (
+              <RetryButton retry={actions.retries?.[s.id]} onRetry={() => actions.onRetry(s)} />
             ) : s.status === "approval" ? (
               <button type="button" className={buttonClass("primary", "sm")} onClick={() => actions.onApprove?.(s)} data-testid="source-approve">
                 Start sync
-              </button>
-            ) : fix ? (
-              <button type="button" className={buttonClass("primary", "sm")} onClick={() => actions.onFix(s)} data-testid="source-fix">
-                {fix}
               </button>
             ) : s.paused ? (
               <button type="button" className={buttonClass("secondary", "sm")} onClick={() => actions.onPause(s, false)} data-testid="source-resume">
@@ -156,6 +172,11 @@ export function ConnectionRow({
           </span>
         )}
       </div>
+      {actions.retries?.[s.id]?.state === "done" && (
+        <div className="px-4 pb-3 pl-[4.25rem]">
+          <RetryResult retry={actions.retries[s.id]} />
+        </div>
+      )}
       {s.truncated && (
         <div className="px-4 pb-3 pl-[4.25rem] text-xs text-zinc-300" data-testid="source-truncated" data-reason={s.limit_reason || "source"}>
           <p>{truncatedLine(s, limits)}</p>

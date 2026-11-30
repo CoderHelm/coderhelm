@@ -1,9 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { StatusDot, type Tone } from "@/components/list/status";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
-import { KIND_LABEL, READ_SENTENCE, baseHealth, fixLabel, readerWords, syncCount, type Base, type KnowledgeLimits } from "@/lib/knowledge";
+import { KIND_LABEL, READ_SENTENCE, TOKEN_LIMIT_HREF, baseHealth, fixLabel, readerWords, syncCount, type Base, type KnowledgeLimits, type RetryState } from "@/lib/knowledge";
 import { relTime, type PageSource } from "@/lib/knowledge-page";
 
 // The knowledge base page's smaller parts: the one overall status, the
@@ -141,21 +142,52 @@ export function Tiles({ data, sources, onShow }: { data: TileData; sources: Page
   );
 }
 
-/** Shown only when something is wrong: each problem with its one fix. */
+/** Retry a stopped source now: "Retrying…" until the sync it starts ends. */
+export function RetryButton({ retry, onRetry, primary = false }: { retry?: RetryState; onRetry: () => void; primary?: boolean }) {
+  const running = retry?.state === "running";
+  return (
+    <button type="button" className={buttonClass(primary ? "primary" : "secondary", "sm")} onClick={onRetry} disabled={running} aria-busy={running || undefined} data-testid="source-retry">
+      {running ? "Retrying…" : "Retry"}
+    </button>
+  );
+}
+
+/** How a Retry went, in the source's own words. */
+export function RetryResult({ retry }: { retry?: RetryState }) {
+  if (retry?.state !== "done") return null;
+  return (
+    <p className={`w-full text-xs ${retry.ok ? "text-emerald-300" : "text-orange-200"}`} role="status" data-testid="retry-result" data-ok={retry.ok}>
+      {retry.words}
+    </p>
+  );
+}
+
+/** Shown only when something is wrong: each problem with its fix, a Retry, and when it tries again by itself. */
 export function ProblemsBanner({
   sources,
   failed,
   canManage,
   onFix,
+  onRetry,
+  retries = {},
   onShowFailed,
 }: {
   sources: PageSource[];
   failed: number;
   canManage: boolean;
   onFix: (s: PageSource) => void;
+  /** Starts a sync of a stopped source now. */
+  onRetry: (s: PageSource) => void;
+  retries?: Record<string, RetryState>;
   onShowFailed: () => void;
 }) {
-  const broken = sources.filter((s) => s.status === "error");
+  // A problem stays listed while its Retry runs, so "Retrying…" and then
+  // how it went show where it was pressed.
+  const stopped = (s: PageSource) => {
+    const r = retries[s.id];
+    return r?.state === "running" && r.error ? r.error : s.status === "error" ? s.error : undefined;
+  };
+  const broken = sources.filter((s) => s.status === "error" || stopped(s));
   if (!broken.length && !failed) return null;
   return (
     <div className="mt-4 min-w-0 rounded-lg border border-orange-500/30 bg-orange-500/5 p-3 sm:p-4" role="region" aria-label="Problems" data-testid="problems">
@@ -165,20 +197,32 @@ export function ProblemsBanner({
       </p>
       <ul className="mt-2 space-y-2">
         {broken.map((s) => {
-          const fix = fixLabel(s);
+          const error = stopped(s) ?? null;
+          const fix = fixLabel({ ...s, error });
           return (
             <li key={s.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-testid="problem">
               <span className="inline-flex min-w-0 flex-1 basis-60 items-start gap-2 text-zinc-200">
                 <StatusDot tone="attention" className="mt-1.5" />
                 <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className="font-medium">{s.name}</span> ({KIND_LABEL[s.kind]}): {s.error?.fix || s.error?.message || "It stopped syncing."}
+                  <span className="font-medium">{s.name}</span> ({KIND_LABEL[s.kind]}): {error?.fix || error?.message || "It stopped syncing."}
                 </span>
               </span>
-              {canManage && fix && (
-                <button type="button" className={buttonClass("secondary", "sm")} onClick={() => onFix(s)} data-testid="problem-fix">
-                  {fix}
-                </button>
+              {canManage && (
+                <span className="flex flex-wrap items-center gap-2">
+                  {fix && (
+                    <button type="button" className={buttonClass("secondary", "sm")} onClick={() => onFix(s)} data-testid="problem-fix">
+                      {fix}
+                    </button>
+                  )}
+                  {error?.action === "budget" && (
+                    <Link href={TOKEN_LIMIT_HREF} className={buttonClass("secondary", "sm")} data-testid="problem-limit">
+                      Raise the limit
+                    </Link>
+                  )}
+                  <RetryButton retry={retries[s.id]} onRetry={() => onRetry(s)} />
+                </span>
               )}
+              <RetryResult retry={retries[s.id]} />
             </li>
           );
         })}

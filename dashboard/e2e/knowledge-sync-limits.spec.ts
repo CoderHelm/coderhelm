@@ -186,7 +186,9 @@ test.describe("a big source on the knowledge base page", () => {
     const r = row(page, "Capped");
     await expect(r.getByTestId("source-health")).toHaveText("Raise the monthly token limit, or wait for next month. What's indexed stays searchable.");
     await expect(r.getByTestId("source-fix")).toHaveCount(0);
-    await expect(r.getByTestId("source-budget")).toHaveAttribute("href", /\/settings\/budget\/?$/);
+    await expect(r.getByTestId("source-budget")).toHaveAttribute("href", /\/settings\/budget\/#limits$/);
+    // It needn't wait for anyone: Retry is right there.
+    await expect(r.getByTestId("source-retry")).toHaveText("Retry");
     await expect(r.getByTestId("connection-meta")).toContainText("1,200 documents");
   });
 });
