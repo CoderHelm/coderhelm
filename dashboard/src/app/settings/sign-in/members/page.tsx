@@ -12,7 +12,8 @@ import { api, errorStatus, type SsoProvider } from "@/lib/api";
 import { isSelfHosted } from "@/lib/runtime-config";
 import { buttonClass, linkButton, smallSecondaryButton } from "@/components/ui";
 import { Avatar } from "@/components/support";
-import { memberDetail, memberName, useSignInSettings, type Person } from "../shared";
+import { memberDetail, memberName, useLandOnHash, useSignInSettings, type Person } from "../shared";
+import { WhoMayJoin } from "../who-may-join";
 
 export default function SignInMembersGuarded() {
   return (
@@ -41,7 +42,7 @@ function shortDate(iso?: string): string {
  */
 function SignInMembers() {
   const { toast } = useToast();
-  const { data, failed, load } = useSignInSettings();
+  const { data, setData, failed, load } = useSignInSettings();
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [resetting, setResetting] = useState<Person | null>(null);
@@ -56,6 +57,8 @@ function SignInMembers() {
   }, []);
 
   const selfHosted = data ? data.self_hosted : isSelfHosted();
+  // The overview links to #who-may-join.
+  useLandOnHash(!!data);
   const people = useMemo(() => data?.people ?? [], [data]);
   const options = data?.sso_options ?? [];
   const required = data?.require_sso ?? null;
@@ -135,6 +138,7 @@ function SignInMembers() {
           <ListSkeleton rows={5} />
         ) : (
           <>
+            {selfHosted && data.is_org !== false && <WhoMayJoin data={data} setData={setData} />}
             {required && counts[`unlinked-${required}`] > 0 && (
               <p className="max-w-prose text-sm text-zinc-300" data-testid="claim-intro">
                 {PROVIDER_NAME[required]} is required, so the {counts[`unlinked-${required}`] === 1 ? "person" : `${counts[`unlinked-${required}`]} people`} not linked to it
