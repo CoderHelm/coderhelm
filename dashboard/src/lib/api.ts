@@ -179,6 +179,11 @@ export interface SignInSettings {
     email: string;
     name: string;
     github_login: string;
+    /** The best words for this member: name, email, GitHub login, or how they sign in. Never empty. */
+    label?: string;
+    avatar_url?: string;
+    /** When they last signed in or used CoderHelm ("" never). */
+    last_active_at?: string;
     role: string;
     two_factor: "cognito" | "app" | null;
     is_self: boolean;
@@ -242,6 +247,10 @@ export interface UnlinkedMember {
   user_id: string;
   email: string;
   name: string;
+  github_login?: string;
+  avatar_url?: string;
+  /** The best words for this member: name, email, GitHub login, or how they sign in. Never empty. */
+  label?: string;
   role: string;
 }
 

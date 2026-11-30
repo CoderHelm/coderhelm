@@ -1,22 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { RoleGuard } from "@/components/role-guard";
 import { Page, PageHeader } from "@/components/page";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
-import { Modal } from "@/components/modal";
 import { StatusDot } from "@/components/list";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
-import { Field, SettingsSection, Switch } from "@/components/settings";
-import { api, errorStatus, type SignInSettings } from "@/lib/api";
+import { SettingsSection, Switch } from "@/components/settings";
+import { MicrosoftMark, OktaMark } from "@/components/brand-icons";
+import { api, type SignInSettings, type SsoOption } from "@/lib/api";
 import { isSelfHosted } from "@/lib/runtime-config";
-import { buttonClass, fullWidthOnPhone, linkButton, smallSecondaryButton } from "@/components/ui";
-import { OktaSection } from "./okta-section";
-import { MicrosoftSection } from "./microsoft-section";
+import { buttonClass, linkButton } from "@/components/ui";
 import { RequireSso } from "./require-sso";
+import { SIGN_IN_PAGES, providerPage, useSignInSettings } from "./shared";
 
 export default function SignInSettingsGuarded() {
   return (
@@ -26,27 +26,49 @@ export default function SignInSettingsGuarded() {
   );
 }
 
-type Person = NonNullable<SignInSettings["people"]>[number];
-
-function who(p: Person): string {
-  return p.name || p.email || (p.github_login ? `@${p.github_login}` : "A member");
+/** A provider's state in a few words, for its row on the overview. */
+function providerState(o: SsoOption, selfHosted: boolean, available: boolean): { words: string; tone: "success" | "attention" | "muted" } {
+  if (!available) return { words: "Not available on this install yet", tone: "muted" };
+  if (!o.set_up) return { words: "Not set up", tone: "muted" };
+  if (!o.enabled) return { words: "Set up, turned off", tone: "muted" };
+  if (!selfHosted && !o.domains_verified) return { words: "On, a domain isn't verified", tone: "attention" };
+  return { words: "On", tone: "success" };
 }
 
+/**
+ * Settings, Sign-in: the overview. The rules in force and each way in at a
+ * glance, each linking to the page that changes it: a provider's own page
+ * for its setup, Members for who has linked what.
+ */
 function SignInSettingsPage() {
   const { toast } = useToast();
   const { confirm } = useConfirm();
-  const [data, setData] = useState<SignInSettings | null>(null);
-  const [failed, setFailed] = useState(false);
+  const router = useRouter();
+  const { data, setData, failed, load } = useSignInSettings();
   const [domainError, setDomainError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [resetting, setResetting] = useState<Person | null>(null);
-  const [claimUrl, setClaimUrl] = useState<{ who: string; url: string } | null>(null);
-
-  const load = useCallback(() => {
-    setFailed(false);
-    api.signInSettings().then(setData, () => setFailed(true));
+  // Whether this install has Microsoft's app, so a tenant can be added at all.
+  const [microsoftAvailable, setMicrosoftAvailable] = useState(true);
+  useEffect(() => {
+    api.microsoftTenant().then((m) => setMicrosoftAvailable(m.available), () => {});
   }, []);
-  useEffect(load, [load]);
+
+  // Addresses from before the provider pages had their own (#okta,
+  // #microsoft, #who-has-it) still land on what they meant. A Test sign-in
+  // comes back here with its outcome (?okta_test=passed#okta); the outcome
+  // goes along to the provider's page, which shows it.
+  useEffect(() => {
+    const h = window.location.hash.replace(/^#/, "");
+    const search = window.location.search;
+    const to: Record<string, string> = {
+      okta: SIGN_IN_PAGES.okta,
+      microsoft: SIGN_IN_PAGES.microsoft,
+      "who-has-it": SIGN_IN_PAGES.members,
+    };
+    if (!to[h]) return;
+    const page = to[h];
+    router.replace(page === SIGN_IN_PAGES.members ? page : search ? `${page}${search}` : `${page}#setup`);
+  }, [router]);
 
   // A self-hosted install is one organization (who may join, and one rule);
   // on hosted each team has its own rule.
@@ -159,7 +181,7 @@ function SignInSettingsPage() {
 
   const canTurnOn = !!data.your_session_has_2fa;
 
-  const isOwner = (data.sso_options ?? []).some((o) => o.is_owner);
+  const options = data.sso_options ?? [];
 
   return (
     <Page>
@@ -233,6 +255,9 @@ function SignInSettingsPage() {
                       : `${without} of ${people.length} ${people.length === 1 ? "person" : "people"} ${without === 1 ? "hasn't" : "haven't"} set it up yet.`}
                   </span>
                 </p>
+                <Link href={without > 0 ? `${SIGN_IN_PAGES.members}?filter=no-2fa` : SIGN_IN_PAGES.members} className={`${linkButton} mt-1 inline-block text-sm`} data-testid="two-factor-members">
+                  {without > 0 ? "See who in Members" : "See everyone in Members"}
+                </Link>
               </div>
               <Switch
                 checked={required}
@@ -255,42 +280,53 @@ function SignInSettingsPage() {
           </div>
         </SettingsSection>
 
-        {data.is_org !== false && (
-          <RequireSso data={data} setData={setData} load={load} selfHosted={selfHosted} everyone={everyone} onClaimUrl={setClaimUrl} />
+        {data.is_org !== false && options.length > 0 && (
+          <SettingsSection
+            id="providers"
+            title="Single sign-on providers"
+            description={`Sign-in through ${selfHosted ? "the organization's" : "this team's"} own identity provider. Each has its own page to set it up, test it and turn it on.`}
+          >
+            <ul className="divide-y divide-zinc-800" data-testid="sso-providers">
+              {options.map((o) => {
+                const available = o.provider !== "microsoft" || microsoftAvailable;
+                const st = providerState(o, selfHosted, available);
+                const linked = people.filter((p) => (o.provider === "okta" ? p.okta_linked : p.microsoft_linked)).length;
+                return (
+                  <li key={o.provider} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-testid={`provider-${o.provider}`}>
+                    <span className="shrink-0">{o.provider === "okta" ? <OktaMark className="h-5 w-5" /> : <MicrosoftMark className="h-5 w-5" />}</span>
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="text-sm font-medium text-zinc-100">{o.name}</p>
+                      <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-zinc-400">
+                        <span className="flex items-center gap-1.5">
+                          <StatusDot tone={st.tone} />
+                          <span data-testid={`provider-state-${o.provider}`}>{st.words}</span>
+                        </span>
+                        {o.set_up && (
+                          <span>
+                            · {linked} of {people.length} linked
+                          </span>
+                        )}
+                        {data.require_sso === o.provider && <span className="text-emerald-300">· Required</span>}
+                      </p>
+                    </div>
+                    <Link
+                      href={`${providerPage(o.provider)}${o.set_up ? "" : "#setup"}`}
+                      className={buttonClass("secondary", "sm")}
+                      data-testid={`provider-open-${o.provider}`}
+                      aria-label={`${o.set_up ? "Manage" : "Set up"} ${o.name}`}
+                    >
+                      {o.set_up ? "Manage" : "Set up"}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </SettingsSection>
         )}
 
-        {data.is_org !== false && <OktaSection selfHosted={selfHosted} />}
-
-        {data.is_org !== false && <MicrosoftSection selfHosted={selfHosted} isOwner={isOwner} />}
-
-        <SettingsSection
-          id="who-has-it"
-          title="Who has two-factor sign-in"
-          description={`${withFactor} of ${people.length} set up. If someone loses their phone, reset theirs after you check it's really them; they set it up again at their next sign-in.`}
-        >
-          <ul data-testid="people-2fa">
-            {people.map((p) => (
-              <li key={p.user_id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zinc-800 px-4 py-3 last:border-b-0">
-                <div className="min-w-0 flex-1 basis-56">
-                  <p className="text-sm text-zinc-100 [overflow-wrap:anywhere]">
-                    {who(p)}
-                    {p.is_self && <span className="text-zinc-400"> (you)</span>}
-                  </p>
-                  {p.name && p.email && <p className="text-sm text-zinc-400 [overflow-wrap:anywhere]">{p.email}</p>}
-                </div>
-                <p className="flex items-center gap-2 text-sm">
-                  <StatusDot tone={p.two_factor ? "success" : required ? "attention" : "muted"} />
-                  <span className={p.two_factor ? "text-zinc-200" : "text-zinc-400"}>{p.two_factor ? "Set up" : "Not set up"}</span>
-                </p>
-                {p.two_factor && !p.is_self && (
-                  <button type="button" onClick={() => setResetting(p)} className={smallSecondaryButton}>
-                    Reset
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </SettingsSection>
+        {data.is_org !== false && (
+          <RequireSso data={data} setData={setData} load={load} selfHosted={selfHosted} everyone={everyone} microsoftAvailable={microsoftAvailable} />
+        )}
 
         <SettingsSection
           id="api-keys"
@@ -322,115 +358,18 @@ function SignInSettingsPage() {
                 ))}
               </ul>
             )}
+            {data.is_org !== false && (
+              <p className="max-w-prose text-sm text-zinc-400" data-testid="require-sso-keys">
+                While single sign-on is required, a key works only while the member who made it is on the team and linked to the provider.
+                Others are suspended, not deleted, and work again once their maker links.
+              </p>
+            )}
             <Link href="/settings/api-keys" className={linkButton}>
               Manage API keys
             </Link>
           </div>
         </SettingsSection>
       </div>
-
-      {claimUrl && (
-        <Modal
-          open
-          onOpenChange={(o) => !o && setClaimUrl(null)}
-          title={`One-time link for ${claimUrl.who}`}
-          description="Send it to them yourself. It works once, for 72 hours, only when they sign in through your identity provider with exactly their own email. It isn't shown again."
-          testId="claim-link-dialog"
-          footer={
-            <button type="button" onClick={() => setClaimUrl(null)} className={buttonClass("ghost")}>
-              Done
-            </button>
-          }
-        >
-          <input readOnly value={claimUrl.url} aria-label="One-time link" onFocus={(e) => e.target.select()} className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100" data-testid="claim-url" />
-        </Modal>
-      )}
-
-      {resetting && (
-        <ResetDialog
-          person={resetting}
-          selfHosted={selfHosted}
-          onClose={() => setResetting(null)}
-          onDone={() => {
-            toast(`Two-factor sign-in reset for ${who(resetting)}`);
-            setResetting(null);
-            load();
-          }}
-        />
-      )}
     </Page>
-  );
-}
-
-function ResetDialog({
-  person,
-  selfHosted,
-  onClose,
-  onDone,
-}: {
-  person: Person;
-  selfHosted: boolean;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const [how, setHow] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const enough = how.trim().length >= 10;
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!enough) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api.resetTwoFactor(person.user_id, how.trim());
-      onDone();
-    } catch (err) {
-      setError(
-        errorStatus(err) === 403
-          ? "Only an owner can reset an admin's or owner's two-factor sign-in."
-          : err instanceof Error
-            ? err.message
-            : "Couldn't reset it. Try again.",
-      );
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={`Reset two-factor sign-in for ${who(person)}?`}
-      description={
-        selfHosted
-          ? "Only after you've checked it's really them, for example on a video call. Their next sign-in asks them to set it up again. This goes in the log under Settings, Roles."
-          : "Only after you've checked it's really them, for example on a video call. Their second factor is the same on every team they're on, so it's reset everywhere and they're signed out; they get an email saying so. This goes in the log under Settings, Roles."
-      }
-      onSubmit={submit}
-      testId="reset-2fa-dialog"
-      footer={
-        <>
-          <button type="button" onClick={onClose} className={buttonClass("ghost")}>
-            Cancel
-          </button>
-          <button type="submit" disabled={busy || !enough} className={buttonClass("danger")}>
-            {busy ? "Resetting…" : "Reset"}
-          </button>
-        </>
-      }
-    >
-      <Field
-        as="textarea"
-        id="reset-how"
-        label="How did you check it's them?"
-        help="At least 10 characters. Kept in the log."
-        rows={3}
-        value={how}
-        error={error || undefined}
-        onChange={(e) => setHow(e.target.value)}
-      />
-    </Modal>
   );
 }
