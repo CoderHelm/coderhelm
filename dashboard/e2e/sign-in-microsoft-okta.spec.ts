@@ -300,7 +300,7 @@ test.describe("Settings, Sign-in rules: Okta", () => {
     test(`at ${width}px: the callback to copy, Test sign-in, then Save`, async ({ page }) => {
       await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
       const state = await mock(page, { signedIn: true });
-      await page.goto("/settings/sign-in");
+      await page.goto("/settings/sign-in/okta");
       const section = page.getByTestId("okta-settings");
       await expect(section.getByTestId("okta-callback")).toHaveText(CALLBACK);
       await expect(section.getByRole("button", { name: "Copy" })).toBeVisible();

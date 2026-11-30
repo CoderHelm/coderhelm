@@ -1,17 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Modal, modalActions } from "@/components/modal";
 import { StatusDot } from "@/components/list";
 import { StatusPill } from "@/components/status-pill";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
-import { SettingsDisclosure, SettingsSection } from "@/components/settings";
+import { SettingsSection } from "@/components/settings";
 import { MicrosoftMark, OktaMark } from "@/components/brand-icons";
 import { CheckIcon } from "@/components/icons";
 import { api, ApiError, type SignInSettings, type SsoOption, type SsoProvider, type UnlinkedMember } from "@/lib/api";
 import { apiBase } from "@/lib/runtime-config";
-import { buttonClass, focusRing, fullWidthOnPhone, linkButton, secondaryButton, smallSecondaryButton, dangerButton } from "@/components/ui";
+import { buttonClass, focusRing, fullWidthOnPhone, linkButton, secondaryButton, dangerButton } from "@/components/ui";
+import { MemberLine, SIGN_IN_PAGES, SSO_DOCS_URL, memberName, providerPage } from "./shared";
 
 /**
  * Words the server writes name the product too; show them with its one
@@ -22,7 +24,23 @@ export function productWords(s: string): string {
   return s.replace(/(?<![\w/.-])coderhelm(?![\w/.-])/gi, "CoderHelm");
 }
 
-const names = (list: UnlinkedMember[]) => list.map((m) => m.name || m.email || "A member").join(", ");
+/** "Ann Lee, dev@example.org and 3 others": never a blank where a member has no name. */
+export function names(list: UnlinkedMember[], max = 5): string {
+  const words = list.map(memberName);
+  if (words.length <= max) return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : (words[0] ?? "");
+  const rest = words.length - max;
+  return `${words.slice(0, max).join(", ")} and ${rest} ${rest === 1 ? "other" : "others"}`;
+}
+
+/** How many unlinked members the overview shows before "See all". */
+const PREVIEW = 5;
+
+/** The one line an owner reads before requiring a provider: what happens if it is down, and the way back. */
+export function recoveryLine(name: string, selfHosted: boolean): string {
+  return selfHosted
+    ? `If ${name} is down, nobody can sign in until it's back. To turn the rule off without it, someone with this install's AWS access runs the recovery script.`
+    : `If ${name} is down, nobody can sign in until it's back. To turn the rule off without it, an owner contacts CoderHelm support, who verify them first.`;
+}
 
 function ProviderMark({ provider }: { provider: SsoProvider }) {
   return provider === "okta" ? <OktaMark className="h-5 w-5" /> : <MicrosoftMark className="h-5 w-5" />;
@@ -38,7 +56,9 @@ function openSteps(o: SsoOption, selfHosted: boolean): number {
  * a provider, sees what turning it on needs (each with its own state and a way
  * to do it), and confirms in a dialog that says once what happens. On, it
  * names the provider, who isn't linked, and the way to stop requiring it.
- * Recovery and support access are folded into "Details".
+ * What happens if the provider is down is said where it's decided: beside
+ * the button and in the confirm. Setting a provider up is on its own page;
+ * who is linked, and the one-time links, are on Members.
  */
 export function RequireSso({
   data,
@@ -46,14 +66,15 @@ export function RequireSso({
   load,
   selfHosted,
   everyone,
-  onClaimUrl,
+  microsoftAvailable = true,
 }: {
   data: SignInSettings;
   setData: (d: SignInSettings) => void;
   load: () => void;
   selfHosted: boolean;
   everyone: string;
-  onClaimUrl: (c: { who: string; url: string }) => void;
+  /** The install has Microsoft's app registration, so a tenant can be added. */
+  microsoftAvailable?: boolean;
 }) {
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -65,7 +86,6 @@ export function RequireSso({
   const teamId = data.team_id ?? "";
   const options = data.sso_options ?? [];
   const inUse = options.find((o) => o.provider === (data.require_sso ?? null)) ?? null;
-  const claims = data.claim_links ?? [];
   const org = selfHosted ? "the organization" : "this team";
 
   // The provider whose checklist shows: the person's pick, else the readiest one.
@@ -129,25 +149,6 @@ export function RequireSso({
     }
   };
 
-  const makeClaim = async (m: UnlinkedMember) => {
-    try {
-      const r = await api.issueClaimLink(m.user_id);
-      onClaimUrl({ who: m.name || m.email, url: r.url });
-      load();
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't make the link. Try again.", "error");
-    }
-  };
-  const revokeClaim = async (userId: string) => {
-    try {
-      await api.revokeClaimLink(userId);
-      toast("Link revoked");
-      load();
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't revoke it. Try again.", "error");
-    }
-  };
-
   const shown = inUse ?? chosen;
   const since = data.require_sso_since ? new Date(data.require_sso_since).toLocaleDateString() : "";
 
@@ -176,6 +177,15 @@ export function RequireSso({
           {inUse && !inUse.is_owner && (
             <p className="text-sm text-zinc-400" data-testid="require-sso-off-reason">
               Only the owner can stop requiring it.
+            </p>
+          )}
+          {inUse && (
+            <p className="max-w-prose text-sm text-zinc-400" data-testid="sso-recovery">
+              {recoveryLine(inUse.name, selfHosted)}{" "}
+              <a href={SSO_DOCS_URL} target="_blank" rel="noreferrer" className={linkButton}>
+                Learn more
+                <span className="sr-only"> about requiring single sign-on (opens in a new tab)</span>
+              </a>
             </p>
           )}
         </div>
@@ -231,54 +241,38 @@ export function RequireSso({
             selfEmail={selfEmail}
             teamId={teamId}
             saving={saving}
+            available={chosen.provider !== "microsoft" || microsoftAvailable}
             onRequire={() => setConfirming(chosen)}
           />
         </div>
       )}
 
       {shown && (
-        <div className="space-y-2 px-4 py-4" data-testid={`sso-unlinked-${shown.provider}`}>
+        <div className="min-w-0 space-y-3 px-4 py-4" data-testid={`sso-unlinked-${shown.provider}`}>
           <h3 className="text-sm font-medium text-zinc-200">
             {shown.unlinked.length === 0 ? `Everyone has linked ${shown.name}` : `Not linked to ${shown.name} yet (${shown.unlinked.length})`}
           </h3>
           {shown.unlinked.length > 0 && (
             <>
-              <p className="text-sm text-zinc-400">
+              <p className="max-w-prose text-sm text-zinc-400" data-testid="unlinked-intro">
                 {inUse
-                  ? `They can't sign in until they're linked. CoderHelm never links anyone by email: an admin gives each of them a one-time link, good for 72 hours, that works only through ${shown.name} with exactly their own email. The owners are emailed when one is made and when it is used.`
-                  : `They link ${shown.name} in Settings, Security. Once it's required, they can't sign in until an admin gives them a one-time link.`}
+                  ? `They can't sign in until they're linked. Give each of them a one-time link from Members.`
+                  : `Each of them links ${shown.name} in Settings, Security. Once it's required, anyone who hasn't can't sign in until an admin gives them a one-time link.`}
               </p>
-              <ul className="space-y-2 text-sm text-zinc-200" data-testid="unlinked-list">
-                {shown.unlinked.map((m) => {
-                  const claim = claims.find((c) => c.user_id === m.user_id && !c.used);
-                  return (
-                    <li key={m.user_id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                      <StatusDot tone={inUse ? "attention" : "muted"} />
-                      <span className="min-w-0 [overflow-wrap:anywhere]">
-                        {m.name || m.email}
-                        {m.name && m.email && <span className="text-zinc-400"> {m.email}</span>}
-                      </span>
-                      {inUse && m.role !== "owner" && (
-                        claim ? (
-                          <span className="text-zinc-400">
-                            Link sent, good until {claim.expires_at ? new Date(claim.expires_at).toLocaleString() : "soon"}.{" "}
-                            <button type="button" onClick={() => revokeClaim(m.user_id)} className={linkButton} data-testid="revoke-claim">
-                              Revoke
-                            </button>{" "}
-                            <button type="button" onClick={() => makeClaim(m)} className={linkButton}>
-                              Make a new one
-                            </button>
-                          </span>
-                        ) : (
-                          <button type="button" onClick={() => makeClaim(m)} className={smallSecondaryButton} data-testid="make-claim">
-                            Make a one-time link
-                          </button>
-                        )
-                      )}
-                    </li>
-                  );
-                })}
+              <ul className="space-y-3" data-testid="unlinked-list">
+                {shown.unlinked.slice(0, PREVIEW).map((m) => (
+                  <li key={m.user_id} className="min-w-0" data-testid="unlinked-member">
+                    <MemberLine m={m} />
+                  </li>
+                ))}
               </ul>
+              <Link href={`${SIGN_IN_PAGES.members}?provider=${shown.provider}`} className={linkButton} data-testid="unlinked-see-all">
+                {inUse
+                  ? "Make one-time links in Members"
+                  : shown.unlinked.length > PREVIEW
+                    ? `Show all ${shown.unlinked.length} in Members`
+                    : "See them in Members"}
+              </Link>
             </>
           )}
           {inUse && inUse.keys_unread && (
@@ -291,28 +285,6 @@ export function RequireSso({
               Suspended now: {(inUse.suspended_keys ?? []).map((k) => k.name).join(", ")}
             </p>
           )}
-        </div>
-      )}
-
-      {shown && (
-        <div className="px-4 py-4">
-          <SettingsDisclosure summary={`If ${shown.name} is down, and other details`}>
-            <Detail title={`If ${shown.name} is down`}>
-              <span data-testid={inUse ? "sso-recovery" : `sso-recovery-${shown.provider}`}>{productWords(shown.recovery)}</span>
-            </Detail>
-            <Detail title="API and knowledge keys">
-              <span data-testid="require-sso-keys">
-                While single sign-on is required, a key works only while the member who made it is on the team and linked to the provider.
-                Others are suspended, not deleted, and work again once their maker links.
-              </span>
-            </Detail>
-            <Detail title="CoderHelm support">
-              <span data-testid="require-sso-support">
-                Support can open a read-only view of this team only with the support access you grant, from a session of theirs that passed a
-                second factor. It is never a session in your team, and every page they read goes in your audit log.
-              </span>
-            </Detail>
-          </SettingsDisclosure>
         </div>
       )}
 
@@ -329,15 +301,6 @@ export function RequireSso({
   );
 }
 
-function Detail({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="space-y-0.5 text-sm">
-      <p className="font-medium text-zinc-200">{title}</p>
-      <p className="text-zinc-400">{children}</p>
-    </div>
-  );
-}
-
 /** The chosen provider's checklist and the Require button, with why it can't be pressed yet. */
 function ChosenProvider({
   o,
@@ -346,6 +309,7 @@ function ChosenProvider({
   selfEmail,
   teamId,
   saving,
+  available,
   onRequire,
 }: {
   o: SsoOption;
@@ -354,10 +318,14 @@ function ChosenProvider({
   selfEmail: string;
   teamId: string;
   saving: boolean;
+  /** The provider can be set up on this install at all. */
+  available: boolean;
   onRequire: () => void;
 }) {
   const on = o.set_up && o.enabled;
-  const setupHref = `#${o.provider}`;
+  // Each step links to the part of the provider's own page that does it.
+  const page = providerPage(o.provider);
+  const setupHref = `${page}#${o.set_up ? "turn-on" : "setup"}`;
   const left = openSteps(o, selfHosted);
   const keys = o.suspended_keys ?? [];
   const reason = !o.is_owner
@@ -376,17 +344,20 @@ function ChosenProvider({
           </Need>
           <Need ok={on} testId={`need-on-${o.provider}`} title={`${o.name} is set up and turned on for ${org}`}>
             {on ? null : (
-              <a href={setupHref} className={linkButton} data-testid={`go-setup-${o.provider}`}>
-                {o.set_up ? `Turn on ${o.name} sign-in` : `Set up ${o.name}`}
-              </a>
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                {!available && <span className="text-zinc-400">This install has no Microsoft app yet.</span>}
+                <Link href={setupHref} className={linkButton} data-testid={`go-setup-${o.provider}`}>
+                  {!available ? "See what it needs" : o.set_up ? `Turn on ${o.name} sign-in` : `Set up ${o.name}`}
+                </Link>
+              </span>
             )}
           </Need>
           {!selfHosted && (
             <Need ok={o.domains_verified} testId={`need-domains-${o.provider}`} title={`Every email domain of the ${o.name} setup is verified`}>
               {o.domains_verified ? null : (
-                <a href={setupHref} className={linkButton}>
+                <Link href={`${page}#domains`} className={linkButton} data-testid={`go-domains-${o.provider}`}>
                   Verify the domains in DNS
-                </a>
+                </Link>
               )}
             </Need>
           )}
@@ -446,6 +417,13 @@ function ChosenProvider({
           </p>
         )}
       </div>
+      <p className="max-w-prose text-sm text-zinc-400" data-testid={`sso-recovery-${o.provider}`}>
+        {recoveryLine(o.name, selfHosted)}{" "}
+        <a href={SSO_DOCS_URL} target="_blank" rel="noreferrer" className={linkButton}>
+          Learn more
+          <span className="sr-only"> about requiring single sign-on (opens in a new tab)</span>
+        </a>
+      </p>
     </div>
   );
 }
@@ -527,7 +505,7 @@ function ConfirmRequire({
               ? `These keys are suspended until their maker links ${o.name}: ${keys.map((k) => k.name).join(", ")}.`
               : `No keys are suspended: every key's maker has linked ${o.name}.`}
         </Consequence>
-        <Consequence title={`If ${o.name} breaks`} testId="consequence-recovery">
+        <Consequence title={`If ${o.name} is down`} testId="consequence-recovery">
           {productWords(o.recovery)}
         </Consequence>
       </ul>
