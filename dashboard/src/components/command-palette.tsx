@@ -24,7 +24,7 @@ import { api, ApiError, type SearchResults } from "@/lib/api";
 import { kindLabel, whereLabel } from "@/lib/data-sources";
 import { pageHref, skillsApi } from "@/lib/skills";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
-import { runStatusLabel } from "./run-status";
+import { runListLook } from "./run-status";
 import { timeAgo } from "./list/time";
 import { focusRing } from "./ui";
 
@@ -399,7 +399,7 @@ function serverEntries(r: SearchResults): Entry[] {
       id: `run:${x.run_id}`,
       group: "runs",
       label: x.title || x.ticket_id || "Untitled run",
-      sub: [x.ticket_id && x.ticket_id !== x.title ? x.ticket_id : "", x.repo, runStatusLabel(x.status), timeAgo(x.created_at)].filter(Boolean).join(" · "),
+      sub: [x.ticket_id && x.ticket_id !== x.title ? x.ticket_id : "", x.repo, runListLook(x.status, x.pause).label, timeAgo(x.created_at)].filter(Boolean).join(" · "),
       href: `/runs/detail?id=${encodeURIComponent(x.run_id)}`,
     })),
     ...r.reviews.map<Entry>((x) => ({

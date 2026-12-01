@@ -569,7 +569,7 @@ export const api = {
    * can be short or empty while `next` is still set.
    */
   listRuns: (cursor?: string, filters: { q?: string; status?: string; repo?: string; started_by?: string } = {}) =>
-    request<{ runs: Run[]; next?: string | null }>(
+    request<{ runs: RunListItem[]; next?: string | null }>(
       `/api/runs${qs({ cursor, q: filters.q, status: filters.status, repo: filters.repo, started_by: filters.started_by })}`,
     ),
   /**
@@ -2462,6 +2462,12 @@ export interface Run {
   trigger?: RunTrigger;
 }
 
+/** A run as the runs list returns it (`RunSummary`). */
+export interface RunListItem extends Run {
+  /** Held by the team's monthly token limit: shown as paused, never as waiting on a person. Older backends leave it out. */
+  pause?: RunPause | null;
+}
+
 /** What started a run, as the runs list filters it. */
 export type RunTriggerKind = "jira" | "github" | "coderhelm" | "alert" | "plan" | "dashboard" | "chat";
 
@@ -3004,7 +3010,7 @@ export interface AgentLog {
 
 export interface SearchResults {
   q: string;
-  runs: { run_id: string; title: string; ticket_id: string; repo: string; status: string; created_at: string }[];
+  runs: { run_id: string; title: string; ticket_id: string; repo: string; status: string; created_at: string; pause?: RunPause | null }[];
   reviews: { sk: string; repo: string; pr_number: number; title: string; verdict: string; created_at: string }[];
   releases: { repo: string; tag: string; headline: string; updated_at: string }[];
   plans: { plan_id: string; title: string; repo: string; status: string; created_at: string }[];
