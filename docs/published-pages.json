@@ -113,6 +113,7 @@
     "/self-host/install/",
     "/self-host/integrations/",
     "/self-host/knowledge-sources/",
+    "/self-host/microsoft-okta-sign-in/",
     "/self-host/migrate/",
     "/self-host/model-providers/",
     "/self-host/moving-from-hosted/",
