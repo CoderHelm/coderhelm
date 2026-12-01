@@ -8,8 +8,8 @@ import path from "node:path";
 // delivery and replay a range. Every API call is answered here.
 
 const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots");
-const SECRET = "whsec_C2FVsBQIhrscChlQIMV+b5sSYspob7oD7vS8nSUIQ2c=";
-const ROTATED = "whsec_k0q8vX2mZp5Rr3t1YbN6cH9dLwE4fJ7aS1uG0iT2oQs=";
+const SECRET = "whsec_example_current_secret";
+const ROTATED = "whsec_example_rotated_secret";
 const iso = (minsAgo: number) => new Date(Date.now() - minsAgo * 60_000).toISOString();
 
 const LONG_URL = "https://hooks.internal-tools.example.com/coderhelm/webhooks/receive-every-event-for-the-deploy-bot-and-the-release-dashboard";

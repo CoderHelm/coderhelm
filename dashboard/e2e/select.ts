@@ -33,7 +33,7 @@ export async function pickOption(control: Locator, choice: string | RegExp): Pro
   control = control.and(page.locator('[role="combobox"]'));
   const list = await openList(control);
   if (typeof choice === "string") {
-    const byValue = list.locator(`[role="option"][data-value="${choice.replace(/"/g, '\\"')}"]`);
+    const byValue = list.locator(`[role="option"][data-value="${choice.replace(/["\\]/g, "\\$&")}"]`);
     if (await byValue.count()) {
       await byValue.click();
       await expect(list).toBeHidden();

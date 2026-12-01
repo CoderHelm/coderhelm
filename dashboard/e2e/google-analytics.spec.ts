@@ -65,7 +65,7 @@ test("app.coderhelm.com: page views on the first load and on client-side route c
   // A client-side route change is a page view of its own, on the same document.
   await page.getByRole("link", { name: /^Settings(\s|$)/ }).first().click();
   await expect(page).toHaveURL(/\/settings\/?/);
-  await expect.poll(() => page.evaluate(pageViews)).toEqual([`${APP}/`, expect.stringMatching(new RegExp(`^${APP}/settings/?$`))]);
+  await expect.poll(() => page.evaluate(pageViews)).toEqual([`${APP}/`, expect.stringMatching(/^https:\/\/app\.coderhelm\.com\/settings\/?$/)]);
   expect(sent.tag).toHaveLength(1);
   await context.close();
 });

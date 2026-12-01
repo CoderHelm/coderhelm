@@ -1,0 +1,36 @@
+# Every manifest in the repository, so a security alert on any of them comes
+# with a pull request, and versions stay current. Each update is a PR that
+# goes through CI and review like any change; groups keep it to about one PR
+# per ecosystem a week. Actions stay SHA-pinned: an update moves the commit
+# SHA and its "# vX.Y.Z" comment together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  # The site, the dashboard, the docs and the site's CDK app.
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /dashboard
+      - /docs
+      - /infra
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    commit-message:
+      prefix: "deps"

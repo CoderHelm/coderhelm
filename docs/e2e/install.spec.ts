@@ -1492,7 +1492,10 @@ test('once the CoderHelm address is live, every link and mention uses it, and th
   await expect.poll(() => new URL(page.url()).searchParams.get('url')).toBe(ADDRESS);
   // Its optional setup links go there too.
   const hrefs = await page.locator('[data-testid^="optional-"][href^="https://"]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  for (const h of hrefs) expect(h!.startsWith(ADDRESS) || !h!.includes('cloudfront.net'), h!).toBe(true);
+  for (const h of hrefs) {
+    const u = new URL(h!);
+    expect(u.origin === ADDRESS || !u.hostname.endsWith('.cloudfront.net'), h!).toBe(true);
+  }
   // A reload from the old link (the AWS address in it) comes back to the live address.
   await page.goto(`/self-host/install/?id=${ID}&region=us-east-1&stage=prod&url=${encodeURIComponent(INSTALL)}`);
   await expect(page.getByTestId('open-coderhelm')).toHaveAttribute('href', `${ADDRESS}/?signup=1`);
