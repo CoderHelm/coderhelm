@@ -189,7 +189,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       return json(route, { events: matching.slice(from, from + limit) });
     }
     if (p === "/api/data-sources/api/probe") {
-      if (String(body?.url).includes("yourcompany.com")) return json(route, { ok: true, kind: "graphql", needs_key: true });
+      if (/^(https?:\/\/)?([a-z0-9-]+\.)*yourcompany\.com(\/|$)/i.test(String(body?.url))) return json(route, { ok: true, kind: "graphql", needs_key: true });
       return json(route, { ok: false, kind: null, needs_key: false, error: {
         step: "reach", message: "Nothing answered at that address.", fix: "Check the spelling, or ask an engineer for the address.",
       } });

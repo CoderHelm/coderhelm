@@ -3,6 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { ECS_MISSING, UPDATE_STACK, permissionsView, roleGroups } from "./aws-permissions-data";
 
+/** Whether a request went to coderhelm.com or one of its subdomains, read from the URL's host. */
+const toCoderHelm = (u: string) => /(^|\.)coderhelm\.com$/.test(new URL(u).hostname);
+
 // Connected AWS accounts on a self-hosted install: the role trusts the
 // install's own account (never CoderHelm's), and each account shows whether
 // its role has this release's read-only permissions, with the one-click
@@ -161,7 +164,7 @@ test("connecting: the role trusts this install's own account, never CoderHelm's"
   const file = await download;
   expect(file.suggestedFilename()).toBe("coderhelm-log-reader.yaml");
   expect(fs.readFileSync((await file.path())!, "utf8")).toContain(INSTALL_ACCOUNT);
-  expect(db.outside.filter((u) => u.includes("coderhelm.com"))).toEqual([]);
+  expect(db.outside.filter(toCoderHelm)).toEqual([]);
   await shot(page, "aws-connect-selfhost");
 });
 

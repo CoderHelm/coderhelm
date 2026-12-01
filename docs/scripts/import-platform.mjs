@@ -393,7 +393,9 @@ function writeChangelog(platform) {
       .filter(Boolean)
       .map((l) => {
         const [name, date, subject] = l.split('\t');
-        return { name, date, subject: subject.replace(new RegExp(`^${name.replace(/\./g, '\\.')}\\s*[—-]\\s*`), '') };
+        // A subject that starts with its own tag ("v1.2.3 — Faster reviews") loses it.
+        const sep = subject.startsWith(name) ? /^\s*[—-]\s*/.exec(subject.slice(name.length)) : null;
+        return { name, date, subject: sep ? subject.slice(name.length + sep[0].length) : subject };
       });
   } catch {}
 

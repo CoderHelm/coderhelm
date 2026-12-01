@@ -7,6 +7,7 @@ import { Chip, type Tone } from "@/components/list";
 import { CodeBlock } from "@/components/code-block";
 import { linkButton } from "@/components/ui";
 import { AlertCircleIcon, CheckIcon, InfoIcon, WarningIcon } from "@/components/icons";
+import { linkLabel } from "@/lib/link-label";
 
 /** Each status in words (never color alone), its tone and its icon. */
 export const STATUS: Record<CheckStatus, { label: string; tone: Tone; icon: React.ReactNode; ring: string }> = {
@@ -51,18 +52,6 @@ export function samePage(href: string, here: string | null): boolean {
   return path(href) === path(here);
 }
 
-/** "Open github.com", "Open the AWS console": where the link goes, in words. */
-export function linkLabel(url: string): string {
-  try {
-    const host = new URL(url).hostname;
-    if (host.endsWith("console.aws.amazon.com")) return "Open the AWS console";
-    if (host === "github.com") return "Open on GitHub";
-    if (host === "console.anthropic.com") return "Open the Anthropic console";
-    return `Open ${host.replace(/^www\./, "")}`;
-  } catch {
-    return "Open";
-  }
-}
 
 /** One check: its status, what is true now and, when it isn't a pass, why it matters and the fix. */
 export function CheckRow({ check, children }: { check: InstallCheck; children?: React.ReactNode }) {

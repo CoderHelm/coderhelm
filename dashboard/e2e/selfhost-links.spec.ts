@@ -1,5 +1,8 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+/** Whether a request went to coderhelm.com or one of its subdomains, read from the URL's host. */
+const toCoderHelm = (u: string) => /(^|\.)coderhelm\.com$/.test(new URL(u).hostname);
+
 // A self-hosted install's dashboard links to the install, never to the hosted
 // service: its API calls, the address shown for API keys, and the GitHub App
 // buttons (which go through the install's own /auth/github/app, so they open
@@ -91,7 +94,7 @@ test("API keys: the install's own address, and its own API", async ({ page, base
   await expect(page.getByText("api.coderhelm.com")).toHaveCount(0);
   expect(calls).toContain("/api/api-keys");
   expect(await hostedLinks(page)).toEqual([]);
-  expect(outside.filter((u) => u.includes("coderhelm.com"))).toEqual([]);
+  expect(outside.filter(toCoderHelm)).toEqual([]);
 });
 
 test("Repositories: Install the GitHub App opens the install's own app", async ({ page, baseURL }) => {
@@ -101,7 +104,7 @@ test("Repositories: Install the GitHub App opens the install's own app", async (
   await expect(install).toBeVisible();
   await expect(install).toHaveAttribute("href", `${new URL(baseURL!).origin}/auth/github/app`);
   expect(await hostedLinks(page)).toEqual([]);
-  expect(outside.filter((u) => u.includes("coderhelm.com"))).toEqual([]);
+  expect(outside.filter(toCoderHelm)).toEqual([]);
 });
 
 test("GitHub settings: Install goes through the install, with its state", async ({ page, baseURL }) => {
@@ -131,7 +134,7 @@ test("Jira: without hybrid, the webhook comes first and the app means the instal
   await expect(own.getByRole("link", { name: /How to deploy your own copy/ })).toHaveAttribute("href", /docs\.coderhelm\.com\/self-host\/integrations/);
   await expect(page.locator('a[href*="developer.atlassian.com"]')).toHaveCount(0);
   expect(await hostedLinks(page)).toEqual([]);
-  expect(outside.filter((u) => u.includes("coderhelm.com"))).toEqual([]);
+  expect(outside.filter(toCoderHelm)).toEqual([]);
 });
 
 test("Jira: with hybrid's Jira relay, CoderHelm's app and the install ID", async ({ page }) => {

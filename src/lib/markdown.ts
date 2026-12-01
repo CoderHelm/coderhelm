@@ -116,7 +116,7 @@ export function llmsFullTxt(): string {
   const parts = [`# ${SITE.name}`, `> ${SITE.entity}`, `Updated ${SITE.updated}. Each page below is separated by a horizontal rule.`];
   for (const p of pages) {
     parts.push("---");
-    parts.push(pageToMarkdown(p, { frontmatter: false }).replace(/^# /, "# ").trim());
+    parts.push(pageToMarkdown(p, { frontmatter: false }).trim());
   }
   return parts.join("\n\n") + "\n";
 }

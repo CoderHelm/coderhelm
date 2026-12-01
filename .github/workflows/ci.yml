@@ -10,6 +10,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only by default; a job that needs more says so on the job.
+permissions:
+  contents: read
+
 jobs:
   lint-build:
     name: Lint & Build
@@ -28,6 +32,13 @@ jobs:
         run: |
           python3 -m unittest discover -s .github/scripts -p test_text_guard.py
           python3 .github/scripts/text_guard.py
+      # No tracked file holds a whole webhook signing secret (whsec_ and
+      # base64), which secret scanning reads as a leaked one; examples are
+      # whsec_example_... (.github/scripts/secret_literals.py).
+      - name: Secret-looking literals
+        run: |
+          python3 -m unittest discover -s .github/scripts -p test_secret_literals.py
+          python3 .github/scripts/secret_literals.py
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: lts/*

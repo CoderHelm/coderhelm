@@ -21,7 +21,9 @@ const ids = (file) => {
 };
 
 function check(from, href) {
-  if (href.startsWith(SITE)) href = href.slice(SITE.length) || '/';
+  // The site's own absolute links, read as paths; a host that only starts
+  // with the same letters (docs.coderhelm.com.other) is someone else's.
+  if (href === SITE || ['/', '?', '#'].some((c) => href.startsWith(SITE + c))) href = href.slice(SITE.length) || '/';
   if (!href.startsWith('/') && !href.startsWith('#')) return;
   if (href.startsWith('//')) return;
   checked++;
