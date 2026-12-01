@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus } from "@/lib/api";
 import { Skeleton } from "@/components/skeleton";
-import { limitName, reachedLimit, usageBreakdown, usageTotal } from "@/lib/usage";
+import { limitName, pauseLabel, pauseLine, reachedLimit, usageBreakdown, usageTotal } from "@/lib/usage";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { Callout } from "@/components/callout";
@@ -561,6 +561,8 @@ function RunDetailInner() {
   // The timeline, the run's time, and what is still to come.
   const prNumber = run.pr_number ?? runPrs[0]?.pr_number ?? null;
   const prWords = prNumber ? `Pull request #${prNumber}` : "The pull request";
+  // Held by the monthly token limit: it starts again by itself, so it never reads as needing a person.
+  const pause = run.status === "needs_input" && run.waiting_on?.pause ? run.waiting_on.pause : null;
   const steps = runTimeline({
     status: run.status,
     current_pass: run.current_pass,
@@ -572,7 +574,9 @@ function RunDetailInner() {
     hasPr,
     hold: hold?.kind ?? null,
     questions: run.status === "needs_input" ? run.questions?.length ?? 0 : 0,
-    waitingOn: run.status === "needs_input" ? run.waiting_on?.action ?? null : null,
+    // A paused run's line carries the time in the viewer's zone, not the gateway's UTC.
+    waitingOn: pause ? pauseLine(pause) : run.status === "needs_input" ? run.waiting_on?.action ?? null : null,
+    paused: !!pause,
     closedBy: run.closed_by,
   });
   const upcoming = stillToCome({ status: run.status, current_pass: run.current_pass, pass_history: run.pass_history, hasPr });
@@ -926,7 +930,7 @@ function RunDetailInner() {
   } else {
     // `body` is one sentence; `content` is a block of its own (a form, a list).
     // `who`: whether a person must act now ("you") or nothing is needed ("none").
-    const look: { tone: OutcomeTone; title: string; body: React.ReactNode; content?: React.ReactNode; actions?: React.ReactNode; next?: React.ReactNode; who?: "you" | "none" } =
+    const look: { tone: OutcomeTone; title: string; body: React.ReactNode; content?: React.ReactNode; actions?: React.ReactNode; next?: React.ReactNode; who?: "you" | "none" | "self" } =
       hold
         ? {
             // Finished, and the pull request stays a draft: why, and what to do about each reason.
@@ -1068,6 +1072,19 @@ function RunDetailInner() {
                   ),
                   actions: undefined,
                 }
+              : pause
+              ? {
+                  // The token limit holds it: no person, no Retry. It starts again by itself.
+                  tone: "info",
+                  title: pauseLabel(pause.kind) ?? "Paused",
+                  who: "self",
+                  body: <span className="[overflow-wrap:anywhere]" data-testid="run-pause-line">{pauseLine(pause)}</span>,
+                  actions: (
+                    <Link href={pause.settings_path?.startsWith("/") && !pause.settings_path.startsWith("//") ? pause.settings_path : "/settings/budget"} className={secondaryButton} data-testid="run-pause-settings">
+                      Token limit settings
+                    </Link>
+                  ),
+                }
               : run.status === "needs_input" && run.waiting_on?.action
               ? {
                   // A named wait: what to do, why, and where.
@@ -1170,6 +1187,7 @@ function RunDetailInner() {
             status={run.status}
             draftHold={hold?.kind}
             waitingOn={!run.questions?.length && !!run.waiting_on?.action}
+            pause={pause?.kind}
             heldOn={run.status === "needs_input" || hold ? runHeldOn([...(hold?.reasons ?? []).map((r) => r.what), run.status === "needs_input" ? run.waiting_on?.detail : null]) : null}
             unfinishedRound={!!run.round_incomplete && ["completed", "success"].includes(run.status)}
           />
@@ -1256,7 +1274,9 @@ function RunDetailInner() {
                     ? "Working on it"
                     : run.status === "awaiting_ci"
                       ? "Waiting for the checks"
-                      : run.status === "needs_input"
+                      : pause
+                        ? pause.kind === "token_room" ? "Waiting for token room" : "Paused by the token limit"
+                        : run.status === "needs_input"
                         ? "Waiting on a person"
                         : "What CoderHelm did"
                 }
@@ -1617,7 +1637,7 @@ function standingLink(standing: RunMergeStanding) {
   return null;
 }
 
-type OutcomeTone = "success" | "waiting" | "attention" | "live" | "neutral";
+type OutcomeTone = "success" | "waiting" | "attention" | "live" | "neutral" | "info";
 
 const OUTCOME_LOOK: Record<OutcomeTone, { box: string; dot: string }> = {
   success: { box: "border-emerald-500/30 bg-emerald-500/5", dot: "bg-emerald-400" },
@@ -1625,6 +1645,7 @@ const OUTCOME_LOOK: Record<OutcomeTone, { box: string; dot: string }> = {
   attention: { box: "border-orange-500/30 bg-orange-500/5", dot: "bg-orange-400" },
   live: { box: "border-sky-500/30 bg-sky-500/5", dot: "bg-sky-400 animate-pulse motion-reduce:animate-none" },
   neutral: { box: "border-zinc-800 bg-zinc-900/50", dot: "bg-zinc-400" },
+  info: { box: "border-blue-500/25 bg-blue-500/5", dot: "bg-blue-400" },
 };
 
 /**
@@ -1647,8 +1668,8 @@ function OutcomeCard({
   testId?: string;
   /** What happens next, in one sentence. */
   next?: React.ReactNode;
-  /** A person must act now ("you"), or nothing is needed ("none"). */
-  who?: "you" | "none";
+  /** A person must act now ("you"), nothing is needed ("none"), or it starts again by itself ("self"). */
+  who?: "you" | "none" | "self";
 }) {
   const look = OUTCOME_LOOK[tone];
   return (
@@ -1661,6 +1682,11 @@ function OutcomeCard({
             {who === "you" && (
               <span className="whitespace-nowrap rounded-full border border-amber-500/40 bg-amber-500/10 px-2 text-xs font-medium leading-5 text-amber-200" data-testid="run-who">
                 Needs a person
+              </span>
+            )}
+            {who === "self" && (
+              <span className="whitespace-nowrap rounded-full border border-blue-500/30 bg-blue-500/10 px-2 text-xs font-medium leading-5 text-blue-200" data-testid="run-who">
+                Resumes by itself
               </span>
             )}
             {who === "none" && (

@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, ApiError, TEAM_MOVED, TWO_FACTOR_REQUIRED, movedUrl, type SignInSenders, type UsageInfo, type Banner, type TeamInfo } from "@/lib/api";
 import { pushToDataLayer } from "@/lib/gtm";
-import { formatTokens, limitName, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits } from "@/lib/usage";
+import { formatTokens, formatWhenLocal, limitName, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
 import { TokenMeters } from "@/components/token-meters";
 import { usePluginsFlag } from "@/hooks/use-plugins-flag";
 import { ToastProvider } from "./toast";
@@ -502,6 +502,11 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           <ShellBanners
             banners={banners.filter((b) => !dismissedBanners.has(b.id))}
             limit={usage && !dismissedBanners.has("token-limit-banner") ? reachedLimit(usage) : undefined}
+            warn={(() => {
+              // Admins and owners hear at 80% and again at 95%, once each per month and limit.
+              const w = usage && can(user, "budget") && !reachedLimit(usage) ? warnedLimit(usage) : undefined;
+              return w && !dismissedBanners.has(warnBannerId(usage?.month, w)) ? w : undefined;
+            })()}
             month={usage?.month}
             canRaise={can(user, "budget")}
             onLimitPage={pathname.replace(/\/+$/, "") === "/settings/budget"}
@@ -1827,6 +1832,8 @@ function HelpMenu({ issueHref, waiting, current }: { issueHref: string; waiting:
 
 const BANNER_LOOK: Record<string, { box: string; icon: ReactNode; iconClass: string }> = {
   error: { box: "border-red-500/30 bg-red-950/60", icon: <AlertCircleIcon />, iconClass: "text-red-400" },
+  // A token limit at 95%: louder than a warning, short of a reached limit.
+  urgent: { box: "border-orange-500/40 bg-orange-950/60", icon: <WarningIcon />, iconClass: "text-orange-400" },
   warning: { box: "border-amber-500/30 bg-amber-950/50", icon: <WarningIcon />, iconClass: "text-amber-400" },
   info: { box: "border-blue-500/25 bg-blue-950/40", icon: <InfoIcon />, iconClass: "text-blue-300" },
 };
@@ -1845,19 +1852,22 @@ function ShellBanners({
   banners,
   limit,
   month,
+  warn,
   canRaise,
   onLimitPage,
   onDismiss,
 }: {
   banners: Banner[];
   limit: ReturnType<typeof reachedLimit>;
+  /** A limit at 80% or 95% (never a reached one), for admins and owners. */
+  warn?: ReturnType<typeof warnedLimit>;
   month?: string;
   canRaise: boolean;
   onLimitPage: boolean;
   onDismiss: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  type Item = { id: string; type: "error" | "warning" | "info"; title: ReactNode; detail?: ReactNode; action?: ReactNode; dismissible: boolean; testId: string };
+  type Item = { id: string; type: "error" | "urgent" | "warning" | "info"; title: ReactNode; detail?: ReactNode; action?: ReactNode; dismissible: boolean; testId: string };
   const items: Item[] = [];
   if (limit) {
     const name = limitName(limit.kind);
@@ -1872,12 +1882,38 @@ function ShellBanners({
       detail: (
         <>
           You&apos;ve used {formatTokens(limit.used)} of your {formatTokens(limit.max)} {name} limit this month.{" "}
-          {canRaise ? `Raise the limit to keep going, or runs resume ${reset}.` : `Ask an admin or the owner to raise the limit, or runs resume ${reset}.`}
+          {canRaise ? "Raise the limit to keep going." : "Ask an admin or the owner to raise the limit."} Paused runs resume by themselves as soon as it is raised, or {reset}.
         </>
       ),
       action: onLimitPage ? null : (
         <Link href="/settings/budget" className={buttonClass("primary", "sm")}>
           {canRaise ? "Raise the limit" : "See usage"}
+        </Link>
+      ),
+    });
+  }
+  if (warn && !limit) {
+    const name = limitName(warn.kind);
+    const Name = warn.kind === "all_tokens" ? "Token" : `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+    const reset = month ? resetLabel(month).replace("Resets", "on") : "next month";
+    const strong = warn.warn_level === 95;
+    items.push({
+      id: warnBannerId(month, warn),
+      type: strong ? "urgent" : "warning",
+      testId: "token-limit-warn-banner",
+      dismissible: true,
+      title: strong
+        ? `${Name} limit is almost used up: ${formatTokens(warn.used)} of ${formatTokens(warn.max)} this month`
+        : `${Name} limit is ${warn.warn_level}% used: ${formatTokens(warn.used)} of ${formatTokens(warn.max)} this month`,
+      detail: (
+        <>
+          {warn.projected_at ? <span data-testid="token-limit-projected">At this pace it runs out on {formatWhenLocal(warn.projected_at)}. </span> : null}
+          Runs that reach it pause and resume by themselves {reset}, or as soon as the limit is raised.
+        </>
+      ),
+      action: onLimitPage ? null : (
+        <Link href="/settings/budget" className={buttonClass(strong ? "primary" : "secondary", "sm")}>
+          Token limit settings
         </Link>
       ),
     });
