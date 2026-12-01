@@ -21,7 +21,7 @@
     "fumadocs-mdx": "15.6.4",
     "fumadocs-openapi": "12.6.7",
     "fumadocs-ui": "16.19.7",
-    "lucide-react": "1.82.0",
+    "lucide-react": "1.83.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -38,7 +38,7 @@
     "esbuild": "0.28.2",
     "postcss": "8.5.34",
     "tailwindcss": "4.3.5",
-    "typescript": "5.8.3",
+    "typescript": "5.9.3",
     "yaml": "2.9.1"
   },
   "overrides": {
