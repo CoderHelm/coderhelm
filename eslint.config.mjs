@@ -19,6 +19,12 @@ const eslintConfig = [
       "react-hooks/static-components": "off",
     },
   },
+  {
+    // Signing out and leaving a support view load the page in full on
+    // purpose, so no client state outlives them.
+    files: ["dashboard/src/components/client-shell.tsx", "dashboard/src/components/support-access.tsx"],
+    rules: { "@next/next/no-location-assign-relative-destination": "off" },
+  },
 ];
 
 export default eslintConfig;

@@ -50,8 +50,6 @@ async function signOut() {
   } catch {
     // The session may already be gone; the sign-in screen shows either way.
   }
-  // A full page load on purpose: it drops every piece of client state.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/";
 }
 
