@@ -59,6 +59,21 @@ RE_TWELVE = re.compile(r"(?<![\w.-])(\d{12}|\d{4}-\d{4}-\d{4})(?![\w.-])")
 RE_TEAM = re.compile(r"TEAM#[0-9A-Za-z][0-9A-Za-z_-]*")
 RE_ULID = re.compile(r"(?<![0-9A-Za-z])[0-7][0-9A-HJKMNP-TV-Z]{25}(?![0-9A-Za-z])", re.IGNORECASE)
 RE_JIRA = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{2,6})-(\d{2,6})(?![0-9])")
+
+# References CoderHelm writes into its own pull-request body for this repository:
+# GitHub Actions run/job links for CoderHelm/coderhelm (whose run and job ids are
+# plain 12-digit numbers) and CoderHelm run-page links (whose run id is a ULID).
+# These are references to this repository's CI and to the run, not details carried
+# from a customer install, so their ids are not read as account ids or run ids.
+RE_CODERHELM_URL = re.compile(
+    r"https?://(?:github\.com/CoderHelm/coderhelm|(?:[a-z0-9-]+\.)*coderhelm\.ai)/\S*",
+    re.IGNORECASE,
+)
+
+
+def _without_self_urls(line):
+    """The line with CoderHelm's own CI and run-page URLs removed."""
+    return RE_CODERHELM_URL.sub(" ", line)
 RE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9-])")
 
 
@@ -71,6 +86,7 @@ def _account(line):
 
 
 def _twelve(line):
+    line = _without_self_urls(line)
     return any(m.group(1).replace("-", "") not in PLACEHOLDER_ACCOUNTS for m in RE_TWELVE.finditer(line))
 
 
@@ -79,6 +95,7 @@ def _team(line):
 
 
 def _ulid(line):
+    line = _without_self_urls(line)
     return any(re.search(r"[A-Za-z]", m.group(0)) and m.group(0).upper() not in ULID_ALLOW
                for m in RE_ULID.finditer(line))
 

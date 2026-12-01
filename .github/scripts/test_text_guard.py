@@ -53,6 +53,20 @@ class Rules(unittest.TestCase):
         self.assertEqual(rules("a 26-digit number 12345678901234567890123456"), set())
         self.assertEqual(rules("too long 01JD8ZQ4M3T7KXW2B9RVNHC6PAX"), set())
 
+    def test_coderhelm_ci_and_run_urls_are_ignored(self):
+        actions = (
+            "- [`Lint & Build`]"
+            "(https://github.com/CoderHelm/coderhelm/actions/runs/46580354258/job/142414691790): running"
+        )
+        self.assertEqual(rules(actions), set())
+        run_page = "The rest of the notes are on the [run page](https://app.coderhelm.ai/runs/01JD8ZQ4M3T7KXW2B9RVNHC6PA)."
+        self.assertEqual(rules(run_page), set())
+        # A bare 12-digit number or ULID, outside such a URL, still trips.
+        self.assertEqual(rules("job 142414691790 ran"), {"12-digit number"})
+        self.assertEqual(rules("run 01JD8ZQ4M3T7KXW2B9RVNHC6PA failed"), {"ULID run id"})
+        # Another host's URL is not excused.
+        self.assertIn("AWS account id", rules("https://418273645091.dkr.ecr.us-east-1.amazonaws.com/x"))
+
     def test_jira_keys_and_allowlist(self):
         self.assertEqual(rules("Closes QXZ-4821"), {"Jira-style key"})
         self.assertEqual(rules("branch coderhelm/QXZ-48"), {"Jira-style key"})
