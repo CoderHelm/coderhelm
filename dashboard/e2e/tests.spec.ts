@@ -289,6 +289,36 @@ function summary(db: Backend) {
   };
 }
 
+// Tests worth adding, as the server ranks them: one per page or journey.
+const pr = (n: number, title: string, fix = false) => ({ number: n, title, url: `https://github.com/${WEB}/pull/${n}`, fix });
+const SUGGESTIONS: Record<string, unknown>[] = [
+  {
+    id: "rec_checkout", repo: WEB, kind: "page", route: "/checkout", title: "Checkout page", status: "open", score: 95,
+    reason: "risky", reasons: ["risky", "errors", "bug_fix", "changes"],
+    why: "Payments go through it, 1 error or alert in production names it, 1 bug fix shipped without a test, changed in 2 pull requests. No E2E test covers it.",
+    evidence: [{ kind: "error", text: "TypeError on /checkout: total is undefined", url: "/logs?finding=f1" }],
+    prs: [pr(9, "fix: gift card total rounds down", true), pr(8, "Card form keeps the postcode")],
+  },
+  {
+    id: "rec_signin", repo: WEB, kind: "page", route: "/sign-in", title: "Sign in page", status: "open", score: 40, reason: "risky", reasons: ["risky"],
+    why: "People sign in through it. No E2E test covers it.", evidence: [], prs: [],
+  },
+  {
+    id: "rec_reset", repo: WEB, kind: "page", route: "/account/reset-password", title: "Reset password page", status: "open", score: 40, reason: "risky", reasons: ["risky"],
+    why: "People get back into their accounts here. No E2E test covers it.", evidence: [], prs: [],
+  },
+  {
+    id: "rec_book", repo: WEB, kind: "page", route: "/books/[id]", title: "Book details page", status: "open", score: 43, reason: "changes", reasons: ["changes", "busy"],
+    why: "Changed in 5 pull requests, 9,400 requests in the last 7 days. No E2E test covers it.",
+    evidence: [{ kind: "traffic", text: "9,400 requests in the last 7 days" }],
+    prs: [pr(7, "Book page: author link"), pr(6, "Book page shows the format"), pr(5, "Reviews load more"), pr(4, "Star ratings on reviews"), pr(3, "Show the book's series")],
+  },
+  ...Array.from({ length: 8 }, (_, i) => ({
+    id: `rec_page_${i}`, repo: WEB, kind: "page", route: `/shelf-${i + 1}`, title: `Shelf ${i + 1} page`, status: "open", score: 10 - i, reason: "changes", reasons: ["changes"],
+    why: "Changed in 1 pull request. No E2E test covers it.", evidence: [], prs: [pr(100 + i, `Shelf ${i + 1} sorting`)],
+  })),
+];
+
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
   const db: Backend = {
     role: "admin",
@@ -297,17 +327,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     runs: Array.from({ length: 45 }, (_, i) => makeRun(i + 1)),
     empty: false,
     calls: [],
-    recommendations: [
-      {
-        id: "rec_1", repo: WEB, area: "pause", title: "Pause a subscription for one month", status: "open",
-        why: "A bug in this flow was fixed last week with no test, and no E2E test covers the pause screens.",
-        evidence: [
-          { kind: "bug_ticket", text: "Pause shows the wrong end date", url: "https://github.com/your-team/web/issues/51" },
-          { kind: "changed_code", text: "src/app/pause/page.tsx changed in 2 PRs this month" },
-        ],
-      },
-      { id: "rec_2", repo: WEB, area: "account", title: "Update the email preferences", status: "open", why: "A busy page with no test.", evidence: [{ kind: "traffic", text: "About 900 visits a day" }] },
-    ],
+    recommendations: SUGGESTIONS.map((r) => ({ ...r })),
     setup: [setupRow(WEB), SET_UP(MOBILE), NO_TESTS],
     ...init,
   };
@@ -389,8 +409,14 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
           { area: "pause", paths: ["src/app/pause/**", "src/components/pause/**"], tests: [], runs_30d: 0, covered: false },
           { area: "checkout", paths: ["src/app/checkout/**"], tests: [{ id: FLAKY.id, title: FLAKY.title }], runs_30d: 120, covered: true },
         ],
+        summary: { pages: 24, pages_covered: 9, journeys: 5, journeys_covered: 2, suggestions: db.recommendations.length },
         recommendations: db.recommendations,
+        dismissed: 3,
       });
+    }
+    if (p === "/api/tests/recommendations/dismiss" && method === "POST") {
+      const ids = (body?.ids as string[]) ?? [];
+      return json(route, { ok: true, dismissed: ids.length });
     }
     const recMatch = p.match(/^\/api\/tests\/recommendations\/([^/]+)\/(accept|dismiss)$/);
     if (recMatch) return json(route, recMatch[2] === "accept" ? { queued: true } : { ok: true });
@@ -679,28 +705,89 @@ test("tests: the quarantine ledger and releasing a test", async ({ page }) => {
   expect(callsTo(db, "POST", /\/api\/tests\/t_quar\/quarantine/)[0].body).toMatchObject({ on: false });
 });
 
-test("tests: coverage shows gaps, and a suggestion can be accepted or dismissed", async ({ page }) => {
+test("tests: coverage leads with a summary and ranks one suggestion per page", async ({ page }) => {
+  const db = await mockApi(page);
+  await page.goto("/tests?view=coverage");
+  const summary = page.getByTestId("coverage-summary");
+  await expect(summary).toContainText("Pages with an E2E test");
+  await expect(summary).toContainText("9 of 24");
+  await expect(summary).toContainText("2 of 5");
+  await expect(page.getByTestId("top-gaps")).toHaveText("Top gaps: Checkout page, Sign in page, Reset password page");
+
+  const recs = page.getByRole("list", { name: "Suggested tests" });
+  // The top 10, then the rest on request.
+  await expect(recs.getByTestId("suggestion")).toHaveCount(10);
+  await expect(recs.getByTestId("suggestion").first()).toContainText("Checkout page");
+  await page.getByRole("button", { name: "Show 2 more" }).click();
+  await expect(recs.getByTestId("suggestion")).toHaveCount(12);
+
+  // One row per page: the book page's five pull requests sit in one row, linked with their titles.
+  const book = recs.getByTestId("suggestion").filter({ hasText: "Book details page" });
+  await expect(book).toHaveCount(1);
+  await book.getByRole("button", { name: "5 pull requests" }).click();
+  const prs = page.getByRole("list", { name: "Pull requests for Book details page" });
+  await expect(prs.getByRole("link")).toHaveCount(5);
+  await expect(prs.getByRole("link", { name: "#7 Book page: author link" })).toHaveAttribute("href", /\/pull\/7$/);
+
+  // Evidence that it already broke in production links to the finding.
+  const checkout = recs.getByTestId("suggestion").filter({ hasText: "Checkout page" });
+  await expect(checkout.getByRole("link", { name: /TypeError on \/checkout/ })).toHaveAttribute("href", /finding=f1/);
+
+  // Filter by reason.
+  await pickOption(page.getByLabel("Why"), "errors");
+  await expect(recs.getByTestId("suggestion")).toHaveCount(1);
+  await pickOption(page.getByLabel("Why"), "all");
+
+  // The test map's areas agree with the summary instead of claiming every area is tested.
+  await expect(page.getByText("1 of 2 areas in your test map have a test")).toBeVisible();
+  await expect(page.getByText("Every area has a test.")).toHaveCount(0);
+  await shot(page, "coverage");
+
+  // One primary action per row.
+  await checkout.getByRole("button", { name: "Write this test" }).click();
+  await expect(page.getByText(/passes 10 runs in a row/)).toBeVisible();
+  await page.getByRole("button", { name: "Write the test" }).click();
+  await expect(checkout).toContainText("Writing the test");
+  expect(callsTo(db, "POST", /\/recommendations\/rec_checkout\/accept/)).toHaveLength(1);
+});
+
+test("tests: a suggestion is dismissed from its menu, or several at once", async ({ page }) => {
   const db = await mockApi(page);
   await page.goto("/tests?view=coverage");
   const recs = page.getByRole("list", { name: "Suggested tests" });
-  await expect(recs.getByRole("listitem").filter({ hasText: "Pause a subscription" })).toContainText("Bug ticket:");
-  await expect(recs.getByRole("link", { name: "Pause shows the wrong end date" })).toHaveAttribute("href", /issues\/51/);
-  await expect(page.getByRole("list", { name: "Areas without a test" })).toContainText("pause");
-  await expect(page.getByRole("list", { name: "Areas without a test" })).not.toContainText("checkout");
-  await page.getByRole("button", { name: "Show 1 covered area" }).click();
-  await expect(page.getByRole("list", { name: "Areas without a test" })).toContainText("checkout");
-  await shot(page, "coverage");
+  await expect(recs.getByTestId("suggestion")).toHaveCount(10);
+  // Dismiss is not a button on the row: it is in the overflow menu.
+  const signin = recs.getByTestId("suggestion").filter({ hasText: "Sign in page" });
+  await expect(signin.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
+  await signin.getByRole("button", { name: "More actions for Sign in page" }).click();
+  await page.getByRole("menu", { name: "Actions for Sign in page" }).getByRole("menuitem", { name: /Dismiss/ }).click();
+  await expect(recs.getByTestId("suggestion").filter({ hasText: "Sign in page" })).toHaveCount(0);
+  expect(callsTo(db, "POST", /\/recommendations\/rec_signin\/dismiss/)).toHaveLength(1);
 
-  const first = recs.getByRole("listitem").filter({ hasText: "Pause a subscription" });
-  await first.getByRole("button", { name: "Write this test" }).click();
-  await expect(page.getByText(/passes 10 runs in a row/)).toBeVisible();
-  await page.getByRole("button", { name: "Write the test" }).click();
-  await expect(first).toContainText("Writing the test");
-  expect(callsTo(db, "POST", /\/recommendations\/rec_1\/accept/)).toHaveLength(1);
+  // Bulk: pick two and dismiss them together.
+  await page.getByRole("checkbox", { name: "Select Shelf 1 page" }).check();
+  await page.getByRole("checkbox", { name: "Select Shelf 2 page" }).check();
+  await page.getByRole("toolbar", { name: "Bulk actions" }).getByRole("button", { name: "Dismiss 2" }).click();
+  await expect(recs.getByTestId("suggestion").filter({ hasText: /Shelf [12] page/ })).toHaveCount(0);
+  const bulk = callsTo(db, "POST", /\/api\/tests\/recommendations\/dismiss$/);
+  expect(bulk).toHaveLength(1);
+  expect(bulk[0].body).toMatchObject({ ids: ["rec_page_0", "rec_page_1"] });
+});
 
-  await recs.getByRole("listitem").filter({ hasText: "email preferences" }).getByRole("button", { name: "Dismiss" }).click();
-  await expect(recs.locator(":scope > li")).toHaveCount(1);
-  expect(callsTo(db, "POST", /\/recommendations\/rec_2\/dismiss/)).toHaveLength(1);
+test("tests: coverage fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  await page.goto("/tests?view=coverage");
+  const recs = page.getByRole("list", { name: "Suggested tests" });
+  await expect(recs.getByTestId("suggestion").first()).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  // The summary tiles stack, and each row keeps its action and menu on screen.
+  const first = recs.getByTestId("suggestion").first();
+  const write = await first.getByRole("button", { name: "Write this test" }).boundingBox();
+  const more = await first.getByRole("button", { name: /More actions/ }).boundingBox();
+  expect(write && write.x + write.width).toBeLessThanOrEqual(390);
+  expect(more && more.x + more.width).toBeLessThanOrEqual(390);
 });
 
 test("tests: settings save every choice", async ({ page }) => {

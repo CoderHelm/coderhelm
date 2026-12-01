@@ -187,15 +187,15 @@ for (const width of [1280, 390]) {
       await expect(page.getByTestId("require-sso-okta")).toBeDisabled();
       await expect(okta.getByTestId("need-session-okta")).toHaveAttribute("data-ok", "no");
       await expect(okta.getByTestId("need-owner-okta")).toHaveAttribute("data-ok", "yes");
-      await expect(page.getByTestId("require-sso-reason")).toHaveText("Finish the step above first.");
+      await expect(page.getByTestId("require-sso-reason")).toHaveText("Finish the step first.");
       await page.getByTestId("sso-choose-microsoft").click();
       await expect(page.getByTestId("require-sso-microsoft")).toBeEnabled();
       await expect(page.getByTestId("require-sso-reason")).toHaveCount(0);
-      // Recovery, keys and support access are folded into the details, said once.
-      await page.getByText("If Microsoft Entra is down, and other details").click();
-      await expect(page.getByTestId("sso-recovery-microsoft")).toContainText("nobody can sign in until it's fixed");
-      await expect(page.getByTestId("require-sso-keys")).toContainText("suspended, not deleted");
-      await expect(page.getByTestId("require-sso-support")).toContainText("never a session in your team");
+      // What happens if the provider is down is said beside the button; how keys
+      // follow their maker sits with the keys. No catch-all details toggle.
+      await expect(page.getByTestId("sso-recovery-microsoft")).toContainText("nobody can sign in until it's back");
+      await expect(page.getByTestId("api-keys-summary")).toContainText("A key never signs in");
+      await expect(page.getByText(/and other details/)).toHaveCount(0);
       await noSidewaysScroll(page);
     });
 
@@ -212,12 +212,12 @@ for (const width of [1280, 390]) {
       await page.getByTestId("sso-choose-okta").click();
       await expect(page.getByTestId("sso-choose-okta")).toContainText("3 steps left");
       await expect(page.getByTestId("need-on-okta")).toHaveAttribute("data-ok", "no");
-      // Each open step says how to do it: setup is a link to the Okta section.
+      // Each open step says how to do it: setup is a link to the Okta page's form.
       await expect(page.getByTestId("go-setup-okta")).toHaveText("Set up Okta");
-      await expect(page.getByTestId("go-setup-okta")).toHaveAttribute("href", "#okta");
+      await expect(page.getByTestId("go-setup-okta")).toHaveAttribute("href", /^\/settings\/sign-in\/okta\/?#setup$/);
       await expect(page.getByTestId("need-session-okta")).toContainText("Once Okta is on, sign in with it");
       await expect(page.getByTestId("require-sso-okta")).toBeDisabled();
-      await expect(page.getByTestId("require-sso-reason")).toHaveText("Finish the 3 steps above first.");
+      await expect(page.getByTestId("require-sso-reason")).toHaveText("Finish the 3 steps first.");
       await noSidewaysScroll(page);
 
       await page.getByTestId("sso-choose-microsoft").click();
@@ -271,7 +271,7 @@ for (const width of [1280, 390]) {
       await expect.poll(() => state.puts.at(-1)).toEqual({ require_sso: "microsoft", acknowledge_unlinked: true });
       await expect(page.getByTestId("require-sso-state")).toContainText("Required: Microsoft Entra");
       await expect(page.getByTestId("suspended-keys-microsoft")).toContainText("nightly-ci");
-      await expect(page.getByTestId("sso-recovery")).toContainText("support verifies them out of band");
+      await expect(page.getByTestId("sso-recovery")).toContainText("Only CoderHelm support can turn the rule off");
     });
 
     test("keys that couldn't be read are said so, never as none suspended", async ({ page }) => {
@@ -292,8 +292,10 @@ for (const width of [1280, 390]) {
         unlinked: [{ user_id: "ann", email: "ann@example.org", name: "Ann Lee", role: "member" }],
       });
       await page.goto("/settings/sign-in");
-      await expect(page.getByTestId("sso-unlinked-microsoft")).toContainText("never links anyone by email");
-      await page.getByTestId("make-claim").click();
+      await expect(page.getByTestId("sso-unlinked-microsoft")).toContainText("Give them one-time links in Members");
+      await page.getByTestId("unlinked-see-all").click();
+      await expect(page.getByTestId("claim-intro")).toContainText("never links anyone by email");
+      await page.getByTestId("sign-in-member").filter({ hasText: "Ann Lee" }).getByTestId("make-claim").click();
       await expect.poll(() => state.issued).toEqual(["ann"]);
       const dialog = page.getByTestId("claim-link-dialog");
       await expect(dialog).toContainText("works once, for 72 hours");

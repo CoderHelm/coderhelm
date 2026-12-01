@@ -153,19 +153,18 @@ for (const width of WIDTHS) {
       await page.goto("/settings/sign-in");
       await expect(page.getByRole("heading", { name: "Sign-in", level: 1 })).toBeVisible();
       await expect(page.getByText("This install is for one organization.", { exact: false }).first()).toBeVisible();
-      await expect(page.getByTestId("domains")).toContainText("example.org");
-      await expect(page.getByText("2 invites are waiting.")).toBeVisible();
-      await expect(page.getByTestId("people-2fa")).toContainText("Not set up");
-      await expect(page.getByText("3 of 4 set up.", { exact: false })).toBeVisible();
-      await expect(page.getByTestId("api-keys")).toContainText("Nightly report");
-      // A key made before the rule, by someone without a second factor, is marked.
-      await expect(page.getByTestId("api-keys").getByTestId("key-review")).toHaveText(
-        "(made before two-factor sign-in was required, by someone who still has no second factor)",
-      );
+      // The overview says who may join in one line; invites and domains are on Members.
+      await expect(page.getByTestId("who-may-join-summary")).toContainText("anyone with an email at example.org");
+      await expect(page.getByTestId("who-may-join-summary")).toContainText("2 invites are waiting.");
+      await expect(page.getByTestId("without-2fa")).toContainText("1 of 4 people hasn't set it up yet.");
+      // Keys are counted in one line, keys made before the rule among them; API keys marks each.
+      await expect(page.getByTestId("api-keys-summary")).toContainText("made before two-factor sign-in was required");
       await noSidewaysScroll(page);
       await shot(page, "sign-in-settings", width);
 
       // Nobody signs up on their own: no way to open joining to a domain here.
+      await page.getByTestId("who-may-join-summary").getByRole("link", { name: "Invites and domains" }).click();
+      await expect(page.getByTestId("domains")).toContainText("example.org");
       await expect(page.getByText("Nobody can sign up on their own.", { exact: false })).toBeVisible();
       await expect(page.getByLabel("Let anyone with an email at")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Allow" })).toHaveCount(0);
@@ -175,6 +174,7 @@ for (const width of WIDTHS) {
       await expect.poll(() => state.puts.at(-1)).toEqual({ domains: [] });
 
       // Require it: a confirmation that says how many will be held.
+      await page.goto("/settings/sign-in");
       await page.getByTestId("require-2fa").click();
       await expect(page.getByRole("alertdialog").or(page.getByRole("dialog"))).toContainText("1 person hasn't set it up yet");
       await shot(page, "sign-in-require-confirm", width);
@@ -183,8 +183,9 @@ for (const width of WIDTHS) {
       await expect(page.getByTestId("require-2fa")).toHaveAttribute("aria-checked", "true");
 
       // Reset needs a reason of 10+ characters; it goes with the request.
-      const ann = page.getByTestId("people-2fa").getByRole("listitem").filter({ hasText: "Ann Lee" });
-      await ann.getByRole("button", { name: "Reset" }).click();
+      await page.goto("/settings/sign-in/members");
+      await page.getByRole("button", { name: "Actions for Ann Lee" }).click();
+      await page.getByRole("menuitem", { name: "Reset two-factor sign-in…" }).click();
       const dialog = page.getByTestId("reset-2fa-dialog");
       await expect(dialog).toContainText("Reset two-factor sign-in for Ann Lee?");
       await expect(dialog.getByRole("button", { name: "Reset" })).toBeDisabled();
@@ -193,7 +194,9 @@ for (const width of WIDTHS) {
       await dialog.getByRole("button", { name: "Reset" }).click();
       await expect.poll(() => state.resets).toEqual([{ user: "ann", body: { verified_how: "Video call, saw their badge" } }]);
       // Nobody resets their own.
-      await expect(page.getByTestId("people-2fa").getByRole("listitem").filter({ hasText: "(you)" }).getByRole("button", { name: "Reset" })).toHaveCount(0);
+      const you = page.getByTestId("sign-in-member").filter({ hasText: "(you)" });
+      await expect(you).toHaveCount(1);
+      await expect(you.getByRole("button", { name: /^Actions for/ })).toHaveCount(0);
     });
 
     test("the switch waits until your own session used a code", async ({ page }) => {
@@ -205,7 +208,7 @@ for (const width of WIDTHS) {
       });
       await page.goto("/settings/sign-in");
       await expect(page.getByTestId("domains")).toHaveCount(0);
-      await expect(page.getByText("Nobody can sign up on their own.", { exact: false })).toBeVisible();
+      await expect(page.getByTestId("who-may-join-summary")).toContainText("Only people an admin invites.");
       await expect(page.getByTestId("require-2fa")).toBeDisabled();
       await expect(page.getByTestId("set-up-yours-first")).toBeVisible();
       await noSidewaysScroll(page);

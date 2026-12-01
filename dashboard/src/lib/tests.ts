@@ -4,6 +4,7 @@ import type {
   FixStatus,
   RunOutcome,
   TestCase,
+  TestReason,
   TestRecommendation,
   TestState,
 } from "@/lib/api";
@@ -93,7 +94,20 @@ export const EVIDENCE_LABEL: Record<TestRecommendation["evidence"][number]["kind
   bug_ticket: "Bug ticket",
   changed_code: "Changed code",
   route: "Untested page",
-  traffic: "Busy journey",
+  traffic: "Traffic",
+  pr: "Pull request",
+  bug_fix: "Bug fix without a test",
+  error: "Production error",
+  alert: "Alert",
+};
+
+/** Each reason a page is worth a test, as the filter and the row's tag say it. */
+export const REASON_LABEL: Record<TestReason, string> = {
+  errors: "Errors in production",
+  risky: "Payments or sign-in",
+  busy: "Busy page",
+  changes: "Changed often",
+  bug_fix: "Bug fixed without a test",
 };
 
 /** `0.123` → `12%`; small non-zero rates keep one decimal so they don't read as zero. */
