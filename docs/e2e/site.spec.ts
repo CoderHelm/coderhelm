@@ -184,13 +184,33 @@ test('an endpoint page shows its scope, parameters, response fields and samples 
   await expect(main.getByText('Runs per page, 1 to 100. Default 50.')).toBeVisible();
   // Response fields with types and descriptions.
   await expect(main.getByText('How many runs were read to fill this page', { exact: false })).toBeVisible();
-  // cURL, TypeScript and Python, and no other languages.
-  for (const tab of ['cURL', 'TypeScript', 'Python']) await expect(main.getByRole('tab', { name: tab }).first()).toBeVisible();
-  await expect(main.getByRole('tab', { name: 'Go' })).toHaveCount(0);
+  // cURL, TypeScript and Python, and no other languages. fumadocs-openapi
+  // offers them in a "Code language" picker on the request sample (a
+  // listbox of options, not a row of tabs), cURL first. The picker is in the
+  // static HTML before React takes the page over, and a click before then
+  // opens nothing, so the page's scripts load first. Choosing a language
+  // highlights the new sample in the background and keeps the old block (and
+  // its picker) on screen until it is ready, so each step waits for the one
+  // picker that shows the chosen language. The list then closes with an
+  // animation and hands focus back to the picker; a click before that opens
+  // nothing, so the next choice waits for the focus.
+  const pickers = main.getByRole('combobox', { name: 'Code language' });
+  const language = pickers.first();
+  await expect(pickers).toHaveCount(1);
+  await expect(language).toHaveText('cURL');
   await expect(main.getByText('Authorization: Bearer $CODERHELM_API_KEY').first()).toBeVisible();
-  await main.getByRole('tab', { name: 'TypeScript' }).first().click();
+  await page.waitForLoadState('networkidle');
+  await language.click();
+  await expect(page.getByRole('option')).toHaveText(['cURL', 'TypeScript', 'Python']);
+  await page.getByRole('option', { name: 'TypeScript' }).click();
+  await expect(pickers).toHaveCount(1);
+  await expect(language).toHaveText('TypeScript');
   await expect(main.getByText('process.env.CODERHELM_API_KEY', { exact: false }).first()).toBeVisible();
-  await main.getByRole('tab', { name: 'Python' }).first().click();
+  await expect(language).toBeFocused();
+  await language.click();
+  await page.getByRole('option', { name: 'Python' }).click();
+  await expect(pickers).toHaveCount(1);
+  await expect(language).toHaveText('Python');
   await expect(main.getByText("os.environ['CODERHELM_API_KEY']", { exact: false }).first()).toBeVisible();
   // Example response from the schema's own examples.
   await expect(main.getByText('"01JB8X6F4M2C9QZ3T7V5W1K0HA"', { exact: false }).first()).toBeAttached();
