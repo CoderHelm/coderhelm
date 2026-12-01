@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "c0206416f191a0c9bde29d3a6bb87622dd13a77a";
+export const OPENAPI_REF = "eb8f8f7c000a728eba36f7ca2cc373401effbdce";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -76,10 +76,10 @@ export interface OpenApiFields {
   RunCoderExploration: "calls_before_first_write" | "map_commit" | "tool_calls";
   RunCoveredBy: "author" | "carried" | "note" | "number" | "open_items" | "outcome" | "own" | "reason" | "repo" | "superseded" | "title" | "url";
   RunCoveredCarried: "branch" | "commits" | "files" | "head" | "rebuilt";
-  RunDraftHold: "kind" | "pr_number" | "reasons" | "since" | "summary";
+  RunDraftHold: "kind" | "needs_person" | "pr_number" | "reasons" | "since" | "summary";
   RunDraftHoldReason: "todo" | "what";
   RunExploration: "code_map" | "coder";
-  RunMergeStanding: "code" | "link" | "needs_person" | "next" | "text";
+  RunMergeStanding: "approvals" | "code" | "link" | "needs_person" | "next" | "text";
   RunNoChange: "checks" | "open_pr" | "reason";
   RunNoChangePr: "closed" | "line" | "number" | "repo" | "title" | "url" | "verdict" | "why";
   RunNote: "message" | "timestamp";

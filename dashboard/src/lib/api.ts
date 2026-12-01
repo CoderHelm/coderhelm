@@ -2568,6 +2568,8 @@ export interface RunDraftHold {
   pr_number: number;
   /** When it was first held for these reasons. */
   since?: string | null;
+  /** A person must act: a reason only a person has (the platform's typed hand-off). Older gateways leave it out. */
+  needs_person?: boolean | null;
 }
 
 /** Where a finished run's pull request stands on its way to merge: the one reason that is true now. */
@@ -2580,6 +2582,8 @@ export interface RunMergeStanding {
   next: string;
   /** A person has to act for the merge to happen. */
   needs_person: boolean;
+  /** Approving reviews from people the repository's rule requires (`needs_person_approval`, `repo_requires_person_review`); absent when not known. */
+  approvals?: number | null;
   /** Where the rule is set, when a setting decides it: a dashboard path or a GitHub URL. */
   link?: string | null;
 }

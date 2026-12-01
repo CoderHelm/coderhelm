@@ -38,21 +38,47 @@ export function previewWords(stage: string): string {
   }
 }
 
+/** "1 approval", "2 approvals". */
+export function approvalsWords(n?: number | null): string {
+  const k = Math.max(1, n ?? 1);
+  return k === 1 ? "1 approval" : `${k} approvals`;
+}
+
+/**
+ * Whether a line names a person as the one who must act. The page's "Needs a
+ * person" badge and its top line come from one state (the standing's
+ * `needs_person`), so a line that disagrees with it is never shown.
+ */
+export function namesAPerson(line: string): boolean {
+  const l = line.trim().toLowerCase();
+  return l.startsWith("needs ") || l.includes("waiting on: a person");
+}
+
 /** What the pull request waits on, from its merge standing. */
 function fromStanding(s: RunMergeStanding, pr: string): string {
+  if (s.needs_person) {
+    switch (s.code) {
+      case "needs_person_approval":
+        return `Needs ${approvalsWords(s.approvals)} from a person (repo rule) on ${pr}.`;
+      case "repo_requires_person_review":
+        return s.approvals
+          ? `Needs ${approvalsWords(s.approvals)} from a person (repo rule) on ${pr}.`
+          : `Needs a person: the branch rules on ${pr} require an approving review from a person, or another rule GitHub enforces (repo rule).`;
+      case "auto_merge_off":
+        return `Needs a person on your team to merge ${pr} (auto-merge is off for this repo).`;
+      default:
+        return s.text ? `Needs a person on ${pr}. ${clean(s.text)}.` : "";
+    }
+  }
   switch (s.code) {
-    case "needs_person_approval":
-      return `Waiting on: an approving review from a person on ${pr} (this repo requires one before CoderHelm merges).`;
-    case "auto_merge_off":
-      return `Waiting on: a person on your team to merge ${pr} (auto-merge is off for this repo).`;
-    case "repo_requires_person_review":
-      return `Waiting on: the branch rules on GitHub for ${pr} (they require an approving review from a person, or another rule GitHub enforces).`;
+    case "building_plan":
+      return `Waiting on: CoderHelm building the rest of the plan (its pull request opens linked to ${pr}).`;
     case "reviewing":
       return `Waiting on: CoderHelm's review of the newest commit on ${pr}.`;
     case "fixing_review":
       return `Waiting on: CoderHelm's fix round for its review's findings on ${pr}.`;
     case "review_changes_requested":
-      return `Waiting on: the changes CoderHelm's review asked for on ${pr}.`;
+      return `Waiting on: CoderHelm's next fix round for the changes its review asked for on ${pr}.`;
     case "checks_running":
       return `Waiting on: the checks still running on ${pr}.`;
     case "checks_failing":
@@ -68,7 +94,7 @@ function fromStanding(s: RunMergeStanding, pr: string): string {
     case "closed":
       return `Nothing: ${pr} was closed without merging.`;
     default:
-      return s.text ? `Waiting on: ${lower(clean(s.text))}.` : "";
+      return s.text ? `Waiting on: CoderHelm, ${lower(clean(s.text))}.` : "";
   }
 }
 
@@ -85,19 +111,28 @@ function readiness(input: WaitingInput): string {
 
 /** The run page's top line, or empty when there is nothing to say. */
 export function waitingLine(input: WaitingInput): string {
-  const given = input.waiting_line?.trim();
-  if (given) return given;
   const pr = input.pr_number ? `#${input.pr_number}` : "the pull request";
   const hold = input.draft_hold;
+  const given = input.waiting_line?.trim();
+  // The server's line, unless it disagrees with the one state the badge reads.
+  const person = hold ? holdNeedsPerson(hold) : !!input.merge_standing?.needs_person;
+  if (given && (namesAPerson(given) === person || (!hold && !input.merge_standing))) return given;
   if (hold) {
     const first = hold.reasons?.[0]?.what?.trim();
     if (hold.kind === "waiting") return `Waiting on: ${lower(clean(first || hold.summary))} (CoderHelm checks again by itself).`;
-    if (first) return `Waiting on: ${lower(clean(first))}, on ${pr}${hold.reasons.length > 1 ? ` (and ${hold.reasons.length - 1} more)` : ""}.`;
-    if (hold.summary) return `Waiting on: ${lower(clean(hold.summary))}.`;
+    if (hold.kind === "failed") return `Waiting on: GitHub to take ${pr} out of draft (CoderHelm tries again within the hour).`;
+    if (!holdNeedsPerson(hold)) return `Waiting on: CoderHelm, ${pr} stays a draft until it settles this: ${lower(clean(first || hold.summary))} (it checks again by itself).`;
+    if (first) return `Waiting on: a person, ${pr} stays a draft because ${lower(clean(first))}${hold.reasons.length > 1 ? ` (and ${hold.reasons.length - 1} more)` : ""}.`;
+    if (hold.summary) return `Waiting on: a person, ${lower(clean(hold.summary))}.`;
   }
   const s = input.merge_standing;
   if (!s) return "";
   const line = fromStanding(s, pr);
   const ready = readiness(input);
   return [line, ready].filter(Boolean).join(" ");
+}
+
+/** Whether a draft hold waits on a person: only a held one the server types as a person's (older servers: every held one). */
+export function holdNeedsPerson(hold: RunDraftHold): boolean {
+  return hold.kind === "held" && hold.needs_person !== false;
 }
