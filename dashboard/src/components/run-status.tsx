@@ -3,6 +3,8 @@
 // which colour it is (the shared tones in ./list/status) or which group it
 // belongs to.
 
+import type { RunPause } from "@/lib/api";
+import { formatWhenLocal } from "@/lib/usage";
 import { StatusDot, TONES, statusWords, type StatusGroup, type StatusLook } from "./list/status";
 
 type RunLook = StatusLook & { group?: StatusGroup };
@@ -98,6 +100,18 @@ const PAUSED: Record<"token_limit" | "token_room", RunLook> = {
   token_limit: { label: "Paused", tone: "info", group: "waiting" },
   token_room: { label: "Waiting for token room", tone: "info", group: "waiting" },
 };
+
+/**
+ * A run's look in a list (the runs list, the command palette): a run held by
+ * the token limit reads "Paused, resumes <when, in the viewer's zone>", never
+ * "Needs your answer".
+ */
+export function runListLook(status: string | null | undefined, pause?: RunPause | null): RunLook {
+  const paused = runPauseLook(status, pause?.kind);
+  if (!paused || !pause) return runStatusLook(status);
+  const when = formatWhenLocal(pause.resumes_at);
+  return { ...paused, label: pause.kind === "token_room" ? `Waiting for token room, starts ${when}` : `Paused, resumes ${when}` };
+}
 
 /** The look of a run held by the token limit, or null when it isn't. */
 export function runPauseLook(status: string | null | undefined, pauseKind: string | null | undefined): RunLook | null {

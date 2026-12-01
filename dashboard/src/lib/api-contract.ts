@@ -6,7 +6,7 @@
 // Nothing here runs; it is checked by the compiler only.
 
 import type { OpenApiFields } from "./openapi-fields";
-import type { ActivityGroup, ActivityItem, AnswerRunResult, OverviewFile, Plan, Review, ReviewOverview, ReviewSession, Run, RunAnswer, RunCheck, RunChecks, RunPrReview, RunDetail, RunDraftHold, RunDraftHoldReason, RunMergeStanding, RunPreview, RunPreviewCheck, RunPreviewShot, RunQuestion, RunTrigger, SessionStep, Task, api } from "./api";
+import type { ActivityGroup, ActivityItem, AnswerRunResult, OverviewFile, Plan, Review, ReviewOverview, ReviewSession, Run, RunAnswer, RunListItem, RunCheck, RunChecks, RunPrReview, RunDetail, RunDraftHold, RunDraftHoldReason, RunMergeStanding, RunPreview, RunPreviewCheck, RunPreviewShot, RunQuestion, RunTrigger, SessionStep, Task, api } from "./api";
 
 type Answer<K extends keyof typeof api> = Awaited<ReturnType<(typeof api)[K]>>;
 
@@ -18,7 +18,7 @@ type None<T extends never> = T;
 
 // The runs list and one run (the run detail page).
 export type RunsPageContract = None<Undocumented<Answer<"listRuns">, "RunsPage">>;
-export type RunListContract = None<Undocumented<Run, "RunSummary">>;
+export type RunListContract = None<Undocumented<RunListItem, "RunSummary">>;
 export type RunContract = None<Undocumented<RunDetail, "Run">>;
 // The checks on a run's pull request, and the reviewer's verdict on it.
 export type RunChecksContract = None<Undocumented<RunChecks, "RunChecks">>;
