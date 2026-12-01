@@ -61,6 +61,10 @@ class Rules(unittest.TestCase):
         self.assertEqual(rules(actions), set())
         run_page = "The rest of the notes are on the [run page](https://app.coderhelm.ai/runs/01JD8ZQ4M3T7KXW2B9RVNHC6PA)."
         self.assertEqual(rules(run_page), set())
+        built = "Plan, steps and logs: [the run page](https://app.coderhelm.com/runs/detail?id=01M8QY2KBNKJ7H0259BEYP5SRV)."
+        self.assertEqual(rules(built), set())
+        footer = "Opened by CoderHelm \u00b7 [run log](https://app.coderhelm.com/runs/detail?id=01M8QY2KBNKJ7H0259BEYP5SRV)"
+        self.assertEqual(rules(footer), set())
         # A bare 12-digit number or ULID, outside such a URL, still trips.
         self.assertEqual(rules("job 142414691790 ran"), {"12-digit number"})
         self.assertEqual(rules("run 01JD8ZQ4M3T7KXW2B9RVNHC6PA failed"), {"ULID run id"})

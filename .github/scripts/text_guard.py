@@ -62,11 +62,12 @@ RE_JIRA = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{2,6})-(\d{2,6})(?![0-9])")
 
 # References CoderHelm writes into its own pull-request body for this repository:
 # GitHub Actions run/job links for CoderHelm/coderhelm (whose run and job ids are
-# plain 12-digit numbers) and CoderHelm run-page links (whose run id is a ULID).
-# These are references to this repository's CI and to the run, not details carried
-# from a customer install, so their ids are not read as account ids or run ids.
+# plain 12-digit numbers) and CoderHelm run-page links (on coderhelm.ai or
+# coderhelm.com, whose run id is a ULID). These are references to this repository's
+# CI and to the run, not details carried from a customer install, so their ids are
+# not read as account ids or run ids.
 RE_CODERHELM_URL = re.compile(
-    r"https?://(?:github\.com/CoderHelm/coderhelm|(?:[a-z0-9-]+\.)*coderhelm\.ai)/\S*",
+    r"https?://(?:github\.com/CoderHelm/coderhelm|(?:[a-z0-9-]+\.)*coderhelm\.(?:ai|com))/\S*",
     re.IGNORECASE,
 )
 
