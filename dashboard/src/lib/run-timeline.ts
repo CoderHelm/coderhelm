@@ -106,7 +106,8 @@ function endStep(i: TimelineInput): Omit<TimelineStep, "key" | "notes"> | null {
     case "awaiting_ci":
       return { pass: "end", title: i.hasPr ? `Waiting for the checks on ${pr}` : "Waiting for the checks", state: "waiting", started_at: at };
     case "needs_input":
-      if (i.paused) return { pass: "end", title: i.waitingOn || "Paused by the monthly token limit; starts again by itself", state: "waiting", started_at: at };
+      // The full pause sentence is in the outcome box above; the step says only what holds it.
+      if (i.paused) return { pass: "end", title: "Paused by the token limit", state: "waiting", started_at: at };
       return {
         pass: "end",
         title: i.questions ? (i.questions === 1 ? "Waiting for your answer" : `Waiting for your answers to ${i.questions} questions`) : i.waitingOn || "Waiting for more detail",

@@ -52,13 +52,14 @@ function run(over: Partial<Run> = {}): Run {
 const LIMIT_LINE = "Paused: this month's token limit is used up (40.3M of 40M). Resumes by itself on Tue, Dec 1, 00:00 UTC when the month turns, or as soon as an admin raises the limit.";
 const ROOM_LINE = "Waiting for token room: this month's limit has 1.5M left and a run like this takes about 4M. Starts by itself on Tue, Dec 1, 00:00 UTC when the month turns, or as soon as an admin raises the limit.";
 
+const LIMIT_PAUSE = { kind: "token_limit", limit: "new tokens", used: 40_300_000, max: 40_000_000, resumes_at: RESUMES, line: LIMIT_LINE, settings_path: "/settings/budget" };
+const ROOM_PAUSE = { kind: "token_room", limit: "new tokens", used: 38_500_000, max: 40_000_000, room: 1_500_000, need: 4_000_000, resumes_at: RESUMES, line: ROOM_LINE, settings_path: "/settings/budget" };
+
 const RUNS: Record<string, Run> = {
   "01RUNPAUSE": run({
-    waiting_on: {
-      action: LIMIT_LINE,
-      detail: "",
-      pause: { kind: "token_limit", limit: "new tokens", used: 40_300_000, max: 40_000_000, resumes_at: RESUMES, line: LIMIT_LINE, settings_path: "/settings/budget" },
-    },
+    waiting_on: { action: LIMIT_LINE, detail: "", pause: LIMIT_PAUSE },
+    // The runs list and the search carry the pause itself.
+    pause: LIMIT_PAUSE,
   }),
   "01RUNROOM": run({
     run_id: "01RUNROOM",
@@ -66,11 +67,8 @@ const RUNS: Record<string, Run> = {
     ticket_id: "acme/bookstore-web#14",
     current_pass: "triage",
     pass_history: [{ pass: "triage", started_at: "2026-11-27T15:00:00Z" }],
-    waiting_on: {
-      action: ROOM_LINE,
-      detail: "",
-      pause: { kind: "token_room", limit: "new tokens", used: 38_500_000, max: 40_000_000, room: 1_500_000, need: 4_000_000, resumes_at: RESUMES, line: ROOM_LINE, settings_path: "/settings/budget" },
-    },
+    waiting_on: { action: ROOM_LINE, detail: "", pause: ROOM_PAUSE },
+    pause: ROOM_PAUSE,
   }),
   "01RUNPERSON": run({
     run_id: "01RUNPERSON",
@@ -112,7 +110,13 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "acme", status: "active", current: true }] });
     if (p === "/api/repos") return json(route, { repos: [{ name: "acme/bookstore-web", enabled: true, ticket_source: "github" }] });
     if (p === "/api/plugins/catalog") return json(route, { plugins: [] });
-    if (p === "/api/search") return json(route, { q: url.searchParams.get("q"), runs: [], reviews: [], releases: [], plans: [] });
+    if (p === "/api/search") {
+      const q = (url.searchParams.get("q") ?? "").toLowerCase();
+      const runs = Object.values(RUNS)
+        .filter((r) => String(r.title).toLowerCase().includes(q))
+        .map((r) => ({ run_id: r.run_id, title: r.title, ticket_id: r.ticket_id, repo: r.repo, status: r.status, created_at: r.created_at, pause: r.pause ?? null }));
+      return json(route, { q, runs, reviews: [], releases: [], plans: [] });
+    }
     if (p === "/api/runs" && req.method() === "GET") return json(route, { runs: Object.values(RUNS), next: null });
     const m = p.match(/^\/api\/runs\/([^/]+)(?:\/(.+))?$/);
     if (m) {
@@ -160,6 +164,12 @@ test.describe("a run held by the token limit", () => {
     const link = page.getByTestId("run-pause-settings");
     await expect(link).toHaveText("Token limit settings");
     await expect(link).toHaveAttribute("href", /\/settings\/budget\/?$/);
+    // The full sentence is said once, in the box; the last step says only what holds it.
+    await expect(page.getByText(/Resumes by itself on/)).toHaveCount(1);
+    const last = page.locator('[data-testid="run-step"][data-pass="end"]');
+    await expect(last).toContainText("Paused by the token limit");
+    await expect(last).toContainText("Waiting");
+    await expect(last).not.toContainText("this month's token limit");
   });
 
   test("a run waiting for token room says how much is left and what it needs", async ({ page }) => {
@@ -181,6 +191,31 @@ test.describe("a run held by the token limit", () => {
     await expect(outcome).toContainText("Review pull request #31");
     await expect(outcome.getByTestId("run-who")).toHaveText("Needs a person");
     await expect(page.getByTestId("run-pause-line")).toHaveCount(0);
+  });
+});
+
+test.describe("a paused run in the runs list and the palette", () => {
+  test("the runs list says when a paused run resumes, never that it needs an answer", async ({ page }) => {
+    await mockApi(page, { usage: usage([REACHED]) });
+    await page.goto("/");
+    const row = (title: string) => page.getByTestId("run-row").filter({ hasText: title });
+    await expect(row("Show the gift card balance at checkout")).toContainText(`Paused, resumes ${RESUMES_LOCAL}`);
+    await expect(row("Show the gift card balance at checkout")).not.toContainText("Needs your answer");
+    await expect(row("Add a reading list export")).toContainText(`Waiting for token room, starts ${RESUMES_LOCAL}`);
+    // A run waiting on a person keeps its own words.
+    await expect(row("Fix the shelf sort order")).not.toContainText("Paused");
+  });
+
+  test("the command palette says the same", async ({ page }) => {
+    await mockApi(page, { usage: usage([REACHED]) });
+    await page.goto("/");
+    await expect(page.getByTestId("run-row").first()).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const palette = page.getByRole("dialog", { name: "Search and commands" });
+    await palette.getByRole("combobox").fill("gift card");
+    const hit = palette.getByRole("group", { name: "Runs" }).getByRole("option", { name: /Show the gift card balance/ });
+    await expect(hit).toContainText(`Paused, resumes ${RESUMES_LOCAL}`);
+    await expect(hit).not.toContainText("Needs your answer");
   });
 });
 

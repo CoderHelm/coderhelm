@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "4cf19f559b9e6e71206d42a6c5c6d02d2985dd57";
+export const OPENAPI_REF = "c0206416f191a0c9bde29d3a6bb87622dd13a77a";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -66,7 +66,7 @@ export interface OpenApiFields {
   RotateBody: "overlap_hours";
   RotatedSecret: "previous_secret_expires_at" | "secret";
   RoundIncomplete: "at" | "can_resume" | "files" | "kind" | "number" | "pushed" | "reason" | "summary" | "wip_branch";
-  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "no_change" | "outside_change_report" | "pass_history" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "updated_at" | "waiting_line" | "waiting_on";
+  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "no_change" | "outside_change_report" | "own_review" | "pass_history" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "updated_at" | "waiting_line" | "waiting_on";
   RunActionResult: "status";
   RunAnswer: "answer" | "answered_at" | "author" | "question" | "question_id";
   RunCheck: "completed_at" | "conclusion" | "name" | "required" | "started_at" | "state" | "url";
@@ -83,13 +83,15 @@ export interface OpenApiFields {
   RunNoChange: "checks" | "open_pr" | "reason";
   RunNoChangePr: "closed" | "line" | "number" | "repo" | "title" | "url" | "verdict" | "why";
   RunNote: "message" | "timestamp";
+  RunOwnReview: "for_a_person" | "noted" | "open" | "open_findings" | "rounds";
   RunPass: "pass" | "started_at";
+  RunPause: "kind" | "limit" | "line" | "max" | "need" | "resumes_at" | "room" | "settings_path" | "used";
   RunPrReview: "at" | "review_sk" | "reviewed_sha" | "session_id" | "verdict";
   RunPreview: "checks" | "e2e_covered" | "e2e_required" | "labels_added" | "shots" | "stage" | "url" | "why";
   RunPreviewCheck: "name" | "outcome" | "url";
   RunPreviewShot: "page" | "src" | "width";
   RunQuestion: "decision" | "evidence" | "id" | "question" | "suggestions" | "why";
-  RunSummary: "cost_usd" | "created_at" | "current_pass" | "duration_s" | "pr_number" | "pr_url" | "repo" | "run_id" | "status" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "trigger";
+  RunSummary: "cost_usd" | "created_at" | "current_pass" | "duration_s" | "pause" | "pr_number" | "pr_url" | "repo" | "run_id" | "status" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "trigger";
   RunSupersededPr: "closed" | "closed_by" | "number" | "repo" | "title" | "url";
   RunToolingFailure: "command" | "error" | "tried";
   RunTrace: "head" | "rows";
@@ -97,7 +99,7 @@ export interface OpenApiFields {
   RunTraceProof: "by" | "detail" | "state";
   RunTraceRow: "code" | "criterion" | "page" | "proof" | "source" | "tests";
   RunTrigger: "by" | "kind" | "label" | "ref" | "ref_url";
-  RunWaitingOn: "action" | "detail" | "since" | "url";
+  RunWaitingOn: "action" | "detail" | "pause" | "since" | "url";
   RunsPage: "next" | "runs" | "scanned";
   SecretView: "previous_secret_expires_at" | "secret";
   SessionStep: "at" | "detail" | "text";
@@ -110,7 +112,7 @@ export interface OpenApiFields {
   UpdateEndpointBody: "description" | "enabled" | "events" | "url";
   Usage: "cache_hit_rate" | "cache_read_tokens" | "cache_write_tokens" | "counted_tokens" | "features" | "limit_counts_cache" | "limits" | "limits_legacy" | "max_tokens" | "models" | "month" | "new_tokens" | "tokens_in" | "tokens_out" | "total_runs" | "total_tokens";
   UsageFeature: "cache_read_tokens" | "cache_write_tokens" | "feature" | "tokens_in" | "tokens_out" | "total_tokens";
-  UsageLimit: "kind" | "max" | "used";
+  UsageLimit: "kind" | "max" | "projected_at" | "used" | "warn_level";
   UsageModel: "cache_hit_rate" | "cache_read_tokens" | "cache_write_tokens" | "calls" | "model" | "tokens_in" | "tokens_out" | "total_tokens";
   WebhookDelivery: "attempts" | "created_at" | "event" | "event_id" | "headers" | "id" | "next_retry_at" | "outcome" | "payload_preview" | "reason" | "reason_fix" | "reason_message" | "status";
   WebhookEndpoint: "created_at" | "created_by" | "description" | "disabled_reason" | "enabled" | "events" | "failing_since" | "id" | "last_failure_at" | "last_success_at" | "previous_secret_expires_at" | "secret_hint" | "updated_at" | "url";

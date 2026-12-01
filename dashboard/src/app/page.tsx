@@ -3,8 +3,8 @@
 import { useCan } from "@/hooks/use-can";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { api, type CloseResult, type CloseRunRequest, type Run } from "@/lib/api";
-import { RUN_GROUP_STATUSES, runCanClose, runStatusLook } from "@/components/run-status";
+import { api, type CloseResult, type CloseRunRequest, type Run, type RunListItem } from "@/lib/api";
+import { RUN_GROUP_STATUSES, runCanClose, runListLook } from "@/components/run-status";
 import { runHref } from "@/lib/plugins";
 import { CloseRunDialog } from "@/components/close-run-dialog";
 import { useToast } from "@/components/toast";
@@ -46,7 +46,7 @@ const TAB_TONE = { active: "live", waiting: "waiting", done: "success", failed: 
 
 interface RunGroup {
   ticket_id: string;
-  attempts: Run[]; // newest first
+  attempts: RunListItem[]; // newest first
 }
 
 function runTitle(run: Run): string {
@@ -54,7 +54,7 @@ function runTitle(run: Run): string {
 }
 
 /** One row per ticket: its newest attempt, with older ones inside. */
-function groupRunsByTicket(runs: Run[]): RunGroup[] {
+function groupRunsByTicket(runs: RunListItem[]): RunGroup[] {
   const map = new Map<string, Run[]>();
   for (const run of runs) {
     // Each plugin run is its own row (they share a ticket id per plugin).
@@ -91,7 +91,7 @@ function RunsPage() {
   const filtered = !!(q || status || repo || startedBy);
   const clear = () => setParams({ q: "", status: "all", repo: "", started_by: "" });
 
-  const { items: runs, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<Run>(
+  const { items: runs, next, loading, loadingMore, error, moreFailed, loadMore, reload } = usePagedList<RunListItem>(
     (cursor) => api.listRuns(cursor, { q, status, repo, started_by: startedBy || undefined }).then((d) => ({ items: d.runs, next: d.next })),
     [q, status, repo, startedBy],
   );
@@ -359,7 +359,7 @@ function ticketWords(run: Run, showRepo: boolean): string | null {
 
 function RunItem({ group, showRepo, select, spacer }: { group: RunGroup; showRepo: boolean; select?: RowSelect; spacer?: boolean }) {
   const [latest, ...earlier] = group.attempts;
-  const look = runStatusLook(latest.status);
+  const look = runListLook(latest.status, latest.pause);
   const title = runTitle(latest);
   const ticket = ticketWords(latest, showRepo);
   const isPlugin = latest.ticket_source === "plugin";
@@ -412,7 +412,7 @@ function RunItem({ group, showRepo, select, spacer }: { group: RunGroup; showRep
                 >
                   {runTitle(run)}
                 </Link>
-                <StatusText look={runStatusLook(run.status)} />
+                <StatusText look={runListLook(run.status, run.pause)} />
                 <Time iso={run.created_at} className="text-zinc-400" />
                 {run.duration_s ? <span className="text-zinc-400">took {formatDuration(run.duration_s)}</span> : null}
               </li>

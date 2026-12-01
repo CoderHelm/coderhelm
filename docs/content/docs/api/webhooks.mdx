@@ -266,6 +266,15 @@ These are all the events CoderHelm sends. The list is made from the same catalog
 
 <include>../../../.generated/webhook-events.md</include>
 
+### A run waiting on a person, and a run paused
+
+Both have the status `needs_input`, but only one needs someone to act:
+
+- `run.needs_input`: the run waits for a person. It asked a question, or it needs one named action, such as a review of its pull request. `error` holds what it waits for. Route it to whoever answers.
+- `run.paused`: the team's monthly token limit stopped the run, or left too little room to start it. Its work is kept, and it goes on by itself when the month turns (00:00 UTC on the 1st) or as soon as an admin raises the limit. `error` holds the pause line with when it resumes. Nobody needs to act, so don't page anyone for it.
+
+When it goes on, its next event is the one it ends with, such as `run.completed`. Older platform versions sent `run.needs_input` for a pause; an endpoint subscribed to all events (`["*"]`) gets `run.paused` without any change.
+
 ## Retries
 
 An attempt counts as delivered when your endpoint answers any `2xx` within **10 seconds**. Redirects are not followed.
