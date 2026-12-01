@@ -2514,6 +2514,36 @@ export interface RunWaitingOn {
   url?: string | null;
   /** When the wait started. */
   since?: string | null;
+  /**
+   * Set when the run waits on the team's monthly token limit rather than on a
+   * person: it starts again by itself. Older backends leave it out.
+   */
+  pause?: RunPause | null;
+}
+
+/**
+ * A run held by the monthly token limit. `token_limit`: it stopped mid-run at
+ * the limit. `token_room`: a new run waits because the room left is less than
+ * a run like it takes.
+ */
+export interface RunPause {
+  kind: "token_limit" | "token_room" | (string & {});
+  /** The limit's label ("new tokens"). */
+  limit: string;
+  /** Tokens used this month. */
+  used: number;
+  /** The limit. */
+  max: number;
+  /** `token_room` only: tokens left this month. */
+  room?: number | null;
+  /** `token_room` only: about what a run like this takes. */
+  need?: number | null;
+  /** When it starts again by itself: 00:00 UTC on the 1st of next month. */
+  resumes_at: string;
+  /** The gateway's own sentence, with the time in UTC. */
+  line: string;
+  /** Where the limit is set ("/settings/budget"). */
+  settings_path: string;
 }
 
 /** Why a finished run's pull request is still a draft. */
@@ -3153,6 +3183,10 @@ export interface TokenLimitUse {
   max: number;
   /** What it counts so far this month. */
   used: number;
+  /** The warning level reached: 0, 80, 95 or 100 (percent). Older backends leave it out. */
+  warn_level?: number;
+  /** When the limit runs out at this month's pace, if that is before the month turns. */
+  projected_at?: string | null;
 }
 
 /** The three monthly limits; null (or 0) means no limit of that kind. */

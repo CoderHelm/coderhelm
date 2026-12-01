@@ -1,7 +1,7 @@
 // Token counts and how close a team is to its monthly limits, shared by the
 // sidebar meters, the Settings hub and the Token limit page so all three agree.
 
-import type { TokenLimitKind, TokenLimitUse, UsageInfo } from "./api";
+import type { RunPause, TokenLimitKind, TokenLimitUse, UsageInfo } from "./api";
 
 /** Fired after the limit changes so the sidebar meter and banner re-read usage. */
 export const USAGE_CHANGED = "coderhelm:usage-changed";
@@ -152,4 +152,58 @@ export function limitPct(l: TokenLimitUse): number {
 export function limitBarClass(l: TokenLimitUse): string {
   const tone = usageTone(l.used, l.max);
   return tone === "error" ? "bg-red-500" : tone === "warning" ? "bg-amber-500" : "bg-emerald-500";
+}
+
+/** A date and time in the viewer's own time zone: "Tue, Dec 1, 7:00 PM EST". */
+export function formatWhenLocal(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
+
+/** What a paused run's status reads as: never "needs a person", since it starts again by itself. */
+export function pauseLabel(kind: string | null | undefined): string | null {
+  if (kind === "token_limit") return "Paused";
+  if (kind === "token_room") return "Waiting for token room";
+  return null;
+}
+
+/**
+ * The run page's one line for a run held by the monthly token limit, with the
+ * time it starts again in the viewer's zone. An unknown kind gets the
+ * gateway's own line.
+ */
+export function pauseLine(p: RunPause): string {
+  const when = formatWhenLocal(p.resumes_at);
+  if (p.kind === "token_limit") {
+    return `Paused: this month's token limit is used up (${formatTokens(p.used)} of ${formatTokens(p.max)}). Resumes by itself on ${when} when the month turns, or as soon as an admin raises the limit.`;
+  }
+  if (p.kind === "token_room" && p.room != null && p.need != null) {
+    return `Waiting for token room: this month's limit has ${formatTokens(p.room)} left and a run like this takes about ${formatTokens(p.need)}. Starts by itself on ${when} when the month turns, or as soon as an admin raises the limit.`;
+  }
+  return p.line;
+}
+
+/**
+ * The limit closest to running out that is at a warning level (80 or 95
+ * percent) but not yet reached, as the gateway grades it. A reached limit has
+ * its own banner.
+ */
+export function warnedLimit(u: UsageInfo): (TokenLimitUse & { warn_level: 80 | 95 }) | undefined {
+  const warned = (u.limits ?? [])
+    .filter((l) => l.max > 0 && l.used < l.max && (l.warn_level === 80 || l.warn_level === 95))
+    .sort((a, b) => (b.warn_level ?? 0) - (a.warn_level ?? 0) || b.used / b.max - a.used / a.max);
+  return warned[0] as (TokenLimitUse & { warn_level: 80 | 95 }) | undefined;
+}
+
+/** The dismissal key for a warning: shown once per month, limit and level. */
+export function warnBannerId(month: string | undefined, l: TokenLimitUse): string {
+  return `token-limit-warn:${month ?? ""}:${l.kind}:${l.warn_level ?? 0}`;
 }
