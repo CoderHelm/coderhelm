@@ -89,6 +89,22 @@ const STOPPED_UNFINISHED: RunLook = { label: "Finished, work deferred", tone: "a
 /** Waiting on a person for something that isn't a question (`waiting_on`): reviewing the pull request, say. */
 const WAITING_ON_YOU: RunLook = { label: "Waiting on you", tone: "waiting", group: "waiting" };
 
+/**
+ * Held by the team's monthly token limit (`waiting_on.pause`): it starts again
+ * by itself when the month turns or the limit is raised, so it never reads as
+ * waiting on a person.
+ */
+const PAUSED: Record<"token_limit" | "token_room", RunLook> = {
+  token_limit: { label: "Paused", tone: "info", group: "waiting" },
+  token_room: { label: "Waiting for token room", tone: "info", group: "waiting" },
+};
+
+/** The look of a run held by the token limit, or null when it isn't. */
+export function runPauseLook(status: string | null | undefined, pauseKind: string | null | undefined): RunLook | null {
+  if (status !== "needs_input") return null;
+  return pauseKind === "token_limit" || pauseKind === "token_room" ? PAUSED[pauseKind] : null;
+}
+
 /** What a run that needs a person is held on, from its hold reasons and its wait: CI failing, or work left unfinished. */
 export function runHeldOn(whats: (string | null | undefined)[]): "ci_failing" | "unfinished" | null {
   const w = whats.map((s) => (s ?? "").trim());
@@ -103,6 +119,7 @@ export function RunStatusBadge({
   draftHold,
   waitingOn,
   heldOn,
+  pause,
 }: {
   status: string | null | undefined;
   unfinishedRound?: boolean;
@@ -112,8 +129,10 @@ export function RunStatusBadge({
   waitingOn?: boolean;
   /** What holds it, when that is CI failing or unfinished work (`runHeldOn`). */
   heldOn?: "ci_failing" | "unfinished" | null;
+  /** `waiting_on.pause.kind`, when the token limit holds the run. */
+  pause?: string | null;
 }) {
-  const look = heldOn === "ci_failing"
+  const look = runPauseLook(status, pause) ?? (heldOn === "ci_failing"
     ? CI_FAILING
     : heldOn === "unfinished"
       ? STOPPED_UNFINISHED
@@ -125,7 +144,7 @@ export function RunStatusBadge({
       ? UNFINISHED_ROUND
       : waitingOn && status === "needs_input"
         ? WAITING_ON_YOU
-        : runStatusLook(status);
+        : runStatusLook(status));
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${TONES[look.tone].chip}`}>
       <StatusDot tone={look.tone} live={look.live} className="!h-1.5 !w-1.5" />
