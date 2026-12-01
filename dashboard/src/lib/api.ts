@@ -2134,9 +2134,14 @@ export interface StaleActivity {
   kept_open: StaleKeptOpen[];
 }
 
+/** What starts a review of a person's pull request: the label, or every pull request. */
+export type ReviewTrigger = "label" | "every_pr";
+
 export interface ReviewerConfig {
   enabled: boolean;
   label: string;
+  /** "label" (the default): only pull requests carrying `label`. "every_pr": every pull request opened, readied or pushed to; the label still asks by hand. */
+  trigger: ReviewTrigger;
   killed: boolean;
   instructions: string;
   auto_merge: boolean;
