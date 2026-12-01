@@ -69,7 +69,7 @@ const RUN = {
     needs_person: true,
     link: "/reviewer/config",
   },
-  waiting_line: "Waiting on: an approving review from a person on #412. Ready for review: checks passed, review comments answered.",
+  waiting_line: "Needs 1 approval from a person (repo rule) on #412. Ready for review: checks passed, review comments answered.",
   checks: {
     sha: "7c3e91ab52d04f6e8b1a9c2d3e4f5a6b7c8d9e0f",
     items: [

@@ -434,8 +434,15 @@ const STANDING = {
   },
   review_changes_requested: {
     code: "review_changes_requested",
-    text: "CoderHelm's review asks for changes on `9f8e7d6`; what it could not fix is listed as deferred on the pull request.",
-    next: "CoderHelm does not merge over its own review; the deferred findings say what each needs.",
+    text: "CoderHelm's review asks for changes on `9f8e7d6`; CoderHelm takes them in its next fix round.",
+    next: "The fix is pushed and its review reads the new head.",
+    needs_person: false,
+    link: null,
+  },
+  building_plan: {
+    code: "building_plan",
+    text: "The plan still has tasks in `your-team/api`: CoderHelm is building them.",
+    next: "Its pull request opens linked to this one, with the order they merge in.",
     needs_person: false,
     link: null,
   },
@@ -525,7 +532,7 @@ test("a finished run never says a fix round is taking its review's findings", as
   await expect(outcome).not.toContainText("still working");
   await expect(outcome).not.toContainText("a fix round is taking them");
   await expect(page.getByTestId("merge-standing")).toHaveText("CoderHelm's review asks for changes on 6470f1d and no fix round is running on them.");
-  await expect(page.getByTestId("run-next")).toContainText("takes them in a fix round, or names on the pull request what only a person can do");
+  await expect(page.getByTestId("run-next")).toContainText("CoderHelm takes them in its next fix round");
   await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
   await shot(page, "run-standing-finished-not-working");
   expect(errors).toEqual([]);
@@ -604,7 +611,7 @@ test("the top line says what the pull request waits on: a person's approval read
   await mockApi(page, { run: baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: null }) });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
   await expect(page.getByTestId("run-waiting-line")).toHaveText(
-    "Waiting on: an approving review from a person on #101 (this repo requires one before CoderHelm merges). Ready for review: checks passed.",
+    "Needs 1 approval from a person (repo rule) on #101. Ready for review: checks passed.",
   );
   // It sits above the outcome card, which keeps its own detail.
   const line = await page.getByTestId("run-waiting-line").boundingBox();
@@ -617,7 +624,7 @@ test("the top line says what the pull request waits on: a person's approval read
 test("the server's line is shown as written, and a preview shows its checks and both widths", async ({ page }) => {
   const errors = watchConsole(page);
   const line =
-    "Waiting on: an approving review from a person on #101 (this repo requires one before CoderHelm merges). Ready for review: checks passed, preview checked.";
+    "Needs 1 approval from a person (repo rule) on #101. Ready for review: checks passed, preview checked.";
   await mockApi(page, { run: baseRun({ merge_standing: STANDING.needs_person_approval, checks: GREEN_CHECKS, preview: PREVIEW, waiting_line: line }) });
   await stubShots(page);
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
@@ -645,9 +652,64 @@ test("a preview still deploying keeps the line from saying ready, and a check no
     }),
   });
   await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
-  await expect(page.getByTestId("run-waiting-line")).toHaveText("Waiting on: an approving review from a person on #101 (this repo requires one before CoderHelm merges).");
+  await expect(page.getByTestId("run-waiting-line")).toHaveText("Needs 1 approval from a person (repo rule) on #101.");
   await expect(page.getByTestId("run-preview-check")).toContainText("not run yet");
   await expect(page.getByTestId("run-preview-shot")).toHaveCount(0);
+});
+
+// One state: the "Needs a person" badge and the top line read the same standing, so the page
+// never says a person is needed and "Nothing needed from you" at once.
+test("CoderHelm's own review asking for changes is CoderHelm's wait: never a person in the line or the badge", async ({ page }) => {
+  const errors = watchConsole(page);
+  // An older gateway's line that named a person for CoderHelm's own review: never shown against the badge.
+  const stale = "Waiting on: a person, CoderHelm's review asks for changes on #101 it could not make (listed on the pull request).";
+  await mockApi(page, { run: baseRun({ merge_standing: STANDING.review_changes_requested, waiting_line: stale }) });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
+  const line = page.getByTestId("run-waiting-line");
+  await expect(line).toHaveText("Waiting on: CoderHelm's next fix round for the changes its review asked for on #101.");
+  await expect(line).not.toContainText("a person");
+  await expect(page.getByText("Needs a person")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a run still building the other repository of its plan says so, and asks nobody", async ({ page }) => {
+  await mockApi(page, { run: baseRun({ merge_standing: STANDING.building_plan }) });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByTestId("run-outcome")).toContainText("Pull request #101 is open; CoderHelm is building the rest of the plan");
+  await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
+  await expect(page.getByTestId("run-waiting-line")).toHaveText("Waiting on: CoderHelm building the rest of the plan (its pull request opens linked to #101).");
+});
+
+test("the repo's required approval is the only wait left: it reads exactly that, with the pull request linked", async ({ page }) => {
+  const errors = watchConsole(page);
+  await mockApi(page, { run: baseRun({ merge_standing: { ...STANDING.needs_person_approval, approvals: 1 }, checks: GREEN_CHECKS, preview: null }) });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  const line = page.getByTestId("run-waiting-line");
+  await expect(line).toHaveText("Needs 1 approval from a person (repo rule) on #101. Ready for review: checks passed.");
+  await expect(page.getByTestId("run-waiting-line-pr")).toHaveAttribute("href", "https://github.com/your-team/web/pull/101");
+  await expect(page.getByTestId("run-who")).toHaveText("Needs a person");
+  expect(errors).toEqual([]);
+});
+
+test("a held draft whose reasons are CoderHelm's own never asks a person", async ({ page }) => {
+  await mockApi(page, {
+    run: baseRun({
+      merge_standing: null,
+      draft_hold: {
+        kind: "held",
+        summary: "Finished, but pull request #101 stays a draft: the security audit didn't run.",
+        reasons: [{ what: "The security audit didn't run", todo: "" }],
+        pr_number: 101,
+        since: iso(5),
+        needs_person: false,
+      },
+    }),
+  });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
+  await expect(page.getByTestId("run-waiting-line")).toContainText("Waiting on: CoderHelm");
+  await expect(page.getByText("Needs a person")).toHaveCount(0);
 });
 
 test("a run with no preview and no standing has no top line and no preview block", async ({ page }) => {

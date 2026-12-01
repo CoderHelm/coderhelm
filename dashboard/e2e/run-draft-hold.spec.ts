@@ -126,17 +126,18 @@ test("a held run says its pull request is a draft, with each reason and what to 
   await shot(page, "run-draft-hold");
 });
 
-test("a pull request GitHub refused to mark ready reads as needing attention", async ({ page }) => {
+test("a pull request GitHub refused to mark ready is CoderHelm's to try again, never a person's", async ({ page }) => {
   await mockApi(page, run({
     status: "completed",
     waiting_on: null,
-    draft_hold: { kind: "failed", summary: "Finished, but GitHub refused every try to mark pull request #318 ready.", reasons: [{ what: "GitHub refused to mark it ready (403)", todo: "Mark it ready on GitHub, or check the GitHub App's permissions on the repository." }], pr_number: 318, since: null },
+    draft_hold: { kind: "failed", summary: "Finished, but GitHub refused every try to mark pull request #318 ready.", reasons: [{ what: "GitHub refused to mark it ready (403)", todo: "CoderHelm asks GitHub again within the hour." }], pr_number: 318, since: null },
   }));
   await page.goto("/runs/detail?id=01RUNHOLD");
   const outcome = page.getByTestId("run-outcome");
   await expect(outcome).toHaveAttribute("data-tone", "attention");
   await expect(outcome).toContainText("Pull request #318 couldn't be marked ready");
-  await expect(outcome).toContainText("What to do: Mark it ready on GitHub");
+  await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
+  await expect(page.getByTestId("run-next")).toContainText("CoderHelm asks GitHub again within the hour");
   await expect(outcome).not.toContainText("Held since");
   // Not "Done. The change is ready for review."
   await expect(page.getByText("Pull request #318 is ready for review")).toHaveCount(0);

@@ -21,7 +21,7 @@ import type { CloseRunRequest } from "@/lib/api";
 import { TeamAgentAsks } from "./team-asks";
 import { RunOutputs } from "./run-outputs";
 import { RunPreviewPanel } from "./run-preview";
-import { waitingLine } from "@/lib/waiting-line";
+import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
 import { RunAnswered, RunQuestions } from "./run-questions";
 import { AsksHistory, WaitingOnYou, useRunApprovals } from "./agent-asks";
 import { WorkUsedLine } from "@/components/work-used";
@@ -944,13 +944,16 @@ function RunDetailInner() {
                   : hold.reasons.length > 1
                     ? `${prWords} is a draft: ${hold.reasons.length} things to deal with`
                     : `${prWords} is a draft: 1 thing to deal with`,
-            who: hold.kind === "waiting" ? "none" : "you",
+            // One state: a person only for a reason the platform types as a person's.
+            who: holdNeedsPerson(hold) ? "you" : "none",
             next:
               hold.kind === "waiting"
                 ? "CoderHelm marks it ready for review once the check passes."
                 : hold.kind === "failed"
-                  ? "Mark it ready on GitHub; nothing else is left."
-                  : "Once each item is dealt with, CoderHelm checks again and marks it ready for review.",
+                  ? "CoderHelm asks GitHub again within the hour; nothing is needed from you."
+                  : holdNeedsPerson(hold)
+                    ? "Once each item is dealt with, CoderHelm checks again and marks it ready for review."
+                    : "CoderHelm settles each item itself, checks again and marks it ready for review.",
             // The summary repeats the first reason word for word; it shows only when there are no reasons.
             body: hold.reasons.length === 0 ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]" data-testid="draft-hold-summary">{hold.summary}</span> : null,
             content: (hold.reasons.length > 0 || (run.status === "needs_input" && !!run.questions?.length)) && (
@@ -1243,7 +1246,7 @@ function RunDetailInner() {
 
       {topLine && (
         <p className="mt-4 text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]" data-testid="run-waiting-line">
-          {topLine}
+          <WithPrLink line={topLine} number={prNumber} url={run.pr_url} />
         </p>
       )}
 
@@ -1583,15 +1586,34 @@ function finishedStanding(standing: RunMergeStanding): RunMergeStanding {
     ...standing,
     code: "review_changes_requested",
     text: `CoderHelm's review asks for changes${sha ? ` on \`${sha.slice(0, 7)}\`` : ""} and no fix round is running on them.`,
-    next: "CoderHelm looks at the pull request again: it takes them in a fix round, or names on the pull request what only a person can do and why.",
+    next: "CoderHelm takes them in its next fix round, and its review reads the new head.",
     needs_person: false,
   };
 }
 
+/** The line with its pull request's number ("#101") as a link to it. */
+function WithPrLink({ line, number, url }: { line: string; number?: number | null; url?: string | null }) {
+  const token = number ? `#${number}` : "";
+  const at = token ? line.indexOf(token) : -1;
+  if (at < 0 || !url || !url.startsWith("https://github.com/")) return <>{line}</>;
+  return (
+    <>
+      {line.slice(0, at)}
+      <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2" data-testid="run-waiting-line-pr">
+        {token}
+      </a>
+      {line.slice(at + token.length)}
+    </>
+  );
+}
+
 /** The outcome's title for where a finished run's pull request stands: what is true now, never "still working" for a finished run. */
 function standingTitle(standing: RunMergeStanding, prWords: string): string {
+  if (standing.code === "plan_needs_access") return `${prWords} is open; the rest of the plan needs access`;
   if (standing.needs_person) return standing.code === "auto_merge_off" ? `${prWords} is ready to merge` : `${prWords} is ready for review`;
   switch (standing.code) {
+    case "building_plan":
+      return `${prWords} is open; CoderHelm is building the rest of the plan`;
     case "merged":
       return `${prWords} is merged`;
     case "closed":
