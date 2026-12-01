@@ -284,6 +284,8 @@ export function SupportViewBanner() {
 
   const exit = async () => {
     await api.exitSupportView().catch(() => {});
+    // A full page load on purpose: it drops every piece of client state.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/admin/tickets";
   };
 
