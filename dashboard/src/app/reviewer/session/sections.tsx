@@ -1,27 +1,21 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { ActivityGroup, OverviewFile, ReviewSession, SessionStep } from "@/lib/api";
-import { Callout } from "@/components/callout";
+import type { ActivityGroup, OverviewFile, ReviewOverview, ReviewSession, SessionStep } from "@/lib/api";
 import { cardClass } from "@/components/page";
-import { formatDate, formatDuration, Time } from "@/components/list";
+import { formatDate, formatDuration } from "@/components/list";
 import { FilePath } from "@/components/file-path";
 import { Disclosure } from "@/components/disclosure";
 import { ChatIcon, CheckIcon, ChevronRightIcon, EyeIcon, ExternalLinkIcon, LayersIcon, PenIcon, SearchIcon, WrenchIcon, XIcon } from "@/components/icons";
 import { InlineMarkdown } from "@/components/markdown";
 import { focusRing } from "@/components/ui";
-import { VerdictPill } from "../labels";
 import {
   activityHeading,
   droppedNote,
-  findingsLabel,
-  kindLabel,
   offsetLabel,
   OVERVIEW_FOLD_AFTER,
   sessionSeconds,
-  statusNote,
   timeline,
-  triggerLabel,
 } from "./session";
 
 // The session page's parts. Each takes the session and draws one card, so a
@@ -37,86 +31,13 @@ export function SessionCard({ id, title, children, testId }: { id: string; title
   );
 }
 
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 ${focusRing}`}>
       {children}
       <span aria-hidden="true" className="inline-flex"><ExternalLinkIcon /></span>
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-zinc-400">{label}</dt>
-      <dd className="mt-0.5 text-sm text-zinc-200 [overflow-wrap:anywhere]">{children}</dd>
-    </div>
-  );
-}
-
-/** Why it ended without a review, or what its status means. */
-export function SessionNotice({ session }: { session: ReviewSession }) {
-  const note = statusNote(session.status);
-  if (!session.reason && !note) return null;
-  const variant = session.status === "failed" || session.status === "stalled" ? "error" : session.status === "skipped" ? "neutral" : "warning";
-  const title =
-    session.status === "skipped" ? "No review needed" : session.status === "retrying" ? "Sent again" : session.status === "stalled" ? "The review stalled" : "The review didn't finish";
-  return (
-    <div data-testid="session-notice">
-      <Callout variant={variant} title={title} live={false}>
-        {session.reason && <p className="[overflow-wrap:anywhere]"><InlineMarkdown>{session.reason}</InlineMarkdown></p>}
-        {note && <p>{note}</p>}
-      </Callout>
-    </div>
-  );
-}
-
-/** What asked for it, what kind of job it is, and when it ran. */
-export function SessionFacts({ session, now }: { session: ReviewSession; now: number }) {
-  const seconds = sessionSeconds(session, now);
-  const sha = session.head_sha;
-  return (
-    <SessionCard id="session-facts-title" title="About this review" testId="session-facts">
-      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Fact label="Asked for by">{triggerLabel(session.trigger)}</Fact>
-        <Fact label="Kind">{kindLabel(session.kind)}{session.attempt > 0 ? `, try ${session.attempt + 1}` : ""}</Fact>
-        {sha && (
-          <Fact label="Commit">
-            <ExternalLink href={`https://github.com/${session.repo}/commit/${sha}`}>{sha.slice(0, 7)}</ExternalLink>
-          </Fact>
-        )}
-        <Fact label="Started">
-          {session.started_at ? <Time iso={session.started_at} /> : "Not yet"}
-        </Fact>
-        <Fact label="Finished">
-          {session.finished_at ? <Time iso={session.finished_at} /> : session.in_flight ? "Still running" : "Not recorded"}
-        </Fact>
-        <Fact label={session.in_flight ? "Running for" : "Took"}>
-          <span data-testid="session-duration">{seconds === null ? "Unknown" : formatDuration(seconds)}</span>
-        </Fact>
-      </dl>
-    </SessionCard>
-  );
-}
-
-/** The verdict, the findings kept, and the review posted on GitHub. */
-export function SessionOutcome({ session }: { session: ReviewSession }) {
-  if (session.status !== "done") return null;
-  const findings = findingsLabel(session.findings);
-  return (
-    <SessionCard id="session-outcome-title" title="Outcome" testId="session-outcome">
-      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-300">
-        {session.verdict && <VerdictPill verdict={session.verdict} />}
-        {findings && <span data-testid="session-findings">{findings}</span>}
-        {session.review_url ? (
-          <ExternalLink href={session.review_url}>See the review on GitHub</ExternalLink>
-        ) : (
-          <span className="text-zinc-400">Nothing new was posted on the pull request.</span>
-        )}
-      </div>
-    </SessionCard>
   );
 }
 
@@ -245,7 +166,18 @@ function blocks(session: ReviewSession): { list: Block[]; count: number } {
  * with what it searched, read and looked up for it as one-line rows, then the
  * comments it kept and the posting. The newest row pulses while it runs.
  */
-export function SessionActivity({ session, now, defaultOpen = true }: { session: ReviewSession; now: number; defaultOpen?: boolean }) {
+export function SessionActivity({
+  session,
+  now,
+  defaultOpen = true,
+  heading,
+}: {
+  session: ReviewSession;
+  now: number;
+  defaultOpen?: boolean;
+  /** The heading in place of the one its status gives. */
+  heading?: string;
+}) {
   const { list, count } = blocks(session);
   const seconds = sessionSeconds(session, now);
   const live = session.in_flight;
@@ -263,7 +195,7 @@ export function SessionActivity({ session, now, defaultOpen = true }: { session:
             <ChevronRightIcon />
           </span>
           <h2 id="session-activity-title" className="min-w-0 text-sm font-semibold text-zinc-100">
-            {activityHeading(session.status, session.kind)}
+            {heading ?? activityHeading(session.status, session.kind)}
           </h2>
           {live ? (
             <span aria-hidden="true" className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />
@@ -356,16 +288,48 @@ function FilesTable({ files }: { files: OverviewFile[] }) {
   );
 }
 
-/** What the PR does, its changes, and one line per file: the overview the review led with on GitHub. */
-export function SessionOverview({ session }: { session: ReviewSession }) {
+/**
+ * What the PR does, its changes, and one line per file: the overview the
+ * review led with on GitHub. `folded` draws it as one line that opens (the
+ * session page, whose opening card already says what the change does).
+ */
+export function SessionOverview({ session, folded = false }: { session: ReviewSession; folded?: boolean }) {
   const o = session.overview;
   if (!o) return null;
+  const files = o.files ?? [];
+  const total = o.files_total || files.length;
+  if (folded) {
+    return (
+      <section className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50" aria-labelledby="session-overview-title" data-testid="session-overview">
+        <details className="group/overview">
+          <summary className={`flex min-w-0 cursor-pointer list-none flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-lg px-4 py-3 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+            <span aria-hidden="true" className="inline-flex shrink-0 self-center text-zinc-400 transition-transform group-open/overview:rotate-90 motion-reduce:transition-none">
+              <ChevronRightIcon />
+            </span>
+            <h2 id="session-overview-title" className="text-sm font-semibold text-zinc-100">What the pull request changes</h2>
+            {total > 0 && <span className="text-sm text-zinc-400">{total === 1 ? "1 file" : `${total} files`}</span>}
+          </summary>
+          <div className="border-t border-zinc-800 px-4 pb-4 pt-1">
+            <OverviewBody o={o} />
+          </div>
+        </details>
+      </section>
+    );
+  }
+  return (
+    <SessionCard id="session-overview-title" title="PR overview" testId="session-overview">
+      <OverviewBody o={o} />
+    </SessionCard>
+  );
+}
+
+function OverviewBody({ o }: { o: ReviewOverview }) {
   const files = o.files ?? [];
   const changes = o.changes ?? [];
   const more = Math.max(0, (o.files_total ?? files.length) - files.length);
   const total = o.files_total || files.length;
   return (
-    <SessionCard id="session-overview-title" title="PR overview" testId="session-overview">
+    <>
       {o.summary && <p className="mt-2 text-sm text-zinc-200 [overflow-wrap:anywhere]"><InlineMarkdown>{o.summary}</InlineMarkdown></p>}
       {changes.length > 0 && (
         <>
@@ -393,6 +357,6 @@ export function SessionOverview({ session }: { session: ReviewSession }) {
           {more > 0 && <p className="mt-2 text-xs text-zinc-400">And {more} more {more === 1 ? "file" : "files"}.</p>}
         </>
       )}
-    </SessionCard>
+    </>
   );
 }

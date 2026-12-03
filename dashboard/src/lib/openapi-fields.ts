@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "eb8f8f7c000a728eba36f7ca2cc373401effbdce";
+export const OPENAPI_REF = "c60727a48fe422ed229b1a99b6a25881002f520f";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -61,7 +61,7 @@ export interface OpenApiFields {
   Review: "action_summary" | "applied_standards" | "body" | "created_at" | "findings" | "head_sha" | "posted_as" | "pr_number" | "pr_title" | "rating_comments" | "repo" | "risk" | "session_id" | "sk" | "thumbs_down" | "thumbs_up" | "trigger" | "verdict" | "verdict_reason";
   ReviewFinding: "blocks" | "body" | "category" | "end_line" | "evidence" | "file" | "line" | "lookups" | "severity" | "suggestion" | "title";
   ReviewOverview: "changes" | "files" | "files_total" | "summary";
-  ReviewSession: "activity" | "activity_dropped" | "attempt" | "check_run_id" | "findings" | "finished_at" | "head_sha" | "id" | "in_flight" | "kind" | "overview" | "pr_number" | "pr_title" | "reason" | "repo" | "review_sk" | "review_url" | "started_at" | "status" | "steps" | "trigger" | "verdict";
+  ReviewSession: "activity" | "activity_dropped" | "attempt" | "check_run_id" | "cost_usd" | "findings" | "finished_at" | "goes_on" | "head_sha" | "id" | "in_flight" | "kind" | "overview" | "pr_number" | "pr_title" | "reason" | "repo" | "review_sk" | "review_url" | "started_at" | "status" | "steps" | "trigger" | "verdict" | "verification";
   ReviewsPage: "next" | "reviews";
   RotateBody: "overlap_hours";
   RotatedSecret: "previous_secret_expires_at" | "secret";
@@ -102,7 +102,9 @@ export interface OpenApiFields {
   RunWaitingOn: "action" | "detail" | "pause" | "since" | "url";
   RunsPage: "next" | "runs" | "scanned";
   SecretView: "previous_secret_expires_at" | "secret";
+  SessionCheck: "cmd" | "dir" | "kind" | "result" | "why";
   SessionStep: "at" | "detail" | "text";
+  SessionVerification: "checks" | "left_out" | "note" | "outcome";
   SnsEnvelope: "Message" | "MessageId" | "Signature" | "SignatureVersion" | "SigningCertURL" | "Subject" | "SubscribeURL" | "Timestamp" | "TopicArn" | "Type";
   SourceRow: "deliveries" | "direction" | "failed" | "failed_series" | "ok" | "p50_ms" | "p95_ms" | "previous_deliveries" | "previous_success_rate" | "series" | "source" | "success_rate";
   StartEstimate: "cost_high" | "cost_low" | "per_run_high" | "per_run_low" | "runs_high" | "runs_low" | "sample" | "tasks";

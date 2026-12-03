@@ -9,7 +9,6 @@ import { RoleGuard } from "@/components/role-guard";
 import { InlineMarkdown, Markdown } from "@/components/markdown";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { MarkdownEditor, clearDraft } from "@/components/markdown-editor";
-import { langFromPath } from "@/lib/highlight";
 import { useToast } from "@/components/toast";
 import { ReReviewButton } from "@/components/re-review-button";
 import { Callout } from "@/components/callout";
@@ -18,10 +17,11 @@ import { Skeleton } from "@/components/skeleton";
 import { focusRing, linkButton, primaryButton, secondaryButton } from "@/components/ui";
 import { Page, PageHeader, SectionHeading, cardClass } from "@/components/page";
 import { ExternalLinkIcon, ThumbsDownIcon, ThumbsUpIcon } from "@/components/icons";
-import { Chip, StatusText, TONES, Time, type Tone } from "@/components/list";
+import { Chip, StatusText, TONES, Time } from "@/components/list";
 import { VerdictPill, RiskText } from "../labels";
 import { WorkUsedLine } from "@/components/work-used";
-import { bySeverity, fileUrl, reviewParts, type Finding } from "./findings";
+import { bySeverity, reviewParts, type Finding } from "./findings";
+import { FindingCard, SEVERITY_TONE, sentence } from "../finding-card";
 import { statusLook } from "../status";
 import { isSessionId, sessionForReview, sessionHref } from "../session/session";
 import { SessionActivity, SessionOverview } from "../session/sections";
@@ -332,53 +332,6 @@ function Header({ review, title }: { review: Review; title: string }) {
       )}
       {posted && <p className="mt-1.5 max-w-prose text-sm text-zinc-400" data-testid="posted-note">{posted}</p>}
     </div>
-  );
-}
-
-// One severity vocabulary: the same words and colours as the risk on the list.
-const SEVERITY_TONE: Record<string, Tone> = {
-  blocking: "danger",
-  high: "danger",
-  medium: "waiting",
-  low: "neutral",
-  nit: "muted",
-};
-
-const KIND_WORD: Record<string, string> = {
-  defect: "Defect",
-  concern: "Unverified concern",
-  question: "Question",
-  note: "Note",
-  suggestion: "Suggestion",
-};
-
-const sentence = (w: string) => (w ? w.charAt(0).toUpperCase() + w.slice(1).replace(/_/g, " ").toLowerCase() : w);
-
-function FindingCard({ f, repo, sha, id }: { f: Finding; repo: string; sha: string; id: string }) {
-  const url = fileUrl(repo, sha, f.file, f.line);
-  const where = f.file ? `${f.file}${f.line > 0 ? `:${f.line}` : ""}` : "";
-  return (
-    <li id={id} className={`${cardClass} scroll-mt-20 space-y-2`} data-testid="finding">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Chip tone={SEVERITY_TONE[f.severity] ?? "neutral"}>{sentence(f.severity)}</Chip>
-        {f.kind && <Chip tone="muted">{KIND_WORD[f.kind] ?? sentence(f.kind)}</Chip>}
-      </div>
-      <h3 className="text-sm font-semibold text-zinc-100 [overflow-wrap:anywhere]">{f.title ? <InlineMarkdown>{f.title}</InlineMarkdown> : "Untitled finding"}</h3>
-      {where &&
-        (url ? (
-          <a href={url} target="_blank" rel="noreferrer" className={`inline-block max-w-full font-mono text-xs text-zinc-400 underline decoration-zinc-700 underline-offset-2 hover:text-zinc-200 hover:decoration-zinc-400 [overflow-wrap:anywhere] ${focusRing} rounded`}>
-            {where}
-            <span className="sr-only"> (opens the file on GitHub)</span>
-          </a>
-        ) : (
-          <p className="font-mono text-xs text-zinc-400 [overflow-wrap:anywhere]">{where}</p>
-        ))}
-      {f.body && (
-        <div className="min-w-0 overflow-x-auto [&_p:last-child]:mb-0">
-          <Markdown codeLang={langFromPath(f.file)}>{f.body}</Markdown>
-        </div>
-      )}
-    </li>
   );
 }
 
