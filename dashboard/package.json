@@ -48,7 +48,8 @@
       "postcss": "^8.5.32"
     },
     "mermaid": {
-      "katex": "^0.18.2"
+      "katex": "^0.18.2",
+      "dompurify": "^3.5.0"
     }
   }
 }
