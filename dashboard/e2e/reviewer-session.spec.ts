@@ -200,6 +200,11 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       return json(route, answer);
     }
     if (p === "/api/reviewer/gate" && db.gate) return json(route, db.gate);
+    // The review a finished session posted: an approval with nothing to say.
+    if (p === "/api/reviewer/review") {
+      const sk = url.searchParams.get("sk") ?? "";
+      return json(route, { sk, repo: "acme/web", pr_number: 318, head_sha: "9fceb02d0ae598e95dc970b74767f19372d61af8", verdict: "APPROVE", risk: "low", body: "## Summary\nLooks right.", posted_as: "APPROVE", trigger: "push", action_summary: "", thumbs_up: 0, thumbs_down: 0, rating_comments: [], created_at: new Date(now).toISOString(), findings: [] });
+    }
     return json(route, { error: `Not mocked: ${req.method()} ${p}` }, 404);
   });
   return db;
@@ -238,9 +243,12 @@ test("a running review shows its steps live, then its verdict and the posted rev
   await page.goto(`/reviewer/session?id=${ID}`);
   await expect(page.getByRole("heading", { level: 1, name: "Rate-limit the login form" })).toBeVisible();
   await expect(page.getByTestId("session-status")).toHaveText("Reviewing");
-  await expect(page.getByRole("link", { name: /Open on GitHub/ })).toHaveAttribute("href", "https://github.com/acme/web/pull/318");
+  await expect(page.getByRole("link", { name: /Open pull request/ })).toHaveAttribute("href", "https://github.com/acme/web/pull/318");
   await expect(page.getByTestId("session-facts")).toContainText("New commits");
-  await expect(page.getByTestId("session-facts")).toContainText("Still running");
+  await expect(page.getByTestId("session-facts")).toContainText("Running for");
+  // While it runs, the opening card says what it is on now.
+  await expect(page.getByTestId("session-decision")).toContainText("Reviewing now");
+  await expect(page.getByTestId("session-why")).toContainText("Now: Read the change: 2 files changed");
   await expect(page.getByRole("link", { name: /9fceb02/ })).toHaveAttribute("href", "https://github.com/acme/web/commit/9fceb02d0ae598e95dc970b74767f19372d61af8");
   const steps = page.locator('[data-testid="timeline-entry"][data-kind="step"]');
   await expect(steps).toHaveCount(2);
@@ -249,14 +257,16 @@ test("a running review shows its steps live, then its verdict and the posted rev
   await expect(page.getByText("src/auth/limits.ts")).toBeHidden();
   await steps.nth(1).getByText("More").click();
   await expect(page.getByText(/src\/auth\/limits\.ts/)).toBeVisible();
-  await expect(page.getByTestId("session-outcome")).toHaveCount(0);
+  await expect(page.getByTestId("session-blocking")).toHaveCount(0);
+  await expect(page.getByTestId("session-checks")).toHaveCount(0);
 
   // The page refreshes on its own while the review runs, and stops when it ends.
   await expect(page.getByTestId("session-status")).toHaveText("Done", { timeout: 10_000 });
   await expect(steps).toHaveCount(3);
-  const outcome = page.getByTestId("session-outcome");
+  const outcome = page.getByTestId("session-decision");
   await expect(outcome).toContainText("Changes requested");
-  await expect(page.getByTestId("session-findings")).toHaveText("2 findings");
+  // No review to read on this older session: its own count stands in.
+  await expect(page.getByTestId("session-fact")).toHaveText(["2 findings"]);
   await expect(outcome.getByRole("link", { name: /See the review on GitHub/ })).toHaveAttribute(
     "href",
     "https://github.com/acme/web/pull/318#pullrequestreview-2201",
@@ -297,13 +307,15 @@ test("a skipped or retried review says why", async ({ page }) => {
   });
   await page.goto(`/reviewer/session?id=${ID}`);
   await expect(page.getByTestId("session-status")).toHaveText("Skipped");
-  await expect(page.getByTestId("session-notice")).toContainText("Only lockfile changes.");
-  await expect(page.getByTestId("session-outcome")).toHaveCount(0);
+  await expect(page.getByTestId("session-decision")).toContainText("No review needed");
+  await expect(page.getByTestId("session-why")).toHaveText("Only lockfile changes.");
+  await expect(page.getByTestId("session-fact")).toHaveCount(0);
 
   await mockApi(page, { sessions: [session({ status: "retrying", in_flight: false, finished_at: iso(60), attempt: 1 })] });
   await page.goto(`/reviewer/session?id=${ID}`);
   await expect(page.getByTestId("session-status")).toHaveText("Sent again");
-  await expect(page.getByTestId("session-notice")).toContainText("The new try has its own session.");
+  await expect(page.getByTestId("session-decision")).toContainText("Trying again");
+  await expect(page.getByTestId("session-why")).toContainText("the new try has its own page");
   await expect(page.getByTestId("session-facts")).toContainText("Review, try 2");
 });
 
@@ -313,7 +325,9 @@ test("a session links back to the review it posted, and a failed one offers a ne
   await mockApi(page, { sessions: [session({ status: "done", in_flight: false, finished_at: iso(5), verdict: "APPROVE", findings: 0, review_sk: sk })] });
   await page.goto(`/reviewer/session?id=${ID}`);
   await expect(page.getByTestId("session-review-link")).toHaveAttribute("href", /\/reviewer\/detail\/?\?sk=REVIEW%23acme%2Fweb%23000318/);
-  await expect(page.getByRole("button", { name: /^Review .* again$/ })).toHaveCount(0);
+  await expect(page.getByTestId("session-review-link")).toHaveText("Rate this review");
+  // A finished review can be asked for again; a running one can't.
+  await expect(page.getByRole("button", { name: "Review acme/web #318 again" })).toBeVisible();
 
   // An older backend leaves review_sk out: no link.
   await mockApi(page, { sessions: [session({ status: "failed", in_flight: false, finished_at: iso(5), reason: "The model timed out." })] });
@@ -499,7 +513,12 @@ test("the overview says what the PR does, file by file", async ({ page }) => {
   await mockApi(page, { sessions: [session({ status: "done", in_flight: false, finished_at: iso(5), verdict: "APPROVE", findings: 0, overview: overview(3) })] });
   await page.goto(`/reviewer/session?id=${ID}`);
   const card = page.getByTestId("session-overview");
-  await expect(card.getByRole("heading", { name: "PR overview" })).toBeVisible();
+  // The opening card says what the change does; the overview is one line until opened.
+  await expect(page.getByTestId("session-change")).toContainText("Rate-limits the login form by address.");
+  await expect(card.getByRole("heading", { name: "What the pull request changes" })).toBeVisible();
+  await expect(card).toContainText("3 files");
+  await expect(page.getByTestId("overview-changes")).toBeHidden();
+  await card.getByRole("heading", { name: "What the pull request changes" }).click();
   await expect(card).toContainText("Rate-limits the login form by address.");
   await expect(page.getByTestId("overview-changes").getByRole("listitem")).toHaveText([
     "Counts failed logins per address",
@@ -548,6 +567,10 @@ test("the file table fits the paths, reads code as code, and stacks on a phone",
   });
   await page.goto(`/reviewer/session?id=${ID}`);
   const card = page.getByTestId("session-overview");
+  await card.getByRole("heading", { name: "What the pull request changes" }).click();
+  // A review with a verdict starts with its timeline folded.
+  await expect(page.getByTestId("session-timeline")).toBeHidden();
+  await page.getByTestId("session-activity").getByRole("heading", { name: "Reviewed pull request" }).click();
   const table = card.getByRole("table", { name: "Reviewed changes" });
   await expect(table.getByRole("columnheader")).toHaveText(["File", "Description"]);
   await expect(table.getByRole("row")).toHaveCount(4);
@@ -594,6 +617,8 @@ test("a large PR's file table starts folded, and nothing scrolls sideways on a p
   await mockApi(page, { sessions: [session({ status: "done", in_flight: false, finished_at: iso(5), verdict: "APPROVE", overview: big, activity: activity() })] });
   await page.goto(`/reviewer/session?id=${ID}`);
   const card = page.getByTestId("session-overview");
+  await expect(card).toContainText("140 files");
+  await card.getByRole("heading", { name: "What the pull request changes" }).click();
   await expect(card).toContainText("140 changed files");
   await expect(card).toContainText("And 120 more files.");
   const table = card.getByRole("table", { name: "Reviewed changes" });
@@ -603,6 +628,7 @@ test("a large PR's file table starts folded, and nothing scrolls sideways on a p
   await expect(table.getByRole("row")).toHaveCount(21);
 
   await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByTestId("session-activity").getByRole("heading", { name: "Reviewed pull request" }).click();
   await page.getByTestId("timeline-entry").nth(4).getByText("View 2 files").click();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

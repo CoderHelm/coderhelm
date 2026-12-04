@@ -2384,6 +2384,36 @@ export interface ReviewSession {
   overview?: ReviewOverview | null;
   /** The review this session posted (`getReview`'s `sk`); missing before one is posted and on older backends. */
   review_sk?: string | null;
+  /** The checks the review ran on the change; null while it runs, when it ran none, and on older sessions. */
+  verification?: SessionVerification | null;
+  /** What the review's model calls cost, in US dollars; null on older sessions. */
+  cost_usd?: number | null;
+  /** This session read one part of a large PR; the review goes on in a new session. */
+  goes_on?: boolean;
+}
+
+/** The review's verification run: each command, and what it left to the PR's CI. */
+export interface SessionVerification {
+  /** passed · failed (holds the merge) · incomplete (some couldn't run: CoderHelm's own problem) · off */
+  outcome: string;
+  checks: SessionCheck[];
+  /** Why the run as a whole couldn't run; empty when it ran. */
+  note: string;
+  /** What wasn't run here, and why. */
+  left_out: string[];
+}
+
+/** One command of the verification run. */
+export interface SessionCheck {
+  /** install · check · test */
+  kind: string;
+  /** The package's folder, "." for the root. */
+  dir: string;
+  cmd: string;
+  /** passed · failed · couldnt_run · skipped */
+  result: string;
+  /** Why it failed or couldn't run; empty when it passed. */
+  why: string;
 }
 
 /** One entry of an activity group: a query, a `path:lines`, a comment's place. */

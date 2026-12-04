@@ -1,4 +1,4 @@
-import type { StatusLook } from "@/components/list/status";
+import type { StatusLook, Tone } from "@/components/list/status";
 
 // Plain words for a review session (`/api/reviewer/session`): its status, what
 // asked for it, and how long it took. Pure, so the e2e suite checks them
@@ -194,3 +194,210 @@ export function droppedNote(n: number | null | undefined): string | null {
 
 /** Above this many files the overview's table starts folded, as on GitHub. */
 export const OVERVIEW_FOLD_AFTER = 15;
+
+// ---- What the page leads with ------------------------------------------------
+
+/** Which part of a review read in parts this session read: "Reviewing 4e1a2b0 in 3 parts: 1 done, …". */
+export function partOf(reason: string): { done: number; total: number } | null {
+  const m = /in (\d+) parts: (\d+) done/.exec(reason || "");
+  if (!m) return null;
+  const total = Number(m[1]);
+  const done = Number(m[2]);
+  return total > 0 && done >= 0 && done <= total ? { done, total } : null;
+}
+
+/** This session read one part of a large PR, and the review goes on in a new one. */
+export function isPart(s: { goes_on?: boolean; status: string; verdict: string; reason: string }): boolean {
+  if (s.goes_on) return true;
+  // Sessions from before `goes_on` was kept say it only in their reason.
+  return s.status === "done" && !s.verdict && partOf(s.reason) !== null;
+}
+
+/** How many findings hold the merge and how many don't. */
+export interface FindingCounts {
+  blocking: number;
+  notes: number;
+  /** Findings whose effect on the merge the record doesn't say (older reviews). */
+  unknown: number;
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** "1 blocks the merge · 2 notes"; "No findings" for none. */
+export function countsLabel(c: FindingCounts): string {
+  const parts: string[] = [];
+  if (c.blocking > 0) parts.push(`${c.blocking} ${c.blocking === 1 ? "blocks" : "block"} the merge`);
+  if (c.notes > 0) parts.push(plural(c.notes, "note", "notes"));
+  if (c.unknown > 0) parts.push(plural(c.unknown, "finding", "findings"));
+  return parts.length ? parts.join(" · ") : "No findings";
+}
+
+/**
+ * The review's own reason without the verdict it starts with, which the
+ * headline already says: "Changes requested for 1 blocking finding: two
+ * orders can spend the same balance." reads "Two orders can spend the same
+ * balance." A reason that doesn't start that way stays as it is.
+ */
+export function ownReason(reason: string | undefined): string {
+  const r = (reason || "").trim();
+  const m = /^(?:changes requested|approved)\b[^:]{0,80}:\s*(.+)$/i.exec(r);
+  if (!m) return r;
+  const rest = m[1].trim();
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
+/** The session's status for the page: a part of a review read in parts still goes on. */
+export function pageLook(s: { status: string; kind: string; goes_on?: boolean; verdict: string; reason: string }): StatusLook {
+  if (isPart(s)) return { label: "Goes on", tone: "live", live: true };
+  return sessionLook(s.status, s.kind);
+}
+
+/** The timeline's heading for a part: "Read part 1 of 3". */
+export function partHeading(reason: string): string {
+  const p = partOf(reason);
+  return p ? `Read part ${p.done} of ${p.total}` : "Read one part";
+}
+
+/** The page's opening: a tone, a headline in a few words, and one sentence on why. */
+export interface Decision {
+  tone: Tone;
+  headline: string;
+  why: string;
+}
+
+/**
+ * What CoderHelm decided and why, in plain words, for every state a session
+ * can be in. `verdictReason` is the review's own line when the review was
+ * read; `counts` its findings; `now` what the reviewer is doing while it runs.
+ */
+export function decision(
+  s: { status: string; kind: string; verdict: string; reason: string; goes_on?: boolean },
+  opts: { verdictReason?: string; counts?: FindingCounts | null; now?: string } = {},
+): Decision {
+  const answering = s.kind === "question";
+  const reason = (s.reason || "").trim().replace(/\.$/, "");
+  const counts = opts.counts ?? null;
+  switch (s.status) {
+    case "reviewing":
+      return {
+        tone: "live",
+        headline: answering ? "Answering a comment" : "Reviewing now",
+        why: opts.now ? `Now: ${opts.now}` : "The verdict shows here when the review is done.",
+      };
+    case "failed":
+      return {
+        tone: "danger",
+        headline: "The review didn't finish",
+        why: `${reason ? `${reason}. ` : ""}Nothing new was posted on the pull request.`,
+      };
+    case "stalled":
+      return {
+        tone: "danger",
+        headline: "The review stopped",
+        why: "It stopped without saying how it ended. Nothing new was posted on the pull request.",
+      };
+    case "retrying":
+      return {
+        tone: "waiting",
+        headline: "Trying again",
+        why: `${reason ? `This try didn't finish: ${reason}. ` : "This try didn't finish. "}CoderHelm sent the review again; the new try has its own page.`,
+      };
+    case "skipped":
+      return { tone: "muted", headline: "No review needed", why: reason ? `${reason}.` : "Nothing in this change needed a review." };
+  }
+  if (isPart(s)) {
+    const p = partOf(s.reason);
+    return {
+      tone: "live",
+      headline: p ? `Part ${p.done} of ${p.total} read` : "One part read",
+      why: "This pull request is large, so it is reviewed in parts. The next part runs now, and the verdict comes with the last one.",
+    };
+  }
+  if (answering) return { tone: "info", headline: "Answered a comment", why: "CoderHelm answered on the pull request." };
+  if (s.verdict === "REQUEST_CHANGES") {
+    const n = counts?.blocking ?? 0;
+    return {
+      tone: "danger",
+      headline: "Changes requested",
+      why: ownReason(opts.verdictReason) || (n > 0 ? `${plural(n, "finding holds", "findings hold")} the merge.` : "Something in this change holds the merge."),
+    };
+  }
+  if (s.verdict === "APPROVE") {
+    const notes = (counts?.notes ?? 0) + (counts?.unknown ?? 0);
+    return {
+      tone: "success",
+      headline: "Approved",
+      why: ownReason(opts.verdictReason) || (notes > 0 ? `Nothing holds the merge. ${plural(notes, "note is", "notes are")} worth a look.` : "Nothing holds the merge."),
+    };
+  }
+  return { tone: "neutral", headline: "Finished", why: reason ? `${reason}.` : "Finished without a new verdict for this commit." };
+}
+
+// ---- The checks it ran ---------------------------------------------------------
+
+/** A check's result as a word and a tone. "Couldn't run" is CoderHelm's problem, never the change's. */
+export function checkLook(result: string): StatusLook {
+  switch (result) {
+    case "passed":
+      return { label: "Passed", tone: "success" };
+    case "failed":
+      return { label: "Failed", tone: "danger" };
+    case "couldnt_run":
+      return { label: "Couldn't run", tone: "waiting" };
+    case "skipped":
+      return { label: "Didn't run", tone: "muted" };
+    default:
+      return { label: result ? result.charAt(0).toUpperCase() + result.slice(1).replace(/_/g, " ") : "Unknown", tone: "muted" };
+  }
+}
+
+/** "3 of 4 passed · 1 couldn't run", from the checks. */
+export function checksLabel(checks: { result: string }[]): string {
+  if (checks.length === 0) return "";
+  const count = (r: string) => checks.filter((c) => c.result === r).length;
+  const parts = [`${count("passed")} of ${checks.length} passed`];
+  if (count("failed")) parts.push(`${count("failed")} failed`);
+  if (count("couldnt_run")) parts.push(`${count("couldnt_run")} couldn't run`);
+  if (count("skipped")) parts.push(`${count("skipped")} didn't run`);
+  return parts.join(" · ");
+}
+
+/** What the run as a whole means for the merge, in one sentence. */
+export function verificationLine(outcome: string): { tone: Tone; text: string } {
+  switch (outcome) {
+    case "passed":
+      return { tone: "success", text: "Every check passed." };
+    case "failed":
+      return { tone: "danger", text: "A check failed because of this change, so it holds the merge." };
+    case "incomplete":
+      return {
+        tone: "waiting",
+        text: "Part of it couldn't run. That is CoderHelm's problem, not the change's: it doesn't hold the merge, and the pull request's CI stands for that part.",
+      };
+    case "off":
+      return { tone: "muted", text: "Reviews of this repository don't run its checks. It can be turned on in the Reviewer's settings." };
+    default:
+      return { tone: "muted", text: "" };
+  }
+}
+
+/** The review's "Verification" section, from reviews written before the checks were kept as data. */
+export function verificationFromBody(body: string): string {
+  const lines = (body || "").split("\n");
+  const start = lines.findIndex((l) => /^#{2,4}\s.*verification\s*$/i.test(l.trim()));
+  if (start < 0) return "";
+  const out: string[] = [];
+  for (const l of lines.slice(start + 1)) {
+    if (/^#{1,4}\s/.test(l.trim())) break;
+    out.push(l);
+  }
+  return out.join("\n").trim();
+}
+
+/** "$0.84"; "Under $0.01" for less; null when unknown. */
+export function costLabel(usd: number | null | undefined): string | null {
+  if (usd === null || usd === undefined || !Number.isFinite(usd) || usd < 0) return null;
+  if (usd === 0) return "$0.00";
+  if (usd < 0.01) return "Under $0.01";
+  return `$${usd.toFixed(2)}`;
+}
