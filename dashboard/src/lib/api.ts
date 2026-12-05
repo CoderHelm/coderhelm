@@ -2389,6 +2389,19 @@ export interface PrSource {
   detail?: string;
 }
 
+/** One organization's reading of its closed and merged pull requests into history. */
+export interface PrBackfill {
+  owner: string;
+  months_read: number;
+  months_total: number;
+  done: boolean;
+  paused_until?: string | null;
+  paused_why?: string | null;
+  /** Pull requests read so far, per repo. */
+  repos?: Record<string, number>;
+  updated_at?: string | null;
+}
+
 export interface PrsPage {
   prs: PrRow[];
   total: number;
@@ -2403,6 +2416,8 @@ export interface PrsPage {
   viewer?: string | null;
   synced_at?: string | null;
   sources?: PrSource[];
+  /** History reading per organization; absent or empty shows nothing. */
+  backfill?: PrBackfill[];
 }
 
 export interface PrChecklistLine {

@@ -365,6 +365,23 @@ test("a held source is named, and the list still shows", async ({ page }) => {
   await expect(page.getByTestId("pr-row").first()).toBeVisible();
 });
 
+test("history being read is said quietly by the sync time, with each repo's count behind it", async ({ page }) => {
+  const backfill = [{ owner: "acme", months_read: 9, months_total: 14, done: false, paused_until: new Date(2026, 0, 10, 14, 7).toISOString(), paused_why: "GitHub's hourly budget is spent", repos: { "acme/web": 212, "acme/api": 97 }, updated_at: new Date().toISOString() }];
+  const db = await mockApi(page, { list: () => prsPage(ROWS, { backfill }) });
+  await page.goto("/prs");
+  const history = page.getByTestId("prs-history");
+  await expect(history.getByTestId("prs-history-line")).toHaveText(/^Reading history: 9 of 14 months, paused until 0?2:07\s?PM: GitHub's hourly budget is spent$|^Reading history: 9 of 14 months, paused until 14:07: GitHub's hourly budget is spent$/);
+  const perRepo = history.getByRole("list", { name: "Pull requests read into history, per repo" });
+  await expect(perRepo).toBeHidden();
+  await history.locator("summary").click();
+  await expect(perRepo.getByRole("listitem")).toHaveText(["acme/web212", "acme/api97"]);
+  // Done, or absent: nothing at all.
+  db.list = () => prsPage(ROWS, { backfill: [{ ...backfill[0], done: true }] });
+  await page.reload();
+  await expect(page.getByTestId("pr-row").first()).toBeVisible();
+  await expect(page.getByTestId("prs-history")).toHaveCount(0);
+});
+
 test("a pull request that isn't the team's says so", async ({ page }) => {
   await mockApi(page, { detail: 404 });
   await page.goto("/prs?pr=acme%2Fweb%23999");

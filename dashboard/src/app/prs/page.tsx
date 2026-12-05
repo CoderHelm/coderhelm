@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, type PrRow, type PrsPage, type PrsQuery, type PrTurn } from "@/lib/api";
+import { api, ApiError, type PrBackfill, type PrRow, type PrsPage, type PrsQuery, type PrTurn } from "@/lib/api";
 import { RoleGuard } from "@/components/role-guard";
 import { Page, PageHeader } from "@/components/page";
 import {
@@ -278,10 +278,15 @@ function PrsPage() {
         title="Pull requests"
         lead="Every open pull request in your repos, people's and CoderHelm's: where each one is, who has the next move, and what it needs."
         actions={
-          page?.synced_at ? (
-            <span className="text-xs text-zinc-400" data-testid="prs-synced">
-              Synced <Time iso={page.synced_at} />
-            </span>
+          page?.synced_at || page?.backfill?.length ? (
+            <div className="flex min-w-0 flex-col items-start gap-1 sm:items-end">
+              {page?.synced_at && (
+                <span className="text-xs text-zinc-400" data-testid="prs-synced">
+                  Synced <Time iso={page.synced_at} />
+                </span>
+              )}
+              <History backfill={page?.backfill ?? []} />
+            </div>
           ) : undefined
         }
       />
@@ -391,6 +396,52 @@ function PrsPage() {
         )}
       </div>
     </Page>
+  );
+}
+
+/** "14:07": a pause's end, in the reader's own clock. */
+function clock(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+/**
+ * How far CoderHelm has read each organization's closed and merged pull
+ * requests into history, said quietly under the sync time, with each repo's
+ * count behind a disclosure. Nothing while every organization is done.
+ */
+function History({ backfill }: { backfill: PrBackfill[] }) {
+  const reading = backfill.filter((b) => !b.done);
+  if (reading.length === 0) return null;
+  const many = reading.length > 1;
+  return (
+    <details className="group min-w-0 max-w-sm text-xs text-zinc-400" data-testid="prs-history">
+      <summary className={`flex min-h-11 cursor-pointer list-none flex-col items-start rounded sm:min-h-6 sm:items-end [&::-webkit-details-marker]:hidden ${focusRing}`}>
+        {reading.map((b) => (
+          <span key={b.owner} className="[overflow-wrap:anywhere]" data-testid="prs-history-line">
+            {many ? `${b.owner}: r` : "R"}eading history: {b.months_read} of {b.months_total} months
+            {b.paused_until && (
+              <>
+                , paused until {clock(b.paused_until)}
+                {b.paused_why ? `: ${b.paused_why}` : ""}
+              </>
+            )}
+          </span>
+        ))}
+      </summary>
+      <ul className="mt-1 space-y-0.5 rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-left" aria-label="Pull requests read into history, per repo">
+        {reading
+          .flatMap((b) => Object.entries(b.repos ?? {}))
+          .sort((x, y) => y[1] - x[1])
+          .map(([repo, n]) => (
+            <li key={repo} className="flex min-w-0 justify-between gap-4">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{repo}</span>
+              <span className="tabular-nums text-zinc-300">{n}</span>
+            </li>
+          ))}
+      </ul>
+    </details>
   );
 }
 
