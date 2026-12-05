@@ -13,10 +13,10 @@ const lastDecisions = (db: SetupDb) => calls(db, "PUT /api/setup/runs/run_03/dec
 const decisionOf = (d: Decisions, repo: string, id: string) => d.items.find((i) => i.repo === repo && i.setting_id === id)?.decision;
 
 test.describe("Setup", () => {
-  test("the menu puts Setup first with a count of new recommendations plus repos not set up or failed", async ({ page }) => {
+  test("the menu puts Setup first, after the Inbox, with a count of new recommendations plus repos not set up or failed", async ({ page }) => {
     const db = await mockSetup(page);
     await page.goto("/setup");
-    const link = page.getByTestId("main-nav").getByRole("link").first();
+    const link = page.getByTestId("main-nav").getByRole("link").nth(1);
     // 3 new recommendations + 2 repos not set up + 1 whose setup failed
     // (listed first on the page, so the badge counts it too).
     await expect(link).toHaveText(/^Setup6 things to set up$/);

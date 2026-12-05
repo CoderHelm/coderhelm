@@ -408,49 +408,6 @@ function PrsPage() {
   );
 }
 
-const STAGE_WORDS: Record<string, string> = {
-  draft: "Draft",
-  first_review: "Waiting for first review",
-  in_review: "In review",
-  blocked: "Blocked",
-  coderhelm_working: "CoderHelm working",
-  approved: "Approved, not merged",
-};
-
-function isStage(v: string): v is PrStage {
-  return v in STAGE_WORDS;
-}
-
-/** The filters the overview opens the list with, each one clearable. */
-function OverviewFilters({ stage, past, onClear }: { stage: string; past: string; onClear: (k: "stage" | "past") => void }) {
-  const chips: { k: "stage" | "past"; text: string }[] = [];
-  if (isStage(stage)) chips.push({ k: "stage", text: `Stage: ${STAGE_WORDS[stage]}` });
-  if (past === "p85" || past === "p95") chips.push({ k: "past", text: `Open past the ${past}` });
-  if (chips.length === 0) return null;
-  return (
-    <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="prs-overview-filters">
-      <Link href="/prs/overview" className={`${linkButton} text-xs`}>
-        From the overview
-      </Link>
-      {chips.map((c) => (
-        <button
-          key={c.k}
-          type="button"
-          onClick={() => onClear(c.k)}
-          aria-label={`Clear filter: ${c.text}`}
-          className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800/60 px-2.5 text-xs text-zinc-200 hover:bg-zinc-800 ${focusRing}`}
-          data-testid="prs-filter-chip"
-        >
-          {c.text}
-          <span aria-hidden="true" className="text-zinc-400">
-            &times;
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** "14:07": a pause's end, in the reader's own clock. */
 function clock(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -494,6 +451,49 @@ function History({ backfill }: { backfill: PrBackfill[] }) {
           ))}
       </ul>
     </details>
+  );
+}
+
+const STAGE_WORDS: Record<string, string> = {
+  draft: "Draft",
+  first_review: "Waiting for first review",
+  in_review: "In review",
+  blocked: "Blocked",
+  coderhelm_working: "CoderHelm working",
+  approved: "Approved, not merged",
+};
+
+function isStage(v: string): v is PrStage {
+  return v in STAGE_WORDS;
+}
+
+/** The filters the overview opens the list with, each one clearable. */
+function OverviewFilters({ stage, past, onClear }: { stage: string; past: string; onClear: (k: "stage" | "past") => void }) {
+  const chips: { k: "stage" | "past"; text: string }[] = [];
+  if (isStage(stage)) chips.push({ k: "stage", text: `Stage: ${STAGE_WORDS[stage]}` });
+  if (past === "p85" || past === "p95") chips.push({ k: "past", text: `Open past the ${past}` });
+  if (chips.length === 0) return null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="prs-overview-filters">
+      <Link href="/prs/overview" className={`${linkButton} text-xs`}>
+        From the overview
+      </Link>
+      {chips.map((c) => (
+        <button
+          key={c.k}
+          type="button"
+          onClick={() => onClear(c.k)}
+          aria-label={`Clear filter: ${c.text}`}
+          className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800/60 px-2.5 text-xs text-zinc-200 hover:bg-zinc-800 ${focusRing}`}
+          data-testid="prs-filter-chip"
+        >
+          {c.text}
+          <span aria-hidden="true" className="text-zinc-400">
+            &times;
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 
