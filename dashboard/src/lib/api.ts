@@ -1494,6 +1494,18 @@ export const api = {
   /** One pull request: the path to merge, the wait ledger and the timeline. */
   getPr: (repo: string, number: number) =>
     request<PrDetail>(`/api/prs/detail?repo=${encodeURIComponent(repo)}&number=${number}`),
+  /**
+   * The state of the org's pull requests in one answer: the written summary,
+   * the stage strip, the aging dots, the repos and review load, and
+   * CoderHelm's part. Computed facts only; a 404 means this backend doesn't
+   * serve it yet.
+   */
+  prsOverview: (q: { org?: string; repo?: string; window?: string } = {}) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+    const s = params.toString();
+    return request<PrsOverview>(`/api/prs/overview${s ? `?${s}` : ""}`);
+  },
   /** A repo's open pull requests, most recently updated first (read from GitHub through the app). */
   listOpenPrs: (repo: string) =>
     request<{ prs?: OpenPr[] }>(`/api/reviewer/open-prs?repo=${encodeURIComponent(repo)}`).then((r) => r.prs ?? []),
@@ -2303,6 +2315,10 @@ export interface PrsQuery {
   person?: string;
   q?: string;
   view?: PrView | "";
+  /** One of the overview's six stages. */
+  stage?: PrStage | "";
+  /** Open past the scope's cycle-time percentile: `p85` or `p95`. */
+  past?: "p85" | "p95" | "";
   limit?: number;
   cursor?: string;
 }
@@ -2366,6 +2382,10 @@ export interface PrRow {
   updated_at?: string;
   state: PrState | string;
   state_label?: string;
+  /** The overview's stage; null once merged or closed. */
+  stage?: PrStage | string | null;
+  /** Left draft, else created: every age starts here. */
+  ready_at?: string | null;
   turn: PrTurn | string;
   next: PrNext;
   /** stale, stacked, agent_authored, large */
@@ -2402,6 +2422,197 @@ export interface PrsPage {
   };
   viewer?: string | null;
   synced_at?: string | null;
+  sources?: PrSource[];
+}
+
+/** The six stages of an open pull request, in the strip's order. */
+export type PrStage = "draft" | "first_review" | "in_review" | "blocked" | "coderhelm_working" | "approved";
+
+/** Where a number goes: the list with a filter, the overview with a scope, or GitHub for closed work. */
+export interface OverviewLink {
+  list?: string;
+  overview?: string;
+  github?: string;
+}
+
+/** A metric the backend can't give yet, and why. Nothing is estimated in its place. */
+export interface OverviewMissing {
+  path: string;
+  /** `history`: the store is younger than the comparison; `not_recorded`: not stored yet. */
+  reason: "history" | "not_recorded" | string;
+  text: string;
+}
+
+export interface OverviewPercentiles {
+  p50: number;
+  p85: number;
+  p95?: number;
+}
+
+export interface OverviewStripCell {
+  stage: PrStage | string;
+  label: string;
+  count: number;
+  delta: number | null;
+  spark: number[] | null;
+  past_p85: number | null;
+  link: OverviewLink;
+}
+
+export interface OverviewDot {
+  key: string;
+  repo: string;
+  number: number;
+  title: string;
+  stage: PrStage | string;
+  state: string;
+  state_label: string;
+  age_secs: number;
+  coderhelm: boolean;
+  /** Who wrote it: a person, CoderHelm, or another bot (Dependabot and the like). */
+  author_type?: "person" | "coderhelm" | "bot";
+  band: "p50" | "p85" | "p95" | null;
+}
+
+export type RepoHealth = "flowing" | "slowing" | "stuck" | "quiet";
+
+export interface OverviewRepo {
+  repo: string;
+  open: number;
+  stages: Partial<Record<PrStage, number>>;
+  past_p85: number;
+  past_p85_delta: number | null;
+  first_review: OverviewPercentiles | null;
+  arrivals: number;
+  merges: number;
+  spark: number[] | null;
+  oldest_secs: number | null;
+  reworked: number | null;
+  health: RepoHealth | string;
+  why: string;
+  inherited: boolean;
+  link: OverviewLink;
+}
+
+/** One part of a summary line: words, or a number that comes from a fact and links to what produced it. */
+export type SummaryPart = { t: string } | { n: number; unit?: "count" | "secs" | "share"; fact: string; link: OverviewLink };
+
+export interface SummaryLine {
+  /** The fact the line is written from. */
+  fact: string;
+  parts: SummaryPart[];
+}
+
+/** One "Needs attention" item: a specific pull request or a group of them, with its owner (an item's owner, never a count per person) and age. */
+export interface SummaryItem extends SummaryLine {
+  rank: number;
+  /** A GitHub login or team, only when the item is one pull request whose next move is theirs. */
+  owner: string | null;
+  age_secs: number | null;
+  link: OverviewLink;
+}
+
+export interface SummaryTile {
+  fact: string;
+  label: string;
+  value: number;
+  unit: "count" | "secs" | "share";
+  delta: number | null;
+  link: OverviewLink;
+}
+
+/**
+ * The summary block: a verdict, up to three numbers each with its change, up
+ * to five ranked items that need attention, what changed, and the stability
+ * and CoderHelm lines (always there, failures included). Every number in it
+ * comes from `facts`; a quiet week says what was checked.
+ */
+export interface OverviewSummary {
+  window: { from: string; to: string };
+  computed_at: string;
+  verdict: { state: "ok" | "at_risk" | "slipping"; word: string; parts: SummaryPart[] };
+  tiles: SummaryTile[];
+  attention: SummaryItem[];
+  /** More items past the five shown, in the list. */
+  more: { count: number; link: OverviewLink } | null;
+  quiet: { repos: number; open: number; parts: SummaryPart[] } | null;
+  changed: SummaryLine | null;
+  stability: SummaryLine;
+  coderhelm: SummaryLine & { link: OverviewLink };
+  /** How the block was made, for "view source". */
+  method: string;
+}
+
+export interface OverviewFact {
+  id: string;
+  kind: string;
+  scope: string;
+  value: number;
+  prev?: number | null;
+  delta?: number | null;
+  unusual?: boolean;
+  weight: number;
+  link: OverviewLink;
+}
+
+export interface PrsOverview {
+  scope: { org: string | null; repo: string | null; window: string; vs: string; repos: number; repos_read: number; orgs?: string[] };
+  synced_at?: string | null;
+  generated_at?: string | null;
+  history: {
+    days: number;
+    weeks: number;
+    young: boolean;
+    merged_90d: number;
+    since?: string | null;
+    /** Merged and closed PRs read back from GitHub at install, every author's, under the shared budget. */
+    backfill?: { repos: number; repos_read: number; done: boolean; days: number; held?: boolean } | null;
+  };
+  thresholds: {
+    scope: "org" | "repo" | string;
+    inherited: boolean;
+    min_merged: number;
+    min_weeks: number;
+    external: boolean;
+    cycle: OverviewPercentiles | null;
+    first_review: OverviewPercentiles | null;
+    bands: { key: string; label: string; secs: number; source: string }[];
+    rule: string;
+  };
+  open: number;
+  drafts: number;
+  strip: OverviewStripCell[];
+  turns: { person: number; coderhelm: number; machines: number; nobody: number };
+  needs_decision: { count: number; oldest_secs: number | null; link: OverviewLink };
+  aging: { dots: OverviewDot[]; total: number; shown: number };
+  repos: OverviewRepo[];
+  rollup: { health: RepoHealth | string; repo: string | null; rule: string };
+  review: {
+    flow: { week: string; requests: number; done: number }[] | null;
+    gap: number | null;
+    concentration: { top_share: number | null; reviewers: number; delta: number | null; where: { repo: string; share: number }[] | null };
+    depth: { merged_without_review: number | null; rubber_stamp: number | null; median_size: number | null; median_size_delta: number | null };
+  };
+  coderhelm: {
+    author: { opened: number; merged: number; closed_unmerged: number; open: number; merge_rate: number | null; p50_merge_secs: number | null; waiting_on_people: number | null; rule: string };
+    fixer: { fixed: number; merged: number; closed_unmerged: number; open: number };
+    reviewer: { reviewed: number; findings: { p0: number; p1: number; p2: number } | null; verified_rate: number | null; p50_first_look_secs: number | null };
+    exceptions: {
+      needs_decision: number;
+      oldest_secs: number | null;
+      reworked: { coderhelm: number; people: number; coderhelm_merged: number; people_merged: number } | null;
+      merges: { on_approval: number; own_authority: number } | null;
+      cost_per_merged: number | null;
+    };
+  };
+  /** One repo's scope adds two time views: open PRs by stage per day (12 weeks), and merged PRs' cycle times. */
+  repo_view?: {
+    flow: { day: string; stages: Partial<Record<PrStage, number>> }[] | null;
+    merged: { key: string; number: number; title: string; cycle_secs: number; merged_at: string; coderhelm: boolean }[] | null;
+  } | null;
+  facts: OverviewFact[];
+  summary: OverviewSummary;
+  missing: OverviewMissing[];
   sources?: PrSource[];
 }
 
