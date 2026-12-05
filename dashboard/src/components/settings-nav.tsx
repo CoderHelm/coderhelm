@@ -128,7 +128,7 @@ function MenuLink({ href, current, attention, children }: { href: string; curren
         href={href}
         prefetch={false}
         aria-current={current ? "page" : undefined}
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-12 max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
+        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
           current ? "bg-zinc-800 font-medium text-zinc-50 max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-zinc-300 hover:bg-zinc-800/50 hover:text-zinc-100"
         }`}
       >

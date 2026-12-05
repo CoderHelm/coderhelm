@@ -45,6 +45,14 @@ interface Backend {
 const OVER = ["closed", "cancelled", "merged", "retried", "archived"];
 
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
+  // "/" stays on Runs: the visit has begun (a phone's first visit opens the Inbox).
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem("ch-landed", "1");
+    } catch {
+      /* ignore */
+    }
+  });
   const db: Backend = {
     role: "member",
     calls: [],

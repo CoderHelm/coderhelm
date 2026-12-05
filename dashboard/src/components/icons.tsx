@@ -24,6 +24,8 @@ export const GearIcon = () => <svg {...s}><circle cx="12" cy="12" r="3" /><path 
 export const PenIcon = () => <svg {...s}><path d="M17 3a2.83 2.83 0 114 4L7.5 20.5 2 22l1.5-5.5z" /></svg>;
 export const AtlassianIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8.93 11.09a.5.5 0 00-.84.08L3.06 21.24a.5.5 0 00.44.76h6.72a.5.5 0 00.45-.28c1.4-2.92.57-7.17-1.74-10.63z" /><path d="M11.41 3.41a11.55 11.55 0 00-.78 11.87l3.1 6.44a.5.5 0 00.45.28h6.72a.5.5 0 00.44-.76S13.71 5.17 13.38 4.5a1.87 1.87 0 00-1.97-1.09z" opacity=".8" /></svg>;
 export const TrendingUpIcon = () => <svg {...s}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></svg>;
+/** A tray with a dip: what waits on you. */
+export const InboxIcon = () => <svg {...s}><path d="M3 13l2.5-7.5A2 2 0 017.4 4h9.2a2 2 0 011.9 1.5L21 13" /><path d="M3 13v5a2 2 0 002 2h14a2 2 0 002-2v-5h-5l-1.5 2.5h-5L8 13z" /></svg>;
 export const BellIcon = () => <svg {...s}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 01-3.46 0" /></svg>;
 export const DollarIcon = () => <svg {...s}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" /></svg>;
 export const TargetIcon = () => <svg {...s}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>;
