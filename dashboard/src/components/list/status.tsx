@@ -46,6 +46,52 @@ export interface StatusLook {
   tone: Tone;
   /** Still moving: the dot pulses (and a page may keep refreshing). */
   live?: boolean;
+  /**
+   * A shape instead of the dot, for a list whose statuses must read apart
+   * without colour (a colour-blind reader, a grey screenshot): each state
+   * keeps its own outline, and its words beside it.
+   */
+  shape?: Shape;
+}
+
+/** The status outlines a list may use instead of a dot. */
+export type Shape = "check" | "cross" | "diamond" | "hexagon" | "flag" | "ring" | "triangle" | "square" | "return" | "link" | "bars";
+
+const SHAPE_PATH: Record<Shape, React.ReactNode> = {
+  check: <path d="M2.5 6.5l2.2 2.2L9.5 3.5" />,
+  cross: <path d="M3 3l6 6M9 3l-6 6" />,
+  diamond: <path d="M6 1.5L10.5 6 6 10.5 1.5 6z" />,
+  hexagon: <path d="M6 1l4.3 2.5v5L6 11 1.7 8.5v-5z" />,
+  flag: <path d="M2.5 11V1.5M2.5 2h6.5l-1.5 2.5L9 7H2.5" />,
+  ring: <circle cx="6" cy="6" r="4" />,
+  triangle: <path d="M6 1.5l4.8 8.5H1.2z" />,
+  square: <rect x="2" y="2" width="8" height="8" rx="1" />,
+  return: <path d="M9.5 9V6.5A2.5 2.5 0 007 4H2.5M4.5 2L2.5 4l2 2" />,
+  link: <path d="M5 7l2-2M4.2 8.8l-.6.6a1.8 1.8 0 01-2.5-2.5l1.6-1.6a1.8 1.8 0 012.5 0M7.8 3.2l.6-.6a1.8 1.8 0 012.5 2.5L9.3 6.7a1.8 1.8 0 01-2.5 0" />,
+  bars: <path d="M2 3h8M2 6h8M2 9h8" />,
+};
+
+/** A status outline in the tone's colour; decorative, its words sit beside it. */
+export function ShapeIcon({ shape, tone, live, className = "" }: { shape: Shape; tone: Tone; live?: boolean; className?: string }) {
+  const look = TONES[tone];
+  const pulse = live ?? look.pulse;
+  return (
+    <svg
+      aria-hidden="true"
+      data-shape={shape}
+      width="12"
+      height="12"
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`shrink-0 ${look.text} ${pulse ? "animate-pulse motion-reduce:animate-none" : ""} ${className}`}
+    >
+      {SHAPE_PATH[shape]}
+    </svg>
+  );
 }
 
 /** The group words every status toggle uses, in this order. */
@@ -95,7 +141,11 @@ export function StatusDot({ tone, live, className = "" }: { tone: Tone; live?: b
 export function StatusText({ look }: { look: StatusLook }) {
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${TONES[look.tone].text}`}>
-      <StatusDot tone={look.tone} live={look.live} className="!h-1.5 !w-1.5" />
+      {look.shape ? (
+        <ShapeIcon shape={look.shape} tone={look.tone} live={look.live} />
+      ) : (
+        <StatusDot tone={look.tone} live={look.live} className="!h-1.5 !w-1.5" />
+      )}
       {look.label}
     </span>
   );

@@ -13,6 +13,8 @@ export const MapIcon = () => <svg {...s}><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-
 export const BookIcon = () => <svg {...s}><path d="M2.5 5.5A1.5 1.5 0 014 4h5a3 3 0 013 3v13a2.5 2.5 0 00-2.5-2.5h-5.5a1.5 1.5 0 01-1.5-1.5z" /><path d="M21.5 5.5A1.5 1.5 0 0020 4h-5a3 3 0 00-3 3v13a2.5 2.5 0 012.5-2.5H20a1.5 1.5 0 001.5-1.5z" /></svg>;
 /** A checklist: plans and their steps. */
 export const PlanIcon = () => <svg {...s}><path d="M3.5 6.5l1.5 1.5 3-3" /><path d="M3.5 12.5l1.5 1.5 3-3" /><path d="M3.5 18.5l1.5 1.5 3-3" /><path d="M12 7h8.5" /><path d="M12 13h8.5" /><path d="M12 19h8.5" /></svg>;
+/** Two branches joining: pull requests. */
+export const PullRequestIcon = () => <svg {...s}><circle cx="6" cy="5.5" r="2.5" /><circle cx="6" cy="18.5" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="M6 8v8" /><path d="M18 16V9.5A3.5 3.5 0 0014.5 6H11" /><path d="M13 4l-2 2 2 2" /></svg>;
 export const PlayIcon = () => <svg {...s}><polygon points="6 3 20 12 6 21 6 3" /></svg>;
 export const CircleDotIcon = () => <svg {...s}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></svg>;
 export const BarChartIcon = () => <svg {...s}><rect x="3" y="12" width="4" height="9" rx="1" /><rect x="10" y="7" width="4" height="14" rx="1" /><rect x="17" y="3" width="4" height="18" rx="1" /></svg>;

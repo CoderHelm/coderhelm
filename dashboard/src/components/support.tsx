@@ -98,19 +98,41 @@ export function Avatar({
   );
 }
 
-/** Overlapping avatars of everyone on a ticket, with "+3" past `max`. */
-export function AvatarStack({ ticket, avatars = {}, max = 5 }: { ticket: SupportTicket; avatars?: Record<string, string>; max?: number }) {
-  const people = ticketPeople(ticket);
+/** One face in an `AvatarGroup`. */
+export interface GroupPerson {
+  key: string;
+  name: string;
+  email?: string;
+  url?: string;
+  /** CoderHelm itself: its hexagon, never a person's circle. */
+  coderhelm?: boolean;
+}
+
+/** CoderHelm's own face: a hexagon, so it never passes for a person's avatar. */
+export function CoderHelmAvatar({ size = "sm" }: { size?: "sm" | "md" }) {
+  const box = size === "sm" ? "h-6 w-6" : "h-8 w-8";
+  return (
+    <span aria-hidden="true" data-testid="coderhelm-avatar" className={`${box} grid shrink-0 place-items-center text-sky-300`}>
+      <svg viewBox="0 0 24 24" className="h-full w-full" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+        <path d="M12 2.2l8.5 4.9v9.8L12 21.8l-8.5-4.9V7.1z" />
+        <text x="12" y="15.2" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="currentColor" fillOpacity="1" stroke="none">AI</text>
+      </svg>
+    </span>
+  );
+}
+
+/** Overlapping avatars, with "+3" past `max` and every name for a screen reader. */
+export function AvatarGroup({ people, max = 5, label }: { people: GroupPerson[]; max?: number; label: string }) {
   const shown = people.slice(0, max);
   const more = people.length - shown.length;
   return (
     <span className="flex items-center" data-testid="avatar-stack" title={people.map((p) => p.name).join(", ")}>
       <span className="sr-only">
-        {people.length} {people.length === 1 ? "person" : "people"} on this ticket: {people.map((p) => p.name).join(", ")}
+        {label}: {people.map((p) => p.name).join(", ")}
       </span>
       {shown.map((p, i) => (
         <span key={p.key} className={i ? "-ml-2" : ""}>
-          <Avatar name={p.name} email={p.email} url={avatars[p.email.toLowerCase()]} size="sm" />
+          {p.coderhelm ? <CoderHelmAvatar /> : <Avatar name={p.name} email={p.email} url={p.url} size="sm" />}
         </span>
       ))}
       {more > 0 && (
@@ -119,6 +141,18 @@ export function AvatarStack({ ticket, avatars = {}, max = 5 }: { ticket: Support
         </span>
       )}
     </span>
+  );
+}
+
+/** Overlapping avatars of everyone on a ticket, with "+3" past `max`. */
+export function AvatarStack({ ticket, avatars = {}, max = 5 }: { ticket: SupportTicket; avatars?: Record<string, string>; max?: number }) {
+  const people = ticketPeople(ticket);
+  return (
+    <AvatarGroup
+      max={max}
+      label={`${people.length} ${people.length === 1 ? "person" : "people"} on this ticket`}
+      people={people.map((p) => ({ key: p.key, name: p.name, email: p.email, url: avatars[p.email.toLowerCase()] }))}
+    />
   );
 }
 
