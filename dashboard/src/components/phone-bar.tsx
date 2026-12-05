@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode, Ref } from "react";
+import { focusRing } from "./ui";
+
+export interface PhoneBarItem {
+  key: string;
+  href: string;
+  label: string;
+  icon: ReactNode;
+  current: boolean;
+  /** A count, said to screen readers and drawn as a dot with its number. */
+  count?: { n: number; text?: string; label: string; tone: "danger" | "info" | "waiting" };
+}
+
+const TONE: Record<NonNullable<PhoneBarItem["count"]>["tone"], string> = {
+  danger: "bg-red-600 text-white",
+  info: "bg-sky-700 text-white",
+  waiting: "bg-amber-400 text-zinc-950",
+};
+
+/**
+ * The app's navigation on a phone: four destinations along the bottom of the
+ * screen, where a thumb reaches, and Menu, which opens a sheet with every
+ * destination, the team switcher, help and the account (the sidebar,
+ * drawn large). Below `md:` only; wider screens keep the sidebar.
+ *
+ * Each item is at least 56px tall and a fifth of the width (64px at 320px),
+ * the current one marked with `aria-current="page"`, a bar above it and its
+ * label in full white. The bar sits above the home indicator
+ * (`safe-area-inset-bottom`) and the page leaves room for it
+ * (`--bottom-bar`, globals.css). Which destinations are here: lib/nav.ts
+ * (`PHONE_BAR_KEYS`).
+ */
+export function PhoneBar({
+  items,
+  menuOpen,
+  menuCurrent,
+  menuCount,
+  onMenu,
+  menuButtonRef,
+}: {
+  items: PhoneBarItem[];
+  menuOpen: boolean;
+  /** The page is under a destination that is only in the Menu sheet. */
+  menuCurrent: boolean;
+  /** Counts on destinations in the sheet, so a number is never hidden. */
+  menuCount?: PhoneBarItem["count"];
+  onMenu: () => void;
+  menuButtonRef: Ref<HTMLButtonElement>;
+}) {
+  return (
+    <nav
+      aria-label="Main"
+      data-testid="phone-bar"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur supports-[backdrop-filter]:bg-zinc-950/85 md:hidden"
+    >
+      <ul className="mx-auto flex max-w-xl">
+        {items.map((it) => (
+          <li key={it.key} className="flex min-w-0 flex-1">
+            <Link
+              href={it.href}
+              prefetch={false}
+              aria-current={it.current ? "page" : undefined}
+              data-testid={`phone-bar-${it.key}`}
+              className={`${cell} ${it.current ? on : off} ${focusRing}`}
+            >
+              <Mark current={it.current} />
+              <Glyph count={it.count}>{it.icon}</Glyph>
+              <span className="max-w-full truncate">{it.label}</span>
+              <Said count={it.count} />
+            </Link>
+          </li>
+        ))}
+        <li className="flex min-w-0 flex-1">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={onMenu}
+            aria-expanded={menuOpen}
+            aria-controls="app-menu"
+            data-testid="phone-bar-menu"
+            aria-current={menuCurrent ? "true" : undefined}
+            className={`${cell} ${menuCurrent ? on : off} ${focusRing}`}
+          >
+            <Mark current={menuCurrent} />
+            <Glyph count={menuCount}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+              </svg>
+            </Glyph>
+            <span>Menu</span>
+            <Said count={menuCount} />
+          </button>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+const cell =
+  "relative flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 pt-1.5 pb-1 text-xs leading-4 tracking-tight transition-colors motion-reduce:transition-none";
+const on = "font-medium text-zinc-50";
+const off = "text-zinc-400 hover:text-zinc-100";
+
+/** The bar above the current item: the place is told by shape, not color alone. */
+function Mark({ current }: { current: boolean }) {
+  if (!current) return null;
+  return <span aria-hidden="true" className="absolute inset-x-1/4 top-0 h-0.5 rounded-full bg-blue-400" />;
+}
+
+/** The count in words, after the item's name ("Security, 2 urgent security findings"). */
+function Said({ count }: { count?: PhoneBarItem["count"] }) {
+  if (!count?.n) return null;
+  return <span className="sr-only">, {count.text ?? count.n} {count.label}</span>;
+}
+
+function Glyph({ children, count }: { children: ReactNode; count?: PhoneBarItem["count"] }) {
+  return (
+    <span className="relative flex h-6 w-8 items-center justify-center">
+      <span aria-hidden="true" className="flex scale-125 items-center justify-center">
+        {children}
+      </span>
+      {!!count?.n && (
+        <span aria-hidden="true" className={`absolute -right-1.5 -top-1 min-w-4 rounded-full px-1 text-center text-[0.6875rem] font-semibold leading-4 tabular-nums ${TONE[count.tone]}`}>
+          {count.text ?? count.n}
+        </span>
+      )}
+    </span>
+  );
+}

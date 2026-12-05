@@ -232,7 +232,7 @@ export function CommandPaletteButton({ compact = false, inline = false }: { comp
         onClick={() => open()}
         aria-label="Search"
         aria-keyshortcuts="Meta+K Control+K"
-        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 ${focusRing}`}
+        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 ${focusRing}`}
       >
         <SearchGlyph />
       </button>

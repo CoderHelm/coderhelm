@@ -71,7 +71,7 @@ export function SettingsSidebarNav({
       <div data-settings-sticky="" className="sticky -top-3 z-10 -mx-3 bg-zinc-950 px-3 pb-2 pt-3">
       <Link
         href="/"
-        className={`mb-3 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100 ${focusRing}`}
+        className={`mb-3 flex items-center gap-2 rounded-md px-2 py-1.5 max-md:min-h-12 max-md:text-base text-sm text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100 ${focusRing}`}
       >
         <span aria-hidden="true">&lsaquo;</span> Back to CoderHelm
       </Link>
@@ -128,8 +128,8 @@ function MenuLink({ href, current, attention, children }: { href: string; curren
         href={href}
         prefetch={false}
         aria-current={current ? "page" : undefined}
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
-          current ? "bg-zinc-800 font-medium text-zinc-50" : "text-zinc-300 hover:bg-zinc-800/50 hover:text-zinc-100"
+        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-12 max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
+          current ? "bg-zinc-800 font-medium text-zinc-50 max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-zinc-300 hover:bg-zinc-800/50 hover:text-zinc-100"
         }`}
       >
         <span className="min-w-0 truncate">{children}</span>

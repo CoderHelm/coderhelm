@@ -315,7 +315,7 @@ function RunsPage() {
           role="region"
           aria-label="Selected runs"
           data-testid="bulk-bar"
-          className="sticky bottom-4 z-30 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900/95 px-4 py-3 shadow-2xl backdrop-blur"
+          className="sticky bottom-[calc(var(--bottom-bar)+1rem)] z-30 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900/95 px-4 py-3 shadow-2xl backdrop-blur"
         >
           <p role="status" aria-live="polite" className="text-sm font-medium text-zinc-100">
             {selected.size} selected
