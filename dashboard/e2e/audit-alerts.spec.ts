@@ -230,7 +230,7 @@ test("an alert's page shows its source, runs and text in words", async ({ page }
   await expect(page.getByText("Waiting for checks")).toBeVisible();
   await expect(page.getByText("awaiting_ci")).toHaveCount(0);
   await expect(page.getByText("Started by this alert")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Pull request" })).toHaveAttribute("href", "https://github.com/your-team/web/pull/12");
+  await expect(page.getByRole("link", { name: "Pull request", exact: true })).toHaveAttribute("href", "https://github.com/your-team/web/pull/12");
   // The facts list is two columns: each label sits beside its value.
   const label = await page.locator("dt", { hasText: "Source" }).boundingBox();
   const value = await page.locator("dd", { hasText: "CloudWatch alarm" }).boundingBox();
