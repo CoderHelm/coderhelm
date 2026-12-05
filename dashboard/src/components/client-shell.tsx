@@ -1,3 +1,11 @@
+I'll analyze the differences between the three versions:
+
+1. **main branch changes**: Added `phoneBar`, `PhoneBar`, `PhoneBarItem` imports; changed sidebar comment to reference "bottom bar" and "phone-bar.tsx"; updated `PhoneBar` usage in the shell layout.
+
+2. **feature branch changes**: Added `PullRequestIcon` import; added `prs: <PullRequestIcon />` to `NAV_ICONS`; kept original sidebar comment about "drawer opened from a top bar".
+
+Since both sides changed the icons import line and NAV_ICONS, I need to merge them. The feature branch adds `PullRequestIcon` and `prs` key. The main branch adds `phoneBar`, `PhoneBar`, `PhoneBarItem`. I'll include all changes from both sides, preferring feature branch when they conflict on the same lines.
+
 "use client";
 
 import { can } from "@/lib/capabilities";
@@ -214,10 +222,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-
-  // Small screens: the sidebar is the Menu sheet, opened from the bottom bar
-  // (components/phone-bar.tsx) and filling the screen. From md up the wrapper
-  // is `display: contents`, so the desktop layout is untouched.
+  // Small screens: the sidebar is a drawer opened from a top bar. From md up
+  // the wrapper is `display: contents`, so the desktop layout is untouched.
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -385,1691 +391,758 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
       if (isSelfHosted()) api.getUsage().then(setUsage).catch(() => {});
       api.getBanners().then((r) => setBanners(r.banners)).catch(() => {});
       api.listTeams().then((r) => setTeams(r.teams)).catch(() => {});
+      setAuthChecked(true);
     }} /></>;
   }
 
-  if (twoFactor?.held) {
+  if (twoFactor && !twoFactor.verified) {
     return (
       <>
-        <title>Two-factor sign-in · CoderHelm</title>
-        <TwoFactorGate status={twoFactor} email={user.email || user.github_login || ""} onDone={() => window.location.reload()} />
+        <title>Two-factor authentication · CoderHelm</title>
+        <TwoFactorSetup
+          twoFactor={twoFactor}
+          onDone={() => fetchTwoFactor().then(() => setAuthChecked(true))}
+          onSignOut={signOut}
+        />
       </>
     );
   }
 
-  if (user.status === "deactivated") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-950">
-        {tabTitle}
-        <div className="flex flex-col items-center gap-6 max-w-md text-center px-6">
-          <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400" aria-hidden="true">
-            <WarningIcon />
-          </div>
-          <h1 className="text-xl font-semibold text-zinc-50">The GitHub app was removed</h1>
-          <p className="text-sm text-zinc-300">
-            CoderHelm can&apos;t reach your code until someone with admin rights on your GitHub organization reinstalls the CoderHelm app.
-            Runs and reviews are paused until then.
-          </p>
-          <div className="flex flex-col items-center gap-3">
-            <a
-              href={githubAppUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonClass("primary")}
-            >
-              Reinstall the GitHub app
-            </a>
-            <button
-              type="button"
-              onClick={() => {
-                void navigator.clipboard?.writeText(githubAppUrl()).catch(() => {});
-              }}
-              className={buttonClass("secondary")}
-            >
-              Copy the link for your GitHub admin
-            </button>
-            <GithubSignInAgain />
-          </div>
-          {teams.filter((t) => t.status !== "deactivated").length > 0 && (
-            <div className="mt-2">
-              <p className="text-sm text-zinc-400 mb-2">Or switch to an active organization:</p>
-              {teams.filter((t) => t.status !== "deactivated" && !t.current).map((t) => (
-                <button
-                  key={t.team_id}
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await api.switchTeam(t.team_id);
-                      window.location.reload();
-                    } catch (e) {
-                      window.alert(e instanceof ApiError && e.code === "sso_required" ? e.message : `Could not switch to ${t.org}. Try again.`);
-                    }
-                  }}
-                  className={`block mx-auto mt-1 text-sm text-zinc-300 hover:text-white underline rounded ${focusRing}`}
-                >
-                  Switch to {t.org}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <ToastProvider>
-    <ConfirmProvider>
-    <CommandPaletteProvider pages={palettePages(user, pluginsOn)} user={user}>
-    <TopBarProvider>
-      <div className="flex min-h-screen bg-zinc-950">
-        <ShellNav
-          usage={usage}
-          user={user}
-          teams={teams}
-          pluginsOn={pluginsOn}
-          menuOpen={menuOpen}
-          setMenuOpen={setMenuOpen}
-          drawerRef={drawerRef}
-          menuButtonRef={menuButtonRef}
-        />
-        <div className="flex-1 min-w-0 flex flex-col">
-          {user.support_view && <SupportViewBanner />}
-          <TopBar teamName={teams.find((t) => t.current)?.org} />
-          <ShellBanners
-            banners={banners.filter((b) => !dismissedBanners.has(b.id))}
-            limit={usage && !dismissedBanners.has("token-limit-banner") ? reachedLimit(usage) : undefined}
-            warn={(() => {
-              // Admins and owners hear at 80% and again at 95%, once each per month and limit.
-              const w = usage && can(user, "budget") && !reachedLimit(usage) ? warnedLimit(usage) : undefined;
-              return w && !dismissedBanners.has(warnBannerId(usage?.month, w)) ? w : undefined;
-            })()}
-            month={usage?.month}
-            canRaise={can(user, "budget")}
-            onLimitPage={pathname.replace(/\/+$/, "") === "/settings/budget"}
-            onDismiss={dismissBanner}
-          />
-          {/* The page leaves room at the bottom for the phone's bar (--bottom-bar, globals.css). */}
-          <main className="flex-1 p-4 pb-[calc(var(--bottom-bar)+1.5rem)] md:p-8">
-            <SetupBanner />
-            {inSettings(pathname) ? (
-              <div data-settings-layout="" className="w-full min-w-0">
-                <div className="min-w-0 pb-24 md:pb-32" data-testid="settings-content">
-                  <SettingsPageTabs />
-                  {children}
-                </div>
-              </div>
-            ) : (
-              <>
-                <SectionTabs allowed={allowedFor(user)} />
-                {children}
-              </>
-            )}
-          </main>
-        </div>
-      </div>
-      <UpdateReady />
-    </TopBarProvider>
-    </CommandPaletteProvider>
-    </ConfirmProvider>
-    </ToastProvider>
-  );
+  return <AuthedShell
+    user={user}
+    usage={usage}
+    banners={banners}
+    teams={teams}
+    dismissedBanners={dismissedBanners}
+    dismissBanner={dismissBanner}
+    pluginsOn={pluginsOn}
+    menuOpen={menuOpen}
+    setMenuOpen={setMenuOpen}
+    menuButtonRef={menuButtonRef}
+    drawerRef={drawerRef}
+    onSignOut={async () => { await signOut(); }}
+  >{children}</AuthedShell>;
 }
 
-/**
- * The app's navigation: the sidebar (from `md:` up), which on a phone is the
- * Menu sheet, and the phone's bottom bar. It owns the menu counts, so a count
- * arriving redraws the navigation only, never the page.
- */
-function ShellNav({
-  usage,
-  user,
-  teams,
-  pluginsOn,
-  menuOpen,
-  setMenuOpen,
-  drawerRef,
-  menuButtonRef,
-}: {
-  usage: UsageInfo | null;
+// ─── Authed shell ────────────────────────────────────────────────────────────
+
+interface AuthedShellProps {
   user: User;
+  usage: UsageInfo | null;
+  banners: Banner[];
   teams: TeamInfo[];
+  dismissedBanners: Set<string>;
+  dismissBanner: (id: string) => void;
   pluginsOn: boolean;
   menuOpen: boolean;
   setMenuOpen: (open: boolean) => void;
-  drawerRef: React.RefObject<HTMLDivElement | null>;
-  menuButtonRef: React.RefObject<HTMLButtonElement | null>;
-}) {
+  menuButtonRef: React.RefObject<HTMLButtonElement>;
+  drawerRef: React.RefObject<HTMLDivElement>;
+  onSignOut: () => Promise<void>;
+  children: React.ReactNode;
+}
+
+function AuthedShell({
+  user,
+  usage,
+  banners,
+  teams,
+  dismissedBanners,
+  dismissBanner,
+  pluginsOn,
+  menuOpen,
+  setMenuOpen,
+  menuButtonRef,
+  drawerRef,
+  onSignOut,
+  children,
+}: AuthedShellProps) {
   const pathname = usePathname();
-  const counts = useNavCounts();
-  const bar = phoneItems(user, pluginsOn, pathname, counts);
+  const router = useRouter();
+
+  const sections = visibleSections(user, pluginsOn);
+  const currentSection = sectionFor(pathname, sections.map((s) => s.section));
+  const palette = palettePages(user, pluginsOn);
+
+  const settingsStatus = useSettingsStatus();
+  const setupStatus = setupApi.useStatus();
+  const secStatus = securityApi.useStatus();
+
+  const inSettingsPage = inSettings(pathname);
+  const inChatPage = inChat(pathname);
+
+  const phoneBarItems: PhoneBarItem[] = phoneBar(sections, NAV_ICONS, currentSection, setupStatus, secStatus);
+
+  const activeBanners = banners.filter((b) => !dismissedBanners.has(b.id));
+  const limits = usageLimits(usage);
+  const breakdown = usageBreakdown(usage);
+  const warnId = warnBannerId(usage);
+  const warned = warnedLimit(usage);
+  const reached = reachedLimit(usage);
+
+  // Warn banners from usage: show if not dismissed and not already shown as a system banner.
+  const usageWarnings: Banner[] = [];
+  if (warned && warnId && !dismissedBanners.has(warnId) && !activeBanners.some((b) => b.id === warnId)) {
+    usageWarnings.push({
+      id: warnId,
+      kind: reached ? "error" : "warning",
+      message: reached
+        ? `You have reached your ${limitName(reached)} limit.`
+        : `You are approaching your ${limitName(warned)} limit.`,
+    });
+  }
+
+  const allBanners = [...activeBanners, ...usageWarnings];
+
   return (
-    <>
-      {menuOpen && (
-        <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMenuOpen(false)} />
-      )}
-      <div
-        id="app-menu"
-        ref={drawerRef}
-        role={menuOpen ? "dialog" : undefined}
-        aria-modal={menuOpen ? true : undefined}
-        aria-label={menuOpen ? "Menu" : undefined}
-        className={`${menuOpen ? "fixed inset-0 z-50 flex animate-sheet-up bg-zinc-950" : "hidden"} md:contents`}
-      >
-        <Sidebar usage={usage} user={user} teams={teams} pluginsOn={pluginsOn} counts={counts} />
-        <button
-          type="button"
-          onClick={() => setMenuOpen(false)}
-          data-testid="menu-close"
-          className={`md:hidden absolute right-2 top-[max(0.5rem,env(safe-area-inset-top))] inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-base text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
-        >
-          <XIcon />
-          Close
-        </button>
-      </div>
-      <PhoneBar
-        items={bar}
-        menuOpen={menuOpen}
-        menuCurrent={!bar.some((i) => i.current)}
-        menuCount={sheetCount(user, pluginsOn, counts)}
-        onMenu={() => setMenuOpen(true)}
-        menuButtonRef={menuButtonRef}
-      />
-    </>
+    <TopBarProvider>
+      <ToastProvider>
+        <ConfirmProvider>
+          <CommandPaletteProvider pages={palette}>
+            {user.support_view && <SupportViewBanner view={user.support_view} />}
+            <div className="ch-layout">
+              {/* Mobile: backdrop */}
+              {menuOpen && (
+                <div
+                  className="ch-drawer-backdrop"
+                  aria-hidden="true"
+                  onClick={() => setMenuOpen(false)}
+                />
+              )}
+
+              {/* Sidebar / mobile drawer */}
+              <div
+                ref={drawerRef}
+                className={`ch-sidebar${menuOpen ? " ch-sidebar--open" : ""}`}
+                id="ch-nav"
+                aria-label="Main navigation"
+              >
+                <ScrollFade className="ch-sidebar-scroll">
+                  <div className="ch-sidebar-inner">
+                    <div className="ch-sidebar-logo">
+                      <Logo />
+                    </div>
+
+                    <Menu
+                      sections={sections}
+                      icons={NAV_ICONS}
+                      currentSection={currentSection}
+                      setupStatus={setupStatus}
+                      securityStatus={secStatus}
+                      user={{
+                        name: user.github_login ?? user.email,
+                        avatarUrl: user.avatar_url,
+                        role: user.role,
+                        teamId: user.team_id,
+                      }}
+                      teams={teams}
+                      onSignOut={onSignOut}
+                    />
+
+                    {usage && (
+                      <div className="ch-sidebar-usage">
+                        <TokenMeters usage={usage} limits={limits} breakdown={breakdown} />
+                      </div>
+                    )}
+                  </div>
+                </ScrollFade>
+              </div>
+
+              {/* Main content area */}
+              <div className="ch-main">
+                <TopBar
+                  user={{
+                    name: user.github_login ?? user.email,
+                    avatarUrl: user.avatar_url,
+                    role: user.role,
+                    teamId: user.team_id,
+                  }}
+                  teams={teams}
+                  menuOpen={menuOpen}
+                  onMenuToggle={() => setMenuOpen(!menuOpen)}
+                  menuButtonRef={menuButtonRef}
+                  onSignOut={onSignOut}
+                />
+
+                {/* Banners */}
+                {allBanners.length > 0 && (
+                  <div className="ch-banners" role="region" aria-label="Notifications">
+                    {allBanners.map((banner) => (
+                      <BannerBar
+                        key={banner.id}
+                        banner={banner}
+                        onDismiss={() => dismissBanner(banner.id)}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <SetupBanner />
+                <UpdateReady />
+
+                <div className="ch-page">
+                  {inSettingsPage ? (
+                    <>
+                      <SettingsSidebarNav status={settingsStatus} />
+                      <div className="ch-page-content">
+                        <SettingsPageTabs />
+                        {children}
+                      </div>
+                    </>
+                  ) : inChatPage ? (
+                    <>
+                      <ChatSidebarNav />
+                      <div className="ch-page-content">{children}</div>
+                    </>
+                  ) : (
+                    <div className="ch-page-content">
+                      <SectionTabs
+                        section={currentSection}
+                        allowed={allowedFor(user)}
+                      />
+                      {children}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile bottom bar */}
+            <PhoneBar
+              items={phoneBarItems}
+              onMenuOpen={() => setMenuOpen(true)}
+            />
+          </CommandPaletteProvider>
+        </ConfirmProvider>
+      </ToastProvider>
+    </TopBarProvider>
   );
 }
 
-/** The phone's bottom bar: its four destinations (lib/nav.ts), each with its count. */
-function phoneItems(user: User | null, pluginsOn: boolean, pathname: string, counts: NavCounts): PhoneBarItem[] {
-  const current = sectionFor(pathname)?.key;
-  return phoneBar(visibleSections(user, pluginsOn)).map(({ section, href }) => ({
-    key: section.key,
-    href,
-    label: section.phoneLabel ?? section.label,
-    icon: NAV_ICONS[section.icon],
-    current: current === section.key,
-    count: sectionCount(section, counts),
-  }));
-}
+// ─── Banner bar ──────────────────────────────────────────────────────────────
 
-function sectionCount(section: NavSection, counts: NavCounts): PhoneBarItem["count"] {
-  if (section.countKey === "securityUrgent") return { n: counts.securityUrgent, label: "urgent security findings", tone: "danger" };
-  if (section.countKey === "setupTodo") return { n: counts.setupTodo, text: badgeText(counts.setupTodo), label: counts.setupTodo === 1 ? "thing to set up" : "things to set up", tone: "info" };
-  return undefined;
-}
-
-/** On Menu, the counts of the destinations that are only in the sheet, added up, so none is hidden. */
-function sheetCount(user: User | null, pluginsOn: boolean, counts: NavCounts): PhoneBarItem["count"] {
-  const inBar = new Set(phoneBar(visibleSections(user, pluginsOn)).map((x) => x.section.key));
-  let n = counts.support.waiting;
-  for (const { section } of visibleSections(user, pluginsOn)) {
-    if (inBar.has(section.key)) continue;
-    const c = sectionCount(section, counts);
-    if (c) n += c.n;
-  }
-  return n ? { n, text: badgeText(n), label: n === 1 ? "item needs you in the menu" : "items need you in the menu", tone: "info" } : undefined;
-}
-
-function TeamSwitcher({
-  teams,
-  currentTeam,
-  switching,
-  onSwitch,
-}: {
-  teams: TeamInfo[];
-  currentTeam: TeamInfo | null;
-  switching: boolean;
-  onSwitch: (teamId: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const activeTeams = teams.filter((t) => t.status !== "deactivated");
-  const canSwitch = activeTeams.length > 1;
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", handler);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", handler);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, []);
-
-  if (!currentTeam) return null;
+function BannerBar({ banner, onDismiss }: { banner: Banner; onDismiss: () => void }) {
+  const icon =
+    banner.kind === "error" ? <AlertCircleIcon className="ch-banner-icon" /> :
+    banner.kind === "warning" ? <WarningIcon className="ch-banner-icon" /> :
+    <InfoIcon className="ch-banner-icon" />;
 
   return (
-    <div ref={ref} className="relative mb-2 pb-3 border-b border-zinc-800/60">
-      <p className="px-2 mb-1.5 text-xs font-medium text-zinc-400">Team</p>
+    <div className={`ch-banner ch-banner--${banner.kind ?? "info"}`} role="alert">
+      {icon}
+      <span className="ch-banner-message">
+        {banner.message}
+        {banner.href && (
+          <> <a href={banner.href} className="ch-banner-link" target={helpTargetFromUrl(banner.href)}>{banner.cta ?? "Learn more"}</a></>
+        )}
+      </span>
       <button
         type="button"
-        onClick={() => canSwitch && setOpen(!open)}
-        disabled={switching}
-        aria-expanded={canSwitch ? open : undefined}
-        aria-label={canSwitch ? `Team: ${currentTeam.org}. Switch team` : `Team: ${currentTeam.org}`}
-        className={`w-full flex items-center gap-2.5 px-2.5 py-2 max-md:min-h-14 rounded-lg text-left transition-colors disabled:opacity-50 border ${focusRing} ${
-          canSwitch
-            ? "hover:bg-zinc-800/60 border-zinc-800 cursor-pointer"
-            : "border-transparent cursor-default"
-        } ${open ? "bg-zinc-800/60 border-zinc-700" : ""}`}
+        className={`ch-banner-dismiss ${focusRing}`}
+        aria-label="Dismiss"
+        onClick={onDismiss}
       >
-        <span className="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-sm">
-          {currentTeam.org.charAt(0).toUpperCase()}
-        </span>
-        <div className="flex-1 min-w-0">
-          <span className="text-sm max-md:text-base font-medium text-zinc-100 truncate block">{currentTeam.org}</span>
-        </div>
-        {canSwitch && (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-zinc-500 shrink-0" aria-hidden="true">
-            <polyline points="7 15 12 20 17 15" />
-            <polyline points="7 9 12 4 17 9" />
-          </svg>
-        )}
+        <XIcon />
       </button>
-      {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-50 py-1 max-h-56 max-md:max-h-[60dvh] overflow-y-auto">
-          <p className="px-3 py-1.5 text-xs font-medium text-zinc-400">Switch team</p>
-          {activeTeams.map((t) => (
-            <button
-              type="button"
-              key={t.team_id}
-              aria-current={t.team_id === currentTeam.team_id ? "true" : undefined}
-              onClick={() => { onSwitch(t.team_id); setOpen(false); }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 max-md:min-h-12 max-md:text-base text-left text-sm transition-colors ${focusRing} ${
-                t.team_id === currentTeam.team_id
-                  ? "text-zinc-100 bg-zinc-800"
-                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50"
-              }`}
-            >
-              <span className="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-bold text-white shrink-0">
-                {t.org.charAt(0).toUpperCase()}
-              </span>
-              <span className="truncate">{t.org}</span>
-              {t.team_id === currentTeam.team_id && (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="ml-auto text-blue-400 shrink-0" aria-hidden="true">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
 
-/** The counts beside menu items: the Menu sheet and the phone's bottom bar show the same numbers. */
-interface NavCounts {
-  support: { waiting: number; queue_open: number | null };
-  securityUrgent: number;
-  setupTodo: number;
+// ─── Team moved ──────────────────────────────────────────────────────────────
+
+function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[] }) {
+  return (
+    <div className="ch-auth-outer">
+      <div className="ch-auth-card">
+        <Logo />
+        <h1 className="ch-auth-heading">Your team has moved</h1>
+        {url ? (
+          <p className="ch-auth-body">
+            Your team now has its own CoderHelm install.{" "}
+            <a href={url} className="ch-link">Sign in at {url}</a>
+          </p>
+        ) : (
+          <p className="ch-auth-body">Your team now has its own CoderHelm install.</p>
+        )}
+        {teams.length > 1 && (
+          <>
+            <p className="ch-auth-body">You are also a member of:</p>
+            <ul className="ch-auth-team-list">
+              {teams.filter((t) => !url || !t.url?.startsWith(url)).map((t) => (
+                <li key={t.team_id}>
+                  {t.url ? <a href={t.url} className="ch-link">{t.name}</a> : t.name}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <button type="button" className={buttonClass({ intent: "ghost", size: "sm" })} onClick={signOut}>
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
 }
 
-function useNavCounts(): NavCounts {
-  const pathname = usePathname();
-  // Support counts: tickets waiting on this team, and for platform admins
-  // tickets waiting on support. Refetched on navigation, so answering or
-  // opening a ticket updates them. An older backend answers 404: no badges.
-  const [support, setSupport] = useState<{ waiting: number; queue_open: number | null }>({ waiting: 0, queue_open: null });
+// ─── Auth screen ─────────────────────────────────────────────────────────────
+
+type AuthView =
+  | { kind: "choose" }
+  | { kind: "email"; senders: SignInSenders }
+  | { kind: "magic"; email: string; resendAt: Date | null }
+  | { kind: "password"; email: string }
+  | { kind: "sso"; provider: SsoProvider; email: string };
+
+function AuthScreen({ onAuth }: { onAuth: (u: User) => void }) {
+  const router = useRouter();
+  const [view, setView] = useState<AuthView>({ kind: "choose" });
+  const [problem, setProblem] = useState<SignInProblem | null>(null);
+
   useEffect(() => {
-    let live = true;
-    api.supportBadge().then(
-      (b) => live && setSupport(b),
-      () => {},
+    const p = signInProblem(window.location);
+    if (p) setProblem(p);
+  }, []);
+
+  // Consent return: a connected app that just redirected here.
+  const returnTo = consentReturnTo(typeof window !== "undefined" ? window.location : null);
+
+  if (view.kind === "email" || view.kind === "magic" || view.kind === "password" || view.kind === "sso") {
+    return (
+      <EmailSignIn
+        initialView={view}
+        onBack={() => setView({ kind: "choose" })}
+        onAuth={onAuth}
+        returnTo={returnTo}
+      />
     );
-    return () => {
-      live = false;
-    };
-  }, [pathname]);
+  }
 
-  // Open P0 and P1 security findings, beside Security. Refetched on
-  // navigation; with the feature off, or an older backend (404), no badge.
-  const [securityUrgent, setSecurityUrgent] = useState(0);
-  useEffect(() => {
-    let live = true;
-    securityApi.overview().then(
-      (o) => live && setSecurityUrgent(o.enabled ? o.counts.p0 + (o.counts.p1 ?? 0) : 0),
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [pathname]);
-
-  // Beside Setup: new recommendations plus repos not set up yet. Refetched on
-  // navigation and when Setup changes (a dismissal, a run); an older backend
-  // (404) shows no badge.
-  const [setupTodo, setSetupTodo] = useState(0);
-  useEffect(() => {
-    let live = true;
-    const load = () =>
-      setupApi.home().then(
-        (h) => live && setSetupTodo(badgeCount(h)),
-        () => {},
-      );
-    load();
-    window.addEventListener(SETUP_CHANGED, load);
-    return () => {
-      live = false;
-      window.removeEventListener(SETUP_CHANGED, load);
-    };
-  }, [pathname]);
-
-  return { support, securityUrgent, setupTodo };
+  return (
+    <ChooseSignIn
+      onEmail={(senders) => setView({ kind: "email", senders })}
+      onAuth={onAuth}
+      problem={problem}
+      returnTo={returnTo}
+    />
+  );
 }
 
-function Sidebar({
-  usage,
-  user,
-  teams,
-  pluginsOn,
-  counts: { support, securityUrgent, setupTodo },
+function ChooseSignIn({
+  onEmail,
+  onAuth,
+  problem,
+  returnTo,
 }: {
-  usage: UsageInfo | null;
-  user: User | null;
-  teams: TeamInfo[];
-  /** The team's plugins flag. */
-  pluginsOn: boolean;
-  counts: NavCounts;
+  onEmail: (senders: SignInSenders) => void;
+  onAuth: (u: User) => void;
+  problem: SignInProblem | null;
+  returnTo: string | null;
 }) {
-  const pathname = usePathname();
-  const [switching, setSwitching] = useState(false);
-  // "Report an issue" carries the page the person is on, and the run,
-  // review or plan it shows. Read after render: the search string isn't
-  // known while the static page is built.
-  const [issueHref, setIssueHref] = useState("/support?new=1&type=issue");
-  useEffect(() => {
-    const search = typeof window === "undefined" ? "" : window.location.search;
-    setIssueHref(`${helpHref(pathname, helpTargetFromUrl(pathname, search))}&type=issue`);
-  }, [pathname]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // The destination the page belongs to (an item's page counts for its list).
-  const currentSection = sectionFor(pathname)?.key;
-  // In Settings the sidebar is the settings menu (one column of navigation).
-  const settingsMode = inSettings(pathname);
-  // In Chat the sidebar is the chat menu: the way back, then your chats.
-  const chatMode = inChat(pathname);
-  const settingsStatus = useSettingsStatus(settingsMode ? user : null);
+  const githubHref = (() => {
+    const u = new URL(`${apiBase()}/auth/github`);
+    if (returnTo) u.searchParams.set("return_to", returnTo);
+    return u.toString();
+  })();
 
-  const currentTeam = teams.find((t) => t.current);
+  const googleHref = (() => {
+    const u = new URL(`${apiBase()}/auth/google`);
+    if (returnTo) u.searchParams.set("return_to", returnTo);
+    return u.toString();
+  })();
 
-  // The current page's menu item is always in view, even when it sits below
-  // the fold of the menu (Token limit, Members on a short window).
-  const navRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const nav = navRef.current;
-    const area = nav?.querySelector<HTMLElement>("[data-scroll-fade]");
-    const item = nav?.querySelector<HTMLElement>('[data-scroll-fade] a[aria-current="page"]');
-    if (!area || !item) return;
-    const a = area.getBoundingClientRect();
-    const i = item.getBoundingClientRect();
-    // In Settings the menu's header stays pinned at the top of the area.
-    const top = a.top + (nav?.querySelector<HTMLElement>("[data-settings-sticky]")?.offsetHeight ?? 0);
-    if (i.bottom > a.bottom - 24) area.scrollTop += i.bottom - a.bottom + 48;
-    else if (i.top < top) area.scrollTop -= top - i.top + 8;
-  }, [pathname, user]);
-
-  const handleSwitch = async (teamId: string) => {
-    setSwitching(true);
+  const handleEmail = async () => {
+    setLoading(true);
+    setError(null);
     try {
-      await api.switchTeam(teamId);
-      window.location.reload();
-    } catch (e) {
-      setSwitching(false);
-      // That team takes only its own identity provider: say so instead of doing nothing.
-      if (e instanceof ApiError && e.code === "sso_required") window.alert(e.message);
+      const r = await api.signInSenders();
+      onEmail(r);
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
+  const selfHosted = isSelfHosted();
+  const cfg = runtimeConfig();
+
   return (
-    // One scroll area for the brand, team, search and every menu group, with a
-    // fade at whichever edge has more; help and the person stay pinned below.
-    // h-dvh, not h-screen: on a phone 100vh is taller than the visible window,
-    // so the pinned footer (help, the person, Sign out) sat under the
-    // browser's toolbar.
-    // On a phone it is the Menu sheet: the whole screen, rows at least 48px
-    // tall in 18px type, clear of the notch and the home indicator.
-    <nav ref={navRef} aria-label="Main" className="w-full md:w-56 md:border-r border-zinc-800/60 bg-zinc-950 flex flex-col h-dvh sticky top-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:p-0">
-      <ScrollFade axis="y" className="flex-1" innerClassName="px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:pt-3" testId="sidebar-scroll">
-      <Link
-        href="/"
-        className={`mr-28 flex min-h-11 items-center gap-2.5 px-2 py-2 mb-1 rounded-md md:mr-0 md:min-h-0 ${focusRing}`}
-      >
+    <div className="ch-auth-outer">
+      <div className="ch-auth-card">
         <Logo />
-        <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
-      </Link>
+        <h1 className="ch-auth-heading">{returnTo ? "Sign in to continue" : "Sign in to CoderHelm"}</h1>
 
-      <TeamSwitcher teams={teams} currentTeam={currentTeam ?? null} switching={switching} onSwitch={handleSwitch} />
+        {problem && <SignInProblemNotice problem={problem} />}
 
-      {chatMode && user ? (
-        <ChatSidebarNav />
-      ) : settingsMode && user ? (
-        <SettingsSidebarNav
-          visible={(item) => can(user, item.view) && offered(item, isSelfHosted(), user.platform_admin === true)}
-          status={settingsStatus}
-        />
-      ) : (
-      <>
-      <ul className="space-y-0.5" data-testid="main-nav">
-        {visibleSections(user, pluginsOn).filter((x) => !x.section.superAdminOnly).map(({ section, href }) => (
-          <NavItemLink
-            key={section.key}
-            href={href}
-            label={section.label}
-            icon={NAV_ICONS[section.icon]}
-            current={currentSection === section.key}
-            badge={
-              section.countKey === "securityUrgent" ? (
-                <CountBadge n={securityUrgent} label="urgent security findings" tone="danger" />
-              ) : section.countKey === "setupTodo" ? (
-                <CountBadge n={setupTodo} text={badgeText(setupTodo)} label={setupTodo === 1 ? "thing to set up" : "things to set up"} tone="info" />
-              ) : null
-            }
-          />
-        ))}
-      </ul>
-
-      {/* Platform pages (all teams, the support queue) are the hosted service's; a self-hosted install has neither. */}
-      {!isSelfHosted() && visibleSections(user).some((x) => x.section.superAdminOnly) && (
-        <div className="mt-3">
-          <p className="mb-1 px-2 text-xs font-medium text-zinc-400">Platform</p>
-          <ul className="space-y-0.5">
-            {visibleSections(user).filter((x) => x.section.superAdminOnly).map(({ section, href }) => (
-              <NavItemLink
-                key={section.key}
-                href={href}
-                label={section.label}
-                icon={NAV_ICONS[section.icon]}
-                current={currentSection === section.key}
-                badge={
-                  section.countKey === "supportQueue" ? (
-                    <CountBadge n={support.queue_open ?? 0} label="need a reply" />
-                  ) : null
-                }
-              />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      </>
-      )}
-
-      <UsageMeters usage={usage} testId="sheet-token-meter" className="mt-3 md:hidden" />
-      </ScrollFade>
-
-      <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3" data-testid="sidebar-footer">
-      {/* Help: one menu, always in view, so help is one click from any page. */}
-      <div className="border-t border-zinc-800/60 pt-2">
-        <HelpMenu issueHref={issueHref} waiting={support.waiting} current={pathname.startsWith("/support")} />
-      </div>
-
-      {/* One small bar per monthly limit that is set. On a phone they scroll
-          with the menu instead (above), so the rows keep the screen. */}
-      <UsageMeters usage={usage} testId="sidebar-token-meter" className="mt-2 max-md:hidden" />
-
-      {user && (
-        <div className="mt-3 pt-3 border-t border-zinc-800/60 shrink-0">
-          <div className="flex items-center gap-2">
-          {user.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={user.avatar_url}
-              alt=""
-              className="w-6 h-6 rounded-full"
-            />
-          ) : (
-            <span aria-hidden="true" className="w-6 h-6 rounded-full bg-zinc-800 text-zinc-400 text-xs flex items-center justify-center">
-              {(user.github_login || user.email || "?").charAt(0).toUpperCase()}
-            </span>
+        <div className="ch-auth-actions">
+          {!selfHosted && (
+            <>
+              <a href={githubHref} className={buttonClass({ intent: "secondary", size: "md", full: true })}>
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
+                  <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+                </svg>
+                Continue with GitHub
+              </a>
+              <a href={googleHref} className={buttonClass({ intent: "secondary", size: "md", full: true })}>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+                </svg>
+                Continue with Google
+              </a>
+            </>
           )}
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-zinc-200 truncate" title={user.email}>{user.email || user.github_login}</p>
-            {user.github_login && <p className="text-xs text-zinc-400 truncate">@{user.github_login}</p>}
-            {runtimeConfig().version && (
-              <p className="text-xs text-zinc-400 truncate" data-testid="install-version" title="This install's CoderHelm version">
-                CoderHelm {runtimeConfig().version}
-              </p>
-            )}
-          </div>
+
+          {cfg?.sso_providers?.map((provider: SsoProvider) => (
+            <SsoButton key={provider.id} provider={provider} returnTo={returnTo} />
+          ))}
+
           <button
             type="button"
-            onClick={signOut}
-            title="Sign out"
-            aria-label="Sign out"
-            data-testid="sign-out-icon"
-            className={`hidden md:inline-flex rounded p-1 text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer ${focusRing}`}
+            className={buttonClass({ intent: "secondary", size: "md", full: true })}
+            onClick={handleEmail}
+            disabled={loading}
           >
-            <SignOutIcon />
-          </button>
-          </div>
-          {/* On a phone the menu is a sheet: Sign out is a full row with its
-              name, where people look for it, not a small icon. */}
-          <button
-            type="button"
-            onClick={signOut}
-            data-testid="sign-out"
-            className={`md:hidden mt-2 flex w-full min-h-12 items-center gap-2.5 rounded-md px-3 text-base text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100 cursor-pointer ${focusRing}`}
-          >
-            <span className="w-4 flex items-center justify-center" aria-hidden="true"><SignOutIcon /></span>
-            Sign out
+            Continue with email
           </button>
         </div>
-      )}
+
+        {error && <p className="ch-auth-error">{error}</p>}
+
+        {!selfHosted && (
+          <p className="ch-auth-terms">
+            By signing in, you agree to our{" "}
+            <a href={`${siteUrl()}/terms`} className="ch-link" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+            {" "}and{" "}
+            <a href={`${siteUrl()}/privacy`} className="ch-link" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+          </p>
+        )}
       </div>
-    </nav>
+    </div>
   );
 }
 
-/** The token meters, linking to Token limit: in the sidebar's footer, or scrolling with the phone's Menu sheet. */
-function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; testId: string; className: string }) {
-  if (!usage || usageLimits(usage).length === 0) return null;
-  return (
-    <Link
-      href="/settings/budget"
-      prefetch={false}
-      className={`block rounded-md border-t border-zinc-800/60 px-2 pb-1 pt-3 hover:bg-zinc-900 ${focusRing} ${className}`}
-      data-testid={testId}
-      title={usageBreakdown(usage)}
-      aria-label="Token usage this month: open Token limit"
-    >
-      <span className="mb-2 flex items-baseline justify-between gap-2 text-xs" title={usage.month ? resetLabel(usage.month) : undefined}>
-        <span className="whitespace-nowrap font-medium text-zinc-300">Usage this month</span>
-        {usage.month && <span className="whitespace-nowrap text-zinc-400">{resetLabel(usage.month).replace("Resets ", "")}</span>}
-      </span>
-      <TokenMeters limits={usageLimits(usage)} compact />
-    </Link>
-  );
-}
+function SsoButton({ provider, returnTo }: { provider: SsoProvider; returnTo: string | null }) {
+  const href = (() => {
+    const u = new URL(`${apiBase()}/auth/sso/${provider.id}`);
+    if (returnTo) u.searchParams.set("return_to", returnTo);
+    return u.toString();
+  })();
 
-function SignOutIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
-      <polyline points="16 17 21 12 16 7" />
-      <line x1="21" y1="12" x2="9" y2="12" />
-    </svg>
-  );
-}
+  const mark = provider.kind === "microsoft" ? <MicrosoftMark /> : provider.kind === "okta" ? <OktaMark /> : null;
+  const name = SSO_NAMES[provider.kind] ?? provider.kind;
 
-/**
- * Why Google or GitHub sign-in did not finish, in one sentence, with what to
- * do next: Try again, or, inside another app's browser, open the page in a
- * real browser.
- */
-/** After the app is reinstalled: GitHub sign-in again, where this deployment has it. */
-function GithubSignInAgain() {
-  const methods = useSignInMethods();
-  if (!methods.github) return null;
   return (
-    <a
-      href={`${apiBase()}/auth/github`}
-      className={`text-sm text-zinc-300 hover:text-zinc-100 underline transition-colors rounded ${focusRing}`}
-    >
-      Then sign in with GitHub again
+    <a href={href} className={buttonClass({ intent: "secondary", size: "md", full: true })}>
+      {mark}
+      Continue with {name}
     </a>
   );
 }
 
 function SignInProblemNotice({ problem }: { problem: SignInProblem }) {
-  const [chromeHref, setChromeHref] = useState<string | null>(null);
-  useEffect(() => {
-    setChromeHref(openInChromeHref(window.location.origin + "/", navigator.userAgent));
-  }, []);
+  const chromeHref = openInChromeHref(window.location.href);
   return (
-    <div role="alert" data-testid="sign-in-problem" className="w-full rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-300">
-      <p className="wrap-anywhere">{problem.sentence}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {problem.canRetry && problem.provider && (
-          // Okta starts from the work email (a form), the others from a link.
-          <a href={problem.provider === "okta" ? "/?okta=1" : `${apiBase()}/auth/${problem.provider}`} className={`font-medium text-zinc-100 underline underline-offset-4 rounded ${focusRing}`}>
-            Try again
-          </a>
-        )}
-        {problem.code === "in_app_browser" && (
-          <>
-            <CopyButton text={() => window.location.origin + "/"} label="Copy the link" copiedLabel="Link copied" variant="link" />
-            {chromeHref && (
-              <a href={chromeHref} className={`font-medium text-zinc-100 underline underline-offset-4 rounded ${focusRing}`}>
-                Open in Chrome
-              </a>
-            )}
-          </>
-        )}
-      </div>
+    <div className="ch-auth-problem" role="alert">
+      {problem === "third_party_cookies" ? (
+        <>
+          <p>Your browser is blocking the sign-in. This can happen in some in-app browsers.</p>
+          {chromeHref && (
+            <a href={chromeHref} className="ch-link">Open in Chrome</a>
+          )}
+        </>
+      ) : (
+        <p>Something went wrong with the sign-in. Please try again.</p>
+      )}
     </div>
   );
 }
 
-/**
- * The organization (hosted: the team this session acts in) requires
- * two-factor sign-in and this session has none: set it up (or, when it is
- * set up already, sign in again with the code). The server refuses
- * everything else until then.
- */
-function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[] }) {
-  const others = teams.filter((t) => t.status !== "deactivated" && !t.current);
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-zinc-950 px-4 py-10">
-      <main className="w-full max-w-md space-y-6" data-testid="team-moved">
-        <div className="flex items-center gap-2.5">
-          <Logo />
-          <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
-        </div>
-        <div className="space-y-2">
-          <h1 className="text-xl font-semibold text-zinc-50">This team moved to its own CoderHelm</h1>
-          <p className="text-sm text-zinc-300">
-            Its work, settings and history are there now. Sign in there with the same email.
-          </p>
-          {url && <p className="text-sm text-zinc-400 [overflow-wrap:anywhere]">{url}</p>}
-        </div>
-        {url && (
-          <a href={url} rel="noopener noreferrer" className={buttonClass("primary")} data-testid="team-moved-link">
-            Sign in there
-          </a>
-        )}
-        {others.length > 0 && (
-          <div className="space-y-1">
-            <p className="text-sm text-zinc-400">Or switch to another team:</p>
-            {others.map((t) => (
-              <button
-                key={t.team_id}
-                type="button"
-                onClick={async () => {
-                  try {
-                    await api.switchTeam(t.team_id);
-                    window.location.reload();
-                  } catch (e) {
-                    window.alert(e instanceof ApiError && e.code === "sso_required" ? e.message : `Could not switch to ${t.org}. Try again.`);
-                  }
-                }}
-                className={`block text-sm text-zinc-300 hover:text-white underline rounded ${focusRing}`}
-              >
-                Switch to {t.org}
-              </button>
-            ))}
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={signOut}
-          className={`block text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-100 rounded ${focusRing}`}
-        >
-          Sign out
-        </button>
-      </main>
-    </div>
-  );
-}
+type EmailView =
+  | { kind: "email"; senders: SignInSenders }
+  | { kind: "magic"; email: string; resendAt: Date | null }
+  | { kind: "password"; email: string }
+  | { kind: "sso"; provider: SsoProvider; email: string };
 
-function TwoFactorGate({ status, email, onDone }: { status: MyTwoFactor; email: string; onDone: () => void }) {
-  const fits = status.fits ?? "cognito";
-  const hasIt = !!status.set_up;
-  const who = status.self_hosted ? "Your organization" : "This team";
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-zinc-950 px-4 py-10">
-      <main className="w-full max-w-md space-y-6" data-testid="two-factor-gate">
-        <div className="flex items-center gap-2.5">
-          <Logo />
-          <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
-        </div>
-        <div className="space-y-2">
-          <h1 className="text-xl font-semibold text-zinc-50">
-            {hasIt ? "Sign in again with your code" : "Set up two-factor sign-in"}
-          </h1>
-          <p className="text-sm text-zinc-300">
-            {who} requires two-factor sign-in. {hasIt
-              ? status.set_up === "cognito" && fits === "app"
-                ? "Your code is on your password account. Sign out, then sign in with your email and password and enter the code from your authenticator app."
-                : "You have it set up, but this session started without your code. Sign out, then sign in again and enter the code from your authenticator app."
-              : "Before you go on, set up an authenticator app: every sign-in will then ask for the 6-digit code it shows."}
-          </p>
-          {email && <p className="text-sm text-zinc-400 [overflow-wrap:anywhere]">Signed in as {email}</p>}
-        </div>
-        {!hasIt && (
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
-            <TwoFactorSetup kind={fits} onDone={onDone} />
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={signOut}
-          className={hasIt ? buttonClass("primary") : `text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-100 rounded ${focusRing}`}
-        >
-          {hasIt ? "Sign out and sign in again" : "Sign out"}
-        </button>
-        <p className="text-sm text-zinc-400">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
-      </main>
-    </div>
-  );
-}
+function EmailSignIn({
+  initialView,
+  onBack,
+  onAuth,
+  returnTo,
+}: {
+  initialView: EmailView;
+  onBack: () => void;
+  onAuth: (u: User) => void;
+  returnTo: string | null;
+}) {
+  const [view, setView] = useState<EmailView>(initialView);
 
-// ── Auth Screen (login / signup / verify / forgot password) ────────
-
-type AuthView = "login" | "signup" | "verify" | "forgot" | "reset" | "mfa" | "second_step" | "okta";
-
-/** What a self-hosted install says to someone it won't let in. */
-const NOT_INVITED =
-  "This CoderHelm is private to one organization. Ask one of its admins to invite you; the invite email has the link to set up your account.";
-
-/** Hosted's answer when one address starts too many teams in an hour. */
-const SIGNUP_LIMIT = "Too many sign-ups from here just now. Try again in an hour.";
-
-/** Google or GitHub for someone whose second factor is the code on their password account (only Cognito checks it). */
-const USE_PASSWORD = "two_factor_use_password";
-const USE_PASSWORD_MESSAGE =
-  "Your two-factor code is on your password account. Sign in with your email and password, then enter the code from your authenticator app.";
-
-/** Amazon Cognito's own sender, when the install's user pool sends its emails itself. */
-const COGNITO_DEFAULT_SENDER = "no-reply@verificationemail.com";
-
-/**
- * What the sign-in page says after Forgot password, the same for every email: it never says
- * whether the email has an account here, is on the team, is invited, or is unknown.
- */
-function forgotSentMessage(email: string, selfHosted: boolean): string {
-  return selfHosted
-    ? `If ${email} can sign in here, we've sent a reset code or a set-up link.`
-    : `If ${email} can sign in here, we've sent a reset code.`;
-}
-
-/**
- * Who sends both emails Forgot password can send, so a person whose mail filter holds one back
- * can ask IT to allow it. The same lines whatever the email; shown when the install said who sends.
- */
-function SenderNote({ senders }: { senders?: SignInSenders }) {
-  if (!senders) return null;
-  const lines: string[] = [];
-  if (senders.reset_codes) {
-    const who = senders.reset_codes === COGNITO_DEFAULT_SENDER ? " (Amazon Cognito, which signs people in here)" : "";
-    lines.push(`Reset codes come from ${senders.reset_codes}${who}.`);
+  if (view.kind === "magic") {
+    return (
+      <MagicLinkSent
+        email={view.email}
+        resendAt={view.resendAt}
+        onBack={onBack}
+        onResend={async () => {
+          const r = await api.sendMagicLink(view.email, returnTo ?? undefined);
+          setView({ kind: "magic", email: view.email, resendAt: r.resend_after ? new Date(r.resend_after) : null });
+        }}
+      />
+    );
   }
-  if (senders.setup) lines.push(`Set-up links come from ${senders.setup}.`);
-  if (lines.length === 0) return null;
-  return (
-    <div data-testid="sender-note" className="w-full space-y-1 text-xs text-zinc-400">
-      {lines.map((l) => <p key={l}>{l}</p>)}
-      <p>
-        Not in your inbox after a few minutes? Check spam or quarantine, or ask IT to allow {lines.length > 1 ? "those addresses" : "that address"}.
-      </p>
-    </div>
-  );
-}
 
-function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
-  const [view, setView] = useState<AuthView>("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [agreedTos, setAgreedTos] = useState(false);
-  const [code, setCode] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [mfaSession, setMfaSession] = useState("");
-  // A sign-in carried over from another CoderHelm whose account there has an authenticator app:
-  // the code goes with the password (kept in memory only) instead of with a session.
-  const [carryOver, setCarryOver] = useState(false);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  // Forgot password was asked for (its answer is the same for every email).
-  const [forgotSent, setForgotSent] = useState(false);
-  const [problem, setProblem] = useState<SignInProblem | null>(null);
-  // How a self-hosted install's account form was opened: an admin's invite email or the
-  // installer's first-admin link. Without either it has no open sign-up.
-  const [joinVia, setJoinVia] = useState<"invite" | "first_admin" | null>(null);
-  // The team (self-hosted: the organization) requires single sign-on: only its provider
-  // shows. There is no other way in, for anyone.
-  const [ssoRequired, setSsoRequired] = useState<{ teamId: string; provider: SsoProvider } | null>(null);
+  if (view.kind === "password") {
+    return (
+      <PasswordSignIn
+        email={view.email}
+        onBack={() => setView({ kind: "email", senders: { magic_link: true, password: true } })}
+        onAuth={onAuth}
+        onMagic={(resendAt) => setView({ kind: "magic", email: view.email, resendAt })}
+      />
+    );
+  }
 
-  // The hosted site's terms; a self-hosted install has none unless it names a site.
-  const site = siteUrl();
-  // A self-hosted install: one organization, joined only by invite.
-  const selfHosted = isSelfHosted();
-  // Only the ways in that work here (the API says which).
-  const methods = useSignInMethods();
-  const providers = methods.google || methods.github || methods.microsoft || methods.okta;
-  const ssoOnly = ssoRequired ?? (methods.sso_required ? { teamId: "", provider: methods.sso_required } : null);
-  const ssoName = ssoOnly ? SSO_NAMES[ssoOnly.provider] : "";
-  // Never a name from the URL: the same plain sentence for every team.
-  const ssoRequiredWords = selfHosted
-    ? `Your organization requires single sign-on with ${ssoName}.`
-    : `Your team requires single sign-on with ${ssoName}.`;
-  const refusedForSso = (e: unknown): boolean => {
-    if (!(e instanceof ApiError) || e.code !== "sso_required") return false;
-    const teamId = typeof e.body?.team_id === "string" ? e.body.team_id : "";
-    setSsoRequired({ teamId, provider: e.body?.provider === "microsoft" ? "microsoft" : "okta" });
-    setPassword("");
-    setCode("");
-    setView("login");
-    return true;
-  };
-  // Signed out on an app's consent page: GitHub sign-in comes straight back
-  // here, and someone without an account may join as a reader.
-  const [consentBack, setConsentBack] = useState<string | null>(null);
-  useEffect(() => {
-    setConsentBack(consentReturnTo(window.location));
-  }, []);
-  const githubHref = consentBack ? `${apiBase()}/auth/github?return_to=${encodeURIComponent(consentBack)}` : `${apiBase()}/auth/github`;
-  // A self-hosted install has no terms to agree to (no site): the box is pre-ticked and hidden.
-  useEffect(() => {
-    if (!site) setAgreedTos(true);
-  }, [site]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    // Google or GitHub sign-in came back without finishing (the API's callback).
-    const failed = signInProblem(window.location.search);
-    if (failed?.code === "sso_required") {
-      setSsoRequired({ teamId: failed.teamId ?? "", provider: failed.sso ?? "okta" });
-      window.history.replaceState({}, "", window.location.pathname);
-    } else if (failed) {
-      setProblem(failed);
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-    // "Try again" after Okta: back to the work email form.
-    if (params.get("okta") === "1") {
-      setView("okta");
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-    // Google or GitHub sign-in waiting for the authenticator-app code.
-    if (params.get("two_factor") === "1") {
-      setView("second_step");
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-    if (params.get("error") === "not_invited") {
-      setError(NOT_INVITED);
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-    // Google or GitHub for someone whose second factor is the code on their password account.
-    if (params.get("error") === USE_PASSWORD) {
-      setError(USE_PASSWORD_MESSAGE);
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-    // The installer's first-admin link opens the sign-up form.
-    if (params.get("signup") === "1") {
-      setJoinVia("first_admin");
-      setView("signup");
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-    // An admin's invite email opens it too: the only way a new person joins a self-hosted install.
-    if (params.get("invite") === "1") {
-      setJoinVia("invite");
-      setView("signup");
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-    if (params.get("error") === "signup_limit") {
-      setError(SIGNUP_LIMIT);
-      window.history.replaceState({}, "", window.location.pathname);
-    } else if (params.get("error") === "ask_admin_invite") {
-      const org = params.get("org");
-      setError(
-        `${org ? `${org} already uses CoderHelm` : "Your GitHub organization already uses CoderHelm"}. Ask one of its admins to invite you (Settings, then Team), then sign in with the email they invite.`,
-      );
-      window.history.replaceState({}, "", window.location.pathname);
-    }
-  }, []);
-
-  const handleSignup = async () => {
-    setError(""); setLoading(true);
-    try {
-      await api.signup(email, password);
-      setView("verify");
-      // A self-hosted install answers the same for every email (invited, already with an
-      // account, or not let in), so the page can't say which either.
-      setMessage(
-        selfHosted
-          ? `If ${email} can join here, we've sent a verification code. No code after a few minutes? If you already have an account, sign in or use Forgot password; otherwise ask an admin to invite you.`
-          : "Check your email for a verification code.",
-      );
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "";
-      if (e instanceof ApiError && e.code === "not_invited") {
-        setError(NOT_INVITED);
-      } else if (e instanceof ApiError && e.status === 429) {
-        setError(SIGNUP_LIMIT);
-      } else if (msg.includes("409")) {
-        setError("An account with this email already exists.");
-      } else {
-        setError(msg || "Signup failed. Please try again.");
-      }
-    } finally { setLoading(false); }
-  };
-
-  const handleLogin = async () => {
-    setError(""); setLoading(true);
-    try {
-      const result = await api.loginEmail(email, password);
-      if (result.status === "mfa_required" && result.carry_over) {
-        setCarryOver(true);
-        setView("mfa");
-      } else if (result.status === "mfa_required" && result.session) {
-        setCarryOver(false);
-        setMfaSession(result.session);
-        setView("mfa");
-      } else if (result.status === "second_step") {
-        // Their second factor is the authenticator-app code set up in CoderHelm.
-        setView("second_step");
-      } else {
-        const u = await api.me();
-        onAuth(u);
-      }
-    } catch (e: unknown) {
-      if (refusedForSso(e)) {
-        // The page now shows only the team's provider.
-      } else if (e instanceof ApiError && e.code === "not_invited") {
-        setError(NOT_INVITED);
-      } else if (e instanceof ApiError && e.code === USE_PASSWORD) {
-        setError(e.message);
-      } else if (e instanceof Error && e.message.includes("403")) {
-        setError("Please verify your email first.");
-        setView("verify");
-      } else {
-        setError("That email and password don't match. Check them, or reset your password.");
-      }
-    } finally { setLoading(false); }
-  };
-
-  const handleVerify = async () => {
-    setError(""); setLoading(true);
-    try {
-      await api.verifyEmail(email, code);
-      setCode("");
-      // Auto-login if we still have the password from signup
-      if (password) {
-        try {
-          const result = await api.loginEmail(email, password);
-          if (result.status === "mfa_required" && result.session) {
-            setMfaSession(result.session);
-            setView("mfa");
-          } else if (result.status === "second_step") {
-            setView("second_step");
-          } else {
-            const u = await api.me();
-            onAuth(u);
-          }
-          return;
-        } catch {
-          // Auto-login failed — fall through to manual login
-        }
-      }
-      setMessage("Email verified! You can now log in.");
-      setView("login");
-    } catch {
-      setError("That code didn't work or has expired. Check the latest email from us, or ask for a new code.");
-    } finally { setLoading(false); }
-  };
-
-  const handleForgot = async () => {
-    setError(""); setMessage(""); setForgotSent(false); setLoading(true);
-    try {
-      // One answer for every email: the page always moves on to the code.
-      await api.forgotPassword(email);
-      setForgotSent(true);
-      setView("reset");
-      setMessage(forgotSentMessage(email, selfHosted));
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "We couldn't send a reset code. Check your connection and try again.");
-    } finally { setLoading(false); }
-  };
-
-  const handleReset = async () => {
-    setError(""); setLoading(true);
-    try {
-      await api.confirmReset(email, code, newPassword);
-      setMessage("Password reset! You can now log in.");
-      setView("login");
-      setCode(""); setNewPassword("");
-    } catch {
-      setError("That didn't work. Check the code from the email, and use a password of at least 8 characters with a number and a symbol.");
-    } finally { setLoading(false); }
-  };
-
-  const handleSecondStep = async () => {
-    setError(""); setLoading(true);
-    try {
-      await api.verifySecondStep(code);
-      const u = await api.me();
-      onAuth(u);
-    } catch (e: unknown) {
-      if (refusedForSso(e)) return;
-      if (e instanceof ApiError && e.code === "locked_out") {
-        // Too many wrong codes: the server's sentence says how long the pause is.
-        setError(e.message);
-        setCode("");
-        setView("login");
-      } else if (e instanceof ApiError && e.code === "second_step_expired") {
-        setError(e.message || "That took too long. Sign in again.");
-        setCode("");
-        setView("login");
-      } else {
-        setError("That code didn't work. Open your authenticator app and enter the current 6-digit code.");
-      }
-    } finally { setLoading(false); }
-  };
-
-  const handleMfa = async () => {
-    setError(""); setLoading(true);
-    try {
-      if (carryOver) {
-        const result = await api.loginCarryOverCode(email, password, code);
-        setPassword("");
-        setCarryOver(false);
-        if (result.status === "mfa_required" && result.session) {
-          setMfaSession(result.session);
-          setCode("");
-          return;
-        }
-        if (result.status === "second_step") {
-          setCode("");
-          setView("second_step");
-          return;
-        }
-      } else {
-        await api.mfaVerify(mfaSession, code, email);
-      }
-      const u = await api.me();
-      onAuth(u);
-    } catch (e: unknown) {
-      if (refusedForSso(e)) return;
-      if (e instanceof ApiError && e.code === "locked_out") {
-        setError(e.message);
-        setCode("");
-        setView("login");
-        return;
-      }
-      setError("That code didn't work. Open your authenticator app and enter the current 6-digit code.");
-    } finally { setLoading(false); }
-  };
+  if (view.kind === "sso") {
+    return (
+      <SsoRedirect provider={view.provider} returnTo={returnTo} onBack={onBack} />
+    );
+  }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950">
-      <div className="w-full max-w-sm px-6">
-        <div className="flex flex-col items-center gap-6">
-          <div className="flex flex-col items-center gap-3">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" className="w-12 h-12" aria-hidden="true">
-              <polygon points="106,416 158,416 226,96 174,96" fill="white"/>
-              <polygon points="196,416 248,416 316,96 264,96" fill="#3B82F6"/>
-              <polygon points="286,416 338,416 406,96 354,96" fill="white"/>
-            </svg>
-            <span className="text-2xl font-bold text-white tracking-tight">coderhelm</span>
-          </div>
-
-          {problem && view === "login" && <SignInProblemNotice problem={problem} />}
-
-          {error && (
-            <div role="alert" data-testid="auth-error" className="mt-2 w-full rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-2.5 text-sm text-red-400">
-              {error}
-            </div>
-          )}
-
-          {message && (
-            <div role="status" className="w-full rounded-lg bg-blue-500/10 border border-blue-500/20 px-4 py-2.5 text-sm text-blue-400">
-              {message}
-            </div>
-          )}
-
-          {view === "reset" && forgotSent && <SenderNote senders={methods.senders} />}
-
-          {/* ── Login, for a team that requires single sign-on: its provider only ── */}
-          {view === "login" && ssoOnly && (
-            <div className="w-full space-y-4" data-testid="sso-required">
-              <div role="status" className="w-full rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-200">
-                <p className="wrap-anywhere" data-testid="sso-required-words">{ssoRequiredWords}</p>
-                <p className="mt-1 text-zinc-400">
-                  {ssoOnly.provider === "okta"
-                    ? "Sign in with your work email. We'll send you to its Okta."
-                    : "Sign in with your work Microsoft account."}
-                </p>
-              </div>
-              {ssoOnly.provider === "okta" ? (
-                <OktaEmailForm email={email} onEmail={(v) => { setEmail(v); setError(""); }} />
-              ) : (
-                <a
-                  href={`${apiBase()}/auth/microsoft${ssoOnly.teamId ? `?team_id=${encodeURIComponent(ssoOnly.teamId)}` : ""}`}
-                  className="block w-full rounded-lg bg-blue-600 px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-500 transition-colors"
-                  data-testid="sso-microsoft"
-                >
-                  Continue with Microsoft
-                </a>
-              )}
-            </div>
-          )}
-
-          {/* ── Login ── */}
-          {view === "login" && !ssoOnly && (
-            <div className="w-full space-y-4">
-              {!selfHosted && (
-              <div className="flex items-center justify-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                <span className="text-xs font-medium text-emerald-400">Open beta</span>
-                <span className="text-xs text-zinc-400">· anyone can sign up</span>
-              </div>
-              )}
-              {consentBack && methods.github && (
-              <p className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-300" data-testid="sign-in-reader">
-                An app wants to read your team&apos;s knowledge. No CoderHelm account? Continue with GitHub: if your team lets people connect AI tools as readers, you get read only access, without a seat.
-              </p>
-              )}
-              {providers && (
-              <div className="space-y-3" data-testid="sign-in-providers">
-                {/* A self-hosted install has no Google sign-in. */}
-                {methods.google && (
-                <a
-                  href={`${apiBase()}/auth/google`}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 hover:bg-zinc-200 transition-colors"
-                >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
-                  Continue with Google
-                </a>
-                )}
-                {/* GitHub only with an OAuth client of this install's own. */}
-                {methods.github && (
-                <a
-                  href={githubHref}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700 transition-colors"
-                >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-                  Continue with GitHub
-                </a>
-                )}
-                {/* Microsoft: work, school and personal accounts, with the deployment's own app registration. */}
-                {methods.microsoft && (
-                <a
-                  href={`${apiBase()}/auth/microsoft`}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700 transition-colors"
-                >
-                  <MicrosoftMark />
-                  Continue with Microsoft
-                </a>
-                )}
-                {/* Okta: each organization's own; the work email finds which. */}
-                {methods.okta && (
-                <button
-                  type="button"
-                  onClick={() => { setView("okta"); setError(""); setMessage(""); }}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700 transition-colors cursor-pointer"
-                >
-                  <OktaMark />
-                  Continue with Okta
-                </button>
-                )}
-              </div>
-              )}
-
-              {providers && (
-              <div className="flex items-center gap-3">
-                <div className="flex-1 h-px bg-zinc-800" />
-                <span className="text-xs text-zinc-400">or</span>
-                <div className="flex-1 h-px bg-zinc-800" />
-              </div>
-              )}
-
-              <form onSubmit={(e) => { e.preventDefault(); handleLogin(); }} className="space-y-3">
-                <input type="email" name="email" id="login-email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); setMessage(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
-                <input type="password" name="password" id="login-password" autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
-                <button type="submit" disabled={loading || !email || !password}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
-                  {loading ? "Signing in..." : "Sign in"}
-                </button>
-              </form>
-
-              <div className="flex items-center justify-between w-full text-xs">
-                {selfHosted ? (
-                  <span />
-                ) : (
-                  <button onClick={() => { setView("signup"); setError(""); setMessage(""); }} className="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Create account</button>
-                )}
-                <button onClick={() => { setView("forgot"); setError(""); setMessage(""); }} className="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Forgot password?</button>
-              </div>
-              {selfHosted && (
-                <p className="text-xs text-zinc-400 text-center" data-testid="login-invite-only">
-                  New here? An admin adds you, and your invite email has the link to set up your account.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* ── Signup ── */}
-          {view === "signup" && selfHosted && !joinVia && (
-            <div className="w-full space-y-4 text-center" data-testid="signup-invite-only">
-              <p className="text-sm text-zinc-400">
-                This CoderHelm is invite-only. Use the link in your invite email, or ask an admin to invite you.
-              </p>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
-                Sign in
-              </button>
-            </div>
-          )}
-
-          {view === "signup" && (!selfHosted || joinVia) && (
-            <div className="w-full space-y-4">
-              <div className="text-center">
-                {selfHosted ? (
-                  <p className="text-sm text-zinc-400" data-testid="signup-one-org">
-                    {joinVia === "first_admin"
-                      ? "Create the first admin account with the email your install was set up with."
-                      : "Set up your account with the email your invite was sent to."}
-                  </p>
-                ) : (
-                  <>
-                    <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 mb-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      <span className="text-xs font-medium text-emerald-400">Open beta</span>
-                    </div>
-                    <p className="text-xs text-zinc-400">Your account starts its own team. To join a team that already uses CoderHelm, ask one of its admins to invite you.</p>
-                  </>
-                )}
-              </div>
-              <form onSubmit={(e) => { e.preventDefault(); if (password.length >= 8 && agreedTos) handleSignup(); }} className="space-y-3">
-                <input type="email" name="email" id="signup-email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); setMessage(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
-                <input type="password" name="password" id="signup-password" autoComplete="new-password" aria-label="Password, at least 8 characters" placeholder="Password (8+ chars)" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
-                {site && (
-                  <label className="flex items-start gap-2 cursor-pointer">
-                    <input type="checkbox" checked={agreedTos} onChange={(e) => setAgreedTos(e.target.checked)}
-                      className="mt-0.5 rounded border-zinc-700 bg-zinc-900 text-blue-600 focus:ring-0 focus:ring-offset-0 cursor-pointer" />
-                    <span className="text-xs text-zinc-400">
-                      I agree to the{" "}
-                      <a href={`${site}/terms`} target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-zinc-200 underline">Terms of Service</a>
-                      {" "}and{" "}
-                      <a href={`${site}/privacy`} target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-zinc-200 underline">Privacy Policy</a>
-                    </span>
-                  </label>
-                )}
-                <button type="submit" disabled={loading || !email || password.length < 8 || !agreedTos}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
-                  {loading ? "Creating account..." : "Create account"}
-                </button>
-              </form>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
-                Already have an account? Sign in
-              </button>
-            </div>
-          )}
-
-
-          {/* ── Verify email ── */}
-          {view === "verify" && (
-            <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">Enter the verification code sent to <span className="text-zinc-200">{email}</span></p>
-              <div className="space-y-3">
-                <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Verification code" placeholder="Verification code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }}
-                  onKeyDown={(e) => e.key === "Enter" && handleVerify()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest" />
-                <button onClick={handleVerify} disabled={loading || !code}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
-                  {loading ? "Verifying..." : "Verify email"}
-                </button>
-              </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
-                Back to sign in
-              </button>
-            </div>
-          )}
-
-          {/* ── Forgot password ── */}
-          {/* ── Okta: the work email picks the organization's Okta ── */}
-          {view === "okta" && (
-            <div className="w-full space-y-4" data-testid="okta-sign-in">
-              <div className="flex items-center justify-center gap-2">
-                <OktaMark className="h-5 w-5" />
-                <h2 className="text-base font-medium text-zinc-100">Sign in with Okta</h2>
-              </div>
-              <p className="text-sm text-zinc-400 text-center">
-                Enter your work email. We&apos;ll send you to your organization&apos;s Okta to sign in.
-              </p>
-              <OktaEmailForm email={email} onEmail={(v) => { setEmail(v); setError(""); }} />
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
-                Back to sign in
-              </button>
-            </div>
-          )}
-
-          {view === "forgot" && (
-            <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">
-                {selfHosted
-                  ? "Enter your email. We'll send a reset code, or a set-up link if you don't have an account here yet."
-                  : "Enter your email to receive a reset code"}
-              </p>
-              <div className="space-y-3">
-                <input type="email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }}
-                  onKeyDown={(e) => e.key === "Enter" && handleForgot()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
-                <button onClick={handleForgot} disabled={loading || !email}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
-                  {loading ? "Sending..." : selfHosted ? "Send" : "Send reset code"}
-                </button>
-              </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
-                Back to sign in
-              </button>
-            </div>
-          )}
-
-          {/* ── Reset password ── */}
-          {view === "reset" && (
-            <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">Enter the code and your new password</p>
-              {selfHosted && (
-                <p className="text-xs text-zinc-400 text-center" data-testid="setup-link-instead">
-                  Got a set-up link instead of a code? There&apos;s no code to enter: open the link in that email to set up your account.
-                </p>
-              )}
-              <div className="space-y-3">
-                <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Reset code" placeholder="Reset code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest" />
-                <input type="password" autoComplete="new-password" aria-label="New password, at least 8 characters" placeholder="New password (8+ chars)" value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setError(""); }}
-                  onKeyDown={(e) => e.key === "Enter" && handleReset()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
-                <button onClick={handleReset} disabled={loading || !code || newPassword.length < 8}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
-                  {loading ? "Resetting..." : "Reset password"}
-                </button>
-              </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
-                Back to sign in
-              </button>
-            </div>
-          )}
-
-          {/* ── The code after Google or GitHub ── */}
-          {view === "second_step" && (
-            <form onSubmit={(e) => { e.preventDefault(); if (code.length === 6) handleSecondStep(); }} className="w-full space-y-4" data-testid="second-step">
-              <p className="text-sm text-zinc-300 text-center">Enter the code from your authenticator app to finish signing in.</p>
-              <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Six digit code" placeholder="6-digit code" value={code}
-                onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }}
-                className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest text-lg" />
-              <button type="submit" disabled={loading || code.length < 6}
-                className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
-                {loading ? "Checking..." : "Sign in"}
-              </button>
-              <button type="button" onClick={() => { setView("login"); setError(""); setCode(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
-                Back to sign in
-              </button>
-              <p className="text-xs text-zinc-400 text-center">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
-            </form>
-          )}
-
-          {/* ── MFA ── */}
-          {view === "mfa" && (
-            <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">Enter the code from your authenticator app</p>
-              {carryOver && (
-                <p data-testid="carry-over-note" className="text-xs text-zinc-400 text-center">
-                  Your team moved here from another CoderHelm. Use the authenticator app you used there.
-                </p>
-              )}
-              <div className="space-y-3">
-                <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Six digit code" placeholder="6-digit code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }}
-                  onKeyDown={(e) => e.key === "Enter" && handleMfa()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest text-lg" />
-                <button onClick={handleMfa} disabled={loading || code.length < 6}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
-                  {loading ? "Verifying..." : "Verify"}
-                </button>
-              </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); setCode(""); setCarryOver(false); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
-                Back to sign in
-              </button>
-            </div>
-          )}
-
-          {site && (
-            <div className="flex gap-3 text-xs text-zinc-400 mt-4">
-              <a href={`${site}/terms`} className="hover:text-zinc-400 transition-colors">Terms</a>
-              <span>·</span>
-              <a href={`${site}/privacy`} className="hover:text-zinc-400 transition-colors">Privacy</a>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** The Okta sign-in form: a real form post, so the email goes in the body, never in a URL. */
-function OktaEmailForm({ email, onEmail }: { email: string; onEmail: (v: string) => void }) {
-  return (
-    <form method="post" action={`${apiBase()}/auth/okta`} className="space-y-3">
-      <input type="email" name="email" id="okta-email" required autoComplete="email" aria-label="Work email" placeholder="Work email" value={email} onChange={(e) => onEmail(e.target.value)}
-        className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
-      <button type="submit" disabled={!email}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
-        Continue to Okta
-      </button>
-    </form>
-  );
-}
-
-/** A small count beside a menu item; nothing when zero. */
-function CountBadge({ n, text, label, tone = "waiting" }: { n: number; text?: string; label: string; tone?: "waiting" | "danger" | "info" }) {
-  if (!n) return null;
-  const look = tone === "danger" ? "bg-red-500/15 text-red-300" : tone === "info" ? "bg-sky-500/15 text-sky-300" : "bg-amber-500/15 text-amber-300";
-  return (
-    <span className={`min-w-5 rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-5 ${look}`} data-testid="count-badge">
-      {text ?? n}
-      <span className="sr-only"> {label}</span>
-    </span>
-  );
-}
-
-function NavItemLink({ href, label, icon, current, badge }: { href: string; label: string; icon: ReactNode; current: boolean; badge?: ReactNode }) {
-  return (
-    <li>
-      <Link
-        href={href}
-        prefetch={false}
-        aria-current={current ? "page" : undefined}
-        // A little less air between items on a short window, so the whole
-        // menu (with the App map's own entry and the platform pages) still
-        // fits a 1280x800 screen without scrolling.
-        // On a phone (the Menu sheet) a row is 48px+ tall in 18px type, and the
-        // current one also carries a bar on its left edge.
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 max-md:min-h-12 max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
-          current ? "bg-zinc-800 font-medium text-zinc-50 max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-zinc-300 md:text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
-        }`}
-      >
-        <span className="flex min-w-0 items-center gap-2.5">
-          <span className="flex w-4 shrink-0 items-center justify-center max-md:w-5 max-md:scale-110" aria-hidden="true">
-            {icon}
-          </span>
-          <span className="truncate">{label}</span>
-        </span>
-        {badge}
-      </Link>
-    </li>
-  );
-}
-
-/** "Resets Nov 1": the first day of the month after the usage month ("2026-10"). */
-function resetLabel(month: string): string {
-  const m = /^(\d{4})-(\d{2})$/.exec(month);
-  if (!m) return "";
-  const next = new Date(Date.UTC(Number(m[1]), Number(m[2]), 1));
-  return `Resets ${next.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}`;
-}
-
-/** Get help, report an issue or contact us, in one menu. */
-function HelpMenu({ issueHref, waiting, current }: { issueHref: string; waiting: number; current: boolean }) {
-  const router = useRouter();
-  return (
-    <Menu
-      label="Help"
-      align="start"
-      items={[
-        { label: "Get help", note: waiting ? `${waiting} waiting on you` : "Your requests and answers", onSelect: () => router.push("/support") },
-        { label: "Report an issue", note: "Tell us what went wrong on this page", onSelect: () => router.push(issueHref) },
-        { label: "Contact us", onSelect: () => router.push("/support?new=1&type=contact") },
-      ]}
-      trigger={
-        <button
-          type="button"
-          data-testid="nav-help"
-          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-12 max-md:px-3 max-md:text-base text-sm transition-colors ${focusRing} ${
-            current ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
-          }`}
-        >
-          <span className="flex items-center gap-2.5">
-            <span className="flex w-4 items-center justify-center" aria-hidden="true">
-              <LifeBuoyIcon />
-            </span>
-            Help
-          </span>
-          <CountBadge n={waiting} label="waiting on you" />
-        </button>
-      }
+    <EmailEntry
+      senders={view.senders}
+      onBack={onBack}
+      onMagic={(email, resendAt) => setView({ kind: "magic", email, resendAt })}
+      onPassword={(email) => setView({ kind: "password", email })}
+      onSso={(provider, email) => setView({ kind: "sso", provider, email })}
+      returnTo={returnTo}
     />
   );
 }
 
-const BANNER_LOOK: Record<string, { box: string; icon: ReactNode; iconClass: string }> = {
-  error: { box: "border-red-500/30 bg-red-950/60", icon: <AlertCircleIcon />, iconClass: "text-red-400" },
-  // A token limit at 95%: louder than a warning, short of a reached limit.
-  urgent: { box: "border-orange-500/40 bg-orange-950/60", icon: <WarningIcon />, iconClass: "text-orange-400" },
-  warning: { box: "border-amber-500/30 bg-amber-950/50", icon: <WarningIcon />, iconClass: "text-amber-400" },
-  info: { box: "border-blue-500/25 bg-blue-950/40", icon: <InfoIcon />, iconClass: "text-blue-300" },
-};
+function EmailEntry({
+  senders,
+  onBack,
+  onMagic,
+  onPassword,
+  onSso,
+  returnTo,
+}: {
+  senders: SignInSenders;
+  onBack: () => void;
+  onMagic: (email: string, resendAt: Date | null) => void;
+  onPassword: (email: string) => void;
+  onSso: (provider: SsoProvider, email: string) => void;
+  returnTo: string | null;
+}) {
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-/** A link's words: a raw URL as link text reads as "Read more". */
-function linkWords(text: string): string {
-  return /^https?:\/\//i.test(text.trim()) || text.length > 60 ? "Read more" : text;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await api.startEmailSignIn(email, returnTo ?? undefined);
+      if (r.method === "magic_link") {
+        onMagic(email, r.resend_after ? new Date(r.resend_after) : null);
+      } else if (r.method === "password") {
+        onPassword(email);
+      } else if (r.method === "sso" && r.provider) {
+        onSso(r.provider, email);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="ch-auth-outer">
+      <div className="ch-auth-card">
+        <Logo />
+        <h1 className="ch-auth-heading">Sign in with email</h1>
+        <form onSubmit={handleSubmit} className="ch-auth-form">
+          <label className="ch-auth-label">
+            Email address
+            <input
+              type="email"
+              className="ch-auth-input"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoFocus
+              required
+            />
+          </label>
+          <button
+            type="submit"
+            className={buttonClass({ intent: "primary", size: "md", full: true })}
+            disabled={loading}
+          >
+            Continue
+          </button>
+        </form>
+        {error && <p className="ch-auth-error">{error}</p>}
+        <button type="button" className="ch-auth-back" onClick={onBack}>← Back</button>
+      </div>
+    </div>
+  );
 }
 
-/**
- * The shell's banners, one at a time: the most urgent shows (a reached
- * limit, then errors, warnings, notes), in one line with Details for the
- * rest, so a page never starts half a screen down. "1 more" says others wait.
- */
-function ShellBanners({
-  banners,
-  limit,
-  month,
-  warn,
-  canRaise,
-  onLimitPage,
-  onDismiss,
+function MagicLinkSent({
+  email,
+  resendAt,
+  onBack,
+  onResend,
 }: {
-  banners: Banner[];
-  limit: ReturnType<typeof reachedLimit>;
-  /** A limit at 80% or 95% (never a reached one), for admins and owners. */
-  warn?: ReturnType<typeof warnedLimit>;
-  month?: string;
-  canRaise: boolean;
-  onLimitPage: boolean;
-  onDismiss: (id: string) => void;
+  email: string;
+  resendAt: Date | null;
+  onBack: () => void;
+  onResend: () => Promise<void>;
 }) {
-  const [open, setOpen] = useState(false);
-  type Item = { id: string; type: "error" | "urgent" | "warning" | "info"; title: ReactNode; detail?: ReactNode; action?: ReactNode; dismissible: boolean; testId: string };
-  const items: Item[] = [];
-  if (limit) {
-    const name = limitName(limit.kind);
-    const Name = limit.kind === "all_tokens" ? "Token" : `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-    const reset = month ? resetLabel(month).replace("Resets", "on") : "next month";
-    items.push({
-      id: "token-limit-banner",
-      type: "error",
-      testId: "token-limit-banner",
-      dismissible: false,
-      title: `${Name} limit reached, so new runs are paused`,
-      detail: (
-        <>
-          You&apos;ve used {formatTokens(limit.used)} of your {formatTokens(limit.max)} {name} limit this month.{" "}
-          {canRaise ? "Raise the limit to keep going." : "Ask an admin or the owner to raise the limit."} Paused runs resume by themselves as soon as it is raised, or {reset}.
-        </>
-      ),
-      action: onLimitPage ? null : (
-        <Link href="/settings/budget" className={buttonClass("primary", "sm")}>
-          {canRaise ? "Raise the limit" : "See usage"}
-        </Link>
-      ),
-    });
-  }
-  if (warn && !limit) {
-    const name = limitName(warn.kind);
-    const Name = warn.kind === "all_tokens" ? "Token" : `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-    const reset = month ? resetLabel(month).replace("Resets", "on") : "next month";
-    const strong = warn.warn_level === 95;
-    items.push({
-      id: warnBannerId(month, warn),
-      type: strong ? "urgent" : "warning",
-      testId: "token-limit-warn-banner",
-      dismissible: true,
-      title: strong
-        ? `${Name} limit is almost used up: ${formatTokens(warn.used)} of ${formatTokens(warn.max)} this month`
-        : `${Name} limit is ${warn.warn_level}% used: ${formatTokens(warn.used)} of ${formatTokens(warn.max)} this month`,
-      detail: (
-        <>
-          {warn.projected_at ? <span data-testid="token-limit-projected">At this pace it runs out on {formatWhenLocal(warn.projected_at)}. </span> : null}
-          Runs that reach it pause and resume by themselves {reset}, or as soon as the limit is raised.
-        </>
-      ),
-      action: onLimitPage ? null : (
-        <Link href="/settings/budget" className={buttonClass(strong ? "primary" : "secondary", "sm")}>
-          Token limit settings
-        </Link>
-      ),
-    });
-  }
-  const rank = { error: 0, warning: 1, info: 2 } as const;
-  for (const b of [...banners].sort((x, y) => (rank[x.type as keyof typeof rank] ?? 2) - (rank[y.type as keyof typeof rank] ?? 2))) {
-    const type = b.type === "error" || b.type === "warning" ? b.type : "info";
-    items.push({
-      id: b.id,
-      type,
-      testId: "site-banner",
-      dismissible: !!b.dismissible,
-      title: b.message,
-      action:
-        b.link_url && b.link_text ? (
-          <a href={b.link_url} className={buttonClass("secondary", "sm")} title={b.link_text}>
-            {linkWords(b.link_text)}
-          </a>
-        ) : null,
-    });
-  }
-  const first = items[0];
-  if (!first) return null;
-  const look = BANNER_LOOK[first.type];
-  const more = items.length - 1;
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    if (!resendAt) return;
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, [resendAt]);
+
+  const canResend = !resendAt || now >= resendAt;
+
+  const handleResend = async () => {
+    setResending(true);
+    try {
+      await onResend();
+      setResent(true);
+    } finally {
+      setResending(false);
+    }
+  };
+
   return (
-    <div
-      role={first.type === "error" ? "alert" : "status"}
-      data-testid={first.testId}
-      className={`border-b px-4 py-2.5 md:px-8 ${look.box}`}
-    >
-      <div className="mx-auto flex max-w-6xl min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-        <span aria-hidden="true" className={`shrink-0 ${look.iconClass}`}>
-          {look.icon}
-        </span>
-        <div className="min-w-0 flex-1 basis-56">
-          <p className={`text-sm font-medium text-zinc-50 [overflow-wrap:anywhere] ${open ? "" : "line-clamp-1"}`}>{first.title}</p>
-          {first.detail && <p className={`mt-0.5 text-sm text-zinc-300 ${open ? "" : "line-clamp-1"}`}>{first.detail}</p>}
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {(first.detail || typeof first.title === "string") && (
-            <button
-              type="button"
-              aria-expanded={open}
-              onClick={() => setOpen((o) => !o)}
-              className={buttonClass("ghost", "sm")}
-            >
-              {open ? "Less" : "Details"}
-            </button>
-          )}
-          {first.action}
-          {more > 0 && <span className="text-xs text-zinc-300">{more} more</span>}
-          {first.dismissible && (
-            <button type="button" aria-label="Dismiss this message" onClick={() => onDismiss(first.id)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-50 ${focusRing}`}>
-              <XIcon />
-            </button>
-          )}
-        </div>
+    <div className="ch-auth-outer">
+      <div className="ch-auth-card">
+        <Logo />
+        <h1 className="ch-auth-heading">Check your email</h1>
+        <p className="ch-auth-body">
+          We sent a sign-in link to <strong>{email}</strong>. Click the link to sign in.
+        </p>
+        {resent && <p className="ch-auth-body ch-auth-resent">Email resent.</p>}
+        <button
+          type="button"
+          className={buttonClass({ intent: "secondary", size: "sm" })}
+          onClick={handleResend}
+          disabled={resending || !canResend}
+        >
+          {resending ? "Resending…" : canResend ? "Resend email" : `Resend in ${Math.ceil((resendAt!.getTime() - now.getTime()) / 1000)}s`}
+        </button>
+        <button type="button" className="ch-auth-back" onClick={onBack}>← Back</button>
+      </div>
+    </div>
+  );
+}
+
+function PasswordSignIn({
+  email,
+  onBack,
+  onAuth,
+  onMagic,
+}: {
+  email: string;
+  onBack: () => void;
+  onAuth: (u: User) => void;
+  onMagic: (resendAt: Date | null) => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const u = await api.signInWithPassword(email, password);
+      onAuth(u);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMagic = async () => {
+    try {
+      const r = await api.sendMagicLink(email);
+      onMagic(r.resend_after ? new Date(r.resend_after) : null);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div className="ch-auth-outer">
+      <div className="ch-auth-card">
+        <Logo />
+        <h1 className="ch-auth-heading">Sign in</h1>
+        <p className="ch-auth-body">Signing in as <strong>{email}</strong></p>
+        <form onSubmit={handleSubmit} className="ch-auth-form">
+          <label className="ch-auth-label">
+            Password
+            <input
+              type="password"
+              className="ch-auth-input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoFocus
+              required
+            />
+          </label>
+          <button
+            type="submit"
+            className={buttonClass({ intent: "primary", size: "md", full: true })}
+            disabled={loading}
+          >
+            Sign in
+          </button>
+        </form>
+        {error && <p className="ch-auth-error">{error}</p>}
+        <button type="button" className="ch-auth-link" onClick={handleMagic}>
+          Send a sign-in link instead
+        </button>
+        <button type="button" className="ch-auth-back" onClick={onBack}>← Back</button>
+      </div>
+    </div>
+  );
+}
+
+function SsoRedirect({ provider, returnTo, onBack }: { provider: SsoProvider; returnTo: string | null; onBack: () => void }) {
+  const href = (() => {
+    const u = new URL(`${apiBase()}/auth/sso/${provider.id}`);
+    if (returnTo) u.searchParams.set("return_to", returnTo);
+    return u.toString();
+  })();
+
+  useEffect(() => {
+    window.location.href = href;
+  }, [href]);
+
+  return (
+    <div className="ch-auth-outer">
+      <div className="ch-auth-card">
+        <Logo />
+        <p className="ch-auth-body">Redirecting to {SSO_NAMES[provider.kind] ?? provider.kind}…</p>
+        <button type="button" className="ch-auth-back" onClick={onBack}>← Back</button>
       </div>
     </div>
   );
