@@ -22,9 +22,11 @@ const TONE: Record<NonNullable<PhoneBarItem["count"]>["tone"], string> = {
 
 /**
  * The app's navigation on a phone: four destinations along the bottom of the
- * screen, where a thumb reaches, and Menu, which opens a sheet with every
- * destination, the team switcher, help and the account (the sidebar,
- * drawn large). Below `md:` only; wider screens keep the sidebar.
+ * screen, where a thumb reaches (Inbox, Runs, PRs, Chat), and Menu, which
+ * opens a sheet with a search field and every destination, the team
+ * switcher, help and the account (the sidebar, drawn large). Below `md:`
+ * only; wider screens keep the sidebar. Only Inbox carries a count; Menu
+ * never does.
  *
  * Each item is at least 56px tall and a fifth of the width (64px at 320px),
  * the current one marked with `aria-current="page"`, a bar above it and its
@@ -37,7 +39,6 @@ export function PhoneBar({
   items,
   menuOpen,
   menuCurrent,
-  menuCount,
   onMenu,
   menuButtonRef,
 }: {
@@ -45,8 +46,6 @@ export function PhoneBar({
   menuOpen: boolean;
   /** The page is under a destination that is only in the Menu sheet. */
   menuCurrent: boolean;
-  /** Counts on destinations in the sheet, so a number is never hidden. */
-  menuCount?: PhoneBarItem["count"];
   onMenu: () => void;
   menuButtonRef: Ref<HTMLButtonElement>;
 }) {
@@ -63,13 +62,15 @@ export function PhoneBar({
               href={it.href}
               prefetch={false}
               aria-current={it.current ? "page" : undefined}
+              // The name starts with what is seen ("Inbox 3"), then says what the number is.
+              aria-label={it.count?.n ? `${it.label}, ${it.count.text ?? it.count.n} ${it.count.label}` : undefined}
               data-testid={`phone-bar-${it.key}`}
               className={`${cell} ${it.current ? on : off} ${focusRing}`}
             >
               <Mark current={it.current} />
-              <Glyph count={it.count}>{it.icon}</Glyph>
+              <Glyph>{it.icon}</Glyph>
               <span className="max-w-full truncate">{it.label}</span>
-              <Said count={it.count} />
+              <Count count={it.count} />
             </Link>
           </li>
         ))}
@@ -85,7 +86,7 @@ export function PhoneBar({
             className={`${cell} ${menuCurrent ? on : off} ${focusRing}`}
           >
             <Mark current={menuCurrent} />
-            <Glyph count={menuCount}>
+            <Glyph>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
                 <line x1="4" y1="7" x2="20" y2="7" />
                 <line x1="4" y1="12" x2="20" y2="12" />
@@ -93,7 +94,6 @@ export function PhoneBar({
               </svg>
             </Glyph>
             <span>Menu</span>
-            <Said count={menuCount} />
           </button>
         </li>
       </ul>
@@ -112,23 +112,32 @@ function Mark({ current }: { current: boolean }) {
   return <span aria-hidden="true" className="absolute inset-x-1/4 top-0 h-0.5 rounded-full bg-blue-400" />;
 }
 
-/** The count in words, after the item's name ("Security, 2 urgent security findings"). */
-function Said({ count }: { count?: PhoneBarItem["count"] }) {
+/**
+ * The count: drawn as a dot with its number at the icon's top right, and said
+ * after the item's name ("Inbox, 3 decisions wait on you"). It follows the
+ * name in the markup, so what is seen ("Inbox 3") is the start of what is
+ * said, in the same order.
+ */
+function Count({ count }: { count?: PhoneBarItem["count"] }) {
   if (!count?.n) return null;
-  return <span className="sr-only">, {count.text ?? count.n} {count.label}</span>;
+  return (
+    <>
+      {/* Drawn from an attribute, not text, so the link's visible words stay its name's first words. */}
+      <span
+        aria-hidden="true"
+        data-count={count.text ?? count.n}
+        className={`absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full px-1 text-center text-[0.6875rem] font-semibold leading-4 tabular-nums before:content-[attr(data-count)] ${TONE[count.tone]}`}
+      />
+    </>
+  );
 }
 
-function Glyph({ children, count }: { children: ReactNode; count?: PhoneBarItem["count"] }) {
+function Glyph({ children }: { children: ReactNode }) {
   return (
     <span className="relative flex h-6 w-8 items-center justify-center">
       <span aria-hidden="true" className="flex scale-125 items-center justify-center">
         {children}
       </span>
-      {!!count?.n && (
-        <span aria-hidden="true" className={`absolute -right-1.5 -top-1 min-w-4 rounded-full px-1 text-center text-[0.6875rem] font-semibold leading-4 tabular-nums ${TONE[count.tone]}`}>
-          {count.text ?? count.n}
-        </span>
-      )}
     </span>
   );
 }

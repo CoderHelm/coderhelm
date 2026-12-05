@@ -1,4 +1,4 @@
-// The app's top-level destinations: eleven places a person goes, each with
+// The app's top-level destinations: the places a person goes, each with
 // the pages that belong to it. The sidebar lists the destinations; when a
 // destination has more than one page, the shell shows its pages as tabs
 // above the page (components/section-tabs.tsx). Settings has its own left
@@ -7,7 +7,7 @@
 import { ANY_CHANGE } from "./capabilities";
 import { KNOWLEDGE_HREF, normalizePath } from "./routes";
 
-export type NavIconKey = "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
+export type NavIconKey = "inbox" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
 
 export interface NavPage {
   href: string;
@@ -28,12 +28,22 @@ export interface NavSection {
   alsoUnder?: string[];
   superAdminOnly?: boolean;
   /** A count beside the label. */
-  countKey?: "supportQueue" | "securityUrgent" | "setupTodo";
+  countKey?: "supportQueue" | "securityUrgent" | "setupTodo" | "inbox";
   /** Shown only while this team flag is on. */
   flag?: "plugins";
 }
 
 export const NAV_SECTIONS: NavSection[] = [
+  {
+    // Every decision waiting on this person: CoderHelm's questions, plans and
+    // tool calls to approve, pull requests where it is their turn, security
+    // findings to settle (lib/inbox.ts). Where a phone opens.
+    key: "inbox",
+    label: "Inbox",
+    icon: "inbox",
+    pages: [{ href: "/inbox", label: "Inbox" }],
+    countKey: "inbox",
+  },
   {
     // Recommended settings per repo. The count is the new recommendations
     // plus the repos not set up yet, shown as "9+" past nine.
@@ -45,9 +55,9 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   { key: "runs", label: "Runs", icon: "runs", pages: [{ href: "/", label: "Runs" }], alsoUnder: ["/runs"] },
   // Every open pull request in the installed repos, people's and CoderHelm's,
-  // grouped by whose turn it is. Reading it is everyone's ("view").
-  // Its key is the one the phone bar keeps its second place for.
-  { key: "pull-requests", label: "Pull requests", phoneLabel: "PRs", icon: "prs", pages: [{ href: "/prs", label: "Pull requests", need: "view" }] },
+  // grouped by whose turn it is. Reading it is everyone's ("view"). Its key is
+  // the phone bar's "prs" place.
+  { key: "prs", label: "Pull requests", icon: "prs", pages: [{ href: "/prs", label: "Pull requests", need: "view" }] },
   {
     key: "plans",
     label: "Plans",
@@ -60,7 +70,6 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     key: "reviews",
     label: "Code review",
-    phoneLabel: "Review",
     icon: "reviews",
     pages: [
       { href: "/reviewer", label: "Reviewer", need: ANY_CHANGE },
@@ -153,16 +162,23 @@ export const NAV_SECTIONS: NavSection[] = [
 
 /**
  * On a phone, the bottom bar holds four destinations and a Menu button; Menu
- * opens a sheet with every destination. These are the bar's candidates in
- * order: the first four the person can open are shown.
+ * opens a sheet with every destination, searchable. The four, in order:
+ * Inbox (where a phone opens, and the only count in the bar), Runs, Pull
+ * requests and Chat. Security, Code review and the rest are in the sheet.
  *
- * "pull-requests" is the place kept for the Pull requests destination. Once
- * its section is in NAV_SECTIONS it takes the second place in the bar and
- * Security moves into the Menu sheet, with no other change here
- * (e2e/phone-nav.spec.ts checks this).
+ * "prs" is the Pull requests destination (/prs). While it is not in
+ * NAV_SECTIONS (an older dashboard build) its slot is left out, never filled
+ * with another destination, so the bar's places don't move under a thumb.
  */
-export const PHONE_BAR_KEYS = ["runs", "pull-requests", "reviews", "chat", "security"] as const;
+export const PHONE_BAR_KEYS = ["inbox", "runs", "prs", "chat"] as const;
 export const PHONE_BAR_SIZE = 4;
+
+/** Shorter names for the bar, where five items share 320px: a section's `phoneLabel`, or this. */
+export const PHONE_LABELS: Record<string, string> = { prs: "PRs" };
+
+export function phoneLabel(section: NavSection): string {
+  return section.phoneLabel ?? PHONE_LABELS[section.key] ?? section.label;
+}
 
 /** The destinations in the phone's bottom bar, from the ones this person can open. */
 export function phoneBar<T extends { section: NavSection }>(visible: T[]): T[] {
