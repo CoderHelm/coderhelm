@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { NAV_SECTIONS, PHONE_BAR_KEYS, phoneBar, type NavSection } from "../src/lib/nav";
+import { NAV_SECTIONS, PHONE_BAR_KEYS, phoneBar } from "../src/lib/nav";
 import { mockWideApi } from "./wide-data";
 
 // The dashboard on a phone. Every page a menu item opens is drawn at 375px
@@ -99,16 +99,18 @@ for (const route of ROUTES) {
   });
 }
 
-test("phone: the bottom bar holds Runs, Review, Chat and Security, then Menu; the current page is marked", async ({ page }) => {
+test("phone: the bottom bar holds Runs, PRs, Review and Chat, then Menu; the current page is marked", async ({ page }) => {
   await mockWideApi(page);
   await hideDevOverlay(page);
   await page.setViewportSize({ width: 375, height: 740 });
   await page.goto("/reviewer/stale");
   const bar = page.getByRole("navigation", { name: "Main" });
-  await expect(bar.getByRole("link")).toHaveText(["Runs", "Review", "Chat", /Security/]);
+  await expect(bar.getByRole("link")).toHaveText(["Runs", "PRs", "Review", "Chat"]);
   await expect(bar.getByRole("link", { name: "Review" })).toHaveAttribute("aria-current", "page");
-  // Security's count is said, not only drawn.
-  await expect(bar.getByRole("link", { name: /^Security/ })).toHaveAccessibleName(/2 urgent security findings/);
+  // Security moved into the Menu sheet, its count still said, not only drawn.
+  await page.getByRole("button", { name: /^Menu/ }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: /^Security/ })).toHaveAccessibleName(/2 urgent security findings/);
+  await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Close" }).click();
   // A page only in the sheet marks Menu.
   await page.goto("/analytics");
   await expect(page.getByRole("button", { name: /^Menu/ })).toHaveAttribute("aria-current", "true");
@@ -182,11 +184,10 @@ test("phone: the team switcher in the Menu sheet lists every team in rows a thum
 test("phone: the bar keeps a place for Pull requests", () => {
   // The kept place is in the bar's order, second, after Runs.
   expect(PHONE_BAR_KEYS[1]).toBe("pull-requests");
-  const sec = (key: string, label: string): NavSection => ({ key, label, icon: "reviews", pages: [{ href: `/${key}`, label }] });
-  const visible = [...NAV_SECTIONS, sec("pull-requests", "Pull requests")].map((section) => ({ section, href: section.pages[0].href }));
-  // Once a Pull requests destination exists it is in the bar and Security moves into the Menu sheet.
+  const visible = NAV_SECTIONS.map((section) => ({ section, href: section.pages[0].href }));
+  // Pull requests is a destination now: it is in the bar and Security moves into the Menu sheet.
   expect(phoneBar(visible).map((x) => x.section.key)).toEqual(["runs", "pull-requests", "reviews", "chat"]);
-  // Today: Runs, Code review, Chat and Security.
-  const today = NAV_SECTIONS.map((section) => ({ section, href: section.pages[0].href }));
-  expect(phoneBar(today).map((x) => x.section.key)).toEqual(["runs", "reviews", "chat", "security"]);
+  // Someone who can't open Pull requests gets Runs, Code review, Chat and Security.
+  const without = visible.filter((x) => x.section.key !== "pull-requests");
+  expect(phoneBar(without).map((x) => x.section.key)).toEqual(["runs", "reviews", "chat", "security"]);
 });

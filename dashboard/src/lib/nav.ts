@@ -47,7 +47,7 @@ export const NAV_SECTIONS: NavSection[] = [
   // Every open pull request in the installed repos, people's and CoderHelm's,
   // grouped by whose turn it is. Reading it is everyone's ("view").
   // Its key is the one the phone bar keeps its second place for.
-  { key: "pull-requests", label: "Pull requests", icon: "prs", pages: [{ href: "/prs", label: "Pull requests", need: "view" }] },
+  { key: "pull-requests", label: "Pull requests", phoneLabel: "PRs", icon: "prs", pages: [{ href: "/prs", label: "Pull requests", need: "view" }] },
   {
     key: "plans",
     label: "Plans",
