@@ -57,7 +57,17 @@ export const NAV_SECTIONS: NavSection[] = [
   // Every open pull request in the installed repos, people's and CoderHelm's,
   // grouped by whose turn it is. Reading it is everyone's ("view"). Its key is
   // the phone bar's "prs" place.
-  { key: "prs", label: "Pull requests", icon: "prs", pages: [{ href: "/prs", label: "Pull requests", need: "view" }] },
+  // The Overview (the org's state in one screen) comes first, so the menu
+  // lands there; the List is every pull request by whose turn it is.
+  {
+    key: "prs",
+    label: "Pull requests",
+    icon: "prs",
+    pages: [
+      { href: "/prs/overview", label: "Overview", need: "view" },
+      { href: "/prs", label: "List", need: "view" },
+    ],
+  },
   {
     key: "plans",
     label: "Plans",

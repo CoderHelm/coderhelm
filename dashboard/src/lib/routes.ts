@@ -32,6 +32,7 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/inbox/answer": { label: "Answer", parent: "/inbox", detail: true, tab: "Answer CoderHelm", description: "Answer a question CoderHelm asked, on one screen, and let its run carry on." },
   "/inbox/pr": { label: "Pull request", parent: "/inbox", detail: true, tab: "Approve or merge", description: "One pull request to approve or merge: what it does, its checks and CoderHelm's review first, then the diff." },
   "/prs": { label: "Pull requests", description: "Every open pull request in your repos, people's and CoderHelm's: whose turn it is, what each one needs next and from whom, and its path to merge." },
+  "/prs/overview": { label: "Overview", parent: "/prs", tab: "Pull requests overview", description: "Where your org's pull requests wait, for whom, and whether that is usual: a summary, open work by age, each repo's health, review and CoderHelm's part." },
   "/runs/detail": { label: "Run", parent: "/", detail: true, description: "One run, step by step: from the ticket to the plan, the code, the tests and the pull request." },
 
   "/setup": { label: "Setup", description: "Recommended settings for every repo: what CoderHelm found in each one, what it recommends and why, and the runs that applied them." },

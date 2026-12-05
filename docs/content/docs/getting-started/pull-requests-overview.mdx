@@ -1,0 +1,171 @@
+---
+title: Pull requests overview
+description: One page for the state of your org's pull requests. It shows where open work waits, for whom, and whether that is usual for your org, with what stalled, what broke, whether review happened and what's past a deadline.
+---
+
+Open **Pull requests**. The **Overview** tab is the default and the **List** tab holds every pull request by whose turn it is. Pick an org, one repo or all of them, and a window (the last 7, 14 or 28 days). Each window is compared with the 8 weeks before it.
+
+The overview counts **every** pull request in your installed repos, whether a person, CoderHelm, Dependabot or another bot wrote it. CoderHelm's pull requests are one slice of the same numbers and appear in their own panel.
+
+![The overview for the acme org: the summary, the stage strip and the repo table](/images/pull-requests-overview/org-desktop.png)
+
+## How the numbers are made
+
+- **Thresholds come from your own history.** "Usual" means a percentile of your merged pull requests, never a number from another company. A repo uses its own percentiles once it has **30 merged pull requests in 90 days**. Until then it uses the org's, and the page says so.
+- **Eight weeks before ranges.** A count is unusual when it falls outside the lowest and highest of its previous 8 weekly values. Until there are 8 weeks of history, the aging chart also shows two outside benchmarks as faint bands, labeled as external.
+- **No rate on fewer than 10 events.** A share such as "human-reviewed" or "merge rate" is left blank when fewer than 10 pull requests stand behind it.
+- **Nothing is estimated.** When CoderHelm doesn't hold the data a number needs, the page says **Not enough history yet** (it is collecting it) or **Not recorded yet** (it doesn't collect it yet). It never shows a zero it can't back.
+- **No person is ranked.** No count, ranking or duration is ever shown per person. A name appears only as the owner of one item that needs attention, or in a pull request's own row in the list.
+
+When CoderHelm is first installed it reads your merged and closed pull requests back from GitHub, under the same hourly budget as everything else it does. Until that finishes, the page shows how far it has got, for example "12 of 40 repos read".
+
+## The summary
+
+![A slipping week for acme: the verdict, three tiles and what needs attention](/images/pull-requests-overview/org-summary-bad.png)
+
+The summary is written from computed facts with fixed sentences. Every number in it links to the pull requests it counts. **View source** lists the facts and the verdict rule.
+
+- **The verdict** is one of four words.
+  - **Slipping:** an obligation is breached, such as a critical security fix past its deadline or a bypass merge nobody reviewed afterwards.
+  - **At risk:** a headline number is outside its 8-week range in the bad direction.
+  - **Quiet:** merges are under a quarter of the 8-week median and nothing is past usual.
+  - **Healthy:** none of the above.
+
+  The org takes the worst state of any repo holding 10% or more of the open pull requests, plus any obligation breach in any repo, so one tiny repo can't turn the org red but a single critical fix still counts.
+- **Three tiles** stay the same every week, so you can compare them:
+  - **Stale** counts idle pull requests and matches the Stale panel's top line.
+  - **Failures** shows the time main was red and the reverts this week.
+  - **Reviewed** is the share of merges a person approved.
+- **Needs attention** has at most five lines, ranked by severity and then age, each with an owner and an age. When a line has no owner it says why, for example "no reviewer assigned".
+- **What changed** names the largest move since last week. A change is mentioned only when it is at least 2 and at least 10% of the week before, and a wait only past a day.
+- **Stability** and **CoderHelm** lines always appear. CoderHelm's line starts with what it broke or is blocked on.
+
+A quiet week says what was checked:
+
+![A quiet week: nothing needs you, and the summary lists what it checked](/images/pull-requests-overview/org-summary-quiet.png)
+
+## Open now
+
+The strip splits open pull requests into six stages: **Draft**, **First review**, **In review**, **Blocked**, **CoderHelm working** and **Approved**, not merged. Each cell shows the count, the change since last week, an 8-week line and how many are past p85. Click a cell to open the list filtered to that stage.
+
+Under it, **Whose turn** splits the same pull requests by who moves next: people, CoderHelm, CI or the merge queue, or nobody. The **Condition** row overlays the staleness states below.
+
+The **aging chart** puts one mark per open pull request at its age since it was ready for review, on a log scale, with your p50, p85 and p95 cycle-time lines. The marks:
+
+- A circle is a person's pull request, a hexagon is CoderHelm's and a square is another bot's.
+- A hollow mark is idle.
+- A ring means it is blocked by a red main.
+
+Drag across a cluster, or press **Select past p85**, and the chart says what the selection has more of than the rest. Click a mark to open that pull request.
+
+## Every metric
+
+All durations start when a pull request is **ready for review**, which is when it leaves draft, or when it is created if it never was a draft. "Human" leaves out the author, CoderHelm and every other bot. Weekends count.
+
+| Metric | Definition | Threshold |
+| --- | --- | --- |
+| Open | Open pull requests that aren't drafts; drafts counted apart | Outside the 8-week range |
+| Cycle time | Merged minus ready, over the last 90 days; shown as p50, p85, p95 | The source of every "past usual" line |
+| Past usual | Open pull requests whose age is past the scope's p85 cycle time | A rising count against the 8-week range |
+| Time to first review, people | First review by a person minus ready; p50 and p85 over 8 weeks | Your p85 |
+| Time to first review, any reviewer | The same, counting CoderHelm and other bots | Shown beside the people's line, never instead of it |
+| Arrivals and merges | Pull requests reaching ready, and merged, in the window | Arrivals above merges two weeks running |
+| Merge rate | Merged / (merged + closed unmerged) for pull requests resolved in the window; open ones left out | Shown on 10 or more |
+| Human-reviewed share | Merges a person other than the author approved / all merges | Below the 8-week range, on 10 or more merges |
+| CI first try | The first required-check result on a pull request was green, with no rerun | Below the 8-week range, on 10 or more |
+| Flaky check | A check that failed and then passed on the same commit, twice or more in 30 days | 10 or more runs |
+| Reverts | Merged pull requests reverted within 14 days | Every one is listed |
+| Merged PRs later reverted or hotfixed | (Reverted + hotfix suspects) / merged, 30 days, by author type | Labeled a proxy, not a DORA figure |
+| Large PR share | Merges over 400 changed lines / merges | Above the 8-week range |
+| Review concentration | Share of human reviews done by the busiest 20% of reviewers, 30 days | No names, ever |
+| Review queue gap | Review requests made minus human reviews done, this week | Positive two weeks running |
+
+Hotfix and incident links are always labeled **suspect** with their reason, because tracing a fix back to the change that caused it is often wrong.
+
+## Stale states
+
+![The Stale panel for acme](/images/pull-requests-overview/org-panel-stale.png)
+
+Only people's actions reset a pull request's clock. Bot pushes, label changes and CI updates don't, so a pull request only bots touch can't look fresh. The author's clock (commits, replies) and the reviewers' clock (reviews, comments) are kept apart, and whose turn it is decides which one counts.
+
+| State | Meaning |
+| --- | --- |
+| **Stale** | Open, not a draft or blocked, and whoever holds the turn has done nothing for longer than the p85 time in that stage, with a floor of one day. This is the Stale tile. |
+| **Stuck** | Can't merge without action: conflicts, a failing required check, a missing review, waiting on another pull request. This is the Blocked stage. |
+| **Abandoned candidate** | No author action for longer than the p95 cycle time and at least 14 days, with a reviewer's change request unanswered. |
+| **Zombie** | Open past the p95 cycle time, where only bots and CI have touched it lately. |
+| **High drift** | Commits on main since it branched that touch its files, at or above the p85 at merge. |
+
+**Open past usual** is a second, different measure shown in the panel: it counts old pull requests whether or not anyone is acting on them.
+
+CoderHelm never closes an idle pull request. Archive candidates (idle 30 days or more) are counted so a team can decide what to do with them.
+
+## Failures and incidents
+
+![The Failures and incidents panel](/images/pull-requests-overview/org-panel-failures.png)
+
+Flaky checks are kept apart from real breaks, reruns never count as fixes, and CI queue time is shown on its own as capacity, never as a failure. CoderHelm's runs each end in exactly one state: green on the first try, green after fixes, green only on a rerun (flaky, not fixed), gave up, blocked, or stopped by a person, with the reason.
+
+## Review health
+
+![The Review health panel](/images/pull-requests-overview/org-panel-review.png)
+
+Each merge lands in exactly one of five **coverage states**:
+
+1. **Human-approved:** a person other than the author approved it.
+2. **AI-reviewed only:** only CoderHelm or another bot approved it. AI review never counts as human review.
+3. **Non-owner approval:** a person approved it but CODEOWNERS required an owner.
+4. **Bypass or exemption:** it merged past a rule that still held it.
+5. **No review:** nobody reviewed it.
+
+Quick approvals with no comment are measured by pull request size, because a silent approval on a 3-line change is fine and on a 600-line change it isn't. Load belongs to repos and paths, never to people. CoderHelm's own findings are a funnel: raised, acknowledged, changed and verified fixed on a later commit, with the ones dismissed as incorrect beside it.
+
+## Security and policy
+
+![The Security and policy panel](/images/pull-requests-overview/org-panel-security.png)
+
+Security fixes are measured against your org's deadlines. The defaults are **7 days for critical, 30 for high, 90 for medium and 180 for low**, and a vulnerability on the known-exploited list counts as critical. The panel shows:
+
+- open fixes by severity, and the oldest past its deadline;
+- bypass merges, and whether anyone reviewed them afterwards;
+- merges with no independent human approval, split by who wrote them;
+- CoderHelm's own exempt merges and its merges without a person's approval.
+
+CoderHelm reports these about itself, because nothing else would.
+
+## This week's events
+
+![This week's events](/images/pull-requests-overview/org-panel-events.png)
+
+Only notable events appear, each behind its own floor, at most eight at a time and filterable by kind:
+
+- main red for longer than usual;
+- reverts;
+- bypass merges;
+- security deadlines passed;
+- new flaky checks;
+- CoderHelm giving up or being stopped;
+- rule and CODEOWNERS changes;
+- repos coming online or going quiet.
+
+## One repo
+
+Click a repo to see the same overview for that repo alone. It adds the open pull requests by stage over 12 weeks, and the cycle time of every merged pull request against the same percentile lines.
+
+![The overview for one repo, acme/checkout](/images/pull-requests-overview/org-repo.png)
+
+## On a phone
+
+![The overview on a phone](/images/pull-requests-overview/org-phone.png)
+
+The summary comes first, then the stages as a grid, the pull requests past usual, one line per panel that opens it, and the repos.
+
+## Digest, nudges and alerts
+
+Everything that reaches people is **off until a team turns it on**, and nothing is sent yet. Turning these on comes in a later release, and this page will say where. When they arrive, this is how they behave:
+
+- **Weekly digest:** sent by Slack or email on Monday morning, to subscribers only. It carries the summary, the three largest changes since last week, the pull requests past p95 by repo, obligation breaches and CoderHelm's line.
+- **Nudges:** turned on per team, and sent privately to whoever holds the turn. A pull request is nudged when it crosses its stage's p85, again two and four working days later, then never again. One with activity in the last working day is skipped.
+- **Alerts for leaders:** a breached obligation, main red for longer than usual, a repo whose review queue is growing while its old pull requests are outside their range, or data that stopped updating for more than an hour.
+
+CoderHelm never closes an idle pull request on its own.

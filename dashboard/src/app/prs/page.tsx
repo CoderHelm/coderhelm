@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, type PrBackfill, type PrRow, type PrsPage, type PrsQuery, type PrTurn } from "@/lib/api";
+import { api, ApiError, type PrBackfill, type PrRow, type PrsPage, type PrsQuery, type PrStage, type PrTurn } from "@/lib/api";
 import { RoleGuard } from "@/components/role-guard";
 import { Page, PageHeader } from "@/components/page";
 import {
@@ -89,7 +89,7 @@ function typing(e: KeyboardEvent): boolean {
 const rowId = (key: string) => `pr-row-${key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 
 function PrsPage() {
-  const [params, setParams] = useListParams({ org: "", repo: "", turn: "", state: "", person: "", q: "", view: "", pr: "" });
+  const [params, setParams] = useListParams({ org: "", repo: "", turn: "", state: "", person: "", q: "", view: "", stage: "", past: "", pr: "" });
   const phone = usePhone();
   const split = useSplit();
   const [page, setPage] = useState<PrsPage | null>(null);
@@ -117,9 +117,11 @@ function PrsPage() {
       person: params.person,
       q: params.q,
       view: isView(params.view) ? params.view : "",
+      stage: isStage(params.stage) ? params.stage : "",
+      past: params.past === "p85" || params.past === "p95" ? params.past : "",
       limit: PAGE_SIZE,
     }),
-    [params.org, params.repo, params.turn, params.state, params.person, params.q, params.view],
+    [params.org, params.repo, params.turn, params.state, params.person, params.q, params.view, params.stage, params.past],
   );
 
   const gen = useRef(0);
@@ -196,7 +198,12 @@ function PrsPage() {
       .finally(() => setLoadingMore(false));
   };
 
-  const rows = useMemo(() => [...(page?.prs ?? []), ...more], [page, more]);
+  // The overview's filters. A backend that doesn't filter by stage yet still
+  // gets the rows narrowed here, from the stage each row carries.
+  const rows = useMemo(() => {
+    const all = [...(page?.prs ?? []), ...more];
+    return isStage(params.stage) ? all.filter((r) => !r.stage || r.stage === params.stage) : all;
+  }, [page, more, params.stage]);
   const groups = useMemo(() => groupByTurn(rows), [rows]);
   const viewer = page?.viewer ?? null;
   const counts = page?.counts ?? {};
@@ -265,8 +272,8 @@ function PrsPage() {
     return () => document.removeEventListener("keydown", onKey);
   }, [order, focusKey, focusRow, openPr, closePr, params.pr, split]);
 
-  const filtered = !!(params.turn || params.state || params.person || params.q || params.view);
-  const clear = () => setParams({ turn: "", state: "", person: "", q: "", view: "" });
+  const filtered = !!(params.turn || params.state || params.person || params.q || params.view || params.stage || params.past);
+  const clear = () => setParams({ turn: "", state: "", person: "", q: "", view: "", stage: "", past: "" });
   const scopeLabel = params.repo || params.org || "every repo";
   const detailOpen = !!open;
   const overlay = detailOpen && !split;
@@ -307,6 +314,8 @@ function PrsPage() {
       </SavedViews>
 
       <TurnStrip counts={counts.turn ?? {}} value={params.turn} onPick={(t) => setParams({ turn: params.turn === t ? "" : t, view: "" })} />
+
+      <OverviewFilters stage={params.stage} past={params.past} onClear={(k) => setParams({ [k]: "" })} />
 
       <ListToolbar
         className="mt-4"
@@ -442,6 +451,49 @@ function History({ backfill }: { backfill: PrBackfill[] }) {
           ))}
       </ul>
     </details>
+  );
+}
+
+const STAGE_WORDS: Record<string, string> = {
+  draft: "Draft",
+  first_review: "Waiting for first review",
+  in_review: "In review",
+  blocked: "Blocked",
+  coderhelm_working: "CoderHelm working",
+  approved: "Approved, not merged",
+};
+
+function isStage(v: string): v is PrStage {
+  return v in STAGE_WORDS;
+}
+
+/** The filters the overview opens the list with, each one clearable. */
+function OverviewFilters({ stage, past, onClear }: { stage: string; past: string; onClear: (k: "stage" | "past") => void }) {
+  const chips: { k: "stage" | "past"; text: string }[] = [];
+  if (isStage(stage)) chips.push({ k: "stage", text: `Stage: ${STAGE_WORDS[stage]}` });
+  if (past === "p85" || past === "p95") chips.push({ k: "past", text: `Open past the ${past}` });
+  if (chips.length === 0) return null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="prs-overview-filters">
+      <Link href="/prs/overview" className={`${linkButton} text-xs`}>
+        From the overview
+      </Link>
+      {chips.map((c) => (
+        <button
+          key={c.k}
+          type="button"
+          onClick={() => onClear(c.k)}
+          aria-label={`Clear filter: ${c.text}`}
+          className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800/60 px-2.5 text-xs text-zinc-200 hover:bg-zinc-800 ${focusRing}`}
+          data-testid="prs-filter-chip"
+        >
+          {c.text}
+          <span aria-hidden="true" className="text-zinc-400">
+            &times;
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 
