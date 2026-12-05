@@ -40,7 +40,8 @@ test('the changelog has one heading per release: linked to GitHub, anchored at i
   expect(id).toMatch(/^v\d+\.\d+\.\d+(-beta\.\d+)?$/);
   // The heading's text is the version, channel and day, and links to the release.
   const release = first.locator('a[href*="/releases/tag/"]');
-  await expect(release).toHaveAttribute('href', new RegExp(`/releases/tag/${id!.replace(/\./g, '\\.')}$`));
+  expect(await release.getAttribute('href')).toMatch(/\/releases\/tag\/[^/]+$/);
+  expect((await release.getAttribute('href'))!.endsWith(`/releases/tag/${id}`)).toBe(true);
   await expect(release).toHaveText(/^v\d+\.\d+\.\d+ \((beta|stable)\) · [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
   // Beside it, its own anchor link.
   await expect(first.locator(`a[href="#${id}"]`)).toHaveAttribute('aria-label', 'Link to this release');
