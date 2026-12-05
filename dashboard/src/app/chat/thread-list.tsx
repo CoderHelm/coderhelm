@@ -217,7 +217,7 @@ export function ThreadList({
             type="button"
             onClick={onNew}
             data-testid="new-chat"
-            className={`inline-flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-800 px-3 text-sm text-zinc-200 hover:bg-zinc-800/70 ${focusRing}`}
+            className={`inline-flex h-9 max-md:h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-800 px-3 text-sm text-zinc-200 hover:bg-zinc-800/70 ${focusRing}`}
           >
             <ComposeIcon />
             <span className="min-w-0 flex-1 truncate text-left">New chat</span>
@@ -252,7 +252,7 @@ export function ThreadList({
               aria-label="Search chats"
               placeholder="Search chats"
               data-testid="thread-search"
-              className="h-8 w-full rounded-lg border border-transparent bg-zinc-900 pl-8 pr-2 text-sm text-zinc-200 placeholder-zinc-500 focus:border-zinc-600 focus:outline-none"
+              className="h-8 max-md:h-11 w-full rounded-lg border border-transparent bg-zinc-900 pl-8 pr-2 text-sm text-zinc-200 placeholder-zinc-500 focus:border-zinc-600 focus:outline-none"
             />
           </label>
           {bulk && !selecting && (threads ?? []).some(selectable) && (
@@ -355,7 +355,7 @@ export function ThreadList({
         <div className="mt-3 border-t border-zinc-800/80 pt-3">
           <Link
             href={KNOWLEDGE_HREF}
-            className={`flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-2 text-sm text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 ${focusRing}`}
+            className={`flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-2 max-md:min-h-12 text-sm text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 ${focusRing}`}
           >
             <BookIcon />
             <span className="min-w-0 flex-1 truncate">Knowledge</span>
@@ -411,7 +411,7 @@ function ThreadRow({
       <li className="min-w-0" data-testid="thread-row">
         {canChange ? (
           <label
-            className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${checked ? "bg-zinc-800 text-zinc-100" : "text-zinc-300 hover:bg-zinc-800/50"}`}
+            className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 max-md:min-h-12 text-sm ${checked ? "bg-zinc-800 text-zinc-100" : "text-zinc-300 hover:bg-zinc-800/50"}`}
           >
             <input
               type="checkbox"
@@ -465,7 +465,7 @@ function ThreadRow({
         }}
         aria-current={current ? "page" : undefined}
         title={t.title}
-        className={`flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${canChange ? "pr-9" : ""} ${current ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"} ${focusRing}`}
+        className={`flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 max-md:min-h-12 text-sm ${canChange ? "pr-9" : ""} ${current ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"} ${focusRing}`}
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate">{t.title}</span>

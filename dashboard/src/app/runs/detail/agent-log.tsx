@@ -946,7 +946,7 @@ export function AgentLogPanel({ log, traces, runId, diffUrl, live, failed = fals
       </div>
       <div ref={end} aria-hidden="true" />
       {live && fresh > 0 && (
-        <div className="pointer-events-none sticky bottom-4 flex justify-center">
+        <div className="pointer-events-none sticky bottom-[calc(var(--bottom-bar)+1rem)] flex justify-center">
           <button type="button" onClick={() => end.current?.scrollIntoView({ block: "end" })} className={`pointer-events-auto ${buttonClass("primary", "sm")} shadow-lg`}>
             {plural(fresh, "new step")}
           </button>
