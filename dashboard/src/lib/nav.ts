@@ -7,7 +7,7 @@
 import { ANY_CHANGE } from "./capabilities";
 import { KNOWLEDGE_HREF, normalizePath } from "./routes";
 
-export type NavIconKey = "inbox" | "runs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
+export type NavIconKey = "inbox" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
 
 export interface NavPage {
   href: string;
@@ -54,6 +54,10 @@ export const NAV_SECTIONS: NavSection[] = [
     countKey: "setupTodo",
   },
   { key: "runs", label: "Runs", icon: "runs", pages: [{ href: "/", label: "Runs" }], alsoUnder: ["/runs"] },
+  // Every open pull request in the installed repos, people's and CoderHelm's,
+  // grouped by whose turn it is. Reading it is everyone's ("view"). Its key is
+  // the phone bar's "prs" place.
+  { key: "prs", label: "Pull requests", icon: "prs", pages: [{ href: "/prs", label: "Pull requests", need: "view" }] },
   {
     key: "plans",
     label: "Plans",

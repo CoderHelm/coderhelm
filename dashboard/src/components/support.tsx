@@ -70,12 +70,15 @@ export function Avatar({
   url,
   support = false,
   size = "md",
+  oneLetter = false,
 }: {
   name: string;
   email?: string;
   url?: string;
   support?: boolean;
   size?: "sm" | "md";
+  /** One initial, for faces that overlap in a stack. */
+  oneLetter?: boolean;
 }) {
   const box = size === "sm" ? "h-6 w-6 text-xs" : "h-8 w-8 text-xs";
   if (support) {
@@ -93,7 +96,53 @@ export function Avatar({
   }
   return (
     <span aria-hidden="true" className={`${box} grid shrink-0 place-items-center rounded-full font-semibold ring-2 ring-zinc-950 ${avatarTone(email || name)}`}>
-      {initials(name)}
+      {oneLetter ? initials(name).slice(0, 1) : initials(name)}
+    </span>
+  );
+}
+
+/** One face in an `AvatarGroup`. */
+export interface GroupPerson {
+  key: string;
+  name: string;
+  email?: string;
+  url?: string;
+  /** CoderHelm itself: its hexagon, never a person's circle. */
+  coderhelm?: boolean;
+}
+
+/** CoderHelm's own face: a hexagon, so it never passes for a person's avatar. */
+export function CoderHelmAvatar({ size = "sm" }: { size?: "sm" | "md" }) {
+  const box = size === "sm" ? "h-6 w-6" : "h-8 w-8";
+  return (
+    <span aria-hidden="true" data-testid="coderhelm-avatar" className={`${box} grid shrink-0 place-items-center text-sky-300`}>
+      <svg viewBox="0 0 24 24" className="h-full w-full" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+        <path d="M12 2.2l8.5 4.9v9.8L12 21.8l-8.5-4.9V7.1z" />
+        <text x="12" y="15.2" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="currentColor" fillOpacity="1" stroke="none">AI</text>
+      </svg>
+    </span>
+  );
+}
+
+/** Overlapping avatars, with "+3" past `max` and every name for a screen reader. */
+export function AvatarGroup({ people, max = 5, label }: { people: GroupPerson[]; max?: number; label: string }) {
+  const shown = people.slice(0, max);
+  const more = people.length - shown.length;
+  return (
+    <span className="flex items-center" data-testid="avatar-stack" title={people.map((p) => p.name).join(", ")}>
+      <span className="sr-only">
+        {label}: {people.map((p) => p.name).join(", ")}
+      </span>
+      {shown.map((p, i) => (
+        <span key={p.key} className={`rounded-full ${i ? "-ml-1" : ""}`}>
+          {p.coderhelm ? <CoderHelmAvatar /> : <Avatar name={p.name} email={p.email} url={p.url} size="sm" oneLetter={people.length > 1} />}
+        </span>
+      ))}
+      {more > 0 && (
+        <span aria-hidden="true" className="-ml-1 grid h-6 min-w-6 place-items-center rounded-full bg-zinc-800 px-1 text-xs font-medium text-zinc-300 ring-2 ring-zinc-950">
+          +{more}
+        </span>
+      )}
     </span>
   );
 }
@@ -101,24 +150,12 @@ export function Avatar({
 /** Overlapping avatars of everyone on a ticket, with "+3" past `max`. */
 export function AvatarStack({ ticket, avatars = {}, max = 5 }: { ticket: SupportTicket; avatars?: Record<string, string>; max?: number }) {
   const people = ticketPeople(ticket);
-  const shown = people.slice(0, max);
-  const more = people.length - shown.length;
   return (
-    <span className="flex items-center" data-testid="avatar-stack" title={people.map((p) => p.name).join(", ")}>
-      <span className="sr-only">
-        {people.length} {people.length === 1 ? "person" : "people"} on this ticket: {people.map((p) => p.name).join(", ")}
-      </span>
-      {shown.map((p, i) => (
-        <span key={p.key} className={i ? "-ml-2" : ""}>
-          <Avatar name={p.name} email={p.email} url={avatars[p.email.toLowerCase()]} size="sm" />
-        </span>
-      ))}
-      {more > 0 && (
-        <span aria-hidden="true" className="-ml-2 grid h-6 min-w-6 place-items-center rounded-full bg-zinc-800 px-1 text-xs font-medium text-zinc-300 ring-2 ring-zinc-950">
-          +{more}
-        </span>
-      )}
-    </span>
+    <AvatarGroup
+      max={max}
+      label={`${people.length} ${people.length === 1 ? "person" : "people"} on this ticket`}
+      people={people.map((p) => ({ key: p.key, name: p.name, email: p.email, url: avatars[p.email.toLowerCase()] }))}
+    />
   );
 }
 

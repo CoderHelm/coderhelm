@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { ChevronRightIcon } from "../icons";
 import { Skeleton } from "../skeleton";
 import { focusRing, secondaryButton } from "../ui";
@@ -16,9 +16,24 @@ import { Problem } from "../problem";
 // line, and chips with the time on the right; details open under the row.
 
 /** The box the rows sit in. */
-export function List({ children, label, className = "" }: { children: ReactNode; label?: string; className?: string }) {
+export function List({
+  children,
+  label,
+  className = "",
+  listProps,
+  listRef,
+}: {
+  children: ReactNode;
+  label?: string;
+  className?: string;
+  /** More attributes on the <ul>: a windowed list's spacing, an id the keyboard moves through. */
+  listProps?: HTMLAttributes<HTMLUListElement> & Record<`data-${string}`, string>;
+  listRef?: Ref<HTMLUListElement>;
+}) {
   return (
     <ul
+      {...listProps}
+      ref={listRef}
       aria-label={label}
       className={`divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30 ${className}`}
     >
@@ -85,6 +100,25 @@ export interface ListRowProps {
   className?: string;
   /** Extra data-* for tests, e.g. { status: "running" }. */
   data?: Record<string, string>;
+  /**
+   * More attributes on the row's <li>: its spoken sentence (`aria-label`),
+   * its place in a windowed list (`aria-posinset`, `aria-setsize`), a
+   * `tabIndex` and key handlers for a list the keyboard moves through.
+   */
+  rowProps?: HTMLAttributes<HTMLLIElement>;
+  rowRef?: Ref<HTMLLIElement>;
+  /** False: the chips, time and actions show from `sm:` up only, so a phone row stays short. */
+  chipsOnPhone?: boolean;
+  /** False: the meta line shows from `sm:` up only. */
+  metaOnPhone?: boolean;
+  /** A short line above the title (a state and where it is). */
+  eyebrow?: ReactNode;
+  /** The title stays on one line, cut with an ellipsis, on every screen. */
+  oneLineTitle?: boolean;
+  /** The summary sits right under the title, above the meta line (it is the row's point). */
+  summaryFirst?: boolean;
+  /** False: the summary is never cut; it wraps as far as it needs. */
+  summaryClamp?: boolean;
   children?: ReactNode;
 }
 
@@ -114,6 +148,14 @@ export function ListRow({
   testId,
   className = "",
   data,
+  rowProps,
+  rowRef,
+  chipsOnPhone = true,
+  metaOnPhone = true,
+  eyebrow,
+  oneLineTitle = false,
+  summaryFirst = false,
+  summaryClamp = true,
   children,
 }: ListRowProps) {
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
@@ -126,12 +168,18 @@ export function ListRow({
   const dataAttrs = Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const menuItems = (menu ?? []).filter(Boolean);
   const metaBits = (meta ?? []).filter((m) => m !== null && m !== undefined && m !== false && m !== "");
-  const titleClass = `relative block line-clamp-2 sm:truncate rounded text-sm font-medium ${
+  const titleClass = `relative block ${oneLineTitle ? "truncate" : "line-clamp-2 sm:truncate"} rounded text-sm font-medium ${
     quiet ? "text-zinc-400" : "text-zinc-100"
   } ${href || externalHref ? "hover:underline" : ""} ${focusRing}`;
 
+  const summaryLine = summary ? (
+    <p className={`mt-1 ${summaryClamp ? "line-clamp-2" : "[overflow-wrap:anywhere]"} text-xs ${summaryTone ? toneText(summaryTone) : "text-zinc-400"}`}>{summary}</p>
+  ) : null;
+
   return (
     <li
+      {...rowProps}
+      ref={rowRef}
       className={`px-4 py-3 ${select?.checked ? "bg-zinc-800/40" : ""} ${className}`}
       data-testid={testId}
       data-selected={select ? String(select.checked) : undefined}
@@ -158,6 +206,7 @@ export function ListRow({
         ) : null}
         <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-4">
           <div className="min-w-0 flex-1">
+            {eyebrow && <div className="mb-0.5 flex min-w-0 items-center gap-2 text-xs text-zinc-400">{eyebrow}</div>}
             {href ? (
               <Link href={href} className={titleClass} title={titleText}>
                 {title}
@@ -172,10 +221,11 @@ export function ListRow({
                 {title}
               </span>
             )}
+            {summaryFirst && summaryLine}
             {metaBits.length > 0 && (
               // The dot rides at the end of the bit before it, so a wrapped
               // line never starts with a stray separator.
-              <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-zinc-400">
+              <p className={`mt-0.5 min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-zinc-400 ${metaOnPhone ? "flex" : "hidden sm:flex"}`}>
                 {metaBits.map((m, i) => (
                   <span key={i} className="min-w-0 [overflow-wrap:anywhere]">
                     <span>{m}</span>
@@ -188,13 +238,13 @@ export function ListRow({
                 ))}
               </p>
             )}
-            {summary && (
-              <p className={`mt-1 line-clamp-2 text-xs ${summaryTone ? toneText(summaryTone) : "text-zinc-400"}`}>{summary}</p>
-            )}
+            {!summaryFirst && summaryLine}
             {children}
           </div>
           {(chips || time || actions || details || menuItems.length > 0) && (
-            <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:mt-0 sm:max-w-[50%] sm:shrink-0 sm:justify-end">
+            <div
+              className={`mt-2 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:mt-0 sm:flex sm:max-w-[50%] sm:shrink-0 sm:justify-end ${chipsOnPhone ? "flex" : "hidden"}`}
+            >
               {chips}
               {time && <Time iso={time} className="text-xs text-zinc-400" />}
               {actions}

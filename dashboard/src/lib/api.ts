@@ -1480,6 +1480,20 @@ export const api = {
     const q = params.toString();
     return request<{ prs?: LivePr[] }>(`/api/reviewer/live${q ? `?${q}` : ""}`).then((r) => r.prs ?? []);
   },
+  /**
+   * Every open pull request in the team's installed repos, people's and
+   * CoderHelm's, each with its one state and what it needs next from whom.
+   * The team comes from the session. A 404 means this backend doesn't serve it yet.
+   */
+  listPrs: (q: PrsQuery = {}) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
+    const s = params.toString();
+    return request<PrsPage>(`/api/prs${s ? `?${s}` : ""}`);
+  },
+  /** One pull request: the path to merge, the wait ledger and the timeline. */
+  getPr: (repo: string, number: number) =>
+    request<PrDetail>(`/api/prs/detail?repo=${encodeURIComponent(repo)}&number=${number}`),
   /** A repo's open pull requests, most recently updated first (read from GitHub through the app). */
   listOpenPrs: (repo: string) =>
     request<{ prs?: OpenPr[] }>(`/api/reviewer/open-prs?repo=${encodeURIComponent(repo)}`).then((r) => r.prs ?? []),
@@ -2278,6 +2292,174 @@ export interface LivePr {
     checklist?: MergeChecklistLine[];
     stopped?: GateStop | null;
   } | null;
+}
+
+/** Filters for `GET /api/prs`; every one optional. */
+export interface PrsQuery {
+  org?: string;
+  repo?: string;
+  turn?: PrTurn | "";
+  state?: string;
+  person?: string;
+  q?: string;
+  view?: PrView | "";
+  limit?: number;
+  cursor?: string;
+}
+
+/** Who has the next move on a pull request. "you" is "person" seen by the viewer. */
+export type PrTurn = "you" | "person" | "coderhelm" | "machines" | "done";
+
+/** The saved views every team has. */
+export type PrView = "my_turn" | "coderhelm_working" | "needs_decision" | "ready" | "stale";
+
+/** Exactly one per pull request, first match wins (the server decides). */
+export type PrState =
+  | "merged" | "closed" | "in_queue" | "left_queue" | "coderhelm_working" | "needs_decision" | "draft" | "waiting_on_pr"
+  | "conflicts" | "checks_failing" | "changes_requested" | "re_review" | "needs_reviewer" | "needs_review"
+  | "needs_code_owner" | "open_threads" | "checks_running" | "ready_auto_merge" | "ready_to_merge" | "unknown";
+
+/** Where a rule behind the next step is set. */
+export type PrRuleSource = "repo_rule" | "codeowners" | "required_check" | "team_rule" | "branch_rule";
+
+export interface PrNext {
+  code: string;
+  /** The needs sentence: the block, then who. */
+  text: string;
+  /** `coderhelm`, `ci`, `queue`, `nobody`, `author`, `person:<login>`, `team:<org>/<slug>`. */
+  from: string[];
+  since?: string | null;
+  rule?: PrRuleSource | string | null;
+}
+
+export interface PrPerson {
+  login: string;
+  /** author, committer, reviewer, commenter, requested, requester, coderhelm */
+  roles: string[];
+  coderhelm?: boolean;
+}
+
+export interface PrLink {
+  /** stack_base, stack_child, plan, depends */
+  kind: string;
+  repo: string;
+  number: number;
+  url?: string;
+  state?: PrState | string | null;
+}
+
+/** One open pull request as the list shows it. Fields past the key may be missing on older backends. */
+export interface PrRow {
+  key: string;
+  org: string;
+  repo: string;
+  number: number;
+  title: string;
+  url?: string;
+  author: { login: string; coderhelm?: boolean };
+  /** The person a CoderHelm pull request is for. */
+  for?: string | null;
+  draft?: boolean;
+  base?: string;
+  head?: string;
+  created_at?: string;
+  updated_at?: string;
+  state: PrState | string;
+  state_label?: string;
+  turn: PrTurn | string;
+  next: PrNext;
+  /** stale, stacked, agent_authored, large */
+  modifiers?: string[];
+  people?: PrPerson[];
+  checks?: { total: number; passed: number; failed: number; running: number; required_failed?: string[]; known?: boolean } | null;
+  reviews?: { approvals: number; required: number; changes_requested_by?: string[]; requested?: string[]; coderhelm_verdict?: string | null } | null;
+  conflict?: boolean | null;
+  open_threads?: number;
+  labels?: string[];
+  size?: { additions: number; deletions: number } | null;
+  last_action?: { actor: string; text: string; at: string } | null;
+  coderhelm?: { run_id?: string | null; session_id?: string | null; round?: number; working?: boolean; what?: string } | null;
+  links?: PrLink[];
+  waiting_since?: string | null;
+}
+
+export interface PrSource {
+  name: string;
+  read: "ok" | "held" | "failed" | string;
+  detail?: string;
+}
+
+/** One organization's reading of its closed and merged pull requests into history. */
+export interface PrBackfill {
+  owner: string;
+  months_read: number;
+  months_total: number;
+  done: boolean;
+  paused_until?: string | null;
+  paused_why?: string | null;
+  /** Pull requests read so far, per repo. */
+  repos?: Record<string, number>;
+  updated_at?: string | null;
+}
+
+export interface PrsPage {
+  prs: PrRow[];
+  total: number;
+  next?: string | null;
+  counts?: {
+    turn?: Partial<Record<PrTurn, number>>;
+    state?: Record<string, number>;
+    repo?: Record<string, number>;
+    org?: Record<string, number>;
+    views?: Partial<Record<PrView, number>>;
+  };
+  viewer?: string | null;
+  synced_at?: string | null;
+  sources?: PrSource[];
+  /** History reading per organization; absent or empty shows nothing. */
+  backfill?: PrBackfill[];
+}
+
+export interface PrChecklistLine {
+  key: string;
+  mark: "done" | "waiting" | "blocked" | "none" | string;
+  text: string;
+  source?: PrRuleSource | string | null;
+}
+
+export interface PrLedgerSpan {
+  /** coderhelm, ci, queue, nobody, person:<login> */
+  who: string;
+  from: string;
+  to?: string | null;
+  secs: number;
+}
+
+export interface PrTimelineEvent {
+  at: string;
+  actor: string;
+  coderhelm?: boolean;
+  kind: string;
+  text: string;
+  run_id?: string | null;
+}
+
+export interface PrRun {
+  run_id: string;
+  title: string;
+  status: string;
+  started_at?: string | null;
+  ended_at?: string | null;
+  url?: string;
+}
+
+export interface PrDetail {
+  pr: PrRow;
+  checklist: PrChecklistLine[];
+  ledger: { open_secs: number; spans: PrLedgerSpan[]; totals: { who: string; secs: number }[] };
+  timeline: PrTimelineEvent[];
+  runs: PrRun[];
+  synced_at?: string | null;
 }
 
 /** A person's stop of auto-merge. `by` is a GitHub login when `is_login`, else the user's email. */

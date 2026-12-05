@@ -18,7 +18,7 @@ import { Logo, TopBar, TopBarProvider } from "./top-bar";
 import { tabTitle as routeTabTitle } from "@/lib/routes";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
-import { BookIcon, ChatIcon, GearIcon, InboxIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
+import { BookIcon, ChatIcon, GearIcon, InboxIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
 import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
 import { inboxCount, INBOX_CHANGED } from "@/lib/inbox";
 import { MenuSearch } from "./menu-search";
@@ -84,6 +84,7 @@ function isPlatformAdmin(user: User | null): boolean {
 const NAV_ICONS: Record<NavIconKey, ReactNode> = {
   inbox: <InboxIcon />,
   runs: <PlayIcon />,
+  prs: <PullRequestIcon />,
   plans: <PlanIcon />,
   reviews: <ReviewerIcon />,
   logs: <LogFindingsIcon />,
@@ -1990,7 +1991,7 @@ function NavItemLink({ href, label, icon, current, badge }: { href: string; labe
         // fits a 1280x800 screen without scrolling.
         // On a phone (the Menu sheet) a row is 48px+ tall in 18px type, and the
         // current one also carries a bar on its left edge.
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
+        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 [@media(max-height:820px)]:py-0! max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
           current ? "bg-zinc-800 font-medium text-zinc-50 max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-zinc-300 md:text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
         }`}
       >
