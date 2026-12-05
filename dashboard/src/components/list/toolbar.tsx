@@ -71,7 +71,8 @@ export function ListToolbar({ search, status, repo, sort, filters, actions, onCl
         {filters}
         {showRepo && <RepoFilter {...repo} />}
         {sort && <SortSelect {...sort} />}
-        {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
+        {/* The actions wrap as a group on a narrow phone instead of pushing past the edge. */}
+        {actions && <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {(summary || onClear) && (
         <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-3 text-xs text-zinc-400">

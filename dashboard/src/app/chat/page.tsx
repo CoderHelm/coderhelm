@@ -801,7 +801,7 @@ function Chat() {
   }
 
   return (
-    <Page className="flex h-[calc(100dvh-5.25rem)] flex-col md:h-[calc(100dvh-7.25rem)]" testId="chat-page">
+    <Page className="flex h-[calc(100dvh-5.75rem-var(--bottom-bar)-env(safe-area-inset-top))] flex-col md:h-[calc(100dvh-7.25rem)]" testId="chat-page">
       {/* The empty page draws its own heading; an open chat's name is a hidden one (and the top bar's last crumb). */}
       {navSlot && !empty ? <PageHeader title={thread?.title ?? "Chat"} crumb={thread?.title ?? false} titleClassName="sr-only" /> : navSlot ? <OwnTitle /> : empty ? <OwnTitle /> : <PageHeader title="Chat" crumb={thread?.title} />}
       {navSlot && createPortal(list({ inSheet: true }), navSlot)}

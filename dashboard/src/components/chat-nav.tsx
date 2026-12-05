@@ -25,7 +25,7 @@ export function ChatSidebarNav() {
       <div data-settings-sticky="" className="sticky -top-3 z-10 -mx-3 bg-zinc-950 px-3 pb-1 pt-3">
         <Link
           href="/"
-          className={`mb-3 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100 ${focusRing}`}
+          className={`mb-3 flex items-center gap-2 rounded-md px-2 py-1.5 max-md:min-h-12 max-md:text-base text-sm text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100 ${focusRing}`}
         >
           <span aria-hidden="true">&lsaquo;</span> Back to CoderHelm
         </Link>

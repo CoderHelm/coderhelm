@@ -109,7 +109,7 @@ export function Menu({
                 setOpen(false);
                 item.onSelect();
               }}
-              className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm ${item.danger ? "text-red-300" : "text-zinc-200"} hover:bg-zinc-800 focus:bg-zinc-800 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
+              className={`flex w-full items-center justify-between gap-3 px-3 py-2 max-md:min-h-12 text-left text-sm ${item.danger ? "text-red-300" : "text-zinc-200"} hover:bg-zinc-800 focus:bg-zinc-800 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
             >
               <span className="min-w-0">
                 {item.label}

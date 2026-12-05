@@ -3,7 +3,8 @@ import { ROUTES } from "../src/lib/routes";
 import { mockWideApi } from "./wide-data";
 import { SAMPLE_QUERY } from "./wide-data/addresses";
 
-// No page scrolls sideways on a phone. Every page in the route map
+// No page scrolls sideways on a phone, down to 320px (WCAG 1.4.10 Reflow).
+// Every page in the route map
 // (lib/routes.ts) is opened at phone widths with records full of long,
 // unbroken strings (wide-data/long.ts): shas, URLs, branch names, file paths,
 // tables and code. A page fails if the document is wider than the screen, and
@@ -14,7 +15,7 @@ import { SAMPLE_QUERY } from "./wide-data/addresses";
 // any data it loads needs an answer in wide-data/: the spec fails and names
 // what is missing.
 
-const WIDTHS = [375, 390];
+const WIDTHS = [320, 375, 390];
 
 /** Every page in the route map, and the not-found page. */
 const PAGES = [...Object.keys(ROUTES), "/no-such-page"];

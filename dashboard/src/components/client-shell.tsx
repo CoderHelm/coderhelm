@@ -19,7 +19,8 @@ import { tabTitle as routeTabTitle } from "@/lib/routes";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
 import { BookIcon, ChatIcon, GearIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
-import { ADMIN_SECTIONS, NAV_SECTIONS, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
+import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
+import { PhoneBar, type PhoneBarItem } from "./phone-bar";
 import { SETTINGS_ITEMS, offered } from "./settings-items";
 import { isSelfHosted } from "@/lib/runtime-config";
 import { hybridGithubSetupTarget, hybridOAuthHandoff, maybeHybridOAuthCallback } from "@/lib/hybrid";
@@ -212,8 +213,10 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Small screens: the sidebar is a drawer opened from a top bar. From md up
-  // the wrapper is `display: contents`, so the desktop layout is untouched.
+
+  // Small screens: the sidebar is the Menu sheet, opened from the bottom bar
+  // (components/phone-bar.tsx) and filling the screen. From md up the wrapper
+  // is `display: contents`, so the desktop layout is untouched.
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -459,46 +462,19 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     <CommandPaletteProvider pages={palettePages(user, pluginsOn)} user={user}>
     <TopBarProvider>
       <div className="flex min-h-screen bg-zinc-950">
-        {menuOpen && (
-          <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMenuOpen(false)} />
-        )}
-        <div
-          id="app-menu"
-          ref={drawerRef}
-          role={menuOpen ? "dialog" : undefined}
-          aria-modal={menuOpen ? true : undefined}
-          aria-label={menuOpen ? "Menu" : undefined}
-          className={`${menuOpen ? "fixed inset-y-0 left-0 z-50 flex shadow-2xl" : "hidden"} md:contents`}
-        >
-          <Sidebar usage={usage} user={user} teams={teams} pluginsOn={pluginsOn} />
-          <button
-            type="button"
-            onClick={() => setMenuOpen(false)}
-            className="md:hidden absolute top-3 right-2 inline-flex h-8 items-center rounded-md px-2 text-xs text-zinc-400 hover:text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100"
-          >
-            Close
-          </button>
-        </div>
+        <ShellNav
+          usage={usage}
+          user={user}
+          teams={teams}
+          pluginsOn={pluginsOn}
+          menuOpen={menuOpen}
+          setMenuOpen={setMenuOpen}
+          drawerRef={drawerRef}
+          menuButtonRef={menuButtonRef}
+        />
         <div className="flex-1 min-w-0 flex flex-col">
           {user.support_view && <SupportViewBanner />}
-          <TopBar
-            teamName={teams.find((t) => t.current)?.org}
-            menuButton={
-              <button
-                ref={menuButtonRef}
-                type="button"
-                aria-label="Menu"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 md:hidden ${focusRing}`}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                  <line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" />
-                </svg>
-              </button>
-            }
-          />
+          <TopBar teamName={teams.find((t) => t.current)?.org} />
           <ShellBanners
             banners={banners.filter((b) => !dismissedBanners.has(b.id))}
             limit={usage && !dismissedBanners.has("token-limit-banner") ? reachedLimit(usage) : undefined}
@@ -512,7 +488,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
             onLimitPage={pathname.replace(/\/+$/, "") === "/settings/budget"}
             onDismiss={dismissBanner}
           />
-          <main className="flex-1 p-4 md:p-8">
+          {/* The page leaves room at the bottom for the phone's bar (--bottom-bar, globals.css). */}
+          <main className="flex-1 p-4 pb-[calc(var(--bottom-bar)+1.5rem)] md:p-8">
             <SetupBanner />
             {inSettings(pathname) ? (
               <div data-settings-layout="" className="w-full min-w-0">
@@ -536,6 +513,100 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     </ConfirmProvider>
     </ToastProvider>
   );
+}
+
+/**
+ * The app's navigation: the sidebar (from `md:` up), which on a phone is the
+ * Menu sheet, and the phone's bottom bar. It owns the menu counts, so a count
+ * arriving redraws the navigation only, never the page.
+ */
+function ShellNav({
+  usage,
+  user,
+  teams,
+  pluginsOn,
+  menuOpen,
+  setMenuOpen,
+  drawerRef,
+  menuButtonRef,
+}: {
+  usage: UsageInfo | null;
+  user: User;
+  teams: TeamInfo[];
+  pluginsOn: boolean;
+  menuOpen: boolean;
+  setMenuOpen: (open: boolean) => void;
+  drawerRef: React.RefObject<HTMLDivElement | null>;
+  menuButtonRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const pathname = usePathname();
+  const counts = useNavCounts();
+  const bar = phoneItems(user, pluginsOn, pathname, counts);
+  return (
+    <>
+      {menuOpen && (
+        <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMenuOpen(false)} />
+      )}
+      <div
+        id="app-menu"
+        ref={drawerRef}
+        role={menuOpen ? "dialog" : undefined}
+        aria-modal={menuOpen ? true : undefined}
+        aria-label={menuOpen ? "Menu" : undefined}
+        className={`${menuOpen ? "fixed inset-0 z-50 flex animate-sheet-up bg-zinc-950" : "hidden"} md:contents`}
+      >
+        <Sidebar usage={usage} user={user} teams={teams} pluginsOn={pluginsOn} counts={counts} />
+        <button
+          type="button"
+          onClick={() => setMenuOpen(false)}
+          data-testid="menu-close"
+          className={`md:hidden absolute right-2 top-[max(0.5rem,env(safe-area-inset-top))] inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-base text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+        >
+          <XIcon />
+          Close
+        </button>
+      </div>
+      <PhoneBar
+        items={bar}
+        menuOpen={menuOpen}
+        menuCurrent={!bar.some((i) => i.current)}
+        menuCount={sheetCount(user, pluginsOn, counts)}
+        onMenu={() => setMenuOpen(true)}
+        menuButtonRef={menuButtonRef}
+      />
+    </>
+  );
+}
+
+/** The phone's bottom bar: its four destinations (lib/nav.ts), each with its count. */
+function phoneItems(user: User | null, pluginsOn: boolean, pathname: string, counts: NavCounts): PhoneBarItem[] {
+  const current = sectionFor(pathname)?.key;
+  return phoneBar(visibleSections(user, pluginsOn)).map(({ section, href }) => ({
+    key: section.key,
+    href,
+    label: section.phoneLabel ?? section.label,
+    icon: NAV_ICONS[section.icon],
+    current: current === section.key,
+    count: sectionCount(section, counts),
+  }));
+}
+
+function sectionCount(section: NavSection, counts: NavCounts): PhoneBarItem["count"] {
+  if (section.countKey === "securityUrgent") return { n: counts.securityUrgent, label: "urgent security findings", tone: "danger" };
+  if (section.countKey === "setupTodo") return { n: counts.setupTodo, text: badgeText(counts.setupTodo), label: counts.setupTodo === 1 ? "thing to set up" : "things to set up", tone: "info" };
+  return undefined;
+}
+
+/** On Menu, the counts of the destinations that are only in the sheet, added up, so none is hidden. */
+function sheetCount(user: User | null, pluginsOn: boolean, counts: NavCounts): PhoneBarItem["count"] {
+  const inBar = new Set(phoneBar(visibleSections(user, pluginsOn)).map((x) => x.section.key));
+  let n = counts.support.waiting;
+  for (const { section } of visibleSections(user, pluginsOn)) {
+    if (inBar.has(section.key)) continue;
+    const c = sectionCount(section, counts);
+    if (c) n += c.n;
+  }
+  return n ? { n, text: badgeText(n), label: n === 1 ? "item needs you in the menu" : "items need you in the menu", tone: "info" } : undefined;
 }
 
 function TeamSwitcher({
@@ -578,7 +649,7 @@ function TeamSwitcher({
         disabled={switching}
         aria-expanded={canSwitch ? open : undefined}
         aria-label={canSwitch ? `Team: ${currentTeam.org}. Switch team` : `Team: ${currentTeam.org}`}
-        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors disabled:opacity-50 border ${focusRing} ${
+        className={`w-full flex items-center gap-2.5 px-2.5 py-2 max-md:min-h-14 rounded-lg text-left transition-colors disabled:opacity-50 border ${focusRing} ${
           canSwitch
             ? "hover:bg-zinc-800/60 border-zinc-800 cursor-pointer"
             : "border-transparent cursor-default"
@@ -588,7 +659,7 @@ function TeamSwitcher({
           {currentTeam.org.charAt(0).toUpperCase()}
         </span>
         <div className="flex-1 min-w-0">
-          <span className="text-sm font-medium text-zinc-100 truncate block">{currentTeam.org}</span>
+          <span className="text-sm max-md:text-base font-medium text-zinc-100 truncate block">{currentTeam.org}</span>
         </div>
         {canSwitch && (
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-zinc-500 shrink-0" aria-hidden="true">
@@ -598,7 +669,7 @@ function TeamSwitcher({
         )}
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-50 py-1 max-h-56 overflow-y-auto">
+        <div className="absolute left-0 right-0 top-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-50 py-1 max-h-56 max-md:max-h-[60dvh] overflow-y-auto">
           <p className="px-3 py-1.5 text-xs font-medium text-zinc-400">Switch team</p>
           {activeTeams.map((t) => (
             <button
@@ -606,7 +677,7 @@ function TeamSwitcher({
               key={t.team_id}
               aria-current={t.team_id === currentTeam.team_id ? "true" : undefined}
               onClick={() => { onSwitch(t.team_id); setOpen(false); }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors ${focusRing} ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 max-md:min-h-12 max-md:text-base text-left text-sm transition-colors ${focusRing} ${
                 t.team_id === currentTeam.team_id
                   ? "text-zinc-100 bg-zinc-800"
                   : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50"
@@ -629,55 +700,15 @@ function TeamSwitcher({
   );
 }
 
-function Sidebar({
-  usage,
-  user,
-  teams,
-  pluginsOn,
-}: {
-  usage: UsageInfo | null;
-  user: User | null;
-  teams: TeamInfo[];
-  /** The team's plugins flag. */
-  pluginsOn: boolean;
-}) {
+/** The counts beside menu items: the Menu sheet and the phone's bottom bar show the same numbers. */
+interface NavCounts {
+  support: { waiting: number; queue_open: number | null };
+  securityUrgent: number;
+  setupTodo: number;
+}
+
+function useNavCounts(): NavCounts {
   const pathname = usePathname();
-  const [switching, setSwitching] = useState(false);
-  // "Report an issue" carries the page the person is on, and the run,
-  // review or plan it shows. Read after render: the search string isn't
-  // known while the static page is built.
-  const [issueHref, setIssueHref] = useState("/support?new=1&type=issue");
-  useEffect(() => {
-    const search = typeof window === "undefined" ? "" : window.location.search;
-    setIssueHref(`${helpHref(pathname, helpTargetFromUrl(pathname, search))}&type=issue`);
-  }, [pathname]);
-
-  // The destination the page belongs to (an item's page counts for its list).
-  const currentSection = sectionFor(pathname)?.key;
-  // In Settings the sidebar is the settings menu (one column of navigation).
-  const settingsMode = inSettings(pathname);
-  // In Chat the sidebar is the chat menu: the way back, then your chats.
-  const chatMode = inChat(pathname);
-  const settingsStatus = useSettingsStatus(settingsMode ? user : null);
-
-  const currentTeam = teams.find((t) => t.current);
-
-  // The current page's menu item is always in view, even when it sits below
-  // the fold of the menu (Token limit, Members on a short window).
-  const navRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const nav = navRef.current;
-    const area = nav?.querySelector<HTMLElement>("[data-scroll-fade]");
-    const item = nav?.querySelector<HTMLElement>('[data-scroll-fade] a[aria-current="page"]');
-    if (!area || !item) return;
-    const a = area.getBoundingClientRect();
-    const i = item.getBoundingClientRect();
-    // In Settings the menu's header stays pinned at the top of the area.
-    const top = a.top + (nav?.querySelector<HTMLElement>("[data-settings-sticky]")?.offsetHeight ?? 0);
-    if (i.bottom > a.bottom - 24) area.scrollTop += i.bottom - a.bottom + 48;
-    else if (i.top < top) area.scrollTop -= top - i.top + 8;
-  }, [pathname, user]);
-
   // Support counts: tickets waiting on this team, and for platform admins
   // tickets waiting on support. Refetched on navigation, so answering or
   // opening a ticket updates them. An older backend answers 404: no badges.
@@ -726,6 +757,60 @@ function Sidebar({
     };
   }, [pathname]);
 
+  return { support, securityUrgent, setupTodo };
+}
+
+function Sidebar({
+  usage,
+  user,
+  teams,
+  pluginsOn,
+  counts: { support, securityUrgent, setupTodo },
+}: {
+  usage: UsageInfo | null;
+  user: User | null;
+  teams: TeamInfo[];
+  /** The team's plugins flag. */
+  pluginsOn: boolean;
+  counts: NavCounts;
+}) {
+  const pathname = usePathname();
+  const [switching, setSwitching] = useState(false);
+  // "Report an issue" carries the page the person is on, and the run,
+  // review or plan it shows. Read after render: the search string isn't
+  // known while the static page is built.
+  const [issueHref, setIssueHref] = useState("/support?new=1&type=issue");
+  useEffect(() => {
+    const search = typeof window === "undefined" ? "" : window.location.search;
+    setIssueHref(`${helpHref(pathname, helpTargetFromUrl(pathname, search))}&type=issue`);
+  }, [pathname]);
+
+  // The destination the page belongs to (an item's page counts for its list).
+  const currentSection = sectionFor(pathname)?.key;
+  // In Settings the sidebar is the settings menu (one column of navigation).
+  const settingsMode = inSettings(pathname);
+  // In Chat the sidebar is the chat menu: the way back, then your chats.
+  const chatMode = inChat(pathname);
+  const settingsStatus = useSettingsStatus(settingsMode ? user : null);
+
+  const currentTeam = teams.find((t) => t.current);
+
+  // The current page's menu item is always in view, even when it sits below
+  // the fold of the menu (Token limit, Members on a short window).
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const area = nav?.querySelector<HTMLElement>("[data-scroll-fade]");
+    const item = nav?.querySelector<HTMLElement>('[data-scroll-fade] a[aria-current="page"]');
+    if (!area || !item) return;
+    const a = area.getBoundingClientRect();
+    const i = item.getBoundingClientRect();
+    // In Settings the menu's header stays pinned at the top of the area.
+    const top = a.top + (nav?.querySelector<HTMLElement>("[data-settings-sticky]")?.offsetHeight ?? 0);
+    if (i.bottom > a.bottom - 24) area.scrollTop += i.bottom - a.bottom + 48;
+    else if (i.top < top) area.scrollTop -= top - i.top + 8;
+  }, [pathname, user]);
+
   const handleSwitch = async (teamId: string) => {
     setSwitching(true);
     try {
@@ -744,11 +829,13 @@ function Sidebar({
     // h-dvh, not h-screen: on a phone 100vh is taller than the visible window,
     // so the pinned footer (help, the person, Sign out) sat under the
     // browser's toolbar.
-    <nav ref={navRef} aria-label="Main" className="w-56 border-r border-zinc-800/60 bg-zinc-950 flex flex-col h-dvh sticky top-0">
-      <ScrollFade axis="y" className="flex-1" innerClassName="px-3 pt-3 pb-2" testId="sidebar-scroll">
+    // On a phone it is the Menu sheet: the whole screen, rows at least 48px
+    // tall in 18px type, clear of the notch and the home indicator.
+    <nav ref={navRef} aria-label="Main" className="w-full md:w-56 md:border-r border-zinc-800/60 bg-zinc-950 flex flex-col h-dvh sticky top-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:p-0">
+      <ScrollFade axis="y" className="flex-1" innerClassName="px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:pt-3" testId="sidebar-scroll">
       <Link
         href="/"
-        className={`flex items-center gap-2.5 px-2 py-2 mb-1 rounded-md ${focusRing}`}
+        className={`mr-28 flex min-h-11 items-center gap-2.5 px-2 py-2 mb-1 rounded-md md:mr-0 md:min-h-0 ${focusRing}`}
       >
         <Logo />
         <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
@@ -810,31 +897,18 @@ function Sidebar({
       </>
       )}
 
+      <UsageMeters usage={usage} testId="sheet-token-meter" className="mt-3 md:hidden" />
       </ScrollFade>
 
-      <div className="shrink-0 px-3 pb-3" data-testid="sidebar-footer">
+      <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3" data-testid="sidebar-footer">
       {/* Help: one menu, always in view, so help is one click from any page. */}
       <div className="border-t border-zinc-800/60 pt-2">
         <HelpMenu issueHref={issueHref} waiting={support.waiting} current={pathname.startsWith("/support")} />
       </div>
 
-      {/* One small bar per monthly limit that is set */}
-      {usage && usageLimits(usage).length > 0 && (
-        <Link
-          href="/settings/budget"
-          prefetch={false}
-          className={`mt-2 block rounded-md border-t border-zinc-800/60 px-2 pb-1 pt-3 hover:bg-zinc-900 ${focusRing}`}
-          data-testid="sidebar-token-meter"
-          title={usageBreakdown(usage)}
-          aria-label="Token usage this month: open Token limit"
-        >
-          <span className="mb-2 flex items-baseline justify-between gap-2 text-xs" title={usage.month ? resetLabel(usage.month) : undefined}>
-            <span className="whitespace-nowrap font-medium text-zinc-300">Usage this month</span>
-            {usage.month && <span className="whitespace-nowrap text-zinc-400">{resetLabel(usage.month).replace("Resets ", "")}</span>}
-          </span>
-          <TokenMeters limits={usageLimits(usage)} compact />
-        </Link>
-      )}
+      {/* One small bar per monthly limit that is set. On a phone they scroll
+          with the menu instead (above), so the rows keep the screen. */}
+      <UsageMeters usage={usage} testId="sidebar-token-meter" className="mt-2 max-md:hidden" />
 
       {user && (
         <div className="mt-3 pt-3 border-t border-zinc-800/60 shrink-0">
@@ -877,7 +951,7 @@ function Sidebar({
             type="button"
             onClick={signOut}
             data-testid="sign-out"
-            className={`md:hidden mt-2 flex w-full min-h-11 items-center gap-2.5 rounded-md px-2 text-sm text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100 cursor-pointer ${focusRing}`}
+            className={`md:hidden mt-2 flex w-full min-h-12 items-center gap-2.5 rounded-md px-3 text-base text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100 cursor-pointer ${focusRing}`}
           >
             <span className="w-4 flex items-center justify-center" aria-hidden="true"><SignOutIcon /></span>
             Sign out
@@ -886,6 +960,27 @@ function Sidebar({
       )}
       </div>
     </nav>
+  );
+}
+
+/** The token meters, linking to Token limit: in the sidebar's footer, or scrolling with the phone's Menu sheet. */
+function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; testId: string; className: string }) {
+  if (!usage || usageLimits(usage).length === 0) return null;
+  return (
+    <Link
+      href="/settings/budget"
+      prefetch={false}
+      className={`block rounded-md border-t border-zinc-800/60 px-2 pb-1 pt-3 hover:bg-zinc-900 ${focusRing} ${className}`}
+      data-testid={testId}
+      title={usageBreakdown(usage)}
+      aria-label="Token usage this month: open Token limit"
+    >
+      <span className="mb-2 flex items-baseline justify-between gap-2 text-xs" title={usage.month ? resetLabel(usage.month) : undefined}>
+        <span className="whitespace-nowrap font-medium text-zinc-300">Usage this month</span>
+        {usage.month && <span className="whitespace-nowrap text-zinc-400">{resetLabel(usage.month).replace("Resets ", "")}</span>}
+      </span>
+      <TokenMeters limits={usageLimits(usage)} compact />
+    </Link>
   );
 }
 
@@ -1773,12 +1868,14 @@ function NavItemLink({ href, label, icon, current, badge }: { href: string; labe
         // A little less air between items on a short window, so the whole
         // menu (with the App map's own entry and the platform pages) still
         // fits a 1280x800 screen without scrolling.
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
-          current ? "bg-zinc-800 font-medium text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
+        // On a phone (the Menu sheet) a row is 48px+ tall in 18px type, and the
+        // current one also carries a bar on its left edge.
+        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 max-md:min-h-12 max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
+          current ? "bg-zinc-800 font-medium text-zinc-50 max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-zinc-300 md:text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2.5">
-          <span className="flex w-4 shrink-0 items-center justify-center" aria-hidden="true">
+          <span className="flex w-4 shrink-0 items-center justify-center max-md:w-5 max-md:scale-110" aria-hidden="true">
             {icon}
           </span>
           <span className="truncate">{label}</span>
@@ -1813,7 +1910,7 @@ function HelpMenu({ issueHref, waiting, current }: { issueHref: string; waiting:
         <button
           type="button"
           data-testid="nav-help"
-          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${focusRing} ${
+          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-12 max-md:px-3 max-md:text-base text-sm transition-colors ${focusRing} ${
             current ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
           }`}
         >

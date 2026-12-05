@@ -595,10 +595,10 @@ function Place({
         <p className="font-mono text-xs text-zinc-300 [overflow-wrap:anywhere]">{manifest || "Manifest unknown"}</p>
         {detail && <p className="mt-0.5 text-xs text-zinc-400">{detail}</p>}
       </div>
-      <p className="flex flex-wrap items-center gap-1.5 text-sm text-zinc-100">
-        <span className="font-mono">{from || "?"}</span>
+      <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-zinc-100">
+        <span className="min-w-0 font-mono wrap-anywhere">{from || "?"}</span>
         <span className="text-zinc-400">to</span>
-        {to ? <span className="font-mono">{to}</span> : <span className="text-zinc-400">no fix yet</span>}
+        {to ? <span className="min-w-0 font-mono wrap-anywhere">{to}</span> : <span className="text-zinc-400">no fix yet</span>}
         {major && <span className="rounded bg-amber-500/15 px-1.5 py-px text-xs font-medium text-amber-200">major</span>}
         {note &&
           (href ? (
