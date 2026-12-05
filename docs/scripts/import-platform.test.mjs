@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { INSTALL_GUIDE_LINK, UNINSTALL_GUIDE_LINK, importedName, convertGuide, guideLink, guideLinkProblems, selfHostAppPages, guideOrder, groupByDate, releaseNotes, selfHostLead, sitePages, sortByOrder, stableTags } from './import-platform.mjs';
+import { INSTALL_GUIDE_LINK, UNINSTALL_GUIDE_LINK, importedName, convertGuide, guideLink, guideLinkProblems, selfHostAppPages, guideOrder, groupByDate, releaseNotes, selfHostLead, sitePages, sortByOrder, publishedReleases, releasesFromTags, renderReleases, newestReleaseProblem } from './import-platform.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -110,14 +110,46 @@ test('release notes are grouped by day, one heading a day, newest first', () => 
   for (const d of days) assert.match(d, /^## [A-Z][a-z]+ \d{1,2}, \d{4}$/, `day heading: ${d}`);
 });
 
-test('only stable self-host releases are listed, never the beta builds', () => {
-  const tags = [
-    { name: 'v0.8.121-beta.20261115' },
-    { name: 'v0.8.111' },
-    { name: 'v0.8.98' },
-    { name: 'nightly' },
+test('every published release is listed, Beta and Stable, newest first; drafts and other tags are not', () => {
+  const rows = [
+    { tag_name: 'v1.2.3', prerelease: false, draft: false, published_at: '2030-03-02T08:00:00Z' },
+    { tag_name: 'v1.2.4-beta.20300303', prerelease: true, draft: false, published_at: '2030-03-03T09:00:00Z' },
+    { tag_name: 'v1.2.5-beta.20300304', prerelease: true, draft: true, published_at: null },
+    { tag_name: 'some-app-production', prerelease: false, draft: false, published_at: '2030-03-04T09:00:00Z' },
+    { tag_name: 'v1.2.2-beta.20300101', prerelease: true, draft: false, published_at: '2030-01-01T09:00:00Z' },
   ];
-  assert.deepEqual(stableTags(tags).map((t) => t.name), ['v0.8.111', 'v0.8.98']);
+  const all = publishedReleases(rows);
+  assert.deepEqual(all.map((r) => [r.name, r.date, r.channel]), [
+    ['v1.2.4-beta.20300303', '2030-03-03', 'Beta'],
+    ['v1.2.3', '2030-03-02', 'Stable'],
+    ['v1.2.2-beta.20300101', '2030-01-01', 'Beta'],
+  ]);
+  assert.deepEqual(publishedReleases(rows, Date.parse('2030-02-01T00:00:00Z')).map((r) => r.name), ['v1.2.4-beta.20300303', 'v1.2.3']);
+  const lines = renderReleases(all);
+  assert.equal(lines[0], '## Releases');
+  assert.ok(lines.includes('- [`v1.2.4-beta.20300303`](https://github.com/CoderHelm/coderhelm-platform/releases/tag/v1.2.4-beta.20300303) (2030-03-03): Beta'));
+  assert.deepEqual(renderReleases([]), []);
+});
+
+test('the git tags fallback lists the same kinds of releases', () => {
+  const tags = [
+    { name: 'v1.2.3', date: '2030-03-02' },
+    { name: 'v1.2.4-beta.20300303', date: '2030-03-03' },
+    { name: 'nightly', date: '2030-03-04' },
+  ];
+  assert.deepEqual(releasesFromTags(tags).map((r) => [r.name, r.channel]), [['v1.2.4-beta.20300303', 'Beta'], ['v1.2.3', 'Stable']]);
+});
+
+test('the build refuses a changelog that leaves out the newest published release', () => {
+  const releases = publishedReleases([
+    { tag_name: 'v1.2.4-beta.20300303', prerelease: true, draft: false, published_at: '2030-03-03T09:00:00Z' },
+    { tag_name: 'v1.2.3', prerelease: false, draft: false, published_at: '2030-03-02T08:00:00Z' },
+  ]);
+  assert.equal(newestReleaseProblem(renderReleases(releases).join('\n'), releases), null);
+  // A filter that drops the Beta builds again is caught.
+  const stableOnly = renderReleases(releases.filter((r) => r.channel === 'Stable')).join('\n');
+  assert.match(newestReleaseProblem(stableOnly, releases), /v1\.2\.4-beta\.20300303/);
+  assert.equal(newestReleaseProblem('', []), null);
 });
 
 test('links to a renamed guide follow the rename: to its heading on the imported page, else to the app page that kept the address', () => {
