@@ -690,8 +690,13 @@ test.describe("App map reading", () => {
     expect(got.reduce((a, [, n]) => a + n, 0)).toBe(map.screens.length);
     // Opened, each group lists its own screens.
     const web = v.locator("#ch-start details[data-app='web']");
-    await web.evaluate((d) => { (d as HTMLDetailsElement).open = true; });
-    for (const name of ["Home", "Slips", "Slip list", "Hero"]) await expect(web.getByText(name, { exact: true }).first()).toBeVisible();
+    // The viewer draws the list once more shortly after it first shows it,
+    // which replaces the group closed: open it until it stays open.
+    await expect(async () => {
+      await web.evaluate((d) => { (d as HTMLDetailsElement).open = true; });
+      await page.waitForTimeout(400);
+      for (const name of ["Home", "Slips", "Slip list", "Hero"]) await expect(web.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 15_000 });
     await expect(web.getByText("Offer", { exact: true })).toHaveCount(0);
     fs.mkdirSync(SHOTS_DIR, { recursive: true });
     await page.screenshot({ path: path.join(SHOTS_DIR, "app-map-screens-by-card.png"), fullPage: true });

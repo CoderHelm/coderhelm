@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { INSTALL_GUIDE_LINK, UNINSTALL_GUIDE_LINK, importedName, convertGuide, guideLink, guideLinkProblems, selfHostAppPages, guideOrder, groupByDate, releaseNotes, selfHostLead, sitePages, sortByOrder, stableTags } from './import-platform.mjs';
+import { INSTALL_GUIDE_LINK, UNINSTALL_GUIDE_LINK, importedName, convertGuide, guideLink, guideLinkProblems, selfHostAppPages, guideOrder, releaseNotes, selfHostLead, sitePages, sortByOrder, parseNotes, placeNotes, publishedReleases, releasesFromTags, releaseHeading, renderChangelog, readableDate, newestReleaseProblem } from './import-platform.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,61 +63,124 @@ test('release notes lose their leading comment and keep every release heading', 
   assert.ok(!/[<>{}]/.test(notes.replace(/`[^`]*`/g, '')), 'no raw MDX syntax outside code');
 });
 
-test('release notes are grouped by day, one heading a day, newest first', () => {
-  const notes = [
-    '## November 17, 2026: tests that run',
+const R = 'https://github.com/CoderHelm/coderhelm-platform';
+const ROWS = [
+  { tag_name: 'v1.2.3', prerelease: false, draft: false, published_at: '2030-03-02T08:00:00Z', body: 'Self-host release v1.2.3: the beta v1.2.3-beta.20300301 (main at abc), promoted on evidence.' },
+  { tag_name: 'v1.2.4-beta.20300303', prerelease: true, draft: false, published_at: '2030-03-03T09:00:00Z', body: 'Beta.' },
+  { tag_name: 'v1.2.5-beta.20300304', prerelease: true, draft: true, published_at: null },
+  { tag_name: 'some-app-production', prerelease: false, draft: false, published_at: '2030-03-04T09:00:00Z' },
+  { tag_name: 'v1.2.3-beta.20300301', prerelease: true, draft: false, published_at: '2030-03-01T09:00:00Z' },
+  { tag_name: 'v1.2.2-beta.20300101', prerelease: true, draft: false, published_at: '2030-01-01T09:00:00Z' },
+];
+
+test('release notes become entries with ISO dates; a note that needs action is marked breaking', () => {
+  const notes = parseNotes([
+    '## March 3, 2030: Breaking: the old setting is gone',
     '',
-    '- one',
+    '- moved ([coderhelm-platform #41](https://github.com/CoderHelm/coderhelm-platform/pull/41))',
     '',
-    '## November 16, 2026 (evening): quiet runs',
+    '### Details',
     '',
-    '- two',
-    '',
-    '## November 17, 2026: smaller changes',
-    '',
-    '- three',
-    '',
-    '## November 16, 2026 (after midnight): ticket answers',
-    '',
-    '- four',
-  ].join('\n');
-  assert.equal(groupByDate(notes), [
-    '## November 17, 2026',
-    '',
-    '### Tests that run',
-    '',
-    '- one',
-    '',
-    '### Smaller changes',
-    '',
-    '- three',
-    '',
-    '## November 16, 2026',
-    '',
-    '### Quiet runs',
+    '## March 1, 2030 (evening): quiet runs',
     '',
     '- two',
-    '',
-    '### Ticket answers',
-    '',
-    '- four',
   ].join('\n'));
-  // The real file: every day appears exactly once.
-  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'content/release-notes.md');
-  const days = groupByDate(releaseNotes(fs.readFileSync(file, 'utf8'))).split('\n').filter((l) => l.startsWith('## '));
-  assert.ok(days.length > 0);
-  assert.equal(new Set(days).size, days.length, 'each day has one heading');
-  for (const d of days) assert.match(d, /^## [A-Z][a-z]+ \d{1,2}, \d{4}$/, `day heading: ${d}`);
+  assert.deepEqual(notes.map((n) => [n.date, n.title, n.pr, n.breaking]), [
+    ['2030-03-03', 'Breaking: the old setting is gone', 41, true],
+    ['2030-03-01', 'Quiet runs', null, false],
+  ]);
+  assert.match(notes[0].body, /^#### Details$/m, "a note's own subheading sits under its title");
 });
 
-test('only stable self-host releases are listed, never the beta builds', () => {
+test('every published release is listed, beta and stable, newest first; drafts and other tags are not', () => {
+  const all = publishedReleases(ROWS);
+  assert.deepEqual(all.map((r) => [r.name, r.date, r.channel, r.promotes]), [
+    ['v1.2.4-beta.20300303', '2030-03-03', 'beta', null],
+    ['v1.2.3', '2030-03-02', 'stable', 'v1.2.3-beta.20300301'],
+    ['v1.2.3-beta.20300301', '2030-03-01', 'beta', null],
+    ['v1.2.2-beta.20300101', '2030-01-01', 'beta', null],
+  ]);
+  assert.deepEqual(publishedReleases(ROWS, Date.parse('2030-02-01T00:00:00Z')).map((r) => r.name), ['v1.2.4-beta.20300303', 'v1.2.3', 'v1.2.3-beta.20300301']);
+});
+
+test('the git tags fallback lists the same kinds of releases', () => {
   const tags = [
-    { name: 'v0.8.121-beta.20261115' },
-    { name: 'v0.8.111' },
-    { name: 'v0.8.98' },
-    { name: 'nightly' },
+    { name: 'v1.2.3', date: '2030-03-02' },
+    { name: 'v1.2.4-beta.20300303', date: '2030-03-03' },
+    { name: 'nightly', date: '2030-03-04' },
   ];
-  assert.deepEqual(stableTags(tags).map((t) => t.name), ['v0.8.111', 'v0.8.98']);
+  assert.deepEqual(releasesFromTags(tags).map((r) => [r.name, r.channel]), [['v1.2.4-beta.20300303', 'beta'], ['v1.2.3', 'stable']]);
+});
+
+test('each release has one heading: version, channel and a readable day, linked to GitHub, anchored at its tag', () => {
+  const releases = publishedReleases(ROWS);
+  assert.equal(readableDate('2030-03-03'), 'Mar 3, 2030');
+  assert.equal(releaseHeading(releases[0]), `## [v1.2.4 (beta) · Mar 3, 2030](${R}/releases/tag/v1.2.4-beta.20300303) [#v1.2.4-beta.20300303]`);
+  assert.equal(releaseHeading(releases[1]), `## [v1.2.3 (stable) · Mar 2, 2030](${R}/releases/tag/v1.2.3) [#v1.2.3]`);
+  const text = renderChangelog({ releases });
+  const headings = text.split('\n').filter((l) => l.startsWith('## '));
+  assert.deepEqual(headings, releases.map(releaseHeading), 'one heading per release, newest first');
+  // The stable release names the beta it promotes, by its anchor.
+  assert.match(text, /Promotes the beta \[v1\.2\.3 \(beta\) · Mar 1, 2030\]\(#v1\.2\.3-beta\.20300301\) to stable/);
+});
+
+test('notes go under the release that shipped them, breaking ones first; pull requests follow, breaking first', () => {
+  const releases = publishedReleases(ROWS);
+  const notes = parseNotes([
+    '## March 9, 2030: next',
+    '',
+    '- not out yet',
+    '',
+    '## March 3, 2030: small',
+    '',
+    '- small',
+    '',
+    '## February 20, 2030: Breaking: renamed',
+    '',
+    '- ([coderhelm-platform #41](https://github.com/CoderHelm/coderhelm-platform/pull/41))',
+    '',
+    '## February 10, 2030: by day',
+    '',
+    '- by day',
+  ].join('\n'));
+  const placed = placeNotes(notes, releases, new Map([[41, 'v1.2.4-beta.20300303']]));
+  assert.deepEqual(placed.unreleased.map((n) => n.title), ['Next']);
+  assert.deepEqual(placed.byRelease.get('v1.2.4-beta.20300303').map((n) => n.title), ['Small', 'Breaking: renamed']);
+  assert.deepEqual(placed.byRelease.get('v1.2.3-beta.20300301').map((n) => n.title), ['By day']);
+  const prs = new Map([['v1.2.4-beta.20300303', [{ title: 'Faster reviews', number: 7 }, { title: 'Breaking: drop the old route', number: 8 }]]]);
+  const text = renderChangelog({ releases, prs, placed });
+  const entry = text.slice(text.indexOf('[#v1.2.4-beta.20300303]'), text.indexOf('[#v1.2.3]'));
+  assert.ok(entry.indexOf('### Breaking: renamed') < entry.indexOf('### Small'), 'breaking note first');
+  assert.ok(entry.indexOf('drop the old route') < entry.indexOf('Faster reviews'), 'breaking pull request first');
+  assert.ok(text.indexOf('[#unreleased]') < text.indexOf('[#v1.2.4-beta.20300303]'), 'unreleased notes on top');
+});
+
+test('the real notes file: every note lands in a release, and each version has exactly one heading', () => {
+  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'content/release-notes.md');
+  const notes = parseNotes(releaseNotes(fs.readFileSync(file, 'utf8')));
+  assert.ok(notes.length > 0);
+  for (const n of notes) assert.match(n.date, /^\d{4}-\d{2}-\d{2}$/, `note date: ${n.title}`);
+  // Invented releases, one on each day a note names, newest first.
+  const days = [...new Set(notes.map((n) => n.date))].sort().reverse();
+  const releases = publishedReleases(days.map((d, i) => ({ tag_name: `v9.0.${days.length - i}-beta.1`, prerelease: true, draft: false, published_at: `${d}T23:00:00Z` })));
+  const placed = placeNotes(notes, releases);
+  assert.equal(placed.unreleased.length, 0);
+  const text = renderChangelog({ releases, placed });
+  const headings = text.split('\n').filter((l) => l.startsWith('## '));
+  assert.equal(headings.length, releases.length);
+  assert.equal(new Set(headings).size, headings.length, 'each version has one heading');
+  const anchors = headings.map((h) => h.match(/\[#([^\]]+)\]$/)?.[1]);
+  assert.equal(new Set(anchors).size, anchors.length, 'each version has its own anchor');
+  for (const h of headings) assert.match(h, /^## \[v\d+\.\d+\.\d+ \((beta|stable)\) · [A-Z][a-z]{2} \d{1,2}, \d{4}\]\(https:\/\/github\.com\/[^)]+\/releases\/tag\/[^)]+\) \[#v[^\]]+\]$/, `version heading: ${h}`);
+});
+
+test('the build refuses a changelog that leaves out the newest published release', () => {
+  const releases = publishedReleases(ROWS);
+  assert.equal(newestReleaseProblem(renderChangelog({ releases }), releases), null);
+  // A filter that drops the beta builds again is caught.
+  const stableOnly = renderChangelog({ releases: releases.filter((r) => r.channel === 'stable') });
+  assert.match(newestReleaseProblem(stableOnly, releases), /v1\.2\.4-beta\.20300303/);
+  assert.equal(newestReleaseProblem('', []), null);
 });
 
 test('links to a renamed guide follow the rename: to its heading on the imported page, else to the app page that kept the address', () => {

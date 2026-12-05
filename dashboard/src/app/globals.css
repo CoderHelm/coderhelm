@@ -31,6 +31,57 @@ html {
   }
 }
 
+/* Phones and small tablets (below `md:`, where the sidebar becomes the
+   bottom bar and its Menu sheet, components/phone-bar.tsx).
+
+   - `--bottom-bar` is the bar's height with the home indicator under it. The
+     shell pads <main> by it, and anything pinned to the bottom of the page
+     (a save bar, a selection bar, a full-height chat) sits above it with
+     `bottom-[calc(var(--bottom-bar)+1rem)]` or subtracts it from its height.
+   - Body text (`text-sm`) is at least 16px, and so is every field, so Safari
+     on iOS never zooms the page when a field takes focus.
+   - Every button, field and select is at least 44px tall (Apple's 44pt, and
+     WCAG 2.5.5), however small its own classes draw it. Unlayered, so it wins
+     over size utilities. A switch keeps its drawn size and reaches 44px with
+     an invisible hit area (components/settings/switch.tsx). Checkboxes and
+     radios are drawn at 24px (WCAG 2.5.8) and sit inside their labels' rows.
+   Checked on every main page by e2e/phone-nav.spec.ts. */
+:root {
+  --bottom-bar: 0px;
+}
+@media (max-width: 767px) {
+  :root {
+    --bottom-bar: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+  button:not([role="switch"]),
+  [role="button"],
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]),
+  textarea {
+    min-height: 44px;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-width: 24px;
+    min-height: 24px;
+  }
+  button:not([role="switch"]),
+  [role="button"] {
+    min-width: 44px;
+  }
+}
+@media (max-width: 639px) {
+  :root {
+    --text-sm: calc(16rem / 18);
+    --text-sm--line-height: 1.5;
+  }
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
 button, [role="button"] {
   cursor: pointer;
 }
@@ -60,6 +111,25 @@ select:not([multiple]):not(.appearance-none) {
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+/* The phone's Menu sheet rises from the bottom bar. */
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-sheet-up {
+  animation: sheet-up 0.18s ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 

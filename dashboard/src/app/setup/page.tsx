@@ -262,7 +262,7 @@ function NewPanel({ items, admin, onDismiss }: { items: NewRecommendation[]; adm
               <span className="text-zinc-400">
                 {" "}
                 · {featureLabel(n.feature)}
-                {n.since ? <span className="whitespace-nowrap"> · new in {n.since}</span> : null}
+                {n.since ? <span> · <span className="whitespace-nowrap">new in</span> <span className="wrap-anywhere">{n.since}</span></span> : null}
               </span>
             </p>
             {admin && (

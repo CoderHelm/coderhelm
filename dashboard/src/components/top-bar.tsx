@@ -136,12 +136,12 @@ export function TopBarProvider({ children }: { children: ReactNode }) {
 
 // ── The bar ────────────────────────────────────────────────────────
 
-export function TopBar(props: { teamName?: string; menuButton?: ReactNode }) {
+export function TopBar(props: { teamName?: string }) {
   const { canGoBack } = useInAppHistory();
   return <TopBarFrame {...props} canGoBack={canGoBack} />;
 }
 
-function TopBarFrame({ teamName, menuButton, canGoBack }: { teamName?: string; menuButton?: ReactNode; canGoBack: boolean }) {
+function TopBarFrame({ teamName, canGoBack }: { teamName?: string; canGoBack: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const bar = useContext(TopBarContext);
@@ -166,10 +166,10 @@ function TopBarFrame({ teamName, menuButton, canGoBack }: { teamName?: string; m
   return (
     <div
       data-testid="topbar"
-      className="sticky top-0 z-30 border-b border-zinc-800/60 bg-zinc-950/95 backdrop-blur supports-[backdrop-filter]:bg-zinc-950/80"
+      className="sticky top-0 z-30 border-b border-zinc-800/60 bg-zinc-950/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-zinc-950/80"
     >
       <title>{tab ? `${tab} · CoderHelm` : "CoderHelm"}</title>
-      <div className="mx-auto box-content flex h-12 max-w-6xl min-w-0 items-center gap-2 px-4 md:px-8">
+      <div className="mx-auto box-content flex h-12 max-w-6xl min-w-0 items-center gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-8">
         {/* Phone: back one level, or home on a top-level page. */}
         <div className="flex shrink-0 md:hidden">
           {up ? (
@@ -178,14 +178,14 @@ function TopBarFrame({ teamName, menuButton, canGoBack }: { teamName?: string; m
               onClick={goBack}
               aria-label={canGoBack ? "Back" : `Back to ${upLabel ?? "the previous page"}`}
               data-testid="topbar-back"
-              className={`-ml-2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+              className={`-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M15 18l-6-6 6-6" />
               </svg>
             </button>
           ) : (
-            <Link href="/" aria-label="CoderHelm home" className={`-ml-1 inline-flex h-9 w-9 items-center justify-center rounded-lg ${focusRing}`}>
+            <Link href="/" aria-label="CoderHelm home" className={`-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-lg ${focusRing}`}>
               <Logo />
             </Link>
           )}
@@ -218,7 +218,7 @@ function TopBarFrame({ teamName, menuButton, canGoBack }: { teamName?: string; m
             ))}
             <li className="flex min-w-0 flex-1 items-center" data-testid="breadcrumb-current">
               {isHeading ? (
-                <h1 aria-current="page" className="truncate px-1 text-sm font-semibold text-zinc-100" title={current.label}>
+                <h1 aria-current="page" className="truncate px-1 text-base font-semibold text-zinc-100 md:text-sm" title={current.label}>
                   {current.label}
                 </h1>
               ) : (
@@ -237,7 +237,6 @@ function TopBarFrame({ teamName, menuButton, canGoBack }: { teamName?: string; m
           <div className="hidden md:block">
             <CommandPaletteButton inline />
           </div>
-          {menuButton}
         </div>
       </div>
     </div>
