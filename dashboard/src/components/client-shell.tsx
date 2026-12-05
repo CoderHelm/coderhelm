@@ -18,8 +18,10 @@ import { Logo, TopBar, TopBarProvider } from "./top-bar";
 import { tabTitle as routeTabTitle } from "@/lib/routes";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
-import { BookIcon, ChatIcon, GearIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
-import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
+import { BookIcon, ChatIcon, GearIcon, InboxIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
+import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
+import { inboxCount, INBOX_CHANGED } from "@/lib/inbox";
+import { MenuSearch } from "./menu-search";
 import { PhoneBar, type PhoneBarItem } from "./phone-bar";
 import { SETTINGS_ITEMS, offered } from "./settings-items";
 import { isSelfHosted } from "@/lib/runtime-config";
@@ -80,6 +82,7 @@ function isPlatformAdmin(user: User | null): boolean {
 }
 
 const NAV_ICONS: Record<NavIconKey, ReactNode> = {
+  inbox: <InboxIcon />,
   runs: <PlayIcon />,
   plans: <PlanIcon />,
   reviews: <ReviewerIcon />,
@@ -144,6 +147,27 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-ch-mounted", "");
   }, []);
+  // A phone opens on the Inbox: the first page of a visit, when it is the
+  // app's root. The loading screen stays up until it is there, so Runs is
+  // never drawn first and nothing tapped meanwhile is lost; later taps on
+  // Runs stay on Runs.
+  const landingRouter = useRouter();
+  const [landing, setLanding] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("ch-landed")) return;
+      sessionStorage.setItem("ch-landed", "1");
+    } catch {
+      return;
+    }
+    if (window.location.pathname === "/" && !window.location.search && window.matchMedia("(max-width: 767px)").matches) {
+      setLanding(true);
+      landingRouter.replace("/inbox");
+    }
+  }, [landingRouter]);
+  useEffect(() => {
+    if (landing && pathname.startsWith("/inbox")) setLanding(false);
+  }, [landing, pathname]);
   // A dismissed banner stays dismissed: by its id, never reset by the month
   // (a banner that matters again is posted with a new id).
   useEffect(() => {
@@ -220,20 +244,69 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  // The browser's Back closes the sheet, as on any phone screen: opening it
+  // adds a history entry at the same address (the app router keeps its own
+  // state in it), and Back takes it off again. Every other way of closing
+  // (Close, Escape, the backdrop) takes the entry off too, so Back after a
+  // closed sheet goes to the page before, not to the same page twice.
+  const menuEntry = useRef(false);
+  const openMenu = () => {
+    try {
+      window.history.pushState({ ...(window.history.state ?? {}), chMenu: true }, "");
+      menuEntry.current = true;
+    } catch {
+      /* no history: Close and Escape still close it */
+    }
+    setMenuOpen(true);
+  };
+  const closeMenu = () => {
+    if (menuEntry.current) {
+      menuEntry.current = false;
+      window.history.back();
+    }
+    setMenuOpen(false);
+  };
+  useEffect(() => {
+    const onPop = () => {
+      menuEntry.current = false;
+      setMenuOpen(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   // A link to the page you are already on does not change the path, so close on any link click too.
   // A native listener: links rendered into the menu through a portal (the chat list) don't
-  // bubble through this element in React's tree.
+  // bubble through this element in React's tree. A row opening a page first takes the sheet's
+  // history entry off, then goes there, so the history holds the page, not the sheet.
   useEffect(() => {
     const el = drawerRef.current;
     if (!el) return;
     const onClick = (e: MouseEvent) => {
-      if ((e.target as HTMLElement | null)?.closest("a")) setMenuOpen(false);
+      const a = (e.target as HTMLElement | null)?.closest("a");
+      if (!a) return;
+      const href = a.getAttribute("href") ?? "";
+      const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !a.target && href.startsWith("/") && !href.startsWith("//");
+      if (plain && menuEntry.current) {
+        e.preventDefault();
+        menuEntry.current = false;
+        const go = () => {
+          window.removeEventListener("popstate", go);
+          window.setTimeout(() => router.push(href), 0);
+        };
+        window.addEventListener("popstate", go);
+        window.history.back();
+      }
+      setMenuOpen(false);
     };
     el.addEventListener("click", onClick);
     return () => el.removeEventListener("click", onClick);
     // Attached when the menu opens: the element exists only once signed in.
-  }, [menuOpen]);
+  }, [menuOpen, router]);
   const menuWasOpen = useRef(false);
+  const closeRef = useRef(closeMenu);
+  closeRef.current = closeMenu;
+
 
   // Close on navigation.
   useEffect(() => { setMenuOpen(false); }, [pathname]);
@@ -258,7 +331,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        setMenuOpen(false);
+        closeRef.current();
         return;
       }
       if (e.key !== "Tab") return;
@@ -280,7 +353,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
 
     // The drawer only exists below md. If the window grows, close it.
     const wide = window.matchMedia("(min-width: 768px)");
-    const onWide = () => { if (wide.matches) setMenuOpen(false); };
+    const onWide = () => { if (wide.matches) closeRef.current(); };
     wide.addEventListener("change", onWide);
 
     return () => {
@@ -347,7 +420,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!authChecked) {
+  if (!authChecked || landing) {
     return (
       // Styled by the inline BOOT_STYLE, not Tailwind: this markup is in the
       // static HTML and must look right even when the stylesheet failed.
@@ -468,7 +541,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           teams={teams}
           pluginsOn={pluginsOn}
           menuOpen={menuOpen}
-          setMenuOpen={setMenuOpen}
+          onOpenMenu={openMenu}
+          onCloseMenu={closeMenu}
           drawerRef={drawerRef}
           menuButtonRef={menuButtonRef}
         />
@@ -526,7 +600,8 @@ function ShellNav({
   teams,
   pluginsOn,
   menuOpen,
-  setMenuOpen,
+  onOpenMenu,
+  onCloseMenu,
   drawerRef,
   menuButtonRef,
 }: {
@@ -535,7 +610,8 @@ function ShellNav({
   teams: TeamInfo[];
   pluginsOn: boolean;
   menuOpen: boolean;
-  setMenuOpen: (open: boolean) => void;
+  onOpenMenu: () => void;
+  onCloseMenu: () => void;
   drawerRef: React.RefObject<HTMLDivElement | null>;
   menuButtonRef: React.RefObject<HTMLButtonElement | null>;
 }) {
@@ -545,7 +621,7 @@ function ShellNav({
   return (
     <>
       {menuOpen && (
-        <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMenuOpen(false)} />
+        <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={onCloseMenu} />
       )}
       <div
         id="app-menu"
@@ -555,10 +631,10 @@ function ShellNav({
         aria-label={menuOpen ? "Menu" : undefined}
         className={`${menuOpen ? "fixed inset-0 z-50 flex animate-sheet-up bg-zinc-950" : "hidden"} md:contents`}
       >
-        <Sidebar usage={usage} user={user} teams={teams} pluginsOn={pluginsOn} counts={counts} />
+        <Sidebar usage={usage} user={user} teams={teams} pluginsOn={pluginsOn} counts={counts} sheetOpen={menuOpen} />
         <button
           type="button"
-          onClick={() => setMenuOpen(false)}
+          onClick={onCloseMenu}
           data-testid="menu-close"
           className={`md:hidden absolute right-2 top-[max(0.5rem,env(safe-area-inset-top))] inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-base text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
         >
@@ -570,43 +646,35 @@ function ShellNav({
         items={bar}
         menuOpen={menuOpen}
         menuCurrent={!bar.some((i) => i.current)}
-        menuCount={sheetCount(user, pluginsOn, counts)}
-        onMenu={() => setMenuOpen(true)}
+        onMenu={onOpenMenu}
         menuButtonRef={menuButtonRef}
       />
     </>
   );
 }
 
-/** The phone's bottom bar: its four destinations (lib/nav.ts), each with its count. */
+/**
+ * The phone's bottom bar: its four destinations (lib/nav.ts). Only Inbox
+ * carries a count: one number for "what needs me", so it keeps its meaning.
+ * Other counts (Security, Setup) are on their rows in the Menu sheet.
+ */
 function phoneItems(user: User | null, pluginsOn: boolean, pathname: string, counts: NavCounts): PhoneBarItem[] {
   const current = sectionFor(pathname)?.key;
   return phoneBar(visibleSections(user, pluginsOn)).map(({ section, href }) => ({
     key: section.key,
     href,
-    label: section.phoneLabel ?? section.label,
-    icon: NAV_ICONS[section.icon],
+    label: phoneLabel(section),
+    icon: NAV_ICONS[section.icon] ?? NAV_ICONS.reviews,
     current: current === section.key,
-    count: sectionCount(section, counts),
+    count: section.countKey === "inbox" ? sectionCount(section, counts) : undefined,
   }));
 }
 
 function sectionCount(section: NavSection, counts: NavCounts): PhoneBarItem["count"] {
+  if (section.countKey === "inbox") return { n: counts.inbox, text: badgeText(counts.inbox), label: counts.inbox === 1 ? "decision waits on you" : "decisions wait on you", tone: "danger" };
   if (section.countKey === "securityUrgent") return { n: counts.securityUrgent, label: "urgent security findings", tone: "danger" };
   if (section.countKey === "setupTodo") return { n: counts.setupTodo, text: badgeText(counts.setupTodo), label: counts.setupTodo === 1 ? "thing to set up" : "things to set up", tone: "info" };
   return undefined;
-}
-
-/** On Menu, the counts of the destinations that are only in the sheet, added up, so none is hidden. */
-function sheetCount(user: User | null, pluginsOn: boolean, counts: NavCounts): PhoneBarItem["count"] {
-  const inBar = new Set(phoneBar(visibleSections(user, pluginsOn)).map((x) => x.section.key));
-  let n = counts.support.waiting;
-  for (const { section } of visibleSections(user, pluginsOn)) {
-    if (inBar.has(section.key)) continue;
-    const c = sectionCount(section, counts);
-    if (c) n += c.n;
-  }
-  return n ? { n, text: badgeText(n), label: n === 1 ? "item needs you in the menu" : "items need you in the menu", tone: "info" } : undefined;
 }
 
 function TeamSwitcher({
@@ -655,9 +723,12 @@ function TeamSwitcher({
             : "border-transparent cursor-default"
         } ${open ? "bg-zinc-800/60 border-zinc-700" : ""}`}
       >
-        <span className="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-sm">
-          {currentTeam.org.charAt(0).toUpperCase()}
-        </span>
+        {/* The initial is drawn from an attribute, so the button's visible words are the team's name alone. */}
+        <span
+          aria-hidden="true"
+          data-initial={currentTeam.org.charAt(0).toUpperCase()}
+          className="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-sm before:content-[attr(data-initial)]"
+        />
         <div className="flex-1 min-w-0">
           <span className="text-sm max-md:text-base font-medium text-zinc-100 truncate block">{currentTeam.org}</span>
         </div>
@@ -700,11 +771,16 @@ function TeamSwitcher({
   );
 }
 
+/** How long a page has to itself before the Inbox count is read. */
+const INBOX_COUNT_DELAY_MS = 1500;
+
 /** The counts beside menu items: the Menu sheet and the phone's bottom bar show the same numbers. */
 interface NavCounts {
   support: { waiting: number; queue_open: number | null };
   securityUrgent: number;
   setupTodo: number;
+  /** Decisions waiting on this person (lib/inbox.ts). */
+  inbox: number;
 }
 
 function useNavCounts(): NavCounts {
@@ -757,7 +833,39 @@ function useNavCounts(): NavCounts {
     };
   }, [pathname]);
 
-  return { support, securityUrgent, setupTodo };
+  // On the phone's Inbox tab: the decisions waiting on this person. Read on
+  // a phone only (the desktop has no bar to carry it), at most every 30
+  // seconds however often the page changes (lib/inbox.ts), and again right
+  // after an answer, an approval or a hand-off.
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 767px)");
+    const on = () => setPhone(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  const [inbox, setInbox] = useState(0);
+  useEffect(() => {
+    if (!phone) return;
+    let live = true;
+    const load = () =>
+      inboxCount().then(
+        (n) => live && setInbox(n),
+        () => {},
+      );
+    // After the page's own reads: the count waits a moment, so it never
+    // holds up what the page is loading (and a page left at once reads none).
+    const t = window.setTimeout(load, INBOX_COUNT_DELAY_MS);
+    window.addEventListener(INBOX_CHANGED, load);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+      window.removeEventListener(INBOX_CHANGED, load);
+    };
+  }, [pathname, phone]);
+
+  return { support, securityUrgent, setupTodo, inbox };
 }
 
 function Sidebar({
@@ -765,7 +873,8 @@ function Sidebar({
   user,
   teams,
   pluginsOn,
-  counts: { support, securityUrgent, setupTodo },
+  counts: { support, securityUrgent, setupTodo, inbox },
+  sheetOpen = false,
 }: {
   usage: UsageInfo | null;
   user: User | null;
@@ -773,7 +882,13 @@ function Sidebar({
   /** The team's plugins flag. */
   pluginsOn: boolean;
   counts: NavCounts;
+  /** Drawn as the phone's Menu sheet (its search field shows). */
+  sheetOpen?: boolean;
 }) {
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (!sheetOpen) setQuery("");
+  }, [sheetOpen]);
   const pathname = usePathname();
   const [switching, setSwitching] = useState(false);
   // "Report an issue" carries the page the person is on, and the run,
@@ -843,7 +958,10 @@ function Sidebar({
 
       <TeamSwitcher teams={teams} currentTeam={currentTeam ?? null} switching={switching} onSwitch={handleSwitch} />
 
-      {chatMode && user ? (
+      {/* Settings' own menu has its own search ("Find a setting"): one search field at a time. */}
+      {sheetOpen && !settingsMode && <MenuSearch value={query} onChange={setQuery} pages={palettePages(user, pluginsOn)} />}
+
+      {sheetOpen && !settingsMode && query.trim() ? null : chatMode && user ? (
         <ChatSidebarNav />
       ) : settingsMode && user ? (
         <SettingsSidebarNav
@@ -863,6 +981,8 @@ function Sidebar({
             badge={
               section.countKey === "securityUrgent" ? (
                 <CountBadge n={securityUrgent} label="urgent security findings" tone="danger" />
+              ) : section.countKey === "inbox" ? (
+                <CountBadge n={inbox} text={badgeText(inbox)} label={inbox === 1 ? "decision waits on you" : "decisions wait on you"} tone="danger" />
               ) : section.countKey === "setupTodo" ? (
                 <CountBadge n={setupTodo} text={badgeText(setupTodo)} label={setupTodo === 1 ? "thing to set up" : "things to set up"} tone="info" />
               ) : null
@@ -1870,7 +1990,7 @@ function NavItemLink({ href, label, icon, current, badge }: { href: string; labe
         // fits a 1280x800 screen without scrolling.
         // On a phone (the Menu sheet) a row is 48px+ tall in 18px type, and the
         // current one also carries a bar on its left edge.
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 max-md:min-h-12 max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
+        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
           current ? "bg-zinc-800 font-medium text-zinc-50 max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-zinc-300 md:text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
         }`}
       >
@@ -1910,7 +2030,7 @@ function HelpMenu({ issueHref, waiting, current }: { issueHref: string; waiting:
         <button
           type="button"
           data-testid="nav-help"
-          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-12 max-md:px-3 max-md:text-base text-sm transition-colors ${focusRing} ${
+          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors ${focusRing} ${
             current ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
           }`}
         >

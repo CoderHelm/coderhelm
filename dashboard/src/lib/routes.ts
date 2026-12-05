@@ -28,6 +28,9 @@ export interface RouteInfo {
 
 export const ROUTES: Record<string, RouteInfo> = {
   "/": { label: "Runs", description: "Every run CoderHelm is working on or has finished: tickets and issues turned into pull requests, with their status." },
+  "/inbox": { label: "Inbox", description: "Every decision waiting on you: CoderHelm's questions, plans and approvals, pull requests where it is your turn, and security findings to settle." },
+  "/inbox/answer": { label: "Answer", parent: "/inbox", detail: true, tab: "Answer CoderHelm", description: "Answer a question CoderHelm asked, on one screen, and let its run carry on." },
+  "/inbox/pr": { label: "Pull request", parent: "/inbox", detail: true, tab: "Approve or merge", description: "One pull request to approve or merge: what it does, its checks and CoderHelm's review first, then the diff." },
   "/runs/detail": { label: "Run", parent: "/", detail: true, description: "One run, step by step: from the ticket to the plan, the code, the tests and the pull request." },
 
   "/setup": { label: "Setup", description: "Recommended settings for every repo: what CoderHelm found in each one, what it recommends and why, and the runs that applied them." },
