@@ -1,0 +1,414 @@
+// The For you page's data: one call, GET /api/foryou, for the signed-in
+// person only (the server takes no user). Everything the page shows comes
+// from it: what needs you now grouped by whose turn it is, your sprint with
+// a fit band per ticket, what CoderHelm is doing for you, your pull
+// requests waiting on others, Later, the private numbers and suggestions.
+//
+// An older backend answers 404: the page then shows the Inbox's rows
+// (lib/inbox.ts) as "Needs you now" and says the rest isn't served yet.
+
+import { ApiError, request } from "@/lib/api";
+import { loadDecisions, loadInbox, type InboxRow } from "@/lib/inbox";
+
+export type Group = "reviews" | "returned" | "asks";
+
+export interface NeedItem {
+  key: string;
+  group: Group;
+  kind: string;
+  label: string;
+  where: string;
+  title: string;
+  why: string;
+  since: string | null;
+  who: string | null;
+  by_coderhelm?: boolean;
+  action: { label: string; href: string } | null;
+  href?: string | null;
+  run_id?: string | null;
+  ticket?: string | null;
+  pr?: { repo: string; number: number } | null;
+  suggested?: boolean;
+}
+
+export interface WaitingItem {
+  key: string;
+  where: string;
+  title: string;
+  next: { who: string | null; what: string; text?: string; turn?: string };
+  since: string | null;
+  by_coderhelm?: boolean;
+  href: string;
+  nudge_href?: string;
+}
+
+export interface LaterItem {
+  key: string;
+  later: "snoozed" | "not_in_sprint" | "fyi";
+  title: string;
+  where: string;
+  why?: string;
+  since?: string | null;
+  snoozed_until?: string | null;
+  href?: string | null;
+  label?: string;
+}
+
+export type Band = "good" | "maybe" | "not";
+
+export interface Fit {
+  band: Band;
+  label: string;
+  kind: string;
+  why: string[];
+  missing: string[];
+  excluded: string | null;
+}
+
+export interface Delegated {
+  run_id: string | null;
+  status: string;
+  stage: string;
+  label: string;
+  waiting_on_you: boolean;
+  plan_first: boolean;
+}
+
+export interface Ticket {
+  key: string;
+  title: string;
+  url: string | null;
+  status: string;
+  status_category: string;
+  points: number | null;
+  type: string;
+  repos: string[];
+  repo_source: string;
+  fit: Fit | null;
+  delegated: Delegated | null;
+  note: string | null;
+}
+
+export interface SprintMeta {
+  name: string | null;
+  project: string | null;
+  end_date: string | null;
+  days_left: number | null;
+  points: number;
+}
+
+export interface Sprint {
+  state: "ok" | "not_linked" | "not_connected" | "app_old" | "failed" | "unavailable";
+  detail: string;
+  meta: SprintMeta | null;
+  tickets: Ticket[];
+}
+
+export interface Work {
+  run_id: string;
+  ticket: string | null;
+  repo: string;
+  title: string;
+  started_at: string;
+  stage: "planning" | "coding" | "ci" | "waiting" | "pr_ready";
+  stage_label: string;
+  note: string;
+  waiting_on_you: boolean;
+  plan_first: boolean;
+  owner: string;
+  delegate: string;
+  pr: { url: string; number: string } | null;
+  href: string;
+}
+
+export interface DismissReason {
+  code: "already_handled" | "not_now" | "not_me" | "dont_suggest_kind";
+  label: string;
+  effect: string;
+}
+
+export interface Suggestion {
+  key: string;
+  kind: "give" | "review";
+  target: string | null;
+  text: string;
+  action: string;
+  href?: string;
+  reason: string;
+  evidence: { text: string; href?: string }[];
+  effect: string;
+  effort: string;
+  deadline?: string;
+  as_of: string;
+  kind_words: string;
+  dismiss_reasons: DismissReason[];
+  back_because?: string;
+  /** Set on the page only: a suggestion taken back since it was shown. */
+  withdrawn_reason?: string;
+}
+
+export interface Withdrawn {
+  key: string;
+  kind: string;
+  target: string | null;
+  text: string;
+  withdrawn_reason: string;
+}
+
+export interface Summary {
+  count: number;
+  kinds: { kind: string; count: number; text: string }[];
+  top: { key: string; text: string; reason: string }[];
+  batch: { kind: string; keys: string[]; text: string } | null;
+}
+
+export interface Layout {
+  order: SectionKey[];
+  rail: RailKey[];
+  hidden: string[];
+  /** "" is the default: a phone opens on For you, a wider screen on Runs. */
+  landing: "" | "foryou" | "runs" | "prs";
+}
+
+export type SectionKey = "needs" | "sprint" | "working" | "waiting" | "later";
+export type RailKey = "stats" | "accounts";
+
+export const SECTIONS: { key: SectionKey; label: string }[] = [
+  { key: "needs", label: "Needs you now" },
+  { key: "sprint", label: "Your sprint" },
+  { key: "working", label: "CoderHelm is working for you" },
+  { key: "waiting", label: "Waiting on others" },
+  { key: "later", label: "Later" },
+];
+
+export const RAIL: { key: RailKey; label: string }[] = [
+  { key: "stats", label: "Just for you" },
+  { key: "accounts", label: "Connected accounts" },
+];
+
+export const LANDINGS: { key: Layout["landing"]; label: string }[] = [
+  { key: "foryou", label: "For you" },
+  { key: "runs", label: "Runs" },
+  { key: "prs", label: "Pull requests" },
+];
+
+export interface ForYou {
+  viewer: { name: string; github: string | null };
+  header: { needs: number; working: number; waiting: number };
+  needs: { reviews: NeedItem[]; suggested_reviews: NeedItem[]; returned: NeedItem[]; asks: NeedItem[] };
+  sprint: Sprint;
+  working: Work[];
+  waiting: WaitingItem[];
+  later: LaterItem[];
+  stats: {
+    waiting_on_you: { count: number; oldest: { where: string; since: string } | null };
+    waiting_on_others: { count: number; longest: { where: string; since: string } | null };
+    review_turnaround: { median_secs: number; reviews: number; days: number } | null;
+  };
+  suggestions: Suggestion[];
+  suggestion_summary: Summary;
+  withdrawn: Withdrawn[];
+  accounts: {
+    github: { state: "linked" | "not_linked"; login: string | null };
+    jira: {
+      state: "linked" | "not_linked" | "not_connected";
+      name: string | null;
+      suggestion: { account_id: string; name: string; why: string } | null;
+    };
+  };
+  prefs: { layout: Layout; muted_kinds: string[] };
+  synced_at: string | null;
+  sources: { name: string; read: "ok" | "failed" | "off" | "old"; detail: string }[];
+  /** Set on the page only: built from the Inbox because the backend is older. */
+  fallback?: boolean;
+}
+
+export const DEFAULT_LAYOUT: Layout = { order: SECTIONS.map((s) => s.key), rail: RAIL.map((r) => r.key), hidden: [], landing: "" };
+
+const old = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405 || e.status === 501);
+
+/** The page from an older backend: the Inbox's rows as what needs you. */
+export function fromInbox(rows: InboxRow[]): ForYou {
+  const needs: NeedItem[] = rows.map((r) => ({
+    key: r.key,
+    group: r.kind === "pr" ? "reviews" : "asks",
+    kind: r.kind,
+    label: r.verb,
+    where: r.where,
+    title: r.ask,
+    why: "",
+    since: r.since ?? null,
+    who: null,
+    action: { label: "Open", href: r.href },
+    href: r.href,
+  }));
+  return {
+    viewer: { name: "", github: null },
+    header: { needs: needs.length, working: 0, waiting: 0 },
+    needs: { reviews: needs.filter((n) => n.group === "reviews"), suggested_reviews: [], returned: [], asks: needs.filter((n) => n.group === "asks") },
+    sprint: { state: "unavailable", detail: "This CoderHelm doesn't serve your sprint yet.", meta: null, tickets: [] },
+    working: [],
+    waiting: [],
+    later: [],
+    stats: { waiting_on_you: { count: needs.length, oldest: null }, waiting_on_others: { count: 0, longest: null }, review_turnaround: null },
+    suggestions: [],
+    suggestion_summary: { count: 0, kinds: [], top: [], batch: null },
+    withdrawn: [],
+    accounts: { github: { state: "linked", login: null }, jira: { state: "not_linked", name: null, suggestion: null } },
+    prefs: { layout: DEFAULT_LAYOUT, muted_kinds: [] },
+    synced_at: new Date().toISOString(),
+    sources: [],
+    fallback: true,
+  };
+}
+
+/** A plan or a security finding as one of "CoderHelm asks you". */
+function decisionItem(r: InboxRow): NeedItem {
+  return {
+    key: r.key,
+    group: "asks",
+    kind: r.kind,
+    label: r.kind === "security" ? "Security" : r.verb,
+    where: r.where,
+    title: r.ask,
+    why: "",
+    since: r.since ?? null,
+    who: null,
+    by_coderhelm: r.kind === "plan",
+    action: { label: r.kind === "security" ? r.verb : "Open plan", href: r.href },
+    href: r.href,
+  };
+}
+
+/** The page with the plans and findings that wait on you, or the Inbox's rows on an older backend. */
+export async function loadForYou(): Promise<ForYou> {
+  try {
+    const [r, d] = await Promise.all([request<ForYou>("/api/foryou"), loadDecisions().catch(() => ({ rows: [], sources: [] }))]);
+    const extra = d.rows.map(decisionItem).filter((x) => !r.needs.asks.some((a) => a.key === x.key));
+    r.needs.asks = [...r.needs.asks, ...extra];
+    r.header.needs += extra.length;
+    r.stats.waiting_on_you.count += extra.length;
+    for (const src of d.sources) if (src.read === "failed") r.sources.push({ name: src.name, read: "failed", detail: "it couldn't be read" });
+    rememberCount(r.header.needs);
+    rememberLanding(r.prefs.layout.landing);
+    return r;
+  } catch (e) {
+    if (!old(e)) throw e;
+    const inbox = await loadInbox();
+    return fromInbox(inbox.rows);
+  }
+}
+
+export const foryouApi = {
+  prefs: (body: { layout?: Layout; unmute?: string[] }) => request<{ layout: Layout; muted_kinds: string[] }>("/api/foryou/prefs", { method: "PUT", body: JSON.stringify(body) }),
+  mark: (body: { key: string; action: "snooze" | "done" | "undo"; until?: string; since?: string | null }) => request<Record<string, unknown>>("/api/foryou/items", { method: "POST", body: JSON.stringify(body) }),
+  suggestion: (body: { key: string; action: "dismiss" | "reason" | "snooze" | "undo" | "accept"; reason?: string; when?: string }) =>
+    request<{ effect?: string; snoozed_until?: string; undone?: boolean; added?: boolean }>("/api/foryou/suggestions", { method: "POST", body: JSON.stringify(body) }),
+  givePreview: (key: string) => request<GivePreview>(`/api/foryou/give?key=${encodeURIComponent(key)}`),
+  give: (key: string, planFirst: boolean) => request<{ state: string; ticket: string; message: string; plan_first: boolean }>("/api/foryou/give", { method: "POST", body: JSON.stringify({ key, plan_first: planFirst }) }),
+  linkCode: () => request<{ code: string; expires_at: string; steps: string[] }>("/api/foryou/link/jira", { method: "POST", body: "{}" }),
+  unlink: () => request<{ unlinked: boolean }>("/api/foryou/link/jira", { method: "DELETE" }),
+  notMe: (accountId: string) => request<{ ok: boolean }>("/api/foryou/link/jira/not-me", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
+};
+
+export interface GivePreview {
+  key: string;
+  title: string;
+  points: number | null;
+  fit: Fit;
+  repos: string[];
+  repo_source: string;
+  files: string[];
+  criteria: string[];
+  plan: { available: boolean; text: string };
+  plan_first_default: boolean;
+  owner: string;
+  delegate: string;
+  effect: string;
+}
+
+// ── The count beside For you, and where a visit opens ─────────────────────
+
+let cached: { n: number; at: number } | null = null;
+let inflight: Promise<number> | null = null;
+const FRESH_MS = 30_000;
+
+/** Sent after anything that changes what waits on you: the count is read again. */
+export const FORYOU_CHANGED = "coderhelm:foryou-changed";
+
+export function forYouChanged() {
+  cached = null;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(FORYOU_CHANGED));
+}
+
+export function rememberCount(n: number) {
+  cached = { n, at: Date.now() };
+}
+
+/** What waits on you, at most one read every 30 seconds; the Inbox's count on an older backend. */
+export async function forYouCount(): Promise<number> {
+  if (cached && Date.now() - cached.at < FRESH_MS) return cached.n;
+  if (inflight) return inflight;
+  inflight = (async () => {
+    try {
+      const r = await loadForYou();
+      return r.header.needs;
+    } catch (e) {
+      if (!old(e)) throw e;
+      const { inboxCount } = await import("@/lib/inbox");
+      return inboxCount();
+    }
+  })().finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
+const LANDING_KEY = "ch-landing";
+
+/** The person's chosen first page, kept on this device so a visit opens there at once. */
+export function rememberLanding(l: Layout["landing"]) {
+  try {
+    if (l) localStorage.setItem(LANDING_KEY, l);
+    else localStorage.removeItem(LANDING_KEY);
+  } catch {
+    /* private window: the default */
+  }
+}
+
+export function readLanding(): Layout["landing"] {
+  try {
+    const v = localStorage.getItem(LANDING_KEY);
+    return v === "foryou" || v === "runs" || v === "prs" ? v : "";
+  } catch {
+    return "";
+  }
+}
+
+export const LANDING_HREF: Record<Exclude<Layout["landing"], "">, string> = { foryou: "/foryou", runs: "/", prs: "/prs" };
+
+// ── Words ──────────────────────────────────────────────────────────────────
+
+/** "1d 4h", "3h", "40 min", "just now". */
+export function waited(since: string | null | undefined, now = Date.now()): string {
+  if (!since) return "";
+  const t = Date.parse(since);
+  if (!t) return "";
+  const mins = Math.max(0, Math.round((now - t) / 60_000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24);
+  const rest = h % 24;
+  return rest ? `${d}d ${rest}h` : `${d}d`;
+}
+
+/** "4h 10m" from seconds. */
+export function duration(secs: number): string {
+  const m = Math.round(secs / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${h}h ${r}m` : `${h}h`;
+}

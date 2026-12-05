@@ -7,7 +7,7 @@
 import { ANY_CHANGE } from "./capabilities";
 import { KNOWLEDGE_HREF, normalizePath } from "./routes";
 
-export type NavIconKey = "inbox" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
+export type NavIconKey = "foryou" | "inbox" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
 
 export interface NavPage {
   href: string;
@@ -28,30 +28,24 @@ export interface NavSection {
   alsoUnder?: string[];
   superAdminOnly?: boolean;
   /** A count beside the label. */
-  countKey?: "supportQueue" | "securityUrgent" | "setupTodo" | "inbox";
+  countKey?: "supportQueue" | "securityUrgent" | "setupTodo" | "foryou";
   /** Shown only while this team flag is on. */
   flag?: "plugins";
 }
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    // Every decision waiting on this person: CoderHelm's questions, plans and
-    // tool calls to approve, pull requests where it is their turn, security
-    // findings to settle (lib/inbox.ts). Where a phone opens.
-    key: "inbox",
-    label: "Inbox",
-    icon: "inbox",
-    pages: [{ href: "/inbox", label: "Inbox" }],
-    countKey: "inbox",
-  },
-  {
-    // Recommended settings per repo. The count is the new recommendations
-    // plus the repos not set up yet, shown as "9+" past nine.
-    key: "setup",
-    label: "Setup",
-    icon: "setup",
-    pages: [{ href: "/setup", label: "Setup", need: ANY_CHANGE }],
-    countKey: "setupTodo",
+    // One person's own page: what needs them now (grouped by whose turn it
+    // is), their sprint, CoderHelm's work for them, their pull requests
+    // waiting on others (lib/foryou.ts). The Inbox folded into it: /inbox
+    // and its one-screen answers (/inbox/answer, /inbox/pr) are under it.
+    // Where a phone opens.
+    key: "foryou",
+    label: "For you",
+    icon: "foryou",
+    pages: [{ href: "/foryou", label: "For you" }],
+    alsoUnder: ["/inbox"],
+    countKey: "foryou",
   },
   { key: "runs", label: "Runs", icon: "runs", pages: [{ href: "/", label: "Runs" }], alsoUnder: ["/runs"] },
   // Every open pull request in the installed repos, people's and CoderHelm's,
@@ -151,6 +145,15 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    // Recommended settings per repo. The count is the new recommendations
+    // plus the repos not set up yet, shown as "9+" past nine.
+    key: "setup",
+    label: "Setup",
+    icon: "setup",
+    pages: [{ href: "/setup", label: "Setup", need: ANY_CHANGE }],
+    countKey: "setupTodo",
+  },
+  {
     key: "settings",
     label: "Settings",
     icon: "settings",
@@ -163,14 +166,14 @@ export const NAV_SECTIONS: NavSection[] = [
 /**
  * On a phone, the bottom bar holds four destinations and a Menu button; Menu
  * opens a sheet with every destination, searchable. The four, in order:
- * Inbox (where a phone opens, and the only count in the bar), Runs, Pull
+ * For you (where a phone opens, and the only count in the bar), Runs, Pull
  * requests and Chat. Security, Code review and the rest are in the sheet.
  *
  * "prs" is the Pull requests destination (/prs). While it is not in
  * NAV_SECTIONS (an older dashboard build) its slot is left out, never filled
  * with another destination, so the bar's places don't move under a thumb.
  */
-export const PHONE_BAR_KEYS = ["inbox", "runs", "prs", "chat"] as const;
+export const PHONE_BAR_KEYS = ["foryou", "runs", "prs", "chat"] as const;
 export const PHONE_BAR_SIZE = 4;
 
 /** Shorter names for the bar, where five items share 320px: a section's `phoneLabel`, or this. */
