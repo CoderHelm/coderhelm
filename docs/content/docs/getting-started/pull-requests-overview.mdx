@@ -7,7 +7,7 @@ Open **Pull requests**. The **Overview** tab is the default and the **List** tab
 
 The overview counts **every** pull request in your installed repos, whether a person, CoderHelm, Dependabot or another bot wrote it. CoderHelm's pull requests are one slice of the same numbers and appear in their own panel.
 
-![The overview for the acme org: the summary, the stage strip and the repo table](/img/prs-overview/org-desktop.png)
+![The overview for the acme org: the summary, the stage strip and the repo table](/images/pull-requests-overview/org-desktop.png)
 
 ## How the numbers are made
 
@@ -21,7 +21,7 @@ When CoderHelm is first installed it reads your merged and closed pull requests 
 
 ## The summary
 
-![A slipping week for acme: the verdict, three tiles and what needs attention](/img/prs-overview/org-summary-bad.png)
+![A slipping week for acme: the verdict, three tiles and what needs attention](/images/pull-requests-overview/org-summary-bad.png)
 
 The summary is written from computed facts with fixed sentences. Every number in it links to the pull requests it counts. **View source** lists the facts and the verdict rule.
 
@@ -42,7 +42,7 @@ The summary is written from computed facts with fixed sentences. Every number in
 
 A quiet week says what was checked:
 
-![A quiet week: nothing needs you, and the summary lists what it checked](/img/prs-overview/org-summary-quiet.png)
+![A quiet week: nothing needs you, and the summary lists what it checked](/images/pull-requests-overview/org-summary-quiet.png)
 
 ## Open now
 
@@ -84,7 +84,7 @@ Hotfix and incident links are always labeled **suspect** with their reason, beca
 
 ## Stale states
 
-![The Stale panel for acme](/img/prs-overview/org-panel-stale.png)
+![The Stale panel for acme](/images/pull-requests-overview/org-panel-stale.png)
 
 Only people's actions reset a pull request's clock. Bot pushes, label changes and CI updates don't, so a pull request only bots touch can't look fresh. The author's clock (commits, replies) and the reviewers' clock (reviews, comments) are kept apart, and whose turn it is decides which one counts.
 
@@ -102,13 +102,13 @@ CoderHelm never closes an idle pull request. Archive candidates (idle 30 days or
 
 ## Failures and incidents
 
-![The Failures and incidents panel](/img/prs-overview/org-panel-failures.png)
+![The Failures and incidents panel](/images/pull-requests-overview/org-panel-failures.png)
 
 Flaky checks are kept apart from real breaks, reruns never count as fixes, and CI queue time is shown on its own as capacity, never as a failure. CoderHelm's runs each end in exactly one state: green on the first try, green after fixes, green only on a rerun (flaky, not fixed), gave up, blocked, or stopped by a person, with the reason.
 
 ## Review health
 
-![The Review health panel](/img/prs-overview/org-panel-review.png)
+![The Review health panel](/images/pull-requests-overview/org-panel-review.png)
 
 Each merge lands in exactly one of five **coverage states**:
 
@@ -122,7 +122,7 @@ Quick approvals with no comment are measured by pull request size, because a sil
 
 ## Security and policy
 
-![The Security and policy panel](/img/prs-overview/org-panel-security.png)
+![The Security and policy panel](/images/pull-requests-overview/org-panel-security.png)
 
 Security fixes are measured against your org's deadlines. The defaults are **7 days for critical, 30 for high, 90 for medium and 180 for low**, and a vulnerability on the known-exploited list counts as critical. The panel shows:
 
@@ -135,7 +135,7 @@ CoderHelm reports these about itself, because nothing else would.
 
 ## This week's events
 
-![This week's events](/img/prs-overview/org-panel-events.png)
+![This week's events](/images/pull-requests-overview/org-panel-events.png)
 
 Only notable events appear, each behind its own floor, at most eight at a time and filterable by kind:
 
@@ -152,9 +152,11 @@ Only notable events appear, each behind its own floor, at most eight at a time a
 
 Click a repo to see the same overview for that repo alone. It adds the open pull requests by stage over 12 weeks, and the cycle time of every merged pull request against the same percentile lines.
 
+![The overview for one repo, acme/checkout](/images/pull-requests-overview/org-repo.png)
+
 ## On a phone
 
-![The overview on a phone](/img/prs-overview/org-phone.png)
+![The overview on a phone](/images/pull-requests-overview/org-phone.png)
 
 The summary comes first, then the stages as a grid, the pull requests past usual, one line per panel that opens it, and the repos.
 
