@@ -42,9 +42,9 @@ export const STAGE_FILL: Record<PrStage, string> = {
 
 /** The ordered health scale, with "quiet" its own grey state. */
 export const HEALTH: Record<RepoHealth, Look & { rank: number }> = {
-  flowing: { label: "Flowing", short: "Flow", tone: "success", shape: "check", rank: 1 },
-  slowing: { label: "Slowing", short: "Slow", tone: "waiting", shape: "diamond", rank: 2 },
-  stuck: { label: "Stuck", short: "Stuck", tone: "danger", shape: "cross", rank: 3 },
+  healthy: { label: "Healthy", short: "Healthy", tone: "success", shape: "check", rank: 1 },
+  at_risk: { label: "At risk", short: "At risk", tone: "waiting", shape: "diamond", rank: 2 },
+  slipping: { label: "Slipping", short: "Slipping", tone: "danger", shape: "triangle", rank: 3 },
   quiet: { label: "Quiet", short: "Quiet", tone: "muted", shape: "ring", rank: 0 },
 };
 
@@ -151,3 +151,35 @@ export const WINDOWS = [
   { value: "14d", label: "Last 14 days" },
   { value: "28d", label: "Last 28 days" },
 ];
+
+/** "Sun Jan 11, 09:12": the one readable date and time, with its weekday. */
+export function when(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const day = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).replace(/,/g, "");
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return `${day}, ${time}`;
+}
+
+/** "Sun Jan 4": a day with its weekday. */
+export function dayWords(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).replace(/,/g, "");
+}
+
+/** "3h 10m", "2d 3h": a span of time, two units at most. */
+export function span(secs: number | null | undefined): string {
+  if (secs == null) return "";
+  if (secs < 3600) return `${Math.round(secs / 60)}m`;
+  if (secs < 86_400) {
+    const h = Math.floor(secs / 3600);
+    const m = Math.round((secs % 3600) / 60);
+    return m ? `${h}h ${m}m` : `${h}h`;
+  }
+  const d = Math.floor(secs / 86_400);
+  const h = Math.round((secs % 86_400) / 3600);
+  return h ? `${d}d ${h}h` : `${d}d`;
+}

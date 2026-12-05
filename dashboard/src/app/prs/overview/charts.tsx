@@ -151,8 +151,8 @@ export function AgingChart({
   const dots = overview.aging.dots;
   const lines = overview.thresholds.cycle;
   const bands = overview.thresholds.external ? overview.thresholds.bands : [];
-  const W = 440;
-  const H = 280;
+  const W = 640;
+  const H = 300;
   const pad = { l: 34, r: 62, t: 10, b: 26 };
   const maxAge = Math.max(14 * DAY, ...dots.map((d) => d.age_secs), lines?.p95 ?? 0);
   const minAge = HOUR / 2;
@@ -274,11 +274,13 @@ export function AgingChart({
         {/* One mark per open pull request */}
         {placed.map(({ d, cx, cy }) => {
           const look = stageLook(d.stage);
-          const label = `${d.repo}#${d.number} ${d.title}. ${d.state_label || look.label}, open ${durLong(d.age_secs)}${d.band ? `, past the ${d.band}` : ""}. ${d.coderhelm ? "CoderHelm's" : d.author_type === "bot" ? "A bot's" : "A person's"} pull request.`;
-          const cls = `${BAND_CLASS[d.band ?? "none"]} ${picked && !picked.has(d.key) ? "opacity-30" : ""}`;
+          const label = `${d.repo}#${d.number} ${d.title}. ${d.state_label || look.label}, open ${durLong(d.age_secs)}${d.band ? `, past the ${d.band}` : ""}${d.idle ? ", idle" : ""}${d.main_blocked ? ", blocked by a red main" : ""}. ${d.coderhelm ? "CoderHelm's" : d.author_type === "bot" ? "A bot's" : "A person's"} pull request.`;
+          // Idle past the stage p85: hollow, keeping its band's outline.
+          const cls = `${BAND_CLASS[d.band ?? "none"]} ${d.idle ? "!fill-zinc-950" : ""} ${picked && !picked.has(d.key) ? "opacity-30" : ""}`;
           return (
-            <Link key={d.key} href={prHref(d.key, scope)} aria-label={label} className={`aging-dot outline-none ${focusRing}`} data-testid="aging-dot" data-shape={d.coderhelm ? "hexagon" : d.author_type === "bot" ? "square" : "circle"} data-band={d.band ?? ""}>
+            <Link key={d.key} href={prHref(d.key, scope)} aria-label={label} className={`aging-dot outline-none ${focusRing}`} data-testid="aging-dot" data-shape={d.coderhelm ? "hexagon" : d.author_type === "bot" ? "square" : "circle"} data-band={d.band ?? ""} data-idle={d.idle ? "true" : undefined} data-main-blocked={d.main_blocked ? "true" : undefined}>
               <title>{label}</title>
+              {d.main_blocked && <circle cx={cx} cy={cy} r="8" className="fill-none stroke-red-400" strokeWidth="1.25" />}
               {d.coderhelm ? (
                 <path d={hexPath(cx, cy, 5)} className={cls} strokeWidth="1" />
               ) : d.author_type === "bot" ? (
@@ -330,6 +332,19 @@ export function AgingChart({
             <circle cx="5" cy="5" r="4" className="fill-orange-500 stroke-orange-200" />
           </svg>
           Past p95
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10">
+            <circle cx="5" cy="5" r="4" className="fill-zinc-950 stroke-zinc-300" />
+          </svg>
+          Idle
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14">
+            <circle cx="7" cy="7" r="6" className="fill-none stroke-red-400" strokeWidth="1.25" />
+            <circle cx="7" cy="7" r="3" className="fill-zinc-500" />
+          </svg>
+          Blocked by red main
         </span>
         {bands.length > 0 && (
           <span className="inline-flex items-center gap-1.5">

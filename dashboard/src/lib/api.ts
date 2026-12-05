@@ -2472,9 +2472,14 @@ export interface OverviewDot {
   /** Who wrote it: a person, CoderHelm, or another bot (Dependabot and the like). */
   author_type?: "person" | "coderhelm" | "bot";
   band: "p50" | "p85" | "p95" | null;
+  /** The turn-holder has taken no human action for longer than the stage's p85 (drawn hollow). */
+  idle?: boolean;
+  /** Its required checks fail on the same check that fails on main (drawn with a ring). */
+  main_blocked?: boolean;
 }
 
-export type RepoHealth = "flowing" | "slowing" | "stuck" | "quiet";
+/** The ordered scale, with Quiet its own grey state. */
+export type RepoHealth = "healthy" | "at_risk" | "slipping" | "quiet";
 
 export interface OverviewRepo {
   repo: string;
@@ -2488,6 +2493,22 @@ export interface OverviewRepo {
   spark: number[] | null;
   oldest_secs: number | null;
   reworked: number | null;
+  /** Idle past the stage p85, and abandoned candidates. */
+  stale?: number | null;
+  abandoned?: number | null;
+  /** Human-approved share of merges, 7 days; null under 10 merges. */
+  human_reviewed?: number | null;
+  human_reviewed_delta?: number | null;
+  /** First required-check rollup green on the first head, no rerun; null under 10 PRs. */
+  ci_first_try?: number | null;
+  /** Hours (in seconds) the default branch's required checks sat red this week; null when not recorded. */
+  main_red_secs?: number | null;
+  reverts?: number | null;
+  large_share?: number | null;
+  security_past_sla?: { count: number; worst: "critical" | "high" | "medium" | "low" } | null;
+  bypasses_unreviewed?: number | null;
+  /** Short words for what drove the health word: "2 crit past SLA", "main red 3h". */
+  flags?: string[];
   health: RepoHealth | string;
   why: string;
   inherited: boolean;
@@ -2506,18 +2527,26 @@ export interface SummaryLine {
 /** One "Needs attention" item: a specific pull request or a group of them, with its owner (an item's owner, never a count per person) and age. */
 export interface SummaryItem extends SummaryLine {
   rank: number;
-  /** A GitHub login or team, only when the item is one pull request whose next move is theirs. */
+  /** Who owns the item: a team or CODEOWNERS entry, or a GitHub login only as the owner of that one item. */
   owner: string | null;
+  owner_kind?: "person" | "team" | "codeowners" | null;
+  /** Why there is no owner: "no reviewer assigned", "several repos". */
+  owner_note?: string | null;
   age_secs: number | null;
   link: OverviewLink;
 }
 
 export interface SummaryTile {
-  fact: string;
+  /** The three fixed tiles: stale, failures, reviewed. */
+  fact: "stale" | "failures" | "reviewed" | string;
   label: string;
-  value: number;
+  value: number | null;
   unit: "count" | "secs" | "share";
   delta: number | null;
+  /** What the delta is against, in words: "was 95%", "+4". */
+  delta_words?: string | null;
+  /** A second number in the same tile (Failures: reverts beside main red time). */
+  second?: { value: number; unit: "count" | "secs" | "share"; label: string; link: OverviewLink } | null;
   link: OverviewLink;
 }
 
@@ -2530,7 +2559,7 @@ export interface SummaryTile {
 export interface OverviewSummary {
   window: { from: string; to: string };
   computed_at: string;
-  verdict: { state: "ok" | "at_risk" | "slipping"; word: string; parts: SummaryPart[] };
+  verdict: { state: "healthy" | "at_risk" | "slipping" | "quiet"; word: string; parts: SummaryPart[]; rule: string };
   tiles: SummaryTile[];
   attention: SummaryItem[];
   /** More items past the five shown, in the list. */
@@ -2583,6 +2612,14 @@ export interface PrsOverview {
   drafts: number;
   strip: OverviewStripCell[];
   turns: { person: number; coderhelm: number; machines: number; nobody: number };
+  /** The staleness states over the same open PRs. Null when not computable yet (see `missing`). */
+  conditions: {
+    stale: { count: number; delta: number | null; author: number; reviewer: number } | null;
+    abandoned: number | null;
+    zombie: number | null;
+    high_drift: number | null;
+    blocked_by_main: number | null;
+  };
   needs_decision: { count: number; oldest_secs: number | null; link: OverviewLink };
   aging: { dots: OverviewDot[]; total: number; shown: number };
   repos: OverviewRepo[];
@@ -2592,16 +2629,60 @@ export interface PrsOverview {
     gap: number | null;
     concentration: { top_share: number | null; reviewers: number; delta: number | null; where: { repo: string; share: number }[] | null };
     depth: { merged_without_review: number | null; rubber_stamp: number | null; median_size: number | null; median_size_delta: number | null };
+    /** Merged PRs in exactly one coverage state, 7 days. */
+    coverage: { merged: number; human: number; ai_only: number; non_owner: number; bypass: number; none: number } | null;
+    first_review_human: OverviewPercentiles | null;
+    first_review_any: OverviewPercentiles | null;
+    /** Share per size bucket; null under 10 qualifying PRs. */
+    rubber_stamp_by_size: { small: number | null; medium: number | null; large: number | null } | null;
+    queue: { under_4h: number; h4_24: number; d1_3: number; over_3d: number } | null;
+    single_reviewer_paths: { repo: string; path: string }[] | null;
+    funnel: { raised: number; acknowledged: number; changed: number; verified: number; incorrect: number } | null;
   };
+  stale: {
+    stale: number | null;
+    on_author: number | null;
+    on_reviewer: number | null;
+    abandoned: { count: number; oldest_secs: number | null } | null;
+    zombie: number | null;
+    drift: { key: string; overlapping: number }[] | null;
+    draft_p85_secs: number | null;
+    archive_candidates: number | null;
+  };
+  failures: {
+    ci_first_try: { share: number | null; lo: number | null; hi: number | null; n: number } | null;
+    ci_fail_rate: { share: number | null; n: number } | null;
+    flaky: { count: number; new: number; top: { check: string; repo: string; retries: number }[] } | null;
+    main_red: { episodes: number; secs: number; repo: string | null; mean_to_green_secs: number | null } | null;
+    reverts: { count: number; coderhelm: number; coderhelm_merged: number; people: number; people_merged: number } | null;
+    /** Merged PRs later reverted or hotfixed, 30 days; null under 10 merges. */
+    proxy: number | null;
+    suspects: { kind: "hotfix" | "incident"; target: string; by: string; reason: string }[] | null;
+    queue_p95_secs: number | null;
+  };
+  security: {
+    sla_days: { critical: number; high: number; medium: number; low: number };
+    open: { critical: number; high: number; medium: number; low: number } | null;
+    past_sla: { key: string; severity: string; age_secs: number }[] | null;
+    bypasses: { count: number; reviewed_after: number } | null;
+    exempt_by_coderhelm: number | null;
+    no_human_approval: { total: number; person: number; coderhelm: number; bot: number } | null;
+    sensitive_without_owner: number | null;
+    dependency: { group: string; merge_rate: number | null; superseded: number | null }[] | null;
+  };
+  /** Notable events this week, each kind behind its floor; at most 8 here. */
+  events: { at: string; repo: string; kind: string; text: string; link: OverviewLink; severity: number }[] | null;
   coderhelm: {
     author: { opened: number; merged: number; closed_unmerged: number; open: number; merge_rate: number | null; p50_merge_secs: number | null; waiting_on_people: number | null; rule: string };
     fixer: { fixed: number; merged: number; closed_unmerged: number; open: number };
     reviewer: { reviewed: number; findings: { p0: number; p1: number; p2: number } | null; verified_rate: number | null; p50_first_look_secs: number | null };
+    /** Every run ends in exactly one state. */
+    runs: { first_try: number; after_fixes: number; rerun_only: number; gave_up: number; blocked: number; stopped: number; reasons: { reason: string; count: number }[] } | null;
     exceptions: {
       needs_decision: number;
       oldest_secs: number | null;
       reworked: { coderhelm: number; people: number; coderhelm_merged: number; people_merged: number } | null;
-      merges: { on_approval: number; own_authority: number } | null;
+      merges: { on_approval: number; own_authority: number; exempt?: number | null } | null;
       cost_per_merged: number | null;
     };
   };
