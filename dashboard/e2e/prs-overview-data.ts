@@ -193,6 +193,8 @@ function repoRows(ds: OverviewDot[], extra: Record<string, RepoExtra>, seed: num
 
 const n = (v: number, fact: string, link: PrsOverview["needs_decision"]["link"], unit: "count" | "secs" | "share" = "count"): SummaryPart => ({ n: v, unit, fact, link });
 const t = (s: string): SummaryPart => ({ t: s });
+/** "(usual 31 to 40)": the range's ends are facts too. */
+const usual = (lo: number, hi: number, after: string): SummaryPart[] => [t(" (usual "), n(lo, "merges_8w_low", merged("merged:>=2026-01-04")), t(" to "), n(hi, "merges_8w_high", merged("merged:>=2026-01-04")), t(after)];
 const merged = (q: string) => ({ github: `https://github.com/pulls?q=${encodeURIComponent(`is:pr org:acme is:merged ${q}`)}` });
 
 const METHOD =
@@ -210,7 +212,7 @@ interface Tiles {
 
 function tiles(x: Tiles): OverviewSummary["tiles"] {
   return [
-    { fact: "stale", label: "Stale: open past usual", value: x.stale[0], unit: "count", delta: x.stale[1], link: { list: "past=p85" } },
+    { fact: "stale", label: "Stale: idle past the stage p85", value: x.stale[0], unit: "count", delta: x.stale[1], link: { list: "view=stale" } },
     {
       fact: "failures",
       label: "Failures: main red this week",
@@ -239,7 +241,7 @@ function summary(kind: Scenario): OverviewSummary {
           state: "slipping",
           word: "Slipping",
           rule: RULE,
-          parts: [n(2, "security_past_sla", { list: "repo=acme/payments" }), t(" critical security fixes in payments are past their 7-day SLA, and inventory-api main has been red on payments_test since Wednesday. Merges fell to "), n(14, "merges", merged("merged:>=2026-01-04")), t(" (usual 31 to 40).")],
+          parts: [n(2, "security_past_sla", { list: "repo=acme/payments" }), t(" critical security fixes in payments are past their SLA, and inventory-api main has been red on payments_test since Wednesday. Merges fell to "), n(14, "merges", merged("merged:>=2026-01-04")), ...usual(31, 40, ".")],
         },
         tiles: tiles({ stale: [17, 6], redSecs: 2 * D + 3 * H, reverts: 1, reviewed: [0.85, -0.1] }),
         attention: [
@@ -256,7 +258,7 @@ function summary(kind: Scenario): OverviewSummary {
     case "quiet":
       return {
         ...base,
-        verdict: { state: "quiet", word: "Quiet", rule: RULE, parts: [n(6, "merges", merged("merged:>=2026-01-04")), t(" PRs merged (usual about 30), with nothing past usual and nothing failing.")] },
+        verdict: { state: "quiet", word: "Quiet", rule: RULE, parts: [n(6, "merges", merged("merged:>=2026-01-04")), t(" PRs merged (usual about "), n(30, "merges_8w_median", merged("merged:>=2026-01-04")), t("), with nothing past usual and nothing failing.")] },
         tiles: tiles({ stale: [0, -2], redSecs: 0, reverts: 0, reviewed: [null, null] }),
         attention: [],
         quiet: {
@@ -275,7 +277,7 @@ function summary(kind: Scenario): OverviewSummary {
           state: "at_risk",
           word: "At risk",
           rule: RULE,
-          parts: [t("Work is done but not landing: "), n(7, "coderhelm_waiting", { list: "turn=person&q=coderhelm" }), t(" CoderHelm PRs are green and passed its review, waiting on a person for a median of "), n(Math.round(3.5 * D), "coderhelm_waiting_p50", { list: "turn=person&q=coderhelm" }, "secs"), t(". "), n(29, "merges", merged("merged:>=2026-01-04")), t(" merged (usual 31 to 40).")],
+          parts: [t("Work is done but not landing: "), n(7, "coderhelm_waiting", { list: "turn=person&q=coderhelm" }), t(" CoderHelm PRs are green and passed its review, waiting on a person for a median of "), n(Math.round(3.5 * D), "coderhelm_waiting_p50", { list: "turn=person&q=coderhelm" }, "secs"), t(". "), n(29, "merges", merged("merged:>=2026-01-04")), t(" merged"), ...usual(31, 40, ".")],
         },
         tiles: tiles({ stale: [13, 5], redSecs: 0, reverts: 0, reviewed: [0.96, 0.01] }),
         attention: [
@@ -296,7 +298,7 @@ function summary(kind: Scenario): OverviewSummary {
           state: "at_risk",
           word: "At risk",
           rule: RULE,
-          parts: [t("Checks are flaky: "), n(3, "flaky_new", { list: "state=checks_failing" }), t(" new flaky checks, web main red twice, and "), n(2, "reverts", merged("revert in:title merged:>=2026-01-04")), t(" merges reverted. "), n(27, "merges", merged("merged:>=2026-01-04")), t(" merged (usual 31 to 40).")],
+          parts: [t("Checks are flaky: "), n(3, "flaky_new", { list: "state=checks_failing" }), t(" new flaky checks, web main red twice, and "), n(2, "reverts", merged("revert in:title merged:>=2026-01-04")), t(" merges reverted. "), n(27, "merges", merged("merged:>=2026-01-04")), t(" merged"), ...usual(31, 40, ".")],
         },
         tiles: tiles({ stale: [9, 1], redSecs: Math.round(4.5 * H), reverts: 2, reviewed: [0.93, -0.02] }),
         attention: [
@@ -311,7 +313,7 @@ function summary(kind: Scenario): OverviewSummary {
     case "people_only":
       return {
         ...base,
-        verdict: { state: "at_risk", word: "At risk", rule: RULE, parts: [n(11, "past_p85", { list: "past=p85" }), t(" open PRs are past usual (up 4), 7 of them in checkout with no first review. "), n(40, "merges", merged("merged:>=2026-01-04")), t(" merged (usual 31 to 40).")] },
+        verdict: { state: "at_risk", word: "At risk", rule: RULE, parts: [n(11, "past_p85", { list: "past=p85" }), t(" open PRs are past usual (up 4), 7 of them in checkout with no first review. "), n(40, "merges", merged("merged:>=2026-01-04")), t(" merged"), ...usual(31, 40, ".")] },
         tiles: tiles({ stale: [11, 4], redSecs: 0, reverts: 1, reviewed: [0.94, 0] }),
         attention: [
           { rank: 1, fact: "stale", owner: "checkout CODEOWNERS", owner_kind: "codeowners", age_secs: 4 * D, link: { list: "repo=acme/checkout&past=p85" }, parts: [n(7, "past_p85_repo", { list: "repo=acme/checkout&past=p85" }), t(" checkout PRs past usual with no first review")] },
@@ -351,7 +353,7 @@ function summary(kind: Scenario): OverviewSummary {
           state: "healthy",
           word: "Healthy",
           rule: RULE,
-          parts: [n(38, "merges", merged("merged:>=2026-01-04")), t(" PRs merged (usual 31 to 40), median time to merge "), n(9 * H, "cycle_p50", merged("merged:>=2026-01-04"), "secs"), t(" (was 11h); nothing is past a deadline and main stayed green.")],
+          parts: [n(38, "merges", merged("merged:>=2026-01-04")), t(" PRs merged"), ...usual(31, 40, ", median time to merge "), n(9 * H, "cycle_p50", merged("merged:>=2026-01-04"), "secs"), t(" (was "), n(11 * H, "cycle_p50_before", merged("merged:>=2026-01-04"), "secs"), t("); nothing is past a deadline and main stayed green.")],
         },
         tiles: tiles({ stale: [4, -2], redSecs: 0, reverts: 0, reviewed: [0.97, 0.01] }),
         attention: [
@@ -508,6 +510,7 @@ export function overview(kind: Scenario = "normal", repo?: string): PrsOverview 
     },
     stale: {
       stale: idle.length,
+      past_usual: all.filter((d) => d.band === "p85" || d.band === "p95").length,
       on_author: Math.round(idle.length / 3),
       on_reviewer: idle.length - Math.round(idle.length / 3),
       abandoned: { count: all.filter((d) => d.idle && d.age_secs > 14 * D).length, oldest_secs: 23 * D },
@@ -587,7 +590,16 @@ export function overview(kind: Scenario = "normal", repo?: string): PrsOverview 
       { id: "merges", kind: "count", scope: "acme", value: 38, prev: 31, delta: 7, unusual: false, weight: 0.22, link: merged("merged:>=2026-01-04") },
       { id: "reverts", kind: "count", scope: "acme", value: 0, prev: 1, delta: -1, unusual: false, weight: 0.05, link: merged("revert in:title") },
     ],
-    summary: summary(kind),
+    summary: (() => {
+      // The Stale tile is the same fact as the Stale panel's top line.
+      const sm = summary(kind);
+      const tile = sm.tiles.find((x) => x.fact === "stale");
+      if (tile) {
+        tile.value = idle.length;
+        tile.delta = young ? null : bad ? 6 : 1;
+      }
+      return sm;
+    })(),
     missing,
     sources: [{ name: "records", read: "ok", detail: "" }],
   };

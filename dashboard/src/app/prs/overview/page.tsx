@@ -430,7 +430,7 @@ function Strip({ o, scope, phone }: { o: PrsOverview; scope: Scope; phone?: bool
               >
                 <span className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-400">
                   <ShapeIcon shape={look.shape} tone={look.tone} live={false} />
-                  <span className="truncate">{phone ? look.short : look.label}</span>
+                  <span className="truncate" title={look.label}>{look.short}</span>
                 </span>
                 <span className="mt-1 flex items-baseline gap-2">
                   <span className="text-2xl font-semibold tabular-nums text-zinc-50">{c.count}</span>

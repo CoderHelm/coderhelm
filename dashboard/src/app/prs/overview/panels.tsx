@@ -38,7 +38,7 @@ export function StalePanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
         <div className={row}>
           <span>Stale, idle past the stage p85</span>
           {st.stale != null ? (
-            <Num href={list("view=stale")}>
+            <Num href={list("view=stale")} testId="stale-headline">
               {st.stale}
               {o.conditions.stale?.delta != null && <span className="ml-1 text-xs text-zinc-400">{signed(o.conditions.stale.delta)}</span>}
             </Num>
@@ -51,6 +51,13 @@ export function StalePanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
             waiting on the author {st.on_author} · on a reviewer {st.on_reviewer}
           </p>
         )}
+        <div className={row}>
+          <span title="A different measure: total age since ready past the p85 of merged PRs' cycle time, whether or not anyone is acting">Open past usual (age past the cycle-time p85)</span>
+          <Num href={list("past=p85")} testId="stale-past-usual">
+            {st.past_usual ?? "\u2013"}
+          </Num>
+        </div>
+        <p className={sub}>Stale counts PRs nobody is acting on; past usual counts old ones, moving or not.</p>
         <div className={row}>
           <span>Abandoned candidates</span>
           {st.abandoned ? (

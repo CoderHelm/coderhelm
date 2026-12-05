@@ -2640,7 +2640,10 @@ export interface PrsOverview {
     funnel: { raised: number; acknowledged: number; changed: number; verified: number; incorrect: number } | null;
   };
   stale: {
+    /** The headline: open, not draft or blocked, the turn-holder idle past the stage p85. Equals the Stale tile. */
     stale: number | null;
+    /** A second measure, labeled apart: age since ready past the cycle-time p85, moving or not. */
+    past_usual: number | null;
     on_author: number | null;
     on_reviewer: number | null;
     abandoned: { count: number; oldest_secs: number | null } | null;
