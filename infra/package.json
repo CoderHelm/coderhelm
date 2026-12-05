@@ -20,8 +20,8 @@
     "aws-cdk": "2.1149.0",
     "typescript": "^5.6.0"
   },
+  "overrides__comment": "aws-cdk-lib.minimatch pins the bundled minimatch to patched 11.0.10 (CVE-2026-141514); remove once aws-cdk-lib bundles minimatch >= 11.0.10.",
   "overrides": {
-    "_comment_minimatch": "Forces the minimatch bundled inside aws-cdk-lib to the patched 11.0.10 (CVE-2026-141514); remove once aws-cdk-lib bundles minimatch >= 11.0.10.",
     "aws-cdk-lib": {
       "minimatch": "11.0.10"
     }
