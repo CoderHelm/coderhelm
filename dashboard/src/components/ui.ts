@@ -28,9 +28,11 @@ const BUTTON_LOOK: Record<ButtonVariant, string> = {
   ghost: "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60",
 };
 
+// Below `md:` every size is at least 44px tall (globals.css also holds every
+// <button> to it), so a thumb can hit it; the drawn look is unchanged above.
 const BUTTON_SIZE: Record<ButtonSize, string> = {
-  sm: "min-h-8 px-3 py-1 text-xs",
-  md: "min-h-9 px-4 py-2 text-sm",
+  sm: "min-h-8 max-md:min-h-11 px-3 py-1 text-xs max-sm:text-sm",
+  md: "min-h-9 max-md:min-h-11 px-4 py-2 text-sm",
   // The one large call to action on an empty page.
   lg: "min-h-11 px-6 py-2 text-base",
 };

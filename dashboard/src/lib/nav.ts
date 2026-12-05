@@ -19,6 +19,8 @@ export interface NavPage {
 export interface NavSection {
   key: string;
   label: string;
+  /** A shorter name for the phone's bottom bar, where five items share 320px. */
+  phoneLabel?: string;
   icon: NavIconKey;
   /** The section's pages, the first one the person can open is where the menu item goes. */
   pages: NavPage[];
@@ -68,6 +70,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     key: "reviews",
     label: "Code review",
+    phoneLabel: "Review",
     icon: "reviews",
     pages: [
       { href: "/reviewer", label: "Reviewer", need: ANY_CHANGE },
@@ -157,6 +160,28 @@ export const NAV_SECTIONS: NavSection[] = [
     alsoUnder: ["/settings", "/data-sources", "/skills", "/connections"],
   },
 ];
+
+/**
+ * On a phone, the bottom bar holds four destinations and a Menu button; Menu
+ * opens a sheet with every destination. These are the bar's candidates in
+ * order: the first four the person can open are shown.
+ *
+ * "pull-requests" is the place kept for the Pull requests destination. Once
+ * its section is in NAV_SECTIONS it takes the second place in the bar and
+ * Security moves into the Menu sheet, with no other change here
+ * (e2e/phone-nav.spec.ts checks this).
+ */
+export const PHONE_BAR_KEYS = ["runs", "pull-requests", "reviews", "chat", "security"] as const;
+export const PHONE_BAR_SIZE = 4;
+
+/** The destinations in the phone's bottom bar, from the ones this person can open. */
+export function phoneBar<T extends { section: NavSection }>(visible: T[]): T[] {
+  const order = PHONE_BAR_KEYS as readonly string[];
+  return visible
+    .filter((x) => order.includes(x.section.key) && !x.section.superAdminOnly)
+    .sort((a, b) => order.indexOf(a.section.key) - order.indexOf(b.section.key))
+    .slice(0, PHONE_BAR_SIZE);
+}
 
 /** Only for the install's platform admins. */
 export const ADMIN_SECTIONS: NavSection[] = [

@@ -188,6 +188,10 @@ jobs:
       # coderhelm-platform commit pinned in docs/platform.lock.json.
       - name: Build
         run: npm run build
+        env:
+          # Reads coderhelm-platform's published releases for the changelog,
+          # whose newest one the build refuses to leave out.
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Type check
         run: npm run typecheck
       - name: No broken internal links
