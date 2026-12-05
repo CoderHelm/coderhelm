@@ -8,8 +8,9 @@
 //   public/openapi.json             the same document, published at /openapi.json
 //   .generated/webhook-events.md    the event catalog on /api/webhooks/, from the
 //                                   document's `webhooks` section
-//   content/docs/changelog.mdx      content/release-notes.md, then merged pull requests and every
-//                                   published release (GitHub's releases API, at build time)
+//   content/docs/changelog.mdx      one heading per published release (GitHub's releases API, at
+//                                   build time) with content/release-notes.md and the pull requests
+//                                   it shipped; public/releases.json, the same list as data
 //   content/docs/plugins/manifest-reference.mdx   rendered from schemas/plugin-manifest.schema.json
 //
 // The platform repo is read at the commit pinned in platform.lock.json
@@ -377,67 +378,115 @@ function importOpenApi(platform) {
 }
 
 // --- Changelog --------------------------------------------------------------
+//
+// One heading per published release of the platform, newest first: the
+// version, its channel and the day it was published, linked to its release on
+// GitHub, with the release's tag as the heading's anchor (/changelog/#<tag>),
+// so the version an install shows can link straight to it. Under it come the
+// hand-written notes for that release (content/release-notes.md), breaking
+// ones first, then the merged pull requests the release shipped. The same
+// list, with ISO dates, is published at /releases.json.
 
 const MONTHS = 6;
 const PR = /^(.*)\s\(#(\d+)\)$/;
-/** Hand-written release notes, newest first, shown above the pull request list. */
+/** Hand-written release notes, newest first, placed under the release that shipped them. */
 const RELEASE_NOTES = path.join(ROOT, 'content/release-notes.md');
 /** Pull requests that only move a pinned version (the dashboard a release ships with). */
 const PIN_ONLY = /^Pin the dashboard\b/i;
+/** A change that needs action from whoever updates: listed first in its release. */
+const BREAKING = /^breaking\b/i;
 
 /** The release notes without their leading comment, or '' when there are none. */
 export function releaseNotes(text) {
   return text.replace(/^\s*<!--[\s\S]*?-->\s*/, '').trim();
 }
 
-const RELEASE_HEADING = /^## ([A-Z][a-z]+ \d{1,2}, \d{4})(?: \([^)]*\))?(?:: (.*))?$/;
+const NOTE_HEADING = /^## ([A-Z][a-z]+ \d{1,2}, \d{4})(?: \([^)]*\))?(?:: (.*))?$/;
+const PLATFORM_PR_LINK = /github\.com\/CoderHelm\/coderhelm-platform\/pull\/(\d+)/;
+
+/** "November 30, 2026" as an ISO day ("2026-11-30"). */
+const isoDay = (text) => new Date(Date.parse(`${text} 00:00:00 UTC`)).toISOString().slice(0, 10);
+
+/** An ISO day as the page shows it: "Dec 5, 2026". */
+export const readableDate = (iso) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+/** The version a tag names, without its beta build: "v1.2.3". */
+export const versionOf = (tag) => tag.replace(/-.*$/, '');
 
 /**
- * The release notes grouped by day: one `## <date>` heading per day, newest
- * first, with each release that day as a `### <what>` heading under it, in the
- * order the file lists them. A day's releases may sit anywhere in the file;
- * they are gathered under the day's one heading. Lines before the first
- * release heading are kept on top.
+ * The hand-written notes, one per "## <date>: <what>" heading, in the file's
+ * order: { date (ISO), title, body, pr (the first coderhelm-platform pull
+ * request it links, which places it), breaking }.
  */
-export function groupByDate(notes) {
-  const head = [];
-  const days = new Map();
+export function parseNotes(text) {
+  const notes = [];
   let cur = null;
-  for (const line of notes.split('\n')) {
-    const m = line.match(RELEASE_HEADING);
+  for (const line of text.split('\n')) {
+    const m = line.match(NOTE_HEADING);
     if (m) {
-      if (!days.has(m[1])) days.set(m[1], []);
-      cur = days.get(m[1]);
-      if (m[2]) cur.push(`### ${m[2].charAt(0).toUpperCase()}${m[2].slice(1)}`);
+      cur = { date: isoDay(m[1]), title: m[2] ? `${m[2].charAt(0).toUpperCase()}${m[2].slice(1)}` : '', lines: [] };
+      notes.push(cur);
       continue;
     }
-    (cur ?? head).push(line.startsWith('### ') && cur ? `#${line}` : line);
+    // A note's own subheadings sit one level under its title.
+    if (cur) cur.lines.push(line.startsWith('#') ? `#${line}` : line);
   }
-  const when = (d) => Date.parse(`${d} 00:00:00 UTC`) || 0;
-  const out = [];
-  const top = head.join('\n').trim();
-  if (top) out.push(top, '');
-  for (const day of [...days.keys()].sort((a, b) => when(b) - when(a))) {
-    out.push(`## ${day}`, '', days.get(day).join('\n').replace(/\n{3,}/g, '\n\n').trim(), '');
-  }
-  return out.join('\n').trim();
+  return notes.map(({ lines, ...n }) => {
+    const body = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    const pr = PLATFORM_PR_LINK.exec(body);
+    return { ...n, body, pr: pr ? Number(pr[1]) : null, breaking: BREAKING.test(n.title) || /^\s*- \*\*Breaking\b/im.test(body) };
+  });
 }
 
-/** A release's tag: vX.Y.Z on the Stable channel, vX.Y.Z-beta.N on the Beta one. */
+/**
+ * Where each note goes: the release that shipped the platform pull request it
+ * links, else the first release published on or after its day. Notes newer
+ * than every release wait under "Not released yet".
+ */
+export function placeNotes(notes, releases, releaseOfPr = new Map()) {
+  const byRelease = new Map();
+  const unreleased = [];
+  const oldestFirst = [...releases].reverse();
+  for (const note of notes) {
+    const tag = (note.pr && releaseOfPr.get(note.pr)) || oldestFirst.find((r) => r.date >= note.date)?.name;
+    if (!tag) {
+      unreleased.push(note);
+      continue;
+    }
+    if (!byRelease.has(tag)) byRelease.set(tag, []);
+    byRelease.get(tag).push(note);
+  }
+  return { byRelease, unreleased };
+}
+
+/** Breaking changes first, the rest in their own order. */
+const breakingFirst = (items, isBreaking) => [...items.filter(isBreaking), ...items.filter((i) => !isBreaking(i))];
+
+/** A release's tag: vX.Y.Z on the stable channel, vX.Y.Z-beta.N on the beta one. */
 const RELEASE_TAG = /^v\d+\.\d+\.\d+(?:-beta\.\d+)?$/;
 
-/** Stable or Beta, from the release's own flag, else from its tag. */
-const channelOf = (tag, prerelease) => ((prerelease ?? tag.includes('-')) ? 'Beta' : 'Stable');
+/** beta or stable, from the release's own flag, else from its tag. */
+const channelOf = (tag, prerelease) => ((prerelease ?? tag.includes('-')) ? 'beta' : 'stable');
+
+/** The beta a stable release names as the one it promotes ("... the beta v1.2.3-beta.N ..."). */
+const PROMOTES = /\bthe beta (v\d+\.\d+\.\d+-beta\.\d+)\b/;
 
 /**
- * Every published release (Beta and Stable) from GitHub's releases API rows,
+ * Every published release (beta and stable) from GitHub's releases API rows,
  * newest first, published at or after `since` (milliseconds). Drafts and tags
  * that name no release version are left out.
  */
 export function publishedReleases(rows, since = 0) {
   return rows
     .filter((r) => r && !r.draft && r.published_at && RELEASE_TAG.test(r.tag_name))
-    .map((r) => ({ name: r.tag_name, date: r.published_at.slice(0, 10), at: Date.parse(r.published_at), channel: channelOf(r.tag_name, r.prerelease) }))
+    .map((r) => ({
+      name: r.tag_name,
+      date: r.published_at.slice(0, 10),
+      at: Date.parse(r.published_at),
+      channel: channelOf(r.tag_name, r.prerelease),
+      promotes: PROMOTES.exec(r.body ?? '')?.[1] ?? null,
+    }))
     .filter((r) => r.at >= since)
     .sort((a, b) => b.at - a.at);
 }
@@ -446,54 +495,107 @@ export function publishedReleases(rows, since = 0) {
 export function releasesFromTags(tags, since = 0) {
   return tags
     .filter((t) => RELEASE_TAG.test(t.name))
-    .map((t) => ({ name: t.name, date: t.date, at: Date.parse(`${t.date}T00:00:00Z`) || 0, channel: channelOf(t.name) }))
+    .map((t) => ({ name: t.name, date: t.date, at: Date.parse(`${t.date}T00:00:00Z`) || 0, channel: channelOf(t.name), promotes: null }))
     .filter((t) => t.at >= since)
     .sort((a, b) => b.at - a.at);
 }
 
-/** The release list's lines, newest first. */
-export function renderReleases(releases) {
-  if (!releases.length) return [];
-  return [
-    '## Releases',
-    '',
-    `Every published release of the platform, newest first. A Beta build ships to installs on the Beta channel; it is promoted to Stable once live installs show it working. Each release's install and update commands and its full list of changes are on [GitHub](${REPO_URL}/releases).`,
-    '',
-    ...releases.map((r) => `- [\`${r.name}\`](${REPO_URL}/releases/tag/${r.name}) (${r.date}): ${r.channel}`),
-    '',
-  ];
+/** A release's heading: its version, channel and day, linked to GitHub, anchored at its tag. */
+export function releaseHeading(r) {
+  return `## [${versionOf(r.name)} (${r.channel}) · ${readableDate(r.date)}](${REPO_URL}/releases/tag/${r.name}) [#${r.name}]`;
+}
+
+const releaseLink = (r) => `[${versionOf(r.name)} (${r.channel}) · ${readableDate(r.date)}](#${r.name})`;
+
+/**
+ * The changelog's body: one entry per release, newest first, then the
+ * dashboard and docs pull requests by month.
+ *   releases     newest first, from publishedReleases or releasesFromTags
+ *   prs          tag -> the platform pull requests that release shipped
+ *   placed       placeNotes' answer
+ *   appPrs       { date, title, number } of this repository, newest first
+ */
+export function renderChangelog({ releases, prs = new Map(), placed = { byRelease: new Map(), unreleased: [] }, appPrs = [] }) {
+  const out = [];
+  const byName = new Map(releases.map((r) => [r.name, r]));
+  const prLine = (pr, url) => `- ${escapeMdx(plainArrows(pr.title))} ([#${pr.number}](${url}/pull/${pr.number}))`;
+  const writeNotes = (notes) => {
+    for (const n of breakingFirst(notes, (x) => x.breaking)) {
+      if (n.title) out.push(`### ${plainArrows(n.title)}`, '');
+      if (n.body) out.push(plainArrows(n.body), '');
+    }
+  };
+
+  if (placed.unreleased.length) {
+    out.push('## Not released yet [#unreleased]', '', 'Merged, and in the next release.', '');
+    writeNotes(placed.unreleased);
+  }
+  for (const [i, r] of releases.entries()) {
+    out.push(releaseHeading(r), '');
+    if (r.channel === 'stable') {
+      const beta = r.promotes && byName.get(r.promotes);
+      const prev = releases.slice(i + 1).find((x) => x.channel === 'stable');
+      const from = beta ? `Promotes the beta ${releaseLink(beta)} to stable, the same build, once live installs showed it working.` : 'A stable release.';
+      out.push(`${from}${prev ? ` It carries every change since the previous stable release, ${releaseLink(prev)}.` : ''}`, '');
+    }
+    const notes = placed.byRelease.get(r.name) ?? [];
+    writeNotes(notes);
+    const list = breakingFirst(prs.get(r.name) ?? [], (p) => BREAKING.test(p.title));
+    if (list.length) {
+      out.push(notes.length ? '**Every change in this release**' : '**Changes**', '', ...list.map((p) => prLine(p, REPO_URL)), '');
+    } else if (r.channel === 'beta' && !notes.length) {
+      out.push(`No changes beyond pinned versions. [The release on GitHub](${REPO_URL}/releases/tag/${r.name}) lists what it ships.`, '');
+    }
+  }
+
+  if (appPrs.length) {
+    const monthName = (key) => new Date(`${key}-15T00:00:00Z`).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const months = new Map();
+    for (const pr of appPrs) {
+      const key = pr.date.slice(0, 7);
+      if (!months.has(key)) months.set(key, []);
+      months.get(key).push(prLine(pr, 'https://github.com/CoderHelm/coderhelm'));
+    }
+    out.push(
+      '## Dashboard and docs [#dashboard-and-docs]',
+      '',
+      `Merged pull requests of [coderhelm](https://github.com/CoderHelm/coderhelm) (the dashboard and these docs) for the last ${MONTHS} months, newest first. The dashboard reaches self-hosted installs with the next release that pins it.`,
+      '',
+    );
+    for (const key of [...months.keys()].sort().reverse()) out.push(`### ${monthName(key)}`, '', ...months.get(key), '');
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /**
- * Why the changelog text does not list the newest published release, or null
- * when it does (or there is none to list).
+ * Why the changelog text does not list the newest published release under its
+ * own heading, or null when it does (or there is none to list).
  */
 export function newestReleaseProblem(text, releases) {
   const newest = releases[0];
   if (!newest) return null;
-  return text.includes(`/releases/tag/${newest.name})`) ? null : `the changelog does not list the newest published release ${newest.name}`;
+  return text.split('\n').includes(releaseHeading(newest)) ? null : `the changelog has no heading for the newest published release ${newest.name}`;
 }
 
-/** GitHub's published releases of the platform, newest first, until `since`. */
-async function fetchReleases(since) {
+/** GitHub's published releases of the platform, newest first. */
+async function fetchReleases() {
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   const headers = { accept: 'application/vnd.github+json', 'user-agent': 'coderhelm-docs-build' };
   if (token) headers.authorization = `Bearer ${token}`;
   const rows = [];
-  for (let page = 1; page <= 10; page++) {
+  for (let page = 1; page <= 20; page++) {
     const res = await fetch(`https://api.github.com/repos/${lock.repo}/releases?per_page=100&page=${page}`, { headers, signal: AbortSignal.timeout(20_000) });
     if (!res.ok) throw new Error(`GitHub answered ${res.status} for the releases of ${lock.repo}`);
     const batch = await res.json();
     rows.push(...batch);
-    const oldest = batch.at(-1);
-    if (batch.length < 100 || (oldest?.created_at && Date.parse(oldest.created_at) < since)) break;
+    if (batch.length < 100) break;
   }
-  return publishedReleases(rows, since);
+  return publishedReleases(rows);
 }
 
 function prLog(dir, rev, since) {
   try {
-    const raw = git(dir, 'log', rev, '--first-parent', `--since=${since}`, '--format=%cs%x09%s');
+    const raw = git(dir, 'log', rev, '--first-parent', ...(since ? [`--since=${since}`] : []), '--format=%cs%x09%s');
     return raw
       .split('\n')
       .filter(Boolean)
@@ -510,27 +612,10 @@ function prLog(dir, rev, since) {
 
 const escapeMdx = (s) => s.replace(/[<>{}]/g, (c) => `\\${c}`);
 
-/** A month count ago, in milliseconds. */
-const monthsAgo = (n) => {
-  const d = new Date();
-  d.setUTCMonth(d.getUTCMonth() - n);
-  return d.getTime();
-};
-
 async function writeChangelog(platform) {
-  const since = `${MONTHS} months ago`;
-  const sinceMs = monthsAgo(MONTHS);
-
-  let tags = [];
-  try {
-    tags = git(platform.dir, 'for-each-ref', 'refs/tags', '--sort=-creatordate', '--format=%(refname:short)%09%(creatordate:short)')
-      .split('\n')
-      .filter(Boolean)
-      .map((l) => {
-        const [name, date] = l.split('\t');
-        return { name, date };
-      });
-  } catch {}
+  const commitOf = (tag) => {
+    try { return git(platform.dir, 'rev-parse', `${tag}^{commit}`); } catch { return null; }
+  };
 
   // Every published release, from GitHub at build time, so a release shows
   // on the next build (deploy.yml rebuilds when one is missing from the live
@@ -539,75 +624,92 @@ async function writeChangelog(platform) {
   let releases;
   let source = 'GitHub releases';
   try {
-    releases = await fetchReleases(sinceMs);
+    releases = await fetchReleases();
   } catch (err) {
     source = 'git tags';
-    releases = releasesFromTags(tags, sinceMs);
+    let tags = [];
+    try {
+      tags = git(platform.dir, 'for-each-ref', 'refs/tags', '--format=%(refname:short)%09%(creatordate:short)')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => {
+          const [name, date] = l.split('\t');
+          return { name, date };
+        });
+    } catch {}
+    releases = releasesFromTags(tags);
     console.warn(`${process.env.GITHUB_ACTIONS ? '::warning::' : ''}Changelog: ${err.message}; listing releases from git tags instead.`);
   }
-
-  // Merged pull requests up to the newest release, so the changes that
-  // release shipped are listed; the pinned commit when there is none.
-  let prRef = platform.ref;
-  const newest = releases[0];
-  if (newest) {
-    try {
-      git(platform.dir, 'cat-file', '-e', `${newest.name}^{commit}`);
-    } catch {
-      try { execFileSync('git', ['fetch', '--quiet', '--tags', 'origin'], { cwd: platform.dir, stdio: 'inherit' }); } catch {}
-    }
-    try {
-      git(platform.dir, 'cat-file', '-e', `${newest.name}^{commit}`);
-      prRef = newest.name;
-    } catch {}
+  if (releases[0] && !commitOf(releases[0].name)) {
+    try { execFileSync('git', ['fetch', '--quiet', '--tags', 'origin'], { cwd: platform.dir, stdio: 'inherit' }); } catch {}
   }
-  const platformPrs = prLog(platform.dir, prRef, since) ?? [];
+
+  // A stable release the API did not name a beta for promotes the beta built
+  // from the same commit.
+  const commits = new Map(releases.map((r) => [r.name, commitOf(r.name)]));
+  for (const r of releases) {
+    if (r.channel !== 'stable' || r.promotes) continue;
+    r.promotes = releases.find((b) => b.channel === 'beta' && versionOf(b.name) === r.name && commits.get(b.name) && commits.get(b.name) === commits.get(r.name))?.name ?? null;
+  }
+
+  // Each beta ships the pull requests merged since the beta before it; a
+  // stable release is a beta's build, so its changes are listed there.
+  const prs = new Map();
+  const releaseOfPr = new Map();
+  let prevBeta = null;
+  for (const r of [...releases].reverse()) {
+    if (r.channel !== 'beta') continue;
+    if (prevBeta && commits.get(r.name) && commits.get(prevBeta.name)) {
+      const list = prLog(platform.dir, `${prevBeta.name}..${r.name}`) ?? [];
+      prs.set(r.name, list);
+      for (const pr of list) if (!releaseOfPr.has(pr.number)) releaseOfPr.set(pr.number, r.name);
+    }
+    prevBeta = r;
+  }
+
   // This repo's own history (the dashboard and docs); empty in a shallow clone.
   const repoRoot = path.resolve(ROOT, '..');
   let isShallow = false;
   try { isShallow = git(repoRoot, 'rev-parse', '--is-shallow-repository') === 'true'; } catch { isShallow = true; }
-  const appPrs = isShallow ? [] : (prLog(repoRoot, 'HEAD', since) ?? []);
+  const appPrs = isShallow ? [] : (prLog(repoRoot, 'HEAD', `${MONTHS} months ago`) ?? []);
 
-  const months = new Map();
-  const add = (repo, url, pr) => {
-    const key = pr.date.slice(0, 7);
-    if (!months.has(key)) months.set(key, { platform: [], app: [] });
-    months.get(key)[repo].push(`- ${escapeMdx(plainArrows(pr.title))} ([#${pr.number}](${url}/pull/${pr.number}))`);
-  };
-  platformPrs.forEach((pr) => add('platform', REPO_URL, pr));
-  appPrs.forEach((pr) => add('app', 'https://github.com/CoderHelm/coderhelm', pr));
+  const notesText = fs.existsSync(RELEASE_NOTES) ? releaseNotes(fs.readFileSync(RELEASE_NOTES, 'utf8')) : '';
+  const placed = placeNotes(parseNotes(notesText), releases, releaseOfPr);
+  const body = renderChangelog({ releases, prs, placed, appPrs });
+  // The guard: a build never ships a changelog without the newest release.
+  const problem = newestReleaseProblem(body, releases);
+  if (problem) throw new Error(`Changelog: ${problem}.`);
 
-  const monthName = (key) => new Date(`${key}-15T00:00:00Z`).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const out = [
+  const text = [
     '---',
     'title: Changelog',
-    `description: What changed in CoderHelm, release by release, then every merged pull request of both repos and every published release.`,
-    `editUrl: ${yamlString('https://github.com/CoderHelm/coderhelm/blob/main/docs/scripts/import-platform.mjs')}`,
+    `description: What changed in CoderHelm, release by release, newest first.`,
+    `editUrl: ${yamlString('https://github.com/CoderHelm/coderhelm/blob/main/docs/content/release-notes.md')}`,
     'generated: true',
     '---',
     '',
-    `What changed for your team, release by release, newest first. After the release notes comes every merged pull request of [coderhelm-platform](${REPO_URL}) (the agents and API, up to \`${prRef === platform.ref ? platform.ref.slice(0, 12) : prRef}\`) and [coderhelm](https://github.com/CoderHelm/coderhelm) (the dashboard and these docs) for the last ${MONTHS} months, and every published release, Beta and Stable.`,
+    `Every published release of [coderhelm-platform](${REPO_URL}), beta and stable, newest first. Each heading is the version, its channel and the day it was published, and links to the release on GitHub; the release's tag is the heading's anchor, so \`/changelog/#v1.2.3\` opens that release. A beta ships to installs on the Beta channel; a stable release promotes a beta once live installs show it working. Breaking changes come first in a release.`,
     '',
-  ];
-  const notes = fs.existsSync(RELEASE_NOTES) ? releaseNotes(fs.readFileSync(RELEASE_NOTES, 'utf8')) : '';
-  if (notes) out.push(plainArrows(groupByDate(notes)), '', '## Every merged pull request', '');
-  for (const key of [...months.keys()].sort().reverse()) {
-    const m = months.get(key);
-    const h = notes ? '###' : '##';
-    out.push(`${h} ${monthName(key)}`, '');
-    if (m.platform.length) out.push(`${h}# Agents and API`, '', ...m.platform, '');
-    if (m.app.length) out.push(`${h}# Dashboard and docs`, '', ...m.app, '');
-  }
-  out.push(...renderReleases(releases));
-  const text = out.join('\n');
-  // The guard: a build never ships a changelog without the newest release.
-  const problem = newestReleaseProblem(text, releases);
-  if (problem) throw new Error(`Changelog: ${problem}.`);
+    body,
+    '',
+  ].join('\n');
   write('changelog.mdx', text);
+
+  // The same releases as data, with ISO dates (/releases.json).
+  const data = releases.map((r) => ({
+    tag: r.name,
+    version: versionOf(r.name),
+    channel: r.channel,
+    date: r.date,
+    promotes: r.promotes,
+    url: `${REPO_URL}/releases/tag/${r.name}`,
+    changelog: `/changelog/#${r.name}`,
+  }));
+  fs.writeFileSync(path.join(ROOT, 'public/releases.json'), `${JSON.stringify({ releases: data }, null, 2)}\n`);
   fs.mkdirSync(path.join(ROOT, '.generated'), { recursive: true });
   // deploy.yml reads this to check the live page once it is deployed.
-  fs.writeFileSync(path.join(ROOT, '.generated/newest-release.txt'), `${newest?.name ?? ''}\n`);
-  return { platformPrs: platformPrs.length, appPrs: appPrs.length, releases: releases.length, source, shallow: isShallow };
+  fs.writeFileSync(path.join(ROOT, '.generated/newest-release.txt'), `${releases[0]?.name ?? ''}\n`);
+  return { appPrs: appPrs.length, releases: releases.length, notes: placed.unreleased.length, source, shallow: isShallow };
 }
 
 // --- Manifest reference -----------------------------------------------------
@@ -627,6 +729,6 @@ if (isMain) {
   const api = importOpenApi(platform);
   const log = await writeChangelog(platform);
   console.log(
-    `platform ${platform.ref.slice(0, 12)}: ${selfHost.imported ? `${selfHost.imported} self-host guides` : 'no self-host guides yet (stub page)'}, ${api.operations} API operations, ${api.events} webhook events, changelog ${log.platformPrs}+${log.appPrs} PRs${log.shallow ? ' (shallow clone: dashboard PRs left out)' : ''}, ${log.releases} releases from ${log.source}`,
+    `platform ${platform.ref.slice(0, 12)}: ${selfHost.imported ? `${selfHost.imported} self-host guides` : 'no self-host guides yet (stub page)'}, ${api.operations} API operations, ${api.events} webhook events, changelog of ${log.releases} releases from ${log.source}, ${log.notes} unreleased notes, ${log.appPrs} dashboard PRs${log.shallow ? ' (shallow clone: dashboard PRs left out)' : ''}`,
   );
 }
