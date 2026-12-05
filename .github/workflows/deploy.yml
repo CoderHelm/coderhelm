@@ -5,7 +5,9 @@ name: Deploy
 # when the docs are built), and a release is published there, not here, so
 # every few minutes the changelog job checks the live page for the newest
 # published release and deploys main again when it is missing. Starting this
-# workflow by hand deploys main too.
+# workflow by hand deploys main too; a run on any other branch deploys
+# nothing. Every trigger runs on main, so the deploy role sees the same
+# OIDC subject (repo, ref main) it does for a push.
 on:
   push:
     branches: [main]
@@ -29,11 +31,16 @@ jobs:
     outputs:
       stale: ${{ steps.check.outputs.stale }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs
+      # The newest release as the docs build picks it (docs/scripts/lib/releases.mjs).
       - id: check
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          newest=$(gh api "repos/$PLATFORM_REPO/releases?per_page=10" --jq '[.[] | select(.draft | not)][0].tag_name // ""')
+          newest=$(node docs/scripts/newest-release.mjs)
           if [ -z "$newest" ]; then
             echo "No published release of $PLATFORM_REPO."
             echo "stale=false" >> "$GITHUB_OUTPUT"
@@ -53,7 +60,8 @@ jobs:
     needs: changelog
     # A push or a manual start always deploys; the schedule only when the
     # live changelog is missing the newest release.
-    if: ${{ !cancelled() && (needs.changelog.result == 'skipped' || needs.changelog.outputs.stale == 'true') }}
+    # Only main deploys, however the run started.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.changelog.result == 'skipped' || needs.changelog.outputs.stale == 'true') }}
     # One deploy at a time. A newer deploy waiting its turn replaces an
     # older waiting one; each deploys main as it is when it starts.
     concurrency:

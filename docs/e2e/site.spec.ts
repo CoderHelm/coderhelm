@@ -31,6 +31,31 @@ test('home page shows the three paths, the newest features and links into each',
   await shot(page, 'home-desktop');
 });
 
+test('the changelog has one heading per release: linked to GitHub, anchored at its tag, no link inside a link', async ({ page }) => {
+  await page.goto('/changelog/');
+  const main = page.locator('#nd-page');
+  const first = main.locator('h2[id^="v"]').first();
+  await expect(first).toBeVisible();
+  const id = await first.getAttribute('id');
+  expect(id).toMatch(/^v\d+\.\d+\.\d+(-beta\.\d+)?$/);
+  // The heading's text is the version, channel and day, and links to the release.
+  const release = first.locator('a[href*="/releases/tag/"]');
+  await expect(release).toHaveAttribute('href', new RegExp(`/releases/tag/${id!.replace(/\./g, '\\.')}$`));
+  await expect(release).toHaveText(/^v\d+\.\d+\.\d+ \((beta|stable)\) · [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+  // Beside it, its own anchor link.
+  await expect(first.locator(`a[href="#${id}"]`)).toHaveAttribute('aria-label', 'Link to this release');
+  await expect(main.locator('h2 a a')).toHaveCount(0);
+  // Each release's anchor is its own.
+  const ids = await main.locator('h2[id^="v"]').evaluateAll((hs) => hs.map((h) => h.id));
+  expect(new Set(ids).size).toBe(ids.length);
+  // Opening a release's anchor lands on its heading.
+  await page.goto(`/changelog/#${id}`);
+  await expect(page.locator(`[id="${id}"]`)).toBeInViewport();
+  // A plain heading elsewhere keeps the default anchor link around its text.
+  await page.goto('/api/');
+  await expect(page.locator('#nd-page h2[id] > a[href^="#"]').first()).toBeVisible();
+});
+
 test('search finds the plugin manifest reference', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('ControlOrMeta+k');
