@@ -21,6 +21,7 @@ import {
   useWindowedList,
 } from "@/components/list";
 import { ChevronRightIcon } from "@/components/icons";
+import { Menu, type MenuAction } from "@/components/menu";
 import { AvatarGroup, CoderHelmAvatar } from "@/components/support";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
@@ -270,10 +271,6 @@ function PrsPage() {
   const detailOpen = !!open;
   const overlay = detailOpen && !split;
   const problems = (page?.sources ?? []).filter((s) => s.read !== "ok");
-  const repoChoices = useMemo(
-    () => Object.keys(counts.repo ?? {}).filter((r) => !params.org || r.startsWith(`${params.org}/`)).sort((a, b) => a.localeCompare(b)),
-    [counts.repo, params.org],
-  );
 
   return (
     <Page className={detailOpen && split ? "!max-w-[96rem]" : ""}>
@@ -289,26 +286,26 @@ function PrsPage() {
         }
       />
 
-      <Scope org={params.org} repo={params.repo} orgs={Object.keys(counts.org ?? {})} onPick={(org, repo) => setParams({ org, repo, pr: "" })} />
+      <Scope
+        org={params.org}
+        repo={params.repo}
+        orgs={Object.keys(counts.org ?? {})}
+        repos={Object.keys(counts.repo ?? {})}
+        onPick={(org, repo) => setParams({ org, repo, pr: "" })}
+      />
 
-      <nav
-        aria-label="Saved views"
-        // One line on a phone that scrolls inside itself; wraps wider.
-        className="-mx-4 mt-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
-        data-testid="prs-views"
-      >
+      <SavedViews>
         <ViewButton label="Everything" count={undefined} on={!params.view} onClick={() => setParams({ view: "" })} />
         {VIEWS.map((v) => (
           <ViewButton key={v.view} label={v.label} count={counts.views?.[v.view]} on={params.view === v.view} onClick={() => setParams({ view: v.view, turn: "" })} />
         ))}
-      </nav>
+      </SavedViews>
 
       <TurnStrip counts={counts.turn ?? {}} value={params.turn} onPick={(t) => setParams({ turn: params.turn === t ? "" : t, view: "" })} />
 
       <ListToolbar
         className="mt-4"
         search={{ value: params.q, onChange: (q) => setParams({ q }, { replace: true }), placeholder: "Search titles, repos, numbers, people", label: "Search pull requests" }}
-        repo={{ value: params.repo, onChange: (repo) => setParams({ repo, org: repo ? repo.split("/")[0] : params.org, pr: "" }), repos: repoChoices }}
         onClear={filtered ? clear : undefined}
         summary={page ? `Showing ${rows.length} of ${page.total} in ${scopeLabel}` : undefined}
       />
@@ -397,62 +394,120 @@ function PrsPage() {
   );
 }
 
-/** The scope as a trail that is also the address: All orgs, then the org, then the repo. */
-function Scope({ org, repo, orgs, onPick }: { org: string; repo: string; orgs: string[]; onPick: (org: string, repo: string) => void }) {
-  const crumb = `inline-flex min-h-11 items-center rounded-md px-1.5 text-sm sm:min-h-8 ${focusRing}`;
+/** The scope as a trail that is also the address: All orgs, then the org, then the repo. Each step is a switcher. */
+function Scope({
+  org,
+  repo,
+  orgs,
+  repos,
+  onPick,
+}: {
+  org: string;
+  repo: string;
+  orgs: string[];
+  repos: string[];
+  onPick: (org: string, repo: string) => void;
+}) {
   const repoName = repo.split("/")[1];
   const orgOf = org || repo.split("/")[0] || "";
+  const orgItems: MenuAction[] = [{ label: "All orgs", onSelect: () => onPick("", "") }, ...orgs.map((o) => ({ label: o, onSelect: () => onPick(o, "") }))];
+  const repoItems: MenuAction[] = [
+    { label: `All repos in ${orgOf}`, onSelect: () => onPick(orgOf, "") },
+    ...repos.filter((r) => r.startsWith(`${orgOf}/`)).map((r) => ({ label: r.split("/")[1], onSelect: () => onPick(orgOf, r) })),
+  ];
+  const sep = (
+    <span aria-hidden="true" className="text-zinc-500">
+      <ChevronRightIcon />
+    </span>
+  );
   return (
     <nav aria-label="Scope" className="mt-3 min-w-0" data-testid="prs-scope">
-      <ol className="flex min-w-0 flex-wrap items-center gap-0.5 text-zinc-400">
+      <ol className="flex min-w-0 flex-wrap items-center gap-1">
         <li>
-          {orgOf ? (
-            <button type="button" onClick={() => onPick("", "")} className={`${crumb} text-zinc-300 hover:text-zinc-100`}>
-              All orgs
-            </button>
-          ) : (
-            <span aria-current="page" className={`${crumb} font-medium text-zinc-100`}>
-              All orgs
-            </span>
-          )}
+          <ScopeStep label="All orgs" current={!orgOf} menuLabel="Pick an org" items={orgItems} />
         </li>
         {orgOf && (
-          <li className="flex min-w-0 items-center gap-0.5">
-            <span aria-hidden="true" className="text-zinc-500">
-              <ChevronRightIcon />
-            </span>
-            {repoName ? (
-              <button type="button" onClick={() => onPick(orgOf, "")} className={`${crumb} min-w-0 text-zinc-300 hover:text-zinc-100`}>
-                <span className="min-w-0 [overflow-wrap:anywhere]">{orgOf}</span>
-              </button>
-            ) : (
-              <span aria-current="page" className={`${crumb} min-w-0 font-medium text-zinc-100`}>
-                <span className="min-w-0 [overflow-wrap:anywhere]">{orgOf}</span>
-              </span>
-            )}
+          <li className="flex min-w-0 items-center gap-1">
+            {sep}
+            <ScopeStep label={orgOf} current={!repoName} menuLabel="Pick a repo" items={repoItems} />
+          </li>
+        )}
+        {orgOf && !repoName && repoItems.length > 1 && (
+          <li className="flex min-w-0 items-center gap-1">
+            {sep}
+            <ScopeStep label="All repos" current={false} menuLabel="Pick a repo" items={repoItems} quiet />
           </li>
         )}
         {repoName && (
-          <li className="flex min-w-0 items-center gap-0.5">
-            <span aria-hidden="true" className="text-zinc-500">
-              <ChevronRightIcon />
-            </span>
-            <span aria-current="page" className={`${crumb} min-w-0 font-medium text-zinc-100`}>
-              <span className="min-w-0 [overflow-wrap:anywhere]">{repoName}</span>
-            </span>
-          </li>
-        )}
-        {!orgOf && orgs.length > 1 && (
-          <li className="ml-2 flex flex-wrap items-center gap-1">
-            {orgs.map((o) => (
-              <button key={o} type="button" onClick={() => onPick(o, "")} className={`${crumb} text-zinc-300 underline-offset-4 hover:text-zinc-100 hover:underline`}>
-                {o}
-              </button>
-            ))}
+          <li className="flex min-w-0 items-center gap-1">
+            {sep}
+            <ScopeStep label={repoName} current menuLabel="Pick a repo" items={repoItems} />
           </li>
         )}
       </ol>
     </nav>
+  );
+}
+
+/** One step of the scope trail: a button that opens the choices at that level. */
+function ScopeStep({ label, current, menuLabel, items, quiet = false }: { label: string; current: boolean; menuLabel: string; items: MenuAction[]; quiet?: boolean }) {
+  return (
+    <Menu
+      label={menuLabel}
+      items={items}
+      trigger={
+        <button
+          type="button"
+          aria-current={current ? "page" : undefined}
+          aria-label={`${label}: ${menuLabel.toLowerCase()}`}
+          className={`inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border px-3 text-sm sm:min-h-8 ${
+            current ? "border-zinc-600 bg-zinc-800 font-medium text-zinc-50" : quiet ? "border-zinc-800 bg-transparent text-zinc-400 hover:text-zinc-100" : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
+          } ${focusRing}`}
+        >
+          <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+          <span aria-hidden="true" className="shrink-0 rotate-90 text-zinc-400">
+            <ChevronRightIcon />
+          </span>
+        </button>
+      }
+    />
+  );
+}
+
+/** The saved views: wrapped on a wide screen, one row that scrolls on a phone, with a fade while more is off the edge. */
+function SavedViews({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const read = () => setMore({ left: el.scrollLeft > 1, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    return () => {
+      el.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+    };
+  }, []);
+  const fade = "pointer-events-none absolute inset-y-0 w-10 from-zinc-950 to-transparent sm:hidden";
+  return (
+    <div className="relative -mx-4 mt-4 min-w-0 sm:mx-0">
+      <nav
+        ref={box}
+        aria-label="Saved views"
+        className="flex min-w-0 snap-x scroll-px-4 gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+        data-testid="prs-views"
+      >
+        {children}
+      </nav>
+      {more.left && <span aria-hidden="true" data-testid="prs-views-fade-left" className={`${fade} left-0 bg-gradient-to-r`} />}
+      {more.right && (
+        <span aria-hidden="true" data-testid="prs-views-more" className={`${fade} right-0 flex items-center justify-end bg-gradient-to-l pr-1 text-zinc-300`}>
+          <ChevronRightIcon />
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -462,7 +517,7 @@ function ViewButton({ label, count, on, onClick }: { label: string; count?: numb
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm sm:min-h-8 ${
+      className={`inline-flex min-h-11 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm sm:min-h-8 ${
         on ? "border-zinc-100 bg-zinc-100 font-medium text-zinc-900" : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
       } ${focusRing}`}
     >
@@ -475,7 +530,7 @@ function ViewButton({ label, count, on, onClick }: { label: string; count?: numb
 /** Counts per turn, each a filter: the board's overview without a board. */
 function TurnStrip({ counts, value, onPick }: { counts: Partial<Record<PrTurn, number>>; value: string; onPick: (t: PrTurn) => void }) {
   return (
-    <div role="group" aria-label="Whose turn" className="mt-3 hidden min-w-0 gap-1.5 sm:grid sm:grid-cols-5" data-testid="prs-turns">
+    <div role="group" aria-label="Whose turn" className="mt-3 hidden min-w-0 flex-wrap gap-1.5 sm:flex" data-testid="prs-turns">
       {TURNS.map((t) => {
         const on = value === t.turn;
         return (
@@ -484,13 +539,13 @@ function TurnStrip({ counts, value, onPick }: { counts: Partial<Record<PrTurn, n
             type="button"
             aria-pressed={on}
             onClick={() => onPick(t.turn)}
-            className={`flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg border px-3 text-left text-sm ${
+            className={`flex min-h-11 flex-auto basis-40 items-center justify-between gap-3 rounded-lg border px-3 text-left text-sm ${
               on ? "border-zinc-300 bg-zinc-800 text-zinc-50" : "border-zinc-800 bg-zinc-900/40 text-zinc-300 hover:border-zinc-600"
             } ${focusRing}`}
           >
-            <span className="flex min-w-0 items-center gap-2">
+            <span className="flex items-center gap-2 whitespace-nowrap">
               {t.turn === "coderhelm" ? <CoderHelmAvatar /> : <ShapeIcon shape={t.turn === "done" ? "check" : t.turn === "machines" ? "bars" : "diamond"} tone={t.tone} live={false} />}
-              <span className="truncate">{t.label}</span>
+              <span data-testid="prs-turn-label">{t.label}</span>
             </span>
             <span className="tabular-nums text-zinc-400">{counts[t.turn] ?? 0}</span>
           </button>
@@ -702,12 +757,10 @@ function PrItem({
       titleText={row.title}
       href={href}
       oneLineTitle
-      summary={
-        // One line on a phone (three lines a row); up to two wider.
-        <span data-testid="pr-needs" className="block truncate sm:whitespace-normal">
-          {row.next?.text}
-        </span>
-      }
+      // The row's point: right under the title, never cut.
+      summary={<span data-testid="pr-needs">{row.next?.text}</span>}
+      summaryFirst
+      summaryClamp={false}
       summaryTone={look.tone === "muted" ? undefined : look.tone}
       metaOnPhone={false}
       meta={[
@@ -763,7 +816,7 @@ function PrItem({
             <span className="font-medium text-zinc-100">{actor}</span>
             {wait && <span className="tabular-nums text-zinc-400">{wait}</span>}
           </span>
-          <AvatarGroup people={people} max={4} label="People on it" />
+          <AvatarGroup people={people} max={2} label="People on it" />
         </>
       }
     />

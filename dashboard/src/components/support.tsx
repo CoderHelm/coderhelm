@@ -70,12 +70,15 @@ export function Avatar({
   url,
   support = false,
   size = "md",
+  oneLetter = false,
 }: {
   name: string;
   email?: string;
   url?: string;
   support?: boolean;
   size?: "sm" | "md";
+  /** One initial, for faces that overlap in a stack. */
+  oneLetter?: boolean;
 }) {
   const box = size === "sm" ? "h-6 w-6 text-xs" : "h-8 w-8 text-xs";
   if (support) {
@@ -93,7 +96,7 @@ export function Avatar({
   }
   return (
     <span aria-hidden="true" className={`${box} grid shrink-0 place-items-center rounded-full font-semibold ring-2 ring-zinc-950 ${avatarTone(email || name)}`}>
-      {initials(name)}
+      {oneLetter ? initials(name).slice(0, 1) : initials(name)}
     </span>
   );
 }
@@ -131,12 +134,12 @@ export function AvatarGroup({ people, max = 5, label }: { people: GroupPerson[];
         {label}: {people.map((p) => p.name).join(", ")}
       </span>
       {shown.map((p, i) => (
-        <span key={p.key} className={i ? "-ml-2" : ""}>
-          {p.coderhelm ? <CoderHelmAvatar /> : <Avatar name={p.name} email={p.email} url={p.url} size="sm" />}
+        <span key={p.key} className={`rounded-full ${i ? "-ml-1" : ""}`}>
+          {p.coderhelm ? <CoderHelmAvatar /> : <Avatar name={p.name} email={p.email} url={p.url} size="sm" oneLetter={people.length > 1} />}
         </span>
       ))}
       {more > 0 && (
-        <span aria-hidden="true" className="-ml-2 grid h-6 min-w-6 place-items-center rounded-full bg-zinc-800 px-1 text-xs font-medium text-zinc-300 ring-2 ring-zinc-950">
+        <span aria-hidden="true" className="-ml-1 grid h-6 min-w-6 place-items-center rounded-full bg-zinc-800 px-1 text-xs font-medium text-zinc-300 ring-2 ring-zinc-950">
           +{more}
         </span>
       )}

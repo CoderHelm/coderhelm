@@ -115,6 +115,10 @@ export interface ListRowProps {
   eyebrow?: ReactNode;
   /** The title stays on one line, cut with an ellipsis, on every screen. */
   oneLineTitle?: boolean;
+  /** The summary sits right under the title, above the meta line (it is the row's point). */
+  summaryFirst?: boolean;
+  /** False: the summary is never cut; it wraps as far as it needs. */
+  summaryClamp?: boolean;
   children?: ReactNode;
 }
 
@@ -150,6 +154,8 @@ export function ListRow({
   metaOnPhone = true,
   eyebrow,
   oneLineTitle = false,
+  summaryFirst = false,
+  summaryClamp = true,
   children,
 }: ListRowProps) {
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
@@ -165,6 +171,10 @@ export function ListRow({
   const titleClass = `relative block ${oneLineTitle ? "truncate" : "line-clamp-2 sm:truncate"} rounded text-sm font-medium ${
     quiet ? "text-zinc-400" : "text-zinc-100"
   } ${href || externalHref ? "hover:underline" : ""} ${focusRing}`;
+
+  const summaryLine = summary ? (
+    <p className={`mt-1 ${summaryClamp ? "line-clamp-2" : "[overflow-wrap:anywhere]"} text-xs ${summaryTone ? toneText(summaryTone) : "text-zinc-400"}`}>{summary}</p>
+  ) : null;
 
   return (
     <li
@@ -211,6 +221,7 @@ export function ListRow({
                 {title}
               </span>
             )}
+            {summaryFirst && summaryLine}
             {metaBits.length > 0 && (
               // The dot rides at the end of the bit before it, so a wrapped
               // line never starts with a stray separator.
@@ -227,9 +238,7 @@ export function ListRow({
                 ))}
               </p>
             )}
-            {summary && (
-              <p className={`mt-1 line-clamp-2 text-xs ${summaryTone ? toneText(summaryTone) : "text-zinc-400"}`}>{summary}</p>
-            )}
+            {!summaryFirst && summaryLine}
             {children}
           </div>
           {(chips || time || actions || details || menuItems.length > 0) && (

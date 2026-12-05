@@ -86,6 +86,13 @@ test("pull requests are grouped by whose turn it is, each with what it needs and
   await expect(helm).toContainText("1/1 approvals");
   await expect(helm).toContainText("last: CoderHelm pushed a fix to lint");
 
+  // The needs sentence sits right under the title, above the metadata line.
+  const needsTop = (await helm.getByTestId("pr-needs").boundingBox())!.y;
+  const metaTop = (await helm.getByText("10/12 checks").boundingBox())!.y;
+  const titleTop = (await helm.getByRole("link", { name: "Round cart totals per currency" }).boundingBox())!.y;
+  expect(titleTop).toBeLessThan(needsTop);
+  expect(needsTop).toBeLessThan(metaTop);
+
   // Unknown is shown, never dropped.
   await expect(page.locator("[data-pr-key='acme/web#199']")).toContainText("Unknown: not synced");
 
@@ -168,6 +175,26 @@ test("on a wide screen the pull request opens beside the list, and j and k carry
   await expect(page).toHaveURL(/pr=acme%2Fweb%23204/);
 });
 
+for (const width of [1024, 1280, 1440]) {
+  test(`the turn strip's labels are whole at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.goto("/prs");
+    const labels = page.getByTestId("prs-turn-label");
+    await expect(labels).toHaveText(["Your turn", "CoderHelm working", "A person", "Machines", "Done"]);
+    const cut = await labels.evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth + 1 || getComputedStyle(el).textOverflow === "ellipsis").map((el) => el.textContent),
+    );
+    expect(cut).toEqual([]);
+    // Every button fits inside the strip.
+    const out = await page.getByTestId("prs-turns").evaluate((strip) => {
+      const r = strip.getBoundingClientRect();
+      return Array.from(strip.querySelectorAll("button")).filter((b) => b.getBoundingClientRect().right > r.right + 1).length;
+    });
+    expect(out).toBe(0);
+  });
+}
+
 test("saved views and turn filters go to the server and live in the address", async ({ page }) => {
   const db = await mockApi(page, {
     list: (url) =>
@@ -199,10 +226,15 @@ test("the scope trail is the address: org, then repo", async ({ page }) => {
   const scope = page.getByRole("navigation", { name: "Scope" });
   await expect(scope.locator("[aria-current=page]")).toHaveText("web");
   await expect.poll(() => listCalls(db).some((c) => c.includes("org=acme") && c.includes("repo=acme%2Fweb"))).toBe(true);
-  await scope.getByRole("button", { name: "acme" }).click();
+  // Each step is a switcher: a bordered button that opens its level's choices.
+  const allOrgs = scope.getByRole("button", { name: /^All orgs/ });
+  expect(await allOrgs.evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe("0px");
+  await scope.getByRole("button", { name: /^acme/ }).click();
+  await page.getByRole("menuitem", { name: "All repos in acme" }).click();
   await expect(page).not.toHaveURL(/repo=/);
   await expect(page).toHaveURL(/org=acme/);
-  await scope.getByRole("button", { name: "All orgs" }).click();
+  await allOrgs.click();
+  await page.getByRole("menuitem", { name: "All orgs" }).click();
   await expect(page).not.toHaveURL(/org=/);
 });
 
@@ -347,11 +379,36 @@ test.describe("on a phone", () => {
     await page.goto("/prs");
     const row = page.locator("[data-pr-key='acme/web#212']");
     await expect(row).toBeVisible();
-    // Three lines: state and where, the title, the sentence. Meta and chips stay for wider screens.
+    // State and where, the title, the sentence. Meta and chips stay for wider screens.
     await expect(row.getByTestId("pr-next")).toBeHidden();
     await expect(row.getByText("10/12 checks")).toBeHidden();
-    const box = await row.boundingBox();
-    expect(box!.height).toBeLessThan(110);
+    // The needs sentence is never cut: no ellipsis, no clamp, nothing hidden.
+    const cut = await page.getByTestId("pr-needs").evaluateAll((els) =>
+      els
+        .map((el) => el.parentElement as HTMLElement)
+        .filter((p) => {
+          const cs = getComputedStyle(p);
+          return cs.textOverflow === "ellipsis" || cs.webkitLineClamp !== "none" || p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1;
+        })
+        .map((p) => p.textContent),
+    );
+    expect(cut).toEqual([]);
+    // The title is what gives way: one line.
+    const title = row.getByRole("link").first();
+    expect(await title.evaluate((el) => getComputedStyle(el).textOverflow)).toBe("ellipsis");
+
+    // Saved views: no chip is cut at the edge without a cue that the row scrolls.
+    const views = page.getByTestId("prs-views");
+    const clipped = await views.evaluate((nav) => {
+      const r = nav.getBoundingClientRect();
+      return Array.from(nav.querySelectorAll("button")).filter((b) => b.getBoundingClientRect().right > r.right + 1).length;
+    });
+    expect(clipped).toBeGreaterThan(0);
+    await expect(page.getByTestId("prs-views-more")).toBeVisible();
+    await views.evaluate((nav) => nav.scrollTo({ left: nav.scrollWidth }));
+    await expect(page.getByTestId("prs-views-more")).toHaveCount(0);
+    await expect(page.getByTestId("prs-views-fade-left")).toBeVisible();
+    await views.evaluate((nav) => nav.scrollTo({ left: 0 }));
 
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width).toBeLessThanOrEqual(375);
