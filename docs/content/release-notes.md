@@ -1,9 +1,12 @@
 <!--
-Release notes for the top of /changelog/, newest first. scripts/import-platform.mjs
-puts them above the generated list of merged pull requests. Write what changed for
-the team in plain words, one "## <date>: <what>" heading per release, and link the
-pull requests that shipped it. Leave out CI, pins and dependency bumps. The page
-groups releases by day: one heading per day, each release a subheading under it.
+Release notes for /changelog/, newest first. scripts/import-platform.mjs gives the
+page one heading per published release (its version, channel and day) and puts
+each note under the release that shipped it: the release holding the first
+coderhelm-platform pull request the note links, else the first release published
+on or after the note's date. Write what changed for the team in plain words, one
+"## <date>: <what>" heading per change, and link the pull requests that shipped
+it. Start <what> with "Breaking:" for a change that needs action from whoever
+updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
 ## December 5, 2026: on a phone, the dashboard opens on what needs you

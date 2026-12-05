@@ -9,11 +9,13 @@ import { Badge } from '@/components/badge';
 import { Path, Paths, Tile, Tiles } from '@/components/home';
 import { Diagram } from '@/components/diagram';
 import { Table } from '@/components/table';
+import { H2 } from '@/components/heading';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
     table: Table,
+    h2: H2,
     Tab,
     Tabs,
     Step,
