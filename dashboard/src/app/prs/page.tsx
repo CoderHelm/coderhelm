@@ -208,7 +208,8 @@ function PrsPage() {
     const end = /^\d{4}-\d{2}-\d{2}$/.test(params.open_on) ? Date.parse(`${params.open_on}T23:59:59.999Z`) : NaN;
     if (Number.isNaN(end)) return byStage;
     return byStage.filter((r) => {
-      const t = Date.parse(r.ready_at ?? r.created_at ?? "");
+      // Open from the day it was created, drafts included (the stage chart counts them).
+      const t = Date.parse(r.created_at ?? r.ready_at ?? "");
       return Number.isNaN(t) || t <= end;
     });
   }, [page, more, params.stage, params.open_on]);

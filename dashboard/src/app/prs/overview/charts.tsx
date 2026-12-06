@@ -565,6 +565,8 @@ export function ChartTip({ x, y, width, children, testId, interactive = false }:
   return (
     <div
       role="tooltip"
+      // A tap on the card's link must not blur the chart that shows it (that would unpin and remove the link before the click).
+      onMouseDown={interactive ? (e) => e.preventDefault() : undefined}
       className={`${interactive ? "pointer-events-auto" : "pointer-events-none"} absolute z-10 w-52 -translate-x-1/2 rounded-md border border-line-strong bg-canvas/95 px-2.5 py-1.5 text-xs leading-snug text-fg-secondary shadow-lg`}
       style={{ left, top: below ? y + 14 : y - 14, transform: `translate(-50%, ${below ? "0" : "-100%"})` }}
       data-testid={testId}

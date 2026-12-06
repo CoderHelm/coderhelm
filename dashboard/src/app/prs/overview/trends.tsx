@@ -343,7 +343,9 @@ export function StageTrend({ days, splitFrom, range, hidden, onZoom, dayHref }: 
           if (v) router.push(dayHref(v.d.day));
         }}
         onFocus={() => setHover(lastShown)}
-        onBlur={() => {
+        onBlur={(e) => {
+          // Focus moving to the card's own link (a tap on it) is not leaving.
+          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
           setHover(null);
           setPinned(false);
         }}
@@ -404,7 +406,7 @@ export function StageTrend({ days, splitFrom, range, hidden, onZoom, dayHref }: 
               <span className="block">Total only: stages from {splitFrom ? shortDay(splitFrom) : "later"}.</span>
             )}
             {pinned ? (
-              <a href={dayHref(h.day)} className="mt-1 block font-medium text-accent-strong underline" data-testid="stage-trend-tip-link">
+              <a href={dayHref(h.day)} onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(dayHref(h.day)); }} className="mt-1 block font-medium text-accent-strong underline" data-testid="stage-trend-tip-link">
                 Pull requests open that day
               </a>
             ) : (
@@ -473,7 +475,9 @@ export function CycleTrend({ merged, lines, range, hidden, rolling: showRolling,
   const r = perDay > 30 ? 4 : 3;
   const opacity = visible.length > 300 && perDay < 30 ? 0.35 : 0.55;
   const pts = visible.map((p) => ({ ...p, cx: x(p.t) + (jitter(p.m.key) - 0.5) * Math.min(6, perDay * 0.6), cy: y(p.m.cycle_secs) + (jitter(`${p.m.key}y`) - 0.5) * 3 }));
-  const roll = showRolling ? rolling(visible.map((p) => ({ t: p.t, secs: p.m.cycle_secs })), shown) : [];
+  // The window looks back before the left edge, so it uses every shown author type
+  // outside the range too.
+  const roll = showRolling ? rolling(all.filter((p) => !hidden.has(p.a)).map((p) => ({ t: p.t, secs: p.m.cycle_secs })), shown) : [];
   const yTicks = TICKS.filter((t) => t >= lo && t <= hi);
   const brush = useBrush(pad.l, W - pad.r, at, (rg) => onZoom(rg));
   const nearest = (clientX: number, clientY: number, reach = 14) => {
@@ -533,7 +537,8 @@ export function CycleTrend({ merged, lines, range, hidden, rolling: showRolling,
         router.push(href(pts[i].m));
       }}
       onFocus={() => setHover(order[order.length - 1] ?? null)}
-      onBlur={() => {
+      onBlur={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
         setHover(null);
         setPinned(false);
       }}
@@ -618,7 +623,7 @@ export function CycleTrend({ merged, lines, range, hidden, rolling: showRolling,
             {durLong(hp.m.cycle_secs)} · merged {shortDay(hp.t)}
           </span>
           {pinned ? (
-            <a href={href(hp.m)} className="mt-1 block font-medium text-accent-strong underline" data-testid="cycle-trend-tip-link">
+            <a href={href(hp.m)} onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(href(hp.m)); }} className="mt-1 block font-medium text-accent-strong underline" data-testid="cycle-trend-tip-link">
               Open the pull request
             </a>
           ) : (
