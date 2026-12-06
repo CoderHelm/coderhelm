@@ -163,8 +163,12 @@ test("nothing scrolls sideways at 375px, and a tap reads a dot and a day without
   await expect(tip).toContainText("merged");
   await expect(trends.getByTestId("cycle-trend-tip-link")).toBeVisible();
   expect(new URL(page.url()).pathname).toMatch(/\/prs\/overview/);
+  // The link opens the dot that was tapped, not another one.
+  const tapped = (await dot.getAttribute("data-key"))!;
+  await expect(tip).toContainText(`#${tapped.split("#")[1]}`);
   await trends.getByTestId("cycle-trend-tip-link").tap();
   await expect(page).toHaveURL(/\/prs\/?\?.*pr=/);
+  expect(new URL(page.url()).searchParams.get("pr")).toBe(tapped);
 
   await page.goBack();
   const flow = page.locator('[data-testid="stage-trend"]:visible');

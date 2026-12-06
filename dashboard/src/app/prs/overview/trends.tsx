@@ -342,7 +342,7 @@ export function StageTrend({ days, splitFrom, range, hidden, onZoom, dayHref }: 
           const v = visible.reduce((b, c) => (Math.abs(c.t - t) < Math.abs(b.t - t) ? c : b), visible[0]);
           if (v) router.push(dayHref(v.d.day));
         }}
-        onFocus={() => setHover(lastShown)}
+        onFocus={(e) => e.target === e.currentTarget && setHover(lastShown)}
         onBlur={(e) => {
           // Focus moving to the card's own link (a tap on it) is not leaving.
           if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
@@ -536,7 +536,7 @@ export function CycleTrend({ merged, lines, range, hidden, rolling: showRolling,
         }
         router.push(href(pts[i].m));
       }}
-      onFocus={() => setHover(order[order.length - 1] ?? null)}
+      onFocus={(e) => e.target === e.currentTarget && setHover(order[order.length - 1] ?? null)}
       onBlur={(e) => {
         if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
         setHover(null);
