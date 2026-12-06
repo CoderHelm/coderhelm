@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/skeleton";
 import { EmptyState } from "@/components/empty-state";
 import { ChevronRightIcon } from "@/components/icons";
 import { focusRing, linkButton } from "@/components/ui";
-import { AnyLink, Card, fold, NotYet, Rest } from "./parts";
+import { AnyLink, Card, fold, joinWords, NotYet, Rest } from "./parts";
 import { EventsPanel, FailuresPanel, phoneSentences, ReviewPanel, SecurityPanel, StalePanel } from "./panels";
 import { AgingChart, AgingList, AGING_LIST_UNDER, CycleKey, CycleTrend, StageTrend, MixBar, MixLegend, QueueFlow, Sparkline, type Brushed } from "./charts";
 import {
@@ -436,7 +436,7 @@ function Strip({ o, scope, phone }: { o: PrsOverview; scope: Scope; phone?: bool
                   <span className="truncate" title={look.label}>{look.short}</span>
                 </span>
                 <span className="mt-1 flex items-baseline gap-2">
-                  <span className={`text-lg font-semibold text-numeric ${c.count === 0 ? "text-fg-muted" : "text-fg-strong"}`}>{c.count}</span>
+                  <span className={`text-lg text-numeric ${c.count === 0 ? "font-normal text-fg-subtle" : "font-semibold text-fg-strong"}`}>{c.count}</span>
                   {c.delta != null ? (
                     <span className="text-xs tabular-nums text-fg-muted">{signed(c.delta)}</span>
                   ) : (
@@ -456,10 +456,18 @@ function Strip({ o, scope, phone }: { o: PrsOverview; scope: Scope; phone?: bool
       </ul>
       <p className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-secondary" data-testid="strip-turns">
         <span className="text-fg-muted">Whose turn:</span>
-        <TurnLink scope={scope} q="turn=person" label="people" n={o.turns.person} />
-        <TurnLink scope={scope} q="turn=coderhelm" label="CoderHelm" n={o.turns.coderhelm} />
-        <TurnLink scope={scope} q="turn=machines" label="CI or queue" n={o.turns.machines} />
-        <TurnLink scope={scope} q="view=stale" label="nobody" n={o.turns.nobody} />
+        {(
+          [
+            ["turn=person", "people", o.turns.person],
+            ["turn=coderhelm", "CoderHelm", o.turns.coderhelm],
+            ["turn=machines", "CI or queue", o.turns.machines],
+            ["view=stale", "nobody", o.turns.nobody],
+          ] as const
+        )
+          .filter(([, , n]) => n > 0)
+          .map(([q, label, n]) => (
+            <TurnLink key={q} scope={scope} q={q} label={label} n={n} />
+          ))}
         {o.needs_decision.count > 0 && (
           <AnyLink link={o.needs_decision.link} scope={scope} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-sm sm:ml-auto ${TONES.attention.chip}`} testId="needs-decision">
             <ShapeIcon shape="flag" tone="attention" live={false} />
@@ -477,9 +485,14 @@ function Strip({ o, scope, phone }: { o: PrsOverview; scope: Scope; phone?: bool
 function Conditions({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const c = o.conditions;
   const pending: string[] = [];
+  const none: string[] = [];
   const item = (label: string, n: number | null, q: string | null, extra?: string) => {
     if (n == null) {
       pending.push(label);
+      return null;
+    }
+    if (n === 0) {
+      none.push(label.replace("?", ""));
       return null;
     }
     return (
@@ -507,6 +520,7 @@ function Conditions({ o, scope }: { o: PrsOverview; scope: Scope }) {
     <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-secondary" data-testid="strip-conditions">
       <span className="text-fg-muted">Condition:</span>
       {items}
+      {none.length > 0 && <span className="text-fg-muted" data-testid="conditions-none">{`${items.some(Boolean) ? "and " : ""}nothing ${joinWords(none, "or")}`}</span>}
       {pending.length > 0 && (
         <span className="text-xs text-fg-muted" data-testid="not-yet" title={pending.map((p) => missingFor(o, `conditions.${p === "abandoned?" ? "abandoned" : p.replace(/ /g, "_")}`)?.text).filter(Boolean).join(" ")}>
           {pending.join(" and ")}: not enough history yet
@@ -969,15 +983,56 @@ function Trends({ o }: { o: PrsOverview }) {
   );
 }
 
-/** Failures and review health before anything has merged: one line, not two empty frames. */
-function PendingPanels() {
+/**
+ * Two columns whose bottoms meet: each panel goes to the shorter column,
+ * tallest first, by its measured height (one column below lg:).
+ */
+function Balanced({ items, testId }: { items: [string, ReactNode][]; testId: string }) {
+  const refs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [cols, setCols] = useState<[string[], string[]] | null>(null);
+  const keys = items.map(([k]) => k).join(",");
+  useEffect(() => {
+    const place = () => {
+      const h = items.map(([k]) => [k, refs.current[k]?.getBoundingClientRect().height ?? 0] as const);
+      const left: string[] = [];
+      const right: string[] = [];
+      let [a, b] = [0, 0];
+      for (const [k, v] of [...h].sort((x, y) => y[1] - x[1])) {
+        if (a <= b) {
+          left.push(k);
+          a += v;
+        } else {
+          right.push(k);
+          b += v;
+        }
+      }
+      // Keep the page's reading order inside each column.
+      const order = items.map(([k]) => k);
+      const byOrder = (x: string, y: string) => order.indexOf(x) - order.indexOf(y);
+      setCols([left.sort(byOrder), right.sort(byOrder)]);
+    };
+    place();
+    const ro = new ResizeObserver(() => place());
+    for (const el of Object.values(refs.current)) if (el) ro.observe(el);
+    return () => ro.disconnect();
+  }, [keys]); // eslint-disable-line react-hooks/exhaustive-deps
+  const node = (k: string) => items.find(([x]) => x === k)?.[1];
+  const box = (k: string) => (
+    <div key={k} ref={(el) => void (refs.current[k] = el)} className="min-w-0">
+      {node(k)}
+    </div>
+  );
   return (
-    <section className={`${cardClass} min-w-0`} data-testid="panel-pending">
-      <h2 className="text-sm font-semibold text-fg">Failures and review health</h2>
-      <p className="mt-1 text-sm text-fg-muted">
-        These fill in once pull requests merge here: CI first-try rate, flaky checks, main red time and reverts; review coverage, wait for a first review, and quick approvals.
-      </p>
-    </section>
+    <div className="mt-4 grid min-w-0 items-start gap-4 lg:grid-cols-2" data-testid={testId}>
+      {cols ? (
+        <>
+          <div className="grid min-w-0 gap-4">{cols[0].map(box)}</div>
+          <div className="grid min-w-0 gap-4">{cols[1].map(box)}</div>
+        </>
+      ) : (
+        items.map(([k]) => box(k))
+      )}
+    </div>
   );
 }
 
@@ -996,7 +1051,7 @@ function HistoryNote({ o }: { o: PrsOverview }) {
     <p className="mt-4 rounded-lg border border-line bg-raised/40 px-3 py-2 text-sm text-fg-secondary" data-testid="history-note">
       {o.history.young
         ? o.history.weeks === 0
-          ? "CoderHelm is new here, so there is no pull request history yet. Changes week over week, percentile lines and the failure and review numbers fill in as pull requests merge."
+          ? "CoderHelm is new here, so there is no pull request history yet. Week-over-week changes, percentile lines, failures (CI first-try rate, flaky checks, main red time, reverts) and review health (coverage, wait for a first review, quick approvals) fill in as pull requests merge."
           : `CoderHelm has ${o.history.weeks === 1 ? "1 week" : `${o.history.weeks} weeks`} of pull request history here. Week-over-week changes and 8-week ranges need ${o.thresholds.min_weeks}; until then they say "not enough history yet".`
         : `This repo has fewer than ${o.thresholds.min_merged} merges in 90 days, so its thresholds are the org's.`}
     </p>
@@ -1025,19 +1080,21 @@ function OverviewBody({ data, scope }: { data?: PrsOverview; scope?: Scope }) {
         <div className="mt-4">
           <Aging o={o} scope={scope} />
         </div>
-        {noHistory && (
-          <div className="mt-4">
-            <PendingPanels />
-          </div>
-        )}
         {/* The panels flow in balanced columns, so a short one leaves no gap. */}
-        <div className={`mt-4 gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid lg:columns-2`} data-testid="overview-panels">
-          <StalePanel o={o} scope={scope} />
-          {!noHistory && <FailuresPanel o={o} scope={scope} />}
-          {!noHistory && <ReviewPanel o={o} scope={scope} />}
-          <SecurityPanel o={o} scope={scope} />
-        </div>
-        <div>
+        <Balanced
+          testId="overview-panels"
+          items={[
+            ["stale", <StalePanel key="stale" o={o} scope={scope} />],
+            ...(noHistory
+              ? []
+              : ([
+                  ["failures", <FailuresPanel key="failures" o={o} scope={scope} />],
+                  ["review", <ReviewPanel key="review" o={o} scope={scope} />],
+                ] as [string, ReactNode][])),
+            ["security", <SecurityPanel key="security" o={o} scope={scope} />],
+          ]}
+        />
+        <div className="mt-4">
           <EventsPanel o={o} scope={scope} />
         </div>
         <div className="mt-4">
@@ -1056,7 +1113,6 @@ function OverviewBody({ data, scope }: { data?: PrsOverview; scope?: Scope }) {
         ) : (
           <PastUsual o={o} scope={scope} />
         )}
-        {noHistory && <PendingPanels />}
         <Trends o={o} />
         <div className="space-y-2">
           <PhoneFold testId="phone-stale" sentence={ph.stale}>

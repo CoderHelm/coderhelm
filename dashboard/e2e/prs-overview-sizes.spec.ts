@@ -69,6 +69,11 @@ for (const size of SIZES) {
         await expect(stale).not.toContainText("Not enough history yet");
         await expect(page.getByTestId("panel-security")).not.toContainText("Not enough history yet");
         await expect(page.getByTestId("overview-coderhelm")).not.toContainText("Not enough history yet");
+        // Whose turn and the conditions leave out their zeros; the note is said once.
+        await expect(page.locator('[data-testid="turn-link"]:visible')).toHaveText(["people 2", "CoderHelm 1"]);
+        await expect(page.locator('[data-testid="conditions-none"]:visible')).toHaveText("nothing stale, abandoned or zombie");
+        await expect(page.getByTestId("history-note")).toContainText("review health");
+        await expect(page.getByText("Failures and review health")).toHaveCount(0);
       }
 
       // No sideways scroll at any width.
