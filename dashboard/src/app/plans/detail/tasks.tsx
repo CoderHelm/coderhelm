@@ -326,7 +326,7 @@ function TaskRow({
               </p>
             )}
             {task.description ? (
-              <div className="text-sm [&_p]:text-zinc-300">
+              <div className="text-sm [&_p]:text-fg-secondary">
                 <Markdown>{task.description}</Markdown>
               </div>
             ) : (

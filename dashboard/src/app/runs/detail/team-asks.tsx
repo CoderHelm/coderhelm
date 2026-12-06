@@ -182,7 +182,7 @@ function AskDetails({ ask, gaps, review }: { ask: AgentAsk; gaps: Gap[]; review:
                       {g.file}
                     </span>
                   )}
-                  <span className="text-sm text-fg-secondary [overflow-wrap:anywhere] [&_code]:text-xs [&_p]:mb-0 [&_p]:inline [&_p]:text-sm [&_p]:text-zinc-300">
+                  <span className="text-sm text-fg-secondary [overflow-wrap:anywhere] [&_code]:text-xs [&_p]:mb-0 [&_p]:inline [&_p]:text-sm [&_p]:text-fg-secondary">
                     <Markdown>{g.text}</Markdown>
                   </span>
                 </div>

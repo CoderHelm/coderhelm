@@ -477,7 +477,7 @@ function PlanDetail() {
               </summary>
               <div className="mt-4 space-y-6">
                 {plan.description && (
-                  <div className="text-sm [&_p]:text-zinc-300" data-testid="plan-overview">
+                  <div className="text-sm [&_p]:text-fg-secondary" data-testid="plan-overview">
                     <Markdown>{plan.description}</Markdown>
                   </div>
                 )}

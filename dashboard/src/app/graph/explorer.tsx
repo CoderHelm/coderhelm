@@ -451,7 +451,7 @@ export function GraphExplorer({
                 data-x={final ? final.x.toFixed(1) : undefined}
                 data-y={final ? final.y.toFixed(1) : undefined}
                 style={{ opacity: (off ? 0 : dim ? 0.25 : 1) * p.o, pointerEvents: off ? "none" : undefined }}
-                className={`transition-opacity duration-150 ease-out motion-reduce:transition-none ${clickable ? "cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-zinc-100" : ""}`}
+                className={`transition-opacity duration-150 ease-out motion-reduce:transition-none ${clickable ? "cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-fg" : ""}`}
                 onPointerEnter={() => setHover(id)}
                 onFocus={() => setHover(id)}
                 onBlur={() => setHover(null)}
