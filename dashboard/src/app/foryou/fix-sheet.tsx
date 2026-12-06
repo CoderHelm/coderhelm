@@ -5,7 +5,7 @@ import { Modal } from "@/components/modal";
 import { buttonClass } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { api, ApiError } from "@/lib/api";
-import { inboxChanged } from "@/lib/inbox";
+import { forYouChanged } from "@/lib/foryou";
 
 /** Words for a hand-off the server refused. Its own sentence when it sent one. */
 export function fixError(e: unknown): string {
@@ -48,7 +48,7 @@ export function FixSheet({
     try {
       await api.retryRun(runId);
       toast("CoderHelm is fixing it. The result shows here when the checks run again.");
-      inboxChanged();
+      forYouChanged();
       onOpenChange(false);
       onStarted();
     } catch (e) {
@@ -85,7 +85,7 @@ export function FixSheet({
             <p>{checks.length === 1 ? "This check fails:" : `These ${checks.length} checks fail:`}</p>
             <ul className="space-y-1" data-testid="fix-checks">
               {checks.map((c) => (
-                <li key={c} className="rounded-md border border-bad-line bg-bad-soft px-3 py-2 text-fg [overflow-wrap:anywhere]">
+                <li key={c} className="rounded-md border border-bad-line bg-bad-soft px-3 py-2 text-fg-strong [overflow-wrap:anywhere]">
                   {c}
                 </li>
               ))}

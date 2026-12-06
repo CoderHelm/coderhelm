@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ChevronRightIcon } from "@/components/icons";
 import { focusRing, linkButton } from "@/components/ui";
 import { AnyLink, Card, NotYet } from "./parts";
+import { NotAvailable, RepoScope, scopeWords, SettingUp, useInstalledRepos, ownersOf } from "../scope";
 import { EventsPanel, FailuresPanel, phoneSentences, ReviewPanel, SecurityPanel, StalePanel } from "./panels";
 import { AgingChart, CycleScatter, MixBar, MixLegend, QueueFlow, Sparkline, StageFlow, type Brushed } from "./charts";
 import {
@@ -114,13 +115,13 @@ function Overview() {
       <Page testId="prs-overview">
         {header}
         <div className="mt-6">
-          <EmptyState title="The overview arrives with CoderHelm's next update" testId="overview-not-served">
-            This install&apos;s CoderHelm doesn&apos;t summarize pull requests yet. Until it updates, the{" "}
+          <NotAvailable what="The Pull requests overview" testId="overview-not-served">
+            Until then, the{" "}
             <Link href="/prs" className={linkButton}>
               list
             </Link>{" "}
             shows every open pull request and whose turn it is.
-          </EmptyState>
+          </NotAvailable>
         </div>
       </Page>
     );
@@ -138,9 +139,7 @@ function Overview() {
         <OverviewBody />
       ) : data && data.open === 0 && data.history.merged_90d === 0 && data.repos.every((r) => r.health === "quiet") ? (
         <div className="mt-6">
-          <EmptyState title="No pull requests yet" testId="overview-empty">
-            CoderHelm hasn&apos;t seen a pull request in {scope.repo || scope.org || "your repos"} yet. As soon as one opens, it shows here with how long it has waited and on whom.
-          </EmptyState>
+          <NoData data={data} scope={scope} />
         </div>
       ) : data ? (
         <OverviewBody data={data} scope={scope} />
@@ -149,7 +148,25 @@ function Overview() {
   );
 }
 
-/** Org, repo and window, carried in the address; and when it was read. */
+/**
+ * The overview answered with nothing in it. While CoderHelm is still reading
+ * the repos it says how far; once everything is read and there is still
+ * nothing, it says that instead. Never a row of zero tiles.
+ */
+function NoData({ data, scope }: { data: PrsOverview; scope: Scope }) {
+  const installed = useInstalledRepos(data.repos.map((r) => r.repo));
+  const b = data.history.backfill;
+  const reading = b && !b.done ? { read: b.repos_read, total: b.repos } : data.scope.repos > 0 && data.scope.repos_read < data.scope.repos ? { read: data.scope.repos_read, total: data.scope.repos } : null;
+  if (reading || !data.synced_at) return <SettingUp unit="repos" read={reading?.read} total={reading?.total} testId="overview-setting-up" />;
+  return (
+    <EmptyState title="No pull requests yet" testId="overview-empty">
+      CoderHelm has read {scopeWords(scope, ownersOf(installed.repos).length > 1)} and hasn&apos;t seen a pull request yet. As soon as one opens, it shows here with how
+      long it has waited and on whom.
+    </EmptyState>
+  );
+}
+
+/** Repo and window, carried in the address; and when it was read. */
 function Controls({
   data,
   params,
@@ -159,31 +176,12 @@ function Controls({
   params: { org: string; repo: string; window: string };
   onPick: (p: Partial<{ org: string; repo: string; window: string }>) => void;
 }) {
-  const orgs = data?.scope.orgs ?? (data?.scope.org ? [data.scope.org] : []);
-  const org = params.org || data?.scope.org || "";
-  const repos = (data?.repos ?? []).map((r) => r.repo);
+  const known = (data?.repos ?? []).map((r) => r.repo);
+  const installed = useInstalledRepos(known);
   const sources = (data?.sources ?? []).filter((s) => s.read !== "ok");
   return (
     <div className="mt-4 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2" data-testid="overview-controls">
-      {orgs.length > 1 && (
-        <Select
-          aria-label="Org"
-          size="sm"
-          value={org}
-          onChange={(v) => onPick({ org: v, repo: "" })}
-          options={orgs.map((o) => ({ value: o, label: `Org: ${o}` }))}
-        />
-      )}
-      <Select
-        aria-label="Repo"
-        size="sm"
-        value={params.repo || "__all"}
-        onChange={(v) => onPick({ repo: v === "__all" ? "" : v, org })}
-        options={[
-          { value: "__all", label: `Repos: all ${data?.scope.repos ?? ""}`.trim() },
-          ...(params.repo && !repos.includes(params.repo) ? [params.repo] : repos).map((r) => ({ value: r, label: r })),
-        ]}
-      />
+      <RepoScope size="sm" org={params.org} repo={params.repo} repos={installed.repos} loading={installed.loading} onPick={(p) => onPick(p)} />
       <Select aria-label="Window" size="sm" value={params.window || "7d"} onChange={(v) => onPick({ window: v })} options={WINDOWS} />
       <span className="text-xs text-zinc-400">vs the 8 weeks before</span>
       {data && (

@@ -32,7 +32,7 @@ function Rows<K extends string>({ list, labels, layout, onChange, group }: { lis
                 onChange={(e) => onChange(list, e.target.checked ? layout.hidden.filter((h) => h !== k) : [...layout.hidden, k])}
                 className={`h-4 w-4 ${focusRing}`}
               />
-              <span className="text-sm text-fg">{label}</span>
+              <span className="text-sm text-fg-strong">{label}</span>
             </label>
             <button type="button" aria-label={`Move ${label} up`} disabled={i === 0} onClick={() => onChange(move(list, i, -1), layout.hidden)} className={buttonClass("ghost", "sm")} data-testid={`fy-up-${group}`}>
               <span aria-hidden="true" className="inline-block -rotate-90">
@@ -99,7 +99,7 @@ export function Customize({
             {LANDINGS.map((l) => {
               const on = (layout.landing || "") === l.key;
               return (
-                <label key={l.key} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${on ? "border-info-line bg-info-soft text-fg" : "border-line-strong text-fg-secondary"}`}>
+                <label key={l.key} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${on ? "border-accent-line bg-accent-soft text-fg-strong" : "border-line-strong text-fg-secondary"}`}>
                   <input type="radio" name="fy-landing" checked={on} onChange={() => onChange({ ...layout, landing: l.key })} className={focusRing} data-testid={`fy-landing-${l.key}`} />
                   {l.label}
                 </label>

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { NAV_SECTIONS } from "../src/lib/nav";
-import { hideDevOverlay, mockInbox, skipLanding, type InboxMock } from "./inbox-data";
+import { hideDevOverlay, mockNeedSources, skipLanding, type NeedSourcesMock } from "./needs-data";
 
 // The phone's For you (the Inbox folded into it) and the flows it opens, with an invented team (the
 // bookstore's acme/* repos, octocat): every kind of row and its order, the
@@ -14,8 +14,8 @@ const PHONE = { width: 375, height: 760 };
 /** The Pull requests destination is in this build (its page is its own pull request). */
 const HAS_PRS = NAV_SECTIONS.some((s) => s.key === "prs");
 
-async function open(page: Page, path: string, mock: InboxMock = {}, opts: { landed?: boolean } = { landed: true }) {
-  await mockInbox(page, mock);
+async function open(page: Page, path: string, mock: NeedSourcesMock = {}, opts: { landed?: boolean } = { landed: true }) {
+  await mockNeedSources(page, mock);
   await hideDevOverlay(page);
   if (opts.landed) await skipLanding(page);
   await page.setViewportSize(PHONE);
@@ -58,15 +58,15 @@ test("phone: on an older backend For you lists the Inbox's decisions, what block
   await open(page, "/foryou");
   await expect(page.getByTestId("fy-fallback")).toBeVisible();
   await expect(page.getByTestId("fy-need")).toHaveCount(8);
-  await expect(page.getByTestId("fy-need").filter({ hasText: "Should a gift card pay for shipping too" }).getByTestId("fy-need-action")).toHaveAttribute("href", /^\/inbox\/answer\/?\?run=run_q1$/);
+  await expect(page.getByTestId("fy-need").filter({ hasText: "Should a gift card pay for shipping too" }).getByTestId("fy-need-action")).toHaveAttribute("href", /^\/foryou\/answer\/?\?run=run_q1$/);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
 
 test("phone: answer CoderHelm's question on one screen", async ({ page }) => {
-  const sent: InboxMock["sent"] = [];
+  const sent: NeedSourcesMock["sent"] = [];
   await open(page, "/foryou", { sent });
   await page.getByTestId("fy-need").filter({ hasText: "Should a gift card pay for shipping too" }).getByTestId("fy-need-action").click();
-  await expect(page).toHaveURL(/\/inbox\/answer\/?\?run=run_q1$/);
+  await expect(page).toHaveURL(/\/foryou\/answer\/?\?run=run_q1$/);
   // The question, why it matters, what CoderHelm did, and where it belongs.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add gift cards to the bookstore checkout");
   await expect(page.getByText("Should a gift card pay for shipping too, or only for books?")).toBeVisible();
@@ -86,7 +86,7 @@ test("phone: answer CoderHelm's question on one screen", async ({ page }) => {
 test("phone: approve or merge leads with what it does, its checks and the verdict, and merge asks first in a sheet", async ({ page }) => {
   await open(page, "/foryou");
   await page.getByTestId("fy-need").filter({ hasText: "Fix the flaky retry" }).getByTestId("fy-need-action").click();
-  await expect(page).toHaveURL(/\/inbox\/pr\/?\?repo=acme%2Fweb&number=812/);
+  await expect(page).toHaveURL(/\/foryou\/pr\/?\?repo=acme%2Fweb&number=812/);
   // The summary, the checks and the verdict come before the diff.
   await expect(page.getByTestId("pr-summary")).toBeVisible();
   const order = await page.locator("[data-testid^=pr-]").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
@@ -115,8 +115,8 @@ test("phone: approve or merge leads with what it does, its checks and the verdic
 });
 
 test("phone: a stopped CoderHelm auto-merge is re-armed from the merge sheet", async ({ page }) => {
-  const sent: InboxMock["sent"] = [];
-  await open(page, "/inbox/pr?repo=acme%2Fweb&number=812&run=run_m1", { gateStopped: true, sent });
+  const sent: NeedSourcesMock["sent"] = [];
+  await open(page, "/foryou/pr?repo=acme%2Fweb&number=812&run=run_m1", { gateStopped: true, sent });
   await page.getByTestId("pr-actions").getByRole("button", { name: "Merge" }).click();
   const sheet = page.getByRole("dialog", { name: "Merge #812?" });
   await sheet.getByRole("button", { name: "Re-arm auto-merge" }).click();
@@ -125,8 +125,8 @@ test("phone: a stopped CoderHelm auto-merge is re-armed from the merge sheet", a
 });
 
 test("phone: a failing check goes to CoderHelm in one tap from the merge sheet", async ({ page }) => {
-  const sent: InboxMock["sent"] = [];
-  await open(page, "/inbox/pr?repo=acme%2Fapi&number=815&run=run_f1", { sent });
+  const sent: NeedSourcesMock["sent"] = [];
+  await open(page, "/foryou/pr?repo=acme%2Fapi&number=815&run=run_f1", { sent });
   // From the pull request: Merge says what blocks it and offers the hand-off.
   await expect(page.getByTestId("pr-checks")).toContainText("1 failing");
   await page.getByTestId("pr-actions").getByRole("button", { name: "Merge" }).click();
@@ -139,7 +139,7 @@ test("phone: a failing check goes to CoderHelm in one tap from the merge sheet",
 });
 
 test("phone: an older backend's pull request screen reads the run that opened it", async ({ page }) => {
-  await open(page, "/inbox/pr?repo=acme%2Fweb&number=812&run=run_m1", { prs: "old" });
+  await open(page, "/foryou/pr?repo=acme%2Fweb&number=812&run=run_m1", { prs: "old" });
   await expect(page.getByTestId("pr-summary")).toContainText("auto-merge is off for this repo");
   await expect(page.getByTestId("pr-checks")).toContainText("All passing");
   await expect(page.getByTestId("pr-verdict")).toContainText("Approved");
@@ -194,7 +194,7 @@ test("phone: the Menu sheet searches every page, closes on Back and has no count
   await expect(page).toHaveURL(/\/foryou\/?$/);
 });
 
-for (const path of ["/foryou", "/inbox/answer?run=run_q1", "/inbox/pr?repo=acme%2Fapi&number=815&run=run_f1"]) {
+for (const path of ["/foryou", "/foryou/answer?run=run_q1", "/foryou/pr?repo=acme%2Fapi&number=815&run=run_f1"]) {
   test(`phone: ${path} has no sideways scroll at 320 and 375, and passes axe WCAG 2.2 AA`, async ({ page }) => {
     await open(page, path);
     for (const width of [320, 375]) {
@@ -214,7 +214,7 @@ test("phone: the Menu sheet and the merge sheet pass axe WCAG 2.2 AA", async ({ 
   await page.getByRole("searchbox", { name: "Search the menu" }).fill("set");
   await axe(page, "Menu sheet with search");
   await page.keyboard.press("Escape");
-  await page.goto("/inbox/pr?repo=acme%2Fweb&number=812&run=run_m1");
+  await page.goto("/foryou/pr?repo=acme%2Fweb&number=812&run=run_m1");
   await page.getByTestId("pr-actions").getByRole("button", { name: "Merge" }).click();
   await expect(page.getByRole("dialog", { name: "Merge #812?" })).toBeVisible();
   await axe(page, "merge sheet");

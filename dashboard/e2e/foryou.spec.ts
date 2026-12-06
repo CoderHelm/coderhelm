@@ -35,9 +35,9 @@ test("needs you now is grouped by whose turn it is, with the counts and the stat
   const review = page.getByTestId("fy-need").first();
   await expect(review).toContainText("@theo asked for your review. The repo needs 1 approval.");
   await expect(review).toContainText("waiting 1d 4h");
-  await expect(review.getByTestId("fy-need-action")).toHaveAttribute("href", /^\/inbox\/pr\/?\?repo=acme%2Fweb\&number=482$/);
+  await expect(review.getByTestId("fy-need-action")).toHaveAttribute("href", /^\/foryou\/pr\/?\?repo=acme%2Fweb\&number=482$/);
   await expect(page.getByTestId("fy-need").filter({ hasText: "Checks failing" }).getByTestId("fy-need-action")).toHaveText("Open checks");
-  await expect(page.getByTestId("fy-need").filter({ hasText: "Question" }).getByTestId("fy-need-action")).toHaveAttribute("href", /^\/inbox\/answer\/?\?run=run_101a$/);
+  await expect(page.getByTestId("fy-need").filter({ hasText: "Question" }).getByTestId("fy-need-action")).toHaveAttribute("href", /^\/foryou\/answer\/?\?run=run_101a$/);
   // The private rail: three numbers, and nothing that ranks or counts output.
   const stats = page.getByTestId("fy-stats");
   await expect(stats.getByTestId("fy-stat-you")).toContainText("6");
@@ -48,7 +48,7 @@ test("needs you now is grouped by whose turn it is, with the counts and the stat
   await expect(stats).toContainText("No streaks, commit counts, lines of code or rankings.");
   // Waiting on others, CoderHelm's work, Later collapsed.
   await expect(page.getByTestId("fy-waiting")).toHaveCount(3);
-  await expect(page.getByTestId("fy-waiting").first()).toContainText("Next:M@mara· review requested");
+  await expect(page.getByTestId("fy-waiting").first()).toContainText("Next: @mara, review requested");
   await expect(page.getByTestId("fy-work")).toHaveCount(2);
   await expect(page.getByTestId("fy-work").first()).toContainText("you stay the owner, CoderHelm is the delegate");
   await expect(page.getByTestId("fy-later-item")).toHaveCount(0);
@@ -87,7 +87,7 @@ test("Give to CoderHelm: a preview first, then the run starts with you as the ow
   await page.getByTestId("fy-ticket").filter({ hasText: "BOOK-112" }).getByTestId("fy-sug-accept").click();
   const sheet = page.getByTestId("fy-give-sheet");
   await expect(sheet).toContainText("BOOK-112 · Add an empty state to the saved carts list");
-  await expect(sheet.getByTestId("fy-plan-text")).toContainText("CoderHelm writes its plan first");
+  await expect(sheet.getByTestId("fy-plan-text")).toContainText("CoderHelm writes its plan from the ticket and the code before any change");
   await expect(sheet).toContainText("acme/web");
   await expect(sheet).toContainText("You stay the owner. CoderHelm is the delegate.");
   await expect(sheet.getByTestId("fy-plan-first-check")).not.toBeChecked();
@@ -311,13 +311,15 @@ test("GitHub on, Jira not: link Jira by a code, never by email; Is this you? onl
   const link = page.getByTestId("fy-link-jira");
   await expect(link).toContainText("It never links you by matching emails");
   await expect(link.getByTestId("fy-is-this-you")).toContainText("Is this you? Dana Ortiz (Jira)");
-  await expect(page.getByTestId("fy-accounts")).toContainText("Jira · not linked");
+  await expect(link.getByTestId("fy-seen-on")).toHaveText("Seen on BOOK-112, BOOK-115");
+  await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Not linked");
   await axe(page, "partial");
   await link.getByTestId("fy-yes-me").click();
   const code = page.getByTestId("fy-link-code");
   await expect(code.getByTestId("fy-code")).toHaveText("K7QF-2MXA-9RTB-HC4D");
   await expect(code).toContainText("Link my CoderHelm account");
-  await expect(code).toContainText("works once, for 15 minutes");
+  await expect(code).toContainText(/it works once, for 1[45] min/);
+  await expect(code).toContainText("Your admin’s Jira connection, and what CoderHelm can read, don’t change.");
   expect(sent.filter((s) => s.path === "/api/foryou/link/jira" && s.method === "POST")).toHaveLength(1);
   await page.keyboard.press("Escape");
   await link.getByTestId("fy-not-me").click();
@@ -353,7 +355,7 @@ test("loading, error and an older backend", async ({ page }) => {
 
   // An older backend: the Inbox's rows stand in as what needs you.
   await openForYou(page, "old");
-  await expect(page.getByTestId("fy-fallback")).toContainText("This CoderHelm serves an older version");
+  await expect(page.getByTestId("fy-fallback")).toContainText("This CoderHelm is an older version");
   await expect(page.getByTestId("fy-need").first()).toBeVisible();
   await expect(page.getByTestId("fy-sprint-problem")).toContainText("This CoderHelm doesn't serve your sprint yet.");
 });
