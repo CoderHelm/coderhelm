@@ -546,6 +546,16 @@ export function overview(kind: Scenario = "normal", repo?: string): PrsOverview 
         { group: "Renovate", merge_rate: null, superseded: null },
         { group: "CoderHelm", merge_rate: chZero ? null : 0.92, superseded: chZero ? null : 0.04 },
       ],
+      alerts: isEmpty
+        ? null
+        : {
+            open_without_pr: bad ? { critical: 1, high: 2, medium: 4, low: 0 } : { critical: 0, high: 0, medium: 2, low: 1 },
+            past_sla_without_pr: bad ? 1 : 0,
+            oldest_secs: bad ? 12 * D : 3 * D,
+            dependabot: "on",
+            code_scanning: "needs_permission",
+            text: bad ? "7 open Dependabot alerts have no pull request; 1 is past its SLA." : "3 open Dependabot alerts have no pull request.",
+          },
     },
     events: isEmpty
       ? []

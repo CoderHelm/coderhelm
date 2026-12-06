@@ -262,3 +262,38 @@ for (const width of [320, 375]) {
     expect(wide).toBeLessThanOrEqual(0);
   });
 }
+
+test("the Security panel counts open alerts with no pull request and says code scanning needs its permission", async ({ page }) => {
+  await open(page, "bad");
+  const sec = page.getByTestId("panel-security");
+  await expect(sec.getByTestId("security-alerts")).toHaveText("crit 1 · high 2 · medi 4 · low 0");
+  await expect(sec.getByTestId("security-alerts-text")).toContainText("Code scanning alerts need the security events permission.");
+});
+
+test("settings: the digest and nudges start off, sensitive paths save per repo, and an email digest needs an address", async ({ page }) => {
+  const db = await mockOverview(page, "normal", ["view", "view_team", "agent_settings"]);
+  await page.goto("/prs/overview?org=acme");
+  await page.getByTestId("overview-settings-link").click();
+  await expect(page.getByTestId("prs-settings")).toBeVisible();
+  await expect(page.getByTestId("prs-settings-digest")).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("prs-settings-nudges")).toHaveAttribute("aria-checked", "false");
+  await page.getByTestId("prs-settings-sensitive").fill("acme/checkout: cart/rounding/**, *.pem");
+  await page.getByTestId("prs-settings-digest").click();
+  await page.getByRole("combobox", { name: "Send it to" }).click();
+  await page.getByRole("option", { name: "Email" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByTestId("save-bar")).toContainText("needs between 1 and 20");
+  await page.getByTestId("prs-settings-digest-to").fill("octocat@example.com");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect.poll(() => db.settings.updated_by).toBe("octocat");
+  expect(db.settings.sensitive).toEqual({ "acme/checkout": ["cart/rounding/**", "*.pem"] });
+  expect(db.settings.digest).toEqual({ enabled: true, channel: "email", to: ["octocat@example.com"] });
+  expect(db.settings.nudges.enabled).toBe(false);
+});
+
+test("settings: without agent settings they can be read but not changed", async ({ page }) => {
+  await mockOverview(page, "normal", ["view", "view_team"]);
+  await page.goto("/prs/overview/settings");
+  await expect(page.getByTestId("prs-settings-sensitive")).toBeDisabled();
+  await expect(page.getByTestId("prs-settings-nudges")).toBeDisabled();
+});
