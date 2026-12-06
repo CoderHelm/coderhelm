@@ -217,13 +217,13 @@ export function initials(name: string): string {
 /** A steady colour per person, from a small palette that reads on dark. */
 export function avatarTone(key: string): string {
   const tones = [
-    "bg-sky-500/20 text-sky-200",
-    "bg-violet-500/20 text-violet-200",
-    "bg-emerald-500/20 text-emerald-200",
-    "bg-amber-500/20 text-amber-200",
-    "bg-rose-500/20 text-rose-200",
-    "bg-teal-500/20 text-teal-200",
-    "bg-indigo-500/20 text-indigo-200",
+    "bg-info-soft text-info-strong",
+    "bg-done-soft text-done-strong",
+    "bg-good-soft text-good-strong",
+    "bg-warn-soft text-warn-strong",
+    "bg-bad-soft text-bad-strong",
+    "bg-good-soft text-good-strong",
+    "bg-accent-soft text-accent-strong",
   ];
   let h = 0;
   for (const c of key.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;

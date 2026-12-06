@@ -12,7 +12,7 @@ export function FilePath({ path, className = "" }: { path: string; className?: s
   return (
     <span className={`font-mono text-xs leading-5 [overflow-wrap:anywhere] ${className}`} title={path}>
       {dir.length > 0 && (
-        <span className="text-zinc-400">
+        <span className="text-fg-muted">
           {dir.map((part, i) => (
             <Fragment key={i}>
               {part}/<wbr />
@@ -20,7 +20,7 @@ export function FilePath({ path, className = "" }: { path: string; className?: s
           ))}
         </span>
       )}
-      <span className="text-zinc-200">{path.slice(cut + 1)}</span>
+      <span className="text-fg">{path.slice(cut + 1)}</span>
     </span>
   );
 }

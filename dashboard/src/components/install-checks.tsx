@@ -11,10 +11,10 @@ import { linkLabel } from "@/lib/link-label";
 
 /** Each status in words (never color alone), its tone and its icon. */
 export const STATUS: Record<CheckStatus, { label: string; tone: Tone; icon: React.ReactNode; ring: string }> = {
-  pass: { label: "Passed", tone: "success", icon: <CheckIcon />, ring: "border-emerald-400 bg-emerald-400 text-emerald-950" },
-  warn: { label: "Warning", tone: "waiting", icon: <WarningIcon />, ring: "border-amber-400/60 text-amber-300" },
-  fail: { label: "Needs a fix", tone: "danger", icon: <AlertCircleIcon />, ring: "border-red-400/60 text-red-300" },
-  skip: { label: "Not set up", tone: "muted", icon: <InfoIcon />, ring: "border-zinc-600 text-zinc-500" },
+  pass: { label: "Passed", tone: "success", icon: <CheckIcon />, ring: "border-good-solid bg-good-solid text-good" },
+  warn: { label: "Warning", tone: "waiting", icon: <WarningIcon />, ring: "border-warn-line text-warn" },
+  fail: { label: "Needs a fix", tone: "danger", icon: <AlertCircleIcon />, ring: "border-bad-line text-bad" },
+  skip: { label: "Not set up", tone: "muted", icon: <InfoIcon />, ring: "border-line-emphasis text-fg-subtle" },
 };
 
 /** The fix: plain words, a command to copy, a link out, a page in CoderHelm. */
@@ -25,8 +25,8 @@ export function FixBlock({ fix, testId }: { fix: CheckFix; testId?: string }) {
   return (
     <div className="mt-2 min-w-0 space-y-2" data-testid={testId}>
       {fix.text && (
-        <p className="text-sm text-zinc-300">
-          <span className="font-medium text-zinc-100">How to fix: </span>
+        <p className="text-sm text-fg-secondary">
+          <span className="font-medium text-fg">How to fix: </span>
           {fix.text}
         </p>
       )}
@@ -62,13 +62,13 @@ export function CheckRow({ check, children }: { check: InstallCheck; children?: 
         <span className="scale-75">{s.icon}</span>
       </span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-100">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
           {check.label}
           <Chip tone={s.tone}>{s.label}</Chip>
         </p>
-        <p className="mt-0.5 break-words text-sm text-zinc-400">{check.detail}</p>
+        <p className="mt-0.5 break-words text-sm text-fg-muted">{check.detail}</p>
         {check.status !== "pass" && check.why && check.status !== "skip" && (
-          <p className="mt-1 text-sm text-zinc-400"><span className="font-medium text-zinc-300">Why it matters: </span>{check.why}</p>
+          <p className="mt-1 text-sm text-fg-muted"><span className="font-medium text-fg-secondary">Why it matters: </span>{check.why}</p>
         )}
         {check.status !== "pass" && check.fix && <FixBlock fix={check.fix} />}
         {children}

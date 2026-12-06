@@ -80,8 +80,8 @@ export function PrivateNetworkPanel({
   const placed = (n: string) => plan?.networks?.find((p) => p.network === n);
 
   return (
-    <div className="mt-4 flex flex-col gap-3 border-t border-zinc-800 pt-4" data-testid="private-network-panel">
-      <p className="text-sm text-zinc-300">
+    <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4" data-testid="private-network-panel">
+      <p className="text-sm text-fg-secondary">
         {current ? (
           <>Reads through <strong>private network {current}</strong>{placed(current)?.vpc_id ? ` (${placed(current)!.vpc_id})` : ""}.</>
         ) : (
@@ -92,7 +92,7 @@ export function PrivateNetworkPanel({
       </p>
 
       {loadError && <Callout variant="error" title="We couldn't look the cluster up"><p>{loadError} Close and open this again.</p></Callout>}
-      {!plan && !loadError && <p className="text-sm text-zinc-400" role="status">Looking up the cluster…</p>}
+      {!plan && !loadError && <p className="text-sm text-fg-muted" role="status">Looking up the cluster…</p>}
 
       {plan && !plan.available && (
         <Callout variant="info" title="Private networks need a self-hosted install">
@@ -122,17 +122,17 @@ export function PrivateNetworkPanel({
       )}
 
       {plan?.available && d?.vpc_only && (
-        <div className="flex flex-col gap-3 rounded-lg border border-zinc-800 p-3">
+        <div className="flex flex-col gap-3 rounded-lg border border-line p-3">
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            <div className="min-w-0"><dt className="text-xs text-zinc-400">Domain</dt><dd className="wrap-anywhere text-zinc-200">{d.domain} ({d.region})</dd></div>
-            <div className="min-w-0"><dt className="text-xs text-zinc-400">VPC</dt><dd className="wrap-anywhere font-mono text-zinc-200">{d.vpc_id}</dd></div>
-            <div className="min-w-0 sm:col-span-2"><dt className="text-xs text-zinc-400">Endpoint</dt><dd className="wrap-anywhere font-mono text-zinc-200">{d.endpoint}</dd></div>
-            <div className="min-w-0 sm:col-span-2"><dt className="text-xs text-zinc-400">Subnets</dt><dd className="wrap-anywhere font-mono text-zinc-200">{d.subnet_ids.join(", ")}</dd></div>
+            <div className="min-w-0"><dt className="text-xs text-fg-muted">Domain</dt><dd className="wrap-anywhere text-fg">{d.domain} ({d.region})</dd></div>
+            <div className="min-w-0"><dt className="text-xs text-fg-muted">VPC</dt><dd className="wrap-anywhere font-mono text-fg">{d.vpc_id}</dd></div>
+            <div className="min-w-0 sm:col-span-2"><dt className="text-xs text-fg-muted">Endpoint</dt><dd className="wrap-anywhere font-mono text-fg">{d.endpoint}</dd></div>
+            <div className="min-w-0 sm:col-span-2"><dt className="text-xs text-fg-muted">Subnets</dt><dd className="wrap-anywhere font-mono text-fg">{d.subnet_ids.join(", ")}</dd></div>
           </dl>
 
           {s?.exists && s.network && current !== s.network && (
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm text-zinc-300">Private network {s.network} already runs in this VPC.</p>
+              <p className="text-sm text-fg-secondary">Private network {s.network} already runs in this VPC.</p>
               <button type="button" className={primaryButton} disabled={busy !== ""} onClick={() => use(s.network!, d.endpoint)}>
                 {busy === "use" ? "Checking…" : `Read through private network ${s.network}`}
               </button>
@@ -140,7 +140,7 @@ export function PrivateNetworkPanel({
           )}
           {s && !s.exists && s.network && !proposed && (
             <div className="flex flex-col gap-2">
-              <p className="text-sm text-zinc-300">
+              <p className="text-sm text-fg-secondary">
                 No private network runs in this VPC yet. Adding <strong>private network {s.network}</strong> deploys the read-only lookup function into the
                 domain&apos;s subnets with its own security group. It waits in Settings, System for an admin to confirm, like a version update.
               </p>
@@ -160,15 +160,15 @@ export function PrivateNetworkPanel({
             </Callout>
           )}
           {s && !s.exists && !s.network && (
-            <p className="text-sm text-amber-300">All three private networks are in use. Remove one in Settings, System, or read this cluster through a network already in its VPC.</p>
+            <p className="text-sm text-warn">All three private networks are in use. Remove one in Settings, System, or read this cluster through a network already in its VPC.</p>
           )}
 
           {access && (
             access.allowed ? (
-              <p className="text-sm text-emerald-300">The domain&apos;s security group already lets private network {access.network} in on port 443.</p>
+              <p className="text-sm text-good">The domain&apos;s security group already lets private network {access.network} in on port 443.</p>
             ) : (
               <div className="flex flex-col gap-2">
-                <p className="text-sm text-zinc-300">
+                <p className="text-sm text-fg-secondary">
                   {access.allowed === false
                     ? `The domain's security group doesn't let private network ${access.network} in yet. An AWS admin adds one inbound rule: tcp 443 from the network's security group.`
                     : `CoderHelm couldn't read the domain's security group. If Test stops at "Connect on the port", an AWS admin adds this rule: tcp 443 from the network's security group.`}
@@ -187,7 +187,7 @@ export function PrivateNetworkPanel({
         </div>
       )}
 
-      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
       <div className="flex flex-wrap gap-2">
         {current && (
           <button type="button" className={secondaryButton} onClick={onTest}>

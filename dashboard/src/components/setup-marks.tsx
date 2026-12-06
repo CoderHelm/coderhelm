@@ -81,7 +81,7 @@ export function ReviewInSetup({ repo, available }: { repo?: string | null; avail
   if (!available) return null;
   const href = repo ? `/setup/run?repos=${encodeURIComponent(repo)}` : "/setup";
   return (
-    <p className="mt-3 text-sm text-zinc-400" data-testid="review-in-setup">
+    <p className="mt-3 text-sm text-fg-muted" data-testid="review-in-setup">
       Setup marks the values it recommends.{" "}
       <Link href={href} className={`${linkButton} !text-sm`}>
         Review in Setup

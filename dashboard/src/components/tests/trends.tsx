@@ -4,12 +4,13 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import type { TestSummary } from "@/lib/api";
 import { minutes, pct } from "@/lib/tests";
 import { EmptyBox, SectionHeading, StatCard } from "./common";
+import { CHART, TOKENS } from "@/lib/tokens";
 
-const PASS = "#22c55e";
-const FLAKY = "#f59e0b";
-const RUNS = "#60a5fa";
+const PASS = TOKENS["good-solid"];
+const FLAKY = TOKENS["warn-solid"];
+const RUNS = TOKENS["chart-1"];
 
-const axis = { stroke: "transparent", tick: { fill: "#71717a", fontSize: 11 }, tickLine: false, axisLine: false };
+const axis = { stroke: "transparent", tick: { fill: CHART.tick, fontSize: CHART.fontSize }, tickLine: false, axisLine: false };
 
 function shortDay(day: string): string {
   const d = new Date(`${day}T00:00:00Z`);
@@ -21,13 +22,13 @@ interface TipEntry { name: string; value: number; color: string }
 function Tip({ active, payload, label, percent }: { active?: boolean; payload?: TipEntry[]; label?: string; percent?: boolean }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-950/95 px-3 py-2 shadow-xl">
-      <p className="mb-1 text-xs text-zinc-400">{label}</p>
+    <div className="rounded-lg border border-line bg-inset px-3 py-2 shadow-popover">
+      <p className="mb-1 text-xs text-fg-muted">{label}</p>
       {payload.map((e) => (
         <p key={e.name} className="flex items-center gap-2 text-xs">
           <span className="h-2 w-2 rounded-full" style={{ background: e.color }} />
-          <span className="text-zinc-400">{e.name}</span>
-          <span className="ml-auto font-medium text-zinc-200">{percent ? `${e.value.toFixed(1)}%` : e.value}</span>
+          <span className="text-fg-muted">{e.name}</span>
+          <span className="ml-auto font-medium text-fg">{percent ? `${e.value.toFixed(1)}%` : e.value}</span>
         </p>
       ))}
     </div>
@@ -36,7 +37,7 @@ function Tip({ active, payload, label, percent }: { active?: boolean; payload?: 
 
 function Legend({ items }: { items: { label: string; color: string }[] }) {
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
+    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
           <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: i.color }} />
@@ -81,7 +82,7 @@ export function TrendsView({ summary }: { summary: TestSummary | null }) {
         <EmptyBox>No runs in the last 30 days, so there&apos;s no trend yet.</EmptyBox>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section aria-labelledby="rates-heading" className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+          <section aria-labelledby="rates-heading" className="min-w-0 rounded-lg border border-line bg-surface p-4">
             <SectionHeading id="rates-heading">Pass rate and flaky rate</SectionHeading>
             <p className="sr-only">
               Over 30 days. Latest day: pass rate {latest?.pass}%, flaky rate {latest?.flaky}%.
@@ -89,11 +90,11 @@ export function TrendsView({ summary }: { summary: TestSummary | null }) {
             <div aria-hidden="true">
               <ResponsiveContainer width="100%" height={240}>
                 <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#27272a" strokeDasharray="3 3" />
+                  <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={24} />
                   <YAxis yAxisId="pass" {...axis} width={40} domain={[floor, 100]} tickFormatter={(v: number) => `${v}%`} />
                   <YAxis yAxisId="flaky" orientation="right" {...axis} width={40} domain={[0, "auto"]} tickFormatter={(v: number) => `${v}%`} />
-                  <Tooltip content={<Tip percent />} cursor={{ stroke: "#3f3f46" }} />
+                  <Tooltip content={<Tip percent />} cursor={{ stroke: CHART.cursorLine }} />
                   <Line yAxisId="pass" type="monotone" dataKey="pass" name="Pass rate" stroke={PASS} strokeWidth={2} dot={false} connectNulls />
                   <Line yAxisId="flaky" type="monotone" dataKey="flaky" name="Flaky rate" stroke={FLAKY} strokeWidth={2} dot={false} connectNulls />
                 </LineChart>
@@ -102,12 +103,12 @@ export function TrendsView({ summary }: { summary: TestSummary | null }) {
             <Legend items={[{ label: "Pass rate (left axis)", color: PASS }, { label: "Flaky rate (right axis)", color: FLAKY }]} />
           </section>
 
-          <section aria-labelledby="runs-day-heading" className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+          <section aria-labelledby="runs-day-heading" className="min-w-0 rounded-lg border border-line bg-surface p-4">
             <SectionHeading id="runs-day-heading">Runs per day</SectionHeading>
             <div aria-hidden="true">
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#27272a" strokeDasharray="3 3" />
+                  <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
                   <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={24} />
                   <YAxis {...axis} width={32} allowDecimals={false} />
                   <Tooltip content={<Tip />} cursor={{ fill: "rgba(255,255,255,0.03)" }} />

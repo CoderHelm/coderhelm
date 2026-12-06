@@ -45,11 +45,11 @@ export function RowMarks({ unsaved, notDefault, recommended, custom }: { unsaved
 export function SettingsMore({ children, summary = "How it works" }: { children: ReactNode; summary?: string }) {
   return (
     <details className="group mt-1">
-      <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-zinc-400 hover:text-zinc-200 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+      <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
         <span aria-hidden="true" className="transition-transform group-open:rotate-90 motion-reduce:transition-none"><ChevronRightIcon /></span>
         {summary}
       </summary>
-      <div className="mt-1 max-w-prose space-y-2 text-xs leading-relaxed text-zinc-400">{children}</div>
+      <div className="mt-1 max-w-prose space-y-2 text-xs leading-relaxed text-fg-muted">{children}</div>
     </details>
   );
 }
@@ -57,8 +57,8 @@ export function SettingsMore({ children, summary = "How it works" }: { children:
 /** Optional overrides inside a row, folded away until someone needs them. */
 export function SettingsDisclosure({ summary, defaultOpen = false, children }: { summary: string; defaultOpen?: boolean; children: ReactNode }) {
   return (
-    <details open={defaultOpen} className="group min-w-0 rounded-lg border border-zinc-800">
-      <summary className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm text-zinc-300 hover:text-zinc-100 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+    <details open={defaultOpen} className="group min-w-0 rounded-lg border border-line">
+      <summary className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm text-fg-secondary hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
         <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"><ChevronRightIcon /></span>
         {summary}
       </summary>
@@ -135,16 +135,16 @@ export function SettingsRow({
             words to a letter a line. */}
         <div className={`min-w-0 flex-1 ${toggle || stacked ? "" : "sm:basis-60"}`}>
           <div className="flex flex-wrap items-center gap-2">
-            <label id={ids.labelId} htmlFor={ids.inputId} className="text-sm font-medium text-zinc-100">{label}</label>
+            <label id={ids.labelId} htmlFor={ids.inputId} className="text-sm font-medium text-fg">{label}</label>
             <RowMarks unsaved={unsaved} notDefault={notDefault} recommended={recommended || setup === "recommended"} custom={setup === "custom"} />
             {marks}
           </div>
-          {help && <p id={ids.helpId} className="mt-0.5 max-w-prose text-sm text-zinc-400">{help}</p>}
+          {help && <p id={ids.helpId} className="mt-0.5 max-w-prose text-sm text-fg-muted">{help}</p>}
           {more && <SettingsMore>{more}</SettingsMore>}
         </div>
         <div className={`min-w-0 ${toggle ? "shrink-0 pt-0.5" : stacked ? "" : `sm:shrink-0 ${controlClassName}`}`}>{control(ids)}</div>
       </div>
-      {children && <div className="mt-4 min-w-0 space-y-4 border-l-2 border-zinc-800 pl-4">{children}</div>}
+      {children && <div className="mt-4 min-w-0 space-y-4 border-l-2 border-line pl-4">{children}</div>}
     </div>
   );
 }

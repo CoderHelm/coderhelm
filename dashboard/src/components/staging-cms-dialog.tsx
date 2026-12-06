@@ -105,9 +105,9 @@ export function StagingCmsDialog({
           if (!production) void save();
         }}
       >
-        <p className="text-sm text-zinc-300">CMS: Sanity</p>
+        <p className="text-sm text-fg-secondary">CMS: Sanity</p>
         <div>
-          <label htmlFor={ids.project} className="mb-1 block text-sm font-medium text-zinc-200">
+          <label htmlFor={ids.project} className="mb-1 block text-sm font-medium text-fg">
             Project id
           </label>
           <input
@@ -121,7 +121,7 @@ export function StagingCmsDialog({
           />
         </div>
         <div>
-          <label htmlFor={ids.dataset} className="mb-1 block text-sm font-medium text-zinc-200">
+          <label htmlFor={ids.dataset} className="mb-1 block text-sm font-medium text-fg">
             Staging dataset
           </label>
           <input
@@ -135,15 +135,15 @@ export function StagingCmsDialog({
             aria-describedby={`${ids.dataset}-help`}
             required
           />
-          <p id={`${ids.dataset}-help`} className={`mt-1 text-xs ${production ? "text-red-400" : "text-zinc-400"}`}>
+          <p id={`${ids.dataset}-help`} className={`mt-1 text-xs ${production ? "text-bad" : "text-fg-muted"}`}>
             {production
               ? "This looks like production. CoderHelm writes only to staging; enter the staging dataset."
               : "The dataset your end-to-end tests read on staging."}
           </p>
         </div>
         <div>
-          <label htmlFor={ids.prod} className="mb-1 block text-sm font-medium text-zinc-200">
-            Production dataset <span className="font-normal text-zinc-500">(optional)</span>
+          <label htmlFor={ids.prod} className="mb-1 block text-sm font-medium text-fg">
+            Production dataset <span className="font-normal text-fg-subtle">(optional)</span>
           </label>
           <input
             id={ids.prod}
@@ -153,10 +153,10 @@ export function StagingCmsDialog({
             className={inputClass}
             autoComplete="off"
           />
-          <p className="mt-1 text-xs text-zinc-400">Named so CoderHelm refuses it, whatever it is called.</p>
+          <p className="mt-1 text-xs text-fg-muted">Named so CoderHelm refuses it, whatever it is called.</p>
         </div>
         <div>
-          <label htmlFor={ids.token} className="mb-1 block text-sm font-medium text-zinc-200">
+          <label htmlFor={ids.token} className="mb-1 block text-sm font-medium text-fg">
             Token with write access to the staging dataset
           </label>
           <SecretInput
@@ -167,7 +167,7 @@ export function StagingCmsDialog({
           />
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}

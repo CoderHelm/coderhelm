@@ -42,12 +42,12 @@ function defaultId(prefix: string, model: string, current: SystemModels): string
 /** One model's test call: passed, or what is wrong and how to fix it. */
 export function ModelResult({ r }: { r: ModelAccess }) {
   return (
-    <li className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3" data-testid={`model-result-${r.model}`} data-status={r.status}>
-      <p className="flex flex-wrap items-center gap-2 text-sm text-zinc-100">
+    <li className="min-w-0 rounded-lg border border-line bg-inset p-3" data-testid={`model-result-${r.model}`} data-status={r.status}>
+      <p className="flex flex-wrap items-center gap-2 text-sm text-fg">
         <Code>{r.model}</Code>
         {r.status === "pass" ? <Chip tone="success">Answers</Chip> : r.status === "skip" ? <Chip tone="neutral">Not checked</Chip> : <Chip tone="danger">Refused</Chip>}
       </p>
-      <p className="mt-1 break-words text-sm text-zinc-300">{r.detail}</p>
+      <p className="mt-1 break-words text-sm text-fg-secondary">{r.detail}</p>
       {r.status !== "pass" && (r.fix || r.url || r.href) && <FixBlock fix={{ text: r.fix ?? "", url: r.url, href: r.href }} />}
     </li>
   );
@@ -134,10 +134,10 @@ export function ModelsSection() {
 
   return (
     <div className="min-w-0 space-y-4 px-4 py-4" data-testid="models-section">
-      <p className="text-sm text-zinc-300" data-testid="models-current">
-        Now: <span className="font-medium text-zinc-100">{providerName(current.provider)}</span>
+      <p className="text-sm text-fg-secondary" data-testid="models-current">
+        Now: <span className="font-medium text-fg">{providerName(current.provider)}</span>
         {current.provider === "bedrock" && <> with <Code>{current.inference_prefix || "in-region"}</Code> ids</>}.{" "}
-        <span className="text-zinc-400">
+        <span className="text-fg-muted">
           {current.source === "settings" && current.updated_at ? (
             <>Changed here{current.updated_by ? ` by ${current.updated_by}` : ""} <Time iso={current.updated_at} />.</>
           ) : (
@@ -147,12 +147,12 @@ export function ModelsSection() {
       </p>
 
       <fieldset className="min-w-0">
-        <legend className="mb-2 text-sm font-medium text-zinc-100">How this install calls Claude</legend>
+        <legend className="mb-2 text-sm font-medium text-fg">How this install calls Claude</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {PROVIDERS.map((p) => (
             <label
               key={p.id}
-              className={`flex min-w-0 cursor-pointer gap-3 rounded-lg border p-3 ${provider === p.id ? "border-sky-500/70 bg-sky-500/5" : "border-zinc-800 hover:bg-zinc-900"}`}
+              className={`flex min-w-0 cursor-pointer gap-3 rounded-lg border p-3 ${provider === p.id ? "border-info-line bg-info-soft" : "border-line hover:bg-raised"}`}
             >
               <input
                 type="radio"
@@ -166,8 +166,8 @@ export function ModelsSection() {
                 }}
               />
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-zinc-100">{p.title}</span>
-                <span className="block text-sm text-zinc-400">{p.help}</span>
+                <span className="block text-sm font-medium text-fg">{p.title}</span>
+                <span className="block text-sm text-fg-muted">{p.help}</span>
               </span>
             </label>
           ))}
@@ -189,7 +189,7 @@ export function ModelsSection() {
             )}
           </Field>
           <SettingsDisclosure summary="Advanced: exact Bedrock ids" defaultOpen={Object.keys(current.model_ids ?? {}).length > 0}>
-            <p className="text-sm text-zinc-400">Leave empty to use the id shown. Set one to call an application inference profile ARN or another id.</p>
+            <p className="text-sm text-fg-muted">Leave empty to use the id shown. Set one to call an application inference profile ARN or another id.</p>
             {current.models.map((m) => (
               <Field
                 key={m}
@@ -204,18 +204,18 @@ export function ModelsSection() {
               />
             ))}
           </SettingsDisclosure>
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-fg-muted">
             Someone in your company turns on model access, submits the use case form and accepts Anthropic&apos;s terms in the AWS console. CoderHelm never does that for you; it checks the result.{" "}
             <a className={linkButton} href={`https://console.aws.amazon.com/bedrock/home?region=${current.region}#/modelaccess`} target="_blank" rel="noopener noreferrer">Open Model access</a>
           </p>
         </div>
       ) : (
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           Each team keeps its own key in <Link href="/settings/models" className={linkButton}>Settings, AI models</Link>. The switch is checked with your team&apos;s key, so add yours first.
         </p>
       )}
 
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-fg-muted">
         Before anything changes, each model this release calls ({current.models.map((m, i) => <span key={m}>{i > 0 && ", "}<Code>{m}</Code></span>)}) answers one test call. Runs under way finish where they started; new model calls use the new choice within 30 seconds.
       </p>
 
@@ -314,8 +314,8 @@ export function UpdateNeedsAction({ check, onChecked, onSkip }: { check: ModelCh
       <ul className="mt-2 space-y-2">
         {failing.map((r) => <ModelResult key={r.model} r={r} />)}
       </ul>
-      <p className="text-zinc-400">Accepting model terms and the Bedrock use case form are done by a person in the AWS console; CoderHelm only checks.</p>
-      <p className="text-xs text-zinc-400">Checked <Time iso={mc.checked_at} />.</p>
+      <p className="text-fg-muted">Accepting model terms and the Bedrock use case form are done by a person in the AWS console; CoderHelm only checks.</p>
+      <p className="text-xs text-fg-muted">Checked <Time iso={mc.checked_at} />.</p>
     </Callout>
   );
 }

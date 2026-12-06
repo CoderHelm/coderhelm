@@ -51,7 +51,7 @@ export function SourceCard({
   const label = KIND_LABEL[source.kind];
   return (
     <li
-      className={`flex min-w-0 flex-col rounded-2xl border bg-zinc-900/50 p-5 ${source.status === "error" ? "border-orange-500/30" : "border-zinc-800"}`}
+      className={`flex min-w-0 flex-col rounded-xl border bg-surface p-5 ${source.status === "error" ? "border-severe-line" : "border-line"}`}
       data-items={source.items}
       data-testid="source-card"
       data-status={source.status}
@@ -60,14 +60,14 @@ export function SourceCard({
       <div className="flex min-w-0 items-start gap-3">
         <SourceLogo kind={source.kind} size="md" />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-semibold text-zinc-100" title={source.name}>
+          <h3 className="truncate text-sm font-semibold text-fg" title={source.name}>
             {source.name}
           </h3>
-          <p className="mt-0.5 truncate text-xs text-zinc-400" data-testid="source-count">
+          <p className="mt-0.5 truncate text-xs text-fg-muted" data-testid="source-count">
             {label} · {itemWord(source.kind, source.items)}
           </p>
           {source.connection === "sign_in" && source.signin && (
-            <p className="mt-1 text-xs text-zinc-400 wrap-anywhere" data-testid="source-signin" title={source.signin.account ? `${label} account: ${source.signin.account}` : undefined}>
+            <p className="mt-1 text-xs text-fg-muted wrap-anywhere" data-testid="source-signin" title={source.signin.account ? `${label} account: ${source.signin.account}` : undefined}>
               Synced with {source.signin.name}&apos;s {label} sign-in
             </p>
           )}
@@ -98,7 +98,7 @@ export function SourceCard({
           live={health.tone === "live"}
           className="mt-1.5"
         />
-        <span className={`min-w-0 [overflow-wrap:break-word] ${health.tone === "attention" ? "text-orange-200" : "text-zinc-300"}`}>{health.words}</span>
+        <span className={`min-w-0 [overflow-wrap:break-word] ${health.tone === "attention" ? "text-severe-strong" : "text-fg-secondary"}`}>{health.words}</span>
       </p>
 
       {syncing && (
@@ -108,25 +108,25 @@ export function SourceCard({
       )}
 
       {source.failed_items > 0 && source.status !== "error" && (
-        <p className="mt-2 text-xs text-zinc-400">{itemWord(source.kind, source.failed_items)} couldn&apos;t be read. They&apos;re tried again on the next check.</p>
+        <p className="mt-2 text-xs text-fg-muted">{itemWord(source.kind, source.failed_items)} couldn&apos;t be read. They&apos;re tried again on the next check.</p>
       )}
       {source.truncated && (
-        <div className="mt-2 text-xs text-zinc-300" data-testid="source-truncated" data-reason={source.limit_reason || "source"}>
+        <div className="mt-2 text-xs text-fg-secondary" data-testid="source-truncated" data-reason={source.limit_reason || "source"}>
           <p>{truncatedLine(source, limits)}</p>
           {canManage && onRaiseLimit && (
-            <button type="button" className="mt-1 text-xs text-zinc-200 underline underline-offset-4 hover:text-white" onClick={onRaiseLimit} data-testid="source-raise-limit">
+            <button type="button" className="mt-1 text-xs text-fg underline underline-offset-4 hover:text-fg-strong" onClick={onRaiseLimit} data-testid="source-raise-limit">
               Raise the limit
             </button>
           )}
         </div>
       )}
       {source.kind === "s3" && typeof source.options.bucket === "string" && (
-        <p className="mt-2 truncate text-xs text-zinc-400" title={`s3://${source.options.bucket}`}>
+        <p className="mt-2 truncate text-xs text-fg-muted" title={`s3://${source.options.bucket}`}>
           s3://{source.options.bucket}
         </p>
       )}
       {source.kind === "archive" && typeof source.options.file_name === "string" && (
-        <p className="mt-2 truncate text-xs text-zinc-400" data-testid="archive-file">
+        <p className="mt-2 truncate text-xs text-fg-muted" data-testid="archive-file">
           {source.options.file_name}
         </p>
       )}

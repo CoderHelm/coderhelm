@@ -1,0 +1,259 @@
+/* CoderHelm design tokens: the one place raw colors and sizes are written.
+   Read dashboard/DESIGN.md for how to use them; `npm run lint` (ui-lint)
+   fails a raw hex color, an arbitrary font size or an arbitrary spacing
+   value anywhere else.
+
+   Two layers:
+   1. `:root` holds the values (`--ch-*`). A later light theme redefines only
+      these, under `[data-theme="light"]`; nothing else changes.
+   2. `@theme inline` names them for Tailwind, so the classes are semantic:
+      `text-fg-muted`, `bg-surface`, `border-line`, `bg-warn-soft`. */
+
+:root {
+  /* Surfaces, from the page down to a pressed control. */
+  --ch-canvas: #09090b;
+  --ch-surface: rgb(24 24 27 / 0.5);
+  --ch-raised: #18181b;
+  --ch-inset: rgb(9 9 11 / 0.4);
+  --ch-control: #27272a;
+  --ch-control-hover: #3f3f46;
+  --ch-hover: rgb(39 39 42 / 0.6);
+  --ch-scrim: rgb(0 0 0 / 0.6);
+  --ch-inverse: #fafafa;
+  --ch-inverse-hover: #e4e4e7;
+
+  /* Lines: dividers and card edges, then fields, then hover and focus. */
+  --ch-line: #27272a;
+  --ch-line-strong: #3f3f46;
+  --ch-line-emphasis: #52525b;
+
+  /* Text, from a page title to a disabled label. fg-muted is the lightest
+     grey that passes WCAG AA at 13px on the canvas; fg-subtle only at 15px
+     and up; fg-disabled never for text people must read. */
+  --ch-fg-strong: #fafafa;
+  --ch-fg: #f4f4f5;
+  --ch-fg-secondary: #d4d4d8;
+  --ch-fg-muted: #a1a1aa;
+  --ch-fg-subtle: #71717a;
+  --ch-fg-disabled: #52525b;
+  --ch-fg-inverse: #18181b;
+  --ch-neutral-solid: #71717a;
+
+  /* Status. Each has text (fg), emphasized text (strong), a solid mark
+     (dots, bars, checks), a soft fill and a line. */
+  --ch-good: #6ee7b7;
+  --ch-good-strong: #a7f3d0;
+  --ch-good-solid: #34d399;
+  --ch-good-soft: rgb(16 185 129 / 0.1);
+  --ch-good-line: rgb(16 185 129 / 0.3);
+
+  --ch-warn: #fcd34d;
+  --ch-warn-strong: #fde68a;
+  --ch-warn-solid: #fbbf24;
+  --ch-warn-soft: rgb(245 158 11 / 0.1);
+  --ch-warn-line: rgb(245 158 11 / 0.3);
+
+  --ch-bad: #fca5a5;
+  --ch-bad-strong: #fecaca;
+  --ch-bad-solid: #f87171;
+  --ch-bad-soft: rgb(239 68 68 / 0.1);
+  --ch-bad-line: rgb(239 68 68 / 0.3);
+
+  --ch-info: #7dd3fc;
+  --ch-info-strong: #bae6fd;
+  --ch-info-solid: #38bdf8;
+  --ch-info-soft: rgb(14 165 233 / 0.1);
+  --ch-info-line: rgb(14 165 233 / 0.3);
+
+  /* Severe: past a warning, short of broken (a high-severity finding). */
+  --ch-severe: #fdba74;
+  --ch-severe-strong: #fed7aa;
+  --ch-severe-solid: #fb923c;
+  --ch-severe-soft: rgb(249 115 22 / 0.1);
+  --ch-severe-line: rgb(249 115 22 / 0.3);
+
+  /* Done: finished or merged work, and the pull request kind, as on GitHub. */
+  --ch-done: #c4b5fd;
+  --ch-done-strong: #ddd6fe;
+  --ch-done-solid: #a78bfa;
+  --ch-done-soft: rgb(139 92 246 / 0.12);
+  --ch-done-line: rgb(139 92 246 / 0.3);
+
+  /* CoderHelm's blue (brand/BRAND.md): links that need a color, the team
+     mark, selection. */
+  --ch-accent: #93c5fd;
+  --ch-accent-strong: #bfdbfe;
+  --ch-accent-solid: #3b82f6;
+  --ch-accent-soft: rgb(59 130 246 / 0.12);
+  --ch-accent-line: rgb(59 130 246 / 0.35);
+
+  /* Elevation: only things that float over the page cast a shadow. */
+  --ch-shadow-popover: 0 8px 24px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --ch-shadow-dialog: 0 24px 64px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
+
+  --ch-focus: #f4f4f5;
+
+  /* Categorical chart series (blue, orange): checked for color-vision
+     separation on the dark surface. Text never takes a series color. */
+  --ch-chart-1: #3987e5;
+  --ch-chart-2: #d95926;
+
+  /* The arrow drawn on a native select (globals.css), in fg-muted. */
+  --ch-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a1a1aa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+@theme inline {
+  --color-canvas: var(--ch-canvas);
+  --color-surface: var(--ch-surface);
+  --color-raised: var(--ch-raised);
+  --color-inset: var(--ch-inset);
+  --color-control: var(--ch-control);
+  --color-control-hover: var(--ch-control-hover);
+  --color-hover: var(--ch-hover);
+  --color-scrim: var(--ch-scrim);
+  --color-inverse: var(--ch-inverse);
+  --color-inverse-hover: var(--ch-inverse-hover);
+
+  --color-line: var(--ch-line);
+  --color-line-strong: var(--ch-line-strong);
+  --color-line-emphasis: var(--ch-line-emphasis);
+
+  --color-fg-strong: var(--ch-fg-strong);
+  --color-fg: var(--ch-fg);
+  --color-fg-secondary: var(--ch-fg-secondary);
+  --color-fg-muted: var(--ch-fg-muted);
+  --color-fg-subtle: var(--ch-fg-subtle);
+  --color-fg-disabled: var(--ch-fg-disabled);
+  --color-fg-inverse: var(--ch-fg-inverse);
+  --color-neutral-solid: var(--ch-neutral-solid);
+
+  --color-good: var(--ch-good);
+  --color-good-strong: var(--ch-good-strong);
+  --color-good-solid: var(--ch-good-solid);
+  --color-good-soft: var(--ch-good-soft);
+  --color-good-line: var(--ch-good-line);
+  --color-warn: var(--ch-warn);
+  --color-warn-strong: var(--ch-warn-strong);
+  --color-warn-solid: var(--ch-warn-solid);
+  --color-warn-soft: var(--ch-warn-soft);
+  --color-warn-line: var(--ch-warn-line);
+  --color-bad: var(--ch-bad);
+  --color-bad-strong: var(--ch-bad-strong);
+  --color-bad-solid: var(--ch-bad-solid);
+  --color-bad-soft: var(--ch-bad-soft);
+  --color-bad-line: var(--ch-bad-line);
+  --color-info: var(--ch-info);
+  --color-info-strong: var(--ch-info-strong);
+  --color-info-solid: var(--ch-info-solid);
+  --color-info-soft: var(--ch-info-soft);
+  --color-info-line: var(--ch-info-line);
+  --color-severe: var(--ch-severe);
+  --color-severe-strong: var(--ch-severe-strong);
+  --color-severe-solid: var(--ch-severe-solid);
+  --color-severe-soft: var(--ch-severe-soft);
+  --color-severe-line: var(--ch-severe-line);
+  --color-done: var(--ch-done);
+  --color-done-strong: var(--ch-done-strong);
+  --color-done-solid: var(--ch-done-solid);
+  --color-done-soft: var(--ch-done-soft);
+  --color-done-line: var(--ch-done-line);
+  --color-accent: var(--ch-accent);
+  --color-accent-strong: var(--ch-accent-strong);
+  --color-accent-solid: var(--ch-accent-solid);
+  --color-accent-soft: var(--ch-accent-soft);
+  --color-accent-line: var(--ch-accent-line);
+
+  --color-chart-1: var(--ch-chart-1);
+  --color-chart-2: var(--ch-chart-2);
+
+  --shadow-popover: var(--ch-shadow-popover);
+  --shadow-dialog: var(--ch-shadow-dialog);
+}
+
+/* Type ramp: seven sizes, each with its own fixed line height on the 4px
+   grid. The root is the browser's 16px, so 1rem = 16px and every spacing
+   step is a multiple of 4px. */
+@theme {
+  --text-xs: 0.8125rem; /* 13px: captions, metadata, badges, table headers */
+  --text-xs--line-height: 1.125rem; /* 18px */
+  --text-sm: 0.9375rem; /* 15px: body, controls, list rows */
+  --text-sm--line-height: 1.375rem; /* 22px */
+  --text-base: 1rem; /* 16px: lead text; body on a phone */
+  --text-base--line-height: 1.5rem; /* 24px */
+  --text-lg: 1.125rem; /* 18px: a card's title when the card is the page's subject */
+  --text-lg--line-height: 1.625rem; /* 26px */
+  --text-xl: 1.25rem; /* 20px: a dialog's or empty state's title */
+  --text-xl--line-height: 1.75rem; /* 28px */
+  --text-2xl: 1.5rem; /* 24px: the page title */
+  --text-2xl--line-height: 2rem; /* 32px */
+  --text-3xl: 2rem; /* 32px: a headline number */
+  --text-3xl--line-height: 2.5rem; /* 40px */
+
+  /* Three weights. `bold` draws as semibold so nothing heavier slips in. */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+
+  --tracking-tight: -0.01em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.04em;
+  --tracking-widest: 0.04em;
+
+  --leading-relaxed: 1.6;
+
+  /* Radii: sm for badges, chips and keys; md for buttons, fields and menu
+     items; lg for cards, panels, menus, popovers and toasts; xl for dialogs
+     and sheets. `rounded-full` for pills, dots and avatars. */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.75rem;
+}
+
+/* Semantic text styles. Size, line height, weight and tracking only: the
+   color is a separate class (`text-page-title text-fg-strong`). */
+@utility text-page-title {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility text-section-title {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 600;
+}
+@utility text-body {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 400;
+}
+@utility text-caption {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 400;
+}
+@utility text-data {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-variant-numeric: tabular-nums;
+}
+@utility text-numeric {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+@utility text-display {
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+/* Inline code inside running text: a step smaller than the words around it. */
+@utility text-code-inline {
+  font-size: 0.9em;
+}

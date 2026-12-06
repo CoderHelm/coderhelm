@@ -1,3 +1,4 @@
+// ui-lint-allow-file raw-hex: other companies' logos keep their own brand colors.
 // App marks for Knowledge, drawn the way each app draws its own icon, so a
 // person recognises Notion or Google Drive at a glance. Notion, Confluence,
 // Sanity and GitHub paths are from Simple Icons 13.21.0 (CC0 1.0); the Google
@@ -50,18 +51,18 @@ export function SourceLogo({ kind, size = "md", className = "" }: { kind: AddKin
   );
   switch (kind) {
     case "notion":
-      return tile("bg-white shadow-sm ring-1 ring-black/5", path(NOTION, "#111111"));
+      return tile("bg-inverse shadow-sm ring-1 ring-canvas", path(NOTION, "#111111"));
     case "confluence":
-      return tile("bg-white shadow-sm ring-1 ring-black/5", path(CONFLUENCE, "#1868DB"));
+      return tile("bg-inverse shadow-sm ring-1 ring-canvas", path(CONFLUENCE, "#1868DB"));
     case "sanity":
       return tile("bg-[#F03E2F] shadow-sm", path(SANITY, "#ffffff"));
     case "google_drive":
-      return tile("bg-white shadow-sm ring-1 ring-black/5", <Drive px={s.px} />);
+      return tile("bg-inverse shadow-sm ring-1 ring-canvas", <Drive px={s.px} />);
     case "github":
-      return tile("bg-white shadow-sm ring-1 ring-black/5", path(GITHUB, "#181717"));
+      return tile("bg-inverse shadow-sm ring-1 ring-canvas", path(GITHUB, "#181717"));
     case "web":
       return tile(
-        "bg-sky-500/15 ring-1 ring-sky-400/30 text-sky-300",
+        "bg-info-soft ring-1 ring-info-line text-info",
         <svg width={s.px} height={s.px} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
@@ -78,7 +79,7 @@ export function SourceLogo({ kind, size = "md", className = "" }: { kind: AddKin
       );
     case "archive":
       return tile(
-        "bg-violet-500/15 ring-1 ring-violet-400/30 text-violet-300",
+        "bg-done-soft ring-1 ring-done-line text-done",
         <svg width={s.px} height={s.px} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3.5" y="4" width="17" height="4" rx="1" />
           <path d="M5 8v10.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V8M10 12h4" />
@@ -87,7 +88,7 @@ export function SourceLogo({ kind, size = "md", className = "" }: { kind: AddKin
     case "mcp":
       // A search tool reached through MCP: a magnifier joined to a plug.
       return tile(
-        "bg-sky-500/15 ring-1 ring-sky-400/30 text-sky-300",
+        "bg-info-soft ring-1 ring-info-line text-info",
         <svg width={s.px} height={s.px} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="10" cy="10" r="5.5" />
           <path d="M14 14l5.5 5.5M8 10h4M10 8v4" />
@@ -107,7 +108,7 @@ export function SourceLogo({ kind, size = "md", className = "" }: { kind: AddKin
       );
     default:
       return tile(
-        "bg-emerald-500/15 ring-1 ring-emerald-400/30 text-emerald-300",
+        "bg-good-soft ring-1 ring-good-line text-good",
         <svg width={s.px} height={s.px} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
           <path d="M14 3v5h5M12 18v-6M9.5 14.5 12 12l2.5 2.5" />
@@ -124,9 +125,9 @@ export function LogoStack({ kinds, size = "sm", max = 4 }: { kinds: string[]; si
   return (
     <span className="flex items-center" aria-hidden="true">
       {shown.map((k, i) => (
-        <SourceLogo key={k} kind={k} size={size} className={`${i > 0 ? "-ml-1.5" : ""} ring-2 !ring-zinc-900`} />
+        <SourceLogo key={k} kind={k} size={size} className={`${i > 0 ? "-ml-1.5" : ""} ring-2 !ring-line`} />
       ))}
-      {more > 0 && <span className="ml-1.5 text-xs text-zinc-400">+{more}</span>}
+      {more > 0 && <span className="ml-1.5 text-xs text-fg-muted">+{more}</span>}
     </span>
   );
 }

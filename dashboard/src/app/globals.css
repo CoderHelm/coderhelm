@@ -1,7 +1,10 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
+/* The root stays at the browser's size (16px for most people), so 1rem is
+   16px, every spacing step is a multiple of 4px and the type ramp in
+   tokens.css lands on whole pixels. */
 html {
-  font-size: 18px;
   color-scheme: dark;
 }
 
@@ -72,14 +75,21 @@ html {
 }
 @media (max-width: 639px) {
   :root {
-    --text-sm: calc(16rem / 18);
-    --text-sm--line-height: 1.5;
+    --text-sm: 1rem;
+    --text-sm--line-height: 1.5rem;
   }
   input,
   select,
   textarea {
     font-size: max(16px, 1em);
   }
+}
+
+/* One rhythm: whatever comes first under a page's header sits 24px below
+   it, on every page, whatever margin the block itself asks for. Unlayered,
+   so it wins over margin utilities. */
+[data-page] > [data-testid="page-header"] + * {
+  margin-top: 1.5rem;
 }
 
 button, [role="button"] {
@@ -95,7 +105,7 @@ button:disabled {
    their own arrow opt out with appearance-none. */
 select:not([multiple]):not(.appearance-none) {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a1a1aa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-image: var(--ch-select-arrow);
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 1rem;
@@ -185,7 +195,7 @@ select:not([multiple]):not(.appearance-none) {
 }
 
 @utility animate-chat-shimmer {
-  background-image: linear-gradient(90deg, #71717a 0%, #71717a 40%, #e4e4e7 50%, #71717a 60%, #71717a 100%);
+  background-image: linear-gradient(90deg, var(--ch-fg-subtle) 0%, var(--ch-fg-subtle) 40%, var(--ch-fg-secondary) 50%, var(--ch-fg-subtle) 60%, var(--ch-fg-subtle) 100%);
   background-size: 200% 100%;
   background-clip: text;
   color: transparent;
@@ -193,7 +203,7 @@ select:not([multiple]):not(.appearance-none) {
   @media (prefers-reduced-motion: reduce) {
     animation: none;
     background-image: none;
-    color: #a1a1aa;
+    color: var(--ch-fg-muted);
   }
 }
 
@@ -241,8 +251,8 @@ select:not([multiple]):not(.appearance-none) {
    (1Password, LastPass, Bitwarden etc.) that inject via JS/inline styles. */
 @keyframes autofill-dark {
   0%, 100% {
-    background-color: #18181b;
-    color: #e4e4e7;
+    background-color: var(--ch-raised);
+    color: var(--ch-fg);
   }
 }
 
@@ -250,12 +260,12 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 50px #18181b inset !important;
-  box-shadow: 0 0 0 50px #18181b inset !important;
-  -webkit-text-fill-color: #e4e4e7 !important;
-  caret-color: #e4e4e7 !important;
-  border-color: #3f3f46 !important;
-  background-color: #18181b !important;
+  -webkit-box-shadow: 0 0 0 50px var(--ch-raised) inset !important;
+  box-shadow: 0 0 0 50px var(--ch-raised) inset !important;
+  -webkit-text-fill-color: var(--ch-fg) !important;
+  caret-color: var(--ch-fg) !important;
+  border-color: var(--ch-line-strong) !important;
+  background-color: var(--ch-raised) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-animation-name: autofill-dark;
@@ -270,12 +280,12 @@ input:autofill,
 input:autofill:hover,
 input:autofill:focus,
 input:autofill:active {
-  -webkit-box-shadow: 0 0 0 50px #18181b inset !important;
-  box-shadow: 0 0 0 50px #18181b inset !important;
-  -webkit-text-fill-color: #e4e4e7 !important;
-  caret-color: #e4e4e7 !important;
-  border-color: #3f3f46 !important;
-  background-color: #18181b !important;
+  -webkit-box-shadow: 0 0 0 50px var(--ch-raised) inset !important;
+  box-shadow: 0 0 0 50px var(--ch-raised) inset !important;
+  -webkit-text-fill-color: var(--ch-fg) !important;
+  caret-color: var(--ch-fg) !important;
+  border-color: var(--ch-line-strong) !important;
+  background-color: var(--ch-raised) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-animation-name: autofill-dark;
@@ -291,10 +301,10 @@ input[data-com-onepassword-filled],
 input[data-lpignore],
 input[data-bwautofill],
 input[data-autocompleted] {
-  -webkit-box-shadow: 0 0 0 50px #18181b inset !important;
-  box-shadow: 0 0 0 50px #18181b inset !important;
-  -webkit-text-fill-color: #e4e4e7 !important;
-  background-color: #18181b !important;
+  -webkit-box-shadow: 0 0 0 50px var(--ch-raised) inset !important;
+  box-shadow: 0 0 0 50px var(--ch-raised) inset !important;
+  -webkit-text-fill-color: var(--ch-fg) !important;
+  background-color: var(--ch-raised) !important;
 }
 
 /* Knowledge: a step of the add flow fades in; an import with no count yet

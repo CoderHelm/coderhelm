@@ -43,9 +43,9 @@ function DangerZone() {
   };
 
   return (
-    <section aria-labelledby="danger-zone" className="mt-12 max-w-3xl rounded-lg border border-red-500/30 bg-red-500/5 p-5">
+    <section aria-labelledby="danger-zone" className="mt-12 max-w-3xl rounded-lg border border-bad-line bg-bad-soft p-5">
       <SectionHeading id="danger-zone" danger className="mb-1">Danger zone</SectionHeading>
-      <p className="text-sm text-zinc-300 mb-4">
+      <p className="text-sm text-fg-secondary mb-4">
         Delete every run, plan, repository, setting and Jira connection for this team. Your sign in stays; everything else is gone for good.
       </p>
       <button
@@ -78,8 +78,8 @@ function DangerZone() {
           </div>
         }
       >
-        <label htmlFor="reset-confirm" className="mb-1.5 block text-sm text-zinc-300">
-          Type <span className="font-mono font-semibold text-red-400">DELETE</span> to confirm
+        <label htmlFor="reset-confirm" className="mb-1.5 block text-sm text-fg-secondary">
+          Type <span className="font-mono font-semibold text-bad">DELETE</span> to confirm
         </label>
         <input
           id="reset-confirm"

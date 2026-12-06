@@ -162,7 +162,7 @@ function RoleRow({
       title={
         <>
           {role.name}
-          {mine && <span className="ml-2 rounded border border-zinc-700 px-1.5 text-xs font-normal leading-5 text-zinc-400">Your role</span>}
+          {mine && <span className="ml-2 rounded border border-line-strong px-1.5 text-xs font-normal leading-5 text-fg-muted">Your role</span>}
         </>
       }
       titleText={role.name}
@@ -182,7 +182,7 @@ function RoleRow({
               <ul className="space-y-1">
                 {g.items.map((c) => (
                   <li key={c.key} className="flex gap-2">
-                    <span className="mt-0.5 shrink-0 scale-75 text-emerald-400" aria-hidden="true">
+                    <span className="mt-0.5 shrink-0 scale-75 text-good" aria-hidden="true">
                       <CheckIcon />
                     </span>
                     <span title={c.label}>{shortLabel(c)}</span>
@@ -191,7 +191,7 @@ function RoleRow({
               </ul>
             </DetailBlock>
           ))}
-          <p className="text-zinc-500">Anywhere else, people with this role can do what a {actsAs} can.</p>
+          <p className="text-fg-subtle">Anywhere else, people with this role can do what a {actsAs} can.</p>
         </>
       }
       actions={
@@ -202,7 +202,7 @@ function RoleRow({
             </button>
             <button
               type="button"
-              className={`inline-flex min-h-8 items-center rounded-lg px-3 text-xs font-medium text-red-400 hover:bg-red-500/10 ${focusRing}`}
+              className={`inline-flex min-h-8 items-center rounded-lg px-3 text-xs font-medium text-bad hover:bg-bad-soft ${focusRing}`}
               onClick={onDelete}
               aria-label={`Delete ${role.name}`}
             >
@@ -271,7 +271,7 @@ function DeleteRole({
       <form id="delete-role-form" onSubmit={submit} noValidate className="space-y-4">
         {count > 0 ? (
           <>
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-fg-secondary">
               {count} {count === 1 ? "person has" : "people have"} this role. Pick the role they get instead; it applies to them at once.
             </p>
             <Field id="replacement-role" label="Move them to">
@@ -290,10 +290,10 @@ function DeleteRole({
             </Field>
           </>
         ) : (
-          <p className="text-sm text-zinc-300">No one has this role. It is removed for good; the log of role changes keeps a record.</p>
+          <p className="text-sm text-fg-secondary">No one has this role. It is removed for good; the log of role changes keeps a record.</p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}

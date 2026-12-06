@@ -46,7 +46,7 @@ export default function RootLayout({
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/runtime-config.js" />
       </head>
-      <body className="bg-zinc-950 text-zinc-100 min-h-screen antialiased">
+      <body className="bg-canvas text-fg min-h-screen antialiased">
         <RouteHead />
         <GoogleAnalytics />
         <ClientShell>{children}</ClientShell>

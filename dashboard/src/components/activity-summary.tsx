@@ -10,20 +10,20 @@ import { focusRing } from "./ui";
 type Tone = "plain" | "warning" | "error";
 
 const VALUE_TONE: Record<Tone, string> = {
-  plain: "text-zinc-100",
-  warning: "text-amber-300",
-  error: "text-red-300",
+  plain: "text-fg",
+  warning: "text-warn",
+  error: "text-bad",
 };
 
 function SummaryTile({ href, label, value, note, tone = "plain" }: { href: string; label: string; value: number; note: string; tone?: Tone }) {
   return (
     <Link
       href={href}
-      className={`group block rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 transition-colors hover:border-zinc-600 hover:bg-zinc-900 motion-reduce:transition-none ${focusRing}`}
+      className={`group block rounded-lg border border-line bg-surface p-4 transition-colors hover:border-line-emphasis hover:bg-raised motion-reduce:transition-none ${focusRing}`}
     >
-      <span className="block text-sm text-zinc-400 group-hover:text-zinc-300">{label}</span>
+      <span className="block text-sm text-fg-muted group-hover:text-fg-secondary">{label}</span>
       <span className={`mt-1 block text-2xl font-semibold tabular-nums ${VALUE_TONE[value > 0 ? tone : "plain"]}`}>{value.toLocaleString()}</span>
-      <span className="mt-0.5 block text-xs text-zinc-400">
+      <span className="mt-0.5 block text-xs text-fg-muted">
         {note}
         <span aria-hidden="true" className="ml-0.5 inline-flex scale-75 align-middle transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none">
           <ChevronRightIcon />
@@ -57,13 +57,13 @@ export function ActivitySummaryStrip({ days = 7 }: { days?: number }) {
   const lookupLog = "/data-sources/activity/";
   return (
     <section aria-labelledby="summary-heading" className="mt-6" data-testid="activity-summary">
-      <h2 id="summary-heading" className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+      <h2 id="summary-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-muted">
         Last {days} days
       </h2>
       {summary === undefined ? (
         <div role="status" aria-label="Loading the summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+            <div key={i} className="rounded-lg border border-line bg-surface p-4">
               <Skeleton className="h-3 w-16" />
               <Skeleton className="mt-2 h-6 w-10" />
               <Skeleton className="mt-2 h-3 w-24" />

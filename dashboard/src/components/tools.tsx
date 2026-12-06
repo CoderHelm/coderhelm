@@ -13,7 +13,7 @@ export function ToolSwitch({ on, label, busy, onToggle }: { on: boolean; label: 
   return (
     <div className="flex items-center gap-2.5">
       <Switch checked={on} label={label} disabled={busy} onChange={onToggle} />
-      <span className="w-14 text-sm text-zinc-300">{busy ? "Saving…" : on ? "On" : "Off"}</span>
+      <span className="w-14 text-sm text-fg-secondary">{busy ? "Saving…" : on ? "On" : "Off"}</span>
     </div>
   );
 }
@@ -32,15 +32,15 @@ export function RunResult({ run, label = "Result" }: { run: ToolRunResult; label
     return (
       <Callout variant={run.refused ? "warning" : "error"} title={run.refused ? "Refused, nothing was sent" : "The run didn't work"}>
         <p>{run.message}</p>
-        {run.fix && <p className="mt-1 text-zinc-400">{run.fix}</p>}
+        {run.fix && <p className="mt-1 text-fg-muted">{run.fix}</p>}
       </Callout>
     );
   }
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-950">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-4 py-2.5">
-        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">{label}</span>
-        <span className="text-xs text-zinc-400">
+    <div className="rounded-lg border border-line bg-canvas">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+        <span className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{label}</span>
+        <span className="text-xs text-fg-muted">
           {[run.note, typeof run.ms === "number" ? `${run.ms} ms` : "", run.hidden_count ? `${run.hidden_count} values hidden` : ""]
             .filter(Boolean)
             .join(" · ")}
@@ -48,8 +48,8 @@ export function RunResult({ run, label = "Result" }: { run: ToolRunResult; label
       </div>
       <CodeBlock {...jsonOrText(run.result ?? "")} label={label} wrap maxHeightClass="max-h-80" className="!rounded-none !border-0" />
       {run.sent && (
-        <details className="border-t border-zinc-800 px-4 py-2.5">
-          <summary className="cursor-pointer text-xs text-zinc-400">What was sent (values travel separately)</summary>
+        <details className="border-t border-line px-4 py-2.5">
+          <summary className="cursor-pointer text-xs text-fg-muted">What was sent (values travel separately)</summary>
           <CodeBlock {...jsonOrText(run.sent)} label="What was sent" wrap className="mt-2" />
         </details>
       )}

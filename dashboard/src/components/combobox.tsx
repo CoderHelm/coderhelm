@@ -44,7 +44,7 @@ export interface ComboGroup {
 
 /** An input-sized trigger. */
 export const comboTriggerClass =
-  "flex w-full min-h-9 items-center justify-between gap-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-left text-sm text-zinc-100 transition-colors motion-reduce:transition-none hover:border-zinc-500 disabled:cursor-not-allowed disabled:opacity-50";
+  "flex w-full min-h-9 items-center justify-between gap-2 rounded-md border border-line-strong bg-canvas px-3 py-2 text-left text-sm text-fg transition-colors motion-reduce:transition-none hover:border-line-emphasis disabled:cursor-not-allowed disabled:opacity-50";
 
 const GROUP =
   "[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-zinc-500";
@@ -150,13 +150,13 @@ export function Combobox({
       data-testid="combo-option"
       data-option={o.value}
       aria-label={o.title ?? (o.sub ? `${o.label} · ${o.sub}` : o.label)}
-      className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-zinc-200 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-zinc-100 sm:min-h-8"
+      className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg data-[selected=true]:bg-zinc-800 data-[selected=true]:text-zinc-100 sm:min-h-8"
     >
       <span className="min-w-0 truncate">{o.label}</span>
-      {o.sub && <span className="min-w-0 shrink truncate text-xs text-zinc-400">{o.sub}</span>}
+      {o.sub && <span className="min-w-0 shrink truncate text-xs text-fg-muted">{o.sub}</span>}
       <span className="ml-auto flex shrink-0 items-center gap-2">
-        {o.hint && <span className="text-xs text-zinc-400">{o.hint}</span>}
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={o.value === value ? "text-zinc-300" : "invisible"}>
+        {o.hint && <span className="text-xs text-fg-muted">{o.hint}</span>}
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={o.value === value ? "text-fg-secondary" : "invisible"}>
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </span>
@@ -172,7 +172,7 @@ export function Combobox({
       loop
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="shrink-0 border-b border-zinc-800 p-1.5">
+      <div className="shrink-0 border-b border-line p-1.5">
         <Command.Input
           ref={input}
           autoFocus
@@ -181,17 +181,17 @@ export function Combobox({
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder.replace(/…$/, "")}
           data-testid="combo-search"
-          className="w-full rounded-md bg-transparent px-2 py-1.5 text-base text-zinc-100 placeholder-zinc-500 outline-none sm:text-sm"
+          className="w-full rounded-md bg-transparent px-2 py-1.5 text-base text-fg placeholder-fg-subtle outline-none sm:text-sm"
         />
       </div>
       <Command.List id={listId} data-testid="combo-list" className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 sm:max-h-80 ${GROUP}`}>
         {loading && (
           <Command.Loading>
-            <p className="px-2.5 py-2 text-sm text-zinc-500">Loading…</p>
+            <p className="px-2.5 py-2 text-sm text-fg-subtle">Loading…</p>
           </Command.Loading>
         )}
         {!loading && (
-          <Command.Empty className="px-2.5 py-2 text-sm text-zinc-500">
+          <Command.Empty className="px-2.5 py-2 text-sm text-fg-subtle">
             {search.trim() ? `${emptyText} “${search.trim()}”` : emptyText}
           </Command.Empty>
         )}
@@ -234,12 +234,12 @@ export function Combobox({
       }}
       className={`${triggerClassName} ${focusRing}`}
     >
-      {icon && <span aria-hidden="true" className="shrink-0 text-zinc-500">{icon}</span>}
+      {icon && <span aria-hidden="true" className="shrink-0 text-fg-subtle">{icon}</span>}
       <span className="min-w-0 flex-1 truncate">
         <span className="sr-only">{label}: </span>
-        {value && (valueLabel ?? current?.label) ? (valueLabel ?? current?.label) : <span className="text-zinc-500">{placeholder}</span>}
+        {value && (valueLabel ?? current?.label) ? (valueLabel ?? current?.label) : <span className="text-fg-subtle">{placeholder}</span>}
       </span>
-      <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l4-4 4 4M16 15l-4 4-4-4" />
       </svg>
     </button>
@@ -251,7 +251,7 @@ export function Combobox({
         {button}
         <Dialog.Root open={open} onOpenChange={(v) => show(v)}>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-[79] bg-black/60" />
+            <Dialog.Overlay className="fixed inset-0 z-[79] bg-scrim" />
             <Dialog.Content
               aria-describedby={undefined}
               data-testid="combo-sheet"
@@ -264,11 +264,11 @@ export function Combobox({
                 e.preventDefault();
                 trigger.current?.focus();
               }}
-              className="fixed inset-x-0 bottom-0 z-[80] flex max-h-[85dvh] flex-col rounded-t-xl border-t border-zinc-700 bg-zinc-900 pb-[env(safe-area-inset-bottom)] shadow-2xl"
+              className="fixed inset-x-0 bottom-0 z-[80] flex max-h-[85dvh] flex-col rounded-t-xl border-t border-line-strong bg-raised pb-[env(safe-area-inset-bottom)] shadow-popover"
             >
               <div className="flex shrink-0 items-center justify-between px-4 pb-1 pt-3">
-                <Dialog.Title className="text-sm font-semibold text-zinc-100">{label}</Dialog.Title>
-                <Dialog.Close className={`rounded-md px-2 py-1 text-sm text-zinc-400 hover:text-zinc-100 ${focusRing}`}>Done</Dialog.Close>
+                <Dialog.Title className="text-sm font-semibold text-fg">{label}</Dialog.Title>
+                <Dialog.Close className={`rounded-md px-2 py-1 text-sm text-fg-muted hover:text-fg ${focusRing}`}>Done</Dialog.Close>
               </div>
               {list}
             </Dialog.Content>

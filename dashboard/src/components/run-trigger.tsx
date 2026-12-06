@@ -66,7 +66,7 @@ export function startedByOptions(): SelectOption<RunTriggerKind | "">[] {
 
 /** A link the gateway sent: a dashboard path, or an https address. Anything else is shown as text. */
 function SourceLink({ url, children }: { url?: string | null; children: ReactNode }) {
-  const cls = `rounded underline decoration-zinc-600 underline-offset-2 hover:text-zinc-100 hover:decoration-zinc-400 ${focusRing}`;
+  const cls = `rounded underline decoration-line-emphasis underline-offset-2 hover:text-fg hover:decoration-fg-muted ${focusRing}`;
   if (url && url.startsWith("/") && !url.startsWith("//")) {
     return (
       <Link href={url} className={cls}>
@@ -111,13 +111,13 @@ export function RunTriggerLine({ trigger, title, className = "" }: { trigger: Ru
   // it stays on its last line instead of dropping onto one of its own.
   return (
     <span className={`min-w-0 [overflow-wrap:anywhere] ${className}`} data-testid="run-trigger" data-kind={trigger.kind}>
-      <span aria-hidden="true" className="mr-1.5 inline-block align-[-1px] text-zinc-500 [&>svg]:h-3 [&>svg]:w-3">
+      <span aria-hidden="true" className="mr-1.5 inline-block align-[-1px] text-fg-subtle [&>svg]:h-3 [&>svg]:w-3">
         <KindIcon kind={trigger.kind} />
       </span>
       {parts.map((p, i) => (
         <span key={i}>
           {i > 0 && (
-            <span aria-hidden="true" className="mx-1 text-zinc-500">
+            <span aria-hidden="true" className="mx-1 text-fg-subtle">
               ·
             </span>
           )}

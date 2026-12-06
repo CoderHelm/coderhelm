@@ -23,8 +23,8 @@ function RowHeading({ id, title, children, aside }: { id?: string; title: string
   return (
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="min-w-0 flex-1 basis-64">
-        <h3 id={id} className="text-sm font-semibold text-zinc-100">{title}</h3>
-        {children && <div className="mt-1 max-w-prose text-sm text-zinc-400">{children}</div>}
+        <h3 id={id} className="text-sm font-semibold text-fg">{title}</h3>
+        {children && <div className="mt-1 max-w-prose text-sm text-fg-muted">{children}</div>}
       </div>
       {aside && <div className="flex shrink-0 flex-wrap items-center gap-2">{aside}</div>}
     </div>
@@ -89,16 +89,16 @@ export function HybridSection() {
     return (
       <div className={row} data-testid="hybrid-unavailable">
         <Setups current="private" />
-        <p className="mt-4 text-sm text-zinc-400">Hybrid isn&apos;t available on this install yet. Update to the latest release to use it.</p>
+        <p className="mt-4 text-sm text-fg-muted">Hybrid isn&apos;t available on this install yet. Update to the latest release to use it.</p>
       </div>
     );
   }
 
   const known = outcome ? GITHUB_OUTCOMES[outcome] : undefined;
   return (
-    <div className="min-w-0 divide-y divide-zinc-800" data-testid="hybrid-section" data-registered={String(s.registered)}>
+    <div className="min-w-0 divide-y divide-line" data-testid="hybrid-section" data-registered={String(s.registered)}>
       <div className={row}>
-        <p className="max-w-prose text-sm text-zinc-300">
+        <p className="max-w-prose text-sm text-fg-secondary">
           Hybrid lets this install use CoderHelm&apos;s apps and a coderhelm.com address, so there is less to set up. Your code, tickets and runs stay in your AWS account either way.
         </p>
         <div className="mt-4">
@@ -173,21 +173,21 @@ function Setups({ current }: { current: "private" | "hybrid" }) {
             key={x.key}
             data-setup={x.key}
             aria-current={on ? "true" : undefined}
-            className={`min-w-0 rounded-lg border p-4 ${on ? "border-zinc-500 bg-zinc-800/50" : x.key === "hosted" ? "border-zinc-800 bg-transparent" : "border-zinc-800 bg-zinc-900/40"}`}
+            className={`min-w-0 rounded-lg border p-4 ${on ? "border-line-emphasis bg-hover" : x.key === "hosted" ? "border-line bg-transparent" : "border-line bg-surface"}`}
           >
             <div className="flex flex-wrap items-center gap-2">
-              <p className={`text-sm font-semibold ${x.key === "hosted" ? "text-zinc-300" : "text-zinc-100"}`}>{x.title}</p>
+              <p className={`text-sm font-semibold ${x.key === "hosted" ? "text-fg-secondary" : "text-fg"}`}>{x.title}</p>
               {on ? <Chip tone="success">This install</Chip> : <Chip tone="muted">{x.tag}</Chip>}
             </div>
-            <ul className="mt-2 space-y-1 text-sm text-zinc-300">
+            <ul className="mt-2 space-y-1 text-sm text-fg-secondary">
               {x.good.map((g) => (
                 <li key={g} className="flex gap-2">
-                  <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-500" />
+                  <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-neutral-solid" />
                   <span className="min-w-0">{g}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-sm text-zinc-400"><span className="text-zinc-300">Trade-off: </span>{x.cost}</p>
+            <p className="mt-2 text-sm text-fg-muted"><span className="text-fg-secondary">Trade-off: </span>{x.cost}</p>
           </li>
         );
       })}
@@ -233,9 +233,9 @@ function Registration({ hybrid, s }: RowProps) {
             Registering gives this install an identity at CoderHelm. It changes nothing in your AWS account, and you can leave at any time.
           </p>
         </RowHeading>
-        <div className="mt-3 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3 text-sm">
-          <p className="font-medium text-zinc-200">What CoderHelm will see</p>
-          <ul className="mt-1.5 space-y-1 text-zinc-400">
+        <div className="mt-3 rounded-lg border border-line bg-inset p-3 text-sm">
+          <p className="font-medium text-fg">What CoderHelm will see</p>
+          <ul className="mt-1.5 space-y-1 text-fg-muted">
             <li>This install&apos;s id and its AWS address{s.cloudfront ? <> (<Code>{s.cloudfront}</Code>)</> : null}</li>
             <li>The version it runs, and whether it answers</li>
             <li>Nothing from your code, tickets, runs or chats</li>
@@ -279,12 +279,12 @@ function Registration({ hybrid, s }: RowProps) {
         <p>CoderHelm knows this install and can send it events from its apps.</p>
       </RowHeading>
       <dl className="mt-3 grid min-w-0 gap-x-4 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
-        <dt className="text-zinc-400">Install id</dt>
+        <dt className="text-fg-muted">Install id</dt>
         <dd className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <Code>{s.install_id ?? "Unknown"}</Code>
           {s.install_id && <CopyButton text={s.install_id} variant="link" />}
         </dd>
-        <dt className="text-zinc-400">Verified</dt>
+        <dt className="text-fg-muted">Verified</dt>
         <dd data-testid="hybrid-verified">
           {s.verified ? <Chip tone="success">Verified</Chip> : <Chip tone="waiting">Waiting for CoderHelm to reach this install</Chip>}
         </dd>
@@ -351,22 +351,22 @@ function NameRow({ hybrid, s }: RowProps) {
         >
           <p>People and GitHub can reach this install here, with a certificate CoderHelm looks after.</p>
         </RowHeading>
-        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-zinc-800 bg-zinc-950/40 px-3 py-2.5">
-          <a href={url} target="_blank" rel="noopener noreferrer" className={`min-w-0 rounded text-sm font-medium text-zinc-100 hover:underline ${focusRing}`} data-testid="hybrid-hostname">
+        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-inset px-3 py-2.5">
+          <a href={url} target="_blank" rel="noopener noreferrer" className={`min-w-0 rounded text-sm font-medium text-fg hover:underline ${focusRing}`} data-testid="hybrid-hostname">
             <span className="wrap-anywhere">{s.name.hostname}</span>
           </a>
           <CopyButton text={url} variant="link" className="shrink-0" />
         </div>
         {line && (
-          <ul className="mt-3 overflow-hidden rounded-lg border border-zinc-800" aria-label="Address check" data-testid="hybrid-name-checks">
+          <ul className="mt-3 overflow-hidden rounded-lg border border-line" aria-label="Address check" data-testid="hybrid-name-checks">
             <HybridCheckRow check={line} />
           </ul>
         )}
         {(() => {
           const note = recoveredNote(s.name.check, line);
-          return note ? <p className="mt-2 text-xs text-zinc-400" data-testid="hybrid-name-history">{note}</p> : null;
+          return note ? <p className="mt-2 text-xs text-fg-muted" data-testid="hybrid-name-history">{note}</p> : null;
         })()}
-        <p className="mt-3 text-sm text-zinc-400" data-testid="hybrid-own-domain">
+        <p className="mt-3 text-sm text-fg-muted" data-testid="hybrid-own-domain">
           Prefer an address on your company&apos;s domain?{" "}
           <Link href={OWN_DOMAIN_HREF} className={linkButton} data-testid="hybrid-own-domain-link">Use your own domain</Link>.{" "}
           <a href={OWN_DOMAIN_DOCS_URL} target="_blank" rel="noopener noreferrer" className={`${linkButton} gap-1`}>
@@ -398,8 +398,8 @@ function NameRow({ hybrid, s }: RowProps) {
         }}
       >
         <div className="min-w-0 flex-1">
-          <label htmlFor={inputId} className="mb-1 block text-sm font-medium text-zinc-200">Name</label>
-          <div className="flex min-w-0 items-stretch rounded-lg border border-zinc-700 bg-zinc-950 focus-within:border-zinc-500 focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-zinc-100">
+          <label htmlFor={inputId} className="mb-1 block text-sm font-medium text-fg">Name</label>
+          <div className="flex min-w-0 items-stretch rounded-lg border border-line-strong bg-canvas focus-within:border-line-emphasis focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-fg">
             <input
               id={inputId}
               value={text}
@@ -411,16 +411,16 @@ function NameRow({ hybrid, s }: RowProps) {
               aria-describedby={`${inputId}-status`}
               aria-invalid={!!name && !checking && check?.name === name && !ok ? true : undefined}
               data-testid="hybrid-name-input"
-              className="min-w-0 flex-1 rounded-l-lg bg-transparent px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none"
+              className="min-w-0 flex-1 rounded-l-lg bg-transparent px-3 py-2 text-sm text-fg placeholder-fg-subtle focus:outline-none"
             />
-            <span className="flex shrink-0 items-center rounded-r-lg border-l border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-400">.coderhelm.com</span>
+            <span className="flex shrink-0 items-center rounded-r-lg border-l border-line bg-raised px-3 text-sm text-fg-muted">.coderhelm.com</span>
           </div>
           <p
             id={`${inputId}-status`}
             aria-live="polite"
             data-testid="hybrid-name-status"
             data-code={check?.name === name ? check?.code : ""}
-            className={`mt-1.5 min-h-5 text-sm ${!name || checking ? "text-zinc-400" : ok ? "text-emerald-300" : "text-red-300"}`}
+            className={`mt-1.5 min-h-5 text-sm ${!name || checking ? "text-fg-muted" : ok ? "text-good" : "text-bad"}`}
           >
             {message || "Lowercase letters, numbers and hyphens."}
           </p>
@@ -457,8 +457,8 @@ function ChoiceCards<T extends string>({
         return (
           <label
             key={o.value}
-            className={`relative flex min-w-0 cursor-pointer gap-3 rounded-lg border p-4 transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-zinc-100 ${
-              on ? "border-zinc-400 bg-zinc-800/60" : "border-zinc-800 bg-zinc-900/40 hover:border-zinc-600"
+            className={`relative flex min-w-0 cursor-pointer gap-3 rounded-lg border p-4 transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
+              on ? "border-fg-muted bg-hover" : "border-line bg-surface hover:border-line-emphasis"
             } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
           >
             <input
@@ -468,11 +468,11 @@ function ChoiceCards<T extends string>({
               checked={on}
               disabled={disabled}
               onChange={() => onChange(o.value)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-zinc-100"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-fg"
             />
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-zinc-100">{o.title}</span>
-              <span className="mt-1 block text-sm text-zinc-400">{o.body}</span>
+              <span className="block text-sm font-medium text-fg">{o.title}</span>
+              <span className="mt-1 block text-sm text-fg-muted">{o.body}</span>
             </span>
           </label>
         );
@@ -521,8 +521,8 @@ function GithubRow({ hybrid, s }: RowProps) {
       {hosted && (
         <div className="mt-4 min-w-0 space-y-3">
           {s.github.links.length === 0 ? (
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-950/40 p-4">
-              <p className="min-w-0 flex-1 basis-56 text-sm text-zinc-300">Install CoderHelm&apos;s app on the GitHub account or organization that owns your repositories. CoderHelm then shows which install it is about to link: check that the address is this one and press Link. Tokens reach only the repositories you can push to.</p>
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-inset p-4">
+              <p className="min-w-0 flex-1 basis-56 text-sm text-fg-secondary">Install CoderHelm&apos;s app on the GitHub account or organization that owns your repositories. CoderHelm then shows which install it is about to link: check that the address is this one and press Link. Tokens reach only the repositories you can push to.</p>
               <button type="button" className={`${primaryButton} gap-1.5`} disabled={!!busy} onClick={() => void install()} data-testid="hybrid-github-install">
                 <span aria-hidden="true"><GitHubIcon /></span>
                 {busy === "link" ? "Opening GitHub…" : "Install on GitHub"}
@@ -551,7 +551,7 @@ function GithubRow({ hybrid, s }: RowProps) {
 function RepoNames({ names, account }: { names: string[]; account: string }) {
   const FIRST = 12;
   const chip = (r: string) => (
-    <li key={r} className="inline-flex min-w-0 max-w-full items-center rounded-full border border-zinc-800 bg-zinc-900/60 px-2.5 py-0.5 text-sm text-zinc-300">
+    <li key={r} className="inline-flex min-w-0 max-w-full items-center rounded-full border border-line bg-surface px-2.5 py-0.5 text-sm text-fg-secondary">
       <span className="min-w-0 wrap-anywhere">{r}</span>
     </li>
   );
@@ -562,7 +562,7 @@ function RepoNames({ names, account }: { names: string[]; account: string }) {
       </ul>
       {names.length > FIRST && (
         <details className="group mt-2">
-          <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-zinc-400 hover:text-zinc-200 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+          <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
             {`Show ${names.length - FIRST} more`}
           </summary>
           <ul className="mt-2 flex min-w-0 flex-wrap gap-2">{names.slice(FIRST).map(chip)}</ul>
@@ -630,10 +630,10 @@ function GithubLinkCard({ link, hybrid }: { link: HybridGithubLink; hybrid: Hybr
   };
 
   return (
-    <li className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40 p-4" data-testid="hybrid-github-link" data-installation={link.installation_id}>
+    <li className="min-w-0 rounded-lg border border-line bg-inset p-4" data-testid="hybrid-github-link" data-installation={link.installation_id}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <p className="flex min-w-0 items-center gap-2 text-sm font-medium text-zinc-100">
-          <span aria-hidden="true" className="shrink-0 text-zinc-400"><GitHubIcon /></span>
+        <p className="flex min-w-0 items-center gap-2 text-sm font-medium text-fg">
+          <span aria-hidden="true" className="shrink-0 text-fg-muted"><GitHubIcon /></span>
           <span className="min-w-0 wrap-anywhere">{link.account}</span>
           <Chip tone="neutral">{scope.chip}</Chip>
         </p>
@@ -641,10 +641,10 @@ function GithubLinkCard({ link, hybrid }: { link: HybridGithubLink; hybrid: Hybr
           {busy === "unlink" ? "Unlinking…" : "Unlink"}
         </button>
       </div>
-      <p className="mt-2 text-sm text-zinc-400" data-testid="hybrid-repos-events">
+      <p className="mt-2 text-sm text-fg-muted" data-testid="hybrid-repos-events">
         Every GitHub event from {link.account} reaches this install, from every repository the app is installed on.
       </p>
-      <p className="mt-2 text-sm text-zinc-300" data-testid="hybrid-repos-scope">{scope.text}</p>
+      <p className="mt-2 text-sm text-fg-secondary" data-testid="hybrid-repos-scope">{scope.text}</p>
       {repos.length === 0 ? (
         ceiling && ceiling.length > 0 && (
           <RepoNames names={ceiling} account={link.account} />
@@ -652,13 +652,13 @@ function GithubLinkCard({ link, hybrid }: { link: HybridGithubLink; hybrid: Hybr
       ) : (
         <ul className="mt-2 flex min-w-0 flex-wrap gap-2" aria-label={`Repositories for ${link.account}`}>
           {repos.map((r) => (
-            <li key={r} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 py-0.5 pl-2.5 pr-1 text-sm text-zinc-200">
+            <li key={r} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-line-strong bg-raised py-0.5 pl-2.5 pr-1 text-sm text-fg">
               <span className="min-w-0 wrap-anywhere">{r}</span>
               <button
                 type="button"
                 aria-label={`Remove ${r}`}
                 onClick={() => setRepos(repos.filter((x) => x !== r))}
-                className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 [&_svg]:h-3 [&_svg]:w-3 ${focusRing}`}
+                className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-control hover:text-fg [&_svg]:h-3 [&_svg]:w-3 ${focusRing}`}
               >
                 <XIcon />
               </button>
@@ -666,7 +666,7 @@ function GithubLinkCard({ link, hybrid }: { link: HybridGithubLink; hybrid: Hybr
           ))}
         </ul>
       )}
-      <p className="mt-3 text-xs text-zinc-400">
+      <p className="mt-3 text-xs text-fg-muted">
         {repos.length === 0
           ? "To limit it to some of them, add those here and save."
           : "Remove them all and save to go back to every repository."}
@@ -732,7 +732,7 @@ function IntegrationsRow({ hybrid, s }: RowProps) {
               options={APPS_MODES.map(({ value, label }) => ({ value, label }))}
             />
           </div>
-          <p className="mt-2 max-w-prose text-sm text-zinc-400" data-testid="hybrid-apps-line">{current.line}</p>
+          <p className="mt-2 max-w-prose text-sm text-fg-muted" data-testid="hybrid-apps-line">{current.line}</p>
           <ul className="mt-3 flex min-w-0 flex-wrap gap-2" aria-label="Tools this covers" data-testid="hybrid-apps-tools">
             {tools.map((i) => (
               <li key={i.id} data-testid={`hybrid-integration-${i.id}`} data-mode={i.mode} data-uses-coderhelm={String(i.uses_coderhelm)}>
@@ -749,20 +749,20 @@ function IntegrationsRow({ hybrid, s }: RowProps) {
         <dl className="mt-4 grid min-w-0 gap-y-1 text-sm">
           {direct.length > 0 && (
             <div className="min-w-0" data-testid="hybrid-apps-direct">
-              <dt className="inline text-zinc-300">No app needed: </dt>
-              <dd className="inline text-zinc-400">{direct.map((i) => i.name).join("; ")}</dd>
+              <dt className="inline text-fg-secondary">No app needed: </dt>
+              <dd className="inline text-fg-muted">{direct.map((i) => i.name).join("; ")}</dd>
             </div>
           )}
           {included.length > 0 && (
             <div className="min-w-0" data-testid="hybrid-apps-included">
-              <dt className="inline text-zinc-300">Always through CoderHelm&apos;s app: </dt>
-              <dd className="inline text-zinc-400">{included.map((i) => i.name).join("; ")}</dd>
+              <dt className="inline text-fg-secondary">Always through CoderHelm&apos;s app: </dt>
+              <dd className="inline text-fg-muted">{included.map((i) => i.name).join("; ")}</dd>
             </div>
           )}
           {unavailable.length > 0 && (
             <div className="min-w-0" data-testid="hybrid-apps-unavailable">
-              <dt className="inline text-zinc-300">Not through CoderHelm: </dt>
-              <dd className="inline text-zinc-400">{unavailable.map((i) => i.name).join("; ")}</dd>
+              <dt className="inline text-fg-secondary">Not through CoderHelm: </dt>
+              <dd className="inline text-fg-muted">{unavailable.map((i) => i.name).join("; ")}</dd>
             </div>
           )}
         </dl>
@@ -782,8 +782,8 @@ function SharingRow({ hybrid, s }: RowProps) {
     <div className={row} id="hybrid-sharing" data-testid="hybrid-sharing" data-enabled={String(share.enabled)}>
       <div className="flex min-w-0 items-start justify-between gap-4">
         <div className="min-w-0">
-          <h3 id={`${base}-label`} className="text-sm font-semibold text-zinc-100">Share failed deliveries with CoderHelm support</h3>
-          <p id={`${base}-help`} className="mt-1 max-w-prose text-sm text-zinc-400">Off unless you turn it on. You can turn it off at any time.</p>
+          <h3 id={`${base}-label`} className="text-sm font-semibold text-fg">Share failed deliveries with CoderHelm support</h3>
+          <p id={`${base}-help`} className="mt-1 max-w-prose text-sm text-fg-muted">Off unless you turn it on. You can turn it off at any time.</p>
         </div>
         <Switch
           checked={share.enabled}
@@ -795,16 +795,16 @@ function SharingRow({ hybrid, s }: RowProps) {
         />
       </div>
       <div className="mt-3 grid min-w-0 gap-3 md:grid-cols-2">
-        <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3 text-sm">
-          <p className="font-medium text-zinc-200">What you get</p>
-          <ul className="mt-1.5 space-y-1 text-zinc-400">
+        <div className="min-w-0 rounded-lg border border-line bg-inset p-3 text-sm">
+          <p className="font-medium text-fg">What you get</p>
+          <ul className="mt-1.5 space-y-1 text-fg-muted">
             <li>Support can see failed deliveries and help you find the cause</li>
             <li>A heads-up from CoderHelm when deliveries to this install keep failing</li>
           </ul>
         </div>
-        <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3 text-sm">
-          <p className="font-medium text-zinc-200">Exactly what is sent</p>
-          <ul className="mt-1.5 space-y-1 text-zinc-400">
+        <div className="min-w-0 rounded-lg border border-line bg-inset p-3 text-sm">
+          <p className="font-medium text-fg">Exactly what is sent</p>
+          <ul className="mt-1.5 space-y-1 text-fg-muted">
             <li>For failed deliveries only: source, event type, status, reason code, attempts and timings</li>
             <li>Never headers</li>
             <li>Never payloads, unless you also turn on payload previews below</li>
@@ -812,10 +812,10 @@ function SharingRow({ hybrid, s }: RowProps) {
         </div>
       </div>
       {share.enabled && (
-        <div className="mt-4 flex min-w-0 items-start justify-between gap-4 border-l-2 border-zinc-800 pl-4">
+        <div className="mt-4 flex min-w-0 items-start justify-between gap-4 border-l-2 border-line pl-4">
           <div className="min-w-0">
-            <p id={`${base}-payloads`} className="text-sm font-medium text-zinc-100">Include payload previews</p>
-            <p className="mt-0.5 max-w-prose text-sm text-zinc-400">The first part of each failed delivery&apos;s body, so support can see what arrived. It may hold repository names, titles and comments.</p>
+            <p id={`${base}-payloads`} className="text-sm font-medium text-fg">Include payload previews</p>
+            <p className="mt-0.5 max-w-prose text-sm text-fg-muted">The first part of each failed delivery&apos;s body, so support can see what arrived. It may hold repository names, titles and comments.</p>
           </div>
           <Switch
             checked={share.payloads}
@@ -848,13 +848,13 @@ function HybridCheckRow({ check }: { check: HybridCheck }) {
         <span className="scale-75">{look.icon}</span>
       </span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-100">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
           <span className="min-w-0">{check.title}</span>
           <Chip tone={st.tone}>{st.label}</Chip>
         </p>
         {check.fix && check.status !== "pass" && (
-          <p className="mt-1 text-sm text-zinc-300">
-            <span className="font-medium text-zinc-100">{check.status === "wait" ? "What happens next: " : "How to fix: "}</span>
+          <p className="mt-1 text-sm text-fg-secondary">
+            <span className="font-medium text-fg">{check.status === "wait" ? "What happens next: " : "How to fix: "}</span>
             {check.fix}
           </p>
         )}
@@ -885,7 +885,7 @@ function ChecksRow({ hybrid, checks }: { hybrid: HybridState; checks: HybridChec
               : "All passed. Checked live from this install."}
         </p>
       </RowHeading>
-      <ul className="mt-3 divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800" aria-label="Hybrid checks">
+      <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line" aria-label="Hybrid checks">
         {checks.map((c) => <HybridCheckRow key={`${c.id}-${c.code}`} check={c} />)}
       </ul>
     </div>

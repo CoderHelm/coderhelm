@@ -171,7 +171,7 @@ function RunRow({ run }: { run: TestRun }) {
         look.label,
         <Code key="branch">{run.branch}</Code>,
         run.pr ? (
-          <a key="pr" href={githubPrUrl(run.repo, run.pr)} target="_blank" rel="noreferrer" className="text-zinc-400 underline underline-offset-2 hover:text-zinc-200">
+          <a key="pr" href={githubPrUrl(run.repo, run.pr)} target="_blank" rel="noreferrer" className="text-fg-muted underline underline-offset-2 hover:text-fg">
             PR #{run.pr}
           </a>
         ) : null,
@@ -183,11 +183,11 @@ function RunRow({ run }: { run: TestRun }) {
       summaryTone="waiting"
       chips={
         <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
-          <span className="text-emerald-300">{run.passed} passed</span>
+          <span className="text-good">{run.passed} passed</span>
           {/* Zero counts say nothing; only what happened is shown. */}
-          {run.failed > 0 && <span className="text-red-300">{run.failed} failed</span>}
-          {run.flaky > 0 && <span className="text-amber-300">{run.flaky} passed on retry</span>}
-          {run.skipped > 0 && <span className="text-zinc-500">{run.skipped} skipped</span>}
+          {run.failed > 0 && <span className="text-bad">{run.failed} failed</span>}
+          {run.flaky > 0 && <span className="text-warn">{run.flaky} passed on retry</span>}
+          {run.skipped > 0 && <span className="text-fg-subtle">{run.skipped} skipped</span>}
         </span>
       }
       time={run.started_at}
@@ -242,9 +242,9 @@ export function FailureGroupsView({ repo }: { repo: string }) {
               title={<span className="font-mono">{g.message}</span>}
               titleText={g.message}
               meta={[
-                g.selector ? <span key="sel">Element <code className="text-zinc-300">{g.selector}</code></span> : null,
+                g.selector ? <span key="sel">Element <code className="text-fg-secondary">{g.selector}</code></span> : null,
                 g.step ? `Step: ${g.step}` : null,
-                <span key="tests" className="text-zinc-200">{plural(g.tests, "test")}</span>,
+                <span key="tests" className="text-fg">{plural(g.tests, "test")}</span>,
                 `${plural(g.failures_7d, "failure")} this week`,
                 g.cause && g.cause !== "unknown" ? CAUSE_LABEL[g.cause] : null,
               ]}

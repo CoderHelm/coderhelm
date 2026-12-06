@@ -14,31 +14,31 @@ export function Markdown({ children, codeLang }: { children: string; /** The lan
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       components={{
-        h1: ({ children }) => <h1 className={`text-lg font-bold text-zinc-100 mt-4 mb-2 first:mt-0 ${MEASURE}`}>{children}</h1>,
-        h2: ({ children }) => <h2 className={`text-base font-semibold text-zinc-200 mt-4 mb-2 first:mt-0 ${MEASURE}`}>{children}</h2>,
-        h3: ({ children }) => <h3 className={`text-sm font-semibold text-zinc-200 mt-3 mb-1 ${MEASURE}`}>{children}</h3>,
-        h4: ({ children }) => <h4 className={`text-sm font-medium text-zinc-300 mt-2 mb-1 ${MEASURE}`}>{children}</h4>,
-        p: ({ children }) => <p className={`text-sm text-zinc-300 mb-2 last:mb-0 leading-relaxed ${MEASURE}`}>{children}</p>,
-        ul: ({ children }) => <ul className={`list-disc pl-5 marker:text-zinc-500 text-sm text-zinc-300 mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ul>,
-        ol: ({ children }) => <ol className={`list-decimal pl-5 marker:text-zinc-500 text-sm text-zinc-300 mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ol>,
+        h1: ({ children }) => <h1 className={`text-lg font-semibold text-fg mt-4 mb-2 first:mt-0 ${MEASURE}`}>{children}</h1>,
+        h2: ({ children }) => <h2 className={`text-base font-semibold text-fg mt-4 mb-2 first:mt-0 ${MEASURE}`}>{children}</h2>,
+        h3: ({ children }) => <h3 className={`text-sm font-semibold text-fg mt-3 mb-1 ${MEASURE}`}>{children}</h3>,
+        h4: ({ children }) => <h4 className={`text-sm font-medium text-fg-secondary mt-2 mb-1 ${MEASURE}`}>{children}</h4>,
+        p: ({ children }) => <p className={`text-sm text-fg-secondary mb-2 last:mb-0 leading-relaxed ${MEASURE}`}>{children}</p>,
+        ul: ({ children }) => <ul className={`list-disc pl-5 marker:text-fg-subtle text-sm text-fg-secondary mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ul>,
+        ol: ({ children }) => <ol className={`list-decimal pl-5 marker:text-fg-subtle text-sm text-fg-secondary mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ol>,
         li: ({ children }) => <li className="leading-relaxed [&>ul]:mt-1 [&>ol]:mt-1 [&>ul]:mb-0 [&>ol]:mb-0">{children}</li>,
         ...(codeLang ? markdownCodeFor(codeLang) : markdownCode),
-        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 underline underline-offset-2">{children}</a>,
-        blockquote: ({ children }) => <blockquote className={`border-l-2 border-zinc-700 pl-3 text-sm text-zinc-400 italic mb-2 ${MEASURE}`}>{children}</blockquote>,
+        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent underline underline-offset-2">{children}</a>,
+        blockquote: ({ children }) => <blockquote className={`border-l-2 border-line-strong pl-3 text-sm text-fg-muted italic mb-2 ${MEASURE}`}>{children}</blockquote>,
         // A table wider than its card scrolls inside it, with a fade on the edge that has more, so a cut-off column reads as "scroll", not as clipped text.
         table: ({ children }) => (
           <ScrollFade axis="x" className="mb-2" fadeFrom="from-zinc-900">
-            <table className="text-sm text-zinc-300 border-collapse w-full">{children}</table>
+            <table className="text-sm text-fg-secondary border-collapse w-full">{children}</table>
           </ScrollFade>
         ),
-        thead: ({ children }) => <thead className="border-b border-zinc-700">{children}</thead>,
-        th: ({ children }) => <th className="text-left text-xs font-medium text-zinc-300 px-3 py-1.5">{children}</th>,
-        td: ({ children }) => <td className="text-sm text-zinc-300 px-3 py-1.5 border-t border-zinc-800 align-top [&:has(code)]:min-w-[14rem]">{children}</td>,
-        hr: () => <hr className="border-zinc-800 my-3" />,
-        strong: ({ children }) => <strong className="font-semibold text-zinc-200">{children}</strong>,
-        em: ({ children }) => <em className="italic text-zinc-300">{children}</em>,
+        thead: ({ children }) => <thead className="border-b border-line-strong">{children}</thead>,
+        th: ({ children }) => <th className="text-left text-xs font-medium text-fg-secondary px-3 py-1.5">{children}</th>,
+        td: ({ children }) => <td className="text-sm text-fg-secondary px-3 py-1.5 border-t border-line align-top [&:has(code)]:min-w-[14rem]">{children}</td>,
+        hr: () => <hr className="border-line my-3" />,
+        strong: ({ children }) => <strong className="font-semibold text-fg">{children}</strong>,
+        em: ({ children }) => <em className="italic text-fg-secondary">{children}</em>,
         input: ({ checked, ...props }) => (
-          <input {...props} checked={checked} disabled className="mr-1.5 accent-emerald-500" type="checkbox" />
+          <input {...props} checked={checked} disabled className="mr-1.5 accent-good-solid" type="checkbox" />
         ),
       }}
     >
@@ -64,8 +64,8 @@ export function InlineMarkdown({ children }: { children: string }) {
       components={{
         p: ({ children }) => <>{children}</>,
         code: ({ children }) => <Code>{children}</Code>,
-        strong: ({ children }) => <strong className="font-semibold text-zinc-200">{children}</strong>,
-        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 underline underline-offset-2">{children}</a>,
+        strong: ({ children }) => <strong className="font-semibold text-fg">{children}</strong>,
+        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent underline underline-offset-2">{children}</a>,
       }}
     >
       {children}

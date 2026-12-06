@@ -100,7 +100,7 @@ export function CodeBlock({
       onClick={copy}
       data-testid="code-copy"
       className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs transition-colors motion-reduce:transition-none ${
-        copied === "copied" ? "text-emerald-300" : copied === "failed" ? "text-red-300" : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        copied === "copied" ? "text-good" : copied === "failed" ? "text-bad" : "text-fg-muted hover:bg-control hover:text-fg"
       } ${focusRing}`}
     >
       <span aria-hidden="true" className="scale-[0.8]">{copied === "copied" ? <CheckIcon /> : <CopyIcon />}</span>
@@ -118,27 +118,27 @@ export function CodeBlock({
       data-testid={testId}
       data-code-block=""
       data-lang={resolveLang(lang) ?? lang ?? "text"}
-      className={`group/code relative min-w-0 max-w-full overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 ${className}`}
+      className={`group/code relative min-w-0 max-w-full overflow-hidden rounded-lg border border-line bg-canvas ${className}`}
     >
       {title && (
-        <figcaption className="flex h-9 min-w-0 items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-900/60 pl-3 pr-1">
+        <figcaption className="flex h-9 min-w-0 items-center justify-between gap-2 border-b border-line bg-surface pl-3 pr-1">
           <span className="flex min-w-0 items-center gap-2 text-xs">
             {isShell(lang) && !filename ? <TerminalGlyph /> : null}
-            <span className={`truncate ${filename ? "font-mono text-zinc-200" : caption ? "text-zinc-300" : "text-zinc-400"}`}>{title}</span>
-            {!filename && caption && language && <span className="shrink-0 text-zinc-400">{language}</span>}
+            <span className={`truncate ${filename ? "font-mono text-fg" : caption ? "text-fg-secondary" : "text-fg-muted"}`}>{title}</span>
+            {!filename && caption && language && <span className="shrink-0 text-fg-muted">{language}</span>}
           </span>
           {button}
         </figcaption>
       )}
       {!title && (
-        <div className="absolute right-1 top-1 z-10 rounded-md bg-zinc-950/90 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/code:opacity-100 [@media(hover:hover)]:has-[:focus-visible]:opacity-100">
+        <div className="absolute right-1 top-1 z-10 rounded-md bg-inset [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/code:opacity-100 [@media(hover:hover)]:has-[:focus-visible]:opacity-100">
           {button}
         </div>
       )}
       <pre
         tabIndex={0}
         onKeyDown={onKeyDown}
-        className={`min-w-0 overflow-auto py-3 font-mono text-[0.78rem] leading-relaxed text-zinc-300 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-500 ${maxHeightClass}`}
+        className={`min-w-0 overflow-auto py-3 font-mono text-sm leading-relaxed text-fg-secondary outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-emphasis ${maxHeightClass}`}
       >
         <code className={`block ${wrap ? "w-full" : "w-max min-w-full"}`}>
           {lines.map((line, i) => {
@@ -152,23 +152,23 @@ export function CodeBlock({
                 data-marked={mark || undefined}
                 className={`flex ${!title && i === 0 ? "pr-24" : ""} ${
                   line.kind === "add"
-                    ? "bg-emerald-500/10"
+                    ? "bg-good-soft"
                     : line.kind === "del"
-                      ? "bg-red-500/10"
+                      ? "bg-bad-soft"
                       : mark
-                        ? "bg-sky-400/10 shadow-[inset_2px_0_0_var(--color-sky-400)]"
+                        ? "bg-info-soft shadow-[inset_2px_0_0_var(--color-sky-400)]"
                         : ""
                 }`}
               >
                 {lineNumbers && (
-                  <span aria-hidden="true" className="w-10 shrink-0 select-none pr-3 text-right tabular-nums text-zinc-400">
+                  <span aria-hidden="true" className="w-10 shrink-0 select-none pr-3 text-right tabular-nums text-fg-muted">
                     {n ?? ""}
                   </span>
                 )}
                 {line.diffable && (
                   <span
                     aria-hidden="true"
-                    className={`w-6 shrink-0 select-none text-center ${line.kind === "add" ? "text-emerald-400" : line.kind === "del" ? "text-red-400" : ""}`}
+                    className={`w-6 shrink-0 select-none text-center ${line.kind === "add" ? "text-good" : line.kind === "del" ? "text-bad" : ""}`}
                   >
                     {line.kind === "add" ? "+" : line.kind === "del" ? "−" : " "}
                   </span>
@@ -177,7 +177,7 @@ export function CodeBlock({
                   {line.kind === "add" && <span className="sr-only">Added: </span>}
                   {line.kind === "del" && <span className="sr-only">Removed: </span>}
                   {line.prompt && (
-                    <span aria-hidden="true" data-prompt="" className="select-none text-zinc-500">
+                    <span aria-hidden="true" data-prompt="" className="select-none text-fg-subtle">
                       {line.prompt}
                     </span>
                   )}
@@ -194,8 +194,8 @@ export function CodeBlock({
 }
 
 function LineText({ line, tokens, patch }: { line: Line; tokens?: Token[]; patch: boolean }) {
-  if (line.kind === "meta") return <span className="text-zinc-500">{line.text}</span>;
-  if (line.kind === "output") return <span className="text-zinc-400">{line.text}</span>;
+  if (line.kind === "meta") return <span className="text-fg-subtle">{line.text}</span>;
+  if (line.kind === "output") return <span className="text-fg-muted">{line.text}</span>;
   if (patch || !tokens || tokens.length === 0) {
     return <>{line.text}</>;
   }
@@ -212,7 +212,7 @@ function LineText({ line, tokens, patch }: { line: Line; tokens?: Token[]; patch
 
 function TerminalGlyph() {
   return (
-    <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-zinc-500">
+    <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-fg-subtle">
       <polyline points="4 17 10 11 4 5" />
       <line x1="12" y1="19" x2="20" y2="19" />
     </svg>

@@ -42,7 +42,7 @@ export function Drawer({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/60" />
+        <Dialog.Overlay className="fixed inset-0 z-[60] bg-scrim" />
         <Dialog.Content
           data-testid={testId}
           data-drawer=""
@@ -54,18 +54,18 @@ export function Drawer({
             }
           }}
           {...(description ? {} : { "aria-describedby": undefined })}
-          className="fixed inset-0 z-[61] flex h-[100dvh] flex-col overflow-hidden bg-zinc-900 shadow-2xl sm:left-auto sm:w-[min(40rem,100vw)] sm:border-l sm:border-zinc-800"
+          className="fixed inset-0 z-[61] flex h-[100dvh] flex-col overflow-hidden bg-raised shadow-dialog sm:left-auto sm:w-[min(40rem,100vw)] sm:border-l sm:border-line"
         >
-          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-800 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-4">
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-4">
             <div className="min-w-0 flex-1">
-              <Dialog.Title className="text-base font-semibold text-zinc-100 [overflow-wrap:anywhere]">{title}</Dialog.Title>
-              {description && <Dialog.Description className="mt-1 text-sm text-zinc-400">{description}</Dialog.Description>}
+              <Dialog.Title className="text-base font-semibold text-fg [overflow-wrap:anywhere]">{title}</Dialog.Title>
+              {description && <Dialog.Description className="mt-1 text-sm text-fg-muted">{description}</Dialog.Description>}
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {actions}
               <Dialog.Close
                 aria-label="Close"
-                className={`-mr-1 inline-flex h-8 w-8 max-md:h-11 max-md:w-11 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+                className={`-mr-1 inline-flex h-8 w-8 max-md:h-11 max-md:w-11 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
               >
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                   <line x1="6" y1="6" x2="18" y2="18" />
@@ -78,7 +78,7 @@ export function Drawer({
             {children}
           </div>
           {footer && (
-            <div className="shrink-0 border-t border-zinc-800 bg-zinc-900 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
+            <div className="shrink-0 border-t border-line bg-raised px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
               {footer}
             </div>
           )}

@@ -48,7 +48,7 @@ export function Tabs({
   // margin on the row itself would make the scroll box 1px taller inside than
   // out, so it scrolled (and showed a scrollbar) even when every tab fit.
   const row = (
-    <ul className="flex min-w-max gap-x-1 border-b border-zinc-800">
+    <ul className="flex min-w-max gap-x-1 border-b border-line">
       {items.map((t) => {
         const on = t.value === value;
         return (
@@ -57,7 +57,7 @@ export function Tabs({
               href={t.href}
               aria-current={on ? "page" : undefined}
               className={`-mb-px inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-t border-b-2 px-3 text-sm ${
-                on ? "border-zinc-100 font-medium text-zinc-100" : "border-transparent text-zinc-400 hover:text-zinc-100"
+                on ? "border-fg font-medium text-fg" : "border-transparent text-fg-muted hover:text-fg"
               } ${focusRing}`}
             >
               {t.label}
@@ -72,7 +72,7 @@ export function Tabs({
   return (
     <nav aria-label={label} className={className}>
       {asSelect && (
-        <div className="border-b border-zinc-800 pb-3 sm:hidden">
+        <div className="border-b border-line pb-3 sm:hidden">
           <Select
             aria-label={label}
             value={current?.value ?? ""}

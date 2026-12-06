@@ -472,14 +472,14 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
 
   if (user.status === "deactivated") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-950">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
         {tabTitle}
         <div className="flex flex-col items-center gap-6 max-w-md text-center px-6">
-          <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400" aria-hidden="true">
+          <div className="w-12 h-12 rounded-full bg-bad-soft border border-bad-line flex items-center justify-center text-bad" aria-hidden="true">
             <WarningIcon />
           </div>
-          <h1 className="text-xl font-semibold text-zinc-50">The GitHub app was removed</h1>
-          <p className="text-sm text-zinc-300">
+          <h1 className="text-xl font-semibold text-fg-strong">The GitHub app was removed</h1>
+          <p className="text-sm text-fg-secondary">
             CoderHelm can&apos;t reach your code until someone with admin rights on your GitHub organization reinstalls the CoderHelm app.
             Runs and reviews are paused until then.
           </p>
@@ -505,7 +505,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           </div>
           {teams.filter((t) => t.status !== "deactivated").length > 0 && (
             <div className="mt-2">
-              <p className="text-sm text-zinc-400 mb-2">Or switch to an active organization:</p>
+              <p className="text-sm text-fg-muted mb-2">Or switch to an active organization:</p>
               {teams.filter((t) => t.status !== "deactivated" && !t.current).map((t) => (
                 <button
                   key={t.team_id}
@@ -518,7 +518,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
                       window.alert(e instanceof ApiError && e.code === "sso_required" ? e.message : `Could not switch to ${t.org}. Try again.`);
                     }
                   }}
-                  className={`block mx-auto mt-1 text-sm text-zinc-300 hover:text-white underline rounded ${focusRing}`}
+                  className={`block mx-auto mt-1 text-sm text-fg-secondary hover:text-fg-strong underline rounded ${focusRing}`}
                 >
                   Switch to {t.org}
                 </button>
@@ -535,7 +535,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     <ConfirmProvider>
     <CommandPaletteProvider pages={palettePages(user, pluginsOn)} user={user}>
     <TopBarProvider>
-      <div className="flex min-h-screen bg-zinc-950">
+      <div className="flex min-h-screen bg-canvas">
         <ShellNav
           usage={usage}
           user={user}
@@ -568,7 +568,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
             <SetupBanner />
             {inSettings(pathname) ? (
               <div data-settings-layout="" className="w-full min-w-0">
-                <div className="min-w-0 pb-24 md:pb-32" data-testid="settings-content">
+                <div className="min-w-0 pb-24 md:pb-24" data-testid="settings-content">
                   <SettingsPageTabs />
                   {children}
                 </div>
@@ -622,7 +622,7 @@ function ShellNav({
   return (
     <>
       {menuOpen && (
-        <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={onCloseMenu} />
+        <div aria-hidden="true" className="fixed inset-0 z-40 bg-scrim md:hidden" onClick={onCloseMenu} />
       )}
       <div
         id="app-menu"
@@ -630,14 +630,14 @@ function ShellNav({
         role={menuOpen ? "dialog" : undefined}
         aria-modal={menuOpen ? true : undefined}
         aria-label={menuOpen ? "Menu" : undefined}
-        className={`${menuOpen ? "fixed inset-0 z-50 flex animate-sheet-up bg-zinc-950" : "hidden"} md:contents`}
+        className={`${menuOpen ? "fixed inset-0 z-50 flex animate-sheet-up bg-canvas" : "hidden"} md:contents`}
       >
         <Sidebar usage={usage} user={user} teams={teams} pluginsOn={pluginsOn} counts={counts} sheetOpen={menuOpen} />
         <button
           type="button"
           onClick={onCloseMenu}
           data-testid="menu-close"
-          className={`md:hidden absolute right-2 top-[max(0.5rem,env(safe-area-inset-top))] inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-base text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+          className={`md:hidden absolute right-2 top-[max(0.5rem,env(safe-area-inset-top))] inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-base text-fg-secondary hover:bg-control hover:text-fg ${focusRing}`}
         >
           <XIcon />
           Close
@@ -710,8 +710,8 @@ function TeamSwitcher({
   if (!currentTeam) return null;
 
   return (
-    <div ref={ref} className="relative mb-2 pb-3 border-b border-zinc-800/60">
-      <p className="px-2 mb-1.5 text-xs font-medium text-zinc-400">Team</p>
+    <div ref={ref} className="relative mb-2 pb-3 border-b border-line">
+      <p className="px-2 mb-1.5 text-xs font-medium text-fg-muted">Team</p>
       <button
         type="button"
         onClick={() => canSwitch && setOpen(!open)}
@@ -720,29 +720,29 @@ function TeamSwitcher({
         aria-label={canSwitch ? `Team: ${currentTeam.org}. Switch team` : `Team: ${currentTeam.org}`}
         className={`w-full flex items-center gap-2.5 px-2.5 py-2 max-md:min-h-14 rounded-lg text-left transition-colors disabled:opacity-50 border ${focusRing} ${
           canSwitch
-            ? "hover:bg-zinc-800/60 border-zinc-800 cursor-pointer"
+            ? "hover:bg-hover border-line cursor-pointer"
             : "border-transparent cursor-default"
-        } ${open ? "bg-zinc-800/60 border-zinc-700" : ""}`}
+        } ${open ? "bg-hover border-line-strong" : ""}`}
       >
         {/* The initial is drawn from an attribute, so the button's visible words are the team's name alone. */}
         <span
           aria-hidden="true"
           data-initial={currentTeam.org.charAt(0).toUpperCase()}
-          className="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-sm before:content-[attr(data-initial)]"
+          className="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-semibold text-fg-strong shrink-0 shadow-sm before:content-[attr(data-initial)]"
         />
         <div className="flex-1 min-w-0">
-          <span className="text-sm max-md:text-base font-medium text-zinc-100 truncate block">{currentTeam.org}</span>
+          <span className="text-sm max-md:text-base font-medium text-fg truncate block">{currentTeam.org}</span>
         </div>
         {canSwitch && (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-zinc-500 shrink-0" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-fg-subtle shrink-0" aria-hidden="true">
             <polyline points="7 15 12 20 17 15" />
             <polyline points="7 9 12 4 17 9" />
           </svg>
         )}
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-50 py-1 max-h-56 max-md:max-h-[60dvh] overflow-y-auto">
-          <p className="px-3 py-1.5 text-xs font-medium text-zinc-400">Switch team</p>
+        <div className="absolute left-0 right-0 top-full mt-1 bg-raised border border-line-strong rounded-lg shadow-popover z-50 py-1 max-h-56 max-md:max-h-[60dvh] overflow-y-auto">
+          <p className="px-3 py-1.5 text-xs font-medium text-fg-muted">Switch team</p>
           {activeTeams.map((t) => (
             <button
               type="button"
@@ -751,16 +751,16 @@ function TeamSwitcher({
               onClick={() => { onSwitch(t.team_id); setOpen(false); }}
               className={`w-full flex items-center gap-2.5 px-3 py-2 max-md:min-h-12 max-md:text-base text-left text-sm transition-colors ${focusRing} ${
                 t.team_id === currentTeam.team_id
-                  ? "text-zinc-100 bg-zinc-800"
-                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50"
+                  ? "text-fg bg-control"
+                  : "text-fg-muted hover:text-fg hover:bg-hover"
               }`}
             >
-              <span className="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-bold text-white shrink-0">
+              <span className="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-semibold text-fg-strong shrink-0">
                 {t.org.charAt(0).toUpperCase()}
               </span>
               <span className="truncate">{t.org}</span>
               {t.team_id === currentTeam.team_id && (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="ml-auto text-blue-400 shrink-0" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="ml-auto text-accent shrink-0" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
               )}
@@ -947,14 +947,14 @@ function Sidebar({
     // browser's toolbar.
     // On a phone it is the Menu sheet: the whole screen, rows at least 48px
     // tall in 18px type, clear of the notch and the home indicator.
-    <nav ref={navRef} aria-label="Main" className="w-full md:w-56 md:border-r border-zinc-800/60 bg-zinc-950 flex flex-col h-dvh sticky top-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:p-0">
+    <nav ref={navRef} aria-label="Main" className="w-full md:w-56 md:border-r border-line bg-canvas flex flex-col h-dvh sticky top-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:p-0">
       <ScrollFade axis="y" className="flex-1" innerClassName="px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:pt-3" testId="sidebar-scroll">
       <Link
         href="/"
-        className={`mr-28 flex min-h-11 items-center gap-2.5 px-2 py-2 mb-1 rounded-md md:mr-0 md:min-h-0 ${focusRing}`}
+        className={`mr-24 flex min-h-11 items-center gap-2.5 px-2 py-2 mb-1 rounded-md md:mr-0 md:min-h-0 ${focusRing}`}
       >
         <Logo />
-        <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
+        <span className="text-sm font-semibold text-fg">CoderHelm</span>
       </Link>
 
       <TeamSwitcher teams={teams} currentTeam={currentTeam ?? null} switching={switching} onSwitch={handleSwitch} />
@@ -995,7 +995,7 @@ function Sidebar({
       {/* Platform pages (all teams, the support queue) are the hosted service's; a self-hosted install has neither. */}
       {!isSelfHosted() && visibleSections(user).some((x) => x.section.superAdminOnly) && (
         <div className="mt-3">
-          <p className="mb-1 px-2 text-xs font-medium text-zinc-400">Platform</p>
+          <p className="mb-1 px-2 text-xs font-medium text-fg-muted">Platform</p>
           <ul className="space-y-0.5">
             {visibleSections(user).filter((x) => x.section.superAdminOnly).map(({ section, href }) => (
               <NavItemLink
@@ -1023,7 +1023,7 @@ function Sidebar({
 
       <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3" data-testid="sidebar-footer">
       {/* Help: one menu, always in view, so help is one click from any page. */}
-      <div className="border-t border-zinc-800/60 pt-2">
+      <div className="border-t border-line pt-2">
         <HelpMenu issueHref={issueHref} waiting={support.waiting} current={pathname.startsWith("/support")} />
       </div>
 
@@ -1032,7 +1032,7 @@ function Sidebar({
       <UsageMeters usage={usage} testId="sidebar-token-meter" className="mt-2 max-md:hidden" />
 
       {user && (
-        <div className="mt-3 pt-3 border-t border-zinc-800/60 shrink-0">
+        <div className="mt-3 pt-3 border-t border-line shrink-0">
           <div className="flex items-center gap-2">
           {user.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -1042,15 +1042,15 @@ function Sidebar({
               className="w-6 h-6 rounded-full"
             />
           ) : (
-            <span aria-hidden="true" className="w-6 h-6 rounded-full bg-zinc-800 text-zinc-400 text-xs flex items-center justify-center">
+            <span aria-hidden="true" className="w-6 h-6 rounded-full bg-control text-fg-muted text-xs flex items-center justify-center">
               {(user.github_login || user.email || "?").charAt(0).toUpperCase()}
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-sm text-zinc-200 truncate" title={user.email}>{user.email || user.github_login}</p>
-            {user.github_login && <p className="text-xs text-zinc-400 truncate">@{user.github_login}</p>}
+            <p className="text-sm text-fg truncate" title={user.email}>{user.email || user.github_login}</p>
+            {user.github_login && <p className="text-xs text-fg-muted truncate">@{user.github_login}</p>}
             {runtimeConfig().version && (
-              <p className="text-xs text-zinc-400 truncate" data-testid="install-version" title="This install's CoderHelm version">
+              <p className="text-xs text-fg-muted truncate" data-testid="install-version" title="This install's CoderHelm version">
                 CoderHelm {runtimeConfig().version}
               </p>
             )}
@@ -1061,7 +1061,7 @@ function Sidebar({
             title="Sign out"
             aria-label="Sign out"
             data-testid="sign-out-icon"
-            className={`hidden md:inline-flex rounded p-1 text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer ${focusRing}`}
+            className={`hidden md:inline-flex rounded p-1 text-fg-muted hover:text-fg transition-colors cursor-pointer ${focusRing}`}
           >
             <SignOutIcon />
           </button>
@@ -1072,7 +1072,7 @@ function Sidebar({
             type="button"
             onClick={signOut}
             data-testid="sign-out"
-            className={`md:hidden mt-2 flex w-full min-h-12 items-center gap-2.5 rounded-md px-3 text-base text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100 cursor-pointer ${focusRing}`}
+            className={`md:hidden mt-2 flex w-full min-h-12 items-center gap-2.5 rounded-md px-3 text-base text-fg-secondary hover:bg-raised hover:text-fg cursor-pointer ${focusRing}`}
           >
             <span className="w-4 flex items-center justify-center" aria-hidden="true"><SignOutIcon /></span>
             Sign out
@@ -1091,14 +1091,14 @@ function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; te
     <Link
       href="/settings/budget"
       prefetch={false}
-      className={`block rounded-md border-t border-zinc-800/60 px-2 pb-1 pt-3 hover:bg-zinc-900 ${focusRing} ${className}`}
+      className={`block rounded-md border-t border-line px-2 pb-1 pt-3 hover:bg-raised ${focusRing} ${className}`}
       data-testid={testId}
       title={usageBreakdown(usage)}
       aria-label="Token usage this month: open Token limit"
     >
       <span className="mb-2 flex items-baseline justify-between gap-2 text-xs" title={usage.month ? resetLabel(usage.month) : undefined}>
-        <span className="whitespace-nowrap font-medium text-zinc-300">Usage this month</span>
-        {usage.month && <span className="whitespace-nowrap text-zinc-400">{resetLabel(usage.month).replace("Resets ", "")}</span>}
+        <span className="whitespace-nowrap font-medium text-fg-secondary">Usage this month</span>
+        {usage.month && <span className="whitespace-nowrap text-fg-muted">{resetLabel(usage.month).replace("Resets ", "")}</span>}
       </span>
       <TokenMeters limits={usageLimits(usage)} compact />
     </Link>
@@ -1127,7 +1127,7 @@ function GithubSignInAgain() {
   return (
     <a
       href={`${apiBase()}/auth/github`}
-      className={`text-sm text-zinc-300 hover:text-zinc-100 underline transition-colors rounded ${focusRing}`}
+      className={`text-sm text-fg-secondary hover:text-fg underline transition-colors rounded ${focusRing}`}
     >
       Then sign in with GitHub again
     </a>
@@ -1140,12 +1140,12 @@ function SignInProblemNotice({ problem }: { problem: SignInProblem }) {
     setChromeHref(openInChromeHref(window.location.origin + "/", navigator.userAgent));
   }, []);
   return (
-    <div role="alert" data-testid="sign-in-problem" className="w-full rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-300">
+    <div role="alert" data-testid="sign-in-problem" className="w-full rounded-lg bg-bad-soft border border-bad-line px-4 py-3 text-sm text-bad">
       <p className="wrap-anywhere">{problem.sentence}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         {problem.canRetry && problem.provider && (
           // Okta starts from the work email (a form), the others from a link.
-          <a href={problem.provider === "okta" ? "/?okta=1" : `${apiBase()}/auth/${problem.provider}`} className={`font-medium text-zinc-100 underline underline-offset-4 rounded ${focusRing}`}>
+          <a href={problem.provider === "okta" ? "/?okta=1" : `${apiBase()}/auth/${problem.provider}`} className={`font-medium text-fg underline underline-offset-4 rounded ${focusRing}`}>
             Try again
           </a>
         )}
@@ -1153,7 +1153,7 @@ function SignInProblemNotice({ problem }: { problem: SignInProblem }) {
           <>
             <CopyButton text={() => window.location.origin + "/"} label="Copy the link" copiedLabel="Link copied" variant="link" />
             {chromeHref && (
-              <a href={chromeHref} className={`font-medium text-zinc-100 underline underline-offset-4 rounded ${focusRing}`}>
+              <a href={chromeHref} className={`font-medium text-fg underline underline-offset-4 rounded ${focusRing}`}>
                 Open in Chrome
               </a>
             )}
@@ -1173,18 +1173,18 @@ function SignInProblemNotice({ problem }: { problem: SignInProblem }) {
 function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[] }) {
   const others = teams.filter((t) => t.status !== "deactivated" && !t.current);
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-zinc-950 px-4 py-10">
+    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
       <main className="w-full max-w-md space-y-6" data-testid="team-moved">
         <div className="flex items-center gap-2.5">
           <Logo />
-          <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
+          <span className="text-sm font-semibold text-fg">CoderHelm</span>
         </div>
         <div className="space-y-2">
-          <h1 className="text-xl font-semibold text-zinc-50">This team moved to its own CoderHelm</h1>
-          <p className="text-sm text-zinc-300">
+          <h1 className="text-xl font-semibold text-fg-strong">This team moved to its own CoderHelm</h1>
+          <p className="text-sm text-fg-secondary">
             Its work, settings and history are there now. Sign in there with the same email.
           </p>
-          {url && <p className="text-sm text-zinc-400 [overflow-wrap:anywhere]">{url}</p>}
+          {url && <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">{url}</p>}
         </div>
         {url && (
           <a href={url} rel="noopener noreferrer" className={buttonClass("primary")} data-testid="team-moved-link">
@@ -1193,7 +1193,7 @@ function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[]
         )}
         {others.length > 0 && (
           <div className="space-y-1">
-            <p className="text-sm text-zinc-400">Or switch to another team:</p>
+            <p className="text-sm text-fg-muted">Or switch to another team:</p>
             {others.map((t) => (
               <button
                 key={t.team_id}
@@ -1206,7 +1206,7 @@ function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[]
                     window.alert(e instanceof ApiError && e.code === "sso_required" ? e.message : `Could not switch to ${t.org}. Try again.`);
                   }
                 }}
-                className={`block text-sm text-zinc-300 hover:text-white underline rounded ${focusRing}`}
+                className={`block text-sm text-fg-secondary hover:text-fg-strong underline rounded ${focusRing}`}
               >
                 Switch to {t.org}
               </button>
@@ -1216,7 +1216,7 @@ function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[]
         <button
           type="button"
           onClick={signOut}
-          className={`block text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-100 rounded ${focusRing}`}
+          className={`block text-sm text-fg-muted underline underline-offset-4 hover:text-fg rounded ${focusRing}`}
         >
           Sign out
         </button>
@@ -1230,38 +1230,38 @@ function TwoFactorGate({ status, email, onDone }: { status: MyTwoFactor; email: 
   const hasIt = !!status.set_up;
   const who = status.self_hosted ? "Your organization" : "This team";
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-zinc-950 px-4 py-10">
+    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
       <main className="w-full max-w-md space-y-6" data-testid="two-factor-gate">
         <div className="flex items-center gap-2.5">
           <Logo />
-          <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
+          <span className="text-sm font-semibold text-fg">CoderHelm</span>
         </div>
         <div className="space-y-2">
-          <h1 className="text-xl font-semibold text-zinc-50">
+          <h1 className="text-xl font-semibold text-fg-strong">
             {hasIt ? "Sign in again with your code" : "Set up two-factor sign-in"}
           </h1>
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-fg-secondary">
             {who} requires two-factor sign-in. {hasIt
               ? status.set_up === "cognito" && fits === "app"
                 ? "Your code is on your password account. Sign out, then sign in with your email and password and enter the code from your authenticator app."
                 : "You have it set up, but this session started without your code. Sign out, then sign in again and enter the code from your authenticator app."
               : "Before you go on, set up an authenticator app: every sign-in will then ask for the 6-digit code it shows."}
           </p>
-          {email && <p className="text-sm text-zinc-400 [overflow-wrap:anywhere]">Signed in as {email}</p>}
+          {email && <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">Signed in as {email}</p>}
         </div>
         {!hasIt && (
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+          <div className="rounded-lg border border-line bg-surface p-4">
             <TwoFactorSetup kind={fits} onDone={onDone} />
           </div>
         )}
         <button
           type="button"
           onClick={signOut}
-          className={hasIt ? buttonClass("primary") : `text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-100 rounded ${focusRing}`}
+          className={hasIt ? buttonClass("primary") : `text-sm text-fg-muted underline underline-offset-4 hover:text-fg rounded ${focusRing}`}
         >
           {hasIt ? "Sign out and sign in again" : "Sign out"}
         </button>
-        <p className="text-sm text-zinc-400">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
+        <p className="text-sm text-fg-muted">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
       </main>
     </div>
   );
@@ -1310,7 +1310,7 @@ function SenderNote({ senders }: { senders?: SignInSenders }) {
   if (senders.setup) lines.push(`Set-up links come from ${senders.setup}.`);
   if (lines.length === 0) return null;
   return (
-    <div data-testid="sender-note" className="w-full space-y-1 text-xs text-zinc-400">
+    <div data-testid="sender-note" className="w-full space-y-1 text-xs text-fg-muted">
       {lines.map((l) => <p key={l}>{l}</p>)}
       <p>
         Not in your inbox after a few minutes? Check spam or quarantine, or ask IT to allow {lines.length > 1 ? "those addresses" : "that address"}.
@@ -1604,28 +1604,28 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950">
+    <div className="flex min-h-screen items-center justify-center bg-canvas">
       <div className="w-full max-w-sm px-6">
         <div className="flex flex-col items-center gap-6">
           <div className="flex flex-col items-center gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" className="w-12 h-12" aria-hidden="true">
               <polygon points="106,416 158,416 226,96 174,96" fill="white"/>
-              <polygon points="196,416 248,416 316,96 264,96" fill="#3B82F6"/>
+              <polygon points="196,416 248,416 316,96 264,96" className="fill-accent-solid" />
               <polygon points="286,416 338,416 406,96 354,96" fill="white"/>
             </svg>
-            <span className="text-2xl font-bold text-white tracking-tight">coderhelm</span>
+            <span className="text-2xl font-semibold text-fg-strong tracking-tight">coderhelm</span>
           </div>
 
           {problem && view === "login" && <SignInProblemNotice problem={problem} />}
 
           {error && (
-            <div role="alert" data-testid="auth-error" className="mt-2 w-full rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-2.5 text-sm text-red-400">
+            <div role="alert" data-testid="auth-error" className="mt-2 w-full rounded-lg bg-bad-soft border border-bad-line px-4 py-2.5 text-sm text-bad">
               {error}
             </div>
           )}
 
           {message && (
-            <div role="status" className="w-full rounded-lg bg-blue-500/10 border border-blue-500/20 px-4 py-2.5 text-sm text-blue-400">
+            <div role="status" className="w-full rounded-lg bg-accent-soft border border-accent-line px-4 py-2.5 text-sm text-accent">
               {message}
             </div>
           )}
@@ -1635,9 +1635,9 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── Login, for a team that requires single sign-on: its provider only ── */}
           {view === "login" && ssoOnly && (
             <div className="w-full space-y-4" data-testid="sso-required">
-              <div role="status" className="w-full rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-200">
+              <div role="status" className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg">
                 <p className="wrap-anywhere" data-testid="sso-required-words">{ssoRequiredWords}</p>
-                <p className="mt-1 text-zinc-400">
+                <p className="mt-1 text-fg-muted">
                   {ssoOnly.provider === "okta"
                     ? "Sign in with your work email. We'll send you to its Okta."
                     : "Sign in with your work Microsoft account."}
@@ -1648,7 +1648,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
               ) : (
                 <a
                   href={`${apiBase()}/auth/microsoft${ssoOnly.teamId ? `?team_id=${encodeURIComponent(ssoOnly.teamId)}` : ""}`}
-                  className="block w-full rounded-lg bg-blue-600 px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-500 transition-colors"
+                  className="block w-full rounded-lg bg-accent-solid px-4 py-2.5 text-center text-sm font-medium text-fg-strong hover:bg-accent-solid transition-colors"
                   data-testid="sso-microsoft"
                 >
                   Continue with Microsoft
@@ -1661,14 +1661,14 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {view === "login" && !ssoOnly && (
             <div className="w-full space-y-4">
               {!selfHosted && (
-              <div className="flex items-center justify-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                <span className="text-xs font-medium text-emerald-400">Open beta</span>
-                <span className="text-xs text-zinc-400">· anyone can sign up</span>
+              <div className="flex items-center justify-center gap-2 rounded-full bg-good-soft border border-good-line px-3 py-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-good-solid" />
+                <span className="text-xs font-medium text-good">Open beta</span>
+                <span className="text-xs text-fg-muted">· anyone can sign up</span>
               </div>
               )}
               {consentBack && methods.github && (
-              <p className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-300" data-testid="sign-in-reader">
+              <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-secondary" data-testid="sign-in-reader">
                 An app wants to read your team&apos;s knowledge. No CoderHelm account? Continue with GitHub: if your team lets people connect AI tools as readers, you get read only access, without a seat.
               </p>
               )}
@@ -1678,8 +1678,9 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 {methods.google && (
                 <a
                   href={`${apiBase()}/auth/google`}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 hover:bg-zinc-200 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-inverse px-4 py-2.5 text-sm font-medium text-fg-inverse hover:bg-inverse-hover transition-colors"
                 >
+                  {/* ui-lint-allow raw-hex: Google's logo keeps its own colors. */}
                   <svg className="w-4 h-4" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
                   Continue with Google
                 </a>
@@ -1688,7 +1689,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 {methods.github && (
                 <a
                   href={githubHref}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-control border border-line-strong px-4 py-2.5 text-sm font-medium text-fg hover:bg-control-hover transition-colors"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
                   Continue with GitHub
@@ -1698,7 +1699,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 {methods.microsoft && (
                 <a
                   href={`${apiBase()}/auth/microsoft`}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-control border border-line-strong px-4 py-2.5 text-sm font-medium text-fg hover:bg-control-hover transition-colors"
                 >
                   <MicrosoftMark />
                   Continue with Microsoft
@@ -1709,7 +1710,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 <button
                   type="button"
                   onClick={() => { setView("okta"); setError(""); setMessage(""); }}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700 transition-colors cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-control border border-line-strong px-4 py-2.5 text-sm font-medium text-fg hover:bg-control-hover transition-colors cursor-pointer"
                 >
                   <OktaMark />
                   Continue with Okta
@@ -1720,19 +1721,19 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
 
               {providers && (
               <div className="flex items-center gap-3">
-                <div className="flex-1 h-px bg-zinc-800" />
-                <span className="text-xs text-zinc-400">or</span>
-                <div className="flex-1 h-px bg-zinc-800" />
+                <div className="flex-1 h-px bg-control" />
+                <span className="text-xs text-fg-muted">or</span>
+                <div className="flex-1 h-px bg-control" />
               </div>
               )}
 
               <form onSubmit={(e) => { e.preventDefault(); handleLogin(); }} className="space-y-3">
                 <input type="email" name="email" id="login-email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); setMessage(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <input type="password" name="password" id="login-password" autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button type="submit" disabled={loading || !email || !password}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Signing in..." : "Sign in"}
                 </button>
               </form>
@@ -1741,12 +1742,12 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 {selfHosted ? (
                   <span />
                 ) : (
-                  <button onClick={() => { setView("signup"); setError(""); setMessage(""); }} className="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Create account</button>
+                  <button onClick={() => { setView("signup"); setError(""); setMessage(""); }} className="text-fg-muted hover:text-fg transition-colors cursor-pointer">Create account</button>
                 )}
-                <button onClick={() => { setView("forgot"); setError(""); setMessage(""); }} className="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Forgot password?</button>
+                <button onClick={() => { setView("forgot"); setError(""); setMessage(""); }} className="text-fg-muted hover:text-fg transition-colors cursor-pointer">Forgot password?</button>
               </div>
               {selfHosted && (
-                <p className="text-xs text-zinc-400 text-center" data-testid="login-invite-only">
+                <p className="text-xs text-fg-muted text-center" data-testid="login-invite-only">
                   New here? An admin adds you, and your invite email has the link to set up your account.
                 </p>
               )}
@@ -1756,10 +1757,10 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── Signup ── */}
           {view === "signup" && selfHosted && !joinVia && (
             <div className="w-full space-y-4 text-center" data-testid="signup-invite-only">
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-fg-muted">
                 This CoderHelm is invite-only. Use the link in your invite email, or ask an admin to invite you.
               </p>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Sign in
               </button>
             </div>
@@ -1769,44 +1770,44 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
             <div className="w-full space-y-4">
               <div className="text-center">
                 {selfHosted ? (
-                  <p className="text-sm text-zinc-400" data-testid="signup-one-org">
+                  <p className="text-sm text-fg-muted" data-testid="signup-one-org">
                     {joinVia === "first_admin"
                       ? "Create the first admin account with the email your install was set up with."
                       : "Set up your account with the email your invite was sent to."}
                   </p>
                 ) : (
                   <>
-                    <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 mb-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      <span className="text-xs font-medium text-emerald-400">Open beta</span>
+                    <div className="inline-flex items-center gap-2 rounded-full bg-good-soft border border-good-line px-3 py-1.5 mb-2">
+                      <span className="h-1.5 w-1.5 rounded-full bg-good-solid" />
+                      <span className="text-xs font-medium text-good">Open beta</span>
                     </div>
-                    <p className="text-xs text-zinc-400">Your account starts its own team. To join a team that already uses CoderHelm, ask one of its admins to invite you.</p>
+                    <p className="text-xs text-fg-muted">Your account starts its own team. To join a team that already uses CoderHelm, ask one of its admins to invite you.</p>
                   </>
                 )}
               </div>
               <form onSubmit={(e) => { e.preventDefault(); if (password.length >= 8 && agreedTos) handleSignup(); }} className="space-y-3">
                 <input type="email" name="email" id="signup-email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); setMessage(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <input type="password" name="password" id="signup-password" autoComplete="new-password" aria-label="Password, at least 8 characters" placeholder="Password (8+ chars)" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 {site && (
                   <label className="flex items-start gap-2 cursor-pointer">
                     <input type="checkbox" checked={agreedTos} onChange={(e) => setAgreedTos(e.target.checked)}
-                      className="mt-0.5 rounded border-zinc-700 bg-zinc-900 text-blue-600 focus:ring-0 focus:ring-offset-0 cursor-pointer" />
-                    <span className="text-xs text-zinc-400">
+                      className="mt-0.5 rounded border-line-strong bg-raised text-accent focus:ring-0 focus:ring-offset-0 cursor-pointer" />
+                    <span className="text-xs text-fg-muted">
                       I agree to the{" "}
-                      <a href={`${site}/terms`} target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-zinc-200 underline">Terms of Service</a>
+                      <a href={`${site}/terms`} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-fg underline">Terms of Service</a>
                       {" "}and{" "}
-                      <a href={`${site}/privacy`} target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-zinc-200 underline">Privacy Policy</a>
+                      <a href={`${site}/privacy`} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-fg underline">Privacy Policy</a>
                     </span>
                   </label>
                 )}
                 <button type="submit" disabled={loading || !email || password.length < 8 || !agreedTos}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Creating account..." : "Create account"}
                 </button>
               </form>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Already have an account? Sign in
               </button>
             </div>
@@ -1816,17 +1817,17 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── Verify email ── */}
           {view === "verify" && (
             <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">Enter the verification code sent to <span className="text-zinc-200">{email}</span></p>
+              <p className="text-sm text-fg-muted text-center">Enter the verification code sent to <span className="text-fg">{email}</span></p>
               <div className="space-y-3">
                 <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Verification code" placeholder="Verification code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }}
                   onKeyDown={(e) => e.key === "Enter" && handleVerify()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide" />
                 <button onClick={handleVerify} disabled={loading || !code}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Verifying..." : "Verify email"}
                 </button>
               </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
@@ -1838,13 +1839,13 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
             <div className="w-full space-y-4" data-testid="okta-sign-in">
               <div className="flex items-center justify-center gap-2">
                 <OktaMark className="h-5 w-5" />
-                <h2 className="text-base font-medium text-zinc-100">Sign in with Okta</h2>
+                <h2 className="text-base font-medium text-fg">Sign in with Okta</h2>
               </div>
-              <p className="text-sm text-zinc-400 text-center">
+              <p className="text-sm text-fg-muted text-center">
                 Enter your work email. We&apos;ll send you to your organization&apos;s Okta to sign in.
               </p>
               <OktaEmailForm email={email} onEmail={(v) => { setEmail(v); setError(""); }} />
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
@@ -1852,7 +1853,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
 
           {view === "forgot" && (
             <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">
+              <p className="text-sm text-fg-muted text-center">
                 {selfHosted
                   ? "Enter your email. We'll send a reset code, or a set-up link if you don't have an account here yet."
                   : "Enter your email to receive a reset code"}
@@ -1860,13 +1861,13 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
               <div className="space-y-3">
                 <input type="email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }}
                   onKeyDown={(e) => e.key === "Enter" && handleForgot()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button onClick={handleForgot} disabled={loading || !email}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Sending..." : selfHosted ? "Send" : "Send reset code"}
                 </button>
               </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
@@ -1875,24 +1876,24 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── Reset password ── */}
           {view === "reset" && (
             <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">Enter the code and your new password</p>
+              <p className="text-sm text-fg-muted text-center">Enter the code and your new password</p>
               {selfHosted && (
-                <p className="text-xs text-zinc-400 text-center" data-testid="setup-link-instead">
+                <p className="text-xs text-fg-muted text-center" data-testid="setup-link-instead">
                   Got a set-up link instead of a code? There&apos;s no code to enter: open the link in that email to set up your account.
                 </p>
               )}
               <div className="space-y-3">
                 <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Reset code" placeholder="Reset code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide" />
                 <input type="password" autoComplete="new-password" aria-label="New password, at least 8 characters" placeholder="New password (8+ chars)" value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setError(""); }}
                   onKeyDown={(e) => e.key === "Enter" && handleReset()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button onClick={handleReset} disabled={loading || !code || newPassword.length < 8}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Resetting..." : "Reset password"}
                 </button>
               </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
@@ -1901,50 +1902,50 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── The code after Google or GitHub ── */}
           {view === "second_step" && (
             <form onSubmit={(e) => { e.preventDefault(); if (code.length === 6) handleSecondStep(); }} className="w-full space-y-4" data-testid="second-step">
-              <p className="text-sm text-zinc-300 text-center">Enter the code from your authenticator app to finish signing in.</p>
+              <p className="text-sm text-fg-secondary text-center">Enter the code from your authenticator app to finish signing in.</p>
               <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Six digit code" placeholder="6-digit code" value={code}
                 onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }}
-                className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest text-lg" />
+                className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide text-lg" />
               <button type="submit" disabled={loading || code.length < 6}
-                className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                 {loading ? "Checking..." : "Sign in"}
               </button>
-              <button type="button" onClick={() => { setView("login"); setError(""); setCode(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button type="button" onClick={() => { setView("login"); setError(""); setCode(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
-              <p className="text-xs text-zinc-400 text-center">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
+              <p className="text-xs text-fg-muted text-center">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
             </form>
           )}
 
           {/* ── MFA ── */}
           {view === "mfa" && (
             <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">Enter the code from your authenticator app</p>
+              <p className="text-sm text-fg-muted text-center">Enter the code from your authenticator app</p>
               {carryOver && (
-                <p data-testid="carry-over-note" className="text-xs text-zinc-400 text-center">
+                <p data-testid="carry-over-note" className="text-xs text-fg-muted text-center">
                   Your team moved here from another CoderHelm. Use the authenticator app you used there.
                 </p>
               )}
               <div className="space-y-3">
                 <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Six digit code" placeholder="6-digit code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }}
                   onKeyDown={(e) => e.key === "Enter" && handleMfa()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest text-lg" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide text-lg" />
                 <button onClick={handleMfa} disabled={loading || code.length < 6}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Verifying..." : "Verify"}
                 </button>
               </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); setCode(""); setCarryOver(false); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); setCode(""); setCarryOver(false); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
           )}
 
           {site && (
-            <div className="flex gap-3 text-xs text-zinc-400 mt-4">
-              <a href={`${site}/terms`} className="hover:text-zinc-400 transition-colors">Terms</a>
+            <div className="flex gap-3 text-xs text-fg-muted mt-4">
+              <a href={`${site}/terms`} className="hover:text-fg-muted transition-colors">Terms</a>
               <span>·</span>
-              <a href={`${site}/privacy`} className="hover:text-zinc-400 transition-colors">Privacy</a>
+              <a href={`${site}/privacy`} className="hover:text-fg-muted transition-colors">Privacy</a>
             </div>
           )}
         </div>
@@ -1958,9 +1959,9 @@ function OktaEmailForm({ email, onEmail }: { email: string; onEmail: (v: string)
   return (
     <form method="post" action={`${apiBase()}/auth/okta`} className="space-y-3">
       <input type="email" name="email" id="okta-email" required autoComplete="email" aria-label="Work email" placeholder="Work email" value={email} onChange={(e) => onEmail(e.target.value)}
-        className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+        className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
       <button type="submit" disabled={!email}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+        className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
         Continue to Okta
       </button>
     </form>
@@ -1970,7 +1971,7 @@ function OktaEmailForm({ email, onEmail }: { email: string; onEmail: (v: string)
 /** A small count beside a menu item; nothing when zero. */
 function CountBadge({ n, text, label, tone = "waiting" }: { n: number; text?: string; label: string; tone?: "waiting" | "danger" | "info" }) {
   if (!n) return null;
-  const look = tone === "danger" ? "bg-red-500/15 text-red-300" : tone === "info" ? "bg-sky-500/15 text-sky-300" : "bg-amber-500/15 text-amber-300";
+  const look = tone === "danger" ? "bg-bad-soft text-bad" : tone === "info" ? "bg-info-soft text-info" : "bg-warn-soft text-warn";
   return (
     <span className={`min-w-5 rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-5 ${look}`} data-testid="count-badge">
       {text ?? n}
@@ -1992,7 +1993,7 @@ function NavItemLink({ href, label, icon, current, badge }: { href: string; labe
         // On a phone (the Menu sheet) a row is 48px+ tall in 18px type, and the
         // current one also carries a bar on its left edge.
         className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 [@media(max-height:820px)]:py-0! max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
-          current ? "bg-zinc-800 font-medium text-zinc-50 max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-zinc-300 md:text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
+          current ? "bg-control font-medium text-fg-strong max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-fg-secondary md:text-fg-muted hover:bg-hover hover:text-fg"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2.5">
@@ -2032,7 +2033,7 @@ function HelpMenu({ issueHref, waiting, current }: { issueHref: string; waiting:
           type="button"
           data-testid="nav-help"
           className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors ${focusRing} ${
-            current ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
+            current ? "bg-control text-fg-strong" : "text-fg-muted hover:bg-hover hover:text-fg"
           }`}
         >
           <span className="flex items-center gap-2.5">
@@ -2049,11 +2050,11 @@ function HelpMenu({ issueHref, waiting, current }: { issueHref: string; waiting:
 }
 
 const BANNER_LOOK: Record<string, { box: string; icon: ReactNode; iconClass: string }> = {
-  error: { box: "border-red-500/30 bg-red-950/60", icon: <AlertCircleIcon />, iconClass: "text-red-400" },
+  error: { box: "border-bad-line bg-bad-soft", icon: <AlertCircleIcon />, iconClass: "text-bad" },
   // A token limit at 95%: louder than a warning, short of a reached limit.
-  urgent: { box: "border-orange-500/40 bg-orange-950/60", icon: <WarningIcon />, iconClass: "text-orange-400" },
-  warning: { box: "border-amber-500/30 bg-amber-950/50", icon: <WarningIcon />, iconClass: "text-amber-400" },
-  info: { box: "border-blue-500/25 bg-blue-950/40", icon: <InfoIcon />, iconClass: "text-blue-300" },
+  urgent: { box: "border-severe-line bg-severe-soft", icon: <WarningIcon />, iconClass: "text-severe" },
+  warning: { box: "border-warn-line bg-warn-soft", icon: <WarningIcon />, iconClass: "text-warn" },
+  info: { box: "border-accent-line bg-accent-soft", icon: <InfoIcon />, iconClass: "text-accent" },
 };
 
 /** A link's words: a raw URL as link text reads as "Read more". */
@@ -2168,8 +2169,8 @@ function ShellBanners({
           {look.icon}
         </span>
         <div className="min-w-0 flex-1 basis-56">
-          <p className={`text-sm font-medium text-zinc-50 [overflow-wrap:anywhere] ${open ? "" : "line-clamp-1"}`}>{first.title}</p>
-          {first.detail && <p className={`mt-0.5 text-sm text-zinc-300 ${open ? "" : "line-clamp-1"}`}>{first.detail}</p>}
+          <p className={`text-sm font-medium text-fg-strong [overflow-wrap:anywhere] ${open ? "" : "line-clamp-1"}`}>{first.title}</p>
+          {first.detail && <p className={`mt-0.5 text-sm text-fg-secondary ${open ? "" : "line-clamp-1"}`}>{first.detail}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {(first.detail || typeof first.title === "string") && (
@@ -2183,9 +2184,9 @@ function ShellBanners({
             </button>
           )}
           {first.action}
-          {more > 0 && <span className="text-xs text-zinc-300">{more} more</span>}
+          {more > 0 && <span className="text-xs text-fg-secondary">{more} more</span>}
           {first.dismissible && (
-            <button type="button" aria-label="Dismiss this message" onClick={() => onDismiss(first.id)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-50 ${focusRing}`}>
+            <button type="button" aria-label="Dismiss this message" onClick={() => onDismiss(first.id)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-secondary hover:bg-control hover:text-fg-strong ${focusRing}`}>
               <XIcon />
             </button>
           )}

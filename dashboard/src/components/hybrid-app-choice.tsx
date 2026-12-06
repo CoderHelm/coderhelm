@@ -48,12 +48,12 @@ export function HybridAppChoice({
   const s = hybrid.status;
   if (!s || !s.available) return null;
 
-  const box = `min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3 ${className}`;
+  const box = `min-w-0 rounded-lg border border-line bg-surface px-4 py-3 ${className}`;
 
   if (!s.registered) {
     return (
       <div className={box} data-testid="hybrid-app-choice" data-state="unregistered">
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-fg-secondary">
           Skip creating your own {name} app: use CoderHelm&apos;s instead, with your code still in your AWS account.{" "}
           <Link href={HYBRID_HREF} className={linkButton}>Set it up in Settings, Version and updates, Hybrid</Link>
         </p>
@@ -92,7 +92,7 @@ export function HybridAppChoice({
   return (
     <div className={box} data-testid="hybrid-app-choice" data-state={value}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="text-sm font-medium text-zinc-100">App</span>
+        <span className="text-sm font-medium text-fg">App</span>
         <Segmented<Choice>
           label={`Which ${name} app to use`}
           value={value}
@@ -104,7 +104,7 @@ export function HybridAppChoice({
           ]}
         />
       </div>
-      <p className="mt-2 text-sm text-zinc-400">
+      <p className="mt-2 text-sm text-fg-muted">
         {note}{" "}
         <Link href={HYBRID_HREF} className={`${linkButton} text-sm`}>More in Settings, Version and updates, Hybrid</Link>
       </p>
