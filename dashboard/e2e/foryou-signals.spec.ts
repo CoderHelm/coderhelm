@@ -54,6 +54,7 @@ test("1 main is red: someone's on it makes their fix the primary action", async 
 test("1 main is red: everyone else gets one line under Waiting on others", async ({ page }) => {
   const summary = [{ key: "red:acme/api", text: "3 of your PRs wait on red main in acme/api", repo: "acme/api", count: 3, href: "/prs?repo=acme/api" }];
   await open(page, [S.reReview as Need], { waiting_summary: summary });
+  await ready(page);
   await expect(page.locator('[data-testid="fy-need"][data-kind="main_red"]')).toHaveCount(0);
   const line = page.getByTestId("fy-waiting-summary");
   await expect(line).toHaveCount(1);
@@ -64,6 +65,7 @@ test("1 main is red: everyone else gets one line under Waiting on others", async
 test("2 checks failed after your last push is a task; 3 a flaky check is only a muted note", async ({ page }) => {
   const flaky = { key: "pr:acme/web#470", where: "acme/web#470", title: "Move the coupon field above the order total", next: { who: "mara", what: "needs review", turn: "person" }, since: ago(300), href: "https://github.com/acme/web/pull/470", notes: [{ text: "e2e/cart.spec failed then passed on retry; known flaky", href: "https://github.com/acme/web/actions/runs/9" }] };
   await open(page, [S.checksFailing], { waiting: [flaky] });
+  await ready(page);
   await expect(kind(page, "checks_failing")).toHaveCount(1);
   await expect(kind(page, "checks_failing").getByTestId("fy-need-action")).toHaveText("Open checks");
   const w = page.getByTestId("fy-waiting").first();
@@ -142,6 +144,7 @@ test("12 admin items show for admins, labelled, and never to anyone not sent the
   await expect(kind(page, "merge_blocked")).toContainText("a required check has not run");
   // An admin kind without the admin flag is not drawn.
   await open(page, [{ ...S.updateHeld, admin: undefined } as Need]);
+  await expect(page.getByTestId("fy-status")).toBeVisible();
   await expect(kind(page, "update_held")).toHaveCount(0);
 });
 
@@ -154,6 +157,7 @@ test("one section only: a pull request in Needs a fix is not repeated below", as
 
 test("an older backend: no Needs a fix group, and a missing act route hides the buttons after one try", async ({ page }) => {
   await openForYou(page);
+  await ready(page);
   await expect(page.getByText("Needs a fix")).toHaveCount(0);
   await expect(page.getByTestId("fy-more-actions")).toHaveCount(0);
   const sent: Sent[] = [];
