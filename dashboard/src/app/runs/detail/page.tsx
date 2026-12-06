@@ -1439,7 +1439,7 @@ function RunDetailInner() {
 
           {hasPlan && (
             <p className="text-sm text-fg-muted" data-testid="changes-plan-link">
-              <Link href={tabHref("plan")} className="text-fg underline underline-offset-4 hover:text-fg">
+              <Link href={tabHref("plan")} className="text-fg underline underline-offset-4 hover:text-fg-strong">
                 See the plan
               </Link>
             </p>

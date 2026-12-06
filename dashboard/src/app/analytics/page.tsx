@@ -575,7 +575,7 @@ function CompareTip({ active, payload, rows }: { active?: boolean; payload?: { n
   const row = payload[0].payload;
   const day = (d: string | null) => (d ? shortDay(d) : "—");
   return (
-    <div className="rounded-lg border border-line bg-inset px-3 py-2 shadow-xl">
+    <div className="rounded-lg border border-line bg-canvas/95 px-3 py-2 shadow-popover">
       <p className="mb-1 text-xs text-fg-muted">Day {row.offset + 1} of {rows.length}</p>
       {payload.map((p, i) => (
         <div key={p.name} className="flex items-center gap-2 text-xs">

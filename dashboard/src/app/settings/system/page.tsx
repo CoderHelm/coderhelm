@@ -555,7 +555,7 @@ function sentence(r: string): string {
 function Working({ label }: { label: string }) {
   return (
     <div className="mt-2 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-control" role="progressbar" aria-label={label} aria-busy="true">
-      <div className="h-full w-1/3 animate-pulse rounded-full bg-accent-soft motion-reduce:animate-none" />
+      <div className="h-full w-1/3 animate-pulse rounded-full bg-accent-solid/70 motion-reduce:animate-none" />
     </div>
   );
 }

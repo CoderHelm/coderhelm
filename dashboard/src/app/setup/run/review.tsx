@@ -177,7 +177,7 @@ function ChoicePicker({ value, onChange }: { value: Choice; onChange: (c: Choice
             <label
               key={c.value}
               className={`relative flex min-w-0 cursor-pointer gap-3 rounded-lg border px-3 py-3 transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
-                on ? "border-fg-secondary bg-raised" : "border-line bg-surface hover:border-line-strong hover:bg-surface"
+                on ? "border-fg-secondary bg-raised" : "border-line bg-surface hover:border-line-strong hover:bg-hover"
               }`}
               data-testid={`choice-${c.value}`}
             >
@@ -606,7 +606,7 @@ function ApplyBar({ summary, onApply, applying, problem }: { summary: ReturnType
     <>
       <div aria-hidden="true" style={{ height: barHeight + 32 }} data-testid="apply-bar-spacer" />
       <div className="pointer-events-none fixed inset-x-0 bottom-[var(--bottom-bar)] z-20 px-4 pb-4 md:left-56 md:px-8">
-    <div ref={barRef} role="region" aria-label="Apply" className="pointer-events-auto mx-auto max-w-6xl rounded-lg border border-line-emphasis bg-surface shadow-xl backdrop-blur" data-testid="apply-bar">
+    <div ref={barRef} role="region" aria-label="Apply" className="pointer-events-auto mx-auto max-w-6xl rounded-lg border border-line-emphasis bg-raised/95 shadow-popover backdrop-blur" data-testid="apply-bar">
       {confirming && (
         <div className="max-h-[50vh] overflow-y-auto border-b border-line-strong px-4 py-3" data-testid="overwrite-confirm">
           <h2 ref={headingRef} tabIndex={-1} className="text-sm font-semibold text-fg-strong focus:outline-none">

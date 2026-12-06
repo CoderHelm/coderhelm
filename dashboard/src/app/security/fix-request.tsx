@@ -259,7 +259,7 @@ export function FixRequest({
       {undo && (
         <div
           role="status"
-          className="flex min-w-0 items-center gap-3 rounded-lg border border-line-strong bg-control px-3 py-2 text-sm text-fg shadow-lg"
+          className="flex min-w-0 items-center gap-3 rounded-lg border border-line-strong bg-control px-3 py-2 text-sm text-fg shadow-popover"
           data-testid="fix-undo"
         >
           <span aria-hidden="true" className="shrink-0 text-good">

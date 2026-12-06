@@ -267,7 +267,7 @@ export function CompatOverview({
                     aria-pressed={filter === key}
                     onClick={() => onFilter(filter === key ? "" : key)}
                     className={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-left text-xs ${
-                      filter === key ? "border-warn-line bg-warn-soft text-warn-strong" : "border-warn-line bg-warn-soft text-warn-strong hover:bg-warn-soft"
+                      filter === key ? "border-warn-line bg-warn-soft text-warn-strong" : "border-warn-line bg-warn-soft text-warn-strong hover:bg-warn-solid/20"
                     } ${focusRing}`}
                   >
                     <span className="min-w-0 font-medium wrap-anywhere">{n.name}</span>

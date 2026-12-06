@@ -423,7 +423,7 @@ function Checks({ allDone, done, total, provider, name, children }: { allDone: b
     return (
       <details className="group min-w-0 text-sm" data-testid={`sso-checks-${provider}`}>
         <summary className={`flex cursor-pointer list-none items-center gap-2 rounded text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
-          <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good-solid text-good">
+          <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good-solid text-fg-inverse">
             <span className="scale-75">
               <CheckIcon />
             </span>
@@ -453,7 +453,7 @@ function Need({ ok, testId, title, children }: { ok: boolean; testId: string; ti
   return (
     <li className="flex min-w-0 items-start gap-3" data-testid={testId} data-ok={ok ? "yes" : "no"}>
       {ok ? (
-        <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good-solid text-good">
+        <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good-solid text-fg-inverse">
           <span className="scale-75">
             <CheckIcon />
           </span>

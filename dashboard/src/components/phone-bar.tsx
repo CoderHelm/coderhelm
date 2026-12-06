@@ -15,8 +15,8 @@ export interface PhoneBarItem {
 }
 
 const TONE: Record<NonNullable<PhoneBarItem["count"]>["tone"], string> = {
-  danger: "bg-bad-solid text-fg-inverse",
-  info: "bg-info-solid text-fg-inverse",
+  danger: "bg-bad-solid text-fg-strong",
+  info: "bg-info-solid text-fg-strong",
   waiting: "bg-warn-solid text-fg-inverse",
 };
 

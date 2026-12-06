@@ -352,7 +352,7 @@ export const UserMessage = memo(function UserMessage({
             type="button"
             onClick={submitEdit}
             disabled={!editText.trim() || editText.trim() === text}
-            className={`flex items-center gap-1 rounded-md bg-inverse px-2.5 py-1 text-xs font-medium text-fg-inverse hover:bg-inverse disabled:opacity-50 ${focusRing}`}
+            className={`flex items-center gap-1 rounded-md bg-inverse px-2.5 py-1 text-xs font-medium text-fg-inverse hover:bg-inverse-hover disabled:opacity-50 ${focusRing}`}
           >
             <CheckIcon />
             Send

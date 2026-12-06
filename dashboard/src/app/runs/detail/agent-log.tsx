@@ -389,7 +389,7 @@ function Bar({ step, span }: { step: LogStep; span: { start: number; end: number
   const width = Math.max(0.8, (step.durationMs / total) * 100);
   return (
     <span className="relative hidden h-2 w-32 shrink-0 self-center overflow-hidden rounded-sm bg-hover sm:block" aria-hidden="true" title={`${clock(step.startedAt)} · ${formatMs(step.durationMs)}`}>
-      <span className={`absolute inset-y-0 rounded-sm ${isProblem(step) ? "bg-warn-soft" : step.category === "check" ? "bg-good-soft" : "bg-info-soft"}`} style={{ left: `${Math.min(99, left)}%`, width: `${Math.min(100 - Math.min(99, left), width)}%` }} />
+      <span className={`absolute inset-y-0 rounded-sm ${isProblem(step) ? "bg-warn-solid/80" : step.category === "check" ? "bg-good-solid/70" : "bg-info-solid/60"}`} style={{ left: `${Math.min(99, left)}%`, width: `${Math.min(100 - Math.min(99, left), width)}%` }} />
     </span>
   );
 }
@@ -947,7 +947,7 @@ export function AgentLogPanel({ log, traces, runId, diffUrl, live, failed = fals
       <div ref={end} aria-hidden="true" />
       {live && fresh > 0 && (
         <div className="pointer-events-none sticky bottom-[calc(var(--bottom-bar)+1rem)] flex justify-center">
-          <button type="button" onClick={() => end.current?.scrollIntoView({ block: "end" })} className={`pointer-events-auto ${buttonClass("primary", "sm")} shadow-lg`}>
+          <button type="button" onClick={() => end.current?.scrollIntoView({ block: "end" })} className={`pointer-events-auto ${buttonClass("primary", "sm")} shadow-popover`}>
             {plural(fresh, "new step")}
           </button>
         </div>

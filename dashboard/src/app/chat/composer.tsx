@@ -155,7 +155,7 @@ export const ChatComposer = forwardRef<
             const list = Array.from(e.dataTransfer.files ?? []);
             if (list.length) onAttach(list);
           }}
-          className={`relative min-w-0 rounded-xl border bg-raised transition-colors motion-reduce:transition-none focus-within:border-line-emphasis ${dragging ? "border-good-line bg-good-soft" : "border-line"} ${large ? "shadow-xl shadow-black/30" : "shadow-lg shadow-black/20"}`}
+          className={`relative min-w-0 rounded-xl border bg-raised transition-colors motion-reduce:transition-none focus-within:border-line-emphasis ${dragging ? "border-good-line bg-good-soft" : "border-line"} ${large ? "shadow-popover shadow-black/30" : "shadow-popover shadow-black/20"}`}
         >
           {(mentions.length > 0 || files.length > 0) && (
             <ul className="flex flex-wrap gap-1.5 px-3 pt-3" aria-label="Pointed at and attached">
@@ -307,7 +307,7 @@ export const ChatComposer = forwardRef<
                 aria-label="Stop"
                 title="Stop (Esc)"
                 data-testid="stop-button"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-inverse text-fg-inverse hover:bg-inverse ${focusRing}`}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-inverse text-fg-inverse hover:bg-inverse-hover ${focusRing}`}
               >
                 <SquareIcon />
               </button>
@@ -319,7 +319,7 @@ export const ChatComposer = forwardRef<
                 aria-label="Send"
                 title={blocked ?? "Send (Enter)"}
                 data-testid="send-button"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-inverse text-fg-inverse hover:bg-inverse disabled:bg-control disabled:text-fg-subtle ${focusRing}`}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-inverse text-fg-inverse hover:bg-inverse-hover disabled:bg-control disabled:text-fg-subtle ${focusRing}`}
               >
                 <SendIcon />
               </button>

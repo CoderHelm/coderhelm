@@ -350,9 +350,9 @@ function TestDetail() {
 function HistoryStrip({ history }: { history: TestHistoryRun[] }) {
   const runs = [...history].reverse();
   const color: Record<TestHistoryRun["outcome"], string> = {
-    passed: "bg-good-soft",
-    failed: "bg-bad-soft",
-    flaky: "bg-warn-soft",
+    passed: "bg-good-solid/80",
+    failed: "bg-bad-solid/80",
+    flaky: "bg-warn-solid/90",
     skipped: "bg-control-hover",
   };
   const counts = runs.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.outcome]: (acc[r.outcome] ?? 0) + 1 }), {});
@@ -365,9 +365,9 @@ function HistoryStrip({ history }: { history: TestHistoryRun[] }) {
         ))}
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted" aria-hidden="true">
-        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-good-soft" />Passed</li>
-        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-warn-soft" />Passed on retry</li>
-        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-bad-soft" />Failed</li>
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-good-solid/80" />Passed</li>
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-warn-solid/90" />Passed on retry</li>
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-bad-solid/80" />Failed</li>
         <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-control-hover" />Skipped</li>
       </ul>
     </div>

@@ -722,7 +722,7 @@ function AnalyzeRepo({ r, stage }: { r: RunRepo; stage: ReturnType<typeof repoSt
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
           {stage === "done" ? (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-good-solid text-good">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-good-solid text-fg-inverse">
               <span className="scale-[0.65]">
                 <CheckIcon />
               </span>
@@ -754,7 +754,7 @@ function AnalyzeRepo({ r, stage }: { r: RunRepo; stage: ReturnType<typeof repoSt
         aria-valuenow={known ? pct : undefined}
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none ${stage === "failed" ? "bg-bad-soft" : stage === "done" ? "bg-good-soft" : "bg-info-soft"} ${!known ? "w-1/3 animate-pulse" : ""}`}
+          className={`h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none ${stage === "failed" ? "bg-bad-solid/60" : stage === "done" ? "bg-good-solid/70" : "bg-info-solid/70"} ${!known ? "w-1/3 animate-pulse" : ""}`}
           style={known ? { width: `${Math.max(stage === "reading" ? 6 : 0, pct)}%` } : undefined}
         />
       </div>

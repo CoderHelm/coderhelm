@@ -579,7 +579,7 @@ function BulkBar({
           onRestore={onRestore}
         />
       )}
-        <div className="min-w-0 rounded-xl border border-line-strong bg-raised text-sm shadow-lg">
+        <div className="min-w-0 rounded-xl border border-line-strong bg-raised text-sm shadow-popover">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
             <div className="min-w-0 flex-1 basis-64">
               <p className="font-medium text-fg [overflow-wrap:anywhere]" aria-live="polite" data-testid="bulk-summary">
@@ -614,7 +614,7 @@ function BulkBar({
                 {menu && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-line-strong bg-raised py-1 shadow-2xl"
+                    className="absolute right-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-line-strong bg-raised py-1 shadow-popover"
                     data-testid="bulk-menu"
                   >
                     <button

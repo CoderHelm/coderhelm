@@ -109,7 +109,7 @@ function Table({ head, rows, empty, label }: { head: string[]; rows: ReactNode[]
 function ChartTip({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-line bg-inset px-3 py-2 shadow-xl">
+    <div className="rounded-lg border border-line bg-canvas/95 px-3 py-2 shadow-popover">
       <p className="mb-1 text-xs text-fg-muted">{label ? shortDay(label) : ""}</p>
       {payload.map((p) => (
         <div key={p.name} className="flex items-center gap-2 text-xs">

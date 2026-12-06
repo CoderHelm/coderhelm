@@ -286,7 +286,7 @@ function PrDecision() {
           {/* The decision: at the bottom of the screen on a phone, in the page from md up. */}
           <div
             data-testid="pr-actions"
-            className="fixed inset-x-0 bottom-[var(--bottom-bar)] z-30 flex gap-2 border-t border-line bg-inset px-4 py-3 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0"
+            className="fixed inset-x-0 bottom-[var(--bottom-bar)] z-30 flex gap-2 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0"
           >
             {view.url ? (
               <a href={`${view.url}/files`} target="_blank" rel="noopener noreferrer" className={`${buttonClass("secondary")} flex-1 md:flex-none`}>

@@ -40,7 +40,7 @@ export const Composer = forwardRef<
       minRows={large ? 3 : 1}
       maxHeight={large ? 320 : 200}
       disabled={busy}
-      className={large ? "shadow-lg shadow-black/20" : ""}
+      className={large ? "shadow-popover shadow-black/20" : ""}
       actions={
         busy ? (
           <button

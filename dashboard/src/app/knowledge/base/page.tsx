@@ -752,8 +752,8 @@ function BaseView() {
         )}
 
         {dragging && (
-          <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-inset backdrop-blur-sm" data-testid="drop-overlay">
-            <div className="flex flex-col items-center rounded-xl border border-good-line bg-raised px-10 py-8 text-center shadow-2xl">
+          <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 backdrop-blur-sm" data-testid="drop-overlay">
+            <div className="flex flex-col items-center rounded-xl border border-good-line bg-raised px-10 py-8 text-center shadow-popover">
               <SourceLogo kind="upload" size="lg" />
               <p className="mt-4 text-base font-semibold text-fg">Drop to add to {base?.name ?? "this knowledge base"}</p>
               <p className="mt-1 text-sm text-fg-muted">{limits ? `Up to ${Math.round(limits.max_file_bytes / (1024 * 1024))} MB each` : ""}</p>

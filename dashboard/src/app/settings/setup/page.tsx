@@ -138,7 +138,7 @@ function Setup() {
               <div className="flex min-w-0 items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${c.done ? "border-good-solid bg-good-solid text-good" : "border-line-emphasis"}`}
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${c.done ? "border-good-solid bg-good-solid text-fg-inverse" : "border-line-emphasis"}`}
                 >
                   {c.done && <span className="scale-75"><CheckIcon /></span>}
                 </span>

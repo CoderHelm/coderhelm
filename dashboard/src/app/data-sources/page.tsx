@@ -863,7 +863,7 @@ function SourceRow({
                 type="button"
                 onClick={remove}
                 disabled={busy === "remove"}
-                className={`inline-flex items-center justify-center min-h-9 px-4 py-2 rounded-lg border border-bad-line bg-bad-soft text-sm font-medium text-bad hover:bg-bad-soft disabled:opacity-50 sm:ml-auto ${focusRing}`}
+                className={`inline-flex items-center justify-center min-h-9 px-4 py-2 rounded-lg border border-bad-line bg-bad-soft text-sm font-medium text-bad hover:bg-bad-solid/20 disabled:opacity-50 sm:ml-auto ${focusRing}`}
               >
                 {busy === "remove" ? "Removing…" : "Remove"}
               </button>
