@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { BookOpen, Bot, Cloud, Code, KeyRound, MessagesSquare, Server, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
+import { BookOpen, Bot, ChartColumn, Cloud, Code, GitPullRequest, KeyRound, MessagesSquare, Server, ShieldCheck, Smartphone, Sparkles, Wrench } from 'lucide-react';
 
 // The docs home: three paths (use it, self-host it, build on it), then the
 // newest features and the topics. The text stays in the MDX, so the page's
@@ -9,9 +9,12 @@ import { BookOpen, Bot, Cloud, Code, KeyRound, MessagesSquare, Server, ShieldChe
 const ICONS = {
   bot: Bot,
   book: BookOpen,
+  chart: ChartColumn,
   cloud: Cloud,
   code: Code,
   key: KeyRound,
+  phone: Smartphone,
+  pr: GitPullRequest,
   chat: MessagesSquare,
   server: Server,
   shield: ShieldCheck,
