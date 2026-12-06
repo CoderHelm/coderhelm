@@ -151,7 +151,7 @@ export function limitPct(l: TokenLimitUse): number {
 /** Bar color class for a limit's tone. */
 export function limitBarClass(l: TokenLimitUse): string {
   const tone = usageTone(l.used, l.max);
-  return tone === "error" ? "bg-red-500" : tone === "warning" ? "bg-amber-500" : "bg-emerald-500";
+  return tone === "error" ? "bg-bad-solid" : tone === "warning" ? "bg-warn-solid" : "bg-good-solid";
 }
 
 /** A date and time in the viewer's own time zone: "Tue, Dec 1, 7:00 PM EST". */

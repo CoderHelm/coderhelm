@@ -135,8 +135,8 @@ export function PreviewAccessDialog({
         }}
       >
         <div>
-          <label htmlFor={ids.address} className="mb-1 block text-sm font-medium text-zinc-200">
-            Preview address <span className="font-normal text-zinc-500">(optional)</span>
+          <label htmlFor={ids.address} className="mb-1 block text-sm font-medium text-fg">
+            Preview address <span className="font-normal text-fg-subtle">(optional)</span>
           </label>
           <input
             id={ids.address}
@@ -149,13 +149,13 @@ export function PreviewAccessDialog({
             aria-invalid={!!problem || undefined}
             aria-describedby={`${ids.address}-help`}
           />
-          <p id={`${ids.address}-help`} className={`mt-1 text-xs ${problem ? "text-red-400" : "text-zinc-400"}`}>
+          <p id={`${ids.address}-help`} className={`mt-1 text-xs ${problem ? "text-bad" : "text-fg-muted"}`}>
             {problem ||
               "Used only when nothing on the commit publishes the address. {pr} is the pull request number, {branch_slug} the branch as hosts put it in a host name, {sha} and {short_sha} the commit."}
           </p>
         </div>
         <div>
-          <label htmlFor={ids.kind} className="mb-1 block text-sm font-medium text-zinc-200">
+          <label htmlFor={ids.kind} className="mb-1 block text-sm font-medium text-fg">
             How the preview is protected
           </label>
           <Select id={ids.kind} value={kind} onChange={(v) => setKind(v)} options={KINDS} />
@@ -164,8 +164,8 @@ export function PreviewAccessDialog({
           [0, 1].map((i) => (
             <div key={i} className="grid grid-cols-2 gap-2">
               <div>
-                <label htmlFor={i ? ids.h1 : ids.h0} className="mb-1 block text-sm font-medium text-zinc-200">
-                  Header name{i ? <span className="font-normal text-zinc-500"> (optional second)</span> : null}
+                <label htmlFor={i ? ids.h1 : ids.h0} className="mb-1 block text-sm font-medium text-fg">
+                  Header name{i ? <span className="font-normal text-fg-subtle"> (optional second)</span> : null}
                 </label>
                 <input
                   id={i ? ids.h1 : ids.h0}
@@ -177,7 +177,7 @@ export function PreviewAccessDialog({
                 />
               </div>
               <div>
-                <label htmlFor={i ? ids.v1 : ids.v0} className="mb-1 block text-sm font-medium text-zinc-200">
+                <label htmlFor={i ? ids.v1 : ids.v0} className="mb-1 block text-sm font-medium text-fg">
                   Value
                 </label>
                 <SecretInput
@@ -191,7 +191,7 @@ export function PreviewAccessDialog({
           ))}
         {kind === "basic" && (
           <div>
-            <label htmlFor={ids.user} className="mb-1 block text-sm font-medium text-zinc-200">
+            <label htmlFor={ids.user} className="mb-1 block text-sm font-medium text-fg">
               User name
             </label>
             <input id={ids.user} type="text" value={user} onChange={(e) => setUser(e.target.value)} className={inputClass} autoComplete="off" />
@@ -199,19 +199,19 @@ export function PreviewAccessDialog({
         )}
         {(kind === "basic" || kind === "query") && (
           <div>
-            <label htmlFor={ids.single} className="mb-1 block text-sm font-medium text-zinc-200">
+            <label htmlFor={ids.single} className="mb-1 block text-sm font-medium text-fg">
               {kind === "basic" ? "Password" : "Parameters (name=value, join several with &)"}
             </label>
             <SecretInput id={ids.single} value={single} onChange={(e) => setSingle(e.target.value)} placeholder={secretHint} />
           </div>
         )}
         {kind !== "none" && (
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-fg-muted">
             Kept sealed, never shown again, and sent only to the preview&apos;s own host when CoderHelm opens its pages.
           </p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}

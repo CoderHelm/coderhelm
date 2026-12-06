@@ -1,3 +1,4 @@
+// ui-lint-allow-file raw-hex: the boot screen is inline CSS that must draw before the app's stylesheet loads.
 // What a tab does when the app's own files fail to load.
 //
 // Every deploy ships new /_next/static files. A tab opened before the deploy,

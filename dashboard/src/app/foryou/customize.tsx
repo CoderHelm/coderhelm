@@ -24,7 +24,7 @@ function Rows<K extends string>({ list, labels, layout, onChange, group }: { lis
         const label = labels.find((l) => l.key === k)?.label ?? k;
         const shown = !layout.hidden.includes(k);
         return (
-          <li key={k} data-testid="fy-customize-row" data-section={k} className="flex items-center gap-3 rounded-lg border border-zinc-800 px-3 py-2">
+          <li key={k} data-testid="fy-customize-row" data-section={k} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2">
             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
@@ -32,7 +32,7 @@ function Rows<K extends string>({ list, labels, layout, onChange, group }: { lis
                 onChange={(e) => onChange(list, e.target.checked ? layout.hidden.filter((h) => h !== k) : [...layout.hidden, k])}
                 className={`h-4 w-4 ${focusRing}`}
               />
-              <span className="text-sm text-zinc-100">{label}</span>
+              <span className="text-sm text-fg">{label}</span>
             </label>
             <button type="button" aria-label={`Move ${label} up`} disabled={i === 0} onClick={() => onChange(move(list, i, -1), layout.hidden)} className={buttonClass("ghost", "sm")} data-testid={`fy-up-${group}`}>
               <span aria-hidden="true" className="inline-block -rotate-90">
@@ -86,34 +86,34 @@ export function Customize({
     >
       <div className="space-y-5">
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Sections</h3>
+          <h3 className="mb-2 text-section-title text-fg">Sections</h3>
           <Rows list={layout.order} labels={SECTIONS} layout={layout} group="sections" onChange={(order, hidden) => onChange({ ...layout, order, hidden })} />
         </div>
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Right side</h3>
+          <h3 className="mb-2 text-section-title text-fg">Right side</h3>
           <Rows list={layout.rail} labels={RAIL} layout={layout} group="rail" onChange={(rail, hidden) => onChange({ ...layout, rail, hidden })} />
         </div>
         <fieldset>
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Open CoderHelm on</legend>
+          <legend className="mb-2 text-section-title text-fg">Open CoderHelm on</legend>
           <div className="flex flex-wrap gap-2">
             {LANDINGS.map((l) => {
               const on = (layout.landing || "") === l.key;
               return (
-                <label key={l.key} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${on ? "border-sky-400/60 bg-sky-400/10 text-zinc-100" : "border-zinc-700 text-zinc-300"}`}>
+                <label key={l.key} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${on ? "border-info-line bg-info-soft text-fg" : "border-line-strong text-fg-secondary"}`}>
                   <input type="radio" name="fy-landing" checked={on} onChange={() => onChange({ ...layout, landing: l.key })} className={focusRing} data-testid={`fy-landing-${l.key}`} />
                   {l.label}
                 </label>
               );
             })}
           </div>
-          <p className="mt-2 text-xs text-zinc-400">Unset, a phone opens on For you and a wider screen on Runs.</p>
+          <p className="mt-2 text-xs text-fg-muted">Unset, a phone opens on For you and a wider screen on Runs.</p>
         </fieldset>
         {muted.length > 0 && (
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Suggestions you turned off</h3>
+            <h3 className="mb-2 text-section-title text-fg">Suggestions you turned off</h3>
             <ul className="space-y-2">
               {muted.map((k) => (
-                <li key={k} className="flex items-center gap-3 rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-200">
+                <li key={k} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm text-fg">
                   <span className="flex-1">{k}</span>
                   <button type="button" onClick={() => onUnmute(k)} className={buttonClass("secondary", "sm")} data-testid="fy-unmute">
                     Turn back on

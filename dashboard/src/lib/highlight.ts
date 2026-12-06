@@ -1,3 +1,4 @@
+// ui-lint-allow-file raw-hex: the code highlighting theme; the highlighter takes hex values, each checked for contrast below.
 // Syntax highlighting for <CodeBlock>, with Shiki loaded only when a page
 // shows code.
 //

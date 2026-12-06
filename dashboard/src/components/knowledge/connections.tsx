@@ -79,8 +79,8 @@ export function ConnectionRow({
   const panelId = `conn-${s.id}`;
   const tone = health.tone === "attention" ? "attention" : health.tone === "success" ? "success" : health.tone === "muted" ? "muted" : "live";
   return (
-    <li className={`min-w-0 ${s.status === "error" ? "bg-orange-500/[0.04]" : ""}`} data-testid="source-card" data-status={s.status} data-kind={s.kind} data-via={s.via ?? ""} data-items={s.items}>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3.5">
+    <li className={`min-w-0 ${s.status === "error" ? "bg-severe-soft" : ""}`} data-testid="source-card" data-status={s.status} data-kind={s.kind} data-via={s.via ?? ""} data-items={s.items}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3">
         <SourceLogo kind={s.kind} size="md" />
         <button
           type="button"
@@ -91,36 +91,36 @@ export function ConnectionRow({
           data-testid="connection-toggle"
         >
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-sm font-semibold text-zinc-100" title={s.name}>
+            <span className="truncate text-sm font-semibold text-fg" title={s.name}>
               {s.name}
             </span>
-            <svg aria-hidden="true" viewBox="0 0 16 16" className={`h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+            <svg aria-hidden="true" viewBox="0 0 16 16" className={`h-3.5 w-3.5 shrink-0 text-fg-subtle transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
               <path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="sr-only">{open ? "Hide details" : "Show details"}</span>
           </span>
-          <span className="mt-0.5 block truncate text-xs text-zinc-400" data-testid="connection-meta">
+          <span className="mt-0.5 block truncate text-xs text-fg-muted" data-testid="connection-meta">
             {[label, place, itemWord(s.kind, s.items), s.via ? VIA_SHORT[s.via] : null].filter(Boolean).join(" · ")}
           </span>
           {s.connection === "sign_in" && s.signin && (
-            <span className="mt-0.5 block truncate text-xs text-zinc-400" data-testid="source-signin" title={s.signin.account ? `${label} account: ${s.signin.account}` : undefined}>
+            <span className="mt-0.5 block truncate text-xs text-fg-muted" data-testid="source-signin" title={s.signin.account ? `${label} account: ${s.signin.account}` : undefined}>
               Synced with {s.signin.name}&apos;s {label} sign-in
             </span>
           )}
           {s.kind === "archive" && typeof s.options.file_name === "string" && (
-            <span className="mt-0.5 block truncate text-xs text-zinc-400" data-testid="archive-file">
+            <span className="mt-0.5 block truncate text-xs text-fg-muted" data-testid="archive-file">
               {s.options.file_name}
             </span>
           )}
         </button>
-        <span className="flex w-full min-w-0 items-start gap-2 pl-[3.25rem] text-sm sm:w-auto sm:max-w-[45%] sm:items-center sm:pl-0" data-testid="source-health" aria-live="polite">
+        <span className="flex w-full min-w-0 items-start gap-2 pl-16 text-sm sm:w-auto sm:max-w-[45%] sm:items-center sm:pl-0" data-testid="source-health" aria-live="polite">
           <StatusDot tone={tone} live={health.tone === "live"} className="mt-1.5 sm:mt-0" />
-          <span className={`min-w-0 [overflow-wrap:anywhere] sm:truncate ${health.tone === "attention" ? "text-orange-200" : "text-zinc-300"}`} title={health.words}>
+          <span className={`min-w-0 [overflow-wrap:anywhere] sm:truncate ${health.tone === "attention" ? "text-severe-strong" : "text-fg-secondary"}`} title={health.words}>
             {health.words}
           </span>
         </span>
         {canManage && (
-          <span className="flex w-full items-center gap-1.5 pl-[3.25rem] sm:w-auto sm:pl-0" data-testid="row-actions">
+          <span className="flex w-full items-center gap-1.5 pl-16 sm:w-auto sm:pl-0" data-testid="row-actions">
             {actions.retries?.[s.id]?.state === "running" ? (
               <RetryButton retry={actions.retries[s.id]} onRetry={() => actions.onRetry(s)} />
             ) : s.status === "error" ? (
@@ -173,15 +173,15 @@ export function ConnectionRow({
         )}
       </div>
       {actions.retries?.[s.id]?.state === "done" && (
-        <div className="px-4 pb-3 pl-[4.25rem]">
+        <div className="px-4 pb-3 pl-20">
           <RetryResult retry={actions.retries[s.id]} />
         </div>
       )}
       {s.truncated && (
-        <div className="px-4 pb-3 pl-[4.25rem] text-xs text-zinc-300" data-testid="source-truncated" data-reason={s.limit_reason || "source"}>
+        <div className="px-4 pb-3 pl-20 text-xs text-fg-secondary" data-testid="source-truncated" data-reason={s.limit_reason || "source"}>
           <p>{truncatedLine(s, limits)}</p>
           {canManage && actions.onRaiseLimit && (
-            <button type="button" className="mt-1 text-xs text-zinc-200 underline underline-offset-4 hover:text-white" onClick={actions.onRaiseLimit} data-testid="source-raise-limit">
+            <button type="button" className="mt-1 text-xs text-fg underline underline-offset-4 hover:text-fg-strong" onClick={actions.onRaiseLimit} data-testid="source-raise-limit">
               Raise the limit
             </button>
           )}
@@ -200,8 +200,8 @@ export function ConnectionRow({
 function Row({ term, children, testId }: { term: string; children: React.ReactNode; testId?: string }) {
   return (
     <div className="grid min-w-0 gap-0.5 py-2 sm:grid-cols-[9rem_1fr] sm:gap-4" data-testid={testId}>
-      <dt className="text-xs font-medium text-zinc-400 sm:pt-0.5">{term}</dt>
-      <dd className="min-w-0 text-sm text-zinc-300 [overflow-wrap:anywhere]">{children}</dd>
+      <dt className="text-xs font-medium text-fg-muted sm:pt-0.5">{term}</dt>
+      <dd className="min-w-0 text-sm text-fg-secondary [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }
@@ -245,11 +245,11 @@ function ConnectionPanel({
   ];
   const canReconnect = via === "oauth";
   return (
-    <div id={id} className="border-t border-zinc-800/80 bg-zinc-950/30 px-4 pb-4 pt-1" data-testid="connection-panel">
-      <dl className="divide-y divide-zinc-800/60">
+    <div id={id} className="border-t border-line bg-inset px-4 pb-4 pt-1" data-testid="connection-panel">
+      <dl className="divide-y divide-line">
         <Row term="How" testId="conn-how">
           {viaWords({ ...s, via: via as PageSource["via"] })}
-          {via === "oauth" && <span className="text-zinc-500"> (OAuth)</span>}
+          {via === "oauth" && <span className="text-fg-subtle"> (OAuth)</span>}
         </Row>
         {canManage && (
           <Row term="Whose" testId="conn-whose">
@@ -257,12 +257,12 @@ function ConnectionPanel({
               <>
                 {detail.by ? `Connected by ${detail.by}` : via === "saved_key" ? "Saved for the team" : "Not recorded"}
                 {detail.connected_at && ` on ${dayWords(detail.connected_at)}`}
-                {detail.account && <span className="text-zinc-400"> · as {detail.account}</span>}
+                {detail.account && <span className="text-fg-muted"> · as {detail.account}</span>}
               </>
             ) : detailError ? (
-              <span className="text-orange-300">{detailError}</span>
+              <span className="text-severe">{detailError}</span>
             ) : (
-              <span className="text-zinc-500">Reading…</span>
+              <span className="text-fg-subtle">Reading…</span>
             )}
           </Row>
         )}
@@ -275,7 +275,7 @@ function ConnectionPanel({
                   Working. It renews on its own{detail.token.expires_at ? `; the current one expires ${relTime(detail.token.expires_at)}` : ""}.
                 </span>
               ) : (
-                <span className="inline-flex items-start gap-2 text-orange-200">
+                <span className="inline-flex items-start gap-2 text-severe-strong">
                   <StatusDot tone="attention" className="mt-1.5" />
                   Stopped{detail.token.status_reason ? `: ${detail.token.status_reason}` : ""}. Reconnect {label} to sign in again.
                 </span>
@@ -299,7 +299,7 @@ function ConnectionPanel({
         </Row>
         <Row term="Last checked" testId="conn-checked">
           {s.last_sync_at ? `${relTime(s.last_sync_at)}` : "Not yet"}
-          {s.last_success_at && s.last_success_at !== s.last_sync_at && <span className="text-zinc-400"> · last worked {relTime(s.last_success_at)}</span>}
+          {s.last_success_at && s.last_success_at !== s.last_sync_at && <span className="text-fg-muted"> · last worked {relTime(s.last_success_at)}</span>}
         </Row>
         <Row term="Picked" testId="conn-picked">
           {pickedWords(s)}

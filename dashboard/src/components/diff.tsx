@@ -89,12 +89,12 @@ function blocks(lines: Numbered[], context: number): Block[] {
 }
 
 const ROW_LOOK: Record<DiffLine["kind"], string> = {
-  same: "text-zinc-300",
-  added: "bg-emerald-500/10 text-emerald-100",
-  removed: "bg-red-500/10 text-red-100",
+  same: "text-fg-secondary",
+  added: "bg-good-soft text-good-strong",
+  removed: "bg-bad-soft text-bad-strong",
 };
 const MARK: Record<DiffLine["kind"], string> = { same: " ", added: "+", removed: "-" };
-const MARK_LOOK: Record<DiffLine["kind"], string> = { same: "text-zinc-400", added: "text-emerald-300", removed: "text-red-300" };
+const MARK_LOOK: Record<DiffLine["kind"], string> = { same: "text-fg-muted", added: "text-good", removed: "text-bad" };
 const SPOKEN: Record<DiffLine["kind"], string> = { same: "", added: "Added: ", removed: "Removed: " };
 
 export function Diff({
@@ -125,19 +125,19 @@ export function Diff({
   const shown = (b: Block, i: number) => b.kind === "lines" || open.has(i);
 
   return (
-    <figure className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950" data-testid={testId} data-view={view}>
-      <figcaption className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-zinc-800 bg-zinc-900/60 px-3 py-2">
+    <figure className="min-w-0 overflow-hidden rounded-lg border border-line bg-canvas" data-testid={testId} data-view={view}>
+      <figcaption className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-surface px-3 py-2">
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span className="sr-only">{label}: </span>
           {nothing ? (
-            <span className="text-zinc-400">No change</span>
+            <span className="text-fg-muted">No change</span>
           ) : (
             <>
-              <span className="tabular-nums text-emerald-300" data-testid="diff-added">
-                +{added} <span className="text-zinc-400">{added === 1 ? "line" : "lines"} added</span>
+              <span className="tabular-nums text-good" data-testid="diff-added">
+                +{added} <span className="text-fg-muted">{added === 1 ? "line" : "lines"} added</span>
               </span>
-              <span className="tabular-nums text-red-300" data-testid="diff-removed">
-                -{removed} <span className="text-zinc-400">removed</span>
+              <span className="tabular-nums text-bad" data-testid="diff-removed">
+                -{removed} <span className="text-fg-muted">removed</span>
               </span>
             </>
           )}
@@ -177,8 +177,8 @@ export function Diff({
 function Fold({ n, onClick, colSpan }: { n: number; onClick: () => void; colSpan: number }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="border-y border-zinc-800/80 bg-zinc-900/40 p-0">
-        <button type="button" onClick={onClick} className={`flex min-h-8 w-full items-center px-3 text-left font-sans text-xs text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100 ${focusRing} focus-visible:outline-offset-[-2px]`}>
+      <td colSpan={colSpan} className="border-y border-line bg-surface p-0">
+        <button type="button" onClick={onClick} className={`flex min-h-8 w-full items-center px-3 text-left font-sans text-xs text-fg-muted hover:bg-raised hover:text-fg ${focusRing} focus-visible:outline-offset-[-2px]`}>
           Show {n} unchanged {n === 1 ? "line" : "lines"}
         </button>
       </td>
@@ -187,7 +187,7 @@ function Fold({ n, onClick, colSpan }: { n: number; onClick: () => void; colSpan
 }
 
 const cell = "whitespace-pre-wrap px-2 py-px align-top [overflow-wrap:anywhere]";
-const gutter = "w-px select-none whitespace-nowrap px-2 py-px text-right align-top tabular-nums text-zinc-500";
+const gutter = "w-px select-none whitespace-nowrap px-2 py-px text-right align-top tabular-nums text-fg-subtle";
 
 function UnifiedRows({ parts, shown, unfold }: { parts: Block[]; shown: (b: Block, i: number) => boolean; unfold: (i: number) => void }) {
   return (
@@ -260,7 +260,7 @@ function SplitRows({
         </td>
       </>
     ) : (
-      <td colSpan={3} className="w-1/2 bg-zinc-900/40" />
+      <td colSpan={3} className="w-1/2 bg-surface" />
     );
   return (
     <table className="w-full table-fixed border-collapse font-mono text-xs leading-5">
@@ -273,9 +273,9 @@ function SplitRows({
         <col />
       </colgroup>
       <thead>
-        <tr className="border-b border-zinc-800 font-sans text-xs text-zinc-400">
+        <tr className="border-b border-line font-sans text-xs text-fg-muted">
           <th scope="col" colSpan={3} className="px-3 py-1.5 text-left font-medium">{beforeLabel}</th>
-          <th scope="col" colSpan={3} className="border-l border-zinc-800 px-3 py-1.5 text-left font-medium">{afterLabel}</th>
+          <th scope="col" colSpan={3} className="border-l border-line px-3 py-1.5 text-left font-medium">{afterLabel}</th>
         </tr>
       </thead>
       <tbody>

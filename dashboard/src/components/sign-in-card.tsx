@@ -74,15 +74,15 @@ export function SignInCard({
       aria-label={`Sign in to ${prompt.server_name}`}
       data-testid="sign-in-card"
       data-state={state}
-      className="min-w-0 rounded-lg border border-sky-500/30 bg-sky-500/5 p-4"
+      className="min-w-0 rounded-lg border border-info-line bg-info-soft p-4"
     >
-      <p className="text-sm text-zinc-100">{prompt.message}</p>
+      <p className="text-sm text-fg">{prompt.message}</p>
       {state === "connected" ? (
-        <p className="mt-2 text-sm text-emerald-300">{prompt.server_name} is connected.</p>
+        <p className="mt-2 text-sm text-good">{prompt.server_name} is connected.</p>
       ) : state === "declined" ? (
-        <p className="mt-2 text-xs text-zinc-400">Not now. You won&apos;t be asked again in this conversation.</p>
+        <p className="mt-2 text-xs text-fg-muted">Not now. You won&apos;t be asked again in this conversation.</p>
       ) : prompt.ask_admin ? (
-        <p className="mt-2 text-xs text-zinc-400">
+        <p className="mt-2 text-xs text-fg-muted">
           Only an admin can connect it for the team.{" "}
           <Link href={prompt.link_path} className={linkButton}>
             See integrations
@@ -112,7 +112,7 @@ export function SignInCard({
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-xs text-red-400">
+        <p role="alert" className="mt-2 text-xs text-bad">
           {error}
         </p>
       )}

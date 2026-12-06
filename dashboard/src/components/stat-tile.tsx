@@ -29,27 +29,27 @@ export function StatTile({
   tone?: "neutral" | "success" | "warning" | "danger";
   testId?: string;
 }) {
-  const valueColor = { neutral: "text-zinc-50", success: "text-emerald-300", warning: "text-amber-300", danger: "text-red-300" }[tone];
-  const deltaColor = delta?.tone === "up" ? "text-emerald-300" : delta?.tone === "down" ? "text-red-300" : "text-zinc-400";
+  const valueColor = { neutral: "text-fg-strong", success: "text-good", warning: "text-warn", danger: "text-bad" }[tone];
+  const deltaColor = delta?.tone === "up" ? "text-good" : delta?.tone === "down" ? "text-bad" : "text-fg-muted";
   const body = (
     <>
       <div className="flex min-w-0 items-start justify-between gap-2">
-        <dt className="min-w-0 text-sm text-zinc-400">{label}</dt>
+        <dt className="min-w-0 text-sm text-fg-muted">{label}</dt>
         {href && (
-          <span aria-hidden="true" className="shrink-0 text-zinc-500 transition-colors group-hover:text-zinc-300">
+          <span aria-hidden="true" className="shrink-0 text-fg-subtle transition-colors group-hover:text-fg-secondary">
             <ChevronRightIcon />
           </span>
         )}
       </div>
       <dd className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${valueColor} [overflow-wrap:anywhere]`}>{value}</dd>
       {delta && <dd className={`mt-1 text-xs ${deltaColor}`}>{delta.text}</dd>}
-      {note && <dd className="mt-1 text-xs text-zinc-400">{note}</dd>}
+      {note && <dd className="mt-1 text-xs text-fg-muted">{note}</dd>}
     </>
   );
-  const box = "group block min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4";
+  const box = "group block min-w-0 rounded-lg border border-line bg-surface p-4";
   if (href) {
     return (
-      <Link href={href} data-testid={testId} className={`${box} transition-colors hover:border-zinc-700 hover:bg-zinc-900 ${focusRing}`}>
+      <Link href={href} data-testid={testId} className={`${box} transition-colors hover:border-line-strong hover:bg-raised ${focusRing}`}>
         <dl>{body}</dl>
       </Link>
     );

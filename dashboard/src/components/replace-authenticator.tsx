@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { CopyButton } from "./copy-button";
 import { Code, Field } from "./settings";
 import { buttonClass, fullWidthOnPhone, primaryButton } from "./ui";
+import { QR_DARK, QR_LIGHT } from "@/lib/tokens";
 
 /**
  * Replacing the authenticator app (a new phone, or an app moved): prove the
@@ -40,7 +41,7 @@ export function ReplaceAuthenticator({
       const r = await api.replaceTwoFactorStart(oldCode, needsPassword ? password : undefined);
       setSecret(r.secret);
       try {
-        setQr(await QRCode.toDataURL(r.qr_uri, { width: 200, margin: 2, color: { dark: "#ffffff", light: "#00000000" } }));
+        setQr(await QRCode.toDataURL(r.qr_uri, { width: 200, margin: 2, color: { dark: QR_DARK, light: QR_LIGHT } }));
       } catch {
         // No picture: the setup key below can be typed in instead.
       }
@@ -77,7 +78,7 @@ export function ReplaceAuthenticator({
           }}
           className="space-y-4"
         >
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-fg-secondary">
             First, check it&apos;s you with the app you use now. Your current app keeps working until the new one is set up.
           </p>
           {needsPassword && (
@@ -100,14 +101,14 @@ export function ReplaceAuthenticator({
             inputMode="numeric"
             autoComplete="one-time-code"
             placeholder="000000"
-            controlClassName="!w-40 text-center text-lg tracking-widest"
+            controlClassName="!w-40 text-center text-lg tracking-wide"
             value={oldCode}
             onChange={(e) => setOldCode(digits(e.target.value))}
           />
-          <p className="text-sm text-zinc-400" data-testid="lost-phone">
+          <p className="text-sm text-fg-muted" data-testid="lost-phone">
             Lost your phone? Ask an admin to reset your two-step sign-in. You&apos;ll set it up again when you next sign in.
           </p>
-          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-bad">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
@@ -123,20 +124,20 @@ export function ReplaceAuthenticator({
 
       {step === "scan" && (
         <div className="space-y-4">
-          <p className="text-sm text-zinc-300">Scan this code with the new app (Google Authenticator, Authy, 1Password or another).</p>
+          <p className="text-sm text-fg-secondary">Scan this code with the new app (Google Authenticator, Authy, 1Password or another).</p>
           {qr && (
-            <div className="inline-block rounded-lg border border-zinc-800 bg-zinc-900 p-3">
+            <div className="inline-block rounded-lg border border-line bg-raised p-3">
               <img src={qr} alt="Code to scan with your new authenticator app" width={180} height={180} className="block" />
             </div>
           )}
           <div>
-            <p className="mb-1.5 text-xs text-zinc-400">Or type this setup key into the app:</p>
+            <p className="mb-1.5 text-xs text-fg-muted">Or type this setup key into the app:</p>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Code className="select-all wrap-anywhere tracking-wider">{secret}</Code>
+              <Code className="select-all wrap-anywhere tracking-wide">{secret}</Code>
               <CopyButton text={secret} />
             </div>
           </div>
-          <p className="text-xs text-zinc-400">This setup key works for 10 minutes. After that, start again.</p>
+          <p className="text-xs text-fg-muted">This setup key works for 10 minutes. After that, start again.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setStep("code")} className={`${primaryButton} ${fullWidthOnPhone}`}>
               Next: enter a code
@@ -163,11 +164,11 @@ export function ReplaceAuthenticator({
             inputMode="numeric"
             autoComplete="one-time-code"
             placeholder="000000"
-            controlClassName="!w-40 text-center text-lg tracking-widest"
+            controlClassName="!w-40 text-center text-lg tracking-wide"
             value={newCode}
             onChange={(e) => setNewCode(digits(e.target.value))}
           />
-          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-bad">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={busy || newCode.length < 6} className={`${primaryButton} ${fullWidthOnPhone}`}>
               {busy ? "Checking…" : "Replace the app"}

@@ -14,24 +14,24 @@ import { waited, type DismissReason, type Fit, type NeedItem, type Suggestion, t
 /** CoderHelm's own mark beside what it does or suggests. */
 export function Mark({ className = "" }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={`inline-flex h-5 w-5 shrink-0 items-center justify-center text-sky-300 ${className}`}>
+    <span aria-hidden="true" className={`inline-flex h-5 w-5 shrink-0 items-center justify-center text-info ${className}`}>
       <HexagonIcon />
     </span>
   );
 }
 
-const DOT: Record<string, string> = { needs: "bg-amber-400", working: "bg-sky-400", sprint: "bg-zinc-500", waiting: "bg-zinc-500", later: "bg-zinc-500" };
+const DOT: Record<string, string> = { needs: "bg-warn-solid", working: "bg-info-solid", sprint: "bg-neutral-solid", waiting: "bg-neutral-solid", later: "bg-neutral-solid" };
 
 export function Section({ id, title, count, lead, children, tone = "sprint", aside }: { id: string; title: string; count?: number; lead?: ReactNode; children: ReactNode; tone?: string; aside?: ReactNode }) {
   return (
     <section aria-labelledby={`h-${id}`} data-section={id} data-testid={`fy-section-${id}`} className="min-w-0">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span aria-hidden="true" className={`h-2 w-2 shrink-0 translate-y-[-1px] rounded-full ${DOT[tone] ?? DOT.sprint}`} />
-        <h2 id={`h-${id}`} className="text-base font-semibold text-zinc-100">
+        <h2 id={`h-${id}`} className="text-base font-semibold text-fg">
           {title}
         </h2>
-        {count !== undefined && <span className="text-sm text-zinc-400">{count}</span>}
-        {lead && <span className="text-sm text-zinc-400">{lead}</span>}
+        {count !== undefined && <span className="text-sm text-fg-muted">{count}</span>}
+        {lead && <span className="text-sm text-fg-muted">{lead}</span>}
         {aside && <span className="ml-auto">{aside}</span>}
       </div>
       {children}
@@ -41,7 +41,7 @@ export function Section({ id, title, count, lead, children, tone = "sprint", asi
 
 export function Card({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
-    <div data-testid={testId} className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/50 divide-y divide-zinc-800">
+    <div data-testid={testId} className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface divide-y divide-line">
       {children}
     </div>
   );
@@ -49,10 +49,10 @@ export function Card({ children, testId }: { children: ReactNode; testId?: strin
 
 export function GroupHead({ title, count, oldest }: { title: ReactNode; count: number; oldest?: string | null }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-zinc-900 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-raised px-4 py-2 text-xs font-semibold text-fg-muted">
       <span className="flex items-center gap-2">{title}</span>
       <span className="font-normal">{count}</span>
-      {oldest && <span className="ml-auto font-normal normal-case tracking-normal text-zinc-400">oldest {waited(oldest)}</span>}
+      {oldest && <span className="ml-auto font-normal normal-case tracking-normal text-fg-muted">oldest {waited(oldest)}</span>}
     </div>
   );
 }
@@ -62,7 +62,7 @@ function Avatar({ login, named = false }: { login: string | null | undefined; na
   if (!login) return null;
   const letter = login.replace(/^@/, "").charAt(0).toUpperCase();
   return (
-    <span title={`@${login}`} aria-hidden={named || undefined} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-700 text-xs font-semibold text-zinc-100">
+    <span title={`@${login}`} aria-hidden={named || undefined} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-control-hover text-xs font-semibold text-fg">
       <span aria-hidden="true">{letter}</span>
       {!named && <span className="sr-only">@{login}</span>}
     </span>
@@ -70,11 +70,11 @@ function Avatar({ login, named = false }: { login: string | null | undefined; na
 }
 
 const LABEL_TONE: Record<string, string> = {
-  reviews: "text-amber-300",
-  returned: "text-amber-300",
-  asks: "text-sky-300",
-  failing: "text-red-300",
-  not_requested: "text-zinc-400",
+  reviews: "text-warn",
+  returned: "text-warn",
+  asks: "text-info",
+  failing: "text-bad",
+  not_requested: "text-fg-muted",
 };
 
 /** One thing waiting on you: what it is, why it is your turn, how long it waited, and its action. */
@@ -101,20 +101,20 @@ export function NeedRow({
       data-group={item.group}
       data-kind={item.kind}
       tabIndex={-1}
-      className={`px-4 py-3 outline-none ${focused ? "bg-zinc-800/60 ring-1 ring-inset ring-zinc-600" : ""}`}
+      className={`px-4 py-3 outline-none ${focused ? "bg-hover ring-1 ring-inset ring-line-emphasis" : ""}`}
     >
       <div className="flex flex-wrap items-baseline gap-x-2 text-xs">
         <span className={`font-medium ${tone}`}>{item.label}</span>
-        <span className="min-w-0 text-zinc-400 [overflow-wrap:anywhere]">{item.where}</span>
+        <span className="min-w-0 text-fg-muted [overflow-wrap:anywhere]">{item.where}</span>
         {item.since && (
-          <span className="ml-auto whitespace-nowrap text-zinc-400">
-            {item.suggested ? "opened" : "waiting"} <b className="font-semibold text-zinc-200">{waited(item.since)}</b>
+          <span className="ml-auto whitespace-nowrap text-fg-muted">
+            {item.suggested ? "opened" : "waiting"} <b className="font-semibold text-fg">{waited(item.since)}</b>
           </span>
         )}
       </div>
       <div className="mt-0.5 flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 lg:flex-nowrap">
         <div className="min-w-0 flex-1 max-lg:basis-full">
-          <div className="text-sm font-medium text-zinc-100">
+          <div className="text-sm font-medium text-fg">
             {item.href ? (
               <a href={item.href} className={`rounded hover:underline ${focusRing}`} {...(item.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
                 {item.title}
@@ -123,7 +123,7 @@ export function NeedRow({
               item.title
             )}
           </div>
-          {item.why && <p className={`mt-0.5 text-sm ${item.suggested ? "text-zinc-400" : tone}`}>{item.why}</p>}
+          {item.why && <p className={`mt-0.5 text-sm ${item.suggested ? "text-fg-muted" : tone}`}>{item.why}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {item.by_coderhelm && !item.suggested ? <Mark /> : <Avatar login={item.who} />}
@@ -162,9 +162,9 @@ export function NeedRow({
 }
 
 const BAND_TONE: Record<string, string> = {
-  good: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  maybe: "border-violet-400/40 bg-violet-400/10 text-violet-200",
-  not: "border-zinc-700 bg-zinc-800/60 text-zinc-300",
+  good: "border-good-line bg-good-soft text-good",
+  maybe: "border-done-line bg-done-soft text-done-strong",
+  not: "border-line-strong bg-hover text-fg-secondary",
 };
 
 /** The fit band, with its reasons and what is missing one click away. */
@@ -179,16 +179,16 @@ export function FitBadge({ ticket, fit }: { ticket: string; fit: Fit }) {
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] p-3" data-testid="fy-fit-why">
-        <p className="mb-2 flex items-center gap-2 font-semibold text-zinc-100">
-          {fit.label} <span className="text-zinc-400">{ticket}</span>
+        <p className="mb-2 flex items-center gap-2 font-semibold text-fg">
+          {fit.label} <span className="text-fg-muted">{ticket}</span>
         </p>
         {fit.why.length > 0 && (
           <>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Why</p>
+            <p className="text-xs font-semibold text-fg-muted">Why</p>
             <ul className="mb-2 mt-1 space-y-1">
               {fit.why.map((w) => (
                 <li key={w} className="flex gap-2">
-                  <span aria-hidden="true" className="mt-0.5 text-emerald-400">
+                  <span aria-hidden="true" className="mt-0.5 text-good">
                     <CheckIcon />
                   </span>
                   <span className="min-w-0 [overflow-wrap:anywhere]">{w}</span>
@@ -199,11 +199,11 @@ export function FitBadge({ ticket, fit }: { ticket: string; fit: Fit }) {
         )}
         {fit.missing.length > 0 && (
           <>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{fit.band === "not" ? "Why not" : "What's missing"}</p>
+            <p className="text-xs font-semibold text-fg-muted">{fit.band === "not" ? "Why not" : "What's missing"}</p>
             <ul className="mt-1 space-y-1">
               {fit.missing.map((w) => (
                 <li key={w} className="flex gap-2">
-                  <span aria-hidden="true" className={`mt-0.5 ${fit.band === "not" ? "text-zinc-400" : "text-amber-300"}`}>
+                  <span aria-hidden="true" className={`mt-0.5 ${fit.band === "not" ? "text-fg-muted" : "text-warn"}`}>
                     {fit.band === "not" ? <XIcon /> : <InfoIcon />}
                   </span>
                   <span className="min-w-0 [overflow-wrap:anywhere]">{w}</span>
@@ -212,7 +212,7 @@ export function FitBadge({ ticket, fit }: { ticket: string; fit: Fit }) {
             </ul>
           </>
         )}
-        <p className="mt-3 border-t border-zinc-800 pt-2 text-xs text-zinc-400">
+        <p className="mt-3 border-t border-line pt-2 text-xs text-fg-muted">
           Bands, not scores. Agent pull requests for docs, CI and small fixes merge most often; security, performance and work across repositories merge least.
         </p>
       </PopoverContent>
@@ -221,7 +221,7 @@ export function FitBadge({ ticket, fit }: { ticket: string; fit: Fit }) {
 }
 
 function StatusDot({ category }: { category: string }) {
-  const tone = category === "indeterminate" ? "text-amber-300" : category === "done" ? "text-emerald-300" : "text-zinc-400";
+  const tone = category === "indeterminate" ? "text-warn" : category === "done" ? "text-good" : "text-fg-muted";
   return (
     <span aria-hidden="true" className={tone}>
       <CircleDotIcon />
@@ -248,11 +248,11 @@ export function TicketRow({
 }) {
   const d = t.delegated;
   return (
-    <div data-fy-row="" data-key={`ticket:${t.key}`} data-testid="fy-ticket" data-ticket={t.key} tabIndex={-1} className={`px-4 py-3 outline-none ${focused ? "bg-zinc-800/60 ring-1 ring-inset ring-zinc-600" : ""}`}>
+    <div data-fy-row="" data-key={`ticket:${t.key}`} data-testid="fy-ticket" data-ticket={t.key} tabIndex={-1} className={`px-4 py-3 outline-none ${focused ? "bg-hover ring-1 ring-inset ring-line-emphasis" : ""}`}>
       <div className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2">
-        <span className="w-20 shrink-0 pt-0.5 text-xs text-zinc-400">{t.key}</span>
+        <span className="w-20 shrink-0 pt-0.5 text-xs text-fg-muted">{t.key}</span>
         <div className="min-w-0 flex-1 basis-56">
-          <div className="text-sm font-medium text-zinc-100">
+          <div className="text-sm font-medium text-fg">
             {t.url ? (
               <a href={t.url} target="_blank" rel="noreferrer" className={`rounded hover:underline ${focusRing}`}>
                 {t.title}
@@ -261,24 +261,24 @@ export function TicketRow({
               t.title
             )}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
             {d ? (
-              <span className="flex items-center gap-1 text-sky-300">
+              <span className="flex items-center gap-1 text-info">
                 <StatusDot category="new" /> Delegated to CoderHelm
               </span>
             ) : (
-              <span className={`flex items-center gap-1 ${t.status_category === "indeterminate" ? "text-amber-300" : ""}`}>
+              <span className={`flex items-center gap-1 ${t.status_category === "indeterminate" ? "text-warn" : ""}`}>
                 <StatusDot category={t.status_category} /> {t.status}
               </span>
             )}
-            {t.points != null && <span className="rounded border border-zinc-700 px-1.5">{t.points} pt</span>}
+            {t.points != null && <span className="rounded border border-line-strong px-1.5">{t.points} pt</span>}
             {t.repos.length > 0 && <span className="[overflow-wrap:anywhere]">{t.repos.join(", ")}</span>}
             {d && <span>You own it</span>}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           {d ? (
-            <span data-testid="fy-delegated" data-stage={d.stage} className={`flex items-center gap-1.5 text-xs ${d.waiting_on_you ? "text-amber-300" : d.stage === "not_started" ? "text-red-300" : "text-sky-300"}`}>
+            <span data-testid="fy-delegated" data-stage={d.stage} className={`flex items-center gap-1.5 text-xs ${d.waiting_on_you ? "text-warn" : d.stage === "not_started" ? "text-bad" : "text-info"}`}>
               <Mark />
               {d.waiting_on_you ? "waiting on you" : d.label}
               {d.run_id && (
@@ -289,11 +289,11 @@ export function TicketRow({
               )}
             </span>
           ) : t.note ? (
-            <span className="text-xs text-zinc-400">{t.note}</span>
+            <span className="text-xs text-fg-muted">{t.note}</span>
           ) : null}
           {t.fit && <FitBadge ticket={t.key} fit={t.fit} />}
           {t.fit?.band === "good" && !d && !suggestionShown && (
-            <button type="button" onClick={onGive} data-testid="fy-give" data-primary="" className={`${buttonClass("secondary", "sm")} gap-1.5 border-sky-400/40 text-sky-200`}>
+            <button type="button" onClick={onGive} data-testid="fy-give" data-primary="" className={`${buttonClass("secondary", "sm")} gap-1.5 border-info-line text-info-strong`}>
               <Mark className="h-4 w-4" />
               Give to CoderHelm
             </button>
@@ -326,30 +326,30 @@ export function WorkCard({ w, started }: { w: Work; started: string }) {
       <div className="flex min-w-0 flex-wrap items-start gap-3">
         <Mark className="mt-0.5" />
         <div className="min-w-0 flex-1 basis-56">
-          <div className="flex flex-wrap gap-x-2 text-xs text-zinc-400">
+          <div className="flex flex-wrap gap-x-2 text-xs text-fg-muted">
             {w.ticket && <span>{w.ticket}</span>}
             <span>{w.repo}</span>
             <span>started {started}</span>
           </div>
-          <div className="text-sm font-medium text-zinc-100">{w.title}</div>
-          <div className="text-xs text-zinc-400">Assigned by you · you stay the owner, CoderHelm is the delegate</div>
+          <div className="text-sm font-medium text-fg">{w.title}</div>
+          <div className="text-xs text-fg-muted">Assigned by you · you stay the owner, CoderHelm is the delegate</div>
         </div>
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${w.waiting_on_you ? "border-amber-400/40 bg-amber-400/10 text-amber-200" : "border-sky-400/40 bg-sky-400/10 text-sky-200"}`}>
+        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${w.waiting_on_you ? "border-warn-line bg-warn-soft text-warn-strong" : "border-info-line bg-info-soft text-info-strong"}`}>
           {w.stage_label}
         </span>
       </div>
       <ol className="mt-3 grid grid-cols-5 gap-1" aria-label={`Stage: ${w.stage_label}`}>
         {STAGES.map((s, i) => (
           <li key={s.key} className="min-w-0">
-            <span aria-hidden="true" className={`block h-1 rounded ${i < at ? "bg-sky-700" : i === at ? (w.waiting_on_you ? "bg-amber-400" : "bg-sky-400") : "bg-zinc-800"}`} />
-            <span className={`mt-1 block truncate text-xs ${i === at ? (w.waiting_on_you ? "font-medium text-amber-300" : "font-medium text-sky-300") : "text-zinc-400"}`} aria-current={i === at ? "step" : undefined}>
+            <span aria-hidden="true" className={`block h-1 rounded ${i < at ? "bg-info-solid" : i === at ? (w.waiting_on_you ? "bg-warn-solid" : "bg-info-solid") : "bg-control"}`} />
+            <span className={`mt-1 block truncate text-xs ${i === at ? (w.waiting_on_you ? "font-medium text-warn" : "font-medium text-info") : "text-fg-muted"}`} aria-current={i === at ? "step" : undefined}>
               {s.label}
             </span>
           </li>
         ))}
       </ol>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <p className="min-w-0 flex-1 basis-56 text-zinc-300">{w.waiting_on_you ? "It waits on you: the question or approval is in Needs you now." : w.note}</p>
+        <p className="min-w-0 flex-1 basis-56 text-fg-secondary">{w.waiting_on_you ? "It waits on you: the question or approval is in Needs you now." : w.note}</p>
         <Link href={w.href} className={linkButton}>
           Open run
         </Link>
@@ -358,9 +358,9 @@ export function WorkCard({ w, started }: { w: Work; started: string }) {
             <PullRequestIcon /> <span className="ml-1">#{w.pr.number}</span>
           </a>
         ) : (
-          <span className="text-xs text-zinc-400">no PR yet</span>
+          <span className="text-xs text-fg-muted">no PR yet</span>
         )}
-        {w.plan_first && <span className="text-xs text-zinc-400">Plan first: it waits for your OK before coding</span>}
+        {w.plan_first && <span className="text-xs text-fg-muted">Plan first: it waits for your OK before coding</span>}
       </div>
     </div>
   );
@@ -371,26 +371,26 @@ export function WaitingRow({ w }: { w: WaitingItem }) {
   return (
     <div data-testid="fy-waiting" data-key={w.key} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
       <div className="min-w-0 flex-1 basis-64">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
           <span>{w.where}</span>
           {w.by_coderhelm && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/40 px-2 text-sky-200">
+            <span className="inline-flex items-center gap-1 rounded-full border border-info-line px-2 text-info-strong">
               <Mark className="h-4 w-4" /> by CoderHelm for you
             </span>
           )}
         </div>
-        <a href={w.href} target="_blank" rel="noreferrer" className={`mt-0.5 block rounded text-sm font-medium text-zinc-100 hover:underline ${focusRing}`}>
+        <a href={w.href} target="_blank" rel="noreferrer" className={`mt-0.5 block rounded text-sm font-medium text-fg hover:underline ${focusRing}`}>
           {w.title}
         </a>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
           <span>Next:</span>
           {w.next.who ? (
             <>
               <Avatar login={w.next.who} named />
-              <span className="text-zinc-200">@{w.next.who}</span>
+              <span className="text-fg">@{w.next.who}</span>
             </>
           ) : (
-            <span className="text-zinc-200">{w.next.turn === "coderhelm" ? "CoderHelm" : w.next.turn === "machines" ? "checks" : "someone"}</span>
+            <span className="text-fg">{w.next.turn === "coderhelm" ? "CoderHelm" : w.next.turn === "machines" ? "checks" : "someone"}</span>
           )}
           <span>· {w.next.what}</span>
           {w.since && <span>· {waited(w.since)}</span>}
@@ -430,12 +430,12 @@ export function SuggestionBlock({
   onUndo: () => void;
 }) {
   const [why, setWhy] = useState(false);
-  const box = "mt-3 rounded-r-lg border-l-2 border-dashed border-sky-400/40 bg-sky-400/5 px-4 py-3";
+  const box = "mt-3 rounded-r-lg border-l-2 border-dashed border-info-line bg-info-soft px-4 py-3";
   if (local?.state === "reasons") {
     return (
       <div className={`${box} flex flex-wrap items-center gap-2 text-sm`} role="group" aria-label="Suggestion hidden" data-testid="fy-sug-reasons" data-key={s.key}>
         <Mark />
-        <span className="text-zinc-300">Hidden. Tell CoderHelm why, if you like:</span>
+        <span className="text-fg-secondary">Hidden. Tell CoderHelm why, if you like:</span>
         <span className="flex flex-wrap gap-2">
           {s.dismiss_reasons.map((r) => (
             <button key={r.code} type="button" onClick={() => onReason(r)} data-testid="fy-reason" data-reason={r.code} className={`${buttonClass("secondary", "sm")} rounded-full`}>
@@ -452,10 +452,10 @@ export function SuggestionBlock({
   if (local?.state === "said") {
     return (
       <div className={`${box} flex flex-wrap items-center gap-2 text-sm`} role="status" data-testid="fy-sug-said" data-key={s.key}>
-        <span aria-hidden="true" className="text-emerald-400">
+        <span aria-hidden="true" className="text-good">
           <CheckIcon />
         </span>
-        <span className="min-w-0 flex-1 text-zinc-300">{local.msg}</span>
+        <span className="min-w-0 flex-1 text-fg-secondary">{local.msg}</span>
         {local.undo && (
           <button type="button" onClick={local.undo} className={buttonClass("ghost", "sm")} data-testid="fy-sug-undo">
             Undo
@@ -470,24 +470,24 @@ export function SuggestionBlock({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 text-sm">
-            <span className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-sky-300">
+            <span className="flex items-center gap-1 text-xs font-semibold text-info">
               <Mark className="h-4 w-4" />
               Suggested
             </span>
-            <span className="font-medium text-zinc-100">{s.text}</span>
+            <span className="font-medium text-fg">{s.text}</span>
           </p>
-          {s.back_because && <p className="mt-0.5 text-xs text-sky-200">{s.back_because}</p>}
-          <p className="mt-0.5 text-sm text-zinc-200" data-testid="fy-sug-reason">
+          {s.back_because && <p className="mt-0.5 text-xs text-info-strong">{s.back_because}</p>}
+          <p className="mt-0.5 text-sm text-fg" data-testid="fy-sug-reason">
             {s.reason}
           </p>
-          {meta && <p className="mt-0.5 text-xs text-zinc-400">{meta}</p>}
+          {meta && <p className="mt-0.5 text-xs text-fg-muted">{meta}</p>}
         </div>
         <button type="button" onClick={onDismiss} aria-label={`Dismiss: ${s.text}`} data-testid="fy-sug-dismiss" className={buttonClass("ghost", "sm")}>
           <XIcon />
         </button>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={onAccept} data-testid="fy-sug-accept" data-primary="" className={`${buttonClass("secondary", "sm")} border-sky-400/40 text-sky-200`}>
+        <button type="button" onClick={onAccept} data-testid="fy-sug-accept" data-primary="" className={`${buttonClass("secondary", "sm")} border-info-line text-info-strong`}>
           {s.action}
         </button>
         <button type="button" onClick={() => setWhy((v) => !v)} aria-expanded={why} data-testid="fy-sug-why" className={buttonClass("ghost", "sm")}>
@@ -507,24 +507,24 @@ export function SuggestionBlock({
                 ["after_sprint", "After the sprint", "Back when it ends"],
               ] as const
             ).map(([k, l, h]) => (
-              <button key={k} type="button" onClick={() => onSnooze(k)} data-when={k} className={`flex w-full flex-col items-start rounded px-3 py-2 text-left hover:bg-zinc-800 ${focusRing}`}>
-                <span className="text-sm text-zinc-100">{l}</span>
-                <span className="text-xs text-zinc-400">{h}</span>
+              <button key={k} type="button" onClick={() => onSnooze(k)} data-when={k} className={`flex w-full flex-col items-start rounded px-3 py-2 text-left hover:bg-control ${focusRing}`}>
+                <span className="text-sm text-fg">{l}</span>
+                <span className="text-xs text-fg-muted">{h}</span>
               </button>
             ))}
           </PopoverContent>
         </Popover>
       </div>
       {why && (
-        <div className="mt-3 rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-sm" data-testid="fy-sug-why-panel">
+        <div className="mt-3 rounded-lg border border-line-strong bg-raised p-3 text-sm" data-testid="fy-sug-why-panel">
           <p className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-semibold text-zinc-100">Why CoderHelm suggested this</span>
-            <span className="text-xs text-zinc-400">as of {new Date(s.as_of).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+            <span className="font-semibold text-fg">Why CoderHelm suggested this</span>
+            <span className="text-xs text-fg-muted">as of {new Date(s.as_of).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
           </p>
           <ul className="mt-2 space-y-1">
             {s.evidence.map((e) => (
-              <li key={e.text} className="flex gap-2 text-zinc-300">
-                <span aria-hidden="true" className="mt-0.5 text-emerald-400">
+              <li key={e.text} className="flex gap-2 text-fg-secondary">
+                <span aria-hidden="true" className="mt-0.5 text-good">
                   <CheckIcon />
                 </span>
                 <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -539,11 +539,11 @@ export function SuggestionBlock({
               </li>
             ))}
           </ul>
-          <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 border-t border-zinc-800 pt-2 sm:grid-cols-[8rem_1fr]">
-            <dt className="text-zinc-400">If you accept</dt>
-            <dd className="text-zinc-200">{s.effect}</dd>
-            <dt className="text-zinc-400">Shown because</dt>
-            <dd className="text-zinc-200">It is new or changed since you last looked. CoderHelm withdraws it by itself if that changes.</dd>
+          <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 border-t border-line pt-2 sm:grid-cols-[8rem_1fr]">
+            <dt className="text-fg-muted">If you accept</dt>
+            <dd className="text-fg">{s.effect}</dd>
+            <dt className="text-fg-muted">Shown because</dt>
+            <dd className="text-fg">It is new or changed since you last looked. CoderHelm withdraws it by itself if that changes.</dd>
           </dl>
         </div>
       )}
@@ -557,10 +557,10 @@ export function WithdrawnRow({ w, onOk }: { w: Withdrawn; onOk: () => void }) {
   const head = picked ? "No longer suggested: someone else picked it up." : `No longer suggested: ${w.text}.`;
   const rest = picked ? w.withdrawn_reason.replace(/^Someone else picked it up:\s*/, "") : w.withdrawn_reason;
   return (
-    <div role="status" data-testid="fy-withdrawn" data-key={w.key} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm text-zinc-400">
+    <div role="status" data-testid="fy-withdrawn" data-key={w.key} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm text-fg-muted">
       <Mark />
       <span className="min-w-0 flex-1 basis-56">
-        <b className="font-medium text-zinc-200">{head}</b> {rest && `${rest.charAt(0).toUpperCase()}${rest.slice(1)}.`}
+        <b className="font-medium text-fg">{head}</b> {rest && `${rest.charAt(0).toUpperCase()}${rest.slice(1)}.`}
       </span>
       <button type="button" onClick={onOk} className={buttonClass("ghost", "sm")}>
         OK
@@ -571,7 +571,7 @@ export function WithdrawnRow({ w, onOk }: { w: Withdrawn; onOk: () => void }) {
 
 export function SourceProblem({ name, detail }: { name: string; detail: string }) {
   return (
-    <p className="flex items-start gap-2 text-sm text-amber-200" data-testid="fy-source-problem">
+    <p className="flex items-start gap-2 text-sm text-warn-strong" data-testid="fy-source-problem">
       <span aria-hidden="true" className="mt-0.5">
         <AlertCircleIcon />
       </span>

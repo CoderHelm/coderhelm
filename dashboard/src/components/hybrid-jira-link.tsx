@@ -27,7 +27,7 @@ export const JIRA_LINK_BLOCKED: Record<string, string> = {
   expired: "That link expired or was already used. Start it again from the install.",
 };
 
-const box = "min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-4";
+const box = "min-w-0 rounded-lg border border-line bg-surface px-4 py-4";
 
 /**
  * What the install guide's Jira step put in this page's address:
@@ -130,8 +130,8 @@ export function HybridJiraLink({ className = "" }: { className?: string }) {
     <div id="link" ref={cardRef} className={`${box} scroll-mt-20 ${className}`} data-testid="hybrid-jira-link" data-state={jira.link ? "linked" : jira.enabled ? "on" : "off"}>
       <div className="flex min-w-0 items-start justify-between gap-4">
         <div className="min-w-0">
-          <p id="hybrid-jira-label" className="text-sm font-medium text-zinc-100">Link through CoderHelm</p>
-          <p id="hybrid-jira-help" className="mt-1 text-sm text-zinc-400">
+          <p id="hybrid-jira-label" className="text-sm font-medium text-fg">Link through CoderHelm</p>
+          <p id="hybrid-jira-help" className="mt-1 text-sm text-fg-muted">
             A Jira site your team connected on CoderHelm&apos;s hosted service sends its events here instead, through CoderHelm&apos;s relay, the
             way GitHub&apos;s do. Linking needs an admin of that team to confirm on CoderHelm.
           </p>
@@ -159,8 +159,8 @@ export function HybridJiraLink({ className = "" }: { className?: string }) {
         <div className="mt-4 min-w-0 space-y-3">
           {jira.link ? (
             <>
-              <p className="min-w-0 text-sm text-zinc-300 wrap-anywhere" data-testid="hybrid-jira-site">
-                Linked: <span className="text-zinc-100">{jira.link.site_url || "a Jira webhook"}</span>
+              <p className="min-w-0 text-sm text-fg-secondary wrap-anywhere" data-testid="hybrid-jira-site">
+                Linked: <span className="text-fg">{jira.link.site_url || "a Jira webhook"}</span>
                 {jira.synced ? "" : ". Copying its Jira app settings."}
               </p>
               <button type="button" onClick={unlink} disabled={busy} className={secondaryButton} data-testid="hybrid-jira-unlink">
@@ -169,9 +169,9 @@ export function HybridJiraLink({ className = "" }: { className?: string }) {
             </>
           ) : (
             <>
-              <p className="text-sm text-zinc-400">{check?.fix ?? "Type your Jira site's address and press Link, then sign in to CoderHelm as an admin of the team that connected the site, and confirm."}</p>
+              <p className="text-sm text-fg-muted">{check?.fix ?? "Type your Jira site's address and press Link, then sign in to CoderHelm as an admin of the team that connected the site, and confirm."}</p>
               <div className="flex min-w-0 flex-wrap items-end gap-2">
-                <label className="min-w-0 flex-1 text-sm text-zinc-300">
+                <label className="min-w-0 flex-1 text-sm text-fg-secondary">
                   <span className="block">Jira site</span>
                   <input
                     type="text"
@@ -187,13 +187,13 @@ export function HybridJiraLink({ className = "" }: { className?: string }) {
                   Link
                 </button>
               </div>
-              <p className="text-xs text-zinc-400">CoderHelm links only this site, and only for an admin of the team that runs CoderHelm&apos;s Jira app on it.</p>
+              <p className="text-xs text-fg-muted">CoderHelm links only this site, and only for an admin of the team that runs CoderHelm&apos;s Jira app on it.</p>
               {started && (
-                <div className="min-w-0 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-3" data-testid="hybrid-jira-started">
-                  <p className="text-sm text-zinc-300">
-                    Confirmation code: <code className="text-base font-semibold tracking-widest text-zinc-100" data-testid="hybrid-jira-code">{started.code}</code>
+                <div className="min-w-0 rounded-md border border-line bg-canvas px-3 py-3" data-testid="hybrid-jira-started">
+                  <p className="text-sm text-fg-secondary">
+                    Confirmation code: <code className="text-base font-semibold tracking-wide text-fg" data-testid="hybrid-jira-code">{started.code}</code>
                   </p>
-                  <p className="mt-1 text-xs text-zinc-400">Type it on CoderHelm&apos;s page when it asks. It works once, for one hour. Don&apos;t send it to anyone you don&apos;t trust with your Jira events.</p>
+                  <p className="mt-1 text-xs text-fg-muted">Type it on CoderHelm&apos;s page when it asks. It works once, for one hour. Don&apos;t send it to anyone you don&apos;t trust with your Jira events.</p>
                   <a href={started.url} target="_blank" rel="noopener noreferrer" className={`${primaryButton} mt-3 inline-flex`} data-testid="hybrid-jira-open">
                     Open CoderHelm to confirm
                   </a>
@@ -260,7 +260,7 @@ export function HostedJiraLinkRequest({ className = "" }: { className?: string }
 
   return (
     <div className={`${box} ${className}`} data-testid="hosted-jira-link">
-      <p className="text-sm font-medium text-zinc-100">Link this team&apos;s Jira site to a self-hosted CoderHelm?</p>
+      <p className="text-sm font-medium text-fg">Link this team&apos;s Jira site to a self-hosted CoderHelm?</p>
       {error ? (
         <div className="mt-3">
           <Callout variant="error" title="Nothing was linked">
@@ -268,7 +268,7 @@ export function HostedJiraLinkRequest({ className = "" }: { className?: string }
           </Callout>
         </div>
       ) : !req ? (
-        <p className="mt-2 text-sm text-zinc-400">Reading the request…</p>
+        <p className="mt-2 text-sm text-fg-muted">Reading the request…</p>
       ) : req.blocked ? (
         <div className="mt-3">
           <Callout variant="warning" title="This site can't be linked to that install" testId="hosted-jira-link-blocked">
@@ -277,14 +277,14 @@ export function HostedJiraLinkRequest({ className = "" }: { className?: string }
         </div>
       ) : (
         <>
-          <p className="mt-2 min-w-0 text-sm text-zinc-300 wrap-anywhere">
-            The CoderHelm install at <code className="text-zinc-100">{req.install_address}</code>
+          <p className="mt-2 min-w-0 text-sm text-fg-secondary wrap-anywhere">
+            The CoderHelm install at <code className="text-fg">{req.install_address}</code>
             {req.install_registered_at ? `, registered with CoderHelm ${formatDate(req.install_registered_at)},` : ""} will receive every event of{" "}
-            <span className="text-zinc-100">{req.site_url}</span>, and this team stops handling them here. It comments on the site through
+            <span className="text-fg">{req.site_url}</span>, and this team stops handling them here. It comments on the site through
             CoderHelm, which keeps the Jira app&apos;s secret. You can unlink it on this page at any time.
           </p>
-          <p className="mt-2 text-sm text-amber-300">Only continue if you started this from that install yourself, and only enter a code shown on an install you run. If someone sent you this link or the code, choose Cancel.</p>
-          <label className="mt-3 block max-w-xs text-sm text-zinc-300">
+          <p className="mt-2 text-sm text-warn">Only continue if you started this from that install yourself, and only enter a code shown on an install you run. If someone sent you this link or the code, choose Cancel.</p>
+          <label className="mt-3 block max-w-xs text-sm text-fg-secondary">
             <span className="block">Confirmation code the install shows</span>
             <input type="text" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" className={`${inputClass} mt-1 w-full`} data-testid="hosted-jira-link-code" />
           </label>
@@ -344,8 +344,8 @@ export function HostedJiraLinked({ className = "" }: { className?: string }) {
 
   return (
     <div className={`${box} ${className}`} data-testid="hosted-jira-linked">
-      <p className="min-w-0 text-sm text-zinc-300 wrap-anywhere">
-        This team&apos;s Jira site is linked to the self-hosted CoderHelm at <code className="text-zinc-100">{link.install_address ?? "an install"}</code>: its
+      <p className="min-w-0 text-sm text-fg-secondary wrap-anywhere">
+        This team&apos;s Jira site is linked to the self-hosted CoderHelm at <code className="text-fg">{link.install_address ?? "an install"}</code>: its
         events go there, not to this team.
       </p>
       <button type="button" onClick={unlink} disabled={busy} className={`${secondaryButton} mt-3`}>

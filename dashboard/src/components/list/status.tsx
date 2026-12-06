@@ -28,16 +28,16 @@ export interface ToneLook {
 }
 
 export const TONES: Record<Tone, ToneLook> = {
-  live: { dot: "bg-sky-400", text: "text-sky-300", chip: "border-sky-500/30 bg-sky-500/10 text-sky-300", pulse: true },
-  queued: { dot: "bg-sky-400/60", text: "text-sky-300", chip: "border-sky-500/20 bg-sky-500/5 text-sky-300", pulse: true },
-  waiting: { dot: "bg-amber-400", text: "text-amber-300", chip: "border-amber-500/30 bg-amber-500/10 text-amber-300" },
-  attention: { dot: "bg-orange-400", text: "text-orange-300", chip: "border-orange-500/30 bg-orange-500/10 text-orange-300" },
-  success: { dot: "bg-emerald-400", text: "text-emerald-300", chip: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" },
-  merged: { dot: "bg-violet-400", text: "text-violet-300", chip: "border-violet-500/30 bg-violet-500/10 text-violet-300" },
-  danger: { dot: "bg-red-400", text: "text-red-300", chip: "border-red-500/30 bg-red-500/10 text-red-300" },
-  info: { dot: "bg-blue-400", text: "text-blue-300", chip: "border-blue-500/30 bg-blue-500/10 text-blue-200" },
-  neutral: { dot: "bg-zinc-400", text: "text-zinc-300", chip: "border-zinc-700 bg-zinc-800/60 text-zinc-300" },
-  muted: { dot: "bg-zinc-600", text: "text-zinc-400", chip: "border-zinc-800 bg-transparent text-zinc-400" },
+  live: { dot: "bg-info-solid", text: "text-info", chip: "border-info-line bg-info-soft text-info", pulse: true },
+  queued: { dot: "bg-info-solid/60", text: "text-info", chip: "border-info-line bg-info-soft text-info", pulse: true },
+  waiting: { dot: "bg-warn-solid", text: "text-warn", chip: "border-warn-line bg-warn-soft text-warn" },
+  attention: { dot: "bg-severe-solid", text: "text-severe", chip: "border-severe-line bg-severe-soft text-severe" },
+  success: { dot: "bg-good-solid", text: "text-good", chip: "border-good-line bg-good-soft text-good" },
+  merged: { dot: "bg-done-solid", text: "text-done", chip: "border-done-line bg-done-soft text-done" },
+  danger: { dot: "bg-bad-solid", text: "text-bad", chip: "border-bad-line bg-bad-soft text-bad" },
+  info: { dot: "bg-accent-solid", text: "text-accent", chip: "border-accent-line bg-accent-soft text-accent-strong" },
+  neutral: { dot: "bg-fg-muted", text: "text-fg-secondary", chip: "border-line-strong bg-hover text-fg-secondary" },
+  muted: { dot: "bg-line-emphasis", text: "text-fg-muted", chip: "border-line bg-transparent text-fg-muted" },
 };
 
 /** A status as a list shows it: its words, its tone, and whether it is still moving. */

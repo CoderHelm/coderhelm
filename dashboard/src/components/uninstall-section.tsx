@@ -47,14 +47,14 @@ function DataChoice({ stage, initial }: { stage: string; initial: UninstallMode 
   };
   return (
     <div className="space-y-3 px-4 py-4" data-testid="uninstall-data">
-      <h3 className="text-sm font-medium text-zinc-100">When CoderHelm is uninstalled</h3>
+      <h3 className="text-sm font-medium text-fg">When CoderHelm is uninstalled</h3>
       {mode.delete_data ? (
         <Callout variant="warning" title="Delete everything" testId="uninstall-data-on">
           Deleting the stack also deletes the tables, data bucket, sign-in users and secret, and schedules the KMS keys for deletion (AWS&apos;s 7-day minimum).
           {mode.changed_by ? ` Turned on by ${mode.changed_by}.` : ""} Nothing is deleted until the stack is.
         </Callout>
       ) : (
-        <p className="text-sm text-zinc-400" data-testid="uninstall-data-off">
+        <p className="text-sm text-fg-muted" data-testid="uninstall-data-off">
           Keep my data: deleting the stack removes CoderHelm, and the tables, data bucket, keys, sign-in users and secret stay.
         </p>
       )}
@@ -64,7 +64,7 @@ function DataChoice({ stage, initial }: { stage: string; initial: UninstallMode 
         </button>
       ) : asking ? (
         <div className="space-y-2">
-          <label className="block text-sm text-zinc-300" htmlFor="uninstall-confirm">
+          <label className="block text-sm text-fg-secondary" htmlFor="uninstall-confirm">
             Type <code className="font-mono">{stage}</code> to delete everything when the stack is deleted
           </label>
           <input id="uninstall-confirm" className={inputClass} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" data-testid="uninstall-confirm" />
@@ -82,7 +82,7 @@ function DataChoice({ stage, initial }: { stage: string; initial: UninstallMode 
           Delete everything on uninstall
         </button>
       )}
-      {error ? <p className="text-sm text-red-400" role="alert">{error}</p> : null}
+      {error ? <p className="text-sm text-bad" role="alert">{error}</p> : null}
     </div>
   );
 }
@@ -101,9 +101,9 @@ export function UninstallSection({ version }: { version: SystemVersion | null })
   // is, the data choice, a hybrid note, and the guide. Nothing here deletes
   // anything: the guide walks through deleting the stack in AWS.
   return (
-    <div className="divide-y divide-zinc-800" data-testid="uninstall-section">
+    <div className="divide-y divide-line" data-testid="uninstall-section">
       <div className="space-y-3 px-4 py-4">
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-fg-muted">
         Remove CoderHelm from this AWS account{install ? <> (<code className="font-mono">coderhelm-{install.stage}</code> in {install.region})</> : null}. It is one CloudFormation stack: deleting it removes CoderHelm.{" "}
         {choice
           ? "Choose below whether its data goes with it."
@@ -125,7 +125,7 @@ export function UninstallSection({ version }: { version: SystemVersion | null })
           <span aria-hidden="true" className="scale-90"><ExternalLinkIcon /></span>
           <span className="sr-only">(opens in a new tab)</span>
         </a>
-        <p className="text-sm text-zinc-400" data-testid="uninstall-link-note">Opens the guide in a new tab. Nothing is deleted from here.</p>
+        <p className="text-sm text-fg-muted" data-testid="uninstall-link-note">Opens the guide in a new tab. Nothing is deleted from here.</p>
       </div>
     </div>
   );

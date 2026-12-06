@@ -23,6 +23,7 @@
 // somewhere else.
 
 import { ROUTES, routeFor, type RouteInfo } from "./routes";
+import { TOKENS } from "./tokens";
 
 /** The origin a build without NEXT_PUBLIC_DASHBOARD_URL writes; replaced at upload. */
 export const PLACEHOLDER_ORIGIN = "https://coderhelm-install.invalid";
@@ -30,7 +31,7 @@ export const PLACEHOLDER_ORIGIN = "https://coderhelm-install.invalid";
 export const SITE_NAME = "CoderHelm";
 
 /** The dashboard's background (zinc-950): the browser's bar on a phone. */
-export const THEME_COLOR = "#09090b";
+export const THEME_COLOR = TOKENS.canvas;
 
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;

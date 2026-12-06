@@ -8,13 +8,17 @@ import { usePageMeta } from "./top-bar";
 // (the width Analytics uses), so left edges and widths line up page to page.
 // The app shell's <main> already supplies the side gutter (p-4 md:p-8), so the
 // column adds no padding of its own.
+//
+// One rhythm on every page (DESIGN.md): the header, then 24px, then the
+// content (globals.css holds the first block under a <PageHeader> to it);
+// 40px between titled sections (<Section>); cards pad 16px (cardClass).
 
 /** The one page width. Use `pageNarrowClass` only for a page that is nothing but a short form. */
 export const pageWidthClass = "mx-auto w-full min-w-0 max-w-6xl";
 export const pageNarrowClass = "mx-auto w-full min-w-0 max-w-3xl";
 
 /** Card surface shared by panels, empty states and list boxes. */
-export const cardClass = "min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4";
+export const cardClass = "min-w-0 rounded-lg border border-line bg-surface p-4";
 
 export function Page({
   children,
@@ -87,20 +91,20 @@ export function PageHeader({
 
   return (
     <header className="min-w-0" data-testid="page-header">
-      {eyebrow && <div className="mb-1 text-sm text-zinc-400">{eyebrow}</div>}
+      {eyebrow && <div className="mb-1 text-xs font-medium text-fg-muted">{eyebrow}</div>}
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-72">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <h1
               id={titleId}
               tabIndex={titleId ? -1 : undefined}
-              className={`min-w-0 text-2xl font-semibold tracking-tight text-zinc-50 [overflow-wrap:anywhere] focus:outline-none ${titleClassName}`.trim()}
+              className={`min-w-0 text-page-title text-fg-strong [overflow-wrap:anywhere] focus:outline-none ${titleClassName}`.trim()}
             >
               {title}
             </h1>
             {status && <div className="flex shrink-0 items-center gap-2">{status}</div>}
           </div>
-          {lead && <div className="mt-1.5 max-w-prose text-sm text-zinc-400">{lead}</div>}
+          {lead && <div className="mt-1 max-w-prose text-sm text-fg-muted">{lead}</div>}
         </div>
         {hasActions && (
           <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="page-actions">
@@ -144,9 +148,9 @@ export function SectionHeading({
 }) {
   const H = level === 3 ? "h3" : "h2";
   return (
-    <H id={id} className={`flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm font-semibold ${danger ? "text-red-300" : "text-zinc-100"} ${className}`.trim()}>
+    <H id={id} className={`flex min-w-0 flex-wrap items-baseline gap-x-2 text-section-title ${danger ? "text-bad" : "text-fg"} ${className}`.trim()}>
       {children}
-      {count !== undefined && count !== null && <span className="font-normal tabular-nums text-zinc-400">{count}</span>}
+      {count !== undefined && count !== null && <span className="font-normal text-numeric text-fg-muted">{count}</span>}
     </H>
   );
 }
@@ -174,7 +178,7 @@ export function Section({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             {title && <SectionHeading id={headingId}>{title}</SectionHeading>}
-            {description && <div className="mt-1 max-w-prose text-sm text-zinc-400">{description}</div>}
+            {description && <div className="mt-1 max-w-prose text-sm text-fg-muted">{description}</div>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>

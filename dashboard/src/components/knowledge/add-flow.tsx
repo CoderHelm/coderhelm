@@ -641,7 +641,7 @@ export function AddFlow({
         )}
 
         {step === "pick" && kind && isApp(kind) && tokenNote && (
-          <p className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-200" role="status" data-testid="token-note">
+          <p className="mb-4 rounded-xl border border-warn-line bg-warn-soft p-3 text-sm leading-relaxed text-warn-strong" role="status" data-testid="token-note">
             {tokenNote}
           </p>
         )}
@@ -672,7 +672,7 @@ export function AddFlow({
           <div className="space-y-6" data-testid="name-step">
             <div className="flex items-center gap-3">
               <SourceLogo kind={kind} size="lg" />
-              <p className="min-w-0 text-sm text-zinc-300">
+              <p className="min-w-0 text-sm text-fg-secondary">
                 {kind === "bedrock_kb" ? (
                   <span className="block wrap-anywhere" data-testid="connect-summary">
                     Connected in place: searched live in your AWS account, nothing copied.
@@ -705,7 +705,7 @@ export function AddFlow({
             </div>
             {creating && (
               <label className="block">
-                <span className="mb-2 block text-sm font-medium text-zinc-300">Name</span>
+                <span className="mb-2 block text-sm font-medium text-fg-secondary">Name</span>
                 <input
                   ref={nameInput}
                   className={`${inputClass} !py-3 !text-lg font-semibold`}
@@ -722,7 +722,7 @@ export function AddFlow({
             )}
             {creating && nameChips.length > 1 && (
               <div className="-mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Suggested names" data-testid="name-chips">
-                <span className="text-sm text-zinc-400">Suggestions:</span>
+                <span className="text-sm text-fg-muted">Suggestions:</span>
                 {nameChips.map((n) => {
                   const on = name.trim() === n;
                   return (
@@ -736,7 +736,7 @@ export function AddFlow({
                         nameInput.current?.focus();
                       }}
                       className={`${focusRing} max-w-full truncate rounded-full border px-3 py-1 text-sm transition-colors ${
-                        on ? "border-sky-500/60 bg-sky-500/15 text-sky-100" : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-800"
+                        on ? "border-info-line bg-info-soft text-info-strong" : "border-line-strong bg-raised text-fg hover:border-line-emphasis hover:bg-control"
                       }`}
                       data-testid="name-chip"
                     >
@@ -747,9 +747,9 @@ export function AddFlow({
               </div>
             )}
             {creating && (
-              <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4" data-testid="read-sentence">
+              <div className="rounded-xl border border-line bg-inset p-4" data-testid="read-sentence">
                 {!changingRead ? (
-                  <p className="text-sm text-zinc-200">
+                  <p className="text-sm text-fg">
                     {READ_SENTENCE[readRole]}{" "}
                     <button type="button" className={linkButton} onClick={() => setChangingRead(true)} data-testid="change-read">
                       Change
@@ -758,7 +758,7 @@ export function AddFlow({
                 ) : (
                   <div className="space-y-4">
                   <label className="block">
-                    <span className="mb-2 block text-sm text-zinc-300">Who can read it</span>
+                    <span className="mb-2 block text-sm text-fg-secondary">Who can read it</span>
                     <Select
                       className="w-full"
                       value={readRole}
@@ -777,13 +777,13 @@ export function AddFlow({
               </div>
             )}
             {via === "sign_in" && isApp(kind) && (
-              <p className="text-sm leading-relaxed text-zinc-400" data-testid="signin-note">
+              <p className="text-sm leading-relaxed text-fg-muted" data-testid="signin-note">
                 It stays up to date through your {label} sign-in, checking for changes every 15 minutes. If your sign-in stops working, any admin can sign in again.
               </p>
             )}
             {kind !== "upload" && (
-              <p className="flex gap-2.5 text-sm leading-relaxed text-zinc-400" data-testid="visibility-note">
-                <svg aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <p className="flex gap-2.5 text-sm leading-relaxed text-fg-muted" data-testid="visibility-note">
+                <svg aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 8h.01M11 12h1v4h1" />
                 </svg>
@@ -801,7 +801,7 @@ export function AddFlow({
               </p>
             )}
             {error && (
-              <p className="text-sm text-red-300" role="alert">
+              <p className="text-sm text-bad" role="alert">
                 {error}
               </p>
             )}
@@ -845,20 +845,20 @@ function ChooseStep({
       type="button"
       onClick={() => onChoose(k)}
       data-testid={`tile-${k}`}
-      className={`flex w-full items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-left transition hover:border-zinc-600 hover:bg-zinc-800/60 motion-reduce:transition-none ${focusRing}`}
+      className={`flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left transition hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none ${focusRing}`}
     >
       <SourceLogo kind={k} size="lg" />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-zinc-100">{title}</span>
-        <span className="block text-xs text-zinc-400">{blurb}</span>
+        <span className="block text-sm font-semibold text-fg">{title}</span>
+        <span className="block text-xs text-fg-muted">{blurb}</span>
       </span>
     </button>
   );
   return (
     <div data-testid="choose-step">
-      <p className="text-sm text-zinc-400">Pick where your team&apos;s knowledge lives. You can add more places later.</p>
+      <p className="text-sm text-fg-muted">Pick where your team&apos;s knowledge lives. You can add more places later.</p>
       {loadError && (
-        <p className="mt-3 text-sm text-amber-300">
+        <p className="mt-3 text-sm text-warn">
           {loadError}{" "}
           <button type="button" className={linkButton} onClick={onRetry}>
             Try again
@@ -874,16 +874,16 @@ function ChooseStep({
                 type="button"
                 onClick={() => onChoose(k)}
                 data-testid={`tile-${k}`}
-                className={`group flex h-full w-full flex-col items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-left transition hover:-translate-y-0.5 hover:border-zinc-600 hover:bg-zinc-800/60 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`}
+                className={`group flex h-full w-full flex-col items-start gap-3 rounded-xl border border-line bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`}
               >
                 <SourceLogo kind={k} size="lg" />
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-zinc-100">{KIND_LABEL[k]}</span>
-                  <span className="mt-0.5 block text-xs leading-snug text-zinc-400">{c?.blurb ?? " "}</span>
+                  <span className="block text-sm font-semibold text-fg">{KIND_LABEL[k]}</span>
+                  <span className="mt-0.5 block text-xs leading-snug text-fg-muted">{c?.blurb ?? " "}</span>
                 </span>
                 {c?.connected && (
-                  <span className="mt-auto inline-flex items-center gap-1.5 text-xs text-emerald-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span className="mt-auto inline-flex items-center gap-1.5 text-xs text-good">
+                    <span className="h-1.5 w-1.5 rounded-full bg-good-solid" />
                     Connected
                   </span>
                 )}
@@ -896,15 +896,15 @@ function ChooseStep({
         type="button"
         onClick={() => onChoose("upload")}
         data-testid="tile-upload"
-        className={`mt-3 flex w-full items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-left transition hover:border-zinc-600 hover:bg-zinc-800/60 motion-reduce:transition-none ${focusRing}`}
+        className={`mt-3 flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left transition hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none ${focusRing}`}
       >
         <SourceLogo kind="upload" size="lg" />
         <span className="min-w-0">
-          <span className="block text-sm font-semibold text-zinc-100">Upload files</span>
-          <span className="block text-xs text-zinc-400">PDF, Word, Markdown, text, spreadsheets or web pages</span>
+          <span className="block text-sm font-semibold text-fg">Upload files</span>
+          <span className="block text-xs text-fg-muted">PDF, Word, Markdown, text, spreadsheets or web pages</span>
         </span>
       </button>
-      <p className="mt-6 text-xs font-medium uppercase tracking-wide text-zinc-400">Bring in a knowledge base you already have</p>
+      <p className="mt-6 text-xs font-medium text-fg-muted">Bring in a knowledge base you already have</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-3" data-testid="import-tiles">
         {wide("s3", "Amazon S3", "Documents in a bucket or its folders, kept in sync")}
         {wide("bedrock_import", "Import a Bedrock knowledge base", "Read what it was built from and index it here")}
@@ -916,12 +916,12 @@ function ChooseStep({
           type="button"
           onClick={() => onChoose("bedrock_kb")}
           data-testid="tile-bedrock_kb"
-          className={`mt-3 flex w-full items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-left transition hover:border-zinc-600 hover:bg-zinc-800/60 motion-reduce:transition-none ${focusRing}`}
+          className={`mt-3 flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left transition hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none ${focusRing}`}
         >
           <SourceLogo kind="bedrock_kb" size="lg" />
           <span className="min-w-0">
-            <span className="block text-sm font-semibold text-zinc-100">Bedrock knowledge base</span>
-            <span className="block text-xs text-zinc-400">Already in Amazon Bedrock? Connect it in place: searched live in your AWS account, nothing copied.</span>
+            <span className="block text-sm font-semibold text-fg">Bedrock knowledge base</span>
+            <span className="block text-xs text-fg-muted">Already in Amazon Bedrock? Connect it in place: searched live in your AWS account, nothing copied.</span>
           </span>
         </button>
       )}
@@ -950,24 +950,24 @@ function BedrockStep({ arn, onArn }: { arn: string; onArn: (arn: string, listedN
   const reachable = !account || account === start?.install_account || !!start?.accounts.some((a) => a.account === account);
   return (
     <div className="space-y-5" data-testid="bedrock-step">
-      <p className="text-sm leading-relaxed text-zinc-400">
+      <p className="text-sm leading-relaxed text-fg-muted">
         CoderHelm searches the knowledge base live in your AWS account whenever Chat or an agent needs it. Nothing is copied, and Bedrock does its own search, so its embedding model and vector store don&apos;t matter.
       </p>
       {start?.install && (
         <div data-testid="bedrock-list">
-          <p className="mb-2 text-sm font-medium text-zinc-300">In this install&apos;s account ({start.region})</p>
+          <p className="mb-2 text-sm font-medium text-fg-secondary">In this install&apos;s account ({start.region})</p>
           {start.bases === null ? (
             start.list_error && (
-              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-200" role="status" data-testid="bedrock-list-error">
+              <p className="rounded-xl border border-warn-line bg-warn-soft p-3 text-sm leading-relaxed text-warn-strong" role="status" data-testid="bedrock-list-error">
                 {start.list_error.message} {start.list_error.fix}
               </p>
             )
           ) : start.bases.length === 0 ? (
-            <p className="text-sm text-zinc-400" data-testid="bedrock-list-empty">
+            <p className="text-sm text-fg-muted" data-testid="bedrock-list-empty">
               No knowledge bases in this account and region. Paste the ARN of one elsewhere below.
             </p>
           ) : (
-            <ul className="max-h-60 divide-y divide-zinc-800 overflow-y-auto rounded-xl border border-zinc-800" role="radiogroup" aria-label="Knowledge bases in this account">
+            <ul className="max-h-60 divide-y divide-line overflow-y-auto rounded-xl border border-line" role="radiogroup" aria-label="Knowledge bases in this account">
               {start.bases.map((b) => {
                 const on = trimmed === b.arn;
                 const used = start.connected.includes(b.arn);
@@ -980,14 +980,14 @@ function BedrockStep({ arn, onArn }: { arn: string; onArn: (arn: string, listedN
                       disabled={used}
                       onClick={() => onArn(b.arn, b.name)}
                       data-testid="bedrock-option"
-                      className={`flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusRing} ${on ? "bg-zinc-800" : "hover:bg-zinc-800/60"}`}
+                      className={`flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusRing} ${on ? "bg-control" : "hover:bg-hover"}`}
                     >
-                      <span aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 rounded-full border ${on ? "border-emerald-400 bg-emerald-400" : "border-zinc-600"}`} />
+                      <span aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 rounded-full border ${on ? "border-good-solid bg-good-solid" : "border-line-emphasis"}`} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm text-zinc-100">{b.name}</span>
-                        <span className="block truncate text-xs text-zinc-400">{used ? "Already connected" : b.description || b.id}</span>
+                        <span className="block truncate text-sm text-fg">{b.name}</span>
+                        <span className="block truncate text-xs text-fg-muted">{used ? "Already connected" : b.description || b.id}</span>
                       </span>
-                      {b.status !== "ACTIVE" && <span className="shrink-0 text-xs text-amber-300">{b.status.toLowerCase()}</span>}
+                      {b.status !== "ACTIVE" && <span className="shrink-0 text-xs text-warn">{b.status.toLowerCase()}</span>}
                     </button>
                   </li>
                 );
@@ -997,7 +997,7 @@ function BedrockStep({ arn, onArn }: { arn: string; onArn: (arn: string, listedN
         </div>
       )}
       <label className="block">
-        <span className="mb-2 block text-sm font-medium text-zinc-300">Knowledge base ARN</span>
+        <span className="mb-2 block text-sm font-medium text-fg-secondary">Knowledge base ARN</span>
         <input
           className={`${inputClass} text-sm`}
           value={arn}
@@ -1009,20 +1009,20 @@ function BedrockStep({ arn, onArn }: { arn: string; onArn: (arn: string, listedN
           aria-invalid={bad || taken}
           autoFocus={!start?.install}
         />
-        <span className="mt-1.5 block text-xs text-zinc-400">On the knowledge base&apos;s page in the Bedrock console. Its region and account are part of it.</span>
+        <span className="mt-1.5 block text-xs text-fg-muted">On the knowledge base&apos;s page in the Bedrock console. Its region and account are part of it.</span>
       </label>
       {bad && (
-        <p className="text-sm text-amber-300" role="alert" data-testid="bedrock-arn-bad">
+        <p className="text-sm text-warn" role="alert" data-testid="bedrock-arn-bad">
           That isn&apos;t a knowledge base ARN. It looks like arn:aws:bedrock:us-east-1:111122223333:knowledge-base/ABCDE12345.
         </p>
       )}
       {taken && (
-        <p className="text-sm text-amber-300" role="alert">
+        <p className="text-sm text-warn" role="alert">
           That knowledge base is already connected.
         </p>
       )}
       {start && !reachable && (
-        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-200" data-testid="bedrock-account-missing">
+        <p className="rounded-xl border border-warn-line bg-warn-soft p-3 text-sm leading-relaxed text-warn-strong" data-testid="bedrock-account-missing">
           AWS account {account} isn&apos;t connected to CoderHelm. Connect it on{" "}
           <Link href="/settings/integrations/aws" className={linkButton} target="_blank" rel="noopener noreferrer">
             Integrations, AWS
@@ -1030,7 +1030,7 @@ function BedrockStep({ arn, onArn }: { arn: string; onArn: (arn: string, listedN
           first: CoderHelm searches with that account&apos;s read-only CoderHelmLogReader role and your team&apos;s private ID.
         </p>
       )}
-      {loadError && <p className="text-sm text-amber-300">{loadError}</p>}
+      {loadError && <p className="text-sm text-warn">{loadError}</p>}
     </div>
   );
 }
@@ -1038,15 +1038,15 @@ function BedrockStep({ arn, onArn }: { arn: string; onArn: (arn: string, listedN
 /** Why connecting failed, what to do, and the update that grants the role access when that is all it lacks. */
 export function ConnectProblemNote({ problem }: { problem: ConnectProblem }) {
   return (
-    <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm leading-relaxed" role="alert" data-testid="connect-problem" data-code={problem.code}>
-      <p className="font-medium text-red-200">{problem.message}</p>
-      {problem.fix && <p className="mt-1 text-zinc-300">{problem.fix}</p>}
+    <div className="rounded-xl border border-bad-line bg-bad-soft p-4 text-sm leading-relaxed" role="alert" data-testid="connect-problem" data-code={problem.code}>
+      <p className="font-medium text-bad-strong">{problem.message}</p>
+      {problem.fix && <p className="mt-1 text-fg-secondary">{problem.fix}</p>}
       {problem.grant && (
         <div className="mt-3 space-y-2">
           <a href={problem.grant.url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm")} data-testid="connect-grant">
             Open the update in AWS
           </a>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-fg-muted">
             Sign in to AWS account {problem.grant.account} and create the stack {problem.grant.stack_name}. It lets the CoderHelmLogReader role search this knowledge base and the others you connected there, read-only. Then connect again.
           </p>
         </div>
@@ -1082,12 +1082,12 @@ function SignInStep({
       <SourceLogo kind={kind} size="lg" />
       {conn.signed_in ? (
         <>
-          <h3 className="mt-5 text-lg font-semibold text-zinc-100">You&apos;re signed in to {label}</h3>
-          <p className="mt-2 inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-emerald-200" data-testid="signed-in-as">
-            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+          <h3 className="mt-5 text-lg font-semibold text-fg">You&apos;re signed in to {label}</h3>
+          <p className="mt-2 inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-good-line bg-good-soft px-3 py-1 text-sm text-good-strong" data-testid="signed-in-as">
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-good-solid" />
             <span className="min-w-0 wrap-anywhere">Connected as {conn.signed_in_as || "you"}</span>
           </p>
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-zinc-400">
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-fg-muted">
             CoderHelm reads what you pick with this sign-in. Nothing is changed in {label}.
           </p>
           <button type="button" onClick={onContinue} className={`${buttonClass("primary", "lg")} mt-6`} data-testid="signin-continue" autoFocus>
@@ -1096,13 +1096,13 @@ function SignInStep({
         </>
       ) : waiting ? (
         <>
-          <h3 className="mt-5 text-lg font-semibold text-zinc-100">Finish signing in to {label}</h3>
-          <p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-400" role="status">
+          <h3 className="mt-5 text-lg font-semibold text-fg">Finish signing in to {label}</h3>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-fg-muted" role="status">
             A {label} window is open. Sign in there and allow CoderHelm to read your content. This page carries on when you&apos;re done.
           </p>
           <div className="mt-6 flex items-center gap-3">
-            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-600 border-t-sky-400 motion-reduce:animate-none" />
-            <span className="text-sm text-zinc-300">Waiting for {label}…</span>
+            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-line-emphasis border-t-info-solid motion-reduce:animate-none" />
+            <span className="text-sm text-fg-secondary">Waiting for {label}…</span>
           </div>
           <button type="button" onClick={onCancel} className={`${linkButton} mt-4 text-sm`} data-testid="signin-cancel">
             Cancel
@@ -1110,8 +1110,8 @@ function SignInStep({
         </>
       ) : (
         <>
-          <h3 className="mt-5 text-lg font-semibold text-zinc-100">Connect {label}</h3>
-          <p className="mt-2 max-w-sm text-sm leading-relaxed text-zinc-400">
+          <h3 className="mt-5 text-lg font-semibold text-fg">Connect {label}</h3>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-fg-muted">
             Sign in with your {label} account and choose what to bring in. There&apos;s nothing to set up and no key to copy. Nothing is changed in {label}.
           </p>
           {HYBRID_KINDS.has(kind) && <HybridAppChoice id={kind} name={label} className="mt-5 w-full max-w-md text-left" />}
@@ -1121,12 +1121,12 @@ function SignInStep({
         </>
       )}
       {error && (
-        <p className="mt-4 max-w-sm text-sm text-red-300" role="alert">
+        <p className="mt-4 max-w-sm text-sm text-bad" role="alert">
           {error}
         </p>
       )}
       {!waiting && (
-        <div className="mt-8 w-full max-w-sm border-t border-zinc-800 pt-5 text-left" data-testid="token-option">
+        <div className="mt-8 w-full max-w-sm border-t border-line pt-5 text-left" data-testid="token-option">
           {conn.has_saved_key ? (
             <button type="button" className={`${linkButton} text-sm`} onClick={onUseToken} data-testid="use-token">
               Use the team&apos;s API token instead (adds instant updates)
@@ -1136,7 +1136,7 @@ function SignInStep({
               Use an API token instead (adds instant updates)
             </button>
           ) : (
-            <div className="text-sm leading-relaxed text-zinc-300" data-testid="token-help">
+            <div className="text-sm leading-relaxed text-fg-secondary" data-testid="token-help">
               <p>
                 An admin saves a {label} API token (Viewer is enough) and the project id on the Integrations page. With a token, changes arrive the moment they&apos;re published.
               </p>
@@ -1203,11 +1203,11 @@ function ConnectStep({
   return (
     <div className="flex flex-col items-center py-4 text-center" data-testid="connect-step" data-state={state}>
       <SourceLogo kind={kind} size="lg" />
-      <h3 className="mt-5 text-lg font-semibold text-zinc-100">
+      <h3 className="mt-5 text-lg font-semibold text-fg">
         {conn?.reconnect_reason ? `Reconnect ${label}` : `Connect ${label} to CoderHelm`}
       </h3>
       {!viaCoderhelm && (
-      <p className="mt-2 max-w-md text-sm leading-relaxed text-zinc-400">
+      <p className="mt-2 max-w-md text-sm leading-relaxed text-fg-muted">
         {conn?.reconnect_reason
           ? `Your ${label} connection stopped working. ${signIn ? "Sign in again" : "Connect it again"} and everything picks up where it left off.`
           : signIn
@@ -1241,18 +1241,18 @@ function ConnectStep({
         </button>
       )}
       {viaCoderhelm && !signIn && (
-        <p className="mt-6 max-w-md text-sm leading-relaxed text-zinc-400" data-testid="app-not-ready">
+        <p className="mt-6 max-w-md text-sm leading-relaxed text-fg-muted" data-testid="app-not-ready">
           CoderHelm&apos;s {label} app isn&apos;t ready on this install yet. Check it in Settings, Version and updates, Hybrid, or use a key instead.
         </p>
       )}
       {error && (
-        <p className="mt-4 max-w-md text-sm text-red-300" role="alert">
+        <p className="mt-4 max-w-md text-sm text-bad" role="alert">
           {error}
         </p>
       )}
       <div className="mt-6 w-full max-w-md text-left">
         {tokenOpen && tokenKind ? (
-          <div className="space-y-5 rounded-xl border border-zinc-800 bg-zinc-950/40 p-4 sm:p-5" data-testid="token-path">
+          <div className="space-y-5 rounded-xl border border-line bg-inset p-4 sm:p-5" data-testid="token-path">
             {tokenKind === "notion" ? <NotionSteps /> : <ConfluenceSteps />}
             <TokenForm kind={tokenKind} onConnected={onTokenSaved} />
           </div>
@@ -1262,18 +1262,18 @@ function ConnectStep({
           kind === "google_drive" ? (
             <NoTokenPath kind={kind} installAdmin={installAdmin} />
           ) : (
-            <p className="text-sm text-zinc-400">{conn?.hint}</p>
+            <p className="text-sm text-fg-muted">{conn?.hint}</p>
           )
         ) : null}
         {(signIn || viaCoderhelm) && tokenKind && canSaveToken && !showToken && (
-          <div className="border-t border-zinc-800 pt-5">
+          <div className="border-t border-line pt-5">
             <button type="button" className={`${linkButton} text-sm`} onClick={() => setShowToken(true)} data-testid="use-token">
               Use a key instead
             </button>
           </div>
         )}
         {tokenOpen && (
-          <p className="mt-5 text-sm text-zinc-400">
+          <p className="mt-5 text-sm text-fg-muted">
             Saved tokens are also on the Integrations page. <IntegrationsLink kind={kind} />
           </p>
         )}
@@ -1310,11 +1310,11 @@ function UploadStep({
           setOver(false);
           onAdd(Array.from(e.dataTransfer.files));
         }}
-        className={`flex flex-col items-center rounded-xl border px-6 py-10 text-center transition-colors motion-reduce:transition-none ${over ? "border-emerald-400/60 bg-emerald-500/5" : "border-zinc-800 bg-zinc-950/40"}`}
+        className={`flex flex-col items-center rounded-xl border px-6 py-10 text-center transition-colors motion-reduce:transition-none ${over ? "border-good-line bg-good-soft" : "border-line bg-inset"}`}
       >
         <SourceLogo kind="upload" size="lg" />
-        <p className="mt-4 text-sm font-medium text-zinc-100">Drop files here</p>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-4 text-sm font-medium text-fg">Drop files here</p>
+        <p className="mt-1 text-xs text-fg-muted">
           {limits ? `Up to ${Math.round(limits.max_file_bytes / (1024 * 1024))} MB each` : "PDF, Word, Markdown, text, spreadsheets"}
         </p>
         <button type="button" className={`${secondaryButton} mt-4`} onClick={() => input.current?.click()}>
@@ -1334,13 +1334,13 @@ function UploadStep({
           }}
         />
       </div>
-      {error && <p className="mt-3 text-sm text-amber-300">{error}</p>}
+      {error && <p className="mt-3 text-sm text-warn">{error}</p>}
       {files.length > 0 && (
-        <ul className="mt-4 divide-y divide-zinc-800 rounded-xl border border-zinc-800">
+        <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
           {files.map((f) => (
             <li key={f.key} className="flex min-w-0 items-center gap-3 px-3 py-2.5">
-              <span className="min-w-0 flex-1 truncate text-sm text-zinc-100">{f.file.name}</span>
-              <span className="shrink-0 text-xs text-zinc-400">{fileSize(f.file.size)}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-fg">{f.file.name}</span>
+              <span className="shrink-0 text-xs text-fg-muted">{fileSize(f.file.size)}</span>
               <button type="button" className={`${buttonClass("ghost", "sm")}`} onClick={() => onRemove(f.key)} aria-label={`Remove ${f.file.name}`}>
                 Remove
               </button>
@@ -1400,15 +1400,15 @@ function ProgressStep({
     return (
       <div data-testid="progress-step">
         <ProgressBar value={files.length ? done / files.length : 0} />
-        <p className="mt-3 text-sm text-zinc-300">
+        <p className="mt-3 text-sm text-fg-secondary">
           {done === files.length ? "All files uploaded. They're being read now and will be ready in a minute." : `Uploading ${done + 1} of ${files.length}`}
         </p>
         <ul className="mt-4 space-y-2">
           {files.map((f) => (
             <li key={f.key} className="flex min-w-0 items-center gap-3 text-sm">
               <Tick done={!!f.done} failed={!!f.error} />
-              <span className="min-w-0 flex-1 truncate text-zinc-200">{f.file.name}</span>
-              <span className="shrink-0 text-xs text-zinc-400">{f.error ? f.error : f.done ? "Uploaded" : `${Math.round(f.progress * 100)}%`}</span>
+              <span className="min-w-0 flex-1 truncate text-fg">{f.file.name}</span>
+              <span className="shrink-0 text-xs text-fg-muted">{f.error ? f.error : f.done ? "Uploaded" : `${Math.round(f.progress * 100)}%`}</span>
             </li>
           ))}
         </ul>
@@ -1431,22 +1431,22 @@ function ProgressStep({
       <div className="flex items-center gap-3">
         <SourceLogo kind={kind} size="lg" />
         <div className="min-w-0">
-          <p className="text-sm font-medium text-zinc-100" data-testid="progress-words">
+          <p className="text-sm font-medium text-fg" data-testid="progress-words">
             {source?.status === "ready" ? `Done. ${itemWord(kind, source.items)} ready.` : health.words}
           </p>
-          <p className="text-xs text-zinc-400">You can close this. It keeps going, and stays up to date on its own.</p>
+          <p className="text-xs text-fg-muted">You can close this. It keeps going, and stays up to date on its own.</p>
         </div>
       </div>
       <div className="mt-5">
         <ProgressBar value={fraction} indeterminate={source?.status !== "ready" && !total} />
       </div>
       {kind === "archive" && files[0] && !files[0].done && (
-        <p className="mt-4 text-sm text-zinc-300" data-testid="archive-upload">
+        <p className="mt-4 text-sm text-fg-secondary" data-testid="archive-upload">
           {files[0].error ? files[0].error : `Uploading ${files[0].file.name}: ${Math.round(files[0].progress * 100)}%`}
         </p>
       )}
       {source?.status === "error" && source.error && !archiveFailed && (
-        <p className="mt-4 text-sm text-amber-300" role="alert">
+        <p className="mt-4 text-sm text-warn" role="alert">
           {source.error.fix}
         </p>
       )}
@@ -1455,23 +1455,23 @@ function ProgressStep({
           {ready.slice(0, 6).map((i) => (
             <li key={i.id} className="flex min-w-0 items-center gap-3 text-sm animate-[kn-fade_200ms_ease-out] motion-reduce:animate-none">
               <Tick done failed={false} />
-              <span className="min-w-0 flex-1 truncate text-zinc-200">{i.name}</span>
+              <span className="min-w-0 flex-1 truncate text-fg">{i.name}</span>
             </li>
           ))}
-          {ready.length > 6 && <li className="pl-7 text-xs text-zinc-400">and {ready.length - 6} more</li>}
+          {ready.length > 6 && <li className="pl-6 text-xs text-fg-muted">and {ready.length - 6} more</li>}
         </ul>
       )}
       {made.setup && (
-        <details className="mt-5 rounded-xl border border-zinc-800 bg-zinc-950/40 p-4 text-sm text-zinc-300" data-testid="instant-setup">
-          <summary className="cursor-pointer font-medium text-zinc-100">Optional: get changes instantly</summary>
-          <p className="mt-2 text-zinc-400">
+        <details className="mt-5 rounded-xl border border-line bg-inset p-4 text-sm text-fg-secondary" data-testid="instant-setup">
+          <summary className="cursor-pointer font-medium text-fg">Optional: get changes instantly</summary>
+          <p className="mt-2 text-fg-muted">
             Changes in Sanity are brought in every hour. To bring them in the moment they&apos;re published, add this address in Sanity (API, then Webhooks) with the secret below.
           </p>
-          <p className="mt-3 text-xs text-zinc-400">Address</p>
+          <p className="mt-3 text-xs text-fg-muted">Address</p>
           <p className="mt-1">
             <Code className="block px-2 py-1.5 text-xs">{made.setup.url}</Code>
           </p>
-          <p className="mt-3 text-xs text-zinc-400">Secret</p>
+          <p className="mt-3 text-xs text-fg-muted">Secret</p>
           <p className="mt-1">
             <Code className="block px-2 py-1.5 text-xs">{made.setup.secret}</Code>
           </p>
@@ -1487,9 +1487,9 @@ function ProgressStep({
 }
 
 function Tick({ done, failed }: { done: boolean; failed: boolean }) {
-  if (failed) return <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-500/20 text-xs text-red-300">!</span>;
+  if (failed) return <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-bad-soft text-xs text-bad">!</span>;
   return (
-    <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${done ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-800"}`}>
+    <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${done ? "bg-good-soft text-good" : "bg-control"}`}>
       {done && (
         <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -1501,11 +1501,11 @@ function Tick({ done, failed }: { done: boolean; failed: boolean }) {
 
 export function ProgressBar({ value, indeterminate = false }: { value: number; indeterminate?: boolean }) {
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={indeterminate ? undefined : Math.round(value * 100)}>
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-control" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={indeterminate ? undefined : Math.round(value * 100)}>
       {indeterminate ? (
-        <div className="h-full w-1/3 animate-[kn-slide_1.4s_ease-in-out_infinite] rounded-full bg-sky-400/80 motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40" />
+        <div className="h-full w-1/3 animate-[kn-slide_1.4s_ease-in-out_infinite] rounded-full bg-info-solid/80 motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40" />
       ) : (
-        <div className="h-full rounded-full bg-emerald-400 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.max(4, Math.round(value * 100))}%` }} />
+        <div className="h-full rounded-full bg-good-solid transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.max(4, Math.round(value * 100))}%` }} />
       )}
     </div>
   );

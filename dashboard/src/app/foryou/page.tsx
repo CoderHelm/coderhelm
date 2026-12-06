@@ -292,16 +292,16 @@ export default function ForYouPage() {
 
   const status = (() => {
     if (!data) return null;
-    if (notConnected) return [{ tone: "bg-zinc-500", text: <>Connect GitHub and Jira to fill this page</> }];
+    if (notConnected) return [{ tone: "bg-neutral-solid", text: <>Connect GitHub and Jira to fill this page</> }];
     const parts: { tone: string; text: React.ReactNode }[] = [];
     parts.push(
       needCount
-        ? { tone: "bg-amber-400", text: <><b className="font-semibold text-zinc-100">{needCount}</b> {needCount === 1 ? "thing needs" : "things need"} you</> }
-        : { tone: "bg-emerald-400", text: <>Nothing needs you right now</> },
+        ? { tone: "bg-warn-solid", text: <><b className="font-semibold text-fg">{needCount}</b> {needCount === 1 ? "thing needs" : "things need"} you</> }
+        : { tone: "bg-good-solid", text: <>Nothing needs you right now</> },
     );
-    if (data.working.length) parts.push({ tone: "bg-sky-400", text: <>CoderHelm is working on <b className="font-semibold text-zinc-100">{data.working.length}</b> of your tickets</> });
-    if (data.accounts.jira.state !== "linked" && !data.fallback) parts.push({ tone: "bg-zinc-500", text: <>Link Jira to see your sprint</> });
-    else if (!needCount && data.waiting.length) parts.push({ tone: "bg-zinc-500", text: <><b className="font-semibold text-zinc-100">{data.waiting.length}</b> of your PRs wait on others</> });
+    if (data.working.length) parts.push({ tone: "bg-info-solid", text: <>CoderHelm is working on <b className="font-semibold text-fg">{data.working.length}</b> of your tickets</> });
+    if (data.accounts.jira.state !== "linked" && !data.fallback) parts.push({ tone: "bg-neutral-solid", text: <>Link Jira to see your sprint</> });
+    else if (!needCount && data.waiting.length) parts.push({ tone: "bg-neutral-solid", text: <><b className="font-semibold text-fg">{data.waiting.length}</b> of your PRs wait on others</> });
     return parts;
   })();
 
@@ -310,8 +310,8 @@ export default function ForYouPage() {
     if (!s) return;
     const el = document.getElementById(`sg-${s.key.replace(/[^a-zA-Z0-9-]/g, "-")}`);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
-    el?.classList.add("ring-2", "ring-sky-400/60");
-    window.setTimeout(() => el?.classList.remove("ring-2", "ring-sky-400/60"), 2000);
+    el?.classList.add("ring-2", "ring-info-line");
+    window.setTimeout(() => el?.classList.remove("ring-2", "ring-info-line"), 2000);
   };
 
   const renderSuggestion = (target: string) => {
@@ -345,24 +345,24 @@ export default function ForYouPage() {
         needs: (
           <Section key="needs" id="needs" title="Needs you now" count={needCount} lead="Grouped by whose turn it is" tone="needs">
             {needCount === 0 && suggestedReviews.length === 0 ? (
-              <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5" data-testid="fy-quiet">
+              <div className="rounded-lg border border-line bg-surface p-5" data-testid="fy-quiet">
                 <div className="flex gap-3">
-                  <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400">
+                  <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-good-soft text-good">
                     <CheckIcon />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-zinc-100">Nothing is waiting on you</p>
-                    <p className="text-sm text-zinc-400">No review requests, no pull requests sent back, no questions from CoderHelm.</p>
+                    <p className="font-semibold text-fg">Nothing is waiting on you</p>
+                    <p className="text-sm text-fg-muted">No review requests, no pull requests sent back, no questions from CoderHelm.</p>
                     <ul className="mt-3 space-y-2 text-sm">
                       {data.stats.waiting_on_others.longest && (
-                        <li className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-zinc-300">
+                        <li className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-fg-secondary">
                           <span className="flex-1">
-                            Your oldest PR waiting: <b className="text-zinc-100">{data.stats.waiting_on_others.longest.where}</b> for {waited(data.stats.waiting_on_others.longest.since)}
+                            Your oldest PR waiting: <b className="text-fg">{data.stats.waiting_on_others.longest.where}</b> for {waited(data.stats.waiting_on_others.longest.since)}
                           </span>
                         </li>
                       )}
                       {data.suggestion_summary.kinds.find((k) => k.kind === "give") && (
-                        <li className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-zinc-300">
+                        <li className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-fg-secondary">
                           <span className="flex-1">{data.suggestion_summary.kinds.find((k) => k.kind === "give")?.text}</span>
                           <button type="button" onClick={() => jump("give")} className={buttonClass("secondary", "sm")}>
                             See them
@@ -370,7 +370,7 @@ export default function ForYouPage() {
                         </li>
                       )}
                       {data.later.some((l) => l.later === "snoozed") && (
-                        <li className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-zinc-300">
+                        <li className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-fg-secondary">
                           <span className="flex-1">Snoozed items come back by themselves</span>
                           <button type="button" onClick={() => setLaterOpen(true)} className={buttonClass("ghost", "sm")}>
                             Open Later
@@ -483,30 +483,30 @@ export default function ForYouPage() {
             </Section>
           ) : null,
         later: (
-          <section key="later" aria-label="Later" data-testid="fy-section-later" className="rounded-lg border border-zinc-800 bg-zinc-900/50">
+          <section key="later" aria-label="Later" data-testid="fy-section-later" className="rounded-lg border border-line bg-surface">
             <button type="button" onClick={() => setLaterOpen((v) => !v)} aria-expanded={laterOpen} aria-controls="fy-later" className={`flex w-full flex-wrap items-center gap-2 rounded-lg px-4 py-3 text-left ${focusRing}`} data-testid="fy-later-toggle">
-              <span aria-hidden="true" className={`text-zinc-400 transition-transform motion-reduce:transition-none ${laterOpen ? "rotate-90" : ""}`}>
+              <span aria-hidden="true" className={`text-fg-muted transition-transform motion-reduce:transition-none ${laterOpen ? "rotate-90" : ""}`}>
                 <ChevronRightIcon />
               </span>
-              <span className="font-semibold text-zinc-100">Later</span>
-              <span className="text-sm text-zinc-400">{data.later.length}</span>
-              <span className="ml-auto text-xs text-zinc-400">Snoozed, not in this sprint, and FYI</span>
+              <span className="font-semibold text-fg">Later</span>
+              <span className="text-sm text-fg-muted">{data.later.length}</span>
+              <span className="ml-auto text-xs text-fg-muted">Snoozed, not in this sprint, and FYI</span>
             </button>
             {laterOpen && (
-              <ul id="fy-later" className="divide-y divide-zinc-800 border-t border-zinc-800">
-                {data.later.length === 0 && <li className="px-4 py-3 text-sm text-zinc-400">Nothing here.</li>}
+              <ul id="fy-later" className="divide-y divide-line border-t border-line">
+                {data.later.length === 0 && <li className="px-4 py-3 text-sm text-fg-muted">Nothing here.</li>}
                 {data.later.map((l) => (
                   <li key={l.key} data-testid="fy-later-item" data-later={l.later} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-                    <span className="text-xs text-zinc-400">{l.later === "snoozed" ? "Snoozed" : l.later === "fyi" ? "FYI" : "Not in this sprint"}</span>
-                    <span className="text-zinc-400">{l.where}</span>
+                    <span className="text-xs text-fg-muted">{l.later === "snoozed" ? "Snoozed" : l.later === "fyi" ? "FYI" : "Not in this sprint"}</span>
+                    <span className="text-fg-muted">{l.where}</span>
                     {l.href ? (
-                      <a href={l.href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-zinc-100 hover:underline">
+                      <a href={l.href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-fg hover:underline">
                         {l.title}
                       </a>
                     ) : (
-                      <span className="min-w-0 flex-1 text-zinc-100">{l.title}</span>
+                      <span className="min-w-0 flex-1 text-fg">{l.title}</span>
                     )}
-                    {l.snoozed_until && <span className="text-xs text-zinc-400">back {new Date(l.snoozed_until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>}
+                    {l.snoozed_until && <span className="text-xs text-fg-muted">back {new Date(l.snoozed_until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>}
                     {l.later === "snoozed" && (
                       <button
                         type="button"
@@ -532,15 +532,15 @@ export default function ForYouPage() {
         .filter((r) => !layout.hidden.includes(r))
         .map((r) =>
           r === "stats" ? (
-            <div key="stats" className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4" data-testid="fy-stats">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+            <div key="stats" className="rounded-lg border border-line bg-surface p-4" data-testid="fy-stats">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-fg">
                 <LockIcon /> Just for you
               </h2>
-              <p className="text-xs text-zinc-400">Only you can see this. Admins can&rsquo;t open it.</p>
+              <p className="text-xs text-fg-muted">Only you can see this. Admins can&rsquo;t open it.</p>
               {notConnected || data.accounts.github.state !== "linked" ? (
-                <p className="mt-3 text-sm text-zinc-300">Your private numbers show here once GitHub is connected: what waits on you, what waits on others, and how quickly you review.</p>
+                <p className="mt-3 text-sm text-fg-secondary">Your private numbers show here once GitHub is connected: what waits on you, what waits on others, and how quickly you review.</p>
               ) : (
-                <dl className="mt-3 divide-y divide-zinc-800">
+                <dl className="mt-3 divide-y divide-line">
                   <Stat label="Waiting on you" value={String(needCount)} sub={s?.waiting_on_you.oldest ? `Oldest: ${s.waiting_on_you.oldest.where}, ${waited(s.waiting_on_you.oldest.since)}` : "All clear"} testId="fy-stat-you" />
                   <Stat label="Your PRs waiting on others" value={String(s?.waiting_on_others.count ?? 0)} sub={s?.waiting_on_others.longest ? `Longest: ${s.waiting_on_others.longest.where}, ${waited(s.waiting_on_others.longest.since)}` : "None"} testId="fy-stat-others" />
                   <Stat
@@ -551,23 +551,23 @@ export default function ForYouPage() {
                   />
                 </dl>
               )}
-              <p className="mt-3 border-t border-zinc-800 pt-3 text-xs text-zinc-400">No streaks, commit counts, lines of code or rankings. Nothing here compares you with anyone.</p>
+              <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted">No streaks, commit counts, lines of code or rankings. Nothing here compares you with anyone.</p>
             </div>
           ) : (
-            <div key="accounts" className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4" data-testid="fy-accounts">
-              <h2 className="text-sm font-semibold text-zinc-100">Connected accounts</h2>
-              <ul className="mt-2 divide-y divide-zinc-800">
+            <div key="accounts" className="rounded-lg border border-line bg-surface p-4" data-testid="fy-accounts">
+              <h2 className="text-sm font-semibold text-fg">Connected accounts</h2>
+              <ul className="mt-2 divide-y divide-line">
                 <li className="flex items-center gap-3 py-2.5">
-                  <span aria-hidden="true" className="text-zinc-300">
+                  <span aria-hidden="true" className="text-fg-secondary">
                     <GitHubIcon />
                   </span>
                   <span className="min-w-0 flex-1 text-sm">
-                    <span className="text-zinc-100">GitHub{data.accounts.github.login ? ` · @${data.accounts.github.login}` : " · not linked"}</span>
+                    <span className="text-fg">GitHub{data.accounts.github.login ? ` · @${data.accounts.github.login}` : " · not linked"}</span>
                     <br />
-                    <span className="text-xs text-zinc-400">{data.accounts.github.login ? "Linked by your GitHub account" : "Sign in once with GitHub"}</span>
+                    <span className="text-xs text-fg-muted">{data.accounts.github.login ? "Linked by your GitHub account" : "Sign in once with GitHub"}</span>
                   </span>
                   {data.accounts.github.state === "linked" ? (
-                    <span className="rounded-full border border-emerald-500/40 px-2 text-xs text-emerald-300">On</span>
+                    <span className="rounded-full border border-good-line px-2 text-xs text-good">On</span>
                   ) : (
                     <a href={`${apiBase()}/auth/github?return_to=${encodeURIComponent("/foryou")}`} className={buttonClass("primary", "sm")}>
                       Connect
@@ -575,17 +575,17 @@ export default function ForYouPage() {
                   )}
                 </li>
                 <li className="flex flex-wrap items-center gap-3 py-2.5">
-                  <span aria-hidden="true" className="text-zinc-300">
+                  <span aria-hidden="true" className="text-fg-secondary">
                     <AtlassianIcon />
                   </span>
                   <span className="min-w-0 flex-1 text-sm">
-                    <span className="text-zinc-100">Jira · {data.accounts.jira.state === "linked" ? data.accounts.jira.name || "linked" : "not linked"}</span>
+                    <span className="text-fg">Jira · {data.accounts.jira.state === "linked" ? data.accounts.jira.name || "linked" : "not linked"}</span>
                     <br />
-                    <span className="text-xs text-zinc-400">{data.accounts.jira.state === "linked" ? "Linked by your Atlassian account" : data.accounts.jira.state === "not_connected" ? "Your team's Jira isn't connected" : "Link by your Atlassian account"}</span>
+                    <span className="text-xs text-fg-muted">{data.accounts.jira.state === "linked" ? "Linked by your Atlassian account" : data.accounts.jira.state === "not_connected" ? "Your team's Jira isn't connected" : "Link by your Atlassian account"}</span>
                   </span>
                   {data.accounts.jira.state === "linked" ? (
                     <>
-                      <span className="rounded-full border border-emerald-500/40 px-2 text-xs text-emerald-300">On</span>
+                      <span className="rounded-full border border-good-line px-2 text-xs text-good">On</span>
                       <button type="button" onClick={() => void unlinkJira()} className={buttonClass("ghost", "sm")} data-testid="fy-unlink">
                         Unlink
                       </button>
@@ -610,7 +610,7 @@ export default function ForYouPage() {
         title="For you"
         actions={
           <span className="flex items-center gap-2">
-            <span className="text-xs text-zinc-400" data-testid="fy-synced">
+            <span className="text-xs text-fg-muted" data-testid="fy-synced">
               {data?.synced_at && !notConnected ? `Synced ${waited(data.synced_at) === "just now" ? "just now" : `${waited(data.synced_at)} ago`}` : data ? "Not synced" : ""}
             </span>
             <button type="button" onClick={() => setHelp(true)} className={`${buttonClass("secondary", "sm")} max-md:hidden`} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-testid="fy-keys">
@@ -626,7 +626,7 @@ export default function ForYouPage() {
                 </button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-48 p-1">
-                <button type="button" onClick={() => setCustomize(true)} className={`flex w-full items-center gap-2 rounded px-3 py-2.5 text-left hover:bg-zinc-800 ${focusRing}`} data-testid="fy-more-customize">
+                <button type="button" onClick={() => setCustomize(true)} className={`flex w-full items-center gap-2 rounded px-3 py-2.5 text-left hover:bg-control ${focusRing}`} data-testid="fy-more-customize">
                   <SlidersIcon /> Customize
                 </button>
               </PopoverContent>
@@ -636,7 +636,7 @@ export default function ForYouPage() {
       />
       <div ref={root} className="min-w-0">
         {status && (
-          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-300" data-testid="fy-status" aria-live="polite">
+          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-secondary" data-testid="fy-status" aria-live="polite">
             {status.map((p, i) => (
               <li key={i} className="flex items-center gap-2">
                 <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${p.tone}`} />
@@ -647,15 +647,15 @@ export default function ForYouPage() {
         )}
         {summary && summary.count > 0 && (
           <div className="mt-2" data-testid="fy-summary">
-            <p className="text-sm leading-7 text-zinc-300">
+            <p className="text-sm leading-7 text-fg-secondary">
               <span className="whitespace-nowrap">
-                <Mark className="h-4 w-4 align-[-3px]" /> <span className="font-semibold text-sky-300">Suggested</span>
+                <Mark className="h-4 w-4 align-[-3px]" /> <span className="font-semibold text-info">Suggested</span>
               </span>
               {summary.kinds.map((k) => (
                 <span key={k.kind} className="whitespace-nowrap">
                   {" "}
                   <span aria-hidden="true">·</span>{" "}
-                  <button type="button" onClick={() => jump(k.kind)} className={`rounded underline decoration-zinc-500 underline-offset-4 hover:decoration-sky-400 ${focusRing}`} data-testid="fy-summary-kind" data-kind={k.kind}>
+                  <button type="button" onClick={() => jump(k.kind)} className={`rounded underline decoration-line-emphasis underline-offset-4 hover:decoration-info-solid ${focusRing}`} data-testid="fy-summary-kind" data-kind={k.kind}>
                     <span className="sm:hidden">{k.kind === "give" ? `${k.count} ${k.count === 1 ? "ticket" : "tickets"}` : `${k.count} ${k.count === 1 ? "review" : "reviews"}`}</span>
                     <span className="max-sm:hidden">{k.text}</span>
                   </button>
@@ -664,17 +664,17 @@ export default function ForYouPage() {
               <span className="whitespace-nowrap">
                 {" "}
                 <span aria-hidden="true">·</span>{" "}
-                <button type="button" onClick={() => setSumOpen((v) => !v)} aria-expanded={sumOpen} className={`rounded underline underline-offset-4 hover:text-zinc-100 ${focusRing}`} data-testid="fy-summary-all">
+                <button type="button" onClick={() => setSumOpen((v) => !v)} aria-expanded={sumOpen} className={`rounded underline underline-offset-4 hover:text-fg ${focusRing}`} data-testid="fy-summary-all">
                   {sumOpen ? "Hide" : "See all"}
                 </button>
               </span>
             </p>
             {sumOpen && (
-              <ul className="mt-2 max-w-3xl divide-y divide-zinc-800 rounded-r-lg border-l-2 border-dashed border-sky-400/40 bg-sky-400/5" data-testid="fy-summary-list">
+              <ul className="mt-2 max-w-3xl divide-y divide-line rounded-r-lg border-l-2 border-dashed border-info-line bg-info-soft" data-testid="fy-summary-list">
                 {(data?.suggestions ?? []).slice(0, 3).map((x) => (
                   <li key={x.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-                    <span className="min-w-0 flex-1 basis-56 text-zinc-100">
-                      {x.text} <span className="text-zinc-400">{x.reason}</span>
+                    <span className="min-w-0 flex-1 basis-56 text-fg">
+                      {x.text} <span className="text-fg-muted">{x.reason}</span>
                     </span>
                     <button type="button" onClick={() => jump(x.kind)} className={buttonClass("ghost", "sm")}>
                       Show
@@ -682,9 +682,9 @@ export default function ForYouPage() {
                   </li>
                 ))}
                 {summary.batch && (
-                  <li className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm text-zinc-400">
+                  <li className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm text-fg-muted">
                     <span className="flex-1">Batch, with a preview before anything starts</span>
-                    <button type="button" onClick={() => setGive({ keys: summary.batch!.keys, planFirst: false })} className={`${buttonClass("secondary", "sm")} border-sky-400/40 text-sky-200`} data-testid="fy-batch">
+                    <button type="button" onClick={() => setGive({ keys: summary.batch!.keys, planFirst: false })} className={`${buttonClass("secondary", "sm")} border-info-line text-info-strong`} data-testid="fy-batch">
                       {summary.batch.text}…
                     </button>
                   </li>
@@ -703,12 +703,12 @@ export default function ForYouPage() {
           </div>
         )}
         {data?.fallback && (
-          <p className="mt-4 text-sm text-zinc-400" data-testid="fy-fallback">
+          <p className="mt-4 text-sm text-fg-muted" data-testid="fy-fallback">
             This CoderHelm serves an older version: what needs you is listed from the Inbox. Your sprint, CoderHelm&rsquo;s work and your numbers show once it is updated.
           </p>
         )}
         {data && data.sources.filter((x) => x.read === "failed").length > 0 && (
-          <p className="mt-3 text-sm text-amber-200" data-testid="fy-sources">
+          <p className="mt-3 text-sm text-warn-strong" data-testid="fy-sources">
             Not everything could be read: {data.sources.filter((x) => x.read === "failed").map((x) => `${x.name} (${x.detail})`).join("; ")}.
           </p>
         )}
@@ -718,8 +718,8 @@ export default function ForYouPage() {
             <div className="min-w-0 space-y-6">
               <ConnectCards github={data.accounts.github.state === "linked"} onJira={() => void connectJira()} />
               <div>
-                <h2 className="mb-2 text-base font-semibold text-zinc-100">After you connect</h2>
-                <p className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-300">
+                <h2 className="mb-2 text-base font-semibold text-fg">After you connect</h2>
+                <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-secondary">
                   Needs you now, grouped by whose turn it is · Your sprint, with a CoderHelm fit on each ticket · CoderHelm&rsquo;s live work for you · Your PRs waiting on others
                 </p>
               </div>
@@ -757,9 +757,9 @@ export default function ForYouPage() {
           ].map(([k, v]) => (
             <div key={k} className="contents">
               <dt>
-                <kbd className="rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-200">{k}</kbd>
+                <kbd className="rounded border border-line-strong bg-control px-1.5 py-0.5 text-xs text-fg">{k}</kbd>
               </dt>
-              <dd className="text-zinc-300">{v}</dd>
+              <dd className="text-fg-secondary">{v}</dd>
             </div>
           ))}
         </dl>
@@ -767,15 +767,15 @@ export default function ForYouPage() {
       <Modal open={!!code} onOpenChange={(o) => !o && setCode(null)} title="Link your Jira account" description="CoderHelm never links you by email: you prove the account from Jira." testId="fy-link-code">
         {code && (
           <div className="space-y-3 text-sm">
-            <p className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-center text-lg tracking-widest text-zinc-100" data-testid="fy-code">
+            <p className="rounded-lg border border-line-strong bg-canvas px-3 py-2 text-center text-lg tracking-wide text-fg" data-testid="fy-code">
               {code.code}
             </p>
-            <ol className="list-decimal space-y-1 pl-5 text-zinc-300">
+            <ol className="list-decimal space-y-1 pl-5 text-fg-secondary">
               {code.steps.map((s) => (
                 <li key={s}>{s}</li>
               ))}
             </ol>
-            <p className="text-xs text-zinc-400">The code works once, for 15 minutes. This page shows your sprint as soon as it is linked.</p>
+            <p className="text-xs text-fg-muted">The code works once, for 15 minutes. This page shows your sprint as soon as it is linked.</p>
           </div>
         )}
       </Modal>
@@ -786,9 +786,9 @@ export default function ForYouPage() {
 function Stat({ label, value, sub, testId }: { label: string; value: string; sub: string; testId: string }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-3" data-testid={testId}>
-      <dt className="min-w-0 flex-1 text-sm text-zinc-300">{label}</dt>
-      <dd className="shrink-0 whitespace-nowrap text-xl font-semibold text-zinc-100">{value}</dd>
-      <dd className="mt-0.5 basis-full text-xs text-zinc-400">{sub}</dd>
+      <dt className="min-w-0 flex-1 text-sm text-fg-secondary">{label}</dt>
+      <dd className="shrink-0 whitespace-nowrap text-xl font-semibold text-fg">{value}</dd>
+      <dd className="mt-0.5 basis-full text-xs text-fg-muted">{sub}</dd>
     </div>
   );
 }
@@ -809,17 +809,17 @@ function Loading() {
 
 function LinkJira({ suggestion, onConnect, onNo }: { suggestion: ForYou["accounts"]["jira"]["suggestion"]; onConnect: () => void; onNo: (id: string) => void }) {
   return (
-    <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm" data-testid="fy-link-jira">
-      <p className="flex items-center gap-2 font-semibold text-zinc-100">
+    <div className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm" data-testid="fy-link-jira">
+      <p className="flex items-center gap-2 font-semibold text-fg">
         <AtlassianIcon /> Link Jira to see your sprint
       </p>
-      <p className="mt-1 text-zinc-300">CoderHelm finds your tickets by your Atlassian account. It never links you by matching emails, because emails can be hidden or differ between tools.</p>
+      <p className="mt-1 text-fg-secondary">CoderHelm finds your tickets by your Atlassian account. It never links you by matching emails, because emails can be hidden or differ between tools.</p>
       {suggestion ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2" data-testid="fy-is-this-you">
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-raised px-3 py-2" data-testid="fy-is-this-you">
           <span className="min-w-0 flex-1">
-            <b className="text-zinc-100">Is this you? {suggestion.name} (Jira)</b>
+            <b className="text-fg">Is this you? {suggestion.name} (Jira)</b>
             <br />
-            <span className="text-xs text-zinc-400">{suggestion.why}</span>
+            <span className="text-xs text-fg-muted">{suggestion.why}</span>
           </span>
           <button type="button" onClick={onConnect} className={buttonClass("primary", "sm")} data-testid="fy-yes-me">
             Yes, that&rsquo;s me
@@ -839,30 +839,30 @@ function LinkJira({ suggestion, onConnect, onNo }: { suggestion: ForYou["account
 
 function ConnectCards({ github, onJira }: { github: boolean; onJira: () => void }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5" data-testid="fy-not-connected">
-      <h2 className="text-lg font-semibold text-zinc-100">Connect your accounts to fill this page</h2>
-      <p className="mt-1 max-w-2xl text-sm text-zinc-300">For you shows the reviews, PRs and sprint tickets that belong to you. CoderHelm needs to know which GitHub and Jira accounts are yours. Only you can see this page.</p>
+    <div className="rounded-lg border border-line bg-surface p-5" data-testid="fy-not-connected">
+      <h2 className="text-lg font-semibold text-fg">Connect your accounts to fill this page</h2>
+      <p className="mt-1 max-w-2xl text-sm text-fg-secondary">For you shows the reviews, PRs and sprint tickets that belong to you. CoderHelm needs to know which GitHub and Jira accounts are yours. Only you can see this page.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-zinc-800 p-4 text-sm">
-          <p className="flex items-center gap-2 font-semibold text-zinc-100">
+        <div className="rounded-lg border border-line p-4 text-sm">
+          <p className="flex items-center gap-2 font-semibold text-fg">
             <GitHubIcon /> GitHub
           </p>
-          <p className="mt-2 text-zinc-300">Linked by your GitHub account. Sign in once; CoderHelm keeps your GitHub user id and drops the sign-in token.</p>
-          <p className="mt-2 text-zinc-400">Brings in: reviews requested of you, your PRs, failing checks.</p>
+          <p className="mt-2 text-fg-secondary">Linked by your GitHub account. Sign in once; CoderHelm keeps your GitHub user id and drops the sign-in token.</p>
+          <p className="mt-2 text-fg-muted">Brings in: reviews requested of you, your PRs, failing checks.</p>
           {github ? (
-            <p className="mt-3 text-emerald-300">Connected</p>
+            <p className="mt-3 text-good">Connected</p>
           ) : (
             <a href={`${apiBase()}/auth/github?return_to=${encodeURIComponent("/foryou")}`} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-github">
               Connect GitHub
             </a>
           )}
         </div>
-        <div className="rounded-lg border border-zinc-800 p-4 text-sm">
-          <p className="flex items-center gap-2 font-semibold text-zinc-100">
+        <div className="rounded-lg border border-line p-4 text-sm">
+          <p className="flex items-center gap-2 font-semibold text-fg">
             <AtlassianIcon /> Jira
           </p>
-          <p className="mt-2 text-zinc-300">Linked by your Atlassian account, never by email. Emails can be hidden in Atlassian or differ from your work email.</p>
-          <p className="mt-2 text-zinc-400">Brings in: your open sprint, and lets you give tickets to CoderHelm.</p>
+          <p className="mt-2 text-fg-secondary">Linked by your Atlassian account, never by email. Emails can be hidden in Atlassian or differ from your work email.</p>
+          <p className="mt-2 text-fg-muted">Brings in: your open sprint, and lets you give tickets to CoderHelm.</p>
           <button type="button" onClick={onJira} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-jira">
             Connect Jira
           </button>

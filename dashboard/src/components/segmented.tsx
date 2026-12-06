@@ -27,7 +27,7 @@ export function Segmented<T extends string>({
   disabled?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-zinc-700 bg-zinc-900 p-0.5 align-middle">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-line-strong bg-raised p-0.5 align-middle">
       {options.map((option) => {
         const pressed = option.value === value;
         return (
@@ -40,8 +40,8 @@ export function Segmented<T extends string>({
             // One font weight for every choice: selection changes only the
             // background and colour, so nothing changes width.
             className={`min-h-8 cursor-pointer whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-colors motion-reduce:transition-none disabled:cursor-default disabled:opacity-50 ${
-              pressed ? "bg-zinc-100 text-zinc-900" : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-            } ${focusRing} focus-visible:outline-offset-[-3px] ${pressed ? "focus-visible:outline-zinc-500" : ""}`}
+              pressed ? "bg-inverse text-fg-inverse" : "text-fg-muted hover:bg-control hover:text-fg"
+            } ${focusRing} focus-visible:outline-offset-[-3px] ${pressed ? "focus-visible:outline-line-emphasis" : ""}`}
           >
             {option.label}
           </button>

@@ -94,7 +94,7 @@ export function GiveSheet({
           <button type="button" onClick={onClose} className={buttonClass("ghost")}>
             Cancel
           </button>
-          <button type="button" onClick={() => void start()} disabled={busy || (!one && checked.size === 0)} data-testid="fy-give-confirm" className={`${buttonClass("secondary")} gap-1.5 border-sky-400/40 text-sky-200`}>
+          <button type="button" onClick={() => void start()} disabled={busy || (!one && checked.size === 0)} data-testid="fy-give-confirm" className={`${buttonClass("secondary")} gap-1.5 border-info-line text-info-strong`}>
             <Mark className="h-4 w-4" />
             {busy ? "Giving…" : one ? (planFirst ? "Draft the plan" : "Give to CoderHelm") : "Give the checked tickets"}
           </button>
@@ -114,18 +114,18 @@ export function GiveSheet({
           <>
             <p className="flex flex-wrap items-center gap-2">
               <FitBadge ticket={preview.key} fit={preview.fit} />
-              {preview.points != null && <span className="rounded border border-zinc-700 px-1.5 text-xs text-zinc-300">{preview.points} pt</span>}
-              <span className="text-zinc-400">Nothing starts until you confirm</span>
+              {preview.points != null && <span className="rounded border border-line-strong px-1.5 text-xs text-fg-secondary">{preview.points} pt</span>}
+              <span className="text-fg-muted">Nothing starts until you confirm</span>
             </p>
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Plan preview</h3>
-              <p className="mt-1 text-zinc-300" data-testid="fy-plan-text">
+              <h3 className="text-section-title text-fg">Plan preview</h3>
+              <p className="mt-1 text-fg-secondary" data-testid="fy-plan-text">
                 {preview.plan.text}
               </p>
               {preview.criteria.length > 0 && (
                 <>
-                  <p className="mt-2 text-zinc-400">What the ticket asks for:</p>
-                  <ol className="mt-1 list-decimal space-y-1 pl-5 text-zinc-200">
+                  <p className="mt-2 text-fg-muted">What the ticket asks for:</p>
+                  <ol className="mt-1 list-decimal space-y-1 pl-5 text-fg">
                     {preview.criteria.map((c) => (
                       <li key={c}>{c}</li>
                     ))}
@@ -134,27 +134,27 @@ export function GiveSheet({
               )}
             </div>
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Repositories it will touch</h3>
+              <h3 className="text-section-title text-fg">Repositories it will touch</h3>
               {preview.repos.length ? (
                 <p className="mt-1 flex flex-wrap gap-2">
                   {preview.repos.map((r) => (
-                    <span key={r} className="rounded-full border border-zinc-700 px-2 py-0.5 text-zinc-200">
+                    <span key={r} className="rounded-full border border-line-strong px-2 py-0.5 text-fg">
                       {r}
                     </span>
                   ))}
                 </p>
               ) : (
-                <p className="mt-1 text-zinc-300">Not known yet: CoderHelm picks it from the ticket and the code first.</p>
+                <p className="mt-1 text-fg-secondary">Not known yet: CoderHelm picks it from the ticket and the code first.</p>
               )}
-              {preview.files.length > 0 && <p className="mt-1 text-zinc-400 [overflow-wrap:anywhere]">{preview.files.join(", ")}</p>}
+              {preview.files.length > 0 && <p className="mt-1 text-fg-muted [overflow-wrap:anywhere]">{preview.files.join(", ")}</p>}
             </div>
             {preview.fit.why.length > 0 && (
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">What it has</h3>
+                <h3 className="text-section-title text-fg">What it has</h3>
                 <ul className="mt-1 space-y-1">
                   {preview.fit.why.map((w) => (
-                    <li key={w} className="flex gap-2 text-zinc-200">
-                      <span aria-hidden="true" className="mt-0.5 text-emerald-400">
+                    <li key={w} className="flex gap-2 text-fg">
+                      <span aria-hidden="true" className="mt-0.5 text-good">
                         <CheckIcon />
                       </span>
                       <span className="min-w-0 [overflow-wrap:anywhere]">{w}</span>
@@ -168,7 +168,7 @@ export function GiveSheet({
         {!one && target && (
           <fieldset>
             <legend className="sr-only">Tickets to give</legend>
-            <div className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+            <div className="divide-y divide-line rounded-lg border border-line">
               {target.keys.map((k) => {
                 const t = tickets.find((x) => x.key === k);
                 return (
@@ -186,9 +186,9 @@ export function GiveSheet({
                       data-testid="fy-batch-check"
                     />
                     <span className="min-w-0">
-                      <span className="text-zinc-400">{k}</span> <span className="text-zinc-100">{t?.title}</span>
+                      <span className="text-fg-muted">{k}</span> <span className="text-fg">{t?.title}</span>
                       <br />
-                      <span className="text-xs text-zinc-400">{[t?.points != null ? `${t.points} pt` : "", ...(t?.repos ?? [])].filter(Boolean).join(" · ")}</span>
+                      <span className="text-xs text-fg-muted">{[t?.points != null ? `${t.points} pt` : "", ...(t?.repos ?? [])].filter(Boolean).join(" · ")}</span>
                     </span>
                   </label>
                 );
@@ -197,19 +197,19 @@ export function GiveSheet({
           </fieldset>
         )}
         {target && (
-          <div className="flex gap-3 rounded-lg border border-sky-400/30 bg-sky-400/5 p-3">
-            <span aria-hidden="true" className="mt-0.5 text-zinc-300">
+          <div className="flex gap-3 rounded-lg border border-info-line bg-info-soft p-3">
+            <span aria-hidden="true" className="mt-0.5 text-fg-secondary">
               <LockIcon />
             </span>
-            <p className="text-zinc-300">
-              <b className="text-zinc-100">You stay the owner. CoderHelm is the delegate.</b> The ticket stays assigned to you in Jira. CoderHelm opens one pull request on its own branch, and someone other than you approves it. You can stop it at any time.
+            <p className="text-fg-secondary">
+              <b className="text-fg">You stay the owner. CoderHelm is the delegate.</b> The ticket stays assigned to you in Jira. CoderHelm opens one pull request on its own branch, and someone other than you approves it. You can stop it at any time.
             </p>
           </div>
         )}
         {target && (
           <label className="flex cursor-pointer items-start gap-3">
             <input type="checkbox" checked={planFirst} onChange={(e) => setPlanFirst(e.target.checked)} className={`mt-0.5 h-4 w-4 ${focusRing}`} data-testid="fy-plan-first-check" />
-            <span className="text-zinc-200">Pause after the plan and wait for my OK before coding</span>
+            <span className="text-fg">Pause after the plan and wait for my OK before coding</span>
           </label>
         )}
         {error && <Problem title="It didn't start">{error}</Problem>}

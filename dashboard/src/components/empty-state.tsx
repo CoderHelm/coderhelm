@@ -32,15 +32,15 @@ export function EmptyState({
   return (
     <div
       data-testid={testId}
-      className={`min-w-0 text-center ${compact ? "px-4 py-6" : "rounded-lg border border-zinc-800 bg-zinc-900/40 px-6 py-10"}`}
+      className={`min-w-0 text-center ${compact ? "px-4 py-6" : "rounded-lg border border-line bg-surface px-6 py-10"}`}
     >
       {icon && (
-        <span aria-hidden="true" className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-zinc-300">
+        <span aria-hidden="true" className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-control text-fg-secondary">
           {icon}
         </span>
       )}
-      <p className="text-sm font-semibold text-zinc-100">{title}</p>
-      {children && <div className="mx-auto mt-1 max-w-prose text-sm text-zinc-400">{children}</div>}
+      <p className="text-sm font-semibold text-fg">{title}</p>
+      {children && <div className="mx-auto mt-1 max-w-prose text-sm text-fg-muted">{children}</div>}
       {(action || onClear) && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {onClear && (

@@ -114,7 +114,7 @@ export function SuggestInput({
               onPointerMove={() => setActive(i)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => take(s)}
-              className={`flex min-h-8 cursor-pointer items-center rounded-md px-2.5 py-1.5 text-sm ${i === active ? "bg-zinc-800 text-zinc-100" : "text-zinc-200"}`}
+              className={`flex min-h-8 cursor-pointer items-center rounded-md px-2.5 py-1.5 text-sm ${i === active ? "bg-control text-fg" : "text-fg"}`}
             >
               {s}
             </div>

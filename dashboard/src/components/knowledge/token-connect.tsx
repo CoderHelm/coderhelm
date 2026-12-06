@@ -38,7 +38,7 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
 
 function Steps({ children, testId }: { children: ReactNode; testId: string }) {
   return (
-    <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-zinc-300 marker:text-zinc-400" data-testid={testId}>
+    <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-fg-secondary marker:text-fg-muted" data-testid={testId}>
       {children}
     </ol>
   );
@@ -53,16 +53,16 @@ export function NotionSteps() {
         workspaces say New integration, type Internal). Only a Notion workspace owner can do this.
       </li>
       <li>
-        On its <strong className="font-medium text-zinc-100">Configuration</strong> tab, under Capabilities, tick{" "}
-        <strong className="font-medium text-zinc-100">Read content</strong> only, leave the update, insert and comment boxes empty, and save.
+        On its <strong className="font-medium text-fg">Configuration</strong> tab, under Capabilities, tick{" "}
+        <strong className="font-medium text-fg">Read content</strong> only, leave the update, insert and comment boxes empty, and save.
       </li>
       <li>
-        Share pages with it: open each top page in Notion, choose <strong className="font-medium text-zinc-100">•••</strong> at the top right, then{" "}
-        <strong className="font-medium text-zinc-100">Connections</strong>, then <strong className="font-medium text-zinc-100">+ Add connection</strong>, and
+        Share pages with it: open each top page in Notion, choose <strong className="font-medium text-fg">•••</strong> at the top right, then{" "}
+        <strong className="font-medium text-fg">Connections</strong>, then <strong className="font-medium text-fg">+ Add connection</strong>, and
         pick your connection. Pages inside come along.
       </li>
       <li>
-        Copy the <strong className="font-medium text-zinc-100">API token</strong> from the Configuration tab (older workspaces call it the Internal
+        Copy the <strong className="font-medium text-fg">API token</strong> from the Configuration tab (older workspaces call it the Internal
         Integration Secret) and paste it here.
       </li>
     </Steps>
@@ -75,7 +75,7 @@ export function ConfluenceSteps() {
     <Steps testId="token-steps">
       <li>
         Sign in to Atlassian with an account that can read the spaces you want, open <Ext href={ATLASSIAN_TOKENS}>API tokens</Ext>, and choose{" "}
-        <strong className="font-medium text-zinc-100">Create API token</strong>. Name it CoderHelm and copy it.
+        <strong className="font-medium text-fg">Create API token</strong>. Name it CoderHelm and copy it.
       </li>
       <li>Enter your Confluence address, that account&apos;s email and the token here. CoderHelm reads only what that account can read.</li>
     </Steps>
@@ -168,9 +168,9 @@ export function TokenForm({ kind, onConnected }: { kind: "notion" | "confluence"
 export function AskAdmin({ kind }: { kind: SourceKind }) {
   const label = KIND_LABEL[kind];
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4 text-left text-sm leading-relaxed text-zinc-300" data-testid="ask-admin">
-      <p className="font-medium text-zinc-100">Ask an admin to connect {label}</p>
-      <p className="mt-1 text-zinc-400">
+    <div className="rounded-xl border border-line bg-inset p-4 text-left text-sm leading-relaxed text-fg-secondary" data-testid="ask-admin">
+      <p className="font-medium text-fg">Ask an admin to connect {label}</p>
+      <p className="mt-1 text-fg-muted">
         Admins and owners can connect {label} here with a token, or on the Integrations page. Once it&apos;s connected, you can pick pages from it.
       </p>
     </div>
@@ -191,9 +191,9 @@ export function NoTokenPath({ kind, installAdmin = false }: { kind: SourceKind; 
   const label = KIND_LABEL[kind];
   const steps = SIGN_IN_STEPS[kind] ?? SELF_HOST_DOCS;
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4 text-left text-sm leading-relaxed text-zinc-300" data-testid="no-token-path" data-admin={installAdmin ? "yes" : "no"}>
+    <div className="rounded-xl border border-line bg-inset p-4 text-left text-sm leading-relaxed text-fg-secondary" data-testid="no-token-path" data-admin={installAdmin ? "yes" : "no"}>
       <p>{label} sign-in isn&apos;t set up on this CoderHelm yet.</p>
-      <p className="mt-2 text-zinc-400">Ask whoever runs CoderHelm to set up {label} sign-in.</p>
+      <p className="mt-2 text-fg-muted">Ask whoever runs CoderHelm to set up {label} sign-in.</p>
       {installAdmin && (
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1" data-testid="sign-in-steps">
           <Ext href={steps}>Steps to set up {label} sign-in</Ext>
@@ -214,7 +214,7 @@ export function ConnectLoading({ kind, error, onRetry }: { kind: SourceKind; err
       <SourceLogo kind={kind} size="lg" />
       {error ? (
         <>
-          <p className="mt-5 max-w-sm text-sm text-amber-300" role="alert">
+          <p className="mt-5 max-w-sm text-sm text-warn" role="alert">
             {error}
           </p>
           <button type="button" className={`${linkButton} mt-3 text-sm`} onClick={onRetry}>
@@ -223,10 +223,10 @@ export function ConnectLoading({ kind, error, onRetry }: { kind: SourceKind; err
         </>
       ) : (
         <>
-          <div className="mt-5 h-5 w-48 animate-pulse rounded bg-zinc-800 motion-reduce:animate-none" />
-          <div className="mt-3 h-3.5 w-64 max-w-full animate-pulse rounded bg-zinc-800/70 motion-reduce:animate-none" />
-          <p className="mt-5 flex items-center gap-2 text-sm text-zinc-400" role="status">
-            <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-600 border-t-sky-400 motion-reduce:animate-none" />
+          <div className="mt-5 h-5 w-48 animate-pulse rounded bg-control motion-reduce:animate-none" />
+          <div className="mt-3 h-3.5 w-64 max-w-full animate-pulse rounded bg-hover motion-reduce:animate-none" />
+          <p className="mt-5 flex items-center gap-2 text-sm text-fg-muted" role="status">
+            <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line-emphasis border-t-info-solid motion-reduce:animate-none" />
             Checking your {label} connection…
           </p>
         </>

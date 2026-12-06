@@ -86,7 +86,7 @@ export function LoadMoreButton({
   return (
     <div className="mt-4 flex flex-col items-center gap-2">
       {failed && !loading && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           The next page did not load.
         </p>
       )}
