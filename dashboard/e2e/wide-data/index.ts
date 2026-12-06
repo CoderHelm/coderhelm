@@ -15,6 +15,7 @@ import { setupData } from "./setup";
 import { skillRunsData } from "./skill-runs";
 import { prsData } from "./prs";
 import { inboxData } from "./inbox";
+import { foryouData } from "./foryou";
 
 // An invented backend whose records are full of long, unbroken strings
 // (long.ts), for the no-sideways-scroll spec. Each file answers one part of
@@ -53,7 +54,7 @@ const base: Handler = ({ method, path }) => {
 };
 
 // Knowledge answers /api/knowledge before the chat's file does.
-const HANDLERS: Handler[] = [base, runsData, reviewData, settingsData, logsData, learningData, knowledgeData, brainData, agentsData, pluginsData, securityData, infraData, setupData, skillRunsData, inboxData, prsData];
+const HANDLERS: Handler[] = [base, runsData, reviewData, settingsData, logsData, learningData, knowledgeData, brainData, agentsData, pluginsData, securityData, infraData, setupData, skillRunsData, foryouData, inboxData, prsData];
 
 /** Mocks the whole API. Returns the list of GETs no handler answered. */
 export async function mockWideApi(page: Page): Promise<{ unanswered: string[] }> {

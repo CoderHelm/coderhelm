@@ -29,7 +29,7 @@ export interface RouteInfo {
 export const ROUTES: Record<string, RouteInfo> = {
   "/": { label: "Runs", description: "Every run CoderHelm is working on or has finished: tickets and issues turned into pull requests, with their status." },
   "/foryou": { label: "For you", description: "Your own page: what needs you now, your sprint, what CoderHelm is doing for you and your pull requests waiting on others. Only you can see it." },
-  "/inbox": { label: "Inbox", parent: "/foryou", description: "The Inbox is part of For you now." },
+  "/inbox": { label: "Inbox", parent: "/foryou", description: "The Inbox is part of For you now: what needs you, grouped by whose turn it is." },
   "/inbox/answer": { label: "Answer", parent: "/foryou", detail: true, tab: "Answer CoderHelm", description: "Answer a question CoderHelm asked, on one screen, and let its run carry on." },
   "/inbox/pr": { label: "Pull request", parent: "/foryou", detail: true, tab: "Approve or merge", description: "One pull request to approve or merge: what it does, its checks and CoderHelm's review first, then the diff." },
   "/prs": { label: "Pull requests", description: "Every open pull request in your repos, people's and CoderHelm's: whose turn it is, what each one needs next and from whom, and its path to merge." },

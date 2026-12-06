@@ -21,7 +21,7 @@ import { helpHref, helpTargetFromUrl } from "@/lib/support";
 import { BookIcon, ChatIcon, GearIcon, InboxIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
 import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
 import { INBOX_CHANGED } from "@/lib/inbox";
-import { forYouCount, FORYOU_CHANGED, LANDING_HREF, readLanding } from "@/lib/foryou";
+import { forYouCount, FORYOU_CHANGED, FORYOU_COUNTED, knownCount, LANDING_HREF, readLanding } from "@/lib/foryou";
 import { MenuSearch } from "./menu-search";
 import { PhoneBar, type PhoneBarItem } from "./phone-bar";
 import { SETTINGS_ITEMS, offered } from "./settings-items";
@@ -858,12 +858,34 @@ function useNavCounts(): NavCounts {
     };
   }, [pathname]);
 
-  // Beside For you, in the sidebar and the phone's bar: what waits on this
-  // person. Read at most every 30 seconds however often the page changes
-  // (lib/foryou.ts), and again right after an answer, an approval, a give or
-  // a snooze.
+  // Beside For you: what waits on this person. A phone reads it (its bar
+  // carries the only count), at most every 30 seconds however often the
+  // page changes (lib/foryou.ts), and again right after an answer, an
+  // approval, a give or a snooze. A wider screen shows the count For you
+  // itself last read, and reads nothing of its own.
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 767px)");
+    const on = () => setPhone(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
   const [foryou, setForYou] = useState(0);
   useEffect(() => {
+    const seen = () => {
+      const n = knownCount();
+      if (n !== null) setForYou(n);
+    };
+    seen();
+    if (!phone) {
+      window.addEventListener(FORYOU_CHANGED, seen);
+      window.addEventListener(FORYOU_COUNTED, seen);
+      return () => {
+        window.removeEventListener(FORYOU_CHANGED, seen);
+        window.removeEventListener(FORYOU_COUNTED, seen);
+      };
+    }
     let live = true;
     const load = () =>
       forYouCount().then(
@@ -881,7 +903,7 @@ function useNavCounts(): NavCounts {
       window.removeEventListener(FORYOU_CHANGED, load);
       window.removeEventListener(INBOX_CHANGED, load);
     };
-  }, [pathname]);
+  }, [pathname, phone]);
 
   return { support, securityUrgent, setupTodo, foryou };
 }

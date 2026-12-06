@@ -127,17 +127,23 @@ export function NeedRow({
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {item.by_coderhelm && !item.suggested ? <Mark /> : <Avatar login={item.who} />}
-          {item.action && (
-            <a
-              href={item.action.href}
-              data-testid="fy-need-action"
-              data-primary=""
-              className={`${buttonClass(item.group === "asks" ? "secondary" : "primary", "sm")} whitespace-nowrap`}
-              {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-            >
-              {item.action.label}
-            </a>
-          )}
+          {item.action &&
+            (external ? (
+              <a
+                href={item.action.href}
+                data-testid="fy-need-action"
+                data-primary=""
+                className={`${buttonClass(item.group === "asks" ? "secondary" : "primary", "sm")} whitespace-nowrap`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {item.action.label}
+              </a>
+            ) : (
+              <Link href={item.action.href} data-testid="fy-need-action" data-primary="" className={`${buttonClass(item.group === "asks" ? "secondary" : "primary", "sm")} whitespace-nowrap`}>
+                {item.action.label}
+              </Link>
+            ))}
           {!item.suggested && (
             <>
               <button type="button" onClick={onSnooze} className={buttonClass("ghost", "sm")} aria-label={`Snooze ${item.where} until tomorrow 9:00`} title="Snooze until tomorrow 9:00 (H)" data-testid="fy-snooze">

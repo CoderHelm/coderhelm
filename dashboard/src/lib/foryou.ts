@@ -341,8 +341,17 @@ export function forYouChanged() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(FORYOU_CHANGED));
 }
 
+/** Sent when a fresh count is known (the For you page read it). */
+export const FORYOU_COUNTED = "coderhelm:foryou-counted";
+
 export function rememberCount(n: number) {
   cached = { n, at: Date.now() };
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(FORYOU_COUNTED));
+}
+
+/** The last count read, if any (no read of its own). */
+export function knownCount(): number | null {
+  return cached ? cached.n : null;
 }
 
 /** What waits on you, at most one read every 30 seconds; the Inbox's count on an older backend. */

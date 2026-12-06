@@ -35,9 +35,9 @@ test("needs you now is grouped by whose turn it is, with the counts and the stat
   const review = page.getByTestId("fy-need").first();
   await expect(review).toContainText("@theo asked for your review. The repo needs 1 approval.");
   await expect(review).toContainText("waiting 1d 4h");
-  await expect(review.getByTestId("fy-need-action")).toHaveAttribute("href", "/inbox/pr?repo=acme%2Fweb&number=482");
+  await expect(review.getByTestId("fy-need-action")).toHaveAttribute("href", /^\/inbox\/pr\/?\?repo=acme%2Fweb\&number=482$/);
   await expect(page.getByTestId("fy-need").filter({ hasText: "Checks failing" }).getByTestId("fy-need-action")).toHaveText("Open checks");
-  await expect(page.getByTestId("fy-need").filter({ hasText: "Question" }).getByTestId("fy-need-action")).toHaveAttribute("href", "/inbox/answer?run=run_101a");
+  await expect(page.getByTestId("fy-need").filter({ hasText: "Question" }).getByTestId("fy-need-action")).toHaveAttribute("href", /^\/inbox\/answer\/?\?run=run_101a$/);
   // The private rail: three numbers, and nothing that ranks or counts output.
   const stats = page.getByTestId("fy-stats");
   await expect(stats.getByTestId("fy-stat-you")).toContainText("6");

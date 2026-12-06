@@ -58,7 +58,7 @@ test("phone: on an older backend For you lists the Inbox's decisions, what block
   await open(page, "/foryou");
   await expect(page.getByTestId("fy-fallback")).toBeVisible();
   await expect(page.getByTestId("fy-need")).toHaveCount(8);
-  await expect(page.getByTestId("fy-need").filter({ hasText: "Should a gift card pay for shipping too" }).getByTestId("fy-need-action")).toHaveAttribute("href", "/inbox/answer?run=run_q1");
+  await expect(page.getByTestId("fy-need").filter({ hasText: "Should a gift card pay for shipping too" }).getByTestId("fy-need-action")).toHaveAttribute("href", /^\/inbox\/answer\/?\?run=run_q1$/);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
 
@@ -88,6 +88,7 @@ test("phone: approve or merge leads with what it does, its checks and the verdic
   await page.getByTestId("fy-need").filter({ hasText: "Fix the flaky retry" }).getByTestId("fy-need-action").click();
   await expect(page).toHaveURL(/\/inbox\/pr\/?\?repo=acme%2Fweb&number=812/);
   // The summary, the checks and the verdict come before the diff.
+  await expect(page.getByTestId("pr-summary")).toBeVisible();
   const order = await page.locator("[data-testid^=pr-]").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
   expect(order.slice(0, 4)).toEqual(["pr-summary", "pr-checks", "pr-verdict", "pr-diff"]);
   await expect(page.getByTestId("pr-summary")).toContainText("Retries a failed order write once");
