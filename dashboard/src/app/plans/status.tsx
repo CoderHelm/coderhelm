@@ -162,7 +162,7 @@ export function StateBar({ counts, className = "" }: { counts: TaskCounts | null
       role="img"
       aria-label={`Tasks: ${said}`}
       data-testid="state-bar"
-      className={`flex h-1.5 w-full max-w-md overflow-hidden rounded-full bg-zinc-800 ${className}`}
+      className={`flex h-1.5 w-full max-w-md overflow-hidden rounded-full bg-control ${className}`}
     >
       {BAR_ORDER.map((s) => {
         const n = counts[s] ?? 0;

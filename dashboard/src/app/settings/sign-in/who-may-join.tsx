@@ -57,7 +57,7 @@ export function WhoMayJoin({ data, setData }: { data: SignInSettings; setData: (
       description="Nobody can sign up on their own. An admin invites each person in Members and roles, and they get an email with the link to set up their account."
     >
       <div className="space-y-4 px-4 py-4">
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-fg-secondary">
           {data.pending_invites ? `${data.pending_invites} ${data.pending_invites === 1 ? "invite is" : "invites are"} waiting. ` : ""}
           <Link href="/settings/team" className={linkButton}>
             Invite people in Members and roles
@@ -65,11 +65,11 @@ export function WhoMayJoin({ data, setData }: { data: SignInSettings; setData: (
         </p>
         {domains.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium text-zinc-200">Email domains from your install&apos;s setup</h3>
-            <p className="mt-1 text-sm text-zinc-400">People with an email at these domains can also join. Remove one to make joining invite-only for it.</p>
+            <h3 className="text-sm font-medium text-fg">Email domains from your install&apos;s setup</h3>
+            <p className="mt-1 text-sm text-fg-muted">People with an email at these domains can also join. Remove one to make joining invite-only for it.</p>
             <ul className="mt-2 flex flex-wrap gap-2" data-testid="domains">
               {domains.map((d) => (
-                <li key={d} className="flex min-w-0 items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/60 py-0.5 pl-3 pr-1 text-sm text-zinc-200">
+                <li key={d} className="flex min-w-0 items-center gap-1 rounded-full border border-line-strong bg-hover py-0.5 pl-3 pr-1 text-sm text-fg">
                   <span className="[overflow-wrap:anywhere]">{d}</span>
                   <button type="button" onClick={() => removeDomain(d)} disabled={saving} aria-label={`Remove ${d}`} className={buttonClass("ghost", "sm")}>
                     Remove
@@ -78,7 +78,7 @@ export function WhoMayJoin({ data, setData }: { data: SignInSettings; setData: (
               ))}
             </ul>
             {error && (
-              <p className="mt-2 text-sm text-red-400" role="alert">
+              <p className="mt-2 text-sm text-bad" role="alert">
                 {error}
               </p>
             )}

@@ -67,17 +67,17 @@ function ModeChoice({ value, onChange, timing, labelledBy, disabled }: { value: 
           <label
             key={m}
             className={`flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border px-3 py-3 text-sm transition-colors motion-reduce:transition-none ${
-              picked ? "border-zinc-300 bg-zinc-800/80" : "border-zinc-800 hover:border-zinc-600"
-            } ${disabled ? "cursor-not-allowed opacity-70" : ""} has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-zinc-300`}
+              picked ? "border-fg-secondary bg-hover" : "border-line hover:border-line-emphasis"
+            } ${disabled ? "cursor-not-allowed opacity-70" : ""} has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg-secondary`}
             data-testid={`stale-mode-${m}`}
             data-picked={picked ? "true" : undefined}
           >
             <span className="flex flex-wrap items-center gap-2">
-              <input type="radio" name={name} value={m} checked={picked} disabled={disabled} onChange={() => onChange(m)} className="h-4 w-4 accent-emerald-500" />
-              <span className="font-medium text-zinc-100">{STATE_WORD[m]}</span>
+              <input type="radio" name={name} value={m} checked={picked} disabled={disabled} onChange={() => onChange(m)} className="h-4 w-4 accent-good-solid" />
+              <span className="font-medium text-fg">{STATE_WORD[m]}</span>
               {m === "dry_run" && <Chip tone="info">Recommended to start</Chip>}
             </span>
-            <span className="text-zinc-400">{modeHelp(m, timing)}</span>
+            <span className="text-fg-muted">{modeHelp(m, timing)}</span>
           </label>
         );
       })}
@@ -201,7 +201,7 @@ export function StaleSection({ repo, readOnly, onSaved, counts }: { repo: string
             </div>
           )}
           <div className="mt-4 space-y-1 text-sm" data-testid="stale-summary" data-state={staleState(effective)}>
-            <p className="text-zinc-200">
+            <p className="text-fg">
               {target === "repo" && !f.own ? `${repo} uses the settings for all repositories. ` : ""}
               {staleSummary(effective)}
               {counts && staleState(effective) === "dry_run" && (
@@ -224,13 +224,13 @@ export function StaleSection({ repo, readOnly, onSaved, counts }: { repo: string
               )}
             </p>
             {target === "team" && view && !view.team_saved && (
-              <p className="text-zinc-500" data-testid="stale-not-set">
+              <p className="text-fg-subtle" data-testid="stale-not-set">
                 Not set for all repositories yet, so it is off (the default). Pick a mode and save.
               </p>
             )}
             {target === "team" &&
               otherRepoModes(view?.repo_configs, staleState(effective)).map((g) => (
-                <p key={g.state} className="text-zinc-400" data-testid="stale-repo-modes" data-state={g.state}>
+                <p key={g.state} className="text-fg-muted" data-testid="stale-repo-modes" data-state={g.state}>
                   {STATE_WORD[g.state]} on {g.repos.length > 3 ? plural(g.repos.length, "repository", "repositories") : g.repos.join(", ")}, which {g.repos.length === 1 ? "has its" : "have their"} own settings. Pick one under Settings for to change it.
                 </p>
               ))}
@@ -253,7 +253,7 @@ export function StaleSection({ repo, readOnly, onSaved, counts }: { repo: string
                     label="Timing"
                     help={
                       <>
-                        <span className="block font-medium text-zinc-200" data-testid="stale-timing-line">{timingLine(v)}</span>
+                        <span className="block font-medium text-fg" data-testid="stale-timing-line">{timingLine(v)}</span>
                         <span className="block">Activity is a commit, or a person&apos;s comment, review, review comment or label change.</span>
                       </>
                     }
@@ -308,7 +308,7 @@ export function StaleSection({ repo, readOnly, onSaved, counts }: { repo: string
                           onChange={(e) => set("exempt_authors", list(e.target.value))}
                           data-testid="stale-exempt-authors"
                         />
-                        <label className="flex items-center gap-3 text-sm text-zinc-200">
+                        <label className="flex items-center gap-3 text-sm text-fg">
                           <Switch checked={v.exempt_drafts} onChange={(v) => set("exempt_drafts", v)} label="Never mark drafts" testId="stale-exempt-drafts" />
                           Never mark drafts
                         </label>

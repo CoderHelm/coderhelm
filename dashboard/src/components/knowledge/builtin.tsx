@@ -120,7 +120,7 @@ export function BuiltinBases() {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading the built-in bases">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-36 animate-pulse rounded-xl border border-line bg-surface motion-reduce:animate-none" />
+          <div key={i} className="h-36 animate-pulse rounded-lg border border-line bg-surface motion-reduce:animate-none" />
         ))}
       </div>
     );
@@ -143,7 +143,7 @@ export function BuiltinBases() {
 
       <CrossSearch bases={list.bases} scope={scope} setScope={setScope} inputRef={searchRef} />
 
-      <ul className="mt-2 min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" aria-label="Built-in bases">
+      <ul className="mt-2 min-w-0 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" aria-label="Built-in bases">
         {list.bases.map((b) => (
           <BaseCard
             key={b.key}
@@ -494,7 +494,7 @@ function GroupedResults({ query, where, groups, skipped, busy, onClear }: { quer
   const total = found.reduce((n, g) => n + (g.found?.results.length ?? 0), 0);
   return (
     <div
-      className={`mt-4 rounded-xl border border-line bg-surface transition-opacity motion-reduce:transition-none ${busy ? "opacity-60" : ""}`}
+      className={`mt-4 rounded-lg border border-line bg-surface transition-opacity motion-reduce:transition-none ${busy ? "opacity-60" : ""}`}
       aria-busy={busy}
       data-testid="builtin-grouped"
     >

@@ -92,7 +92,7 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
     { id: "activity", label: "Activity" },
   ];
   return (
-    <div role="tablist" aria-label="Skills" className="mt-6 flex gap-1 border-b border-zinc-800">
+    <div role="tablist" aria-label="Skills" className="mt-6 flex gap-1 border-b border-line">
       {tabs.map((t, i) => {
         const on = t.id === tab;
         return (
@@ -113,7 +113,7 @@ function Tabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
               document.getElementById(`tab-${nextTab.id}`)?.focus();
             }}
             className={`-mb-px min-h-10 rounded-t-md border-b-2 px-4 py-2 text-sm ${
-              on ? "border-zinc-100 font-semibold text-zinc-100" : "border-transparent text-zinc-400 hover:text-zinc-200"
+              on ? "border-fg font-semibold text-fg" : "border-transparent text-fg-muted hover:text-fg"
             } ${focusRing}`}
           >
             {t.label}
@@ -356,7 +356,7 @@ function SkillsPage() {
 
       {tab === "activity" ? (
         <div role="tabpanel" id="panel-activity" aria-labelledby="tab-activity">
-          <p className="mt-4 max-w-prose text-sm text-zinc-400">
+          <p className="mt-4 max-w-prose text-sm text-fg-muted">
             Every time CoderHelm&apos;s planner, coder or reviewer reads a skill, a brief or a command, or asks one of your agents a
             question: who, during which pull request or ticket, the reason it gave, and how it went. Only that is kept, never the text
             read or the answer, for 180 days.
@@ -415,7 +415,7 @@ function SkillsPage() {
         )}
 
         {compatFilter && (
-          <p className="mt-6 text-sm text-zinc-400" role="status">
+          <p className="mt-6 text-sm text-fg-muted" role="status">
             Showing {grouped.reduce((n, g) => n + g.list.length, 0)} of {items.length} items.{" "}
             <button type="button" className={linkButton} onClick={() => setCompatFilter("")}>
               Show all
@@ -463,7 +463,7 @@ function SkillsPage() {
                         )
                       }
                     >
-                      {s.description && <p className="mt-1 line-clamp-1 text-sm text-zinc-400" title={s.description}>{s.description}</p>}
+                      {s.description && <p className="mt-1 line-clamp-1 text-sm text-fg-muted" title={s.description}>{s.description}</p>}
                     </ListRow>
                   );
                 })}
@@ -530,9 +530,9 @@ function SkillsPage() {
                         : undefined
                     }
                   >
-                    {r.error && <p className="mt-2 text-sm text-red-300">{r.error}</p>}
+                    {r.error && <p className="mt-2 text-sm text-bad">{r.error}</p>}
                     {r.skipped.length > 0 && (
-                      <details className="mt-2 text-xs text-zinc-400">
+                      <details className="mt-2 text-xs text-fg-muted">
                         <summary className={`cursor-pointer rounded ${focusRing}`}>{r.skipped.length} file{r.skipped.length === 1 ? "" : "s"} left out</summary>
                         <ul className="mt-1 list-disc pl-5 space-y-0.5">
                           {r.skipped.map((x) => (
@@ -549,7 +549,7 @@ function SkillsPage() {
         </div>
 
         {items.length > 0 && (
-          <p className="mt-6 text-sm text-zinc-400">
+          <p className="mt-6 text-sm text-fg-muted">
             {on} of {items.length} switched on.
           </p>
         )}
@@ -577,7 +577,7 @@ function SkillsPage() {
         {teamRepos === null ? (
           <ListSkeleton rows={1} label="Loading your repositories" />
         ) : pickable.length === 0 ? (
-          <p className="text-sm text-zinc-400">Every repository the GitHub App can see is connected already.</p>
+          <p className="text-sm text-fg-muted">Every repository the GitHub App can see is connected already.</p>
         ) : (
           <RepoCombobox id="skills-connect-repo" label="Repository" repos={pickable} selected={newRepo} onSelect={setNewRepo} className="" />
         )}

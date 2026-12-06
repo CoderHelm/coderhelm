@@ -50,7 +50,7 @@ export function FixChip({ fix }: { fix: Pick<InfraFix, "kind"> }) {
 
 export function ExposureText({ exposure }: { exposure: InfraExposure }) {
   return (
-    <span className={exposure.public ? "text-orange-300" : undefined} data-testid="exposure">
+    <span className={exposure.public ? "text-severe" : undefined} data-testid="exposure">
       {exposure.public ? "Internet-facing" : "Not internet-facing"}
       {exposure.why ? `: ${exposure.why}` : ""}
     </span>
@@ -61,8 +61,8 @@ export function ExposureText({ exposure }: { exposure: InfraExposure }) {
 export function LocationLink({ fix }: { fix: InfraFix }) {
   const href = locationHref(fix.location);
   const words = locationWords(fix.location);
-  if (!words) return <span className="text-zinc-400">Not found in your connected repos yet</span>;
-  return href ? <OutLink href={href}>{words}</OutLink> : <span className="text-zinc-300 [overflow-wrap:anywhere]">{words}</span>;
+  if (!words) return <span className="text-fg-muted">Not found in your connected repos yet</span>;
+  return href ? <OutLink href={href}>{words}</OutLink> : <span className="text-fg-secondary [overflow-wrap:anywhere]">{words}</span>;
 }
 
 /** A check says nothing is left for Infrastructure vulnerabilities: the role has its reads. */
@@ -177,12 +177,12 @@ function Lines({ items, testid }: { items: string[]; testid?: string }) {
   if (items.length === 0) return null;
   if (items.length === 1)
     return (
-      <p className="max-w-prose text-sm leading-relaxed text-zinc-300 [overflow-wrap:anywhere]" data-testid={testid}>
+      <p className="max-w-prose text-sm leading-relaxed text-fg-secondary [overflow-wrap:anywhere]" data-testid={testid}>
         <Ticks text={items[0]} />
       </p>
     );
   return (
-    <ul className="max-w-prose list-disc space-y-1 pl-5 text-sm leading-relaxed text-zinc-300 [overflow-wrap:anywhere]" data-testid={testid}>
+    <ul className="max-w-prose list-disc space-y-1 pl-5 text-sm leading-relaxed text-fg-secondary [overflow-wrap:anywhere]" data-testid={testid}>
       {items.map((t) => (
         <li key={t}>
           <Ticks text={t} />
@@ -196,7 +196,7 @@ function Lines({ items, testid }: { items: string[]; testid?: string }) {
 function Steps({ steps, testid }: { steps: InfraStep[]; testid?: string }) {
   if (steps.length === 0) return null;
   return (
-    <ol className="max-w-full list-decimal space-y-2 pl-5 text-sm leading-relaxed text-zinc-300" data-testid={testid}>
+    <ol className="max-w-full list-decimal space-y-2 pl-5 text-sm leading-relaxed text-fg-secondary" data-testid={testid}>
       {steps.map((s) => (
         <li key={`${s.text}${s.cli ?? ""}`} className="min-w-0 [overflow-wrap:anywhere]">
           <Ticks text={s.text} />
@@ -220,7 +220,7 @@ function Sources({ sources }: { sources: InfraCited[] }) {
         {sources.map((s) => (
           <li key={s.url} className="[overflow-wrap:anywhere]">
             <OutLink href={s.url}>{s.url.replace(/^https:\/\//, "")}</OutLink>{" "}
-            <span className="text-zinc-400">
+            <span className="text-fg-muted">
               read {dayWords(s.reviewed_on)}
               {s.stale ? ". Not re-read lately: check the page before relying on it" : ""}
             </span>
@@ -247,13 +247,13 @@ export function LocationBlock({ fix }: { fix: InfraFix }) {
           </span>
         )}
       </div>
-      <p className="mt-1 text-xs text-zinc-400" data-testid="location-how">
+      <p className="mt-1 text-xs text-fg-muted" data-testid="location-how">
         Found by {howWords(l.how)}
         {l.tool ? ` (${l.tool})` : ""}
         {l.environment ? `, ${l.environment}` : ""}.
       </p>
       {e && (
-        <p className="mt-1 text-xs text-zinc-300 [overflow-wrap:anywhere]" data-testid="location-edit">
+        <p className="mt-1 text-xs text-fg-secondary [overflow-wrap:anywhere]" data-testid="location-edit">
           The value to change: <Code>{e.attribute}</Code> in {e.file}
           {e.line ? `:${e.line}` : ""}
           {e.value ? (
@@ -266,7 +266,7 @@ export function LocationBlock({ fix }: { fix: InfraFix }) {
         </p>
       )}
       {(l.evidence?.length ?? 0) > 0 && (
-        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-zinc-400 [overflow-wrap:anywhere]" data-testid="location-evidence">
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="location-evidence">
           {l.evidence!.map((x) => (
             <li key={x}>
               <Ticks text={x} />
@@ -275,7 +275,7 @@ export function LocationBlock({ fix }: { fix: InfraFix }) {
         </ul>
       )}
       {(l.candidates?.length ?? 0) > 0 && (
-        <p className="mt-1 text-xs text-zinc-400 [overflow-wrap:anywhere]" data-testid="location-candidates">
+        <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="location-candidates">
           It could also be: {l.candidates!.join("; ")}.
         </p>
       )}
@@ -325,7 +325,7 @@ export function RunbookBlocks({ rb }: { rb: InfraRunbook }) {
           <div className="min-w-0 max-w-full" data-testid="runbook-cli">
             <Steps steps={rb.steps} />
           </div>
-          <p className="mt-1 text-xs text-zinc-400">CoderHelm never runs this. A person with access to the account does.</p>
+          <p className="mt-1 text-xs text-fg-muted">CoderHelm never runs this. A person with access to the account does.</p>
         </DetailBlock>
       )}
       {rb.validation.length > 0 && (
@@ -341,7 +341,7 @@ export function RunbookBlocks({ rb }: { rb: InfraRunbook }) {
       {(rb.apply_by || rb.if_nothing.length > 0) && (
         <DetailBlock title="If nothing is done">
           {rb.apply_by && (
-            <p className="text-sm text-zinc-300" data-testid="apply-by">
+            <p className="text-sm text-fg-secondary" data-testid="apply-by">
               AWS&apos;s date for this action: {dayWords(rb.apply_by)}.
             </p>
           )}
@@ -440,17 +440,17 @@ export function AccessNeeded({
   }, [granted, onGranted]);
   if (granted) {
     return (
-      <p className="mt-2 text-xs text-sky-300" role="status" data-testid="apply-access-granted">
+      <p className="mt-2 text-xs text-info" role="status" data-testid="apply-access-granted">
         Access is in place in account {acct}. CoderHelm is sending the approved update to AWS with the approval it has; this row updates by itself.
       </p>
     );
   }
   return (
-    <div className="mt-2 max-w-prose rounded-md border border-amber-500/30 bg-amber-500/5 p-3" data-testid="apply-access">
-      <p className="text-sm text-amber-200">
+    <div className="mt-2 max-w-prose rounded-md border border-warn-line bg-warn-soft p-3" data-testid="apply-access">
+      <p className="text-sm text-warn-strong">
         AWS refused: CoderHelm&apos;s role in account {acct} may not apply database maintenance yet. Your approval is kept.
       </p>
-      <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+      <p className="mt-1 text-xs leading-relaxed text-fg-secondary">
         One step for an AWS admin of account {acct}: open AWS from the button, check it shows that account, and press Create stack. It lets the role apply pending RDS and
         Aurora maintenance on this account&apos;s own databases, only after an approval like this one. CoderHelm then applies this update by itself.
       </p>
@@ -472,7 +472,7 @@ export function AccessNeeded({
             Open account {acct} in Settings
           </Link>
         )}
-        <span className="text-xs text-zinc-400">Needs an AWS admin of account {acct}</span>
+        <span className="text-xs text-fg-muted">Needs an AWS admin of account {acct}</span>
       </div>
       {access && (access.checking || access.pressedAt) ? <PermissionCheckNote s={access} /> : null}
     </div>
@@ -487,12 +487,12 @@ function ApplyBlock({ f }: { f: InfraFinding }) {
   const stage = applyStage(f);
   return (
     <DetailBlock title="What CoderHelm applies">
-      <p className="max-w-prose text-sm leading-relaxed text-zinc-300 [overflow-wrap:anywhere]" data-testid="apply-plan">
+      <p className="max-w-prose text-sm leading-relaxed text-fg-secondary [overflow-wrap:anywhere]" data-testid="apply-plan">
         CoderHelm asks AWS to apply this pending maintenance on {plan.arns.length} resource{plan.arns.length === 1 ? "" : "s"}, in the next maintenance window unless
         you pick now. {plan.effect}
       </p>
       {a?.approved_at && (
-        <p className="mt-1 text-xs text-zinc-400" data-testid="apply-approved">
+        <p className="mt-1 text-xs text-fg-muted" data-testid="apply-approved">
           Approved by {a.approved_by || "an admin"} <Time iso={a.approved_at} />
           {a.opt_in === "immediate" ? ", to apply now" : ", for the next maintenance window"}.
           {a.applied_at ? (
@@ -504,7 +504,7 @@ function ApplyBlock({ f }: { f: InfraFinding }) {
         </p>
       )}
       {stage && (
-        <p className="mt-1 max-w-prose text-xs text-zinc-300" data-testid="apply-stage-words" data-stage={stage}>
+        <p className="mt-1 max-w-prose text-xs text-fg-secondary" data-testid="apply-stage-words" data-stage={stage}>
           {APPLY_STAGE_LOOK[stage].hover}
         </p>
       )}
@@ -524,7 +524,7 @@ export function FindingDetails({ f }: { f: InfraFinding }) {
     <>
       {done && (
         <DetailBlock title={f.status === "removed" ? "Removed" : "Fixed"}>
-          <p className="max-w-prose text-sm leading-relaxed text-zinc-300" data-testid="closed-why">
+          <p className="max-w-prose text-sm leading-relaxed text-fg-secondary" data-testid="closed-why">
             {f.status === "removed" ? (
               <>
                 A full read of the account <Time iso={f.removed_at ?? f.fixed_at} /> no longer lists this resource. Nothing to do.
@@ -543,15 +543,15 @@ export function FindingDetails({ f }: { f: InfraFinding }) {
       )}
       {fix.kind === "aws" ? (
         <DetailBlock title="Why there's nothing to do">
-          <p className="max-w-prose text-sm leading-relaxed text-zinc-300">{fix.reason || "AWS patches this service itself."}</p>
+          <p className="max-w-prose text-sm leading-relaxed text-fg-secondary">{fix.reason || "AWS patches this service itself."}</p>
         </DetailBlock>
       ) : (
         <DetailBlock title="The fix">
-          <p className="text-sm text-zinc-200">
+          <p className="text-sm text-fg">
             <Ticks text={fix.summary} />
           </p>
           {showFromTo(f) && (
-            <p className="mt-1 text-xs text-zinc-400 [overflow-wrap:anywhere]" data-testid="from-to">
+            <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="from-to">
               {fix.from || "?"} to {fix.to || "?"}
             </p>
           )}
@@ -560,11 +560,11 @@ export function FindingDetails({ f }: { f: InfraFinding }) {
       {!done && fix.kind === "apply" && <ApplyBlock f={f} />}
       {!done && fix.kind !== "aws" && fix.decision && (
         <DetailBlock title={fix.kind === "pr" ? "Why a pull request" : fix.kind === "apply" ? "Why CoderHelm applies it" : "Why a runbook"}>
-          <p className="max-w-prose text-sm leading-relaxed text-zinc-300 [overflow-wrap:anywhere]" data-testid="fix-decision">
+          <p className="max-w-prose text-sm leading-relaxed text-fg-secondary [overflow-wrap:anywhere]" data-testid="fix-decision">
             <Ticks text={fix.decision} />
           </p>
           {fix.code_note && (
-            <p className="mt-1 max-w-prose text-xs leading-relaxed text-zinc-400 [overflow-wrap:anywhere]" data-testid="code-note">
+            <p className="mt-1 max-w-prose text-xs leading-relaxed text-fg-muted [overflow-wrap:anywhere]" data-testid="code-note">
               <Ticks text={fix.code_note} />
             </p>
           )}
@@ -573,7 +573,7 @@ export function FindingDetails({ f }: { f: InfraFinding }) {
       {(f.refused?.length ?? 0) > 0 && (
         <DetailBlock title={f.drafted ? "CoderHelm made its pull request a draft" : "CoderHelm is correcting its own change"}>
           <Lines items={f.refused!} testid="fix-refused" />
-          <p className="mt-1 max-w-prose text-xs leading-relaxed text-zinc-400" data-testid="fix-refused-note">
+          <p className="mt-1 max-w-prose text-xs leading-relaxed text-fg-muted" data-testid="fix-refused-note">
             {f.note ||
               (f.drafted
                 ? "The change would have replaced or destroyed a resource that holds data. The pull request is kept as a draft and nothing was applied."
@@ -604,19 +604,19 @@ export function FindingDetails({ f }: { f: InfraFinding }) {
           <div className="min-w-0 max-w-full" data-testid="runbook-cli">
             <CodeBlock code={fix.cli.join("\n")} lang="bash" wrap />
           </div>
-          {fix.kind === "runbook" && <p className="mt-1 text-xs text-zinc-400">CoderHelm never runs this. A person with access to the account does.</p>}
+          {fix.kind === "runbook" && <p className="mt-1 text-xs text-fg-muted">CoderHelm never runs this. A person with access to the account does.</p>}
         </DetailBlock>
       )}
       {!done && !rb && fix.kind === "runbook" && fix.console && (
         <DetailBlock title="In the AWS console">
-          <p className="text-sm text-zinc-300 [overflow-wrap:anywhere]">
+          <p className="text-sm text-fg-secondary [overflow-wrap:anywhere]">
             <Ticks text={fix.console} />
           </p>
         </DetailBlock>
       )}
       {!done && !rb && fix.apply_by && (
         <DetailBlock title="AWS's date">
-          <p className="text-sm text-zinc-300" data-testid="apply-by">
+          <p className="text-sm text-fg-secondary" data-testid="apply-by">
             Apply by {dayWords(fix.apply_by)}. AWS applies it itself after that, in the maintenance window.
           </p>
         </DetailBlock>
@@ -629,32 +629,32 @@ export function FindingDetails({ f }: { f: InfraFinding }) {
                 {s.id}
               </OutLink>
             ) : (
-              <span key={s.id} className="text-zinc-300 [overflow-wrap:anywhere]" data-testid={s.kind === "inspector" ? "source-inspector" : undefined}>
+              <span key={s.id} className="text-fg-secondary [overflow-wrap:anywhere]" data-testid={s.kind === "inspector" ? "source-inspector" : undefined}>
                 {s.kind === "inspector" ? `Amazon Inspector ${s.id}` : s.id}
               </span>
             ),
           )}
         </div>
-        {f.sources.some((s) => s.kind === "maintenance") && <p className="text-sm text-zinc-300">AWS lists it as pending maintenance on the resource.</p>}
+        {f.sources.some((s) => s.kind === "maintenance") && <p className="text-sm text-fg-secondary">AWS lists it as pending maintenance on the resource.</p>}
         {f.cves.length > 0 && (
-          <p className="mt-1 text-xs text-zinc-400 [overflow-wrap:anywhere]" data-testid="finding-cves">
+          <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="finding-cves">
             {f.cves.join(" · ")}
           </p>
         )}
         {fix.advisory_note && (
-          <p className="mt-1 max-w-prose text-xs leading-relaxed text-zinc-400 [overflow-wrap:anywhere]" data-testid="advisory-note">
+          <p className="mt-1 max-w-prose text-xs leading-relaxed text-fg-muted [overflow-wrap:anywhere]" data-testid="advisory-note">
             <Ticks text={fix.advisory_note} />
           </p>
         )}
       </DetailBlock>
       <DetailBlock title="Resources">
-        <p className="text-sm text-zinc-300 [overflow-wrap:anywhere]">
+        <p className="text-sm text-fg-secondary [overflow-wrap:anywhere]">
           {f.resources.join(", ")} in account {f.account}, {f.region}
         </p>
         <p className="mt-1 text-xs">
           <ExposureText exposure={f.exposure} />
         </p>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-fg-muted">
           First seen <Time iso={f.first_seen_at} />.
           {done ? "" : " It closes when CoderHelm reads the account again and sees the fix running, or the resource gone."}
         </p>

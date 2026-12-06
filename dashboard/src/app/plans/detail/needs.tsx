@@ -36,24 +36,24 @@ export function NeedsStrip({
       id="needs"
       aria-labelledby="needs-heading"
       data-testid="needs-strip"
-      className="scroll-mt-8 rounded-lg border border-orange-500/30 bg-orange-500/5"
+      className="scroll-mt-8 rounded-lg border border-severe-line bg-severe-soft"
     >
-      <h2 id="needs-heading" className="flex items-center gap-2 px-4 pt-3 text-sm font-semibold text-orange-200">
+      <h2 id="needs-heading" className="flex items-center gap-2 px-4 pt-3 text-sm font-semibold text-severe-strong">
         Needs you
-        <span className="font-normal tabular-nums text-orange-300">{items.length}</span>
+        <span className="font-normal tabular-nums text-severe">{items.length}</span>
       </h2>
-      <ul className="divide-y divide-orange-500/10">
+      <ul className="divide-y divide-severe-line">
         {items.map((n, i) => {
           const task = tasks.find((t) => t.task_id === n.task_id);
           const busy = (a: string) => actions.busy === `${n.task_id}:${a}`;
           return (
             <li key={`${n.task_id}:${n.kind}:${i}`} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between" data-testid="needs-item" data-kind={n.kind}>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]">
-                  {task && <span className="mr-1.5 tabular-nums text-zinc-400">{number(task.task_id)}.</span>}
+                <p className="text-sm font-medium text-fg [overflow-wrap:anywhere]">
+                  {task && <span className="mr-1.5 tabular-nums text-fg-muted">{number(task.task_id)}.</span>}
                   {n.ask}
                 </p>
-                {n.detail && <p className="mt-0.5 line-clamp-3 text-xs text-zinc-300 [overflow-wrap:anywhere]">{n.detail}</p>}
+                {n.detail && <p className="mt-0.5 line-clamp-3 text-xs text-fg-secondary [overflow-wrap:anywhere]">{n.detail}</p>}
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
                 {n.action === "approve" && (

@@ -189,7 +189,7 @@ export function Content({ kbId, sources, files, canManage, version, wantStatus, 
   }
   if (top && top.all === 0) {
     return (
-      <p className="rounded-xl border border-line bg-surface px-5 py-8 text-center text-sm text-fg-muted" data-testid="items-empty">
+      <p className="rounded-lg border border-line bg-surface px-5 py-8 text-center text-sm text-fg-muted" data-testid="items-empty">
         {sources.length ? "Pages appear here as they come in." : canManage ? "Add an app or upload files to fill it." : "Nothing in it yet."}
       </p>
     );
@@ -298,7 +298,7 @@ export function Content({ kbId, sources, files, canManage, version, wantStatus, 
             const kind: AddKind = src?.kind ?? "upload";
             const n = groups.reduce((a, g) => a + g.items, 0);
             return (
-              <section key={sid} className="min-w-0 overflow-hidden rounded-xl border border-line bg-surface" data-testid="tree-source">
+              <section key={sid} className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="tree-source">
                 <h3 className="flex min-w-0 items-center gap-2 border-b border-line px-4 py-2.5 text-sm font-semibold text-fg">
                   <SourceLogo kind={kind} size="sm" />
                   <span className="min-w-0 truncate">{src?.name ?? "Uploaded files"}</span>

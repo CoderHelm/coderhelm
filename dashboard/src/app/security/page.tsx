@@ -119,7 +119,7 @@ function SecurityOverviewPage() {
             </div>
           )}
           {overview.sources.repository_advisories?.note && (
-            <p className="mt-4 text-sm text-zinc-400" data-testid="advisories-note">
+            <p className="mt-4 text-sm text-fg-muted" data-testid="advisories-note">
               {overview.sources.repository_advisories.note}
             </p>
           )}
@@ -181,12 +181,12 @@ function SpendLine({ s }: { s: SecuritySpend }) {
   const full = t.tokens_today >= t.tokens_limit;
   const runsFull = f.runs_today >= f.runs_limit || f.tokens_today >= f.tokens_limit;
   return (
-    <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-400" data-testid="spend">
-      <span className={full ? "text-amber-300" : undefined}>
+    <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted" data-testid="spend">
+      <span className={full ? "text-warn" : undefined}>
         Checked {t.packages_today} package{t.packages_today === 1 ? "" : "s"} today, {shortTokens(t.tokens_today)} of {shortTokens(t.tokens_limit)} tokens
         {full ? ": the rest wait for tomorrow's check" : ""}
       </span>
-      <span className={runsFull ? "text-amber-300" : undefined}>
+      <span className={runsFull ? "text-warn" : undefined}>
         Fix runs {f.runs_today} of {f.runs_limit} today, {shortTokens(f.tokens_today)} of {shortTokens(f.tokens_limit)} tokens
       </span>
       <span>This month {shortTokens(s.tokens_month)} tokens on security</span>

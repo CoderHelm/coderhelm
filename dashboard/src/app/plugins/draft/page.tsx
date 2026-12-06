@@ -180,12 +180,12 @@ function DraftPage() {
         </div>
       )}
       {d.status === "scheduled" && d.publish_at && (
-        <p className="mt-6 text-sm text-sky-300" data-testid="scheduled-note">
+        <p className="mt-6 text-sm text-info" data-testid="scheduled-note">
           Goes out <Time iso={d.publish_at} /> ({new Date(d.publish_at).toLocaleString()}). You can cancel until then.
         </p>
       )}
       {d.status === "published" && (
-        <p className="mt-6 text-sm text-emerald-300" data-testid="published-note">
+        <p className="mt-6 text-sm text-good" data-testid="published-note">
           Published{d.published_at ? ` ${new Date(d.published_at).toLocaleString()}` : ""}.{" "}
           {d.result_url && (
             <a href={d.result_url} target="_blank" rel="noreferrer" className={linkButton}>
@@ -195,11 +195,11 @@ function DraftPage() {
         </p>
       )}
       {d.status === "publishing" && (
-        <p className="mt-6 text-sm text-sky-300" data-testid="publishing-note">
+        <p className="mt-6 text-sm text-info" data-testid="publishing-note">
           Going out now. This page updates when it is done.
         </p>
       )}
-      {d.status === "failed" && d.error && <p className="mt-6 text-sm text-red-300">It didn&apos;t go out: {d.error}</p>}
+      {d.status === "failed" && d.error && <p className="mt-6 text-sm text-bad">It didn&apos;t go out: {d.error}</p>}
 
       <Section
         id="content"
@@ -246,7 +246,7 @@ function DraftPage() {
           </form>
         ) : (
           <div className={cardClass} data-testid="draft-content">
-            {d.kind === "image" ? <p className="text-sm text-zinc-200">{view.content}</p> : <Markdown>{view.content}</Markdown>}
+            {d.kind === "image" ? <p className="text-sm text-fg">{view.content}</p> : <Markdown>{view.content}</Markdown>}
           </div>
         )}
       </Section>
@@ -264,14 +264,14 @@ function DraftPage() {
             {inReview && !d.can_approve && d.why_not && <Refusal code={d.why_not} title="You can't approve this one" />}
             {inReview && d.can_approve && (
               <>
-                <p className="text-sm text-zinc-400">You approve version {d.version} exactly as shown. If anyone edits it, it needs approving again.</p>
+                <p className="text-sm text-fg-muted">You approve version {d.version} exactly as shown. If anyone edits it, it needs approving again.</p>
                 <fieldset className="flex flex-col gap-2">
                   <legend className="sr-only">When it goes out</legend>
-                  <label className="inline-flex items-center gap-2 text-sm text-zinc-300">
+                  <label className="inline-flex items-center gap-2 text-sm text-fg-secondary">
                     <input type="radio" name="when" checked={!later} onChange={() => setLater(false)} />
                     Now
                   </label>
-                  <label className="inline-flex items-center gap-2 text-sm text-zinc-300">
+                  <label className="inline-flex items-center gap-2 text-sm text-fg-secondary">
                     <input type="radio" name="when" checked={later} onChange={() => setLater(true)} />
                     At a time
                   </label>

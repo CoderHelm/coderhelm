@@ -78,7 +78,7 @@ export default function BedrockPage() {
     return (
       <Page narrow testId="bedrock-page">
         <PageHeader title="Use in Bedrock" />
-        <p className="mt-6 text-sm text-zinc-400">
+        <p className="mt-6 text-sm text-fg-muted">
           Only people who manage knowledge bases set this up. Ask an admin.
         </p>
       </Page>
@@ -147,22 +147,22 @@ function GoalCard({
   return (
     <a
       href={href}
-      className={`${cardClass} group flex flex-col gap-2 transition-colors hover:border-zinc-600 ${focusRing}`}
+      className={`${cardClass} group flex flex-col gap-2 transition-colors hover:border-line-emphasis ${focusRing}`}
       data-testid={testId}
     >
-      <span className="text-base font-semibold text-zinc-100">{title}</span>
-      <span className="text-sm text-zinc-400">{body}</span>
-      <span className="text-sm text-zinc-400">
-        <span className="text-zinc-300">Best for:</span> {best}
+      <span className="text-base font-semibold text-fg">{title}</span>
+      <span className="text-sm text-fg-muted">{body}</span>
+      <span className="text-sm text-fg-muted">
+        <span className="text-fg-secondary">Best for:</span> {best}
       </span>
       <span className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
         <span
-          className="text-xs text-zinc-400"
+          className="text-xs text-fg-muted"
           data-testid={`${testId}-status`}
         >
           {status ?? ""}
         </span>
-        <span className="text-sm font-medium text-zinc-100 group-hover:underline">
+        <span className="text-sm font-medium text-fg group-hover:underline">
           {cta}
         </span>
       </span>
@@ -237,12 +237,12 @@ function BasePicker({
   return (
     <fieldset className="min-w-0">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <legend className="text-sm font-medium text-zinc-100">{legend}</legend>
+        <legend className="text-sm font-medium text-fg">{legend}</legend>
         {open.length > 1 && (
-          <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <label className="flex items-center gap-2 text-sm text-fg-secondary">
             <input
               type="checkbox"
-              className={`h-4 w-4 accent-blue-500 ${focusRing}`}
+              className={`h-4 w-4 accent-accent-solid ${focusRing}`}
               checked={all}
               onChange={(e) => onChange(e.target.checked ? open : [])}
               data-testid={`${idPrefix}-all`}
@@ -252,23 +252,23 @@ function BasePicker({
         )}
       </div>
       {bases.length === 0 ? (
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           {note ?? "There are no knowledge bases to choose yet."}
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+        <ul className="divide-y divide-line rounded-lg border border-line">
           {bases.map((b) => {
             const d = details[b.id];
             return (
               <li key={b.id}>
                 <label
                   htmlFor={`${idPrefix}-${b.id}`}
-                  className={`flex min-w-0 items-start gap-3 p-3 ${b.disabled ? "" : "cursor-pointer hover:bg-zinc-900"}`}
+                  className={`flex min-w-0 items-start gap-3 p-3 ${b.disabled ? "" : "cursor-pointer hover:bg-raised"}`}
                 >
                   <input
                     id={`${idPrefix}-${b.id}`}
                     type="checkbox"
-                    className={`mt-1 h-4 w-4 shrink-0 accent-blue-500 ${focusRing}`}
+                    className={`mt-1 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`}
                     disabled={b.disabled}
                     checked={picked.includes(b.id)}
                     onChange={(e) =>
@@ -284,29 +284,29 @@ function BasePicker({
                       <LogoStack kinds={d.kinds} size="sm" max={3} />
                     ) : (
                       <span
-                        className="block h-6 w-6 rounded-md border border-zinc-700"
+                        className="block h-6 w-6 rounded-md border border-line-strong"
                         aria-hidden="true"
                       />
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span
-                      className={`block text-sm font-medium [overflow-wrap:anywhere] ${b.disabled ? "text-zinc-400" : "text-zinc-100"}`}
+                      className={`block text-sm font-medium [overflow-wrap:anywhere] ${b.disabled ? "text-fg-muted" : "text-fg"}`}
                     >
                       {b.name}
                     </span>
                     {d && (
-                      <span className="block text-xs text-zinc-400 [overflow-wrap:anywhere]">
+                      <span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">
                         {baseLine(d)}
                       </span>
                     )}
                     {b.disabledWhy && (
-                      <span className="block text-xs text-zinc-400">
+                      <span className="block text-xs text-fg-muted">
                         {b.disabledWhy}
                       </span>
                     )}
                     {b.warn && (
-                      <span className="block text-xs text-amber-300">
+                      <span className="block text-xs text-warn">
                         {b.warn}
                       </span>
                     )}
@@ -334,7 +334,7 @@ function Row({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-      <span className="w-40 shrink-0 text-sm text-zinc-400">{label}</span>
+      <span className="w-40 shrink-0 text-sm text-fg-muted">{label}</span>
       <span
         className={`min-w-0 flex-1 text-xs [overflow-wrap:anywhere] ${secret ? "font-semibold" : ""}`}
         data-testid={testId}
@@ -454,11 +454,11 @@ function LiveSection({
                 number={1}
               />
               <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-sm font-medium text-zinc-100">
+                <p className="text-sm font-medium text-fg">
                   Create a connection for the gateway
                 </p>
                 <p
-                  className="text-sm text-zinc-400"
+                  className="text-sm text-fg-muted"
                   data-testid="why-credential"
                 >
                   {WHY_CREDENTIAL}
@@ -473,7 +473,7 @@ function LiveSection({
                   New connection
                 </button>
                 {atLimit && (
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-fg-muted">
                     A team can have {data.limits.max_keys} connections. Revoke
                     one to make another.
                   </p>
@@ -486,10 +486,10 @@ function LiveSection({
                 number={2}
               />
               <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-sm font-medium text-zinc-100">
+                <p className="text-sm font-medium text-fg">
                   Add it to your gateway
                 </p>
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm text-fg-muted">
                   The setup is filled in for you when you create a connection.
                   Here it is with blanks for the client ID and secret.
                 </p>
@@ -499,8 +499,8 @@ function LiveSection({
             <li className="flex gap-3">
               <StepDot state="upcoming" number={3} />
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-sm font-medium text-zinc-100">Test it</p>
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm font-medium text-fg">Test it</p>
+                <p className="text-sm text-fg-muted">
                   Right after you create a connection, Test the connection signs
                   in and searches the same way the gateway does.
                 </p>
@@ -521,7 +521,7 @@ function LiveSection({
               />
               <Row label="Token address" value={data.connect.token_endpoint} />
               <Row label="Scope" value={data.connect.scope} />
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-fg-muted">
                 A program can also send a connection&apos;s secret as an API
                 key: header Authorization, value Bearer and the secret. Gateway
                 can sign in as each person (OAuth authorization code) only with
@@ -538,12 +538,12 @@ function LiveSection({
               Connections
             </SectionHeading>
             {data.keys.length === 0 ? (
-              <p className="mt-2 text-sm text-zinc-400" data-testid="no-keys">
+              <p className="mt-2 text-sm text-fg-muted" data-testid="no-keys">
                 No connections yet.
               </p>
             ) : (
               <ul
-                className="mt-2 divide-y divide-zinc-800 rounded-lg border border-zinc-800"
+                className="mt-2 divide-y divide-line rounded-lg border border-line"
                 aria-label="Connections"
               >
                 {data.keys.map((k) => (
@@ -553,21 +553,21 @@ function LiveSection({
                     data-testid="key-row"
                   >
                     <div className="min-w-0 space-y-1">
-                      <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]">
+                      <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg [overflow-wrap:anywhere]">
                         {k.name}
                         <StatusChip status={k.status} />
                       </p>
-                      <p className="text-sm text-zinc-300 [overflow-wrap:anywhere]">
+                      <p className="text-sm text-fg-secondary [overflow-wrap:anywhere]">
                         Reads {names(k.bases)}
                       </p>
-                      <p className="text-xs text-zinc-400 [overflow-wrap:anywhere]">
+                      <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">
                         Made by {k.created_by} {relativeTime(k.created_at)} ·{" "}
                         {k.last_used_at
                           ? `Last used ${relativeTime(k.last_used_at)}`
                           : "Not used yet"}{" "}
                         · <span data-testid="key-expiry">{expiryWords(k)}</span>
                       </p>
-                      <p className="text-xs text-zinc-400 [overflow-wrap:anywhere]">
+                      <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">
                         Client ID <Code>{k.client_id}</Code> · Secret{" "}
                         <Code>{k.hint}</Code>
                       </p>
@@ -613,10 +613,10 @@ function LiveSection({
 function StatusChip({ status }: { status: KnowledgeKey["status"] }) {
   const style =
     status === "active"
-      ? "border-emerald-500/40 text-emerald-300"
+      ? "border-good-line text-good"
       : status === "expired"
-        ? "border-amber-500/40 text-amber-300"
-        : "border-zinc-700 text-zinc-400";
+        ? "border-warn-line text-warn"
+        : "border-line-strong text-fg-muted";
   const words =
     status === "active"
       ? "Active"
@@ -665,7 +665,7 @@ function GatewaySetup({
       />
       {tab === "console" && (
         <ol
-          className="list-decimal space-y-2 pl-5 text-sm text-zinc-300"
+          className="list-decimal space-y-2 pl-5 text-sm text-fg-secondary"
           data-testid="gateway-console"
         >
           <li>
@@ -826,7 +826,7 @@ function NewConnection({
           }))}
         />
         <div>
-          <label htmlFor={nameId} className="mb-1 block text-sm text-zinc-200">
+          <label htmlFor={nameId} className="mb-1 block text-sm text-fg">
             Name
           </label>
           <input
@@ -839,13 +839,13 @@ function NewConnection({
               setName(e.target.value);
             }}
           />
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-fg-muted">
             Shown in the list and in the team&apos;s log next to every search it
             makes.
           </p>
         </div>
         <div>
-          <label htmlFor={daysId} className="mb-1 block text-sm text-zinc-200">
+          <label htmlFor={daysId} className="mb-1 block text-sm text-fg">
             Stops working
           </label>
           <Select
@@ -860,13 +860,13 @@ function NewConnection({
               { value: "0", label: "Never" },
             ]}
           />
-          <p className="mt-1 text-xs text-zinc-400" data-testid="expiry-help">
+          <p className="mt-1 text-xs text-fg-muted" data-testid="expiry-help">
             {until
               ? `On ${until.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })} the gateway's searches start failing, and you create a new connection and paste its secret into the gateway. Shorter is safer if the secret leaks.`
               : "It keeps working until you revoke it. Use this only where you can rotate the secret yourself."}
           </p>
         </div>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-fg-muted">
           The gateway reads these knowledge bases as you would in Chat, and
           stops when you leave the team or lose access. You can revoke it here
           at any time.
@@ -968,7 +968,7 @@ function TestPanel({
   return (
     <div className="space-y-2" data-testid="test-panel">
       <SectionHeading level={3}>Test the connection</SectionHeading>
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-fg-muted">
         Signs in with the client ID and secret and calls knowledge_search, the
         same way the gateway will.
       </p>
@@ -1000,7 +1000,7 @@ function TestPanel({
               {result.passages.map((p, i) => (
                 <li key={i}>
                   {p.title}
-                  {p.base && <span className="text-zinc-400"> · {p.base}</span>}
+                  {p.base && <span className="text-fg-muted"> · {p.base}</span>}
                 </li>
               ))}
             </ul>
@@ -1247,30 +1247,30 @@ function CopySection({
           {s.enabled && (
             <div className={`${cardClass} space-y-2`} data-testid="sync-status">
               <p
-                className="text-sm font-medium text-zinc-100"
+                className="text-sm font-medium text-fg"
                 data-testid="sync-state"
               >
                 {stateWords(s.status)}
               </p>
               <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-                <dt className="text-zinc-400">Copying into</dt>
-                <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
+                <dt className="text-fg-muted">Copying into</dt>
+                <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">
                   {targetWords(s.target)}
                 </dd>
-                <dt className="text-zinc-400">Last sync</dt>
-                <dd className="text-zinc-200">
+                <dt className="text-fg-muted">Last sync</dt>
+                <dd className="text-fg">
                   {s.status.last_sync_at
                     ? relativeTime(s.status.last_sync_at)
                     : "Not yet"}
                 </dd>
-                <dt className="text-zinc-400">Documents in Bedrock</dt>
-                <dd className="text-zinc-200" data-testid="sync-documents">
+                <dt className="text-fg-muted">Documents in Bedrock</dt>
+                <dd className="text-fg" data-testid="sync-documents">
                   {s.status.documents}
                 </dd>
                 {s.status.last_sync_at && (
                   <>
-                    <dt className="text-zinc-400">Last sync changed</dt>
-                    <dd className="text-zinc-200">
+                    <dt className="text-fg-muted">Last sync changed</dt>
+                    <dd className="text-fg">
                       {s.status.added} added, {s.status.updated} updated,{" "}
                       {s.status.removed} removed
                     </dd>
@@ -1377,7 +1377,7 @@ function CopySection({
                     <input
                       id={ackId}
                       type="checkbox"
-                      className={`mt-0.5 h-4 w-4 accent-blue-500 ${focusRing}`}
+                      className={`mt-0.5 h-4 w-4 accent-accent-solid ${focusRing}`}
                       checked={ack}
                       onChange={(e) => setAck(e.target.checked)}
                       data-testid="sync-ack"
@@ -1422,7 +1422,7 @@ function CopySection({
                   data.one_click &&
                   !data.one_click.available && (
                     <p
-                      className="text-sm text-zinc-400"
+                      className="text-sm text-fg-muted"
                       data-testid="one-click-unavailable"
                     >
                       {data.one_click.reason} Deploy the export stack yourself
@@ -1432,7 +1432,7 @@ function CopySection({
 
                 {mode === "new" && oneClick && (
                   <div
-                    className="space-y-2 text-sm text-zinc-400"
+                    className="space-y-2 text-sm text-fg-muted"
                     data-testid="new-kb-summary"
                   >
                     <p>
@@ -1444,12 +1444,12 @@ function CopySection({
                       hand.
                     </p>
                     <p>
-                      <span className="text-zinc-300">Storage:</span> Amazon S3
+                      <span className="text-fg-secondary">Storage:</span> Amazon S3
                       Vectors, the cheapest store Bedrock offers: you pay for
                       what is stored and searched, nothing while idle.{" "}
-                      <span className="text-zinc-300">Embeddings:</span> Amazon
+                      <span className="text-fg-secondary">Embeddings:</span> Amazon
                       Titan Text Embeddings V2.{" "}
-                      <span className="text-zinc-300">Cost:</span> usually under
+                      <span className="text-fg-secondary">Cost:</span> usually under
                       $1 a month for a few thousand documents ($0.02 per million
                       tokens embedded, $0.06 per GB a month stored, $2.50 per
                       million searches).
@@ -1465,7 +1465,7 @@ function CopySection({
                 )}
                 {mode === "custom" && (
                   <div className="space-y-3">
-                    <p className="text-sm text-zinc-400">
+                    <p className="text-sm text-fg-muted">
                       Add a data source of type Custom to the knowledge base in
                       the Bedrock console, then paste both here. CoderHelm adds
                       and removes documents in it directly
@@ -1496,11 +1496,11 @@ function CopySection({
                 )}
                 {mode === "manual" && (
                   <div className="space-y-3" data-testid="manual-fields">
-                    <p className="text-sm text-zinc-400">
+                    <p className="text-sm text-fg-muted">
                       An AWS admin deploys the{" "}
                       <a
                         href={`${apiBase()}${bedrockApi.templatePath}`}
-                        className="text-zinc-300 underline underline-offset-2 hover:text-zinc-100"
+                        className="text-fg-secondary underline underline-offset-2 hover:text-fg"
                         data-testid="template-link"
                       >
                         export stack
@@ -1563,7 +1563,7 @@ function CopySection({
                       href={data.role_update.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-block text-zinc-200 underline underline-offset-2"
+                      className="mt-2 inline-block text-fg underline underline-offset-2"
                     >
                       Open the update in the AWS console
                     </a>
@@ -1598,7 +1598,7 @@ function CopySection({
                   )}
                   {!ready && (
                     <span
-                      className="text-xs text-zinc-400"
+                      className="text-xs text-fg-muted"
                       data-testid="setup-needs"
                     >
                       {bases.length === 0
@@ -1609,7 +1609,7 @@ function CopySection({
                     </span>
                   )}
                   {viaStack && ready && (
-                    <span className="text-xs text-zinc-400">
+                    <span className="text-xs text-fg-muted">
                       Opens the AWS console in a new tab. An AWS admin chooses
                       Create stack.
                     </span>
@@ -1642,9 +1642,9 @@ function ChangeWrap({
 
 function StepTitle({ n, children }: { n: number; children: ReactNode }) {
   return (
-    <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+    <h3 className="flex items-center gap-2 text-sm font-semibold text-fg">
       <span
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-600 text-xs text-zinc-300"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-emphasis text-xs text-fg-secondary"
         aria-hidden="true"
       >
         {n}
@@ -1723,14 +1723,14 @@ function SetupProgress({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-medium text-zinc-100">
+          <p className="text-sm font-medium text-fg">
             {setup.state === "ready"
               ? "Set up in AWS"
               : failed
                 ? "The setup stopped"
                 : "Setting up in AWS"}
           </p>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-fg-muted">
             Stack <Code>{setup.stack_name}</Code> in {setup.region}, started by{" "}
             {setup.created_by} {relativeTime(setup.created_at)}.
           </p>
@@ -1778,16 +1778,16 @@ function SetupProgress({
               <StepDot state={state} number={i + 1} />
               <div className="min-w-0">
                 <p
-                  className={`text-sm ${state === "upcoming" ? "text-zinc-400" : "font-medium text-zinc-100"}`}
+                  className={`text-sm ${state === "upcoming" ? "text-fg-muted" : "font-medium text-fg"}`}
                 >
                   {label}
                   {state === "current" && (
-                    <span className="ml-2 text-xs font-normal text-zinc-400">
+                    <span className="ml-2 text-xs font-normal text-fg-muted">
                       In progress
                     </span>
                   )}
                 </p>
-                {sub(i) && <p className="text-xs text-zinc-400">{sub(i)}</p>}
+                {sub(i) && <p className="text-xs text-fg-muted">{sub(i)}</p>}
               </div>
             </li>
           );
@@ -1876,41 +1876,41 @@ function ExistingPicker({
   }
   if (!data)
     return (
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-fg-muted">
         Listing the knowledge bases in this account…
       </p>
     );
   const bases = data.bases ?? [];
   if (bases.length === 0)
     return (
-      <p className="text-sm text-zinc-400" data-testid="existing-none">
+      <p className="text-sm text-fg-muted" data-testid="existing-none">
         There are no knowledge bases in account {data.install_account}, region{" "}
         {data.region}. Choose A new knowledge base.
       </p>
     );
   return (
     <fieldset className="space-y-2" data-testid="existing-picker">
-      <legend className="mb-1 text-sm text-zinc-400">
+      <legend className="mb-1 text-sm text-fg-muted">
         Knowledge bases in account {data.install_account}, region {data.region}.
         The stack adds an S3 data source, lets the knowledge base&apos;s role
         read the folder, and syncs it every 15 minutes.
       </legend>
-      <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+      <ul className="divide-y divide-line rounded-lg border border-line">
         {bases.map((b) => (
           <li key={b.id}>
-            <label className="flex cursor-pointer items-start gap-3 p-3 hover:bg-zinc-900">
+            <label className="flex cursor-pointer items-start gap-3 p-3 hover:bg-raised">
               <input
                 type="radio"
                 name="existing-kb"
-                className={`mt-1 accent-blue-500 ${focusRing}`}
+                className={`mt-1 accent-accent-solid ${focusRing}`}
                 checked={value === b.id}
                 onChange={() => onChange(b.id)}
               />
               <span className="min-w-0">
-                <span className="block text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]">
+                <span className="block text-sm font-medium text-fg [overflow-wrap:anywhere]">
                   {b.name}
                 </span>
-                <span className="block text-xs text-zinc-400">
+                <span className="block text-xs text-fg-muted">
                   {b.id}
                   {b.status && b.status !== "ACTIVE"
                     ? ` · ${b.status.toLowerCase()}`
@@ -1944,7 +1944,7 @@ function TextField({
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm text-zinc-200">
+      <label htmlFor={id} className="mb-1 block text-sm text-fg">
         {label}
       </label>
       <input
@@ -1955,7 +1955,7 @@ function TextField({
         spellCheck={false}
         data-testid={testId}
       />
-      {help && <p className="mt-1 text-xs text-zinc-400">{help}</p>}
+      {help && <p className="mt-1 text-xs text-fg-muted">{help}</p>}
     </div>
   );
 }

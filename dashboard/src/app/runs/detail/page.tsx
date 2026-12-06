@@ -586,10 +586,10 @@ function RunDetailInner() {
   const checks = run.checks && (run.checks.items?.length || run.checks.counts) ? run.checks : null;
   const reviewLine = run.pr_review?.review_sk ? (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="run-pr-review">
-      <span className="text-zinc-400">CoderHelm&apos;s reviewer:</span>
+      <span className="text-fg-muted">CoderHelm&apos;s reviewer:</span>
       <VerdictPill verdict={run.pr_review.verdict} />
-      {run.pr_review.reviewed_sha && <span className="font-mono text-xs text-zinc-400">on {run.pr_review.reviewed_sha.slice(0, 7)}</span>}
-      <Link href={reviewHref(run.pr_review.review_sk)} className="text-sky-300 underline-offset-2 hover:underline">
+      {run.pr_review.reviewed_sha && <span className="font-mono text-xs text-fg-muted">on {run.pr_review.reviewed_sha.slice(0, 7)}</span>}
+      <Link href={reviewHref(run.pr_review.review_sk)} className="text-info underline-offset-2 hover:underline">
         See the review
       </Link>
     </p>
@@ -667,7 +667,7 @@ function RunDetailInner() {
       >
         <div className="space-y-1" data-testid="round-incomplete">
           <p className="[overflow-wrap:anywhere]">{unfinished.reason ? `${unfinished.reason.charAt(0).toUpperCase()}${unfinished.reason.slice(1)}.` : "It stopped before it finished."}</p>
-          <p className="text-zinc-400">
+          <p className="text-fg-muted">
             {unfinished.pushed.length && unfinished.wip_branch
               ? `The pull request is unchanged. Its work so far (${unfinished.pushed.length} checkpoint commit${unfinished.pushed.length === 1 ? "" : "s"}) is saved on branch ${unfinished.wip_branch}.`
               : "The pull request is unchanged; the round saved no work before it stopped."}{" "}
@@ -711,7 +711,7 @@ function RunDetailInner() {
               </li>
             ))}
           </ul>
-          <p className="text-zinc-400">
+          <p className="text-fg-muted">
             Set them in Settings, Repositories, {missing.repo}, Codegen environment (public values only, never secrets), then retry.
           </p>
         </div>
@@ -749,7 +749,7 @@ function RunDetailInner() {
           <CodeBlock code={tf.error} title="Error" wrap testId="tooling-error" />
           {!!tf.tried?.length && (
             <>
-              <p className="text-sm font-medium text-zinc-200">Tried first</p>
+              <p className="text-sm font-medium text-fg">Tried first</p>
               <ul className="list-disc space-y-1 pl-5 text-sm [overflow-wrap:anywhere]">
                 {tf.tried.map((t) => (
                   <li key={t}>
@@ -785,12 +785,12 @@ function RunDetailInner() {
         }
       >
         <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]" data-testid="no-change">
-          <div data-testid="no-change-reason" className="text-zinc-200">
+          <div data-testid="no-change-reason" className="text-fg">
             <Markdown>{nc?.reason || "The plan found the code already does what was asked."}</Markdown>
           </div>
           {!!nc?.checks?.length && (
             <>
-              <p className="text-sm font-medium text-zinc-200">What it checked</p>
+              <p className="text-sm font-medium text-fg">What it checked</p>
               <ul className="list-disc space-y-1 pl-5 text-sm" data-testid="no-change-checks">
                 {nc.checks.map((c) => (
                   <li key={c}>
@@ -801,7 +801,7 @@ function RunDetailInner() {
             </>
           )}
           {pr && (
-            <p data-testid="no-change-pr" data-verdict={pr.verdict} className="text-zinc-300">
+            <p data-testid="no-change-pr" data-verdict={pr.verdict} className="text-fg-secondary">
               <InlineMarkdown>{pr.line || `Pull request #${pr.number}: ${pr.verdict === "keep" ? "stays open" : "no longer needed"}.`}</InlineMarkdown>
             </p>
           )}
@@ -849,11 +849,11 @@ function RunDetailInner() {
           <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]" data-testid="covered-by">
             {cb && (
               <p>
-                <span className="font-medium text-zinc-100">{cb.title || `${cb.repo}#${cb.number}`}</span>
+                <span className="font-medium text-fg">{cb.title || `${cb.repo}#${cb.number}`}</span>
                 {cb.author ? <> by {cb.author}</> : null}
               </p>
             )}
-            {cb?.reason && <p className="text-zinc-300">{cb.reason}</p>}
+            {cb?.reason && <p className="text-fg-secondary">{cb.reason}</p>}
             {carried && (carried.commits ?? 0) > 0 && (
               <p data-testid="covered-carried">
                 Carried over: {carried.commits} commit{carried.commits === 1 ? "" : "s"} onto <Code>{carried.branch}</Code>
@@ -864,7 +864,7 @@ function RunDetailInner() {
             )}
             {!!cb?.open_items?.length && (
               <div data-testid="covered-open-items">
-                <p className="text-sm font-medium text-zinc-200">Still open for this ticket in #{cb.number}</p>
+                <p className="text-sm font-medium text-fg">Still open for this ticket in #{cb.number}</p>
                 <ul className="list-disc space-y-1 pl-5 text-sm">
                   {cb.open_items.map((i) => (
                     <li key={i}>{i}</li>
@@ -880,7 +880,7 @@ function RunDetailInner() {
                   : <> is superseded by #{cb?.number}, which carries this ticket&apos;s change. It stays open until someone closes it: CoderHelm doesn&apos;t close a pull request by itself.</>}
               </p>
             )}
-            <p className="text-zinc-400">
+            <p className="text-fg-muted">
               {cb?.note
                 ? cb.note
                 : "CoderHelm built no second fix and linked this pull request on the ticket. If the ticket needs a separate change, say so on the ticket, then retry."}
@@ -912,11 +912,11 @@ function RunDetailInner() {
       <OutcomeCard tone="neutral" title="This run was closed" testId="run-outcome">
         <div className="space-y-1" data-testid="closed-note">
         <p className="[overflow-wrap:anywhere]">
-          Closed{run.closed_by ? <> by <span className="font-medium text-zinc-100">{run.closed_by}</span></> : null}
+          Closed{run.closed_by ? <> by <span className="font-medium text-fg">{run.closed_by}</span></> : null}
           {run.close_reason ? <> · {run.close_reason}</> : null}
           {run.closed_at ? <> · <Time iso={run.closed_at} /></> : null}
         </p>
-        <p className="text-zinc-400">Nothing restarts it by itself. A reopened or edited ticket starts a new run.</p>
+        <p className="text-fg-muted">Nothing restarts it by itself. A reopened or edited ticket starts a new run.</p>
         {canAct && (
           <div className="flex flex-wrap gap-2 pt-1">
             <button type="button" onClick={reopen} disabled={busy !== null} className={secondaryButton}>
@@ -961,18 +961,18 @@ function RunDetailInner() {
               {hold.reasons.length > 0 && (
               <ul className="mt-2 space-y-2" data-testid="draft-hold-reasons" aria-label="Why the pull request is held">
                 {hold.reasons.map((r, i) => (
-                  <li key={i} className="min-w-0 rounded-md border border-zinc-800 bg-zinc-950/40 px-3 py-2 [overflow-wrap:anywhere]">
-                    <p className="font-medium text-zinc-100">
+                  <li key={i} className="min-w-0 rounded-md border border-line bg-inset px-3 py-2 [overflow-wrap:anywhere]">
+                    <p className="font-medium text-fg">
                       <InlineMarkdown>{r.what}</InlineMarkdown>
                     </p>
-                    <p className="mt-0.5 text-zinc-300">
-                      <span className="text-zinc-400">What to do: </span>
+                    <p className="mt-0.5 text-fg-secondary">
+                      <span className="text-fg-muted">What to do: </span>
                       <InlineMarkdown>{r.todo}</InlineMarkdown>
                     </p>
                   </li>
                 ))}
                 {hold.since && (
-                  <li className="list-none text-xs text-zinc-400">
+                  <li className="list-none text-xs text-fg-muted">
                     Held since <Time iso={hold.since} />
                   </li>
                 )}
@@ -1179,7 +1179,7 @@ function RunDetailInner() {
   return (
     <Page>
       {loadError === "failed" && (
-        <p role="status" className="mb-3 text-sm text-amber-300">Couldn&apos;t refresh this run. What you see may be out of date.</p>
+        <p role="status" className="mb-3 text-sm text-warn">Couldn&apos;t refresh this run. What you see may be out of date.</p>
       )}
 
       <PageHeader
@@ -1231,12 +1231,12 @@ function RunDetailInner() {
       />
 
       {fromJira && jiraApp?.run_note && (
-        <p className="mt-2 text-sm text-zinc-400" data-testid="run-jira-app-note">
+        <p className="mt-2 text-sm text-fg-muted" data-testid="run-jira-app-note">
           {jiraApp.run_note}
           {(jiraApp.install_url || jiraApp.manage_url) && (
             <>
               {" "}
-              <a href={jiraApp.install_url || jiraApp.manage_url} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline-offset-2 hover:underline">
+              <a href={jiraApp.install_url || jiraApp.manage_url} target="_blank" rel="noopener noreferrer" className="text-info underline-offset-2 hover:underline">
                 {jiraApp.install_url ? "Update the app" : "Open Atlassian Administration"}
               </a>
             </>
@@ -1245,7 +1245,7 @@ function RunDetailInner() {
       )}
 
       {topLine && (
-        <p className="mt-4 text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]" data-testid="run-waiting-line">
+        <p className="mt-4 text-sm font-medium text-fg [overflow-wrap:anywhere]" data-testid="run-waiting-line">
           <WithPrLink line={topLine} number={prNumber} url={run.pr_url} />
         </p>
       )}
@@ -1299,7 +1299,7 @@ function RunDetailInner() {
                   hasPr && checks ? (
                     <ChecksPanel checks={checks} now={now} />
                   ) : run.status === "awaiting_ci" ? (
-                    <p className="text-xs text-zinc-400" data-testid="checks-unknown">
+                    <p className="text-xs text-fg-muted" data-testid="checks-unknown">
                       Open the pull request to see each check and how far it has got.
                     </p>
                   ) : null
@@ -1314,8 +1314,8 @@ function RunDetailInner() {
               )}
 
               {run.outside_change_report && (
-                <section aria-labelledby="outside-change-heading" className="min-w-0 rounded-lg border border-orange-500/25 bg-orange-500/5 p-4 [overflow-wrap:anywhere]">
-                  <h2 id="outside-change-heading" className="mb-2 text-sm font-semibold text-orange-200">
+                <section aria-labelledby="outside-change-heading" className="min-w-0 rounded-lg border border-severe-line bg-severe-soft p-4 [overflow-wrap:anywhere]">
+                  <h2 id="outside-change-heading" className="mb-2 text-sm font-semibold text-severe-strong">
                     {outsideHeading(run.status, run.fix_location)}
                   </h2>
                   <div className="min-w-0 overflow-x-auto">
@@ -1335,15 +1335,15 @@ function RunDetailInner() {
               {/* Lined up with the text inside the cards above (their px-4). */}
               <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 text-sm" title={usageBreakdown(usageOf(run))} aria-label="About this run" data-testid="run-stats">
                 <div className="flex items-baseline gap-2" data-testid="stat-time">
-                  <dt className="text-zinc-400">Time</dt>
-                  <dd className="tabular-nums text-zinc-200">{runSecs ? sharedDuration(runSecs) : "—"}</dd>
+                  <dt className="text-fg-muted">Time</dt>
+                  <dd className="tabular-nums text-fg">{runSecs ? sharedDuration(runSecs) : "—"}</dd>
                 </div>
                 <div className="flex flex-wrap items-baseline gap-x-2" data-testid="stat-usage">
-                  <dt className="text-zinc-400">AI usage</dt>
-                  <dd className="text-zinc-200">
+                  <dt className="text-fg-muted">AI usage</dt>
+                  <dd className="text-fg">
                     {totalTokens > 0 ? `${formatTokens(totalTokens)} tokens` : "None yet"}
                     {totalTokens > 0 && (
-                      <Link href={tabHref("details")} className="ml-2 text-zinc-400 underline underline-offset-4 hover:text-zinc-200">
+                      <Link href={tabHref("details")} className="ml-2 text-fg-muted underline underline-offset-4 hover:text-fg">
                         See the breakdown
                       </Link>
                     )}
@@ -1351,8 +1351,8 @@ function RunDetailInner() {
                 </div>
                 {run.branch && (
                   <div className="flex min-w-0 items-baseline gap-2">
-                    <dt className="text-zinc-400">Branch</dt>
-                    <dd className="min-w-0 font-mono text-xs text-zinc-300 [overflow-wrap:anywhere]">{run.branch}</dd>
+                    <dt className="text-fg-muted">Branch</dt>
+                    <dd className="min-w-0 font-mono text-xs text-fg-secondary [overflow-wrap:anywhere]">{run.branch}</dd>
                   </div>
                 )}
               </dl>
@@ -1367,10 +1367,10 @@ function RunDetailInner() {
         <section aria-labelledby="plan-heading" className="mt-6 min-w-0 space-y-3" data-testid="run-tab-plan">
           <h2 id="plan-heading" className="sr-only">Plan</h2>
           {!hasPlan ? (
-            <p className="text-sm text-zinc-400" role="status">Loading the plan…</p>
+            <p className="text-sm text-fg-muted" role="status">Loading the plan…</p>
           ) : (
-            <div className="min-w-0 overflow-hidden rounded-lg border border-zinc-800">
-              <div role="group" aria-label="Plan documents" className="flex flex-wrap gap-1 border-b border-zinc-800 bg-zinc-900 p-1">
+            <div className="min-w-0 overflow-hidden rounded-lg border border-line">
+              <div role="group" aria-label="Plan documents" className="flex flex-wrap gap-1 border-b border-line bg-raised p-1">
                 {specTabs.map((t) => (
                   <Link
                     key={t}
@@ -1380,7 +1380,7 @@ function RunDetailInner() {
                     role="button"
                     aria-pressed={activeSpecTab === t}
                     className={`inline-flex min-h-8 items-center rounded-md px-3 text-sm capitalize transition-colors ${focusRing} ${
-                      activeSpecTab === t ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
+                      activeSpecTab === t ? "bg-control text-fg" : "text-fg-muted hover:text-fg"
                     }`}
                   >
                     {t}
@@ -1412,9 +1412,9 @@ function RunDetailInner() {
               Files changed
             </SectionHeading>
             {filesModified.length > 0 ? (
-              <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/30">
+              <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
                 {filesModified.map((file) => (
-                  <li key={file} className="px-4 py-2 text-sm text-zinc-300 [overflow-wrap:anywhere]">
+                  <li key={file} className="px-4 py-2 text-sm text-fg-secondary [overflow-wrap:anywhere]">
                     <Code>{file}</Code>
                   </li>
                 ))}
@@ -1438,8 +1438,8 @@ function RunDetailInner() {
           </section>
 
           {hasPlan && (
-            <p className="text-sm text-zinc-400" data-testid="changes-plan-link">
-              <Link href={tabHref("plan")} className="text-zinc-200 underline underline-offset-4 hover:text-zinc-100">
+            <p className="text-sm text-fg-muted" data-testid="changes-plan-link">
+              <Link href={tabHref("plan")} className="text-fg underline underline-offset-4 hover:text-fg-strong">
                 See the plan
               </Link>
             </p>
@@ -1488,7 +1488,7 @@ function RunDetailInner() {
       {tab === "log" && (
         <section aria-labelledby="agent-log-heading" className="mt-6 min-w-0" data-testid="run-tab-log">
           <h2 id="agent-log-heading" className="sr-only">Agent log</h2>
-          <div className="min-w-0 overflow-hidden rounded-lg border border-zinc-800">
+          <div className="min-w-0 overflow-hidden rounded-lg border border-line">
             {agentLogFailed && !agentLog ? (
               <div className="p-4">
                 <Problem title="Couldn't load the agent log." compact onRetry={() => { agentLogLoaded.current = true; loadAgentLog(); }}>
@@ -1496,7 +1496,7 @@ function RunDetailInner() {
                 </Problem>
               </div>
             ) : !agentLog ? (
-              <div className="p-4 text-sm text-zinc-400" role="status">Loading the agent log…</div>
+              <div className="p-4 text-sm text-fg-muted" role="status">Loading the agent log…</div>
             ) : (
               <AgentLogPanel log={agentLog} traces={traces} runId={runId} live={isActive(run.status)} failed={run.status === "failed"} diffUrl={prLinks.length === 1 && run.pr_url ? `${run.pr_url.replace(/\/$/, "")}/files` : undefined} />
             )}
@@ -1526,15 +1526,15 @@ function RunDetailInner() {
 
           <section aria-labelledby="meta-heading" className="space-y-3">
             <SectionHeading id="meta-heading">Run</SectionHeading>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-zinc-800 bg-zinc-900/30 p-4 text-sm sm:grid-cols-[auto_1fr]">
-              <dt className="text-zinc-400">Run ID</dt>
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-line bg-surface p-4 text-sm sm:grid-cols-[auto_1fr]">
+              <dt className="text-fg-muted">Run ID</dt>
               <dd className="flex min-w-0 flex-wrap items-center gap-2">
                 <Code>{run.run_id || runId}</Code>
                 <CopyButton text={run.run_id || runId} label="Copy run ID" variant="link" />
               </dd>
               {run.branch && (
                 <>
-                  <dt className="text-zinc-400">Branch</dt>
+                  <dt className="text-fg-muted">Branch</dt>
                   <dd className="min-w-0">
                     <Code>{run.branch}</Code>
                   </dd>
@@ -1543,18 +1543,18 @@ function RunDetailInner() {
               {run.ticket_id && (
                 <>
                   {/* CoderHelm's own tickets (a flaky test, a log finding) have an internal id, not a ticket people know. */}
-                  <dt className="text-zinc-400">{!run.trigger || ["jira", "github", "plan"].includes(run.trigger.kind) ? "Ticket" : "Internal ID"}</dt>
-                  <dd className="min-w-0 [overflow-wrap:anywhere] text-zinc-200">{run.ticket_id}</dd>
+                  <dt className="text-fg-muted">{!run.trigger || ["jira", "github", "plan"].includes(run.trigger.kind) ? "Ticket" : "Internal ID"}</dt>
+                  <dd className="min-w-0 [overflow-wrap:anywhere] text-fg">{run.ticket_id}</dd>
                 </>
               )}
-              <dt className="text-zinc-400">Started</dt>
-              <dd className="text-zinc-200">
+              <dt className="text-fg-muted">Started</dt>
+              <dd className="text-fg">
                 <Time iso={run.created_at} mode="date" /> (<Time iso={run.created_at} />)
               </dd>
               {run.updated_at && (
                 <>
-                  <dt className="text-zinc-400">Last update</dt>
-                  <dd className="text-zinc-200">
+                  <dt className="text-fg-muted">Last update</dt>
+                  <dd className="text-fg">
                     <Time iso={run.updated_at} />
                   </dd>
                 </>
@@ -1662,12 +1662,12 @@ function standingLink(standing: RunMergeStanding) {
 type OutcomeTone = "success" | "waiting" | "attention" | "live" | "neutral" | "info";
 
 const OUTCOME_LOOK: Record<OutcomeTone, { box: string; dot: string }> = {
-  success: { box: "border-emerald-500/30 bg-emerald-500/5", dot: "bg-emerald-400" },
-  waiting: { box: "border-amber-500/30 bg-amber-500/5", dot: "bg-amber-400" },
-  attention: { box: "border-orange-500/30 bg-orange-500/5", dot: "bg-orange-400" },
-  live: { box: "border-sky-500/30 bg-sky-500/5", dot: "bg-sky-400 animate-pulse motion-reduce:animate-none" },
-  neutral: { box: "border-zinc-800 bg-zinc-900/50", dot: "bg-zinc-400" },
-  info: { box: "border-blue-500/25 bg-blue-500/5", dot: "bg-blue-400" },
+  success: { box: "border-good-line bg-good-soft", dot: "bg-good-solid" },
+  waiting: { box: "border-warn-line bg-warn-soft", dot: "bg-warn-solid" },
+  attention: { box: "border-severe-line bg-severe-soft", dot: "bg-severe-solid" },
+  live: { box: "border-info-line bg-info-soft", dot: "bg-info-solid animate-pulse motion-reduce:animate-none" },
+  neutral: { box: "border-line bg-surface", dot: "bg-fg-muted" },
+  info: { box: "border-accent-line bg-accent-soft", dot: "bg-accent-solid" },
 };
 
 /**
@@ -1698,29 +1698,29 @@ function OutcomeCard({
     <section aria-label="Outcome" data-testid={testId} data-tone={tone} className={`min-w-0 rounded-lg border px-4 py-4 sm:px-5 ${look.box}`}>
       <div className="flex min-w-0 items-start gap-3">
         <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${look.dot}`} />
-        <div className="min-w-0 flex-1 space-y-1 text-sm text-zinc-300">
+        <div className="min-w-0 flex-1 space-y-1 text-sm text-fg-secondary">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="min-w-0 text-base font-semibold text-zinc-50 [overflow-wrap:anywhere]">{title}</p>
+            <p className="min-w-0 text-base font-semibold text-fg-strong [overflow-wrap:anywhere]">{title}</p>
             {who === "you" && (
-              <span className="whitespace-nowrap rounded-full border border-amber-500/40 bg-amber-500/10 px-2 text-xs font-medium leading-5 text-amber-200" data-testid="run-who">
+              <span className="whitespace-nowrap rounded-full border border-warn-line bg-warn-soft px-2 text-xs font-medium leading-5 text-warn-strong" data-testid="run-who">
                 Needs a person
               </span>
             )}
             {who === "self" && (
-              <span className="whitespace-nowrap rounded-full border border-blue-500/30 bg-blue-500/10 px-2 text-xs font-medium leading-5 text-blue-200" data-testid="run-who">
+              <span className="whitespace-nowrap rounded-full border border-accent-line bg-accent-soft px-2 text-xs font-medium leading-5 text-accent-strong" data-testid="run-who">
                 Resumes by itself
               </span>
             )}
             {who === "none" && (
-              <span className="whitespace-nowrap text-xs text-zinc-400" data-testid="run-who">
+              <span className="whitespace-nowrap text-xs text-fg-muted" data-testid="run-who">
                 Nothing needed from you
               </span>
             )}
           </div>
           {children}
           {next && (
-            <p className="text-zinc-300" data-testid="run-next">
-              <span className="font-medium text-zinc-100">Next: </span>
+            <p className="text-fg-secondary" data-testid="run-next">
+              <span className="font-medium text-fg">Next: </span>
               {next}
             </p>
           )}
@@ -1740,16 +1740,16 @@ function OutcomeCard({
 function TasksCard({ items, done, doneCount, doneIn }: { items: TaskItem[]; done: (t: TaskItem) => boolean; doneCount: number; doneIn: string | null }) {
   let lastSection = "";
   return (
-    <details open className="group overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/50 lg:sticky lg:top-16" data-testid="run-tasks">
-      <summary className={`flex cursor-pointer list-none items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3 [&::-webkit-details-marker]:hidden ${focusRing}`}>
-        <h2 className="text-sm font-semibold text-zinc-100">Tasks</h2>
-        <span className="text-right text-sm tabular-nums text-zinc-400" data-testid="run-tasks-count">
+    <details open className="group overflow-hidden rounded-lg border border-line bg-surface lg:sticky lg:top-16" data-testid="run-tasks">
+      <summary className={`flex cursor-pointer list-none items-center justify-between gap-3 border-b border-line px-4 py-3 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+        <h2 className="text-sm font-semibold text-fg">Tasks</h2>
+        <span className="text-right text-sm tabular-nums text-fg-muted" data-testid="run-tasks-count">
           {doneIn ?? (doneCount > 0 ? `${doneCount} of ${items.length} done` : items.length === 1 ? "1 task" : `${items.length} tasks`)}
         </span>
       </summary>
       {!doneIn && doneCount > 0 && (
-        <div className="h-1 bg-zinc-800" aria-hidden="true">
-          <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
+        <div className="h-1 bg-control" aria-hidden="true">
+          <div className="h-full bg-good-solid transition-all duration-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
         </div>
       )}
       <div className="max-h-96 space-y-1 overflow-y-auto p-3 lg:max-h-[calc(100vh-14rem)]">
@@ -1759,15 +1759,15 @@ function TasksCard({ items, done, doneCount, doneIn }: { items: TaskItem[]; done
           lastSection = task.section;
           return (
             <div key={i}>
-              {header && <p className="mb-1.5 mt-3 text-xs font-medium text-zinc-400 first:mt-0">{header}</p>}
+              {header && <p className="mb-1.5 mt-3 text-xs font-medium text-fg-muted first:mt-0">{header}</p>}
               <div className="flex items-start gap-2 py-1" data-testid="run-task" data-done={doneIn ? undefined : String(isDone)}>
                 {doneIn ? (
-                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-zinc-500" />
+                  <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-neutral-solid" />
                 ) : (
                 <div
                   aria-hidden="true"
                   className={`mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded border transition-colors ${
-                    isDone ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-400" : "border-zinc-700 text-transparent"
+                    isDone ? "border-good-line bg-good-soft text-good" : "border-line-strong text-transparent"
                   }`}
                 >
                   {isDone && (
@@ -1777,7 +1777,7 @@ function TasksCard({ items, done, doneCount, doneIn }: { items: TaskItem[]; done
                   )}
                 </div>
                 )}
-                <span className={`line-clamp-3 min-w-0 text-sm leading-relaxed [overflow-wrap:anywhere] ${isDone && !doneIn ? "text-zinc-400" : "text-zinc-200"}`} title={task.text}>
+                <span className={`line-clamp-3 min-w-0 text-sm leading-relaxed [overflow-wrap:anywhere] ${isDone && !doneIn ? "text-fg-muted" : "text-fg"}`} title={task.text}>
                   {!doneIn && <span className="sr-only">{isDone ? "Done: " : "To do: "}</span>}
                   <InlineMarkdown>{task.text}</InlineMarkdown>
                 </span>
@@ -1800,13 +1800,13 @@ const PASS_COLORS: Record<string, string> = {
   pr: "from-fuchsia-500/80 to-fuchsia-600/40",
 };
 const PASS_DOTS: Record<string, string> = {
-  triage: "bg-violet-400",
-  plan: "bg-blue-400",
-  implement: "bg-emerald-400",
-  test: "bg-amber-400",
-  review: "bg-cyan-400",
-  security: "bg-rose-400",
-  pr: "bg-fuchsia-400",
+  triage: "bg-done-solid",
+  plan: "bg-accent-solid",
+  implement: "bg-good-solid",
+  test: "bg-warn-solid",
+  review: "bg-info-solid",
+  security: "bg-bad-solid",
+  pr: "bg-done-solid",
 };
 
 /** Time and tokens per step: a stacked bar and chips, with a row per step behind one toggle. */
@@ -1816,7 +1816,7 @@ function PassPipeline({ traces, open, onToggle }: { traces: PassTrace[]; open: b
   const traceTokens = (t: PassTrace) => (t.input_tokens || 0) + (t.cache_read_tokens || 0) + (t.cache_write_tokens || 0) + (t.output_tokens || 0);
   const totalTokens = traces.reduce((s, t) => s + traceTokens(t), 0);
   return (
-    <div className="overflow-hidden rounded-lg border border-zinc-800">
+    <div className="overflow-hidden rounded-lg border border-line">
       <button
         type="button"
         aria-expanded={open}
@@ -1835,19 +1835,19 @@ function PassPipeline({ traces, open, onToggle }: { traces: PassTrace[]; open: b
         </div>
         <div className="flex flex-wrap items-center gap-3 px-4 py-2.5">
           {traces.map((trace) => (
-            <span key={trace.pass} className="flex items-center gap-1.5 text-xs text-zinc-300">
-              <span className={`h-1.5 w-1.5 rounded-full ${PASS_DOTS[trace.pass.split(":")[0]] || "bg-zinc-400"}`} />
+            <span key={trace.pass} className="flex items-center gap-1.5 text-xs text-fg-secondary">
+              <span className={`h-1.5 w-1.5 rounded-full ${PASS_DOTS[trace.pass.split(":")[0]] || "bg-fg-muted"}`} />
               {passLabel(trace.pass)}
-              <span className="tabular-nums text-zinc-400">{formatMs(trace.duration_ms)}</span>
+              <span className="tabular-nums text-fg-muted">{formatMs(trace.duration_ms)}</span>
             </span>
           ))}
-          <span aria-hidden="true" className={`ml-auto inline-flex text-zinc-400 transition-transform motion-reduce:transition-none ${open ? "-rotate-90" : "rotate-90"}`}>
+          <span aria-hidden="true" className={`ml-auto inline-flex text-fg-muted transition-transform motion-reduce:transition-none ${open ? "-rotate-90" : "rotate-90"}`}>
             <ChevronRightIcon />
           </span>
         </div>
       </button>
       {open && (
-        <div className="divide-y divide-zinc-800/50 border-t border-zinc-800/50">
+        <div className="divide-y divide-line border-t border-line">
           {traces.map((trace) => {
             const baseName = trace.pass.split(":")[0];
             const passTokens = traceTokens(trace);
@@ -1857,22 +1857,22 @@ function PassPipeline({ traces, open, onToggle }: { traces: PassTrace[]; open: b
               <div key={trace.pass} className="px-4 py-3">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <div className={`h-2 w-2 rounded-full ${PASS_DOTS[baseName] || "bg-zinc-400"}`} />
-                    <span className="text-sm font-medium text-zinc-200">{passLabel(trace.pass)}</span>
+                    <div className={`h-2 w-2 rounded-full ${PASS_DOTS[baseName] || "bg-fg-muted"}`} />
+                    <span className="text-sm font-medium text-fg">{passLabel(trace.pass)}</span>
                     {trace.error && <Chip tone="danger">Error</Chip>}
                   </div>
-                  <span className="text-sm tabular-nums text-zinc-400">{formatMs(trace.duration_ms)}</span>
+                  <span className="text-sm tabular-nums text-fg-muted">{formatMs(trace.duration_ms)}</span>
                 </div>
-                <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-zinc-900">
+                <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-raised">
                   <div
                     className={`h-full rounded-full bg-gradient-to-r ${PASS_COLORS[baseName] || "from-zinc-500/80 to-zinc-600/40"}`}
                     style={{ width: `${Math.max((trace.duration_ms / maxDuration) * 100, 2)}%` }}
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
                   {passTokens > 0 ? (
                     <>
-                      <span className="text-zinc-300">{formatTokens(passTokens)} tokens</span>
+                      <span className="text-fg-secondary">{formatTokens(passTokens)} tokens</span>
                       <span>{formatTokens(trace.input_tokens)} new input</span>
                       {cached > 0 && <span>{formatTokens(cached)} read from cache</span>}
                       {(trace.cache_write_tokens || 0) > 0 && <span>{formatTokens(trace.cache_write_tokens || 0)} written to cache</span>}

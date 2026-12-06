@@ -128,9 +128,9 @@ function AlertDetail() {
       />
 
       <div className={`mt-6 text-sm ${cardClass}`}>
-        <p className="text-zinc-200">{outcomeDetail(a.outcome)}</p>
+        <p className="text-fg">{outcomeDetail(a.outcome)}</p>
         {a.episode && a.episode !== a.id && (
-          <p className="mt-2 text-zinc-400" data-testid="alert-episode-note">
+          <p className="mt-2 text-fg-muted" data-testid="alert-episode-note">
             Part of one firing that started with{" "}
             <Link href={`/alerts/detail?id=${encodeURIComponent(a.episode)}`} className={linkButton}>
               the first alarm
@@ -139,10 +139,10 @@ function AlertDetail() {
           </p>
         )}
         <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
-          <dt className="text-zinc-400">Repo</dt>
-          <dd className="wrap-anywhere text-zinc-200">{a.repo || "—"}</dd>
-          <dt className="text-zinc-400">Comes from</dt>
-          <dd className="min-w-0 text-zinc-200">
+          <dt className="text-fg-muted">Repo</dt>
+          <dd className="wrap-anywhere text-fg">{a.repo || "—"}</dd>
+          <dt className="text-fg-muted">Comes from</dt>
+          <dd className="min-w-0 text-fg">
             {a.topic_arn ? (
               <span className="inline-flex flex-wrap items-center gap-2">
                 <Link href="/settings/alerts" title={a.topic_arn} className={linkButton}>
@@ -154,12 +154,12 @@ function AlertDetail() {
               "—"
             )}
           </dd>
-          <dt className="text-zinc-400">Source</dt>
-          <dd className="text-zinc-200">{a.kind ? KIND_LABEL[a.kind] ?? humanize(a.kind) : "—"}</dd>
+          <dt className="text-fg-muted">Source</dt>
+          <dd className="text-fg">{a.kind ? KIND_LABEL[a.kind] ?? humanize(a.kind) : "—"}</dd>
           {a.ticket_id && (
             <>
-              <dt className="text-zinc-400">Reference</dt>
-              <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">{a.ticket_id}</dd>
+              <dt className="text-fg-muted">Reference</dt>
+              <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">{a.ticket_id}</dd>
             </>
           )}
         </dl>
@@ -167,7 +167,7 @@ function AlertDetail() {
 
       <Section title="Runs for this alert" className="!mt-8">
         {data.runs.length === 0 ? (
-          <p className="text-sm text-zinc-400">CoderHelm didn&apos;t start any work for this alert. {outcomeDetail(a.outcome)}</p>
+          <p className="text-sm text-fg-muted">CoderHelm didn&apos;t start any work for this alert. {outcomeDetail(a.outcome)}</p>
         ) : (
           <List label="Runs for this alert">
             {data.runs.map((r) => (
@@ -201,15 +201,15 @@ function AlertDetail() {
           <dl className={`grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[minmax(8rem,auto)_minmax(0,1fr)] sm:gap-y-2 ${cardClass}`} data-testid="alert-fields">
             {keyFields(fields).map((f) => (
               <Fragment key={f.label}>
-                <dt className="text-xs text-zinc-400 sm:pt-0.5">{f.label}</dt>
-                <dd className="mb-2 min-w-0 text-zinc-200 sm:mb-0 [overflow-wrap:anywhere]">
+                <dt className="text-xs text-fg-muted sm:pt-0.5">{f.label}</dt>
+                <dd className="mb-2 min-w-0 text-fg sm:mb-0 [overflow-wrap:anywhere]">
                   {f.when ? <Time iso={f.value} className="!whitespace-normal" /> : f.value}
                 </dd>
               </Fragment>
             ))}
           </dl>
         ) : (
-          <p className={`whitespace-pre-wrap text-sm text-zinc-200 [overflow-wrap:anywhere] ${cardClass}`}>{a.body || "The alert had no text."}</p>
+          <p className={`whitespace-pre-wrap text-sm text-fg [overflow-wrap:anywhere] ${cardClass}`}>{a.body || "The alert had no text."}</p>
         )}
         {fields.length > 0 && a.body && (
           <div className="mt-3">

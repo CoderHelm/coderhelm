@@ -109,7 +109,7 @@ function MovePage() {
     return (
       <Page narrow testId="move-sent">
         <PageHeader title="Request sent" lead={`Your ticket number is ${ticket}. You can go back to the install guide; it doesn't wait for this.`} />
-        <ol className="mt-6 list-decimal space-y-2 pl-5 text-sm text-zinc-300">
+        <ol className="mt-6 list-decimal space-y-2 pl-5 text-sm text-fg-secondary">
           {NEXT_STEPS.map((s) => (
             <li key={s}>{s}</li>
           ))}
@@ -141,31 +141,31 @@ function MovePage() {
             void submit();
           }}
         >
-          <dl className="grid gap-x-6 gap-y-2 rounded-lg border border-zinc-800/80 bg-zinc-900/30 px-3 py-2.5 text-sm sm:grid-cols-[auto_1fr]" data-testid="move-details">
-            <dt className="text-zinc-400">Team</dt>
-            <dd className="text-zinc-200 [overflow-wrap:anywhere]">{team?.org || "Your current team"}</dd>
-            <dt className="text-zinc-400">Contact</dt>
-            <dd className="text-zinc-200 [overflow-wrap:anywhere]">{me?.email || "Sign in first"}</dd>
-            <dt className="text-zinc-400">Install</dt>
-            <dd className="text-zinc-200 [overflow-wrap:anywhere]">{install.address || "Missing: open this page from the install guide"}</dd>
-            <dt className="text-zinc-400">AWS region and name</dt>
-            <dd className="text-zinc-200">{install.region && install.stage ? `${install.region}, ${install.stage}` : "Missing"}</dd>
+          <dl className="grid gap-x-6 gap-y-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm sm:grid-cols-[auto_1fr]" data-testid="move-details">
+            <dt className="text-fg-muted">Team</dt>
+            <dd className="text-fg [overflow-wrap:anywhere]">{team?.org || "Your current team"}</dd>
+            <dt className="text-fg-muted">Contact</dt>
+            <dd className="text-fg [overflow-wrap:anywhere]">{me?.email || "Sign in first"}</dd>
+            <dt className="text-fg-muted">Install</dt>
+            <dd className="text-fg [overflow-wrap:anywhere]">{install.address || "Missing: open this page from the install guide"}</dd>
+            <dt className="text-fg-muted">AWS region and name</dt>
+            <dd className="text-fg">{install.region && install.stage ? `${install.region}, ${install.stage}` : "Missing"}</dd>
           </dl>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-fg-muted">
             Moving a different team? Switch to it in the team menu first; this page asks for the team you are in.
           </p>
           {!admin && (
-            <p role="alert" className="text-sm text-amber-300" data-testid="move-not-admin">
+            <p role="alert" className="text-sm text-warn" data-testid="move-not-admin">
               Only an admin or the owner of this team can ask to move it. Ask one of them, or switch to a team you run.
             </p>
           )}
           <Field id="move-window" label="When suits you? (optional)" value={when} maxLength={200} onChange={(e) => setWhen(e.target.value)} placeholder="Weekday mornings, US Eastern" />
           <Field as="textarea" id="move-notes" label="Anything else? (optional)" value={notes} maxLength={2000} rows={4} onChange={(e) => setNotes(e.target.value)} placeholder="Dates that matter, anything you must keep." />
-          <p className="text-xs text-zinc-400" data-testid="move-no-secrets">
+          <p className="text-xs text-fg-muted" data-testid="move-no-secrets">
             Never put AWS keys, tokens or passwords here. CoderHelm never needs them to move your team, and a request with one is refused.
           </p>
           {error && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-bad">
               {error}
             </p>
           )}

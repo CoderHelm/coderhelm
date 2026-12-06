@@ -250,7 +250,7 @@ function InfrastructureFindings() {
 function Freshness({ data }: { data: InfraOverview }) {
   const at = data.oldest_read_at ?? data.read_at;
   return (
-    <p className="mt-4 text-xs text-zinc-400" data-testid="infra-freshness" aria-live="polite">
+    <p className="mt-4 text-xs text-fg-muted" data-testid="infra-freshness" aria-live="polite">
       {at ? (
         <>
           Checked against AWS <Time iso={at} />.
@@ -258,7 +258,7 @@ function Freshness({ data }: { data: InfraOverview }) {
       ) : (
         "Not read from AWS yet."
       )}
-      {data.refreshing && <span className="ml-1 text-sky-300" data-testid="infra-refreshing">Checking AWS now; the list updates when it is done.</span>}
+      {data.refreshing && <span className="ml-1 text-info" data-testid="infra-refreshing">Checking AWS now; the list updates when it is done.</span>}
     </p>
   );
 }
@@ -390,7 +390,7 @@ function FindingsSection({
       {aws.length > 0 && (
         <div className="mt-6" data-testid="aws-managed">
           <Disclosure summary={<span>AWS-managed, nothing to do ({aws.length})</span>} defaultOpen={aws.some((f) => f.id === focus)}>
-            <p className="text-xs text-zinc-400">AWS patches these itself. They are never counted as open; each says why, in the bulletin&apos;s words.</p>
+            <p className="text-xs text-fg-muted">AWS patches these itself. They are never counted as open; each says why, in the bulletin&apos;s words.</p>
             <List label="AWS-managed">
               {aws.map((f) => (
                 <FindingRow key={f.id} f={f} admin={false} dryRun={false} defaultOpen={f.id === focus} />
@@ -487,7 +487,7 @@ function FindingRow({
         countWords(f.kind, f.count),
         aws ? null : <ExposureText key="x" exposure={f.exposure} />,
         referenceWords(f, dayWords),
-        f.kev ? <span className="text-red-300">on exploited list</span> : null,
+        f.kev ? <span className="text-bad">on exploited list</span> : null,
         f.inspector && (f.inspector.exploit_available || f.inspector.reachable) ? (
           <span key="insp" className="inline-flex flex-wrap gap-1.5">
             <InspectorChips f={f} />
@@ -514,7 +514,7 @@ function FindingRow({
           {f.pr && (
             <a href={f.pr.url} target="_blank" rel="noreferrer" className={`${linkButton} !text-xs`} data-testid="infra-pr">
               PR #{f.pr.number}
-              <span className="ml-1 text-zinc-400">{prWords}</span>
+              <span className="ml-1 text-fg-muted">{prWords}</span>
             </a>
           )}
           {!aws && !f.pr && f.status !== "open" && <Chip tone={status.tone}>{status.label}</Chip>}
@@ -555,18 +555,18 @@ function FindingRow({
       detailsFor={`details of ${f.name}`}
     >
       {closed && f.pr && f.status === "open" && f.fix.kind === "pr" && !asked && (
-        <p className="mt-1 text-xs text-zinc-300" data-testid="infra-pr-closed">
+        <p className="mt-1 text-xs text-fg-secondary" data-testid="infra-pr-closed">
           PR #{f.pr.number} was {closedWords(f.pr)} without merging.{" "}
           {admin ? "Open a new one when you want the fix; CoderHelm does not open one by itself for a week after a pull request is closed." : "An admin can open a new one."}
         </p>
       )}
-      {asked && <p className="mt-1 text-xs text-sky-300">{asked}</p>}
+      {asked && <p className="mt-1 text-xs text-info">{asked}</p>}
       {!done && stage === "blocked_on_access" ? (
         <AccessNeeded f={f} account={account} access={access} onOpen={onOpenAccess} onGranted={reload} />
       ) : (
         !done &&
         f.apply?.note && (
-          <p className={`mt-1 text-xs ${stage === "refused" ? "text-red-300" : "text-zinc-300"}`} data-testid="infra-apply-note">
+          <p className={`mt-1 text-xs ${stage === "refused" ? "text-bad" : "text-fg-secondary"}`} data-testid="infra-apply-note">
             {f.apply.note}
           </p>
         )
@@ -579,7 +579,7 @@ function Sources({ feeds, readAt }: { feeds: InfraFeed[] | null; readAt: string 
   return (
     <section className="mt-10 min-w-0" aria-labelledby="infra-sources" data-testid="infra-sources">
       <SectionHeading id="infra-sources">Sources</SectionHeading>
-      <p className="mt-1 text-sm text-zinc-400">Public feeds, read once a day for every team. A feed that can&apos;t be read keeps its last good copy.</p>
+      <p className="mt-1 text-sm text-fg-muted">Public feeds, read once a day for every team. A feed that can&apos;t be read keeps its last good copy.</p>
       <div className="mt-3">
         {feeds === null ? (
           <ListSkeleton rows={3} label="Loading sources" />
@@ -591,7 +591,7 @@ function Sources({ feeds, readAt }: { feeds: InfraFeed[] | null; readAt: string 
                 testId="infra-source"
                 status={{ tone: f.error ? "waiting" : f.fresh ? "success" : "muted" }}
                 title={f.name}
-                meta={[f.read_at ? `${f.count.toLocaleString()} items` : "Not read yet", f.error ? <span className="text-amber-300">Last read failed: {f.error}</span> : null]}
+                meta={[f.read_at ? `${f.count.toLocaleString()} items` : "Not read yet", f.error ? <span className="text-warn">Last read failed: {f.error}</span> : null]}
                 time={f.read_at}
               />
             ))}
@@ -606,7 +606,7 @@ function Sources({ feeds, readAt }: { feeds: InfraFeed[] | null; readAt: string 
         )}
       </div>
       {readAt && (
-        <p className="mt-2 text-xs text-zinc-400">
+        <p className="mt-2 text-xs text-fg-muted">
           Accounts last read <Time iso={readAt} />.
         </p>
       )}

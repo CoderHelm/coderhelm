@@ -80,8 +80,8 @@ function ConnectionsPage() {
           <BrandIcon id={item.id} name={item.name} />
           {/* A floor on the name's width: the buttons wrap below before a word would. */}
           <div className="min-w-0 flex-1 basis-48">
-            <p className="text-sm font-medium text-zinc-100">{item.name}</p>
-            <p className="text-sm text-zinc-500">{added && remote ? remote.url : item.does}</p>
+            <p className="text-sm font-medium text-fg">{item.name}</p>
+            <p className="text-sm text-fg-subtle">{added && remote ? remote.url : item.does}</p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Chip tone={st.tone}>{st.label}</Chip>
@@ -99,8 +99,8 @@ function ConnectionsPage() {
           </div>
         </div>
         {open === item.id && (
-          <div id={panelId} className="border-t border-zinc-800 bg-zinc-950/40 px-4 pb-4 pt-3 sm:pl-[3.75rem]">
-            <p className="text-sm text-zinc-400">{item.does}</p>
+          <div id={panelId} className="border-t border-line bg-inset px-4 pb-4 pt-3 sm:pl-16">
+            <p className="text-sm text-fg-muted">{item.does}</p>
             {added && remote && <McpServerPanel server={remote} canEdit={canEdit} onChanged={load} onRemoved={() => setOpen("")} />}
             {!added && <CatalogPanel item={item} canEdit={canEdit} onChanged={load} onClose={() => setOpen("")} />}
             <p className="mt-4">

@@ -108,7 +108,7 @@ function Knowledge() {
         </div>
       )}
       <div className="mt-10">
-        <h2 className="mb-4 text-base font-semibold text-zinc-100" data-testid="custom-heading">
+        <h2 className="mb-4 text-base font-semibold text-fg" data-testid="custom-heading">
           Made by your team
         </h2>
         {error ? (
@@ -118,7 +118,7 @@ function Knowledge() {
         ) : bases === null ? (
           <div className="grid gap-4 md:grid-cols-2" role="status" aria-label="Loading">
             {[0, 1].map((i) => (
-              <div key={i} className="h-40 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900/40 motion-reduce:animate-none" />
+              <div key={i} className="h-40 animate-pulse rounded-lg border border-line bg-surface motion-reduce:animate-none" />
             ))}
           </div>
         ) : bases.length === 0 ? (
@@ -156,8 +156,8 @@ function Empty({ canManage, onStart }: { canManage: boolean; onStart: (k?: AddKi
       <div className="flex justify-center">
         <LogoStack kinds={["notion", "confluence", "google_drive", "sanity"]} size="lg" />
       </div>
-      <h2 className="mt-6 text-2xl font-semibold tracking-tight text-zinc-100 sm:text-3xl">Bring in what your team already knows</h2>
-      <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-zinc-400">
+      <h2 className="mt-6 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">Bring in what your team already knows</h2>
+      <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-fg-muted">
         Pick pages from Notion, Confluence, Google Drive or Sanity, or upload files. CoderHelm keeps them up to date, and Chat answers from them with a link to the page.
       </p>
       {canManage ? (
@@ -174,17 +174,17 @@ function Empty({ canManage, onStart }: { canManage: boolean; onStart: (k?: AddKi
                   type="button"
                   onClick={() => onStart(k)}
                   data-testid={`start-${k}`}
-                  className={`flex h-full w-full flex-col items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-900/50 px-3 py-4 text-center transition hover:-translate-y-0.5 hover:border-zinc-600 hover:bg-zinc-800/60 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:flex-row sm:py-3 sm:text-left ${focusRing}`}
+                  className={`flex h-full w-full flex-col items-center gap-2.5 rounded-lg border border-line bg-surface px-3 py-4 text-center transition hover:-translate-y-0.5 hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:flex-row sm:py-3 sm:text-left ${focusRing}`}
                 >
                   <SourceLogo kind={k} size="md" />
-                  <span className="min-w-0 text-sm font-medium text-zinc-200">{k === "upload" ? "Upload files" : KIND_LABEL[k]}</span>
+                  <span className="min-w-0 text-sm font-medium text-fg">{k === "upload" ? "Upload files" : KIND_LABEL[k]}</span>
                 </button>
               </li>
             ))}
           </ul>
         </>
       ) : (
-        <p className="mt-6 text-sm text-zinc-500">Ask an admin to add the first one: admins and owners connect Notion, Confluence and the other apps.</p>
+        <p className="mt-6 text-sm text-fg-subtle">Ask an admin to add the first one: admins and owners connect Notion, Confluence and the other apps.</p>
       )}
     </section>
   );
@@ -202,20 +202,20 @@ function BaseCard({ b }: { b: Base }) {
       <Link
         href={`/knowledge/base/?id=${encodeURIComponent(b.id)}`}
         data-testid="knowledge-card"
-        className={`group flex h-full min-w-0 flex-col rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 transition hover:border-zinc-700 hover:bg-zinc-900 motion-reduce:transition-none ${focusRing}`}
+        className={`group flex h-full min-w-0 flex-col rounded-lg border border-line bg-surface p-4 transition hover:border-line-strong hover:bg-raised motion-reduce:transition-none ${focusRing}`}
       >
         <div className="flex items-start justify-between gap-3">
           <LogoStack kinds={kinds} size="md" />
-          <span className="shrink-0 rounded-full border border-zinc-800 px-2.5 py-0.5 text-xs text-zinc-400">{READ_SHORT[b.read_role] ?? b.read_role}</span>
+          <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs text-fg-muted">{READ_SHORT[b.read_role] ?? b.read_role}</span>
         </div>
-        <h3 className="mt-4 text-base font-semibold text-zinc-100 [overflow-wrap:anywhere]">{b.name}</h3>
-        {b.description && <p className="mt-1 line-clamp-2 text-sm text-zinc-400">{b.description}</p>}
+        <h3 className="mt-4 text-base font-semibold text-fg [overflow-wrap:anywhere]">{b.name}</h3>
+        {b.description && <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{b.description}</p>}
         <div className="mt-auto pt-5">
-          <p className="text-sm text-zinc-300" data-testid="knowledge-size">{inPlace ? (b.backend.provider === "mcp" ? `Connected in place, searched live through ${b.backend.server_name}` : "Connected in place, searched live in AWS") : size || "Nothing in it yet"}</p>
+          <p className="text-sm text-fg-secondary" data-testid="knowledge-size">{inPlace ? (b.backend.provider === "mcp" ? `Connected in place, searched live through ${b.backend.server_name}` : "Connected in place, searched live in AWS") : size || "Nothing in it yet"}</p>
           {health && (
             <p className="mt-1.5 flex min-w-0 items-center gap-2 text-sm" data-testid="knowledge-health" data-tone={health.tone}>
               <StatusDot tone={health.tone === "attention" ? "attention" : health.tone === "success" ? "success" : "live"} live={health.tone === "live"} />
-              <span className={`truncate ${health.tone === "attention" ? "text-orange-300" : "text-zinc-400"}`}>{health.words}</span>
+              <span className={`truncate ${health.tone === "attention" ? "text-severe" : "text-fg-muted"}`}>{health.words}</span>
             </p>
           )}
         </div>

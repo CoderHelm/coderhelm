@@ -26,18 +26,18 @@ function Steps({ current }: { current: number }) {
             <span
               aria-hidden="true"
               className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                done ? "bg-emerald-500/15 text-emerald-300" : now ? "bg-blue-500/20 text-blue-200 ring-1 ring-blue-400/60" : "bg-zinc-800 text-zinc-400"
+                done ? "bg-good-soft text-good" : now ? "bg-accent-soft text-accent-strong ring-1 ring-accent-line" : "bg-control text-fg-muted"
               }`}
             >
               {done ? <CheckIcon /> : i + 1}
             </span>
             <div className="min-w-0">
-              <p className={`text-sm ${now ? "font-semibold text-zinc-50" : done ? "text-zinc-300" : "text-zinc-400"}`}>
+              <p className={`text-sm ${now ? "font-semibold text-fg-strong" : done ? "text-fg-secondary" : "text-fg-muted"}`}>
                 {s.label}
-                {now && <span className="ml-2 rounded bg-blue-500/15 px-1.5 py-0.5 text-xs font-medium text-blue-200">Now</span>}
+                {now && <span className="ml-2 rounded bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent-strong">Now</span>}
                 <span className="sr-only">{done ? " (done)" : now ? " (in progress)" : " (next)"}</span>
               </p>
-              {now && <p className="mt-0.5 text-sm text-zinc-400">{s.detail}</p>}
+              {now && <p className="mt-0.5 text-sm text-fg-muted">{s.detail}</p>}
             </div>
           </li>
         );
@@ -48,9 +48,9 @@ function Steps({ current }: { current: number }) {
 
 /** A sketch of what a map looks like: parts as boxes, calls as lines. Not the team's map. */
 export function MapSketch() {
-  const box = "fill-zinc-800 stroke-zinc-600";
-  const text = "fill-zinc-300";
-  const line = "stroke-zinc-500";
+  const box = "fill-fg-inverse stroke-fg-disabled";
+  const text = "fill-fg-secondary";
+  const line = "stroke-fg-subtle";
   return (
     <svg viewBox="0 0 320 150" className="h-auto w-full max-w-sm" role="img" aria-label="A sketch of an app map: a website, an API and a database as boxes, with lines for what calls what">
       <line x1="95" y1="40" x2="160" y2="75" className={line} strokeWidth="1.5" />
@@ -83,8 +83,8 @@ export function Building({ status, now }: { status: AppMapStatus; now: number })
   return (
     <section className={`${cardClass} space-y-5`} data-testid="app-map-building" aria-live="polite">
       <div>
-        <h2 className="text-base font-semibold text-zinc-50">Building your app map</h2>
-        <p className="mt-1 text-sm text-zinc-300" data-testid="app-map-timing">
+        <h2 className="text-base font-semibold text-fg-strong">Building your app map</h2>
+        <p className="mt-1 text-sm text-fg-secondary" data-testid="app-map-timing">
           {started > 0 ? `Started at ${clockTime(started)}, ${duration(elapsed)} so far. ` : ""}
           {late ? "This is taking longer than usual; it carries on." : estimateLine(status)}
         </p>
@@ -92,17 +92,17 @@ export function Building({ status, now }: { status: AppMapStatus; now: number })
       <div className="grid gap-6 md:grid-cols-2">
         <div>
           <Steps current={stepIndex(status.stage)} />
-          {waiting && <p className="mt-3 text-sm text-zinc-400">Waiting for a worker to pick it up; that usually takes under a minute.</p>}
+          {waiting && <p className="mt-3 text-sm text-fg-muted">Waiting for a worker to pick it up; that usually takes under a minute.</p>}
         </div>
         <div className="space-y-2" data-testid="app-map-preview">
-          <p className="text-sm font-medium text-zinc-200">What you&apos;ll get</p>
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm font-medium text-fg">What you&apos;ll get</p>
+          <p className="text-sm text-fg-muted">
             Your app drawn as a map: each part described in plain words, what calls what across your repositories, and the outside services it uses.
           </p>
           <MapSketch />
         </div>
       </div>
-      <p className="text-sm text-zinc-400">This page updates by itself. You can leave it; the build carries on.</p>
+      <p className="text-sm text-fg-muted">This page updates by itself. You can leave it; the build carries on.</p>
     </section>
   );
 }
@@ -144,11 +144,11 @@ export function BuiltBar({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2" data-testid="app-map-built">
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-fg-secondary">
           {updating ? (
             <>
               {builtLine(status, now)}.{" "}
-              <span className="text-zinc-100">
+              <span className="text-fg">
                 {status.reason === "release"
                   ? `Rebuilding with this release's improvements since ${clockTime(status.started_at || now)}`
                   : `Updating since ${clockTime(status.started_at || now)}`}
@@ -176,7 +176,7 @@ export function BuiltBar({
           This is the map from before it. {canRebuild ? "Build the map again to try once more." : ""}
         </Problem>
       )}
-      <p className="text-sm text-zinc-400" data-testid="app-map-hint">
+      <p className="text-sm text-fg-muted" data-testid="app-map-hint">
         {hint}
       </p>
     </div>

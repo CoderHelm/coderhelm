@@ -187,14 +187,14 @@ export default function SecurityPolicyPage() {
                           role="radio"
                           aria-checked={on}
                           onClick={() => set("dry_run", o.dry)}
-                          className={`min-w-0 rounded-lg border p-3 text-left ${on ? "border-zinc-300 bg-zinc-800/70" : "border-zinc-800 hover:border-zinc-600"} ${focusRing}`}
+                          className={`min-w-0 rounded-lg border p-3 text-left ${on ? "border-fg-secondary bg-hover" : "border-line hover:border-line-emphasis"} ${focusRing}`}
                           data-testid={o.dry ? "mode-preview" : "mode-open"}
                         >
-                          <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-100">
+                          <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
                             {o.title}
                             {o.recommended && <Chip tone="success">Recommended</Chip>}
                           </span>
-                          <span className="mt-1 block text-xs text-zinc-400">{o.body}</span>
+                          <span className="mt-1 block text-xs text-fg-muted">{o.body}</span>
                         </button>
                       );
                     })}
@@ -270,7 +270,7 @@ export default function SecurityPolicyPage() {
                         options={OPEN_PRS_OPTIONS}
                         controlClassName="sm:w-56"
                       />
-                      <label className="flex min-h-9 items-center gap-3 text-sm text-zinc-200">
+                      <label className="flex min-h-9 items-center gap-3 text-sm text-fg">
                         <Switch
                           checked={c.post_alerts[t]}
                           onChange={(v) => tierRecord("post_alerts", t, v)}
@@ -469,15 +469,15 @@ export default function SecurityPolicyPage() {
 
 function RepoChecklist({ chosen, repos, onChange }: { chosen: string[]; repos: string[]; onChange: (list: string[]) => void }) {
   const all = [...new Set([...repos, ...chosen])].sort((a, b) => a.localeCompare(b));
-  if (all.length === 0) return <p className="text-sm text-zinc-400">No repos are connected yet.</p>;
+  if (all.length === 0) return <p className="text-sm text-fg-muted">No repos are connected yet.</p>;
   return (
     <ul className="grid min-w-0 gap-1 sm:grid-cols-2" data-testid="repo-checklist">
       {all.map((r) => (
         <li key={r} className="min-w-0">
-          <label className="flex min-h-8 min-w-0 items-center gap-2 text-sm text-zinc-200">
+          <label className="flex min-h-8 min-w-0 items-center gap-2 text-sm text-fg">
             <input
               type="checkbox"
-              className="h-4 w-4 shrink-0 accent-zinc-100"
+              className="h-4 w-4 shrink-0 accent-fg"
               checked={chosen.includes(r)}
               onChange={(e) => onChange(e.target.checked ? [...chosen, r] : chosen.filter((x) => x !== r))}
             />
@@ -507,9 +507,9 @@ function LabelsEditor({ labels, onChange }: { labels: string[]; onChange: (l: st
   return (
     <div className="space-y-3">
       <ul className="flex min-w-0 flex-wrap gap-2" aria-label="Labels" data-testid="labels">
-        {labels.length === 0 && <li className="text-sm text-zinc-400">No labels.</li>}
+        {labels.length === 0 && <li className="text-sm text-fg-muted">No labels.</li>}
         {labels.map((l) => (
-          <li key={l} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/60 py-0.5 pl-2.5 pr-1 font-mono text-xs text-zinc-200">
+          <li key={l} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-line-strong bg-hover py-0.5 pl-2.5 pr-1 font-mono text-xs text-fg">
             <span className="min-w-0 truncate" title={l}>
               {l}
             </span>
@@ -517,7 +517,7 @@ function LabelsEditor({ labels, onChange }: { labels: string[]; onChange: (l: st
               type="button"
               aria-label={`Remove ${l}`}
               onClick={() => onChange(labels.filter((x) => x !== l))}
-              className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-700 hover:text-zinc-100 ${focusRing}`}
+              className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-control-hover hover:text-fg ${focusRing}`}
             >
               <span aria-hidden="true" className="scale-75">
                 <XIcon />
@@ -550,7 +550,7 @@ function LabelsEditor({ labels, onChange }: { labels: string[]; onChange: (l: st
         </button>
       </div>
       {problem && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-bad">
           {problem}
         </p>
       )}
@@ -581,18 +581,18 @@ function IgnoreList({ rules, onChange, repos, by, unsaved }: { rules: IgnoreRule
         </p>
       )}
       {rules.length === 0 ? (
-        <p className="text-sm text-zinc-400">Nothing is ignored.</p>
+        <p className="text-sm text-fg-muted">Nothing is ignored.</p>
       ) : (
-        <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800" data-testid="ignore-list">
+        <ul className="divide-y divide-line rounded-lg border border-line" data-testid="ignore-list">
           {rules.map((r, i) => {
             const ended = r.until && r.until < today;
             return (
               <li key={`${r.advisory}-${r.repo}-${i}`} className="flex min-w-0 flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 text-sm">
-                  <p className="min-w-0 text-zinc-100 [overflow-wrap:anywhere]">
+                  <p className="min-w-0 text-fg [overflow-wrap:anywhere]">
                     <span className="font-mono">{r.advisory}</span> in {r.repo ? repoName(r.repo) : "every repo"}
                   </p>
-                  <p className="mt-0.5 text-xs text-zinc-400 [overflow-wrap:anywhere]">
+                  <p className="mt-0.5 text-xs text-fg-muted [overflow-wrap:anywhere]">
                     “{r.reason}” · until {r.until}
                     {ended ? " (ended)" : ""}
                     {r.by ? ` · by ${r.by}` : ""}
@@ -669,13 +669,13 @@ function PreviewPanel({ readOnly }: { readOnly: boolean }) {
     );
   };
   return (
-    <section id="preview" aria-labelledby="preview-heading" className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid="preview">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
+    <section id="preview" aria-labelledby="preview-heading" className="min-w-0 rounded-lg border border-line bg-surface" data-testid="preview">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0">
-          <h2 id="preview-heading" className="text-sm font-semibold text-zinc-100">
+          <h2 id="preview-heading" className="text-sm font-semibold text-fg">
             Preview
           </h2>
-          <p className="mt-0.5 text-sm text-zinc-400">What CoderHelm would open and post with the saved policy. It changes nothing.</p>
+          <p className="mt-0.5 text-sm text-fg-muted">What CoderHelm would open and post with the saved policy. It changes nothing.</p>
         </div>
         {!readOnly && (
           <button type="button" className={secondaryButton} onClick={load} disabled={state === "loading"} data-testid="preview-load">
@@ -702,7 +702,7 @@ function PreviewPanel({ readOnly }: { readOnly: boolean }) {
           <PreviewList title="Cards it would post" items={preview.would_post} empty="None right now." testId="would-post" />
         </div>
       ) : (
-        readOnly && <p className="px-4 py-3 text-sm text-zinc-400">Only admins can see the preview.</p>
+        readOnly && <p className="px-4 py-3 text-sm text-fg-muted">Only admins can see the preview.</p>
       )}
     </section>
   );
@@ -711,24 +711,24 @@ function PreviewPanel({ readOnly }: { readOnly: boolean }) {
 function PreviewList({ title, items, empty, testId, count, note }: { title: string; items: SecurityPreview["would_open"]; empty: string; testId: string; count?: number; note?: string }) {
   return (
     <div className="min-w-0">
-      <h3 className="text-sm font-medium text-zinc-200">
+      <h3 className="text-sm font-medium text-fg">
         {title}{" "}
-        <span className="tabular-nums text-zinc-400" data-testid={`${testId}-count`}>
+        <span className="tabular-nums text-fg-muted" data-testid={`${testId}-count`}>
           {count ?? items.length}
         </span>
       </h3>
-      {note && items.length > 0 && <p className="mt-0.5 text-xs text-zinc-400">{note}</p>}
+      {note && items.length > 0 && <p className="mt-0.5 text-xs text-fg-muted">{note}</p>}
       {items.length === 0 ? (
-        <p className="mt-1 text-sm text-zinc-400">{empty}</p>
+        <p className="mt-1 text-sm text-fg-muted">{empty}</p>
       ) : (
         <ul className="mt-2 space-y-2" data-testid={testId}>
           {items.map((i, n) => (
             <li key={`${i.finding_id}-${n}`} className="flex min-w-0 items-start gap-2 text-sm">
               <TierPill tier={i.tier} />
-              <span className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
-                {i.title} <span className="text-zinc-400">in {repoName(i.repo)}</span>
+              <span className="min-w-0 text-fg [overflow-wrap:anywhere]">
+                {i.title} <span className="text-fg-muted">in {repoName(i.repo)}</span>
                 {(i.branch || (i.labels?.length ?? 0) > 0) && (
-                  <span className="mt-0.5 block text-xs text-zinc-400 [overflow-wrap:anywhere]">
+                  <span className="mt-0.5 block text-xs text-fg-muted [overflow-wrap:anywhere]">
                     {[i.branch, i.labels?.join(", ")].filter(Boolean).join(" · ")}
                   </span>
                 )}

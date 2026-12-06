@@ -27,7 +27,7 @@ const INVENTORY_LOOK: Record<RepoInventory["state"], { tone: Tone; label: string
 };
 
 function When({ at }: { at: string | null }) {
-  if (!at) return <span className="text-zinc-500">never</span>;
+  if (!at) return <span className="text-fg-subtle">never</span>;
   return <Time iso={at} />;
 }
 
@@ -42,7 +42,7 @@ function upTo(iso: string): string {
 function PollStatus({ poll }: { poll: AdvisoryPoll }) {
   if (poll.error) {
     return (
-      <p className="mt-1 text-red-300" data-testid="feed-status" data-poll="error">
+      <p className="mt-1 text-bad" data-testid="feed-status" data-poll="error">
         The last read failed: {poll.error}. It is tried again within the hour
         {poll.read_up_to ? `; read up to ${upTo(poll.read_up_to)} so far` : ""}.
       </p>
@@ -50,14 +50,14 @@ function PollStatus({ poll }: { poll: AdvisoryPoll }) {
   }
   if (poll.read_up_to) {
     return (
-      <p className="mt-1 text-amber-300" data-testid="feed-status" data-poll="behind">
+      <p className="mt-1 text-warn" data-testid="feed-status" data-poll="behind">
         Catching up: read up to <time dateTime={poll.read_up_to}>{upTo(poll.read_up_to)}</time>
       </p>
     );
   }
   if (poll.caught_up && poll.synced_at) {
     return (
-      <p className="mt-1 text-zinc-400" data-testid="feed-status" data-poll="caught_up">
+      <p className="mt-1 text-fg-muted" data-testid="feed-status" data-poll="caught_up">
         Synced <Time iso={poll.synced_at} /> · up to date
       </p>
     );
@@ -84,26 +84,26 @@ export function SourcesPanel({ o }: { o: SecurityOverview }) {
   if (rows.length === 0 && repos.length === 0) return null;
   return (
     <Section id="sources" title="Sources" description="Where findings come from, when each source was last read, and what it found.">
-      <ul className="mt-4 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="sources">
+      <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface" data-testid="sources">
         {rows.map((s) => {
           const look = feedLook(s) ?? STATE_LOOK[s.state] ?? STATE_LOOK.never;
           const poll = s.poll && (s.poll.error || s.poll.read_up_to || (s.poll.caught_up && s.poll.synced_at)) ? s.poll : null;
           return (
             <li key={s.id} className="grid min-w-0 gap-x-4 gap-y-1 px-4 py-3 lg:grid-cols-[12rem_minmax(0,1fr)_auto]" data-testid="source-row" data-source={s.id} data-state={s.state}>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="font-medium text-zinc-100">{s.name}</span>
+                <span className="font-medium text-fg">{s.name}</span>
                 <Chip tone={look.tone}>{look.label}</Chip>
               </div>
-              <div className="min-w-0 text-sm text-zinc-400 [overflow-wrap:break-word]">
+              <div className="min-w-0 text-sm text-fg-muted [overflow-wrap:break-word]">
                 <p>{s.gives}</p>
                 {poll && <PollStatus poll={poll} />}
                 {s.reason && !poll && (
-                  <p className={`mt-1 ${s.state === "error" ? "text-red-300" : s.state === "needs_permission" ? "text-amber-300" : "text-zinc-400"}`} data-testid="source-reason">
+                  <p className={`mt-1 ${s.state === "error" ? "text-bad" : s.state === "needs_permission" ? "text-warn" : "text-fg-muted"}`} data-testid="source-reason">
                     {s.state === "ok" ? s.reason : currentMessage(false, s.reason)}
                   </p>
                 )}
               </div>
-              <div className="text-xs text-zinc-400 lg:whitespace-nowrap lg:text-right">
+              <div className="text-xs text-fg-muted lg:whitespace-nowrap lg:text-right">
                 <p>{countWords(s)}</p>
                 <p>
                   Last read <When at={s.synced_at} />
@@ -121,8 +121,8 @@ export function SourcesPanel({ o }: { o: SecurityOverview }) {
 
       {repos.length > 0 && (
         <div className="mt-6">
-          <h3 className="text-sm font-medium text-zinc-200">Dependency lists</h3>
-          <ul className="mt-2 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="inventory">
+          <h3 className="text-sm font-medium text-fg">Dependency lists</h3>
+          <ul className="mt-2 divide-y divide-line rounded-lg border border-line bg-surface" data-testid="inventory">
             {repos.map((r) => {
               const look = INVENTORY_LOOK[r.state] ?? INVENTORY_LOOK.not_read;
               const ecos = Object.entries(r.ecosystems ?? {})
@@ -132,24 +132,24 @@ export function SourcesPanel({ o }: { o: SecurityOverview }) {
               return (
                 <li key={r.repo} className="grid min-w-0 gap-x-4 gap-y-1 px-4 py-3 lg:grid-cols-[12rem_minmax(0,1fr)_auto]" data-testid="inventory-row" data-repo={r.repo} data-state={r.state}>
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="truncate font-medium text-zinc-100" title={r.repo}>
+                    <span className="truncate font-medium text-fg" title={r.repo}>
                       {repoName(r.repo)}
                     </span>
                     <Chip tone={look.tone}>{look.label}</Chip>
                   </div>
-                  <div className="min-w-0 text-sm text-zinc-400 [overflow-wrap:break-word]">
+                  <div className="min-w-0 text-sm text-fg-muted [overflow-wrap:break-word]">
                     {r.state === "ok" || r.packages > 0 ? (
                       <p>
                         {r.packages.toLocaleString()} package{r.packages === 1 ? "" : "s"}
-                        {ecos && <span className="text-zinc-500"> · {ecos}</span>}
-                        {r.unpinned > 0 && <span className="text-zinc-500"> · {r.unpinned} without an exact version</span>}
+                        {ecos && <span className="text-fg-subtle"> · {ecos}</span>}
+                        {r.unpinned > 0 && <span className="text-fg-subtle"> · {r.unpinned} without an exact version</span>}
                       </p>
                     ) : null}
-                    {r.reason && <p className={r.state === "error" ? "text-red-300" : "text-amber-300"}>{r.reason}</p>}
-                    {r.dependabot && r.dependabot !== "on" && r.dependabot_reason && <p className="text-amber-300">{r.dependabot_reason}</p>}
-                    {r.osv_error && <p className="text-red-300">OSV: {r.osv_error}</p>}
+                    {r.reason && <p className={r.state === "error" ? "text-bad" : "text-warn"}>{r.reason}</p>}
+                    {r.dependabot && r.dependabot !== "on" && r.dependabot_reason && <p className="text-warn">{r.dependabot_reason}</p>}
+                    {r.osv_error && <p className="text-bad">OSV: {r.osv_error}</p>}
                   </div>
-                  <div className="text-xs text-zinc-400 lg:max-w-xs lg:text-right">
+                  <div className="text-xs text-fg-muted lg:max-w-xs lg:text-right">
                     {r.read_at ? (
                       <p data-testid="read-as-of">
                         Matches {r.branch || "the default branch"} as of <When at={r.read_at} />
@@ -160,7 +160,7 @@ export function SourcesPanel({ o }: { o: SecurityOverview }) {
                       </p>
                     )}
                     {r.read_at && r.next_read && (
-                      <p className="mt-0.5 text-zinc-500" data-testid="next-read">
+                      <p className="mt-0.5 text-fg-subtle" data-testid="next-read">
                         {r.next_read}
                       </p>
                     )}

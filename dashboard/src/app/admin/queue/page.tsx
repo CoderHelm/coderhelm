@@ -119,14 +119,14 @@ export default function SharedQueuePage() {
               <Count label="Can't be read" value={data.unreadable ?? 0} />
             </dl>
             {!data.complete && (
-              <p className="text-xs text-zinc-400">The queue holds more than one listing reads; reload to see the rest.</p>
+              <p className="text-xs text-fg-muted">The queue holds more than one listing reads; reload to see the rest.</p>
             )}
             {data.messages.length === 0 ? (
               <EmptyState title="The shared queue is empty">No team has failed work waiting here.</EmptyState>
             ) : (
               <ul className="space-y-2">
                 {data.messages.map((m) => (
-                  <li key={m.message_id} data-testid="queue-message" className="rounded-lg border border-zinc-800 bg-zinc-950/50 px-4 py-3">
+                  <li key={m.message_id} data-testid="queue-message" className="rounded-lg border border-line bg-inset px-4 py-3">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -135,13 +135,13 @@ export default function SharedQueuePage() {
                           ) : (
                             <StatusPill tone="warning">Can&apos;t be retried</StatusPill>
                           )}
-                          <span className="wrap-anywhere text-sm font-medium text-zinc-200" title={m.team_id ?? undefined}>
+                          <span className="wrap-anywhere text-sm font-medium text-fg" title={m.team_id ?? undefined}>
                             {m.team_id ? teamName(m.team_id) : m.global ? "Global job" : "No team"}
                           </span>
-                          {m.sent_at && <span className="text-xs text-zinc-400">· sent {ageWords(m.age_secs)} ago</span>}
+                          {m.sent_at && <span className="text-xs text-fg-muted">· sent {ageWords(m.age_secs)} ago</span>}
                         </div>
                         {m.problem && (
-                          <p className="mt-1 text-sm text-amber-300/90">
+                          <p className="mt-1 text-sm text-warn/90">
                             Can&apos;t be retried: <DlqProblem problem={m.problem} />
                           </p>
                         )}
@@ -173,10 +173,10 @@ export default function SharedQueuePage() {
 
 function Count({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/30 p-4">
-      <dt className="text-xs text-zinc-400">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums text-zinc-100">{value}</dd>
-      {hint && <p className="mt-1 text-xs text-zinc-400">{hint}</p>}
+    <div className="rounded-lg border border-line bg-surface p-4">
+      <dt className="text-xs text-fg-muted">{label}</dt>
+      <dd className="mt-1 text-2xl font-semibold tabular-nums text-fg">{value}</dd>
+      {hint && <p className="mt-1 text-xs text-fg-muted">{hint}</p>}
     </div>
   );
 }

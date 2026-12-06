@@ -218,8 +218,8 @@ function ReviewerPage() {
       <div className="mt-4 max-w-2xl">
         <Disclosure summary="Start a review from GitHub">
           <p>
-            Add the review label (default <code className="text-zinc-200">ch-review</code>) to a PR, or reply{" "}
-            <code className="text-zinc-200">@coderhelm re-review</code> on it. Labels and triggers are set in{" "}
+            Add the review label (default <code className="text-fg">ch-review</code>) to a PR, or reply{" "}
+            <code className="text-fg">@coderhelm re-review</code> on it. Labels and triggers are set in{" "}
             <Link href="/reviewer/config" className={linkButton}>
               Settings
             </Link>
@@ -283,7 +283,7 @@ function ReviewerPage() {
                 group={s.group}
                 live={s.group === "active" && list.length > 0}
               >
-                {list.length ? renderList(list) : <p className="text-sm text-zinc-400">{s.empty}</p>}
+                {list.length ? renderList(list) : <p className="text-sm text-fg-muted">{s.empty}</p>}
               </ListSection>
             );
           })}
@@ -471,7 +471,7 @@ function ReviewPrDialog({
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="review-repo" className="text-sm font-medium text-zinc-200">
+          <label htmlFor="review-repo" className="text-sm font-medium text-fg">
             Repository
           </label>
           <RepoCombobox
@@ -488,11 +488,11 @@ function ReviewPrDialog({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="review-pr" className="text-sm font-medium text-zinc-200">
+          <label htmlFor="review-pr" className="text-sm font-medium text-fg">
             Pull request
           </label>
           {prsState === "none" ? (
-            <p className="text-sm text-zinc-400">Open pull requests can&apos;t be listed for this repo. Paste a link or number below.</p>
+            <p className="text-sm text-fg-muted">Open pull requests can&apos;t be listed for this repo. Paste a link or number below.</p>
           ) : (
             <Combobox
               id="review-pr"
@@ -504,7 +504,7 @@ function ReviewPrDialog({
               valueLabel={
                 picked ? (
                   <>
-                    <span className="tabular-nums text-zinc-400">#{picked.number}</span> {picked.title}
+                    <span className="tabular-nums text-fg-muted">#{picked.number}</span> {picked.title}
                   </>
                 ) : undefined
               }
@@ -521,7 +521,7 @@ function ReviewPrDialog({
           )}
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="review-paste" className="text-sm text-zinc-400">
+          <label htmlFor="review-paste" className="text-sm text-fg-muted">
             Or paste a PR link or number
           </label>
           <input
@@ -534,13 +534,13 @@ function ReviewPrDialog({
             className={inputClass}
           />
           {paste.trim() && pr > 0 && !picked && (
-            <p className="text-xs text-zinc-400" data-testid="review-target">
+            <p className="text-xs text-fg-muted" data-testid="review-target">
               Reviews {repo || "the repo you pick"} #{pr}
             </p>
           )}
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}
@@ -550,9 +550,9 @@ function ReviewPrDialog({
 }
 
 const MARKS: Record<string, { glyph: string; cls: string; sr: string }> = {
-  done: { glyph: "✓", cls: "text-emerald-400", sr: "Done:" },
-  waiting: { glyph: "○", cls: "text-amber-400", sr: "Waiting:" },
-  blocked: { glyph: "✕", cls: "text-red-400", sr: "Blocked:" },
+  done: { glyph: "✓", cls: "text-good", sr: "Done:" },
+  waiting: { glyph: "○", cls: "text-warn", sr: "Waiting:" },
+  blocked: { glyph: "✕", cls: "text-bad", sr: "Blocked:" },
 };
 
 function PrItem({
@@ -635,7 +635,7 @@ function PrItem({
                   {checklist.map((c, i) => {
                     const m = MARKS[c.mark] ?? MARKS.waiting;
                     return (
-                      <li key={i} className="flex gap-2 text-zinc-400">
+                      <li key={i} className="flex gap-2 text-fg-muted">
                         <span aria-hidden="true" className={`w-3 shrink-0 text-center ${m.cls}`}>{m.glyph}</span>
                         <span className="sr-only">{m.sr}</span>
                         <span className="min-w-0">{c.text}</span>
@@ -653,27 +653,27 @@ function PrItem({
             )}
             {row.reviews.length > 0 && (
               <DetailBlock title="Reviews">
-                <ol className="flex flex-col divide-y divide-zinc-800/60">
+                <ol className="flex flex-col divide-y divide-line">
                   {row.reviews.map((rev, i) => (
                     <li key={rev.sk} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
-                      <span className="w-6 shrink-0 tabular-nums text-zinc-400">#{row.reviews.length - i}</span>
+                      <span className="w-6 shrink-0 tabular-nums text-fg-muted">#{row.reviews.length - i}</span>
                       <Link
                         href={`/reviewer/detail?sk=${encodeURIComponent(rev.sk)}`}
-                        className={`min-w-0 rounded text-zinc-300 hover:text-zinc-100 hover:underline ${focusRing}`}
+                        className={`min-w-0 rounded text-fg-secondary hover:text-fg hover:underline ${focusRing}`}
                       >
                         {triggerLabel(rev.trigger) || "Review"}
                       </Link>
                       <VerdictPill verdict={rev.verdict} risk={rev.risk} />
-                      <Time iso={rev.created_at} className="text-zinc-400" />
+                      <Time iso={rev.created_at} className="text-fg-muted" />
                       {(rev.thumbs_up > 0 || rev.thumbs_down > 0) && (
-                        <span className="text-zinc-400">
+                        <span className="text-fg-muted">
                           {rev.thumbs_up > 0 && (
-                            <span className="text-emerald-400" title={`${rev.thumbs_up} marked helpful`}>
+                            <span className="text-good" title={`${rev.thumbs_up} marked helpful`}>
                               <span aria-hidden="true">👍</span> {rev.thumbs_up}<span className="sr-only"> marked helpful</span>
                             </span>
                           )}{" "}
                           {rev.thumbs_down > 0 && (
-                            <span className="text-red-400" title={`${rev.thumbs_down} marked not helpful`}>
+                            <span className="text-bad" title={`${rev.thumbs_down} marked not helpful`}>
                               <span aria-hidden="true">👎</span> {rev.thumbs_down}<span className="sr-only"> marked not helpful</span>
                             </span>
                           )}
@@ -709,7 +709,7 @@ function StaleSummary() {
   }, []);
   if (!line) return null;
   return (
-    <p className="mt-4 text-sm text-zinc-300" data-testid="stale-summary-line">
+    <p className="mt-4 text-sm text-fg-secondary" data-testid="stale-summary-line">
       <Link href="/reviewer/stale" className={linkButton}>
         {line}
       </Link>

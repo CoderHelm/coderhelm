@@ -253,13 +253,13 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
             {live && (
               <div id="turn-on" className="flex min-w-0 scroll-mt-6 flex-wrap items-start justify-between gap-4" data-testid="okta-live">
                 <div className="min-w-0">
-                  <p id="okta-on-label" className="flex items-center gap-2 text-sm font-medium text-zinc-100">
+                  <p id="okta-on-label" className="flex items-center gap-2 text-sm font-medium text-fg">
                     <OktaMark />
                     Sign in with Okta
                   </p>
                   <p className="mt-1 flex items-center gap-2 text-sm">
                     <StatusDot tone={live.enabled ? "success" : "muted"} />
-                    <span className="text-zinc-300 [overflow-wrap:anywhere]">
+                    <span className="text-fg-secondary [overflow-wrap:anywhere]">
                       {live.enabled ? "On" : "Off"}: {live.issuer}
                       {live.domains.length > 0 ? ` for ${live.domains.join(", ")}` : ""}
                     </span>
@@ -275,8 +275,8 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
             )}
 
             <div className="space-y-1.5">
-              <p className="text-sm font-medium text-zinc-200">Sign-in redirect URI</p>
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm font-medium text-fg">Sign-in redirect URI</p>
+              <p className="text-sm text-fg-muted">
                 In Okta, create an app integration: OIDC, Web Application. Put this address in its Sign-in redirect URIs.
               </p>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -289,17 +289,17 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
 
             {!selfHosted && (data.domains ?? []).length > 0 && (
               <div id="domains" className="scroll-mt-6 space-y-2" data-testid="okta-domains">
-                <p className="text-sm font-medium text-zinc-200">Prove each email domain</p>
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm font-medium text-fg">Prove each email domain</p>
+                <p className="text-sm text-fg-muted">
                   Add each TXT record in your domain&apos;s DNS, then choose Verify domains. Okta sign-in turns on only when every domain is verified.
                 </p>
                 <ul className="space-y-2">
                   {(data.domains ?? []).map((d) => (
-                    <li key={d.domain} className="min-w-0 rounded-md border border-zinc-800 px-3 py-2 text-sm" data-testid="okta-domain">
+                    <li key={d.domain} className="min-w-0 rounded-md border border-line px-3 py-2 text-sm" data-testid="okta-domain">
                       <p className="flex min-w-0 items-center gap-2">
                         <StatusDot tone={d.failing_since ? "attention" : d.verified_at ? "success" : d.other_team ? "attention" : "muted"} />
-                        <span className="text-zinc-100 [overflow-wrap:anywhere]">{d.domain}</span>
-                        <span className="text-zinc-400" data-testid="okta-domain-state">
+                        <span className="text-fg [overflow-wrap:anywhere]">{d.domain}</span>
+                        <span className="text-fg-muted" data-testid="okta-domain-state">
                           {d.failing_since
                             ? `TXT record missing since ${when(d.failing_since)}: add it back, then Verify domains${d.release_after ? `. Released on ${when(d.release_after)} if it is still missing` : ""}`
                             : d.verified_at
@@ -316,12 +316,12 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
                       </p>
                       {!d.verified_at && !d.other_team && (
                         <dl className="mt-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
-                          <dt className="text-zinc-400">Name</dt>
+                          <dt className="text-fg-muted">Name</dt>
                           <dd className="flex min-w-0 flex-wrap items-center gap-2">
                             <Code>{d.txt_name}</Code>
                             <CopyButton text={d.txt_name} label="Copy" />
                           </dd>
-                          <dt className="text-zinc-400">Value</dt>
+                          <dt className="text-fg-muted">Value</dt>
                           <dd className="flex min-w-0 flex-wrap items-center gap-2">
                             <Code>{d.txt_value}</Code>
                             <CopyButton text={d.txt_value} label="Copy" />
@@ -338,14 +338,14 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
             )}
 
             {result?.passed && draft?.tested_at && (
-              <div role="status" className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300" data-testid="okta-test-passed">
+              <div role="status" className="rounded-lg border border-good-line bg-good-soft px-4 py-3 text-sm text-good" data-testid="okta-test-passed">
                 <p className="[overflow-wrap:anywhere]">
                   Test sign-in passed{draft.tested_email ? ` as ${draft.tested_email}` : ""}. Save to turn Okta sign-in on.
                 </p>
               </div>
             )}
             {result && !result.passed && (
-              <div role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300" data-testid="okta-test-failed">
+              <div role="alert" className="rounded-lg border border-bad-line bg-bad-soft px-4 py-3 text-sm text-bad" data-testid="okta-test-failed">
                 {oktaTestFailure(result.reason)}
               </div>
             )}
@@ -396,7 +396,7 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
                 required={domainsRequired}
               />
               {error && (
-                <p role="alert" className="text-sm text-red-400" data-testid="okta-error">
+                <p role="alert" className="text-sm text-bad" data-testid="okta-error">
                   {error}
                 </p>
               )}
@@ -415,7 +415,7 @@ export function OktaSection({ selfHosted }: { selfHosted: boolean }) {
                   </button>
                 )}
               </div>
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-fg-muted">
                 Test sign-in opens your Okta and asks you to sign in. Nothing changes for anyone else until a test passes and you save.
                 {draft?.tested_at ? ` Last test passed ${when(draft.tested_at)}.` : ""}
               </p>

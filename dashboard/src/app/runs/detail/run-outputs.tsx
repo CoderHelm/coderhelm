@@ -30,14 +30,14 @@ function HtmlView({ runId, name }: { runId: string; name: string }) {
       .then(setHtml)
       .catch(() => setFailed(true));
   }, [runId, name]);
-  if (failed) return <p className="px-4 py-2 text-sm text-red-400">The report couldn&apos;t be read. Download it instead.</p>;
-  if (html === null) return <p className="px-4 py-2 text-sm text-zinc-400">Loading the report</p>;
+  if (failed) return <p className="px-4 py-2 text-sm text-bad">The report couldn&apos;t be read. Download it instead.</p>;
+  if (html === null) return <p className="px-4 py-2 text-sm text-fg-muted">Loading the report</p>;
   return (
     <iframe
       title={`Report ${name}`}
       sandbox=""
       srcDoc={html}
-      className="h-[70vh] w-full rounded-b-lg border-t border-zinc-800 bg-white"
+      className="h-[70vh] w-full rounded-b-lg border-t border-line bg-inverse"
       data-testid="run-output-view"
     />
   );
@@ -62,12 +62,12 @@ export function RunOutputs({ runId, status, focus }: { runId: string; status: st
       <SectionHeading id="outputs-heading" count={outputs.length}>
         Outputs
       </SectionHeading>
-      <p className="text-sm text-zinc-400">Files this run made, kept here instead of a folder on someone&apos;s computer. They aren&apos;t in the pull request.</p>
-      <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/30">
+      <p className="text-sm text-fg-muted">Files this run made, kept here instead of a folder on someone&apos;s computer. They aren&apos;t in the pull request.</p>
+      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
         {outputs.map((o) => (
-          <li key={o.name} data-testid="run-output" className={focus === o.name ? "bg-zinc-800/60" : ""} aria-current={focus === o.name ? "true" : undefined}>
+          <li key={o.name} data-testid="run-output" className={focus === o.name ? "bg-hover" : ""} aria-current={focus === o.name ? "true" : undefined}>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-sm">
-              <a href={runOutputUrl(runId, o.name)} className={`min-w-0 text-zinc-200 underline underline-offset-4 [overflow-wrap:anywhere] hover:text-zinc-50 ${focusRing}`}>
+              <a href={runOutputUrl(runId, o.name)} className={`min-w-0 text-fg underline underline-offset-4 [overflow-wrap:anywhere] hover:text-fg-strong ${focusRing}`}>
                 {o.name}
               </a>
               <span className="flex shrink-0 items-center gap-3">
@@ -76,7 +76,7 @@ export function RunOutputs({ runId, status, focus }: { runId: string; status: st
                     {open === o.name ? "Hide" : "View"}
                   </button>
                 )}
-                <span className="tabular-nums text-xs text-zinc-400">{size(o.bytes)}</span>
+                <span className="tabular-nums text-xs text-fg-muted">{size(o.bytes)}</span>
               </span>
             </div>
             {open === o.name && <HtmlView runId={runId} name={o.name} />}

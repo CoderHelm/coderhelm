@@ -186,11 +186,11 @@ function WorkflowPage() {
           />
           <div className="px-4 py-4">
             <SettingsDisclosure summary="Words you can use in the templates">
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-fg-muted">
                 Leave a template empty to keep the default. A pull request already open for a ticket keeps its branch. Shown for the sample
                 ticket {SAMPLE.ticket} &ldquo;{SAMPLE.title}&rdquo;:
               </p>
-              <ul className="space-y-1 text-sm text-zinc-400">
+              <ul className="space-y-1 text-sm text-fg-muted">
                 {TOKENS.map((t) => (
                   <li key={t}>
                     <Code>{`{${t}}`}</Code> {TOKEN_HELP[t]}
@@ -227,7 +227,7 @@ function WorkflowPage() {
                       className={monoInputClass}
                     />
                     <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Insert a word">
-                      <span className="text-xs text-zinc-400">Add a word:</span>
+                      <span className="text-xs text-fg-muted">Add a word:</span>
                       {TOKENS.map((t) => (
                         <button
                           key={t}
@@ -242,9 +242,9 @@ function WorkflowPage() {
                     </div>
                     <p id={`${ids.inputId}-note`} className="mt-1.5 text-sm">
                       {err ? (
-                        <span role="alert" className="text-red-300">{err}</span>
+                        <span role="alert" className="text-bad">{err}</span>
                       ) : (
-                        <span className="text-zinc-400" data-testid={`git-${f.key}-preview`}>
+                        <span className="text-fg-muted" data-testid={`git-${f.key}-preview`}>
                           Example: <Code>{preview(f.key, template, SAMPLE)}</Code>
                         </span>
                       )}

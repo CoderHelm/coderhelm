@@ -155,13 +155,13 @@ export function TaskChecklist({
                   type="button"
                   aria-expanded={!isFolded}
                   onClick={() => setFolded(isFolded ? folded.filter((f) => f !== s) : [...folded, s])}
-                  className={`mb-2 flex items-center gap-2 rounded text-sm font-semibold text-zinc-100 ${focusRing}`}
+                  className={`mb-2 flex items-center gap-2 rounded text-sm font-semibold text-fg ${focusRing}`}
                 >
                   <span aria-hidden="true" className={`inline-block transition-transform motion-reduce:transition-none ${isFolded ? "" : "rotate-90"}`}>
                     ›
                   </span>
                   <StatusText look={look} />
-                  <span className="font-normal tabular-nums text-zinc-400">{inGroup.length}</span>
+                  <span className="font-normal tabular-nums text-fg-muted">{inGroup.length}</span>
                 </button>
                 {!isFolded && <List label={`${look.label} tasks`}>{inGroup.map(row)}</List>}
               </section>
@@ -173,7 +173,7 @@ export function TaskChecklist({
       )}
 
       {adding ? (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <TaskForm
             initial={EMPTY_TASK}
             others={tasks}
@@ -188,7 +188,7 @@ export function TaskChecklist({
               return ok;
             }}
           />
-          {started && <p className="mt-2 text-xs text-zinc-400">Added after approval: the task is marked as added, and starts as a draft.</p>}
+          {started && <p className="mt-2 text-xs text-fg-muted">Added after approval: the task is marked as added, and starts as a draft.</p>}
         </div>
       ) : (
         <button type="button" onClick={() => setAdding(true)} className={`${secondaryButton} gap-1.5`}>
@@ -246,8 +246,8 @@ function TaskRow({
       leading={<TaskMark state={state} />}
       title={
         <>
-          <span className="mr-1.5 tabular-nums text-zinc-400">{number(task.task_id)}.</span>
-          <span className={state === "dropped" ? "line-through decoration-zinc-600" : ""}>{task.title}</span>
+          <span className="mr-1.5 tabular-nums text-fg-muted">{number(task.task_id)}.</span>
+          <span className={state === "dropped" ? "line-through decoration-line-emphasis" : ""}>{task.title}</span>
         </>
       }
       titleText={task.title}
@@ -289,7 +289,7 @@ function TaskRow({
             {prs.slice(0, 3).map((pr) => (
               <PrChip key={`${pr.repo}#${pr.number}`} pr={pr} />
             ))}
-            {prs.length > 3 && <span className="text-xs text-zinc-400">+{prs.length - 3}</span>}
+            {prs.length > 3 && <span className="text-xs text-fg-muted">+{prs.length - 3}</span>}
           </span>
         )
       }
@@ -326,11 +326,11 @@ function TaskRow({
               </p>
             )}
             {task.description ? (
-              <div className="text-sm [&_p]:text-zinc-300">
+              <div className="text-sm [&_p]:text-fg-secondary">
                 <Markdown>{task.description}</Markdown>
               </div>
             ) : (
-              <p className="text-zinc-400">No description.</p>
+              <p className="text-fg-muted">No description.</p>
             )}
             {task.acceptance_criteria && (
               <DetailBlock title={task.covers && task.covers.length > 0 ? `Done when (${task.covers.join(", ")})` : "Done when"}>
@@ -347,12 +347,12 @@ function TaskRow({
                     .reverse()
                     .map((r, i) => (
                       <li key={r.run_id} className="flex flex-wrap items-center gap-x-2">
-                        <Link href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`} className={`rounded text-zinc-300 hover:underline ${focusRing}`}>
+                        <Link href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`} className={`rounded text-fg-secondary hover:underline ${focusRing}`}>
                           Attempt {runs.length - i}
                         </Link>
                         <span>{r.status.replace(/_/g, " ")}</span>
                         {r.cost_usd > 0 && <span className="tabular-nums">{money(r.cost_usd)}</span>}
-                        <Time iso={r.created_at} className="text-zinc-400" />
+                        <Time iso={r.created_at} className="text-fg-muted" />
                       </li>
                     ))}
                 </ol>
@@ -374,11 +374,11 @@ function TaskRow({
               <p>
                 Ticket filed:{" "}
                 {task.issue_url ? (
-                  <a href={task.issue_url} target="_blank" rel="noopener noreferrer" className={`rounded text-zinc-300 hover:underline ${focusRing}`}>
+                  <a href={task.issue_url} target="_blank" rel="noopener noreferrer" className={`rounded text-fg-secondary hover:underline ${focusRing}`}>
                     issue #{task.issue_number}
                   </a>
                 ) : task.jira_ticket_url ? (
-                  <a href={task.jira_ticket_url} target="_blank" rel="noopener noreferrer" className={`rounded text-zinc-300 hover:underline ${focusRing}`}>
+                  <a href={task.jira_ticket_url} target="_blank" rel="noopener noreferrer" className={`rounded text-fg-secondary hover:underline ${focusRing}`}>
                     {task.jira_ticket_key}
                   </a>
                 ) : (
@@ -386,12 +386,12 @@ function TaskRow({
                 )}
               </p>
             )}
-            {task.approved_by && <p className="text-zinc-400">Approved by {task.approved_by}</p>}
+            {task.approved_by && <p className="text-fg-muted">Approved by {task.approved_by}</p>}
             {editable && (
               <div className="flex flex-wrap items-end gap-3">
                 {others.length > 0 && (
                   <label className="min-w-0 flex-1 basis-56">
-                    <span className="mb-1 block text-zinc-400">Run after</span>
+                    <span className="mb-1 block text-fg-muted">Run after</span>
                     <Select
                       size="sm"
                       value={task.depends_on ?? ""}
@@ -413,7 +413,7 @@ function TaskRow({
                     onClick={() => actions.remove(task.task_id)}
                     disabled={!!actions.busy}
                     aria-label={`Remove task ${task.title}`}
-                    className={`${ghostSmall} hover:text-red-300`}
+                    className={`${ghostSmall} hover:text-bad`}
                   >
                     Remove
                   </button>
@@ -495,23 +495,23 @@ export function TaskMark({ state }: { state: string }) {
   let mark;
   switch (state) {
     case "merged":
-      mark = <span className={`${box} border-violet-500/60 bg-violet-500/20`}>{glyph("M3.5 8.5l3 3 6-7", "text-violet-200")}</span>;
+      mark = <span className={`${box} border-done-line bg-done-soft`}>{glyph("M3.5 8.5l3 3 6-7", "text-done-strong")}</span>;
       break;
     case "failed":
-      mark = <span className={`${box} border-red-500/60 bg-red-500/15`}>{glyph("M5 5l6 6M11 5l-6 6", "text-red-300")}</span>;
+      mark = <span className={`${box} border-bad-line bg-bad-soft`}>{glyph("M5 5l6 6M11 5l-6 6", "text-bad")}</span>;
       break;
     case "dropped":
-      mark = <span className={`${box} border-zinc-700`}>{glyph("M4.5 8h7", "text-zinc-400")}</span>;
+      mark = <span className={`${box} border-line-strong`}>{glyph("M4.5 8h7", "text-fg-muted")}</span>;
       break;
     case "needs_you":
-      mark = <span className={`${box} border-orange-500/60 bg-orange-500/15`}>{glyph("M8 4v5M8 11.5v.5", "text-orange-300")}</span>;
+      mark = <span className={`${box} border-severe-line bg-severe-soft`}>{glyph("M8 4v5M8 11.5v.5", "text-severe")}</span>;
       break;
     case "draft":
-      mark = <span className={`${box} border-zinc-600`} />;
+      mark = <span className={`${box} border-line-emphasis`} />;
       break;
     default:
       mark = (
-        <span className={`${box} ${state === "in_review" ? "border-amber-500/50" : "border-sky-500/50"}`}>
+        <span className={`${box} ${state === "in_review" ? "border-warn-line" : "border-info-line"}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${TONES[look.tone].dot} ${look.live ? "animate-pulse motion-reduce:animate-none" : ""}`} />
         </span>
       );
@@ -562,15 +562,15 @@ function TaskForm({
       }}
     >
       <label className="block">
-        <span className="mb-1 block text-xs text-zinc-400">Title</span>
+        <span className="mb-1 block text-xs text-fg-muted">Title</span>
         <input autoFocus={autoFocus} value={v.title} onChange={(e) => set("title")(e.target.value)} className={inputClass} />
       </label>
       <div>
-        <label htmlFor={`${formId}-what`} className="mb-1 block text-xs text-zinc-400">What to do (optional)</label>
+        <label htmlFor={`${formId}-what`} className="mb-1 block text-xs text-fg-muted">What to do (optional)</label>
         <MarkdownEditor id={`${formId}-what`} variant="instructions" value={v.description} onChange={set("description")} minRows={3} />
       </div>
       <div>
-        <label htmlFor={`${formId}-done`} className="mb-1 block text-xs text-zinc-400">Done when (optional)</label>
+        <label htmlFor={`${formId}-done`} className="mb-1 block text-xs text-fg-muted">Done when (optional)</label>
         <MarkdownEditor
           id={`${formId}-done`}
           variant="instructions"
@@ -581,25 +581,25 @@ function TaskForm({
         />
       </div>
       <details className="group">
-        <summary className={`cursor-pointer list-none rounded text-xs text-zinc-400 hover:text-zinc-200 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+        <summary className={`cursor-pointer list-none rounded text-xs text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
           <span aria-hidden="true" className="mr-1 inline-block transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
           Repo and order
         </summary>
         <div className="mt-3 flex flex-col gap-3">
           {repos.length > 0 ? (
             <div>
-              <span className="mb-1 block text-xs text-zinc-400">Repo (blank uses the plan&apos;s repo)</span>
+              <span className="mb-1 block text-xs text-fg-muted">Repo (blank uses the plan&apos;s repo)</span>
               <RepoCombobox repos={repos} selected={v.repo} onSelect={set("repo")} />
             </div>
           ) : (
             <label className="block">
-              <span className="mb-1 block text-xs text-zinc-400">Repo (blank uses the plan&apos;s repo)</span>
+              <span className="mb-1 block text-xs text-fg-muted">Repo (blank uses the plan&apos;s repo)</span>
               <input value={v.repo} onChange={(e) => set("repo")(e.target.value)} placeholder="owner/repo" className={inputClass} />
             </label>
           )}
           {others.length > 0 && (
             <label className="block">
-              <span className="mb-1 block text-xs text-zinc-400">Run after (starts once that task&apos;s PR merges)</span>
+              <span className="mb-1 block text-xs text-fg-muted">Run after (starts once that task&apos;s PR merges)</span>
               <Select
                 value={v.depends_on}
                 onChange={(next) => set("depends_on")(next)}

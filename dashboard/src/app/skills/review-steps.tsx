@@ -64,20 +64,20 @@ export function ReviewStepsSection({
   };
 
   return (
-    <section aria-labelledby="reviews-heading" className="mt-6 min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-5" data-testid="reviews-section">
+    <section aria-labelledby="reviews-heading" className="mt-6 min-w-0 rounded-lg border border-line bg-surface p-4" data-testid="reviews-section">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-64">
-          <h2 id="reviews-heading" className="text-sm font-medium text-zinc-200">
+          <h2 id="reviews-heading" className="text-sm font-medium text-fg">
             Ask it to review
           </h2>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-fg-muted">
             In a review step CoderHelm runs this agent on every matching run, not only when an agent thinks to ask it (at most two agents a step). Its
             answer is advice: the planner, reviewer or writer weighs each gap.
           </p>
-          <p className="mt-2 text-sm text-zinc-200">
+          <p className="mt-2 text-sm text-fg">
             Runs in: <span className="font-medium">{reviewsLabel(effective)}</span>
           </p>
-          <p className="mt-0.5 text-xs text-zinc-400">
+          <p className="mt-0.5 text-xs text-fg-muted">
             {saved.set
               ? `Set by ${saved.by || "an admin"}${saved.at ? ` ${formatDate(saved.at)}` : ""}. The check says: ${reviewsLabel(saved.auto)}.`
               : "Worked out by its check from its name and description."}
@@ -90,16 +90,16 @@ export function ReviewStepsSection({
           <legend className="sr-only">Review steps</legend>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-2">
             {REVIEW_STEPS.map((s) => (
-              <label key={s.id} className="flex min-w-0 items-start gap-2 rounded-md border border-zinc-800 p-3 text-sm text-zinc-300">
+              <label key={s.id} className="flex min-w-0 items-start gap-2 rounded-md border border-line p-3 text-sm text-fg-secondary">
                 <input
                   type="checkbox"
-                  className={`mt-0.5 h-4 w-4 shrink-0 accent-emerald-500 ${focusRing}`}
+                  className={`mt-0.5 h-4 w-4 shrink-0 accent-good-solid ${focusRing}`}
                   checked={draft.includes(s.id)}
                   onChange={() => setDraft(draft.includes(s.id) ? draft.filter((x) => x !== s.id) : [...draft, s.id])}
                 />
                 <span className="min-w-0">
-                  <span className="block font-medium text-zinc-200">{s.label}</span>
-                  <span className="block text-xs text-zinc-400">{s.means}</span>
+                  <span className="block font-medium text-fg">{s.label}</span>
+                  <span className="block text-xs text-fg-muted">{s.means}</span>
                 </span>
               </label>
             ))}
@@ -125,7 +125,7 @@ export function ReviewStepsSection({
       )}
 
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-300">
+        <p role="alert" className="mt-3 text-sm text-bad">
           {error}
         </p>
       )}

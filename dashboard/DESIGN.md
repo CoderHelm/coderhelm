@@ -121,6 +121,7 @@ Use the shared pieces before writing classes: `<Page>`, `<PageHeader>`,
   `font-bold`, `font-light`, `leading-[1.1]`, an `uppercase` label, a numeric
   `fontSize` in code;
 - `spacing-scale`: an arbitrary or off-scale padding, margin or gap;
+- `radius-scale`: an arbitrary radius (`rounded-[3px]`);
 - `raw-hex`: a hex color outside the two token files;
 - `token-drift`: `src/lib/tokens.ts` disagreeing with `tokens.css`;
 - `raw-color`: more palette color classes than the baseline.
@@ -141,6 +142,6 @@ its top: `// ui-lint-allow-file raw-hex: other companies' logos keep their color
 3. Put spacing on the scale; let `<PageHeader>`, `<Section>` and `cardClass`
    set the rhythm instead of per-page margins.
 4. Radii: buttons and fields `rounded-md`, cards `rounded-lg`, dialogs `rounded-xl`.
-5. Pages under `src/app/` are listed in `TOKENS_LATER` in
+5. Pages not yet moved are listed in `TOKENS_LATER` in
    `scripts/ui-lint.mjs` until they move; take a page off the list in the same
    change that moves it, and run `npm run lint`.

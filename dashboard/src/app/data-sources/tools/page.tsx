@@ -198,7 +198,7 @@ function ToolsPage() {
             <ListSkeleton rows={3} label="Loading your tools" />
           ) : all.length === 0 ? (
             <ListEmpty title="No tools yet" action={<Link href="/data-sources/tools/new" className={secondaryButton}>Write your first tool</Link>}>
-              Write one here, or commit a file to <code className="text-zinc-300">.coderhelm/tools/</code> in a repo: it shows up as a
+              Write one here, or commit a file to <code className="text-fg-secondary">.coderhelm/tools/</code> in a repo: it shows up as a
               proposal to approve.
             </ListEmpty>
           ) : shown.length === 0 ? (
@@ -265,13 +265,13 @@ function InputsList({ inputs, tool }: { inputs: Record<string, unknown>; tool: s
   return (
     <div className="mt-2 min-w-0">
       {entries.length === 0 ? (
-        <p className="text-sm text-zinc-400">No inputs.</p>
+        <p className="text-sm text-fg-muted">No inputs.</p>
       ) : (
         <dl aria-label={`Inputs for ${tool}`} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
           {entries.map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="text-zinc-400">{humanKey(k)}</dt>
-              <dd className="min-w-0 text-zinc-100 [overflow-wrap:anywhere]">{typeof v === "string" ? v : JSON.stringify(v)}</dd>
+              <dt className="text-fg-muted">{humanKey(k)}</dt>
+              <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">{typeof v === "string" ? v : JSON.stringify(v)}</dd>
             </div>
           ))}
         </dl>

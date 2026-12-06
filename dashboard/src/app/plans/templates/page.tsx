@@ -164,7 +164,7 @@ function TemplatesPage() {
                       onClick={() => handleDelete(t)}
                       aria-label={`Delete template ${t.title}`}
                       title="Delete template"
-                      className={`${buttonClass("ghost", "sm")} hover:text-red-300`}
+                      className={`${buttonClass("ghost", "sm")} hover:text-bad`}
                     >
                       <TrashIcon />
                     </button>
