@@ -2456,7 +2456,7 @@ export interface OverviewLink {
 /** A metric the backend can't give yet, and why. Nothing is estimated in its place. */
 export interface OverviewMissing {
   path: string;
-  /** `history`: the store is younger than the comparison; `not_recorded`: not stored yet. */
+  /** `history`: recorded going forward and not reported yet; `few`: too few events to rate; `not_recorded`: not stored yet. */
   reason: "history" | "not_recorded" | string;
   text: string;
 }
@@ -2718,10 +2718,14 @@ export interface PrsOverview {
       cost_per_merged: number | null;
     };
   };
-  /** One repo's scope adds two time views: open PRs by stage per day (12 weeks), and merged PRs' cycle times. */
-  repo_view?: {
-    flow: { day: string; stages: Partial<Record<PrStage, number>> }[] | null;
-    merged: { key: string; number: number; title: string; cycle_secs: number; merged_at: string; coderhelm: boolean }[] | null;
+  /** From history alone: open PRs per stage per day (12 weeks) and every merged PR's cycle time (90 days). */
+  trends?: {
+    flow: { day: string; stages: Partial<Record<PrStage, number>>; total: number; unknown: number }[] | null;
+    /** The first day from which every day's stage split is complete; before it, totals only. */
+    split_from: string | null;
+    merged: { key: string; repo: string; number: number; title: string; merged_at: string; cycle_secs: number; coderhelm: boolean }[];
+    cycle_days: number;
+    flow_days: number;
   } | null;
   facts: OverviewFact[];
   summary: OverviewSummary;

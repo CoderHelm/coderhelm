@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError, type PrDetail, type PrRow, type PrTimelineEvent } from "@/lib/api";
 import { Chip, ShapeIcon, StatusText, Time, TONES, type Shape, type Tone } from "@/components/list";
 import { ChevronRightIcon } from "@/components/icons";
+import { SectionHeading } from "@/components/page";
 import { CoderHelmAvatar } from "@/components/support";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
 import { actorWords, foldTimeline, isCoderHelm, ledgerLook, ledgerShares, longSecs, nextActor, RULE_WORDS, stateLook, type TimelineItem } from "./model";
@@ -130,7 +131,7 @@ export function PrDetailPanel({
       onClick={onClose}
       aria-label="Close the pull request"
       aria-keyshortcuts="Escape"
-      className={`inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-3 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+      className={`inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-3 text-sm text-fg-secondary hover:bg-control hover:text-fg ${focusRing}`}
     >
       Close
     </button>
@@ -145,13 +146,13 @@ export function PrDetailPanel({
       data-testid="pr-detail"
       className={
         overlay
-          ? "fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-zinc-950 p-4 sm:left-auto sm:w-[34rem] sm:border-l sm:border-zinc-800 sm:shadow-2xl"
-          : "sticky top-4 max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/40 p-4"
+          ? "fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-canvas p-4 sm:left-auto sm:w-[34rem] sm:border-l sm:border-line sm:shadow-2xl"
+          : "sticky top-4 max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto rounded-lg border border-line bg-raised/40 p-4"
       }
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-zinc-400">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-fg-muted">
             <span className="min-w-0 [overflow-wrap:anywhere]">
               {repo}#{number}
             </span>
@@ -166,7 +167,7 @@ export function PrDetailPanel({
               </span>
             )}
           </p>
-          <h2 id={headingId} ref={heading} tabIndex={-1} className="mt-1 text-lg font-semibold text-zinc-50 [overflow-wrap:anywhere] focus:outline-none">
+          <h2 id={headingId} ref={heading} tabIndex={-1} className="mt-1 text-lg font-semibold text-fg-strong [overflow-wrap:anywhere] focus:outline-none">
             {pr?.title || `${repo}#${number}`}
           </h2>
         </div>
@@ -174,19 +175,19 @@ export function PrDetailPanel({
       </div>
 
       {missing ? (
-        <p className="mt-4 text-sm text-zinc-300" data-testid="pr-detail-missing">
+        <p className="mt-4 text-sm text-fg-secondary" data-testid="pr-detail-missing">
           This pull request isn&apos;t open in your team&apos;s repos any more, or it was never one of them.
         </p>
       ) : (
         <>
           {pr && (
-            <div className="mt-3 min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
+            <div className="mt-3 min-w-0 rounded-lg border border-line bg-canvas/60 p-3">
               <StatusText look={look} />
               <p className={`mt-1.5 text-base font-medium [overflow-wrap:anywhere] ${TONES[look.tone].text}`} data-testid="pr-detail-needs">
                 {pr.next?.text}
               </p>
-              <p className="mt-1 text-sm text-zinc-400">
-                Next: <span className="text-zinc-200">{nextActor(pr, viewer)}</span>
+              <p className="mt-1 text-sm text-fg-muted">
+                Next: <span className="text-fg-secondary">{nextActor(pr, viewer)}</span>
                 {pr.next?.rule && <> · {RULE_WORDS[pr.next.rule] ?? pr.next.rule}</>}
                 {pr.next?.since && (
                   <>
@@ -216,13 +217,13 @@ export function PrDetailPanel({
           )}
 
           {error && (
-            <p role="alert" className="mt-3 text-sm text-red-300">
+            <p role="alert" className="mt-3 text-sm text-bad">
               Couldn&apos;t read this pull request: {error}
             </p>
           )}
 
           {!detail && !error && (
-            <p role="status" className="mt-4 text-sm text-zinc-400">
+            <p role="status" className="mt-4 text-sm text-fg-muted">
               Reading the pull request…
             </p>
           )}
@@ -243,7 +244,11 @@ export function PrDetailPanel({
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-zinc-400">{children}</h3>;
+  return (
+    <SectionHeading level={3} className="mb-2 mt-5">
+      {children}
+    </SectionHeading>
+  );
 }
 
 function Checklist({ detail }: { detail: PrDetail }) {
@@ -258,9 +263,9 @@ function Checklist({ detail }: { detail: PrDetail }) {
             <li key={c.key} className="flex min-w-0 items-start gap-2 text-sm" data-mark={c.mark}>
               <ShapeIcon shape={m.shape} tone={m.tone} live={false} className="mt-1" />
               <span className="sr-only">{m.words}: </span>
-              <span className="min-w-0 flex-1 text-zinc-200 [overflow-wrap:anywhere]">
+              <span className="min-w-0 flex-1 text-fg-secondary [overflow-wrap:anywhere]">
                 {c.text}
-                {c.source && <span className="text-zinc-400"> ({RULE_WORDS[c.source] ?? c.source})</span>}
+                {c.source && <span className="text-fg-muted"> ({RULE_WORDS[c.source] ?? c.source})</span>}
               </span>
             </li>
           );
@@ -271,16 +276,16 @@ function Checklist({ detail }: { detail: PrDetail }) {
 }
 
 const BAR: Record<Tone, string> = {
-  live: "bg-sky-400",
-  queued: "bg-sky-400/60",
-  waiting: "bg-amber-400",
-  attention: "bg-orange-400",
-  success: "bg-emerald-400",
-  merged: "bg-violet-400",
-  danger: "bg-red-400",
-  info: "bg-blue-400",
-  neutral: "bg-zinc-400",
-  muted: "bg-zinc-600",
+  live: "bg-info-solid",
+  queued: "bg-info-solid/60",
+  waiting: "bg-warn-solid",
+  attention: "bg-severe-solid",
+  success: "bg-good-solid",
+  merged: "bg-done-solid",
+  danger: "bg-bad-solid",
+  info: "bg-accent-solid",
+  neutral: "bg-fg-muted",
+  muted: "bg-line-emphasis",
 };
 
 /** Who held the turn, for how long: one bar, and the same in words under it. */
@@ -291,16 +296,16 @@ function Ledger({ detail }: { detail: PrDetail }) {
   return (
     <section aria-label="Wait ledger" data-testid="pr-ledger">
       <SectionTitle>Wait ledger · open {longSecs(detail.ledger.open_secs)}</SectionTitle>
-      <div role="img" aria-label={`Who held it: ${words}`} className="flex h-3 w-full overflow-hidden rounded-full bg-zinc-800">
+      <div role="img" aria-label={`Who held it: ${words}`} className="flex h-3 w-full overflow-hidden rounded-full bg-control">
         {shares.map((s, i) => (
           <span
             key={s.who}
-            className={`${BAR[ledgerLook(s.who).tone]} ${i ? "border-l border-zinc-950" : ""} ${s.who === "nobody" ? "bg-[repeating-linear-gradient(45deg,transparent_0_3px,rgba(0,0,0,.35)_3px_6px)]" : ""}`}
+            className={`${BAR[ledgerLook(s.who).tone]} ${i ? "border-l border-canvas" : ""} ${s.who === "nobody" ? "bg-[repeating-linear-gradient(45deg,transparent_0_3px,rgba(0,0,0,.35)_3px_6px)]" : ""}`}
             style={{ width: `${Math.max(s.pct, 1.5)}%` }}
           />
         ))}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-300">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-secondary">
         {shares.map((s) => {
           const l = ledgerLook(s.who);
           return (
@@ -319,11 +324,11 @@ function EventLine({ e }: { e: PrTimelineEvent }) {
   const helm = isCoderHelm(e.actor, e.coderhelm);
   return (
     <li className="flex min-w-0 items-start gap-2 py-1 text-sm">
-      {helm ? <CoderHelmAvatar /> : <span aria-hidden="true" className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-zinc-500" />}
-      <span className="min-w-0 flex-1 text-zinc-300 [overflow-wrap:anywhere]">
-        <span className="font-medium text-zinc-100">{helm ? "CoderHelm" : e.actor === "ci" ? "CI" : `@${e.actor}`}</span> {e.text}
+      {helm ? <CoderHelmAvatar /> : <span aria-hidden="true" className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-neutral-solid" />}
+      <span className="min-w-0 flex-1 text-fg-secondary [overflow-wrap:anywhere]">
+        <span className="font-medium text-fg">{helm ? "CoderHelm" : e.actor === "ci" ? "CI" : `@${e.actor}`}</span> {e.text}
       </span>
-      <Time iso={e.at} className="shrink-0 text-xs text-zinc-400" />
+      <Time iso={e.at} className="shrink-0 text-xs text-fg-muted" />
     </li>
   );
 }
@@ -332,13 +337,13 @@ function RunBlock({ item }: { item: Extract<TimelineItem, { kind: "run" }> }) {
   const [open, setOpen] = useState(item.status === "running");
   const id = `run-${item.runId}`;
   return (
-    <li className="my-1 rounded-lg border border-sky-500/20 bg-sky-500/5" data-testid="pr-run-block">
+    <li className="my-1 rounded-lg border border-info-line bg-info-soft" data-testid="pr-run-block">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-zinc-200 sm:min-h-9 ${focusRing}`}
+        className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-secondary sm:min-h-9 ${focusRing}`}
       >
         <span aria-hidden="true" className={`shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
           <ChevronRightIcon />
@@ -346,12 +351,12 @@ function RunBlock({ item }: { item: Extract<TimelineItem, { kind: "run" }> }) {
         <CoderHelmAvatar />
         <span className="min-w-0 flex-1 truncate">
           {item.title}
-          <span className="text-zinc-400"> · {item.events.length} {item.events.length === 1 ? "step" : "steps"}</span>
+          <span className="text-fg-muted"> · {item.events.length} {item.events.length === 1 ? "step" : "steps"}</span>
         </span>
         {item.status && <Chip tone={item.status === "running" ? "live" : item.status === "failed" ? "danger" : "neutral"}>{item.status}</Chip>}
       </button>
       {open && (
-        <div id={id} className="border-t border-sky-500/20 px-2 pb-2">
+        <div id={id} className="border-t border-info-line px-2 pb-2">
           <ul>
             {item.events.map((e, i) => (
               <EventLine key={`${e.at}-${i}`} e={e} />
@@ -377,7 +382,7 @@ function Timeline({ detail }: { detail: PrDetail }) {
   return (
     <section aria-label="Timeline" data-testid="pr-timeline">
       <SectionTitle>Timeline</SectionTitle>
-      <div role="group" aria-label="Show in the timeline" className="mb-2 inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-zinc-700 bg-zinc-900 p-0.5">
+      <div role="group" aria-label="Show in the timeline" className="mb-2 inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-line-strong bg-raised p-0.5">
         {FILTERS.map((f) => (
           <button
             key={f.value}
@@ -385,7 +390,7 @@ function Timeline({ detail }: { detail: PrDetail }) {
             aria-pressed={filter === f.value}
             onClick={() => setFilter(f.value)}
             className={`inline-flex min-h-11 items-center rounded-md px-2.5 text-sm sm:min-h-8 ${
-              filter === f.value ? "bg-zinc-100 font-medium text-zinc-900" : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+              filter === f.value ? "bg-inverse font-medium text-fg-inverse" : "text-fg-muted hover:bg-control hover:text-fg"
             } ${focusRing}`}
           >
             {f.label}
@@ -393,7 +398,7 @@ function Timeline({ detail }: { detail: PrDetail }) {
         ))}
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-zinc-400">Nothing of this kind happened on it yet.</p>
+        <p className="text-sm text-fg-muted">Nothing of this kind happened on it yet.</p>
       ) : (
         <ul>
           {items.map((it, i) =>
@@ -414,7 +419,7 @@ function Links({ pr }: { pr: PrRow }) {
       <ul className="space-y-1.5 text-sm">
         {pr.links.map((l) => (
           <li key={`${l.kind}-${l.repo}-${l.number}`} className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="text-zinc-400">{words[l.kind] ?? l.kind}</span>
+            <span className="text-fg-muted">{words[l.kind] ?? l.kind}</span>
             {l.url ? (
               <a href={l.url} target="_blank" rel="noreferrer" className={`${linkButton} min-w-0`}>
                 <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -423,7 +428,7 @@ function Links({ pr }: { pr: PrRow }) {
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ) : (
-              <span className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
+              <span className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]">
                 {l.repo}#{l.number}
               </span>
             )}
@@ -443,26 +448,26 @@ function People({ pr }: { pr: PrRow }) {
       <SectionTitle>People</SectionTitle>
       <ul className="space-y-1.5 text-sm">
         <li className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="text-zinc-400">Author</span>
+          <span className="text-fg-muted">Author</span>
           {helmAuthor ? (
-            <span className="inline-flex items-center gap-1.5 text-zinc-100">
+            <span className="inline-flex items-center gap-1.5 text-fg">
               <CoderHelmAvatar /> CoderHelm <Chip tone="live">AI</Chip>
-              {pr.for && <span className="text-zinc-300">for @{pr.for}</span>}
+              {pr.for && <span className="text-fg-secondary">for @{pr.for}</span>}
             </span>
           ) : (
-            <span className="text-zinc-100">@{pr.author?.login}</span>
+            <span className="text-fg">@{pr.author?.login}</span>
           )}
         </li>
         {people
           .filter((p) => p.login !== pr.author?.login)
           .map((p) => (
             <li key={p.login} className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="text-zinc-100">{isCoderHelm(p.login, p.coderhelm) ? "CoderHelm" : `@${p.login}`}</span>
-              <span className="text-zinc-400">{p.roles.join(", ")}</span>
+              <span className="text-fg">{isCoderHelm(p.login, p.coderhelm) ? "CoderHelm" : `@${p.login}`}</span>
+              <span className="text-fg-muted">{p.roles.join(", ")}</span>
             </li>
           ))}
-        <li className="text-zinc-400">
-          Turn: <span className="text-zinc-200">{(pr.next?.from ?? []).map((w) => actorWords(w)).join(", ") || "nobody"}</span>
+        <li className="text-fg-muted">
+          Turn: <span className="text-fg-secondary">{(pr.next?.from ?? []).map((w) => actorWords(w)).join(", ") || "nobody"}</span>
         </li>
       </ul>
     </section>
