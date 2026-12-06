@@ -150,14 +150,14 @@ function PrSettingsPage() {
         }
       />
       {loadFailed ? (
-        <p className="mt-6 text-sm text-zinc-400" data-testid="prs-settings-error">
+        <p className="mt-6 text-sm text-fg-muted" data-testid="prs-settings-error">
           {loadFailed}
         </p>
       ) : !loaded ? (
         <Skeleton className="mt-6 h-64" />
       ) : (
         <div className="mt-6 space-y-8 pb-24">
-          {ready && !admin && <p className="text-sm text-zinc-400">You can read these. Changing them needs the agent settings permission.</p>}
+          {ready && !admin && <p className="text-sm text-fg-muted">You can read these. Changing them needs the agent settings permission.</p>}
           <SettingsSection
             id="sensitive"
             title="Sensitive paths"

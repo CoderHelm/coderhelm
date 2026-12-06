@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { OverviewDot, OverviewPercentiles, PrStage, PrsOverview } from "@/lib/api";
 import { focusRing, smallSecondaryButton } from "@/components/ui";
+import { CHART } from "@/lib/tokens";
 import { dur, durLong, STAGE_FILL, STAGES, stageLook, type Scope, prHref } from "./model";
 
 /** A word-sized line of up to 8 weekly values; nothing when there are fewer than 2. */
@@ -32,21 +33,21 @@ export function Sparkline({ values, label, className = "" }: { values: number[] 
       height={h}
       className={`shrink-0 overflow-visible ${className}`}
     >
-      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.25" className="text-zinc-400" vectorEffect="non-scaling-stroke" />
-      <circle cx={w} cy={h - 1 - (last / max) * (h - 2)} r="1.75" className="fill-zinc-200" />
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.25" className="text-fg-muted" vectorEffect="non-scaling-stroke" />
+      <circle cx={w} cy={h - 1 - (last / max) * (h - 2)} r="1.75" className="fill-fg" />
     </svg>
   );
 }
 
 /** A stacked bar of a repo's open pull requests by stage, each segment named. */
 export function MixBar({ stages, open }: { stages: Partial<Record<PrStage, number>>; open: number }) {
-  if (open <= 0) return <span className="text-xs text-zinc-400">none open</span>;
+  if (open <= 0) return <span className="text-xs text-fg-muted">none open</span>;
   const parts = STAGES.map((s) => ({ s, n: stages[s.stage] ?? 0 })).filter((p) => p.n > 0);
   const words = parts.map((p) => `${p.n} ${p.s.short.toLowerCase()}`).join(", ");
   return (
-    <span role="img" aria-label={`Stages: ${words}`} title={words} className="flex h-2.5 w-16 min-w-0 overflow-hidden rounded-sm bg-zinc-800 2xl:w-24">
+    <span role="img" aria-label={`Stages: ${words}`} title={words} className="flex h-2.5 w-16 min-w-0 overflow-hidden rounded-sm bg-control 2xl:w-24">
       {parts.map((p) => (
-        <span key={p.s.stage} className={`${STAGE_FILL[p.s.stage]} h-full border-r border-zinc-950 last:border-r-0`} style={{ width: `${(p.n / open) * 100}%` }} />
+        <span key={p.s.stage} className={`${STAGE_FILL[p.s.stage]} h-full border-r border-canvas last:border-r-0`} style={{ width: `${(p.n / open) * 100}%` }} />
       ))}
     </span>
   );
@@ -55,7 +56,7 @@ export function MixBar({ stages, open }: { stages: Partial<Record<PrStage, numbe
 /** The legend for the mix bar's fills, with each stage's words. */
 export function MixLegend() {
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400" aria-label="Stage colours">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-muted" aria-label="Stage colours">
       {STAGES.map((s) => (
         <li key={s.stage} className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className={`h-2 w-2 rounded-sm ${STAGE_FILL[s.stage]}`} />
@@ -89,10 +90,10 @@ function jitter(key: string): number {
 
 /** Which percentile a dot's age is past: its fill steps up one lightness per line. */
 const BAND_CLASS: Record<string, string> = {
-  none: "fill-zinc-400 stroke-zinc-200",
-  p50: "fill-zinc-300 stroke-zinc-100",
-  p85: "fill-amber-400 stroke-amber-200",
-  p95: "fill-orange-500 stroke-orange-200",
+  none: "fill-fg-muted stroke-fg",
+  p50: "fill-fg-secondary stroke-fg",
+  p85: "fill-warn-solid stroke-warn-strong",
+  p95: "fill-severe-solid stroke-severe-strong",
 };
 
 export interface Brushed {
@@ -152,7 +153,7 @@ function dotLabel(d: OverviewDot): string {
 function Mark({ d, cx, cy, cls }: { d: Pick<OverviewDot, "coderhelm" | "author_type" | "main_blocked">; cx: number; cy: number; cls: string }) {
   return (
     <>
-      {d.main_blocked && <circle cx={cx} cy={cy} r="7.5" className="fill-none stroke-red-400" strokeWidth="1.25" />}
+      {d.main_blocked && <circle cx={cx} cy={cy} r="7.5" className="fill-none stroke-bad-solid" strokeWidth="1.25" />}
       {d.coderhelm ? (
         <path d={hexPath(cx, cy, 4.5)} className={cls} strokeWidth="1" />
       ) : d.author_type === "bot" ? (
@@ -165,14 +166,14 @@ function Mark({ d, cx, cy, cls }: { d: Pick<OverviewDot, "coderhelm" | "author_t
 }
 
 const LEGEND: { mark: string; label: string; swatch: ReactNode }[] = [
-  { mark: "person", label: "A person's", swatch: <circle cx="6" cy="6" r="3.75" className="fill-zinc-400 stroke-zinc-200" /> },
-  { mark: "coderhelm", label: "CoderHelm's", swatch: <path d={hexPath(6, 6, 4.5)} className="fill-zinc-400 stroke-zinc-200" /> },
-  { mark: "bot", label: "Other bots'", swatch: <rect x="2.75" y="2.75" width="6.5" height="6.5" className="fill-zinc-400 stroke-zinc-200" /> },
-  { mark: "p85", label: "Past p85", swatch: <circle cx="6" cy="6" r="3.75" className="fill-amber-400 stroke-amber-200" /> },
-  { mark: "p95", label: "Past p95", swatch: <circle cx="6" cy="6" r="3.75" className="fill-orange-500 stroke-orange-200" /> },
-  { mark: "idle", label: "Idle", swatch: <circle cx="6" cy="6" r="3.75" className="fill-zinc-950 stroke-zinc-300" /> },
-  { mark: "blocked", label: "Blocked by red main", swatch: <><circle cx="6" cy="6" r="5.25" className="fill-none stroke-red-400" strokeWidth="1.25" /><circle cx="6" cy="6" r="2.5" className="fill-zinc-400" /></> },
-  { mark: "external", label: "External benchmark", swatch: <line x1="0" x2="12" y1="6" y2="6" className="stroke-sky-400/70" strokeDasharray="3 2" /> },
+  { mark: "person", label: "A person's", swatch: <circle cx="6" cy="6" r="3.75" className="fill-fg-muted stroke-fg" /> },
+  { mark: "coderhelm", label: "CoderHelm's", swatch: <path d={hexPath(6, 6, 4.5)} className="fill-fg-muted stroke-fg" /> },
+  { mark: "bot", label: "Other bots'", swatch: <rect x="2.75" y="2.75" width="6.5" height="6.5" className="fill-fg-muted stroke-fg" /> },
+  { mark: "p85", label: "Past p85", swatch: <circle cx="6" cy="6" r="3.75" className="fill-warn-solid stroke-warn-strong" /> },
+  { mark: "p95", label: "Past p95", swatch: <circle cx="6" cy="6" r="3.75" className="fill-severe-solid stroke-severe-strong" /> },
+  { mark: "idle", label: "Idle", swatch: <circle cx="6" cy="6" r="3.75" className="fill-canvas stroke-fg-secondary" /> },
+  { mark: "blocked", label: "Blocked by red main", swatch: <><circle cx="6" cy="6" r="5.25" className="fill-none stroke-bad-solid" strokeWidth="1.25" /><circle cx="6" cy="6" r="2.5" className="fill-fg-muted" /></> },
+  { mark: "external", label: "External benchmark", swatch: <line x1="0" x2="12" y1="6" y2="6" className="stroke-info-solid/70" strokeDasharray="3 2" /> },
 ];
 
 /** The key: only the marks that are drawn, wrapping under the title. */
@@ -180,7 +181,7 @@ function Legend({ present }: { present: Set<string> }) {
   const items = LEGEND.filter((l) => present.has(l.mark));
   if (items.length < 2) return null;
   return (
-    <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400" aria-label="Key" data-testid="aging-legend">
+    <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-fg-muted" aria-label="Key" data-testid="aging-legend">
       {items.map((l) => (
         <li key={l.mark} className="inline-flex items-center gap-1.5 whitespace-nowrap" data-mark={l.mark}>
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" className="shrink-0">
@@ -233,7 +234,7 @@ export function AgingChart({
   const bands = !lines && overview.thresholds.external ? overview.thresholds.bands : [];
   const [wrapRef, W] = useWidth<HTMLDivElement>(640);
   const narrow = W < 520;
-  const pad = { l: 36, r: lines || bands.length ? 58 : 12, t: 10, b: 24 };
+  const pad = { l: 40, r: lines || bands.length ? 68 : 12, t: 10, b: 24 };
 
   const ages = dots.map((d) => d.age_secs);
   const refs = [...(lines ? [lines.p50, lines.p85, lines.p95 ?? 0] : []), ...bands.map((b) => b.secs)].filter((v) => v > 0);
@@ -341,8 +342,8 @@ export function AgingChart({
           {/* Columns */}
           {STAGES.map((s, i) => (
             <g key={s.stage}>
-              {i > 0 && <line x1={pad.l + colW * i} x2={pad.l + colW * i} y1={pad.t} y2={pad.t + plotH} className="stroke-zinc-800/80" strokeWidth="1" />}
-              <text x={pad.l + colW * i + colW / 2} y={H - 7} textAnchor="middle" className="fill-zinc-500" fontSize="11">
+              {i > 0 && <line x1={pad.l + colW * i} x2={pad.l + colW * i} y1={pad.t} y2={pad.t + plotH} className="stroke-line/80" strokeWidth="1" />}
+              <text x={pad.l + colW * i + colW / 2} y={H - 7} textAnchor="middle" className="fill-fg-subtle" fontSize={CHART.fontSize}>
                 {narrow ? s.short.split(" ")[0] : s.short}
               </text>
             </g>
@@ -350,8 +351,8 @@ export function AgingChart({
           {/* Age ticks */}
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-zinc-800/60" strokeWidth="1" />
-              <text x={pad.l - 6} y={y(t) + 3.5} textAnchor="end" className="fill-zinc-500" fontSize="11">
+              <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-line/60" strokeWidth="1" />
+              <text x={pad.l - 6} y={y(t) + 3.5} textAnchor="end" className="fill-fg-subtle" fontSize={CHART.fontSize}>
                 {dur(t)}
               </text>
             </g>
@@ -359,8 +360,8 @@ export function AgingChart({
           {/* External context: a thin dashed line, only without lines of the scope's own */}
           {bands.map((b) => (
             <g key={b.key} data-testid="aging-band" data-marks="external">
-              <line x1={pad.l} x2={W - pad.r} y1={y(b.secs)} y2={y(b.secs)} className="stroke-sky-400/60" strokeWidth="1" strokeDasharray="3 3" />
-              <text x={W - pad.r + 4} y={y(b.secs) + 3.5} className="fill-sky-300/80" fontSize="11">
+              <line x1={pad.l} x2={W - pad.r} y1={y(b.secs)} y2={y(b.secs)} className="stroke-info-solid/60" strokeWidth="1" strokeDasharray="3 3" />
+              <text x={W - pad.r + 4} y={y(b.secs) + 3.5} className="fill-info/80" fontSize={CHART.fontSize}>
                 {`ext ${dur(b.secs)}`}
               </text>
               <title>{`${b.label}, ${durLong(b.secs)} (external: ${b.source})`}</title>
@@ -375,11 +376,11 @@ export function AgingChart({
                   x2={W - pad.r}
                   y1={y(v)}
                   y2={y(v)}
-                  className={name === "p85" ? "stroke-zinc-300" : "stroke-zinc-600"}
+                  className={name === "p85" ? "stroke-fg-secondary" : "stroke-line-emphasis"}
                   strokeWidth="1"
                   strokeDasharray={name === "p50" ? "2 3" : name === "p85" ? "5 3" : "9 3"}
                 />
-                <text x={W - pad.r + 4} y={y(v) + 3.5} className={name === "p85" ? "fill-zinc-200" : "fill-zinc-500"} fontSize="11">
+                <text x={W - pad.r + 4} y={y(v) + 3.5} className={name === "p85" ? "fill-fg" : "fill-fg-subtle"} fontSize={CHART.fontSize}>
                   {`${name} ${dur(v)}`}
                 </text>
               </g>
@@ -388,7 +389,7 @@ export function AgingChart({
           {/* One mark per open pull request */}
           {placed.map(({ d, cx, cy }) => {
             // Idle past the stage p85: hollow, keeping its band's outline.
-            const cls = `${BAND_CLASS[d.band ?? "none"]} ${d.idle ? "!fill-zinc-950" : ""} ${picked && !picked.has(d.key) ? "opacity-25" : ""}`;
+            const cls = `${BAND_CLASS[d.band ?? "none"]} ${d.idle ? "!fill-canvas" : ""} ${picked && !picked.has(d.key) ? "opacity-25" : ""}`;
             const show = () => setTip({ d, cx, cy });
             return (
               <Link
@@ -418,7 +419,7 @@ export function AgingChart({
               y={Math.min(drag.y0, drag.y1)}
               width={Math.abs(drag.x1 - drag.x0)}
               height={Math.abs(drag.y1 - drag.y0)}
-              className="fill-zinc-100/5 stroke-zinc-300"
+              className="fill-fg/5 stroke-fg-secondary"
               strokeDasharray="3 2"
             />
           )}
@@ -436,11 +437,11 @@ function Tip({ d, cx, cy, width }: { d: OverviewDot; cx: number; cy: number; wid
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-10 w-56 -translate-x-1/2 rounded-md border border-zinc-700 bg-zinc-950/95 px-2.5 py-1.5 text-xs leading-snug text-zinc-300 shadow-lg"
+      className="pointer-events-none absolute z-10 w-56 -translate-x-1/2 rounded-md border border-line-strong bg-canvas/95 px-2.5 py-1.5 text-xs leading-snug text-fg-secondary shadow-lg"
       style={{ left, top: below ? cy + 12 : cy - 12, transform: `translate(-50%, ${below ? "0" : "-100%"})` }}
       data-testid="aging-tip"
     >
-      <span className="block truncate font-medium text-zinc-100">{d.title}</span>
+      <span className="block truncate font-medium text-fg">{d.title}</span>
       <span className="block truncate">
         {d.repo.split("/")[1] ?? d.repo}#{d.number} · {d.state_label || stageLook(d.stage).label}
       </span>
@@ -467,7 +468,7 @@ export function AgingList({ overview, scope }: { overview: PrsOverview; scope: S
   const hi = Math.max(...ages, lines?.p95 ?? 0, DAY) * 1.25;
   const at = (s: number) => `${(((Math.log(Math.max(lo, s)) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * 100).toFixed(1)}%`;
   return (
-    <ul className="divide-y divide-zinc-800/80" data-testid="aging-list">
+    <ul className="divide-y divide-line/80" data-testid="aging-list">
       {dots.map((d) => {
         const look = stageLook(d.stage);
         const old = d.band === "p85" || d.band === "p95";
@@ -476,26 +477,26 @@ export function AgingList({ overview, scope }: { overview: PrsOverview; scope: S
             <Link
               href={prHref(d.key, scope)}
               aria-label={dotLabel(d)}
-              className={`grid min-w-0 grid-cols-[0.75rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded py-2 hover:bg-zinc-900/60 sm:grid-cols-[0.75rem_minmax(0,1fr)_7rem_3.5rem] ${focusRing}`}
+              className={`grid min-w-0 grid-cols-[0.75rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded py-2 hover:bg-raised/60 sm:grid-cols-[0.75rem_minmax(0,1fr)_7rem_3.5rem] ${focusRing}`}
               data-testid="aging-row"
               data-marks={marksOf(d).join(" ")}
             >
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
-                <Mark d={{ ...d, main_blocked: false }} cx={6} cy={6} cls={`${BAND_CLASS[d.band ?? "none"]} ${d.idle ? "!fill-zinc-950" : ""}`} />
+                <Mark d={{ ...d, main_blocked: false }} cx={6} cy={6} cls={`${BAND_CLASS[d.band ?? "none"]} ${d.idle ? "!fill-canvas" : ""}`} />
               </svg>
               <span className="min-w-0">
-                <span className="block truncate text-sm text-zinc-100">{d.title}</span>
-                <span className="block truncate text-xs text-zinc-400">
+                <span className="block truncate text-sm text-fg">{d.title}</span>
+                <span className="block truncate text-xs text-fg-muted">
                   {d.repo.split("/")[1] ?? d.repo}#{d.number} · {d.state_label || look.label}
                   {d.coderhelm ? " · CoderHelm's" : ""}
-                  {old ? <span className="text-amber-300"> · past {d.band}</span> : null}
+                  {old ? <span className="text-warn"> · past {d.band}</span> : null}
                 </span>
               </span>
-              <span aria-hidden="true" className="relative hidden h-1 rounded-full bg-zinc-800 sm:block">
-                {lines && <span className="absolute -top-1 h-3 w-px bg-zinc-500" style={{ left: at(lines.p85) }} title={`p85 ${dur(lines.p85)}`} />}
-                <span className={`absolute -top-0.5 h-2 w-2 -translate-x-1/2 rounded-full ${old ? "bg-amber-400" : "bg-zinc-300"}`} style={{ left: at(d.age_secs) }} />
+              <span aria-hidden="true" className="relative hidden h-1 rounded-full bg-control sm:block">
+                {lines && <span className="absolute -top-1 h-3 w-px bg-neutral-solid" style={{ left: at(lines.p85) }} title={`p85 ${dur(lines.p85)}`} />}
+                <span className={`absolute -top-0.5 h-2 w-2 -translate-x-1/2 rounded-full ${old ? "bg-warn-solid" : "bg-fg-secondary"}`} style={{ left: at(d.age_secs) }} />
               </span>
-              <span className="text-right text-sm tabular-nums text-zinc-300">{dur(d.age_secs)}</span>
+              <span className="text-right text-sm tabular-nums text-fg-secondary">{dur(d.age_secs)}</span>
             </Link>
           </li>
         );
@@ -515,20 +516,20 @@ export function QueueFlow({ weeks }: { weeks: { week: string; requests: number; 
   const area = `M${pts("requests").join("L")}L${pts("done").reverse().join("L")}Z`;
   return (
     <svg role="img" aria-label={`Review requests and reviews done per week: ${weeks.map((w) => `${w.requests} asked, ${w.done} done`).join("; ")}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-16 w-full" data-testid="queue-flow">
-      <path d={area} className="fill-amber-400/15" />
-      <polyline points={pts("requests").join(" ")} fill="none" className="stroke-amber-300" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <polyline points={pts("done").join(" ")} fill="none" className="stroke-sky-300" strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+      <path d={area} className="fill-warn-solid/15" />
+      <polyline points={pts("requests").join(" ")} fill="none" className="stroke-warn" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <polyline points={pts("done").join(" ")} fill="none" className="stroke-info" strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
 const STAGE_SVG_FILL: Record<string, string> = {
-  draft: "fill-zinc-600",
-  first_review: "fill-amber-400",
-  in_review: "fill-orange-400",
-  blocked: "fill-red-400",
-  coderhelm_working: "fill-sky-400",
-  approved: "fill-emerald-400",
+  draft: "fill-line-emphasis",
+  first_review: "fill-warn-solid",
+  in_review: "fill-severe-solid",
+  blocked: "fill-bad-solid",
+  coderhelm_working: "fill-info-solid",
+  approved: "fill-good-solid",
 };
 
 /** "Nov 10", in UTC like the days it labels. */
@@ -565,7 +566,7 @@ function ChartTip({ x, y, width, children, testId }: { x: number; y: number; wid
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-10 w-52 -translate-x-1/2 rounded-md border border-zinc-700 bg-zinc-950/95 px-2.5 py-1.5 text-xs leading-snug text-zinc-300 shadow-lg"
+      className="pointer-events-none absolute z-10 w-52 -translate-x-1/2 rounded-md border border-line-strong bg-canvas/95 px-2.5 py-1.5 text-xs leading-snug text-fg-secondary shadow-lg"
       style={{ left, top: below ? y + 14 : y - 14, transform: `translate(-50%, ${below ? "0" : "-100%"})` }}
       data-testid={testId}
     >
@@ -637,32 +638,32 @@ export function StageTrend({ days, splitFrom }: { days: FlowDay[]; splitFrom: st
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block max-w-full">
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-zinc-800/70" />
-              <text x={pad.l - 6} y={y(t) + 3.5} textAnchor="end" className="fill-zinc-500" fontSize="11">
+              <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-line/70" />
+              <text x={pad.l - 6} y={y(t) + 3.5} textAnchor="end" className="fill-fg-subtle" fontSize={CHART.fontSize}>
                 {t}
               </text>
             </g>
           ))}
-          {beforePath && <path d={beforePath} className="fill-zinc-700/70" data-testid="stage-trend-total" />}
+          {beforePath && <path d={beforePath} className="fill-line-strong/70" data-testid="stage-trend-total" />}
           {layers}
           {splitFrom && split > 0 && split < days.length && (
             <g data-testid="stage-trend-split">
-              <line x1={x(split)} x2={x(split)} y1={pad.t} y2={pad.t + plotH} className="stroke-zinc-400" strokeDasharray="3 3" />
-              <text x={x(split) + 4} y={pad.t + 10} className="fill-zinc-400" fontSize="11">
+              <line x1={x(split)} x2={x(split)} y1={pad.t} y2={pad.t + plotH} className="stroke-fg-muted" strokeDasharray="3 3" />
+              <text x={x(split) + 4} y={pad.t + 10} className="fill-fg-muted" fontSize={CHART.fontSize}>
                 {`stage split from ${shortDay(splitFrom)}`}
               </text>
             </g>
           )}
           {spaced(dateTicks.map((d) => ({ ...d, at: x(d.i) })), pad.l + 16, W - pad.r - 16).map(({ d, i }) => (
-            <text key={d.day} x={x(i)} y={H - 6} textAnchor="middle" className="fill-zinc-500" fontSize="11">
+            <text key={d.day} x={x(i)} y={H - 6} textAnchor="middle" className="fill-fg-subtle" fontSize={CHART.fontSize}>
               {shortDay(d.day)}
             </text>
           ))}
-          {hover != null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + plotH} className="stroke-zinc-300" />}
+          {hover != null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + plotH} className="stroke-fg-secondary" />}
         </svg>
         {h && hover != null && (
           <ChartTip x={x(hover)} y={y(h.total)} width={W} testId="stage-trend-tip">
-            <span className="block font-medium text-zinc-100">
+            <span className="block font-medium text-fg">
               {new Date(`${h.day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })} · {h.total} open
             </span>
             {hover >= split ? (
@@ -693,7 +694,7 @@ type MergedPoint = { key: string; number?: number; title: string; merged_at: str
 export function CycleTrend({ merged, lines, days = 90, now = Date.now() }: { merged: MergedPoint[]; lines: OverviewPercentiles | null; days?: number; now?: number }) {
   const [wrapRef, W] = useWidth<HTMLDivElement>(560);
   const [hover, setHover] = useState<number | null>(null);
-  const pad = { l: 36, r: lines ? 54 : 10, t: 8, b: 22 };
+  const pad = { l: 36, r: lines ? 68 : 10, t: 8, b: 22 };
   const H = 200;
   const plotH = H - pad.t - pad.b;
   const t1 = now;
@@ -762,14 +763,14 @@ export function CycleTrend({ merged, lines, days = 90, now = Date.now() }: { mer
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block max-w-full">
         {yTicks.map((t) => (
           <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-zinc-800/70" />
-            <text x={pad.l - 6} y={y(t) + 3.5} textAnchor="end" className="fill-zinc-500" fontSize="11">
+            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-line/70" />
+            <text x={pad.l - 6} y={y(t) + 3.5} textAnchor="end" className="fill-fg-subtle" fontSize={CHART.fontSize}>
               {dur(t)}
             </text>
           </g>
         ))}
         {spaced(xTicks.map((t) => ({ t, at: x(t) })), pad.l + 16, W - pad.r - 16).map(({ t }) => (
-          <text key={t} x={x(t)} y={H - 6} textAnchor="middle" className="fill-zinc-500" fontSize="11">
+          <text key={t} x={x(t)} y={H - 6} textAnchor="middle" className="fill-fg-subtle" fontSize={CHART.fontSize}>
             {shortDay(t)}
           </text>
         ))}
@@ -779,8 +780,8 @@ export function CycleTrend({ merged, lines, days = 90, now = Date.now() }: { mer
             if (v == null) return null;
             return (
               <g key={k} data-testid={`cycle-line-${k}`}>
-                <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} className={k === "p85" ? "stroke-zinc-300" : "stroke-zinc-600"} strokeDasharray={k === "p50" ? "2 3" : k === "p85" ? "5 3" : "9 3"} />
-                <text x={W - pad.r + 4} y={y(v) + 3.5 + labelNudge[k]} className={k === "p85" ? "fill-zinc-200" : "fill-zinc-500"} fontSize="11">
+                <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} className={k === "p85" ? "stroke-fg-secondary" : "stroke-line-emphasis"} strokeDasharray={k === "p50" ? "2 3" : k === "p85" ? "5 3" : "9 3"} />
+                <text x={W - pad.r + 4} y={y(v) + 3.5 + labelNudge[k]} className={k === "p85" ? "fill-fg" : "fill-fg-subtle"} fontSize={CHART.fontSize}>
                   {`${k} ${dur(v)}`}
                 </text>
               </g>
@@ -788,15 +789,15 @@ export function CycleTrend({ merged, lines, days = 90, now = Date.now() }: { mer
           })}
         {pts.map(({ m, cx, cy }, i) =>
           m.coderhelm ? (
-            <path key={m.key} d={hexPath(cx, cy, 3.5)} className={`fill-sky-300/70 stroke-sky-100/60 ${hover === i ? "!fill-sky-200" : ""}`} strokeWidth="0.75" data-testid="cycle-point" />
+            <path key={m.key} d={hexPath(cx, cy, 3.5)} className={`fill-info/70 stroke-info-strong/60 ${hover === i ? "!fill-info-strong" : ""}`} strokeWidth="0.75" data-testid="cycle-point" />
           ) : (
-            <circle key={m.key} cx={cx} cy={cy} r="3" className={`fill-zinc-300/60 stroke-zinc-100/50 ${hover === i ? "!fill-zinc-100" : ""}`} strokeWidth="0.75" data-testid="cycle-point" />
+            <circle key={m.key} cx={cx} cy={cy} r="3" className={`fill-fg-secondary/60 stroke-fg/50 ${hover === i ? "!fill-fg" : ""}`} strokeWidth="0.75" data-testid="cycle-point" />
           ),
         )}
       </svg>
       {hp && (
         <ChartTip x={hp.cx} y={hp.cy} width={W} testId="cycle-trend-tip">
-          <span className="block truncate font-medium text-zinc-100">{hp.m.title}</span>
+          <span className="block truncate font-medium text-fg">{hp.m.title}</span>
           <span className="block truncate">
             {hp.m.key.split("/")[1] ?? hp.m.key}
             {hp.m.coderhelm ? " · CoderHelm's" : ""}
@@ -813,17 +814,17 @@ export function CycleTrend({ merged, lines, days = 90, now = Date.now() }: { mer
 /** The key under the cycle-time chart. */
 export function CycleKey({ coderhelm }: { coderhelm: boolean }) {
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400" aria-label="Key">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-muted" aria-label="Key">
       <li className="inline-flex items-center gap-1.5">
         <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10">
-          <circle cx="5" cy="5" r="3" className="fill-zinc-300/60 stroke-zinc-100/50" />
+          <circle cx="5" cy="5" r="3" className="fill-fg-secondary/60 stroke-fg/50" />
         </svg>
         A person&apos;s or a bot&apos;s
       </li>
       {coderhelm && (
         <li className="inline-flex items-center gap-1.5">
           <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10">
-            <path d={hexPath(5, 5, 3.5)} className="fill-sky-300/70 stroke-sky-100/60" />
+            <path d={hexPath(5, 5, 3.5)} className="fill-info/70 stroke-info-strong/60" />
           </svg>
           CoderHelm&apos;s
         </li>

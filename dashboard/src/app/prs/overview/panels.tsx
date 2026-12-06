@@ -17,12 +17,12 @@ import { dur, hrefOf, missingFor, pct, prHref, type Scope, signed, span, when } 
 import { AnyLink, Card, fold, Metric, NotYet, Rest } from "./parts";
 
 const row = "flex min-w-0 items-baseline justify-between gap-3 text-sm";
-const sub = "text-xs text-zinc-400";
+const sub = "text-xs text-fg-muted";
 
 function Num({ children, href, testId }: { children: ReactNode; href?: string | null; testId?: string }) {
-  if (!href) return <span className="tabular-nums text-zinc-50" data-testid={testId}>{children}</span>;
+  if (!href) return <span className="tabular-nums text-fg-strong" data-testid={testId}>{children}</span>;
   return (
-    <Link href={href} className={`rounded tabular-nums text-zinc-50 underline decoration-zinc-700 underline-offset-4 hover:decoration-zinc-300 ${focusRing}`} data-testid={testId}>
+    <Link href={href} className={`rounded tabular-nums text-fg-strong underline decoration-line-strong underline-offset-4 hover:decoration-fg-muted ${focusRing}`} data-testid={testId}>
       {children}
     </Link>
   );
@@ -40,7 +40,7 @@ export function StalePanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
           <span>Stale, idle past the stage p85</span>
           <Num href={list("view=stale")} testId="stale-headline">
             {st.stale}
-            {o.conditions.stale?.delta != null && <span className="ml-1 text-xs text-zinc-400">{signed(o.conditions.stale.delta)}</span>}
+            {o.conditions.stale?.delta != null && <span className="ml-1 text-xs text-fg-muted">{signed(o.conditions.stale.delta)}</span>}
           </Num>
         </div>
         {st.on_author != null && st.on_reviewer != null && (
@@ -82,7 +82,7 @@ export function StalePanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
         <ul className="mt-1 space-y-0.5">
           {st.drift!.slice(0, 3).map((d) => (
             <li key={d.key} className={`${sub} flex justify-between gap-2`}>
-              <Link href={prHref(d.key, scope)} className={`truncate rounded underline underline-offset-2 hover:text-zinc-100 ${focusRing}`}>
+              <Link href={prHref(d.key, scope)} className={`truncate rounded underline underline-offset-2 hover:text-fg ${focusRing}`}>
                 {d.key.split("/")[1]}
               </Link>
               <span className="shrink-0 tabular-nums">{d.overlapping} commits on its files</span>
@@ -149,7 +149,7 @@ export function FailuresPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
           <span>Flaky checks</span>
           <Num>
             {f.flaky!.count}
-            {f.flaky!.new > 0 && <span className="ml-1 text-xs text-zinc-400">{f.flaky!.new} new</span>}
+            {f.flaky!.new > 0 && <span className="ml-1 text-xs text-fg-muted">{f.flaky!.new} new</span>}
           </Num>
         </div>
         {f.flaky!.top.length > 0 && (
@@ -157,7 +157,7 @@ export function FailuresPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
             {f.flaky!.top.slice(0, 3).map((x) => (
               <li key={`${x.repo}-${x.check}`} className={`${sub} flex justify-between gap-2`}>
                 <span className="truncate">
-                  {x.check} <span className="text-zinc-400">({x.repo.split("/")[1]})</span>
+                  {x.check} <span className="text-fg-muted">({x.repo.split("/")[1]})</span>
                 </span>
                 <span className="shrink-0 tabular-nums">{x.retries} pass on retry</span>
               </li>
@@ -198,21 +198,21 @@ export function FailuresPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
     f.suspects && f.suspects.length > 0 && (
       <ul key="suspects" className="space-y-1" data-testid="failure-suspects">
         {f.suspects.slice(0, 3).map((x) => (
-          <li key={`${x.kind}-${x.target}`} className="text-xs text-zinc-300">
-            <span className="mr-1 rounded border border-amber-500/30 bg-amber-500/10 px-1 text-amber-200">{x.kind} suspect</span>
+          <li key={`${x.kind}-${x.target}`} className="text-xs text-fg-secondary">
+            <span className="mr-1 rounded border border-warn-line bg-warn-soft px-1 text-warn-strong">{x.kind} suspect</span>
             <Link href={prHref(x.target, scope)} className={`rounded underline underline-offset-2 ${focusRing}`}>
               {x.target.split("/")[1]}
             </Link>{" "}
-            <span className="text-zinc-400">{x.reason}</span>
+            <span className="text-fg-muted">{x.reason}</span>
           </li>
         ))}
       </ul>
     ),
     k.ready(f.queue_p95_secs, "the CI queue p95") && (
-      <div key="queue" className="rounded-md border border-zinc-800 px-3 py-2">
+      <div key="queue" className="rounded-md border border-line px-3 py-2">
         <div className={row}>
           <span className={sub}>CI queue p95, capacity, not a failure</span>
-          <span className="text-sm tabular-nums text-zinc-200">{span(f.queue_p95_secs!)}</span>
+          <span className="text-sm tabular-nums text-fg-secondary">{span(f.queue_p95_secs!)}</span>
         </div>
       </div>
     ),
@@ -228,11 +228,11 @@ export function FailuresPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
 }
 
 const COVERAGE: { key: "human" | "ai_only" | "non_owner" | "bypass" | "none"; label: string; fill: string }[] = [
-  { key: "human", label: "Human-approved", fill: "bg-emerald-400" },
-  { key: "ai_only", label: "AI-reviewed only", fill: "bg-sky-400" },
-  { key: "non_owner", label: "Non-owner approval", fill: "bg-amber-400" },
-  { key: "bypass", label: "Bypass or exemption", fill: "bg-orange-500" },
-  { key: "none", label: "No review", fill: "bg-red-400" },
+  { key: "human", label: "Human-approved", fill: "bg-good-solid" },
+  { key: "ai_only", label: "AI-reviewed only", fill: "bg-info-solid" },
+  { key: "non_owner", label: "Non-owner approval", fill: "bg-warn-solid" },
+  { key: "bypass", label: "Bypass or exemption", fill: "bg-severe-soft" },
+  { key: "none", label: "No review", fill: "bg-bad-solid" },
 ];
 
 /** Five coverage states, two speeds, the queue, concentration and the findings funnel. No names. */
@@ -255,17 +255,17 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
           <h3 className={sub}>Merged PRs by coverage, 7 days ({c.merged})</h3>
           {c.merged > 0 && (
             <>
-              <span role="img" aria-label={COVERAGE.map((k) => `${k.label} ${c[k.key]}`).join(", ")} className="mt-1 flex h-3 w-full overflow-hidden rounded-sm bg-zinc-800" data-testid="coverage-bar">
+              <span role="img" aria-label={COVERAGE.map((k) => `${k.label} ${c[k.key]}`).join(", ")} className="mt-1 flex h-3 w-full overflow-hidden rounded-sm bg-control" data-testid="coverage-bar">
                 {COVERAGE.filter((k) => c[k.key] > 0).map((k) => (
-                  <span key={k.key} className={`${k.fill} h-full border-r border-zinc-950 last:border-r-0`} style={{ width: `${(c[k.key] / c.merged) * 100}%` }} />
+                  <span key={k.key} className={`${k.fill} h-full border-r border-canvas last:border-r-0`} style={{ width: `${(c[k.key] / c.merged) * 100}%` }} />
                 ))}
               </span>
-              <ul className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-3 gap-y-0.5 text-xs text-zinc-300">
+              <ul className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-3 gap-y-0.5 text-xs text-fg-secondary">
                 {COVERAGE.map((k) => (
                   <li key={k.key} className="flex items-center gap-1.5">
                     <span aria-hidden="true" className={`h-2 w-2 rounded-sm ${k.fill}`} />
-                    {k.label} <span className="tabular-nums text-zinc-50">{c[k.key]}</span>
-                    {k.key === "human" && c.merged >= 10 && <span className="text-zinc-400">({pct(c.human / c.merged)})</span>}
+                    {k.label} <span className="tabular-nums text-fg-strong">{c[k.key]}</span>
+                    {k.key === "human" && c.merged >= 10 && <span className="text-fg-muted">({pct(c.human / c.merged)})</span>}
                   </li>
                 ))}
               </ul>
@@ -283,7 +283,7 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
         <div>
           <h3 className={sub}>Quick approvals with no comment, by PR size</h3>
           {(
-            <p className="text-sm text-zinc-200">
+            <p className="text-sm text-fg-secondary">
               small {r.rubber_stamp_by_size.small != null ? pct(r.rubber_stamp_by_size.small) : "under 10"} · medium {r.rubber_stamp_by_size.medium != null ? pct(r.rubber_stamp_by_size.medium) : "under 10"} · large{" "}
               {r.rubber_stamp_by_size.large != null ? pct(r.rubber_stamp_by_size.large) : "under 10"}
             </p>
@@ -294,23 +294,23 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
         <div>
           <h3 className={sub}>Waiting for a first human review</h3>
           {r.queue && (
-            <p className="text-sm tabular-nums text-zinc-200" data-testid="review-queue">
+            <p className="text-sm tabular-nums text-fg-secondary" data-testid="review-queue">
               under 4h {r.queue.under_4h} · 4 to 24h {r.queue.h4_24} · 1 to 3d {r.queue.d1_3} ·{" "}
               <Num href={hrefOf({ list: "stage=first_review&past=p85" }, scope)}>over 3d {r.queue.over_3d}</Num>
-              {r.gap != null && <span className="text-zinc-400"> · gap {signed(r.gap)} this week</span>}
+              {r.gap != null && <span className="text-fg-muted"> · gap {signed(r.gap)} this week</span>}
             </p>
           )}
           {r.flow && r.flow.length >= 2 && (
             <div className="mt-1">
               <QueueFlow weeks={r.flow} />
-              <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-zinc-400">
+              <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-fg-muted">
                 <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className="h-0.5 w-4 bg-amber-300" />
+                  <span aria-hidden="true" className="h-0.5 w-4 bg-warn" />
                   asked
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <svg aria-hidden="true" width="16" height="4" viewBox="0 0 16 4">
-                    <line x1="0" x2="16" y1="2" y2="2" className="stroke-sky-300" strokeWidth="1.5" strokeDasharray="4 3" />
+                    <line x1="0" x2="16" y1="2" y2="2" className="stroke-info" strokeWidth="1.5" strokeDasharray="4 3" />
                   </svg>
                   done
                 </span>
@@ -320,11 +320,11 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
         </div>
         )}
         {(conc || (r.single_reviewer_paths && r.single_reviewer_paths.length > 0)) && (
-        <div className="text-sm text-zinc-200">
+        <div className="text-sm text-fg-secondary">
           {conc && r.concentration.top_share != null && (
             <p data-testid="review-concentration">
-              The busiest 20% of reviewers did <span className="tabular-nums text-zinc-50">{pct(r.concentration.top_share)}</span> of human reviews
-              {r.concentration.delta != null && <span className="text-zinc-400"> ({signed(Math.round(r.concentration.delta * 100))} pts)</span>}.
+              The busiest 20% of reviewers did <span className="tabular-nums text-fg-strong">{pct(r.concentration.top_share)}</span> of human reviews
+              {r.concentration.delta != null && <span className="text-fg-muted"> ({signed(Math.round(r.concentration.delta * 100))} pts)</span>}.
             </p>
           )}
           {r.single_reviewer_paths && r.single_reviewer_paths.length > 0 && (
@@ -336,18 +336,18 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
         <div>
           <h3 className={sub}>CoderHelm&apos;s findings</h3>
           {(
-            <ol className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums text-zinc-200" data-testid="review-funnel">
+            <ol className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums text-fg-secondary" data-testid="review-funnel">
               <li>raised {r.funnel.raised}</li>
-              <li aria-hidden="true" className="text-zinc-400">/</li>
+              <li aria-hidden="true" className="text-fg-muted">/</li>
               <li>acknowledged {r.funnel.acknowledged}</li>
-              <li aria-hidden="true" className="text-zinc-400">/</li>
+              <li aria-hidden="true" className="text-fg-muted">/</li>
               <li>changed {r.funnel.changed}</li>
-              <li aria-hidden="true" className="text-zinc-400">/</li>
+              <li aria-hidden="true" className="text-fg-muted">/</li>
               <li>
                 verified fixed {r.funnel.verified}
-                {r.funnel.raised >= 10 && <span className="text-zinc-400"> ({pct(r.funnel.verified / r.funnel.raised)})</span>}
+                {r.funnel.raised >= 10 && <span className="text-fg-muted"> ({pct(r.funnel.verified / r.funnel.raised)})</span>}
               </li>
-              <li className="w-full text-xs text-zinc-400">dismissed as incorrect {r.funnel.incorrect}</li>
+              <li className="w-full text-xs text-fg-muted">dismissed as incorrect {r.funnel.incorrect}</li>
             </ol>
           )}
         </div>
@@ -376,7 +376,7 @@ export function SecurityPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
     k.zero(total(s.open), "open security fixes") && (
       <div key="open" className={row}>
         <span>Open security fixes</span>
-        <span className="text-sm tabular-nums text-zinc-200">{bySeverity(s.open!)}</span>
+        <span className="text-sm tabular-nums text-fg-secondary">{bySeverity(s.open!)}</span>
       </div>
     ),
     k.zero(s.past_sla?.length, "fixes past their SLA") && (
@@ -388,7 +388,7 @@ export function SecurityPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
         <ul className="mt-1 space-y-0.5">
           {s.past_sla!.slice(0, 3).map((x) => (
             <li key={x.key} className={`${sub} flex justify-between gap-2`}>
-              <Link href={prHref(x.key, scope)} className={`truncate rounded underline underline-offset-2 hover:text-zinc-100 ${focusRing}`}>
+              <Link href={prHref(x.key, scope)} className={`truncate rounded underline underline-offset-2 hover:text-fg ${focusRing}`}>
                 {x.key.split("/")[1]} ({x.severity})
               </Link>
               <span className="shrink-0 tabular-nums">{dur(x.age_secs)}</span>
@@ -433,7 +433,7 @@ export function SecurityPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
       <div key="alerts">
         <div className={row}>
           <span>Security alerts with no PR</span>
-          <span className="text-sm tabular-nums text-zinc-200" data-testid="security-alerts">
+          <span className="text-sm tabular-nums text-fg-secondary" data-testid="security-alerts">
             {bySeverity(s.alerts!.open_without_pr)}
           </span>
         </div>
@@ -445,7 +445,7 @@ export function SecurityPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
     s.dependency && s.dependency.some((d) => d.merge_rate != null) && (
       <div key="deps">
         <h3 className={sub}>Dependency PRs, 30 days: merged · superseded</h3>
-        <ul className="text-sm text-zinc-200">
+        <ul className="text-sm text-fg-secondary">
           {s.dependency
             .filter((d) => d.merge_rate != null)
             .map((d) => (
@@ -519,19 +519,19 @@ export function EventsPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
       {o.events == null ? (
         <NotYet m={missingFor(o, "events")} />
       ) : shown.length === 0 ? (
-        <p className="text-sm text-zinc-400">Nothing notable: no red main past its usual length, no reverts, bypasses, SLA breaches, new flaky checks or stopped runs.</p>
+        <p className="text-sm text-fg-muted">Nothing notable: no red main past its usual length, no reverts, bypasses, SLA breaches, new flaky checks or stopped runs.</p>
       ) : (
-        <ol className="divide-y divide-zinc-800" data-testid="event-rows">
+        <ol className="divide-y divide-line" data-testid="event-rows">
           {shown.map((e, i) => (
             <li key={`${e.at}-${i}`} className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 py-1.5 text-sm sm:grid-cols-[8.5rem_6rem_minmax(0,1fr)]">
-              <span className="text-xs tabular-nums text-zinc-400">{when(e.at)}</span>
-              <span className="hidden truncate text-xs text-zinc-400 sm:block">{e.repo.split("/")[1]}</span>
-              <span className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
-                <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
+              <span className="text-xs tabular-nums text-fg-muted">{when(e.at)}</span>
+              <span className="hidden truncate text-xs text-fg-muted sm:block">{e.repo.split("/")[1]}</span>
+              <span className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]">
+                <span className="inline-flex items-center gap-1 text-xs text-fg-muted">
                   <ShapeIcon shape={e.severity >= 3 ? "triangle" : e.severity === 2 ? "diamond" : "ring"} tone={e.severity >= 3 ? "danger" : e.severity === 2 ? "waiting" : "neutral"} live={false} />
                   {KIND_WORDS[e.kind] ?? e.kind}
                 </span>{" "}
-                <AnyLink link={e.link} scope={scope} className="rounded underline decoration-zinc-700 underline-offset-4 hover:decoration-zinc-300">
+                <AnyLink link={e.link} scope={scope} className="rounded underline decoration-line-strong underline-offset-4 hover:decoration-fg-muted">
                   {e.text}
                 </AnyLink>
               </span>
