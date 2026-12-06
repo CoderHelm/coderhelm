@@ -112,8 +112,8 @@ export function NeedRow({
           </span>
         )}
       </div>
-      <div className="mt-0.5 flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 sm:flex-nowrap">
-        <div className="min-w-0 flex-1 max-sm:basis-full">
+      <div className="mt-0.5 flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 lg:flex-nowrap">
+        <div className="min-w-0 flex-1 max-lg:basis-full">
           <div className="text-sm font-medium text-zinc-100">
             {item.href ? (
               <a href={item.href} className={`rounded hover:underline ${focusRing}`} {...(item.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
