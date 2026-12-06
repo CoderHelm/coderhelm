@@ -319,7 +319,7 @@ function SuggestionRow({
           {r.route && <Code>{r.route}</Code>}
           {incidents.map((e, i) =>
             e.url ? (
-              <Link key={i} href={e.url} className="text-bad-strong underline underline-offset-2 hover:text-bad-strong">
+              <Link key={i} href={e.url} className="text-bad underline underline-offset-2 hover:text-bad-strong">
                 {EVIDENCE_LABEL[e.kind]}: {e.text}
               </Link>
             ) : (

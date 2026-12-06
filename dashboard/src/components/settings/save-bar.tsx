@@ -56,7 +56,7 @@ export function SaveBar({
       aria-label="Save changes"
       data-testid={testId}
       className={`mt-8 rounded-lg border px-4 py-3 ${
-        raised ? "sticky bottom-[calc(var(--bottom-bar)+1rem)] z-10 border-line-emphasis bg-surface shadow-popover backdrop-blur" : "border-line bg-surface"
+        raised ? "sticky bottom-[calc(var(--bottom-bar)+1rem)] z-10 border-line-emphasis bg-raised/95 shadow-popover backdrop-blur" : "border-line bg-surface"
       }`}
     >
       {problem && (

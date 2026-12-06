@@ -1688,7 +1688,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
               ) : (
                 <a
                   href={`${apiBase()}/auth/microsoft${ssoOnly.teamId ? `?team_id=${encodeURIComponent(ssoOnly.teamId)}` : ""}`}
-                  className="block w-full rounded-lg bg-accent-solid px-4 py-2.5 text-center text-sm font-medium text-fg-strong hover:bg-accent-solid transition-colors"
+                  className="block w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-center text-sm font-medium text-fg-strong hover:bg-accent-solid transition-colors"
                   data-testid="sso-microsoft"
                 >
                   Continue with Microsoft
@@ -1773,7 +1773,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 <input type="password" name="password" id="login-password" autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button type="submit" disabled={loading || !email || !password}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Signing in..." : "Sign in"}
                 </button>
               </form>
@@ -1843,7 +1843,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   </label>
                 )}
                 <button type="submit" disabled={loading || !email || password.length < 8 || !agreedTos}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Creating account..." : "Create account"}
                 </button>
               </form>
@@ -1863,7 +1863,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   onKeyDown={(e) => e.key === "Enter" && handleVerify()}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide" />
                 <button onClick={handleVerify} disabled={loading || !code}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Verifying..." : "Verify email"}
                 </button>
               </div>
@@ -1903,7 +1903,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   onKeyDown={(e) => e.key === "Enter" && handleForgot()}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button onClick={handleForgot} disabled={loading || !email}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Sending..." : selfHosted ? "Send" : "Send reset code"}
                 </button>
               </div>
@@ -1929,7 +1929,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   onKeyDown={(e) => e.key === "Enter" && handleReset()}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button onClick={handleReset} disabled={loading || !code || newPassword.length < 8}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Resetting..." : "Reset password"}
                 </button>
               </div>
@@ -1947,7 +1947,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }}
                 className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide text-lg" />
               <button type="submit" disabled={loading || code.length < 6}
-                className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                 {loading ? "Checking..." : "Sign in"}
               </button>
               <button type="button" onClick={() => { setView("login"); setError(""); setCode(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
@@ -1971,7 +1971,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   onKeyDown={(e) => e.key === "Enter" && handleMfa()}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide text-lg" />
                 <button onClick={handleMfa} disabled={loading || code.length < 6}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Verifying..." : "Verify"}
                 </button>
               </div>
@@ -2001,7 +2001,7 @@ function OktaEmailForm({ email, onEmail }: { email: string; onEmail: (v: string)
       <input type="email" name="email" id="okta-email" required autoComplete="email" aria-label="Work email" placeholder="Work email" value={email} onChange={(e) => onEmail(e.target.value)}
         className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
       <button type="submit" disabled={!email}
-        className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+        className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
         Continue to Okta
       </button>
     </form>

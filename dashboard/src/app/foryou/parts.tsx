@@ -49,7 +49,7 @@ export function Card({ children, testId }: { children: ReactNode; testId?: strin
 
 export function GroupHead({ title, count, oldest }: { title: ReactNode; count: number; oldest?: string | null }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-raised px-4 py-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-raised px-4 py-2 text-xs font-semibold text-fg-muted">
       <span className="flex items-center gap-2">{title}</span>
       <span className="font-normal">{count}</span>
       {oldest && <span className="ml-auto font-normal normal-case tracking-normal text-fg-muted">oldest {waited(oldest)}</span>}
@@ -184,7 +184,7 @@ export function FitBadge({ ticket, fit }: { ticket: string; fit: Fit }) {
         </p>
         {fit.why.length > 0 && (
           <>
-            <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Why</p>
+            <p className="text-xs font-semibold text-fg-muted">Why</p>
             <ul className="mb-2 mt-1 space-y-1">
               {fit.why.map((w) => (
                 <li key={w} className="flex gap-2">
@@ -199,7 +199,7 @@ export function FitBadge({ ticket, fit }: { ticket: string; fit: Fit }) {
         )}
         {fit.missing.length > 0 && (
           <>
-            <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{fit.band === "not" ? "Why not" : "What's missing"}</p>
+            <p className="text-xs font-semibold text-fg-muted">{fit.band === "not" ? "Why not" : "What's missing"}</p>
             <ul className="mt-1 space-y-1">
               {fit.missing.map((w) => (
                 <li key={w} className="flex gap-2">
@@ -470,7 +470,7 @@ export function SuggestionBlock({
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 text-sm">
-            <span className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-info">
+            <span className="flex items-center gap-1 text-xs font-semibold text-info">
               <Mark className="h-4 w-4" />
               Suggested
             </span>

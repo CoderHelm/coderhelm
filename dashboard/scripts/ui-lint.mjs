@@ -42,7 +42,7 @@
 //                    `{/* ui-lint-allow native-select: <reason> */}`
 //   type-ramp        a font size, weight or line height off the ramp in src/app/tokens.css:
 //                    `text-[13px]`, `text-[0.8rem]`, `text-4xl` and up, `font-bold`, `font-light`,
-//                    `leading-[1.1]`, or a number for `fontSize` in code. Sizes are text-xs (13px),
+//                    `leading-[1.1]`, `uppercase` labels, or a number for `fontSize` in code. Sizes are text-xs (13px),
 //                    text-sm (15px), text-base (16px), text-lg (18px), text-xl (20px), text-2xl (24px)
 //                    and text-3xl (32px); weights are normal, medium and semibold (DESIGN.md)
 //   spacing-scale    a padding, margin or gap off the 4px scale: an arbitrary length
@@ -482,7 +482,7 @@ const TOKEN_FILES = new Set(["src/app/tokens.css", "src/lib/tokens.ts"]);
 const TOKENS_LATER = [/^src\/app\/(?!layout\.tsx$|not-found\.tsx$|globals\.css$|tokens\.css$|foryou\/)/];
 const tokensLater = (rel) => TOKENS_LATER.some((re) => re.test(rel));
 const SPACE_STEPS = new Set(["0", "px", "0.5", "1", "1.5", "2", "2.5", "3", "4", "5", "6", "8", "10", "12", "16", "20", "24", "auto", "full"]);
-const SPACE = /^-?(p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)-(.+)$/;
+const SPACE = /^-?(px|py|pt|pb|pl|pr|ps|pe|p|mx|my|mt|mb|ml|mr|ms|me|m|gap-x|gap-y|gap|space-x|space-y)-(.+)$/;
 const PALETTE = /^(text|bg|border|border-[xytblr]|divide|ring|outline|fill|stroke|placeholder|decoration|accent|caret)-(zinc|neutral|gray|slate|stone|emerald|green|amber|yellow|red|rose|sky|cyan|blue|indigo|teal|orange|violet|purple|pink|fuchsia|lime)-\d{2,3}(\/\S+)?$/;
 const PALETTE_WB = /^(text|bg|border|divide|ring|outline|fill|stroke|placeholder|decoration)-(white|black)(\/\S+)?$/;
 const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
@@ -544,6 +544,7 @@ for (const file of [...walk(SRC), ...walkCss(SRC)]) {
       if (/^text-\[\d*\.?\d+(px|rem|em|pt|%)\]$/.test(base)) push("type-ramp", i, col, `${tok}: an arbitrary font size. Use the ramp: text-xs 13, text-sm 15, text-base 16, text-lg 18, text-xl 20, text-2xl 24, text-3xl 32 (inline code: text-code-inline)`);
       else if (/^text-([4-9]xl)$/.test(base)) push("type-ramp", i, col, `${tok}: past the ramp; text-3xl (32px) is the largest`);
       else if (/^font-(thin|extralight|light|bold|extrabold|black)$/.test(base)) push("type-ramp", i, col, `${tok}: three weights only, font-normal, font-medium and font-semibold`);
+      else if (base === "uppercase") push("type-ramp", i, col, "uppercase: labels and group headers are sentence case (DESIGN.md, Lists); a heading is <SectionHeading> or text-section-title");
       else if (/^leading-\[\d*\.?\d+(px|rem|em)?\]$/.test(base)) push("type-ramp", i, col, `${tok}: each size has its own line height; use leading-none, leading-tight or leading-relaxed if it must change`);
       const sp = base.match(SPACE);
       if (sp) {
@@ -567,7 +568,7 @@ for (const file of [...walk(SRC), ...walkCss(SRC)]) {
   const body = ts_.slice(ts_.indexOf("export const TOKENS"), ts_.indexOf("} as const"));
   for (const m of body.matchAll(/^\s*"?([\w-]+)"?:\s*"([^"]+)"/gm)) {
     if (cssVals[m[1]] !== m[2].toLowerCase()) {
-      errors.push({ rule: "token-drift", file: "src/lib/tokens.ts", line: ts_.slice(0, m.index).split("\n").length + 1, col: 1, message: `${m[1]} is ${m[2]} here but ${cssVals[m[1]] ?? "missing"} in src/app/tokens.css (--ch-${m[1]})` });
+      errors.push({ rule: "token-drift", file: "src/lib/tokens.ts", line: ts_.slice(0, ts_.indexOf("export const TOKENS") + m.index).split("\n").length + 1, col: 1, message: `${m[1]} is ${m[2]} here but ${cssVals[m[1]] ?? "missing"} in src/app/tokens.css (--ch-${m[1]})` });
     }
   }
 }

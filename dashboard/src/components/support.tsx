@@ -281,9 +281,9 @@ export function SupportThread({
           if (e.type === "unread") {
             return (
               <li key="unread" role="separator" aria-label="New since you last looked" data-testid="unread-divider" className="relative flex items-center gap-2 py-2 pl-10 text-xs font-medium text-bad">
-                <span className="h-px flex-1 bg-bad-soft" aria-hidden="true" />
+                <span className="h-px flex-1 bg-bad-solid/40" aria-hidden="true" />
                 New
-                <span className="h-px w-6 bg-bad-soft" aria-hidden="true" />
+                <span className="h-px w-6 bg-bad-solid/40" aria-hidden="true" />
               </li>
             );
           }
@@ -333,7 +333,7 @@ export function SupportThread({
             type="button"
             onClick={jump}
             data-testid="jump-to-latest"
-            className={`pointer-events-auto inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-xs font-medium text-fg shadow-popover hover:bg-control ${focusRing}`}
+            className={`pointer-events-auto inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line-strong bg-raised/95 px-3 text-xs font-medium text-fg shadow-popover hover:bg-control ${focusRing}`}
           >
             Jump to latest <span aria-hidden="true">↓</span>
           </button>
@@ -402,7 +402,7 @@ function MessageRow({
             <span className={`text-sm font-medium ${support ? "text-info" : "text-fg"}`} title={who.title} data-testid="message-author">
               {who.name}
             </span>
-            {support && admin && <span className="rounded border border-info-line px-1 text-xs uppercase tracking-wide text-info">Support</span>}
+            {support && admin && <span className="rounded border border-info-line px-1 text-xs text-info">Support</span>}
             <Time iso={m.created_at} className="text-xs text-fg-muted" />
           </div>
         )}
@@ -932,7 +932,7 @@ function AddPeople({
 export function PanelSection({ title, children, testId }: { title: ReactNode; children: ReactNode; testId?: string }) {
   return (
     <section className="min-w-0 border-t border-line pt-4 first:border-t-0 first:pt-0" data-testid={testId}>
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">{title}</h2>
+      <h2 className="mb-2 text-section-title text-fg">{title}</h2>
       {children}
     </section>
   );
@@ -965,7 +965,7 @@ export function TicketContext({
   if (c.page) {
     rows.push([
       "Page",
-      <Link key="page" href={c.page} className={`rounded text-fg underline underline-offset-4 hover:text-fg ${focusRing}`}>
+      <Link key="page" href={c.page} className={`rounded text-fg underline underline-offset-4 hover:text-fg-strong ${focusRing}`}>
         {pageWords(c.page)}
       </Link>,
     ]);
@@ -1059,7 +1059,7 @@ export function TicketHeader({
 }) {
   const opened = new Date(ticket.created_at);
   return (
-    <header className="min-w-0 border-b border-line bg-inset pb-3 backdrop-blur md:sticky md:top-12 md:z-20 md:-mx-1 md:px-1 md:pt-2" data-testid="ticket-header">
+    <header className="min-w-0 border-b border-line bg-canvas/95 pb-3 backdrop-blur md:sticky md:top-12 md:z-20 md:-mx-1 md:px-1 md:pt-2" data-testid="ticket-header">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           {/* The page's title; the top bar above names the ticket in the trail. */}
@@ -1315,7 +1315,7 @@ export function AttachPicker({
                   data-testid="attach-result"
                   className={`flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-hover disabled:opacity-50 ${focusRing}`}
                 >
-                  <span className="mt-0.5 shrink-0 rounded border border-line-strong px-1 text-xs uppercase tracking-wide text-fg-muted">{KIND_LABEL[h.item.kind]}</span>
+                  <span className="mt-0.5 shrink-0 rounded border border-line-strong px-1 text-xs text-fg-muted">{KIND_LABEL[h.item.kind]}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-fg">{h.item.label || h.item.id}</span>
                     {h.sub && <span className="block truncate text-xs text-fg-muted">{h.sub}</span>}

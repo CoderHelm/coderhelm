@@ -312,7 +312,7 @@ export function SupportViewBanner() {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         <p className="min-w-0 [overflow-wrap:anywhere]">
           <span className="font-semibold">Support view</span> of <span className="font-semibold">{view.team_name || view.team_id}</span>
-          <span className="mx-1.5 rounded border border-warn-line px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide">read only</span>
+          <span className="mx-1.5 rounded border border-warn-line px-1.5 py-0.5 text-xs font-medium">Read only</span>
           <span className="text-warn-strong/80">{left || "ending now"}</span>
         </p>
         <button type="button" onClick={() => void exit()} className={`shrink-0 rounded-md bg-warn-solid px-3 py-1 text-sm font-medium text-fg-inverse hover:bg-warn-strong ${focusRing}`}>

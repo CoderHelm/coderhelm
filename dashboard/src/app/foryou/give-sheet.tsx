@@ -118,7 +118,7 @@ export function GiveSheet({
               <span className="text-fg-muted">Nothing starts until you confirm</span>
             </p>
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Plan preview</h3>
+              <h3 className="text-section-title text-fg">Plan preview</h3>
               <p className="mt-1 text-fg-secondary" data-testid="fy-plan-text">
                 {preview.plan.text}
               </p>
@@ -134,7 +134,7 @@ export function GiveSheet({
               )}
             </div>
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Repositories it will touch</h3>
+              <h3 className="text-section-title text-fg">Repositories it will touch</h3>
               {preview.repos.length ? (
                 <p className="mt-1 flex flex-wrap gap-2">
                   {preview.repos.map((r) => (
@@ -150,7 +150,7 @@ export function GiveSheet({
             </div>
             {preview.fit.why.length > 0 && (
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">What it has</h3>
+                <h3 className="text-section-title text-fg">What it has</h3>
                 <ul className="mt-1 space-y-1">
                   {preview.fit.why.map((w) => (
                     <li key={w} className="flex gap-2 text-fg">

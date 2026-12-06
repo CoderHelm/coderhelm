@@ -73,7 +73,7 @@ function DayBars({ days }: { days: number[] }) {
   return (
     <span className="mt-1 flex h-5 items-end gap-0.5" role="img" aria-label={`Searches per day: ${days.join(", ")}`}>
       {days.map((d, i) => (
-        <span key={i} className="w-1.5 rounded-sm bg-info-soft" style={{ height: `${Math.max(8, Math.round((d / max) * 100))}%` }} />
+        <span key={i} className="w-1.5 rounded-sm bg-info-solid/70" style={{ height: `${Math.max(8, Math.round((d / max) * 100))}%` }} />
       ))}
     </span>
   );
@@ -247,7 +247,7 @@ export function ProblemsBanner({
 /** The sections, as links: one row that wraps, sticky under the top bar. */
 export function PageNav({ sections }: { sections: { id: string; label: string }[] }) {
   return (
-    <nav aria-label="On this page" className="mt-5 rounded-lg border border-line bg-inset px-2 py-1.5 backdrop-blur sm:px-3 lg:sticky lg:top-2 lg:z-10" data-testid="page-nav">
+    <nav aria-label="On this page" className="mt-5 rounded-lg border border-line bg-canvas/90 px-2 py-1.5 backdrop-blur sm:px-3 lg:sticky lg:top-2 lg:z-10" data-testid="page-nav">
       <ul className="flex min-w-0 flex-wrap gap-x-1 gap-y-1">
         {sections.map((s) => (
           <li key={s.id}>

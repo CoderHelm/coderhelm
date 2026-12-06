@@ -39,7 +39,7 @@ export function RunResult({ run, label = "Result" }: { run: ToolRunResult; label
   return (
     <div className="rounded-lg border border-line bg-canvas">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-        <span className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{label}</span>
+        <span className="text-xs font-semibold text-fg-muted">{label}</span>
         <span className="text-xs text-fg-muted">
           {[run.note, typeof run.ms === "number" ? `${run.ms} ms` : "", run.hidden_count ? `${run.hidden_count} values hidden` : ""]
             .filter(Boolean)

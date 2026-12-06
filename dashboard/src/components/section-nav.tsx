@@ -43,7 +43,7 @@ export function SectionNav({ sections, label = "On this page" }: { sections: Nav
   return (
     <nav aria-label={label} className="hidden lg:block">
       <div className="sticky top-8">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">{label}</p>
+        <p className="mb-2 text-xs font-semibold text-fg-muted">{label}</p>
         <ul className="space-y-0.5 border-l border-line">
           {sections.map((s) => {
             const on = s.id === active;

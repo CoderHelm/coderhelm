@@ -904,7 +904,7 @@ function ChooseStep({
           <span className="block text-xs text-fg-muted">PDF, Word, Markdown, text, spreadsheets or web pages</span>
         </span>
       </button>
-      <p className="mt-6 text-xs font-medium uppercase tracking-wide text-fg-muted">Bring in a knowledge base you already have</p>
+      <p className="mt-6 text-xs font-medium text-fg-muted">Bring in a knowledge base you already have</p>
       <div className="mt-2 grid gap-3 sm:grid-cols-3" data-testid="import-tiles">
         {wide("s3", "Amazon S3", "Documents in a bucket or its folders, kept in sync")}
         {wide("bedrock_import", "Import a Bedrock knowledge base", "Read what it was built from and index it here")}
@@ -1503,7 +1503,7 @@ export function ProgressBar({ value, indeterminate = false }: { value: number; i
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-control" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={indeterminate ? undefined : Math.round(value * 100)}>
       {indeterminate ? (
-        <div className="h-full w-1/3 animate-[kn-slide_1.4s_ease-in-out_infinite] rounded-full bg-info-soft motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40" />
+        <div className="h-full w-1/3 animate-[kn-slide_1.4s_ease-in-out_infinite] rounded-full bg-info-solid/80 motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40" />
       ) : (
         <div className="h-full rounded-full bg-good-solid transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.max(4, Math.round(value * 100))}%` }} />
       )}

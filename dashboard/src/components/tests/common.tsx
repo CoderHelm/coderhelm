@@ -28,9 +28,9 @@ export function StatePill({ state }: { state: TestState }) {
 }
 
 const ATTEMPT_STYLE: Record<TestAttempt["status"], string> = {
-  passed: "bg-good-soft border-good-line",
-  failed: "bg-bad-soft border-bad-line",
-  timedOut: "bg-bad-soft border-bad-line",
+  passed: "bg-good-solid/80 border-good-line",
+  failed: "bg-bad-solid/80 border-bad-line",
+  timedOut: "bg-bad-solid/80 border-bad-line",
   interrupted: "bg-line-emphasis border-line-emphasis",
   skipped: "bg-transparent border-line-emphasis",
 };
