@@ -106,7 +106,7 @@ function Consent() {
         title={`Let ${req.client_name} use CoderHelm as you?`}
         lead={
           <p>
-            It will act as <strong className="font-medium text-zinc-200">{req.email}</strong> in this team, and can do only what your role
+            It will act as <strong className="font-medium text-fg">{req.email}</strong> in this team, and can do only what your role
             allows. You can remove it at any time.
           </p>
         }
@@ -114,33 +114,33 @@ function Consent() {
 
       <div className="mt-6 space-y-4">
         <section aria-labelledby="consent-who" className={cardClass} data-testid="consent-who">
-          <h2 id="consent-who" className="mb-2 text-sm font-semibold text-zinc-100">
+          <h2 id="consent-who" className="mb-2 text-sm font-semibold text-fg">
             Who is asking
           </h2>
           <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-            <dt className="text-zinc-400">App</dt>
-            <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]" data-testid="consent-app">
+            <dt className="text-fg-muted">App</dt>
+            <dd className="min-w-0 text-fg [overflow-wrap:anywhere]" data-testid="consent-app">
               {req.client_name}
             </dd>
-            <dt className="text-zinc-400">Sends you back to</dt>
+            <dt className="text-fg-muted">Sends you back to</dt>
             <dd className="min-w-0" data-testid="consent-host">
               <Code>{req.redirect_host}</Code>
             </dd>
           </dl>
-          <p className="mt-3 text-xs text-zinc-400">
+          <p className="mt-3 text-xs text-fg-muted">
             The app chose its own name, so check the address it sends you back to. If you didn&apos;t just add CoderHelm to an app, choose
             Don&apos;t allow.
           </p>
         </section>
 
         <section aria-labelledby="consent-what" className={cardClass}>
-          <h2 id="consent-what" className="mb-3 text-sm font-semibold text-zinc-100">
+          <h2 id="consent-what" className="mb-3 text-sm font-semibold text-fg">
             What it may do
           </h2>
           <ul className="space-y-3 text-sm" aria-label="What the app may do">
             {read.map((s) => (
-              <li key={s.key} className="flex items-start gap-2 text-zinc-200" data-testid="consent-scope">
-                <span aria-hidden="true" className="mt-0.5 text-emerald-400">
+              <li key={s.key} className="flex items-start gap-2 text-fg" data-testid="consent-scope">
+                <span aria-hidden="true" className="mt-0.5 text-good">
                   <CheckIcon />
                 </span>
                 <ScopeWords s={s} />
@@ -159,14 +159,14 @@ function Consent() {
                 <input
                   id={writeId}
                   type="checkbox"
-                  className={`mt-0.5 h-4 w-4 shrink-0 accent-blue-500 ${focusRing}`}
+                  className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`}
                   checked={allowWrite}
                   disabled={!req.can_act}
                   onChange={(e) => setAllowWrite(e.target.checked)}
                 />
-                <label htmlFor={writeId} className={req.can_act ? "text-zinc-200" : "text-zinc-400"}>
+                <label htmlFor={writeId} className={req.can_act ? "text-fg" : "text-fg-muted"}>
                   {write.label}
-                  {!write.requested && req.can_act && <span className="block text-xs text-zinc-400">The app didn&apos;t ask for this. Leave it off unless you want the app to act.</span>}
+                  {!write.requested && req.can_act && <span className="block text-xs text-fg-muted">The app didn&apos;t ask for this. Leave it off unless you want the app to act.</span>}
                 </label>
               </li>
             )}
@@ -175,14 +175,14 @@ function Consent() {
                 <input
                   id={knowledgeId}
                   type="checkbox"
-                  className={`mt-0.5 h-4 w-4 shrink-0 accent-blue-500 ${focusRing}`}
+                  className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`}
                   checked={allowKnowledge}
                   onChange={(e) => setAllowKnowledge(e.target.checked)}
                   data-testid="consent-knowledge"
                 />
-                <label htmlFor={knowledgeId} className="text-zinc-200">
+                <label htmlFor={knowledgeId} className="text-fg">
                   <ScopeWords s={know} />
-                  <span className="block text-xs text-zinc-400">
+                  <span className="block text-xs text-fg-muted">
                     {know.requested
                       ? "The app gets passages from the knowledge bases you can read in Chat, nothing more."
                       : "The app didn't ask to search knowledge. Leave it off unless you want it to."}
@@ -192,12 +192,12 @@ function Consent() {
             )}
           </ul>
           {req.reader && (
-            <p className="mt-3 text-xs text-zinc-400" data-testid="consent-reader">
+            <p className="mt-3 text-xs text-fg-muted" data-testid="consent-reader">
               You signed in as a reader: you read what the team opens to readers, change nothing, and don&apos;t take a seat.
             </p>
           )}
           {!req.can_act && (
-            <p className="mt-3 text-xs text-zinc-400" data-testid="consent-read-only">
+            <p className="mt-3 text-xs text-fg-muted" data-testid="consent-read-only">
               Your role only reads, so the app can only read too.
             </p>
           )}
@@ -216,9 +216,9 @@ function Consent() {
           </div>
         )}
 
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-fg-muted">
           Every call the app makes is checked against your role and written to the team&apos;s log. See and remove connected apps in{" "}
-          <Link href="/settings/connected-apps/" className="text-zinc-300 underline underline-offset-2 hover:text-zinc-100">
+          <Link href="/settings/connected-apps/" className="text-fg-secondary underline underline-offset-2 hover:text-fg">
             Settings, Connected AI apps
           </Link>
           .
@@ -232,10 +232,10 @@ function Consent() {
 function ScopeWords({ s }: { s: Pick<ConsentScope, "label" | "plain" | "opens"> }) {
   return (
     <span>
-      {s.plain ? <strong className="font-medium text-zinc-100">{s.plain}: </strong> : null}
+      {s.plain ? <strong className="font-medium text-fg">{s.plain}: </strong> : null}
       {s.label}
       {s.opens && s.opens.length > 0 && (
-        <span className="block text-xs text-zinc-400" data-testid="consent-opens">
+        <span className="block text-xs text-fg-muted" data-testid="consent-opens">
           Opens {s.opens.join(", ")}
         </span>
       )}
@@ -247,10 +247,10 @@ function LookupChoice({ s, checked, onChange }: { s: LookupScope; checked: boole
   const id = useId();
   return (
     <li className="flex items-start gap-2" data-testid="consent-lookup" data-key={s.key}>
-      <input id={id} type="checkbox" className={`mt-0.5 h-4 w-4 shrink-0 accent-blue-500 ${focusRing}`} checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <label htmlFor={id} className="text-zinc-200">
+      <input id={id} type="checkbox" className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <label htmlFor={id} className="text-fg">
         <ScopeWords s={s} />
-        {s.requested && !s.default && <span className="block text-xs text-zinc-400">The app asked for this. Tick it only if you want the app to read it.</span>}
+        {s.requested && !s.default && <span className="block text-xs text-fg-muted">The app asked for this. Tick it only if you want the app to read it.</span>}
       </label>
     </li>
   );

@@ -156,12 +156,12 @@ export function DraftPanel({
   const changed = changeWords(change);
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="draft-panel">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto rounded-lg border border-line bg-surface p-4">
         <div className="min-w-0">
-          <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+          <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
             {live ? (
-              <span className="inline-flex items-center gap-1.5 text-sky-300">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />
+              <span className="inline-flex items-center gap-1.5 text-info">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-info-solid motion-reduce:animate-none" />
                 Writing the plan…
               </span>
             ) : (
@@ -174,14 +174,14 @@ export function DraftPanel({
             )}
           </div>
           {plan?.title ? (
-            <h2 className={`text-base font-semibold text-zinc-100 ${change?.header && !live ? "rounded bg-sky-500/10 px-1 -mx-1" : ""}`}>
+            <h2 className={`text-base font-semibold text-fg ${change?.header && !live ? "rounded bg-info-soft px-1 -mx-1" : ""}`}>
               {plan.title}
             </h2>
           ) : (
             <Skeleton className="mt-1 h-5 w-3/4" />
           )}
           {plan?.description && <div className="mt-1"><Markdown>{plan.description}</Markdown></div>}
-          {plan?.repo && <p className="mt-1 text-xs text-zinc-400">{plan.repo}</p>}
+          {plan?.repo && <p className="mt-1 text-xs text-fg-muted">{plan.repo}</p>}
         </div>
 
         <ol className="space-y-2" aria-label="Draft tasks">
@@ -191,15 +191,15 @@ export function DraftPanel({
               <li
                 key={i}
                 className={`rounded-lg border p-3 animate-message-in motion-reduce:animate-none ${
-                  mark ? "border-sky-500/40 bg-sky-500/5" : "border-zinc-800"
+                  mark ? "border-info-line bg-info-soft" : "border-line"
                 }`}
               >
                 <div className="flex gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-xs tabular-nums text-zinc-400">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-control text-xs tabular-nums text-fg-muted">
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-200">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
                       <span className="min-w-0">{task.title || "…"}</span>
                       {mark && <Chip tone="live">{mark === "new" ? "New" : "Changed"}</Chip>}
                     </p>
@@ -210,7 +210,7 @@ export function DraftPanel({
                     )}
                     {task.acceptance_criteria && !live && (
                       <details className="group mt-1.5">
-                        <summary className={`cursor-pointer list-none rounded text-xs text-zinc-400 hover:text-zinc-300 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+                        <summary className={`cursor-pointer list-none rounded text-xs text-fg-muted hover:text-fg-secondary [&::-webkit-details-marker]:hidden ${focusRing}`}>
                           <span aria-hidden="true" className="mr-1 inline-block transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
                           Done when
                         </summary>
@@ -226,7 +226,7 @@ export function DraftPanel({
           })}
           {live &&
             Array.from({ length: (plan?.tasks.length ?? 0) > 0 ? 1 : 3 }).map((_, i) => (
-              <li key={`s${i}`} aria-hidden="true" className="rounded-lg border border-zinc-800 p-3 opacity-50">
+              <li key={`s${i}`} aria-hidden="true" className="rounded-lg border border-line p-3 opacity-50">
                 <Skeleton className="h-3.5 w-3/4" />
                 <Skeleton className="mt-2 h-3 w-full" />
               </li>
@@ -237,7 +237,7 @@ export function DraftPanel({
       {draft && !live && (
         <div className="mt-3 space-y-3">
           <div>
-            <p className="mb-1.5 text-xs text-zinc-400">Each task becomes</p>
+            <p className="mb-1.5 text-xs text-fg-muted">Each task becomes</p>
             <div className="flex gap-2" role="group" aria-label="Destination">
               <DestButton on={destination === "github" || !jiraReady} onClick={() => onDestination("github")} icon={<GitHubIcon />}>
                 GitHub Issues
@@ -256,7 +256,7 @@ export function DraftPanel({
           <button type="button" onClick={onSave} disabled={saving} className={`${primaryButton} ${fullWidthOnPhone} font-semibold`}>
             {saving ? "Saving..." : "Save plan"}
           </button>
-          <p className="text-center text-xs text-zinc-400">Nothing runs yet. You approve each task on the plan&apos;s page.</p>
+          <p className="text-center text-xs text-fg-muted">Nothing runs yet. You approve each task on the plan&apos;s page.</p>
         </div>
       )}
     </div>
@@ -286,7 +286,7 @@ function DestButton({
       title={title}
       onClick={onClick}
       className={`flex min-h-9 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
-        on ? "border-zinc-500 bg-zinc-800 text-zinc-100" : "border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"
+        on ? "border-line-emphasis bg-control text-fg" : "border-line text-fg-subtle hover:border-line-strong hover:text-fg-secondary"
       }`}
     >
       <span aria-hidden="true" className="inline-flex scale-90">

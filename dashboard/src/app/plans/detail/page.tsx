@@ -289,7 +289,7 @@ function PlanDetail() {
   if (!planId) {
     return (
       <Page>
-        <p className="mt-4 text-zinc-500">No plan selected. Pick one from the plans list.</p>
+        <p className="mt-4 text-fg-subtle">No plan selected. Pick one from the plans list.</p>
       </Page>
     );
   }
@@ -381,7 +381,7 @@ function PlanDetail() {
     <Page>
       <header className="min-w-0" data-testid="plan-header">
         <PageHeader detail title={plan.title || "Untitled plan"} actions={primary} more={more} />
-        <ul className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400" aria-label="About this plan" data-testid="plan-summary">
+        <ul className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted" aria-label="About this plan" data-testid="plan-summary">
           <li>
             <StatusText look={planStatusLook(state)} />
           </li>
@@ -396,7 +396,7 @@ function PlanDetail() {
           )}
           <li>
             {isDraft ? (
-              <button type="button" onClick={openDetails} className={`rounded underline decoration-zinc-700 underline-offset-2 hover:text-zinc-300 ${focusRing}`}>
+              <button type="button" onClick={openDetails} className={`rounded underline decoration-line-strong underline-offset-2 hover:text-fg-secondary ${focusRing}`}>
                 {destinationWords(plan.destination)}
               </button>
             ) : (
@@ -415,7 +415,7 @@ function PlanDetail() {
         </ul>
         {!isDraft && <StateBar counts={plan.counts} className="mt-3" />}
         {isDraft && draftCount > 0 && (
-          <p className="mt-3 max-w-prose text-xs text-zinc-300" data-testid="plan-estimate">
+          <p className="mt-3 max-w-prose text-xs text-fg-secondary" data-testid="plan-estimate">
             Approving all {draftCount} task{draftCount === 1 ? "" : "s"} starts {estimateWords(estimate, draftCount)}.
           </p>
         )}
@@ -466,18 +466,18 @@ function PlanDetail() {
                 if (o !== (specOpen ?? isDraft)) setSpecOpen(o);
               }}
             >
-              <summary className={`flex cursor-pointer list-none items-center gap-2 border-b border-zinc-800 pb-2 [&::-webkit-details-marker]:hidden ${focusRing}`}>
-                <span aria-hidden="true" className="inline-flex text-zinc-400 transition-transform group-open:rotate-90 motion-reduce:transition-none">
+              <summary className={`flex cursor-pointer list-none items-center gap-2 border-b border-line pb-2 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+                <span aria-hidden="true" className="inline-flex text-fg-muted transition-transform group-open:rotate-90 motion-reduce:transition-none">
                   <ChevronRightIcon />
                 </span>
-                <h2 id="spec-heading" className="text-base font-semibold text-zinc-100">
+                <h2 id="spec-heading" className="text-base font-semibold text-fg">
                   Spec
                 </h2>
-                <span className="text-xs text-zinc-400">what and why, as written</span>
+                <span className="text-xs text-fg-muted">what and why, as written</span>
               </summary>
               <div className="mt-4 space-y-6">
                 {plan.description && (
-                  <div className="text-sm [&_p]:text-zinc-300" data-testid="plan-overview">
+                  <div className="text-sm [&_p]:text-fg-secondary" data-testid="plan-overview">
                     <Markdown>{plan.description}</Markdown>
                   </div>
                 )}
@@ -532,13 +532,13 @@ function DocSection({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="min-w-0 scroll-mt-8">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-zinc-800 pb-2">
-        <h2 id={`${id}-heading`} className="text-base font-semibold text-zinc-100">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line pb-2">
+        <h2 id={`${id}-heading`} className="text-base font-semibold text-fg">
           {title}
         </h2>
         {aside && <span className={`text-xs ${TONES.neutral.text}`}>{aside}</span>}
       </div>
-      {note && <p className="mb-3 max-w-prose text-xs text-zinc-400">{note}</p>}
+      {note && <p className="mb-3 max-w-prose text-xs text-fg-muted">{note}</p>}
       {children}
     </section>
   );

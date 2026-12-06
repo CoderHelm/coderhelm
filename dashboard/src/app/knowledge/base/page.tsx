@@ -622,7 +622,7 @@ function BaseView() {
         )}
 
         {problems.length > 0 && (
-          <div className="mt-6 rounded-xl border border-orange-500/30 bg-orange-500/5 p-4 text-sm text-orange-200" data-testid="upload-problems" role="alert">
+          <div className="mt-6 rounded-xl border border-severe-line bg-severe-soft p-4 text-sm text-severe-strong" data-testid="upload-problems" role="alert">
             <ul className="space-y-1">
               {problems.map((p) => (
                 <li key={p}>{p}</li>
@@ -652,7 +652,7 @@ function BaseView() {
         {!inPlace && base && !empty && (
           <>
             <Section title="Connections" id="connections" description="Where its pages come from, how each one connects, and whether it is up to date.">
-              <ul className="min-w-0 divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40" data-testid="sources">
+              <ul className="min-w-0 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="sources">
                 {sources.map((s) => (
                   <ConnectionRow
                     key={s.id}
@@ -666,19 +666,19 @@ function BaseView() {
                   />
                 ))}
                 {(uploadsCount > 0 || uploads.length > 0) && (
-                  <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5" data-testid="uploads-card">
+                  <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3" data-testid="uploads-card">
                     <SourceLogo kind="upload" size="md" />
                     <div className="min-w-0 flex-1 basis-40">
-                      <h3 className="text-sm font-semibold text-zinc-100">Uploaded files</h3>
-                      <p className="mt-0.5 text-xs text-zinc-400">
+                      <h3 className="text-sm font-semibold text-fg">Uploaded files</h3>
+                      <p className="mt-0.5 text-xs text-fg-muted">
                         {itemWord("upload", uploadsCount)} · {canManage ? "drop files anywhere on this page" : "files people uploaded"}
                       </p>
                       {uploads.length > 0 && (
                         <ul className="mt-2 space-y-1" aria-label="Uploading">
                           {uploads.map((u) => (
                             <li key={u.key} className="flex min-w-0 items-center gap-2 text-xs" data-testid="upload-progress">
-                              <span className="min-w-0 flex-1 truncate text-zinc-300">{u.name}</span>
-                              <span className="shrink-0 text-zinc-500">{Math.round(u.progress * 100)}%</span>
+                              <span className="min-w-0 flex-1 truncate text-fg-secondary">{u.name}</span>
+                              <span className="shrink-0 text-fg-subtle">{Math.round(u.progress * 100)}%</span>
                             </li>
                           ))}
                         </ul>
@@ -752,11 +752,11 @@ function BaseView() {
         )}
 
         {dragging && (
-          <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 backdrop-blur-sm" data-testid="drop-overlay">
-            <div className="flex flex-col items-center rounded-2xl border border-emerald-400/40 bg-zinc-900 px-10 py-8 text-center shadow-2xl">
+          <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 backdrop-blur-sm" data-testid="drop-overlay">
+            <div className="flex flex-col items-center rounded-xl border border-good-line bg-raised px-10 py-8 text-center shadow-popover">
               <SourceLogo kind="upload" size="lg" />
-              <p className="mt-4 text-base font-semibold text-zinc-100">Drop to add to {base?.name ?? "this knowledge base"}</p>
-              <p className="mt-1 text-sm text-zinc-400">{limits ? `Up to ${Math.round(limits.max_file_bytes / (1024 * 1024))} MB each` : ""}</p>
+              <p className="mt-4 text-base font-semibold text-fg">Drop to add to {base?.name ?? "this knowledge base"}</p>
+              <p className="mt-1 text-sm text-fg-muted">{limits ? `Up to ${Math.round(limits.max_file_bytes / (1024 * 1024))} MB each` : ""}</p>
             </div>
           </div>
         )}
@@ -832,14 +832,14 @@ function BaseView() {
 /** A base with nothing in it yet: what it is for, and the one thing to do. */
 function EmptyBase({ canManage, onAdd }: { canManage: boolean; onAdd: () => void }) {
   return (
-    <div className="mt-8 flex min-w-0 flex-col items-center rounded-xl border border-zinc-800 bg-zinc-900/40 px-6 py-12 text-center" data-testid="empty-base">
+    <div className="mt-8 flex min-w-0 flex-col items-center rounded-lg border border-line bg-surface px-6 py-12 text-center" data-testid="empty-base">
       <div className="flex items-center gap-2" aria-hidden="true">
         {(["confluence", "notion", "google_drive", "github", "upload"] as const).map((k) => (
           <SourceLogo key={k} kind={k} size="md" />
         ))}
       </div>
-      <h2 className="mt-5 text-base font-semibold text-zinc-100">Add where this knowledge lives</h2>
-      <p className="mt-1 max-w-md text-sm text-zinc-400">
+      <h2 className="mt-5 text-base font-semibold text-fg">Add where this knowledge lives</h2>
+      <p className="mt-1 max-w-md text-sm text-fg-muted">
         Connect an app, import a bucket or an export, or upload files. Chat and the agents you pick search it once the first pages are in.
       </p>
       {canManage ? (
@@ -847,7 +847,7 @@ function EmptyBase({ canManage, onAdd }: { canManage: boolean; onAdd: () => void
           Add
         </button>
       ) : (
-        <p className="mt-5 text-sm text-zinc-500">Ask an admin to add what it should hold.</p>
+        <p className="mt-5 text-sm text-fg-subtle">Ask an admin to add what it should hold.</p>
       )}
     </div>
   );
@@ -874,7 +874,7 @@ function ConnectedCard({
         {checking ? "Checking…" : "Check connection"}
       </button>
       {checked?.ok && (
-        <p className="text-sm text-emerald-300" role="status" data-testid="check-ok">
+        <p className="text-sm text-good" role="status" data-testid="check-ok">
           Searched it just now. The connection works.
         </p>
       )}
@@ -883,20 +883,20 @@ function ConnectedCard({
   );
   if (b.provider === "mcp") {
     return (
-      <div className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5" data-testid="connected-in-place" data-provider="mcp">
+      <div className="min-w-0 rounded-lg border border-line bg-surface p-4" data-testid="connected-in-place" data-provider="mcp">
         <div className="flex items-start gap-3">
           <SourceLogo kind="mcp" size="md" />
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-zinc-100">{b.label}</h3>
-            <p className="mt-0.5 text-sm text-emerald-300" data-testid="connected-line">
+            <h3 className="text-sm font-semibold text-fg">{b.label}</h3>
+            <p className="mt-0.5 text-sm text-good" data-testid="connected-line">
               Connected in place: searched live through {b.server_name}, nothing copied
             </p>
           </div>
         </div>
         <dl className="mt-4 grid min-w-0 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="text-zinc-500">Server</dt>
-          <dd className="min-w-0 text-zinc-300">{b.server_name}</dd>
-          <dt className="text-zinc-500">Searches with</dt>
+          <dt className="text-fg-subtle">Server</dt>
+          <dd className="min-w-0 text-fg-secondary">{b.server_name}</dd>
+          <dt className="text-fg-subtle">Searches with</dt>
           <dd className="min-w-0 text-xs leading-5">
             <Code>{b.search_tool}</Code>
             {b.fetch_tool && (
@@ -906,17 +906,17 @@ function ConnectedCard({
               </>
             )}
           </dd>
-          <dt className="text-zinc-500">Whose access</dt>
-          <dd className="text-zinc-300" data-testid="connected-access">
+          <dt className="text-fg-subtle">Whose access</dt>
+          <dd className="text-fg-secondary" data-testid="connected-access">
             {b.per_person ? "Each person's own sign-in" : "The team's one connection"}
           </dd>
         </dl>
         {b.per_person ? (
-          <p className="mt-4 text-sm leading-relaxed text-zinc-400" data-testid="per-person-note">
+          <p className="mt-4 text-sm leading-relaxed text-fg-muted" data-testid="per-person-note">
             Each person&apos;s search uses their own sign-in, so they only see what that tool lets them see. Agent runs search as the person who started them; runs nobody started skip it.
           </p>
         ) : (
-          <p className="mt-4 text-sm leading-relaxed text-zinc-400">
+          <p className="mt-4 text-sm leading-relaxed text-fg-muted">
             Chat and the agents it is attached to search it whenever they need it, through the team&apos;s connection. Nothing is stored here, and deleting it here changes nothing in the tool.
           </p>
         )}
@@ -925,35 +925,35 @@ function ConnectedCard({
     );
   }
   return (
-    <div className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5" data-testid="connected-in-place">
+    <div className="min-w-0 rounded-lg border border-line bg-surface p-4" data-testid="connected-in-place">
       <div className="flex items-start gap-3">
         <SourceLogo kind="bedrock_kb" size="md" />
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-zinc-100">{b.label}</h3>
-          <p className="mt-0.5 text-sm text-emerald-300" data-testid="connected-line">
+          <h3 className="text-sm font-semibold text-fg">{b.label}</h3>
+          <p className="mt-0.5 text-sm text-good" data-testid="connected-line">
             Connected in place: searched live in your AWS account, nothing copied
           </p>
         </div>
       </div>
       <dl className="mt-4 grid min-w-0 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-        <dt className="text-zinc-500">Knowledge base</dt>
+        <dt className="text-fg-subtle">Knowledge base</dt>
         <dd className="min-w-0 text-xs leading-5" data-testid="connected-arn">
           <Code>{b.target}</Code>
         </dd>
-        <dt className="text-zinc-500">Where</dt>
-        <dd className="text-zinc-300">
+        <dt className="text-fg-subtle">Where</dt>
+        <dd className="text-fg-secondary">
           AWS account {b.account}, {b.region}
         </dd>
-        <dt className="text-zinc-500">Searched with</dt>
-        <dd className="text-zinc-300" data-testid="connected-access">
+        <dt className="text-fg-subtle">Searched with</dt>
+        <dd className="text-fg-secondary" data-testid="connected-access">
           {b.access === "install"
             ? "This install's own role, read-only"
             : "The CoderHelmLogReader role in that account, with your team's private ID, read-only"}
         </dd>
-        <dt className="text-zinc-500">Search</dt>
-        <dd className="text-zinc-300">{b.hybrid ? "Hybrid: meaning and exact words" : "By meaning (this vector store has no keyword search)"}</dd>
+        <dt className="text-fg-subtle">Search</dt>
+        <dd className="text-fg-secondary">{b.hybrid ? "Hybrid: meaning and exact words" : "By meaning (this vector store has no keyword search)"}</dd>
       </dl>
-      <p className="mt-4 text-sm leading-relaxed text-zinc-400">
+      <p className="mt-4 text-sm leading-relaxed text-fg-muted">
         Chat and the agents it is attached to search it whenever they need it, so documents you add in Bedrock count as soon as Bedrock has them. Nothing is stored here, and deleting it here changes nothing in AWS.
       </p>
       {check}

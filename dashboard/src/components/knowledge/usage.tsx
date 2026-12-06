@@ -75,7 +75,7 @@ export function Usage({
   if (!u) return <div className="h-32 animate-pulse rounded-xl bg-surface motion-reduce:animate-none" role="status" aria-label="Loading" />;
   const agents = limits?.agents ?? [];
   const surfaces = Object.entries(u.by_surface).sort((a, b) => b[1] - a[1]);
-  const block = "min-w-0 rounded-xl border border-line bg-surface p-4";
+  const block = "min-w-0 rounded-lg border border-line bg-surface p-4";
   const h = "mb-3 text-xs font-medium text-fg-muted";
   return (
     <div className="grid min-w-0 gap-3 lg:grid-cols-2" data-testid="usage">

@@ -28,7 +28,7 @@ function SupportAccessPage() {
       <div className="mt-6 max-w-3xl space-y-6">
         <section aria-labelledby="sa-now" className={cardClass}>
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <h2 id="sa-now" className="text-sm font-semibold text-zinc-100">
+            <h2 id="sa-now" className="text-sm font-semibold text-fg">
               Support access
             </h2>
             {access && (access.grant?.active ? <StatusPill tone="success">On</StatusPill> : <StatusPill>Off</StatusPill>)}
@@ -36,10 +36,10 @@ function SupportAccessPage() {
           <SupportAccessControl onChange={onChange} />
         </section>
         <section aria-labelledby="sa-what" className={cardClass}>
-          <h2 id="sa-what" className="mb-2 text-sm font-semibold text-zinc-100">
+          <h2 id="sa-what" className="mb-2 text-sm font-semibold text-fg">
             What support can and cannot do
           </h2>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-400">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-fg-muted">
             <li>See your dashboard read only: runs, reviews, releases, plans, alerts and settings.</li>
             <li>Never change anything, start runs or reviews, merge, or send email. Every change is refused.</li>
             <li>Never see passwords, keys or connection secrets.</li>
@@ -48,7 +48,7 @@ function SupportAccessPage() {
           </ul>
         </section>
         <section aria-labelledby="sa-log">
-          <h2 id="sa-log" className="mb-3 text-sm font-semibold text-zinc-100">
+          <h2 id="sa-log" className="mb-3 text-sm font-semibold text-fg">
             Log
           </h2>
           {access ? <SupportAccessLog access={access} /> : <ListSkeleton rows={2} label="Loading the log" />}

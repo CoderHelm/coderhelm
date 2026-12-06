@@ -252,13 +252,13 @@ function NewToolPage() {
           </Field>
 
           <fieldset>
-            <legend className="mb-1.5 text-sm font-semibold text-zinc-100">Inputs</legend>
-            <p className="mb-3 max-w-prose text-sm text-zinc-400">
+            <legend className="mb-1.5 text-sm font-semibold text-fg">Inputs</legend>
+            <p className="mb-3 max-w-prose text-sm text-fg-muted">
               Text needs a pattern the whole value must match, or a list of allowed values. Numbers need a range. Each needs an example.
             </p>
             <div className="space-y-3">
               {rows.map((r, i) => (
-                <fieldset key={i} className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3" aria-label={`Input ${i + 1}`}>
+                <fieldset key={i} className="min-w-0 rounded-lg border border-line bg-surface p-3" aria-label={`Input ${i + 1}`}>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <LabeledField label="Input name" mono value={r.name} onChange={(e) => setRow(i, { name: e.target.value })} placeholder="order_number" />
                     <LabeledField
@@ -343,10 +343,10 @@ function NewToolPage() {
             </Field>
             <RepoPicker value={repos} onChange={setRepos} />
           </div>
-          <label className="flex items-start gap-3 text-sm text-zinc-300">
-            <input type="checkbox" checked={askFirst} onChange={(e) => setAskFirst(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-500" />
+          <label className="flex items-start gap-3 text-sm text-fg-secondary">
+            <input type="checkbox" checked={askFirst} onChange={(e) => setAskFirst(e.target.checked)} className="mt-0.5 h-4 w-4 accent-good-solid" />
             <span>
-              <span className="font-semibold text-zinc-100">Ask me first.</span> Each time CoderHelm wants to run it, an admin sees exactly what
+              <span className="font-semibold text-fg">Ask me first.</span> Each time CoderHelm wants to run it, an admin sees exactly what
               will run and says yes or no. It waits up to 10 minutes.
             </span>
           </label>
@@ -355,9 +355,9 @@ function NewToolPage() {
 
       <section aria-label="Check" className="mt-6">
         {!ready ? (
-          <p className="text-sm text-zinc-500">Fill in a name, a source and the read to check it.</p>
+          <p className="text-sm text-fg-subtle">Fill in a name, a source and the read to check it.</p>
         ) : checking && !check ? (
-          <p role="status" className="text-sm text-zinc-500">Checking…</p>
+          <p role="status" className="text-sm text-fg-subtle">Checking…</p>
         ) : check?.ok ? (
           <Callout variant="success" title="It passes its checks">
             <p>Agents will see it as <Code>{check.function}</Code>. This is exactly what will be sent:</p>
@@ -403,7 +403,7 @@ function RepoPicker({ value, onChange }: { value: string; onChange: (v: string) 
   const left = teamRepos.filter((r) => !picked.includes(r));
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1.5 text-sm font-semibold text-zinc-100">Repos</legend>
+      <legend className="mb-1.5 text-sm font-semibold text-fg">Repos</legend>
       {picked.length > 0 ? (
         <ul className="mb-2 flex flex-wrap gap-1.5" aria-label="Repos that can use it">
           {picked.map((r) => (
@@ -414,7 +414,7 @@ function RepoPicker({ value, onChange }: { value: string; onChange: (v: string) 
                   type="button"
                   onClick={() => set(picked.filter((x) => x !== r))}
                   aria-label={`Remove ${r}`}
-                  className="-mr-0.5 ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded text-zinc-400 hover:bg-zinc-700 hover:text-zinc-100"
+                  className="-mr-0.5 ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded text-fg-muted hover:bg-control-hover hover:text-fg"
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -423,7 +423,7 @@ function RepoPicker({ value, onChange }: { value: string; onChange: (v: string) 
           ))}
         </ul>
       ) : (
-        <p className="mb-2 text-sm text-zinc-400">Every repo. Pick some to limit it to them.</p>
+        <p className="mb-2 text-sm text-fg-muted">Every repo. Pick some to limit it to them.</p>
       )}
       {left.length > 0 && (
         <RepoCombobox
@@ -435,7 +435,7 @@ function RepoPicker({ value, onChange }: { value: string; onChange: (v: string) 
           className=""
         />
       )}
-      {picked.length > 0 && <p className="mt-1.5 text-xs text-zinc-400">Remove them all to let every repo use it.</p>}
+      {picked.length > 0 && <p className="mt-1.5 text-xs text-fg-muted">Remove them all to let every repo use it.</p>}
     </fieldset>
   );
 }

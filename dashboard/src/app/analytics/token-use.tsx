@@ -8,6 +8,7 @@ import { StatGrid, StatTile } from "@/components/stat-tile";
 import { Callout } from "@/components/callout";
 import { Section } from "@/components/page";
 import { ChartCard, ChartTip, SERIES, Table, axis, delta, shortDay } from "@/components/charts";
+import { CHART, TOKENS } from "@/lib/tokens";
 
 // ── Words ──────────────────────────────────────────────────────────────────
 
@@ -134,13 +135,13 @@ function SplitBars({ rows, label }: { rows: Row[]; label: string }) {
     <div style={{ height: Math.max(120, rows.length * 34 + 56) }} role="img" aria-label={label}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} layout="vertical" barCategoryGap="28%" margin={{ left: 8, right: 16 }}>
-          <CartesianGrid horizontal={false} stroke="#27272a" />
+          <CartesianGrid horizontal={false} stroke={CHART.grid} />
           <XAxis type="number" tickFormatter={(v: number) => tokens(v)} {...axis} />
-          <YAxis type="category" dataKey="label" width={150} {...axis} tick={{ fill: "#a1a1aa", fontSize: 11 }} />
-          <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip format={(v) => `${tokens(v)} tokens`} labelFormat={(l) => l} />} />
-          <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} iconType="circle" iconSize={8} />
-          <Bar dataKey="rest" stackId="t" name="New input, cache writes and output" fill={SERIES.second} stroke="#18181b" strokeWidth={1} maxBarSize={16} />
-          <Bar dataKey="cache_read" stackId="t" name="Cache reads" fill={SERIES.first} stroke="#18181b" strokeWidth={1} radius={[0, 4, 4, 0]} maxBarSize={16} />
+          <YAxis type="category" dataKey="label" width={150} {...axis} tick={{ fill: CHART.tick, fontSize: CHART.fontSize }} />
+          <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip format={(v) => `${tokens(v)} tokens`} labelFormat={(l) => l} />} />
+          <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} iconType="circle" iconSize={8} />
+          <Bar dataKey="rest" stackId="t" name="New input, cache writes and output" fill={SERIES.second} stroke={TOKENS.raised} strokeWidth={1} maxBarSize={16} />
+          <Bar dataKey="cache_read" stackId="t" name="Cache reads" fill={SERIES.first} stroke={TOKENS.raised} strokeWidth={1} radius={[0, 4, 4, 0]} maxBarSize={16} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -150,8 +151,8 @@ function SplitBars({ rows, label }: { rows: Row[]; label: string }) {
 function RunLink({ id, title, sub }: { id: string; title: string; sub: ReactNode }) {
   return (
     <span className="block min-w-0">
-      <Link href={`/runs/detail?id=${id}`} className="text-zinc-100 underline-offset-2 hover:underline">{title || `Run ${id}`}</Link>
-      <span className="block text-xs text-zinc-400">{sub}</span>
+      <Link href={`/runs/detail?id=${id}`} className="text-fg underline-offset-2 hover:underline">{title || `Run ${id}`}</Link>
+      <span className="block text-xs text-fg-muted">{sub}</span>
     </span>
   );
 }
@@ -219,7 +220,7 @@ export function TokenUseSection({ tu, span, vs }: { tu: AnalyticsTokenUse | unde
       </Section>
 
       {noUse ? (
-        <p className="mt-6 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400" data-testid="token-use-empty">No model calls recorded in {span}.</p>
+        <p className="mt-6 rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted" data-testid="token-use-empty">No model calls recorded in {span}.</p>
       ) : (
         <>
           <div className="mt-6 space-y-4">
@@ -230,13 +231,13 @@ export function TokenUseSection({ tu, span, vs }: { tu: AnalyticsTokenUse | unde
               <div className="h-56" role="img" aria-label="Stacked bar chart of tokens per day: cache reads, and new input, cache writes and output">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={daily} barCategoryGap="20%">
-                    <CartesianGrid vertical={false} stroke="#27272a" />
+                    <CartesianGrid vertical={false} stroke={CHART.grid} />
                     <XAxis dataKey="day" tickFormatter={shortDay} {...axis} minTickGap={24} />
                     <YAxis width={44} tickFormatter={(v: number) => tokens(v)} {...axis} />
-                    <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip format={(v) => `${tokens(v)} tokens`} />} />
-                    <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} iconType="circle" iconSize={8} />
-                    <Bar dataKey="rest" stackId="t" name="New input, cache writes and output" fill={SERIES.second} stroke="#18181b" strokeWidth={1} maxBarSize={18} />
-                    <Bar dataKey="cache_read" stackId="t" name="Cache reads" fill={SERIES.first} stroke="#18181b" strokeWidth={1} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                    <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip format={(v) => `${tokens(v)} tokens`} />} />
+                    <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} iconType="circle" iconSize={8} />
+                    <Bar dataKey="rest" stackId="t" name="New input, cache writes and output" fill={SERIES.second} stroke={TOKENS.raised} strokeWidth={1} maxBarSize={18} />
+                    <Bar dataKey="cache_read" stackId="t" name="Cache reads" fill={SERIES.first} stroke={TOKENS.raised} strokeWidth={1} radius={[4, 4, 0, 0]} maxBarSize={18} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -253,11 +254,11 @@ export function TokenUseSection({ tu, span, vs }: { tu: AnalyticsTokenUse | unde
                 />
               }
             >
-              {kindRows.length ? <SplitBars rows={kindRows} label="Bar chart of tokens by kind of work, cache reads apart from the rest" /> : <p className="flex h-40 items-center justify-center text-sm text-zinc-400">No model calls in this period.</p>}
+              {kindRows.length ? <SplitBars rows={kindRows} label="Bar chart of tokens by kind of work, cache reads apart from the rest" /> : <p className="flex h-40 items-center justify-center text-sm text-fg-muted">No model calls in this period.</p>}
             </ChartCard>
           </div>
 
-          <div className="mt-3 space-y-1 text-xs text-zinc-400" data-testid="token-use-lumped">
+          <div className="mt-3 space-y-1 text-xs text-fg-muted" data-testid="token-use-lumped">
             <p data-testid="token-use-parts-note">Cache read tokens are billed at a fraction of new input tokens, so a count that is mostly cache reads weighs far less than the same count of new input.</p>
             {metered ? (
               <>
@@ -286,9 +287,9 @@ export function TokenUseSection({ tu, span, vs }: { tu: AnalyticsTokenUse | unde
                   />
                 }
               >
-                {modelRows.length ? <SplitBars rows={modelRows} label="Bar chart of tokens by model, cache reads apart from the rest" /> : <p className="flex h-40 items-center justify-center text-sm text-zinc-400">No model calls in this period.</p>}
+                {modelRows.length ? <SplitBars rows={modelRows} label="Bar chart of tokens by model, cache reads apart from the rest" /> : <p className="flex h-40 items-center justify-center text-sm text-fg-muted">No model calls in this period.</p>}
               </ChartCard>
-              <p className="mt-3 text-xs text-zinc-400">
+              <p className="mt-3 text-xs text-fg-muted">
                 Cache hit share is cache reads out of all input (cache reads, cache writes and new input): the higher it is, the more of each call is billed at the lower cache read rate.
               </p>
             </div>
@@ -312,7 +313,7 @@ export function TokenUseSection({ tu, span, vs }: { tu: AnalyticsTokenUse | unde
                 rows={tu.runs.by_outcome.map((o) => [outcomeLabel(o.outcome), count(o.runs), tokens(o.tokens), share(o.tokens, tu.runs.tokens)])}
                 empty="No runs in this period."
               />
-              <p className="mt-3 text-xs text-zinc-400">Every run started in {span} is in exactly one row, by where its pull request stands now.</p>
+              <p className="mt-3 text-xs text-fg-muted">Every run started in {span} is in exactly one row, by where its pull request stands now.</p>
             </div>
           </Section>
 

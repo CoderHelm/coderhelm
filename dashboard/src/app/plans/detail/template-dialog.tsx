@@ -48,7 +48,7 @@ export function SaveTemplateDialog({
 
   const field = (id: keyof typeof form, label: string, extra: { placeholder?: string; area?: boolean; autoFocus?: boolean } = {}) => (
     <div>
-      <label htmlFor={`tpl-${id}`} className="mb-1 block text-xs text-zinc-400">
+      <label htmlFor={`tpl-${id}`} className="mb-1 block text-xs text-fg-muted">
         {label}
       </label>
       {extra.area ? (

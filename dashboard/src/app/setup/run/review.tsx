@@ -133,7 +133,7 @@ export function ReviewStep({
               href: hrefFor(r.repo),
               countText: n ? plural(n, "change") : "no changes",
               count: (
-                <span className={`rounded-full px-1.5 text-xs tabular-nums leading-5 ${n ? "bg-zinc-800 text-zinc-200" : "text-zinc-500"}`}>
+                <span className={`rounded-full px-1.5 text-xs tabular-nums leading-5 ${n ? "bg-control text-fg" : "text-fg-subtle"}`}>
                   {n}
                   <span className="sr-only"> {n === 1 ? "change" : "changes"}</span>
                 </span>
@@ -155,8 +155,8 @@ function FailedList({ repos }: { repos: RunRepo[] }) {
     <ul className="mt-1 space-y-0.5">
       {repos.map((r) => (
         <li key={r.repo} className="[overflow-wrap:anywhere]">
-          <span className="font-medium text-zinc-100">{shortRepo(r.repo)}</span>
-          <span className="text-zinc-300">: {r.error ?? "it couldn't be read."}</span>
+          <span className="font-medium text-fg">{shortRepo(r.repo)}</span>
+          <span className="text-fg-secondary">: {r.error ?? "it couldn't be read."}</span>
         </li>
       ))}
     </ul>
@@ -168,32 +168,32 @@ function ChoicePicker({ value, onChange }: { value: Choice; onChange: (c: Choice
   const name = useId();
   return (
     <fieldset className="min-w-0" data-testid="choice">
-      <legend className="text-sm font-semibold text-zinc-100">Your settings that are already set</legend>
-      <p className="mt-1 max-w-prose text-sm text-zinc-400">One choice for every setting below. You can still change any one of them.</p>
+      <legend className="text-sm font-semibold text-fg">Your settings that are already set</legend>
+      <p className="mt-1 max-w-prose text-sm text-fg-muted">One choice for every setting below. You can still change any one of them.</p>
       <div className="mt-3 grid min-w-0 gap-2 xl:grid-cols-3">
         {CHOICES.map((c) => {
           const on = c.value === value;
           return (
             <label
               key={c.value}
-              className={`relative flex min-w-0 cursor-pointer gap-3 rounded-lg border px-3.5 py-3 transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-zinc-100 ${
-                on ? "border-zinc-300 bg-zinc-900" : "border-zinc-800 bg-zinc-900/30 hover:border-zinc-700 hover:bg-zinc-900/60"
+              className={`relative flex min-w-0 cursor-pointer gap-3 rounded-lg border px-3 py-3 transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
+                on ? "border-fg-secondary bg-raised" : "border-line bg-surface hover:border-line-strong hover:bg-hover"
               }`}
               data-testid={`choice-${c.value}`}
             >
               <input type="radio" name={name} value={c.value} checked={on} onChange={() => onChange(c.value)} className="sr-only" />
               <span
                 aria-hidden="true"
-                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${on ? "border-zinc-100" : "border-zinc-600"}`}
+                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${on ? "border-fg" : "border-line-emphasis"}`}
               >
-                {on && <span className="h-2 w-2 rounded-full bg-zinc-100" />}
+                {on && <span className="h-2 w-2 rounded-full bg-inverse" />}
               </span>
               <span className="min-w-0">
-                <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-zinc-100">
+                <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-fg">
                   {c.title}
-                  {c.value === "keep_mine" && <span className="text-xs font-normal text-zinc-400">Default</span>}
+                  {c.value === "keep_mine" && <span className="text-xs font-normal text-fg-muted">Default</span>}
                 </span>
-                <span className="mt-0.5 block text-sm text-zinc-400">{c.body}</span>
+                <span className="mt-0.5 block text-sm text-fg-muted">{c.body}</span>
               </span>
             </label>
           );
@@ -227,12 +227,12 @@ function RepoReview({
   return (
     <section aria-labelledby="repo-review-heading" className={`${single ? "mt-8" : "mt-5"} min-w-0`} data-testid="repo-review" data-repo={repo.repo}>
       <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="repo-review-heading" className="min-w-0 text-base font-semibold text-zinc-50 [overflow-wrap:anywhere]">
+        <h2 id="repo-review-heading" className="min-w-0 text-base font-semibold text-fg-strong [overflow-wrap:anywhere]">
           {repo.repo}
         </h2>
-        <p className="text-sm text-zinc-400" data-testid="repo-summary">
+        <p className="text-sm text-fg-muted" data-testid="repo-summary">
           {plural(repo.items.length, "setting")} · {s.changes ? plural(s.changes, "change") : "no changes"}
-          {s.overwrites.length > 0 && <span className="text-amber-300"> · {s.overwrites.length} of yours replaced</span>}
+          {s.overwrites.length > 0 && <span className="text-warn"> · {s.overwrites.length} of yours replaced</span>}
         </p>
       </div>
       <div className="mt-3 space-y-3">
@@ -270,27 +270,27 @@ function FeatureGroup({
   const shown = showMatch ? items : differ;
 
   return (
-    <div className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid="feature-group" data-feature={feature}>
+    <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="feature-group" data-feature={feature}>
       <h3>
         <button
           type="button"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen((o) => !o)}
-          className={`flex min-h-12 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-left hover:bg-zinc-900 ${focusRing} focus-visible:outline-offset-[-2px]`}
+          className={`flex min-h-12 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-left hover:bg-raised ${focusRing} focus-visible:outline-offset-[-2px]`}
         >
-          <span aria-hidden="true" className={`shrink-0 text-zinc-400 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+          <span aria-hidden="true" className={`shrink-0 text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
             <ChevronRightIcon />
           </span>
-          <span className="min-w-0 flex-1 basis-32 text-sm font-semibold text-zinc-100">{featureLabel(feature)}</span>
+          <span className="min-w-0 flex-1 basis-32 text-sm font-semibold text-fg">{featureLabel(feature)}</span>
           <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5" data-testid="group-counts">
             {replacing > 0 && <Chip tone="waiting">{replacing} replace yours</Chip>}
             {changing > 0 ? <Chip tone="neutral">{plural(changing, "change")}</Chip> : <Chip tone="muted">No changes</Chip>}
           </span>
         </button>
       </h3>
-      <div id={id} hidden={!open} className="border-t border-zinc-800">
-        <ul className="divide-y divide-zinc-800">
+      <div id={id} hidden={!open} className="border-t border-line">
+        <ul className="divide-y divide-line">
           {shown.map((item) => (
             <ItemRow
               key={item.setting_id}
@@ -303,9 +303,9 @@ function FeatureGroup({
           ))}
         </ul>
         {match > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 px-4 py-2.5 text-sm text-zinc-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-sm text-fg-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="scale-75 text-emerald-400">
+              <span aria-hidden="true" className="scale-75 text-good">
                 <CheckIcon />
               </span>
               {match === items.length ? `All ${plural(match, "setting")} already match the recommendation.` : `${plural(match, "other setting")} already ${match === 1 ? "matches" : "match"}.`}
@@ -316,7 +316,7 @@ function FeatureGroup({
           </div>
         )}
         {FEATURE_HREF[feature] && (
-          <p className="border-t border-zinc-800 px-4 py-2 text-xs text-zinc-400">
+          <p className="border-t border-line px-4 py-2 text-xs text-fg-muted">
             <Link href={FEATURE_HREF[feature]} className={`${linkButton} !text-xs`}>
               Open {featureLabel(feature)} settings
             </Link>
@@ -366,7 +366,7 @@ function ItemRow({
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-72">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h4 id={titleId} className="text-sm font-medium text-zinc-100">
+            <h4 id={titleId} className="text-sm font-medium text-fg">
               {item.title}
             </h4>
             <SourceTag source={item.source} />
@@ -384,12 +384,12 @@ function ItemRow({
             )}
             {item.isNew && <Chip tone="merged">New</Chip>}
             {override && (
-              <span className="text-xs text-zinc-400" data-testid="overridden">
+              <span className="text-xs text-fg-muted" data-testid="overridden">
                 your pick
               </span>
             )}
           </div>
-          {item.help && <p className="mt-0.5 max-w-prose text-sm text-zinc-400">{item.help}</p>}
+          {item.help && <p className="mt-0.5 max-w-prose text-sm text-fg-muted">{item.help}</p>}
           {!acts && <EvidenceList evidence={item.evidence} className="mt-1.5" />}
         </div>
         {!same || item.needs ? (
@@ -402,8 +402,8 @@ function ItemRow({
       {acts && item.evidence.length > 0 && <Effect item={item} />}
 
       {same ? (
-        <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-zinc-400">
-          <span aria-hidden="true" className="scale-75 text-emerald-400">
+        <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-fg-muted">
+          <span aria-hidden="true" className="scale-75 text-good">
             <CheckIcon />
           </span>
           Already matches: <ValueText value={item.current.value} set={item.current.set} />
@@ -420,7 +420,7 @@ function ItemRow({
             maxHeightClass="max-h-80"
             testId="item-diff"
           />
-          <p className="mt-1.5 text-xs text-zinc-400">
+          <p className="mt-1.5 text-xs text-fg-muted">
             {d.decision === "keep" ? "Keeping yours: the text stays as it is." : d.decision === "edit" ? "Your edited text replaces the current one." : "The recommended text replaces the current one."}
           </p>
         </div>
@@ -433,13 +433,13 @@ function ItemRow({
       )}
 
       {isPreviewOnly(item) && d.decision === "keep" && !same && (
-        <p className="mt-2 text-xs text-zinc-400" data-testid="preview-only-note">
+        <p className="mt-2 text-xs text-fg-muted" data-testid="preview-only-note">
           Never turned on by a choice at the top. Pick Use to turn it on, or switch it on later from the results.
         </p>
       )}
 
       {replacing && (
-        <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-amber-300" data-testid="replaces">
+        <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-warn" data-testid="replaces">
           <span aria-hidden="true" className="scale-75">
             <WarningIcon />
           </span>
@@ -462,14 +462,14 @@ function Compare({ item, decision, after }: { item: PlanItem; decision: Decision
   const edit = decision === "edit";
   const cell = (label: string, value: Value, set: boolean, applies: boolean, testId: string) => (
     <div
-      className={`min-w-0 rounded-md border px-3 py-2 ${applies ? "border-emerald-500/40 bg-emerald-500/5" : "border-zinc-800 bg-zinc-950/40"}`}
+      className={`min-w-0 rounded-md border px-3 py-2 ${applies ? "border-good-line bg-good-soft" : "border-line bg-inset"}`}
       data-testid={testId}
       data-applies={applies ? "yes" : "no"}
     >
-      <p className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-zinc-400">
+      <p className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-fg-muted">
         {label}
         {applies && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-emerald-300">
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-good">
             <span aria-hidden="true" className="scale-[0.6]">
               <CheckIcon />
             </span>
@@ -493,14 +493,14 @@ function Compare({ item, decision, after }: { item: PlanItem; decision: Decision
 /** For a setting that closes, merges or posts: what it would have done, up front. */
 function Effect({ item }: { item: PlanItem }) {
   return (
-    <div className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2.5" data-testid="effect">
-      <p className="flex items-center gap-1.5 text-sm font-medium text-amber-200">
+    <div className="mt-3 rounded-md border border-warn-line bg-warn-soft px-3 py-2.5" data-testid="effect">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-warn-strong">
         <span aria-hidden="true" className="scale-75">
           <WarningIcon />
         </span>
         This setting acts on its own. Here is what it would have done:
       </p>
-      <EvidenceList evidence={item.evidence} className="mt-1 !text-zinc-200" />
+      <EvidenceList evidence={item.evidence} className="mt-1 !text-fg" />
     </div>
   );
 }
@@ -513,21 +513,21 @@ function Editor({ item, value, labelledBy, onChange }: { item: PlanItem; value: 
     ref.current?.focus();
   }, []);
   const label = (
-    <label htmlFor={id} className="mb-1 block text-xs text-zinc-400">
+    <label htmlFor={id} className="mb-1 block text-xs text-fg-muted">
       Your value
     </label>
   );
   if (kind === "bool") {
     return (
-      <div className="mt-3 flex items-center gap-3 rounded-md border border-zinc-800 px-3 py-2" data-testid="item-editor">
+      <div className="mt-3 flex items-center gap-3 rounded-md border border-line px-3 py-2" data-testid="item-editor">
         <Switch id={id} checked={value === true} onChange={onChange} label={`${item.title}: your value`} />
-        <span className="text-sm text-zinc-200">{value === true ? "On" : "Off"}</span>
+        <span className="text-sm text-fg">{value === true ? "On" : "Off"}</span>
       </div>
     );
   }
   if (kind === "other") {
     return (
-      <p className="mt-3 text-sm text-zinc-400" data-testid="item-editor">
+      <p className="mt-3 text-sm text-fg-muted" data-testid="item-editor">
         This one has several parts. Use the recommendation or keep yours here, then fine tune it on its settings page.
       </p>
     );
@@ -566,7 +566,7 @@ function Editor({ item, value, labelledBy, onChange }: { item: PlanItem; value: 
           className={kind === "list" || kind === "string" ? monoInputClass : inputClass}
         />
       )}
-      {kind === "list" && <p className="mt-1 text-xs text-zinc-400">Separate them with commas.</p>}
+      {kind === "list" && <p className="mt-1 text-xs text-fg-muted">Separate them with commas.</p>}
     </div>
   );
 }
@@ -606,26 +606,26 @@ function ApplyBar({ summary, onApply, applying, problem }: { summary: ReturnType
     <>
       <div aria-hidden="true" style={{ height: barHeight + 32 }} data-testid="apply-bar-spacer" />
       <div className="pointer-events-none fixed inset-x-0 bottom-[var(--bottom-bar)] z-20 px-4 pb-4 md:left-56 md:px-8">
-    <div ref={barRef} role="region" aria-label="Apply" className="pointer-events-auto mx-auto max-w-6xl rounded-lg border border-zinc-600 bg-zinc-900/95 shadow-xl backdrop-blur" data-testid="apply-bar">
+    <div ref={barRef} role="region" aria-label="Apply" className="pointer-events-auto mx-auto max-w-6xl rounded-lg border border-line-emphasis bg-raised/95 shadow-popover backdrop-blur" data-testid="apply-bar">
       {confirming && (
-        <div className="max-h-[50vh] overflow-y-auto border-b border-zinc-700 px-4 py-3" data-testid="overwrite-confirm">
-          <h2 ref={headingRef} tabIndex={-1} className="text-sm font-semibold text-zinc-50 focus:outline-none">
+        <div className="max-h-[50vh] overflow-y-auto border-b border-line-strong px-4 py-3" data-testid="overwrite-confirm">
+          <h2 ref={headingRef} tabIndex={-1} className="text-sm font-semibold text-fg-strong focus:outline-none">
             Replace {n === 1 ? "this value" : `these ${n} values`} of yours?
           </h2>
-          <p className="mt-0.5 text-sm text-zinc-400">Undo on the next screen puts them back.</p>
-          <ul className="mt-2 divide-y divide-zinc-800 text-sm">
+          <p className="mt-0.5 text-sm text-fg-muted">Undo on the next screen puts them back.</p>
+          <ul className="mt-2 divide-y divide-line text-sm">
             {summary.overwrites.map(({ repo, item, after }) => (
               <li key={itemKey(repo, item.setting_id)} className="grid min-w-0 gap-x-4 gap-y-0.5 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" data-testid="overwrite">
                 <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className="font-medium text-zinc-100">{item.title}</span>
-                  <span className="text-zinc-400"> · {shortRepo(repo)}</span>
+                  <span className="font-medium text-fg">{item.title}</span>
+                  <span className="text-fg-muted"> · {shortRepo(repo)}</span>
                 </span>
-                <span className="min-w-0 text-zinc-400 [overflow-wrap:anywhere]">
+                <span className="min-w-0 text-fg-muted [overflow-wrap:anywhere]">
                   {isText(item) ? (
                     <TextChange before={stringOf(item.current.value)} after={stringOf(after)} />
                   ) : (
                     <>
-                      yours <span className="text-zinc-200 line-through decoration-red-400/60">{short(item.current.value)}</span>, new <span className="text-zinc-50">{short(after)}</span>
+                      yours <span className="text-fg line-through decoration-bad-line">{short(item.current.value)}</span>, new <span className="text-fg-strong">{short(after)}</span>
                     </>
                   )}
                 </span>
@@ -635,14 +635,14 @@ function ApplyBar({ summary, onApply, applying, problem }: { summary: ReturnType
         </div>
       )}
       {problem && (
-        <p role="alert" className="border-b border-zinc-700 px-4 py-2 text-sm text-red-300" data-testid="apply-problem">
+        <p role="alert" className="border-b border-line-strong px-4 py-2 text-sm text-bad" data-testid="apply-problem">
           {problem}
         </p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <p aria-live="polite" className="min-w-0 flex-1 basis-64 text-sm text-zinc-200" data-testid="apply-summary">
+        <p aria-live="polite" className="min-w-0 flex-1 basis-64 text-sm text-fg" data-testid="apply-summary">
           {words}
-          {n > 0 && <span className="text-amber-300"> {n} of yours will be replaced.</span>}
+          {n > 0 && <span className="text-warn"> {n} of yours will be replaced.</span>}
         </p>
         <div className="flex flex-wrap gap-2">
           {confirming && (
@@ -668,7 +668,7 @@ function TextChange({ before, after }: { before: string; after: string }) {
   const rem = lines.filter((l) => l.kind === "removed").length;
   return (
     <>
-      Text rewritten: <span className="tabular-nums text-emerald-300">{plural(add, "line")} added</span>, <span className="tabular-nums text-red-300">{rem} removed</span>
+      Text rewritten: <span className="tabular-nums text-good">{plural(add, "line")} added</span>, <span className="tabular-nums text-bad">{rem} removed</span>
     </>
   );
 }

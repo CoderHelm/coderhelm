@@ -173,7 +173,7 @@ function AgentPermissions() {
           value: t.value,
           label: t.label,
           href: href(t.value),
-          count: t.value === "approvals" && pending > 0 ? <span className="rounded-full bg-amber-500/15 px-1.5 text-xs tabular-nums text-amber-200">{pending}</span> : undefined,
+          count: t.value === "approvals" && pending > 0 ? <span className="rounded-full bg-warn-soft px-1.5 text-xs tabular-nums text-warn-strong">{pending}</span> : undefined,
           countText: t.value === "approvals" && pending > 0 ? `${pending} waiting` : undefined,
         }))}
       />
@@ -183,10 +183,10 @@ function AgentPermissions() {
           <>
             <section aria-labelledby="approvals-heading" className="space-y-3" data-testid="approval-queue">
               <div className="flex items-baseline justify-between gap-3">
-                <h2 id="approvals-heading" className="text-base font-semibold text-zinc-100">
+                <h2 id="approvals-heading" className="text-base font-semibold text-fg">
                   Waiting for approval
                 </h2>
-                <span className="text-sm text-zinc-400">{pending} waiting</span>
+                <span className="text-sm text-fg-muted">{pending} waiting</span>
               </div>
               {approvals.length === 0 ? (
                 <EmptyState title="Nothing is waiting">

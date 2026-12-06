@@ -119,13 +119,13 @@ function McpCallback() {
       <PageHeader title={view.kind === "working" && view.flow === "ks" ? "Connecting a knowledge source" : view.kind === "done" && view.flow === "ks" ? "Connecting a knowledge source" : "Finishing a sign-in"} />
       <div className="mt-6 max-w-xl" data-testid="mcp-callback" data-state={view.kind}>
         {view.kind === "working" && (
-          <p role="status" className="flex items-center gap-2.5 text-sm text-zinc-300">
-            <span aria-hidden="true" className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-zinc-600 border-t-zinc-200 motion-reduce:animate-none" />
+          <p role="status" className="flex items-center gap-2.5 text-sm text-fg-secondary">
+            <span aria-hidden="true" className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-line-emphasis border-t-fg motion-reduce:animate-none" />
             Finishing the sign-in…
           </p>
         )}
         {view.kind === "idle" && (
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-fg-muted">
             Nothing to finish here. To connect an MCP server, start from{" "}
             <Link href="/settings/integrations/#mcp-servers" className={linkButton}>
               Integrations

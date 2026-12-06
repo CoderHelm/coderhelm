@@ -845,7 +845,7 @@ function ChooseStep({
       type="button"
       onClick={() => onChoose(k)}
       data-testid={`tile-${k}`}
-      className={`flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left transition hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none ${focusRing}`}
+      className={`flex w-full items-center gap-3 rounded-lg border border-line bg-surface p-4 text-left transition hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none ${focusRing}`}
     >
       <SourceLogo kind={k} size="lg" />
       <span className="min-w-0">
@@ -874,7 +874,7 @@ function ChooseStep({
                 type="button"
                 onClick={() => onChoose(k)}
                 data-testid={`tile-${k}`}
-                className={`group flex h-full w-full flex-col items-start gap-3 rounded-xl border border-line bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`}
+                className={`group flex h-full w-full flex-col items-start gap-3 rounded-lg border border-line bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`}
               >
                 <SourceLogo kind={k} size="lg" />
                 <span className="min-w-0">
@@ -896,7 +896,7 @@ function ChooseStep({
         type="button"
         onClick={() => onChoose("upload")}
         data-testid="tile-upload"
-        className={`mt-3 flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left transition hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none ${focusRing}`}
+        className={`mt-3 flex w-full items-center gap-3 rounded-lg border border-line bg-surface p-4 text-left transition hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none ${focusRing}`}
       >
         <SourceLogo kind="upload" size="lg" />
         <span className="min-w-0">
@@ -916,7 +916,7 @@ function ChooseStep({
           type="button"
           onClick={() => onChoose("bedrock_kb")}
           data-testid="tile-bedrock_kb"
-          className={`mt-3 flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left transition hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none ${focusRing}`}
+          className={`mt-3 flex w-full items-center gap-3 rounded-lg border border-line bg-surface p-4 text-left transition hover:border-line-emphasis hover:bg-hover motion-reduce:transition-none ${focusRing}`}
         >
           <SourceLogo kind="bedrock_kb" size="lg" />
           <span className="min-w-0">

@@ -28,9 +28,9 @@ const ACTOR_WORD: Record<RunActivityEntry["actor"], string> = {
 };
 
 const TONE_DOT: Record<RunActivityEntry["tone"], string> = {
-  neutral: "bg-zinc-500",
-  good: "bg-emerald-400",
-  problem: "bg-red-400",
+  neutral: "bg-neutral-solid",
+  good: "bg-good-solid",
+  problem: "bg-bad-solid",
 };
 
 const STEP_WORD: Record<string, string> = {
@@ -85,7 +85,7 @@ function mergePages(kept: RunActivityEntry[], page: RunActivityEntry[]): RunActi
 }
 
 function EntryLink({ href, children }: { href: string; children: React.ReactNode }) {
-  const cls = `underline decoration-zinc-600 underline-offset-4 hover:text-zinc-100 hover:decoration-zinc-400 rounded ${focusRing}`;
+  const cls = `underline decoration-line-emphasis underline-offset-4 hover:text-fg hover:decoration-fg-muted rounded ${focusRing}`;
   if (href.startsWith("/")) {
     return (
       <Link href={href} className={cls}>
@@ -185,13 +185,13 @@ export function RunActivity({
       <SectionHeading id="run-activity-heading">What happened</SectionHeading>
       {entries === null ? (
         failed ? (
-          <div className="rounded-lg border border-zinc-800 p-4">
+          <div className="rounded-lg border border-line p-4">
             <Problem title="Couldn't load this run's activity." compact onRetry={retry} testId="run-activity-error">
               Check your connection and try again.
             </Problem>
           </div>
         ) : (
-          <div className="space-y-3 rounded-lg border border-zinc-800 p-4" role="status" aria-label="Loading the run's activity" data-testid="run-activity-loading">
+          <div className="space-y-3 rounded-lg border border-line p-4" role="status" aria-label="Loading the run's activity" data-testid="run-activity-loading">
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex gap-3">
                 <Skeleton className="h-4 w-16 shrink-0" />
@@ -201,30 +201,30 @@ export function RunActivity({
           </div>
         )
       ) : entries.length === 0 ? (
-        <p className="rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-6 text-sm text-zinc-400" data-testid="run-activity-empty">
+        <p className="rounded-lg border border-line bg-surface px-4 py-6 text-sm text-fg-muted" data-testid="run-activity-empty">
           Nothing has happened on this run yet. Each step it starts and finishes, its notes, questions, approvals, reviews and pushes will show here as they happen.
         </p>
       ) : (
         <div className="relative">
-          <div ref={follow.scrollRef} className="max-h-[32rem] overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="run-activity-scroll">
+          <div ref={follow.scrollRef} className="max-h-[32rem] overflow-y-auto rounded-lg border border-line bg-surface" data-testid="run-activity-scroll">
             <div ref={follow.contentRef}>
               {earlier && (
-                <div className="border-b border-zinc-800 px-4 py-2">
+                <div className="border-b border-line px-4 py-2">
                   <button type="button" onClick={showEarlier} disabled={loadingEarlier} className={smallSecondaryButton} data-testid="run-activity-earlier">
                     {loadingEarlier ? "Loading…" : "Show earlier"}
                   </button>
                 </div>
               )}
-              <ol className="divide-y divide-zinc-800/70" aria-label="Run activity, oldest first" data-testid="run-activity-list">
+              <ol className="divide-y divide-line" aria-label="Run activity, oldest first" data-testid="run-activity-list">
                 {entries.map((e) => (
                   <li key={e.id} data-scroll-anchor={e.id} data-kind={e.kind} className="flex min-w-0 gap-3 px-4 py-2.5 text-sm">
                     <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE_DOT[e.tone]}`} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-zinc-200 [overflow-wrap:anywhere]">
+                      <p className="text-fg [overflow-wrap:anywhere]">
                         {e.link ? <EntryLink href={e.link}>{e.text}</EntryLink> : e.text}
                         {e.tone === "problem" && <span className="sr-only"> (a problem)</span>}
                       </p>
-                      <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-zinc-400">
+                      <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-fg-muted">
                         <span>{e.who || ACTOR_WORD[e.actor]}</span>
                         <span aria-hidden="true">·</span>
                         <Time iso={e.at} />
@@ -244,7 +244,7 @@ export function RunActivity({
             </div>
           )}
           {fromRecord && (
-            <p className="mt-2 text-xs text-zinc-400" data-testid="run-activity-partial">
+            <p className="mt-2 text-xs text-fg-muted" data-testid="run-activity-partial">
               Read from the run itself; approvals, reviews and pushes show once the service is updated.
             </p>
           )}

@@ -51,8 +51,8 @@ export function Starter({
     repos.length === 0 ? null : repos.length === 1 ? repos[0].name : `${repos[0].name} and ${repos.length - 1} more`;
   return (
     <div className="mx-auto w-full max-w-2xl" data-testid="plan-starter">
-      <h1 className="mt-2 text-2xl font-bold text-zinc-100 sm:mt-10">What do you want to change?</h1>
-      <p className="mt-1 max-w-prose text-sm text-zinc-400">
+      <h1 className="mt-2 text-2xl font-semibold text-fg sm:mt-10">What do you want to change?</h1>
+      <p className="mt-1 max-w-prose text-sm text-fg-muted">
         Describe it in your own words. CoderHelm reads your code and drafts a plan you can change before anything runs.
       </p>
 
@@ -68,10 +68,10 @@ export function Starter({
           sendLabel="Draft a plan"
           placeholder="e.g. Add an order history page to the account area, with the API it needs"
         />
-        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 text-xs text-zinc-400">
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 text-xs text-fg-muted">
           {repoLine ? (
             <p>
-              Reads <span className="text-zinc-300" title={repos.map((r) => r.name).join(", ")}>{repoLine}</span>
+              Reads <span className="text-fg-secondary" title={repos.map((r) => r.name).join(", ")}>{repoLine}</span>
             </p>
           ) : null}
           <p>AI can make mistakes: review the plan before it runs.</p>
@@ -88,7 +88,7 @@ export function Starter({
                   setInput(e);
                   inputRef.current?.focus();
                 }}
-                className={`max-w-full truncate rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-400 hover:border-zinc-600 hover:text-zinc-200 ${focusRing}`}
+                className={`max-w-full truncate rounded-full border border-line px-3 py-1 text-xs text-fg-muted hover:border-line-emphasis hover:text-fg ${focusRing}`}
               >
                 {e}
               </button>
@@ -98,7 +98,7 @@ export function Starter({
       )}
 
       <section aria-labelledby="next-heading" className="mt-10">
-        <h2 id="next-heading" className="text-sm font-semibold text-zinc-100">
+        <h2 id="next-heading" className="text-sm font-semibold text-fg">
           What happens next
         </h2>
         <ol className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -108,31 +108,31 @@ export function Starter({
             ["Approve", `Approve the steps on the plan's page. Each step becomes ${where}, and a change your developers review before it goes live.`],
           ].map(([title, body], i) => (
             <li key={title} className="flex gap-3 sm:block">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-xs tabular-nums text-zinc-400">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-xs tabular-nums text-fg-muted">
                 {i + 1}
               </span>
               <div className="min-w-0 sm:mt-2">
-                <p className="text-sm font-medium text-zinc-200">{title}</p>
-                <p className="mt-0.5 text-sm text-zinc-400">{body}</p>
+                <p className="text-sm font-medium text-fg">{title}</p>
+                <p className="mt-0.5 text-sm text-fg-muted">{body}</p>
               </div>
             </li>
           ))}
         </ol>
       </section>
 
-      <details className="group mt-10 rounded-lg border border-zinc-800/80" data-testid="more-options">
+      <details className="group mt-10 rounded-lg border border-line" data-testid="more-options">
         <summary
-          className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm text-zinc-300 hover:text-zinc-100 [&::-webkit-details-marker]:hidden ${focusRing}`}
+          className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm text-fg-secondary hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}
         >
-          <span aria-hidden="true" className="inline-flex text-zinc-500 transition-transform group-open:rotate-90 motion-reduce:transition-none">
+          <span aria-hidden="true" className="inline-flex text-fg-subtle transition-transform group-open:rotate-90 motion-reduce:transition-none">
             <ChevronRightIcon />
           </span>
           More options
-          <span className="text-xs text-zinc-400">Destination{templates && templates.length > 0 ? ", templates" : ""}</span>
+          <span className="text-xs text-fg-muted">Destination{templates && templates.length > 0 ? ", templates" : ""}</span>
         </summary>
-        <div className="space-y-5 border-t border-zinc-800/80 px-3 py-4">
+        <div className="space-y-5 border-t border-line px-3 py-4">
           <div>
-            <p className="mb-1.5 text-xs text-zinc-400">Each task becomes</p>
+            <p className="mb-1.5 text-xs text-fg-muted">Each task becomes</p>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Destination">
               {(["github", "jira"] as const).map((d) => (
                 <button
@@ -143,7 +143,7 @@ export function Starter({
                   title={d === "jira" && !jiraReady ? "Connect Jira in settings first" : undefined}
                   onClick={() => onDestination(d)}
                   className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
-                    dest === d ? "border-zinc-500 bg-zinc-800 text-zinc-100" : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                    dest === d ? "border-line-emphasis bg-control text-fg" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
                   }`}
                 >
                   <span aria-hidden="true" className="inline-flex scale-90">
@@ -154,9 +154,9 @@ export function Starter({
               ))}
             </div>
             {!jiraReady && (
-              <p className="mt-1.5 text-xs text-zinc-400">
+              <p className="mt-1.5 text-xs text-fg-muted">
                 Connect Jira in{" "}
-                <Link href="/settings/integrations/jira/" className={`rounded underline hover:text-zinc-300 ${focusRing}`}>
+                <Link href="/settings/integrations/jira/" className={`rounded underline hover:text-fg-secondary ${focusRing}`}>
                   settings
                 </Link>{" "}
                 to send tasks there.
@@ -166,8 +166,8 @@ export function Starter({
 
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-3">
-              <p className="text-xs text-zinc-400">Start from a template</p>
-              <Link href="/plans/templates" className={`inline-flex items-center gap-0.5 rounded text-xs text-zinc-400 hover:text-zinc-200 ${focusRing}`}>
+              <p className="text-xs text-fg-muted">Start from a template</p>
+              <Link href="/plans/templates" className={`inline-flex items-center gap-0.5 rounded text-xs text-fg-muted hover:text-fg ${focusRing}`}>
                 All templates
                 <span aria-hidden="true">
                   <ChevronRightIcon />
@@ -177,7 +177,7 @@ export function Starter({
             {templates === null ? (
               <Skeleton className="h-12 w-full" />
             ) : templates.length === 0 ? (
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-fg-subtle">
                 No templates yet. Save a plan as a template from its page to reuse it here.
               </p>
             ) : (
@@ -196,7 +196,7 @@ export function Starter({
                         onClick={() => onUseTemplate(t.template_id)}
                         disabled={usingTemplate === t.template_id}
                         aria-label={`Use template ${t.title}`}
-                        className={`inline-flex min-h-7 items-center rounded-md border border-zinc-700 bg-zinc-800 px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-50 ${focusRing}`}
+                        className={`inline-flex min-h-7 items-center rounded-md border border-line-strong bg-control px-2.5 text-xs font-medium text-fg hover:bg-control-hover disabled:opacity-50 ${focusRing}`}
                       >
                         {usingTemplate === t.template_id ? "Opening…" : "Use"}
                       </button>

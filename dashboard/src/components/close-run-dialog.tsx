@@ -150,7 +150,7 @@ export function CloseRunDialog({
                     className="mt-0.5 h-4 w-4 shrink-0 appearance-none rounded-full border border-line-emphasis bg-raised transition-[border] motion-reduce:transition-none checked:border-[5px] checked:border-fg focus:outline-none"
                   />
                   <span className="min-w-0">
-                    <span id={`${ids}-r${i}`} className={`block text-sm font-medium ${checked ? "text-fg-strong" : "text-fg"}`}>
+                    <span id={`${ids}-r${i}`} className={`block text-sm font-medium ${checked ? "text-fg" : "text-fg"}`}>
                       {r}
                     </span>
                     <span id={`${ids}-r${i}-help`} className="mt-0.5 block text-sm text-fg-muted">

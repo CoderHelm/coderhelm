@@ -69,7 +69,7 @@ function RunDetail() {
           <p>
             {run.pr ? (
               <>
-                On <a href={githubPrUrl(run.repo, run.pr)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-zinc-300">PR #{run.pr}</a> in {run.repo}
+                On <a href={githubPrUrl(run.repo, run.pr)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg-secondary">PR #{run.pr}</a> in {run.repo}
               </>
             ) : (
               <>
@@ -129,7 +129,7 @@ function RunDetail() {
         {executions.length === 0 ? (
           <EmptyBox>{filter === "problems" ? "Every test passed on the first try." : "No tests were recorded for this run."}</EmptyBox>
         ) : (
-          <ul aria-label="Tests in this run" className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/50">
+          <ul aria-label="Tests in this run" className="divide-y divide-line rounded-lg border border-line bg-surface">
             {executions.map((e) => <ExecutionRow key={`${e.test_id}-${e.project ?? ""}`} e={e} runUrl={run.url} />)}
           </ul>
         )}
@@ -141,15 +141,15 @@ function RunDetail() {
 function ExecutionRow({ e, runUrl }: { e: TestRunExecution; runUrl: string }) {
   const err = firstError(e.attempts);
   return (
-    <li className="px-4 py-3.5 sm:px-5">
+    <li className="px-4 py-3 sm:px-5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-64">
-          <Link href={testHref(e.test_id)} className={`text-sm font-medium text-zinc-100 hover:underline underline-offset-4 rounded ${focusRing}`}>
+          <Link href={testHref(e.test_id)} className={`text-sm font-medium text-fg hover:underline underline-offset-4 rounded ${focusRing}`}>
             {e.project ? `${e.title} (${e.project})` : e.title}
           </Link>
-          <p className="mt-0.5 wrap-anywhere text-xs text-zinc-400">{e.file}</p>
+          <p className="mt-0.5 wrap-anywhere text-xs text-fg-muted">{e.file}</p>
         </div>
-        <p className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+        <p className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
           <StatusPill tone={OUTCOME_TONE[e.outcome]}>{OUTCOME_LABEL[e.outcome]}</StatusPill>
           <AttemptSquares attempts={e.attempts} />
           <span className="tabular-nums">{totalDuration(e)}</span>

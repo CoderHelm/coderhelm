@@ -217,14 +217,14 @@ export function ThreadList({
             type="button"
             onClick={onNew}
             data-testid="new-chat"
-            className={`inline-flex h-9 max-md:h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-800 px-3 text-sm text-zinc-200 hover:bg-zinc-800/70 ${focusRing}`}
+            className={`inline-flex h-9 max-md:h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line px-3 text-sm text-fg hover:bg-hover ${focusRing}`}
           >
             <ComposeIcon />
             <span className="min-w-0 flex-1 truncate text-left">New chat</span>
-            {shortcut && <kbd className="hidden shrink-0 rounded border border-zinc-700 px-1 font-sans text-[10px] text-zinc-500 lg:inline">{shortcut}</kbd>}
+            {shortcut && <kbd className="hidden shrink-0 rounded border border-line-strong px-1 font-sans text-xs text-fg-subtle lg:inline">{shortcut}</kbd>}
           </button>
         ) : (
-          <p className="min-w-0 flex-1 px-1 text-xs font-medium text-zinc-500">Chats</p>
+          <p className="min-w-0 flex-1 px-1 text-xs font-medium text-fg-subtle">Chats</p>
         )}
         {onCollapse && (
           <button
@@ -232,7 +232,7 @@ export function ThreadList({
             onClick={onCollapse}
             aria-label="Hide chats"
             title="Hide chats"
-            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-800/70 hover:text-zinc-200 ${focusRing}`}
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-hover hover:text-fg ${focusRing}`}
           >
             <SidebarIcon />
           </button>
@@ -242,7 +242,7 @@ export function ThreadList({
       {(threads?.length ?? 0) > 0 && (
         <div className="mt-3 flex min-w-0 items-center gap-1.5">
           <label className="relative block min-w-0 flex-1">
-            <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-zinc-500 [&_svg]:h-3.5 [&_svg]:w-3.5" aria-hidden="true">
+            <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-fg-subtle [&_svg]:h-3.5 [&_svg]:w-3.5" aria-hidden="true">
               <SearchIcon />
             </span>
             <input
@@ -252,7 +252,7 @@ export function ThreadList({
               aria-label="Search chats"
               placeholder="Search chats"
               data-testid="thread-search"
-              className="h-8 max-md:h-11 w-full rounded-lg border border-transparent bg-zinc-900 pl-8 pr-2 text-sm text-zinc-200 placeholder-zinc-500 focus:border-zinc-600 focus:outline-none"
+              className="h-8 max-md:h-11 w-full rounded-lg border border-transparent bg-raised pl-8 pr-2 text-sm text-fg placeholder-fg-subtle focus:border-line-emphasis focus:outline-none"
             />
           </label>
           {bulk && !selecting && (threads ?? []).some(selectable) && (
@@ -262,7 +262,7 @@ export function ThreadList({
               data-select-start
               data-testid="select-chats"
               title="Select chats to delete several at once"
-              className={`inline-flex h-8 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-200 ${focusRing}`}
+              className={`inline-flex h-8 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-fg-muted hover:bg-hover hover:text-fg ${focusRing}`}
             >
               Select
             </button>
@@ -272,7 +272,7 @@ export function ThreadList({
 
       {selecting && (
         <div className="mt-2 flex min-w-0 items-center justify-between gap-2 px-2" data-testid="select-bar">
-          <label className="flex min-w-0 cursor-pointer items-center gap-2 text-xs text-zinc-300">
+          <label className="flex min-w-0 cursor-pointer items-center gap-2 text-xs text-fg-secondary">
             <input
               ref={selectAll}
               type="checkbox"
@@ -281,11 +281,11 @@ export function ThreadList({
               checked={allShown}
               disabled={!shown.length || busy}
               onChange={toggleAll}
-              className={`h-4 w-4 shrink-0 accent-emerald-500 ${focusRing}`}
+              className={`h-4 w-4 shrink-0 accent-good-solid ${focusRing}`}
             />
             <span className="truncate">Select all</span>
           </label>
-          <p className="min-w-0 text-right text-xs tabular-nums text-zinc-400" aria-live="polite" data-testid="select-count">
+          <p className="min-w-0 text-right text-xs tabular-nums text-fg-muted" aria-live="polite" data-testid="select-count">
             {chosen.length} selected{hiddenChosen > 0 ? ` (${hiddenChosen} hidden by search)` : ""}
           </p>
         </div>
@@ -299,14 +299,14 @@ export function ThreadList({
             ))}
           </div>
         ) : threads.length === 0 ? (
-          <p className="px-2 py-1 text-xs leading-relaxed text-zinc-500">Your chats will show up here.</p>
+          <p className="px-2 py-1 text-xs leading-relaxed text-fg-subtle">Your chats will show up here.</p>
         ) : groups.length === 0 ? (
-          <p className="px-2 py-1 text-xs text-zinc-500">No chats match.</p>
+          <p className="px-2 py-1 text-xs text-fg-subtle">No chats match.</p>
         ) : (
           <div className="space-y-4">
             {groups.map((g) => (
               <div key={g.label}>
-                <p className="px-2 pb-1 text-[11px] font-medium text-zinc-500">{g.label}</p>
+                <p className="px-2 pb-1 text-xs font-medium text-fg-subtle">{g.label}</p>
                 <ul className="space-y-px">
                   {g.items.map((t) => (
                     <ThreadRow
@@ -337,7 +337,7 @@ export function ThreadList({
       {selecting ? (
         // Pinned to the bottom of whatever scrolls the list (the app menu on a
         // phone), so Delete is on screen with the first chat picked or the last.
-        <div className="sticky bottom-0 z-10 mt-3 flex shrink-0 items-center justify-end gap-2 border-t border-zinc-800/80 bg-zinc-950 py-3" data-testid="select-actions">
+        <div className="sticky bottom-0 z-10 mt-3 flex shrink-0 items-center justify-end gap-2 border-t border-line bg-canvas py-3" data-testid="select-actions">
           <button type="button" onClick={stopSelect} disabled={busy} className={smallSecondaryButton}>
             Cancel
           </button>
@@ -352,15 +352,15 @@ export function ThreadList({
           </button>
         </div>
       ) : (
-        <div className="mt-3 border-t border-zinc-800/80 pt-3">
+        <div className="mt-3 border-t border-line pt-3">
           <Link
             href={KNOWLEDGE_HREF}
-            className={`flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-2 max-md:min-h-12 text-sm text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 ${focusRing}`}
+            className={`flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-2 max-md:min-h-12 text-sm text-fg-muted hover:bg-hover hover:text-fg ${focusRing}`}
           >
             <BookIcon />
             <span className="min-w-0 flex-1 truncate">Knowledge</span>
             {knowledgeCount !== null && knowledgeCount > 0 && (
-              <span className="shrink-0 rounded-full bg-zinc-800 px-1.5 text-[11px] tabular-nums text-zinc-400" data-testid="knowledge-count" aria-label={`${knowledgeCount} added`}>
+              <span className="shrink-0 rounded-full bg-control px-1.5 text-xs tabular-nums text-fg-muted" data-testid="knowledge-count" aria-label={`${knowledgeCount} added`}>
                 {knowledgeCount}
               </span>
             )}
@@ -411,7 +411,7 @@ function ThreadRow({
       <li className="min-w-0" data-testid="thread-row">
         {canChange ? (
           <label
-            className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 max-md:min-h-12 text-sm ${checked ? "bg-zinc-800 text-zinc-100" : "text-zinc-300 hover:bg-zinc-800/50"}`}
+            className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 max-md:min-h-12 text-sm ${checked ? "bg-control text-fg" : "text-fg-secondary hover:bg-hover"}`}
           >
             <input
               type="checkbox"
@@ -423,7 +423,7 @@ function ThreadRow({
               // Shift is known; the change itself follows the state.
               onClick={(e) => onToggle(e.shiftKey)}
               onChange={() => {}}
-              className={`h-4 w-4 shrink-0 accent-emerald-500 ${focusRing}`}
+              className={`h-4 w-4 shrink-0 accent-good-solid ${focusRing}`}
             />
             <span className="min-w-0 flex-1 truncate" title={t.title}>
               {t.title}
@@ -431,10 +431,10 @@ function ThreadRow({
           </label>
         ) : (
           // A chat a teammate shared: yours to read, not to delete.
-          <div className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 pl-8 text-sm text-zinc-400" title="Only the person who started it can delete it">
+          <div className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 pl-8 text-sm text-fg-muted" title="Only the person who started it can delete it">
             <span className="min-w-0 flex-1">
               <span className="block truncate">{t.title}</span>
-              {!t.mine && <span className="block truncate text-xs text-zinc-400">{t.owner_email}</span>}
+              {!t.mine && <span className="block truncate text-xs text-fg-muted">{t.owner_email}</span>}
             </span>
           </div>
         )}
@@ -465,19 +465,19 @@ function ThreadRow({
         }}
         aria-current={current ? "page" : undefined}
         title={t.title}
-        className={`flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 max-md:min-h-12 text-sm ${canChange ? "pr-9" : ""} ${current ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"} ${focusRing}`}
+        className={`flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 max-md:min-h-12 text-sm ${canChange ? "pr-8" : ""} ${current ? "bg-control text-fg" : "text-fg-muted hover:bg-hover hover:text-fg"} ${focusRing}`}
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate">{t.title}</span>
-          {!t.mine && <span className="block truncate text-[11px] text-zinc-500">{t.owner_email}</span>}
+          {!t.mine && <span className="block truncate text-xs text-fg-subtle">{t.owner_email}</span>}
         </span>
         {t.mine && t.pinned && (
-          <span className="shrink-0 text-zinc-500 [&_svg]:h-3.5 [&_svg]:w-3.5" title="Pinned" aria-label="Pinned" data-testid="thread-pinned">
+          <span className="shrink-0 text-fg-subtle [&_svg]:h-3.5 [&_svg]:w-3.5" title="Pinned" aria-label="Pinned" data-testid="thread-pinned">
             <PinIcon />
           </span>
         )}
         {t.mine && t.shared && (
-          <span className="shrink-0 text-zinc-500 [&_svg]:h-3.5 [&_svg]:w-3.5" title="Shared with the team" aria-label="Shared with the team">
+          <span className="shrink-0 text-fg-subtle [&_svg]:h-3.5 [&_svg]:w-3.5" title="Shared with the team" aria-label="Shared with the team">
             <UsersIcon />
           </span>
         )}
@@ -492,7 +492,7 @@ function ThreadRow({
                 type="button"
                 aria-label={`More actions for ${t.title}`}
                 data-testid="thread-menu"
-                className={`inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-700 hover:text-zinc-100 ${focusRing}`}
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-md text-fg-muted hover:bg-control-hover hover:text-fg ${focusRing}`}
               >
                 <MoreIcon />
               </button>

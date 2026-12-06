@@ -100,11 +100,11 @@ export function MicrosoftLinkSection() {
         <p className="flex min-w-0 items-center gap-2 text-sm">
           <MicrosoftMark />
           <StatusDot tone={status.linked ? "success" : "muted"} />
-          <span className="text-zinc-200">{status.linked ? "Linked to your team's tenant" : "Not linked to your team's tenant"}</span>
+          <span className="text-fg">{status.linked ? "Linked to your team's tenant" : "Not linked to your team's tenant"}</span>
         </p>
-        {result?.linked && <p role="status" className="text-sm text-emerald-300">Microsoft is linked. You can sign in through your team&apos;s tenant now.</p>}
+        {result?.linked && <p role="status" className="text-sm text-good">Microsoft is linked. You can sign in through your team&apos;s tenant now.</p>}
         {result && !result.linked && (
-          <p role="alert" className="text-sm text-red-300" data-testid="microsoft-link-failed">
+          <p role="alert" className="text-sm text-bad" data-testid="microsoft-link-failed">
             {microsoftLinkFailure(result.reason)}
           </p>
         )}

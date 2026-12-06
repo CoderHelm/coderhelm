@@ -95,27 +95,27 @@ function LoopCard({ l, days }: { l: LearningLoop; days: number }) {
   const state = stateOf(l.state);
   const quiet = l.state === "quiet";
   return (
-    <li className={quiet ? "min-w-0 rounded-lg border border-red-500/30 bg-red-500/5 p-4" : cardClass} data-testid={`loop-${l.key}`} data-state={l.state}>
+    <li className={quiet ? "min-w-0 rounded-lg border border-bad-line bg-bad-soft p-4" : cardClass} data-testid={`loop-${l.key}`} data-state={l.state}>
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h3 className="min-w-0 flex-1 basis-48 text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]">{titleOf(l.key)}</h3>
+        <h3 className="min-w-0 flex-1 basis-48 text-sm font-medium text-fg [overflow-wrap:anywhere]">{titleOf(l.key)}</h3>
         <StatusPill tone={state.tone}>{state.label}</StatusPill>
       </div>
       {known && (
-        <p className="mt-1 text-sm text-zinc-300">
-          <span className="text-zinc-400">Learns from: </span>
+        <p className="mt-1 text-sm text-fg-secondary">
+          <span className="text-fg-muted">Learns from: </span>
           {known.from}
         </p>
       )}
-      <p className="mt-1 text-sm text-zinc-300">
-        <span className="text-zinc-400">Last learned: </span>
+      <p className="mt-1 text-sm text-fg-secondary">
+        <span className="text-fg-muted">Last learned: </span>
         {l.last_signal_at ? <Time iso={l.last_signal_at} /> : "never"}
-        <span className="text-zinc-400"> · </span>
+        <span className="text-fg-muted"> · </span>
         {amount(l, days)}
       </p>
-      {l.detail && <p className="mt-1 text-xs text-zinc-400 [overflow-wrap:anywhere]">{l.detail}</p>}
+      {l.detail && <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">{l.detail}</p>}
       {quiet && (
-        <p className="mt-2 rounded-md border border-red-500/30 bg-zinc-950/40 px-3 py-2 text-sm text-zinc-200" data-testid={`loop-${l.key}-check`}>
-          <span className="font-medium text-red-300">What to check: </span>
+        <p className="mt-2 rounded-md border border-bad-line bg-inset px-3 py-2 text-sm text-fg" data-testid={`loop-${l.key}-check`}>
+          <span className="font-medium text-bad">What to check: </span>
           {l.check || known?.check || "This loop should have learned from this week's work and did not. Look in the gateway's and the worker's logs for it."}
         </p>
       )}
@@ -176,7 +176,7 @@ export function LearningHealthSection() {
               <p>Each one should have learned from this week&apos;s work and did not. What to check is under each.</p>
             </Callout>
           ) : (
-            <p className="text-sm text-zinc-400">Every loop that had something to learn from learned from it.</p>
+            <p className="text-sm text-fg-muted">Every loop that had something to learn from learned from it.</p>
           )}
           <ul className="grid min-w-0 gap-3 lg:grid-cols-2">
             {[...health.loops]

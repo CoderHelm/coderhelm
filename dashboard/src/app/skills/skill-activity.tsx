@@ -46,7 +46,7 @@ function seconds(ms: number): string {
 
 const OUTCOME_TONE: Record<string, Tone> = { success: "success", warning: "waiting", error: "danger", neutral: "neutral" };
 
-const metaLink = `text-zinc-400 underline underline-offset-2 hover:text-zinc-200 rounded ${focusRing}`;
+const metaLink = `text-fg-muted underline underline-offset-2 hover:text-fg rounded ${focusRing}`;
 
 /** One read or ask: who, what, why, during which work, and how it went. */
 function ActivityRow({ e, showItem }: { e: SkillAccessEvent; showItem: boolean }) {
@@ -61,8 +61,8 @@ function ActivityRow({ e, showItem }: { e: SkillAccessEvent; showItem: boolean }
       status={{ tone: OUTCOME_TONE[o.tone] ?? "neutral" }}
       title={
         <>
-          <span className="text-zinc-100">{readerLabel(e.by)}</span>{" "}
-          <span className="font-normal text-zinc-300">{actionPhrase(e)}</span>{" "}
+          <span className="text-fg">{readerLabel(e.by)}</span>{" "}
+          <span className="font-normal text-fg-secondary">{actionPhrase(e)}</span>{" "}
           {showItem ? (
             e.kind === "agent" ? (
               <Link href={agentHref(e)} className={`font-mono underline-offset-4 hover:underline rounded ${focusRing}`}>
@@ -77,7 +77,7 @@ function ActivityRow({ e, showItem }: { e: SkillAccessEvent; showItem: boolean }
           {e.file && (
             <>
               {": "}
-              <span className="font-mono text-xs text-zinc-400">{e.file.split("/").pop()}</span>
+              <span className="font-mono text-xs text-fg-muted">{e.file.split("/").pop()}</span>
             </>
           )}
         </>
@@ -94,7 +94,7 @@ function ActivityRow({ e, showItem }: { e: SkillAccessEvent; showItem: boolean }
                 {e.origin}
               </a>
             ) : (
-              <span className="text-zinc-400">{e.origin}</span>
+              <span className="text-fg-muted">{e.origin}</span>
             )}
           </span>
         ) : null,
@@ -118,15 +118,15 @@ function ActivityRow({ e, showItem }: { e: SkillAccessEvent; showItem: boolean }
       }
     >
       {e.why && (
-        <p className="mt-1 line-clamp-3 text-sm text-zinc-400 [overflow-wrap:anywhere]">
+        <p className="mt-1 line-clamp-3 text-sm text-fg-muted [overflow-wrap:anywhere]">
           <span className="sr-only">{e.action === "ask" ? "Question: " : e.action === "agent_tool" ? "Input: " : "Why: "}</span>
-          <span aria-hidden="true" className="text-zinc-400">
+          <span aria-hidden="true" className="text-fg-muted">
             {lead}
           </span>
           {e.why}
         </p>
       )}
-      {wrong && <p className={`mt-1 text-xs ${o.tone === "error" ? "text-red-300" : "text-amber-300"}`}>{o.means}</p>}
+      {wrong && <p className={`mt-1 text-xs ${o.tone === "error" ? "text-bad" : "text-warn"}`}>{o.means}</p>}
     </ListRow>
   );
 }
@@ -196,10 +196,10 @@ export function SkillActivity({
   return (
     <section aria-labelledby="skill-activity-heading" className="mt-6" id="skill-activity">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="skill-activity-heading" className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+        <h2 id="skill-activity-heading" className="text-section-title text-fg">
           {heading}
         </h2>
-        <p className="text-xs text-zinc-400" aria-live="polite">
+        <p className="text-xs text-fg-muted" aria-live="polite">
           {loading ? "" : events.length === 0 ? "" : `${events.length.toLocaleString()}${next ? "+" : ""} shown`}
         </p>
       </div>
@@ -287,7 +287,7 @@ export function SkillActivity({
         <div className="space-y-4">
           {days.map((d) => (
             <div key={d.label}>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{d.label}</h3>
+              <h3 className="mb-2 text-section-title text-fg">{d.label}</h3>
               <List>
                 {d.list.map((e) => (
                   <ActivityRow key={e.id || e.cursor} e={e} showItem={!item} />
@@ -297,7 +297,7 @@ export function SkillActivity({
           ))}
           <div ref={sentinel} />
           <LoadMore hasMore={!!next} loading={loadingMore} failed={moreFailed} onClick={loadMore} />
-          {!next && events.length > pageSize / 2 && <p className="text-center text-xs text-zinc-400">That&apos;s everything kept. Reads and asks are kept for 180 days.</p>}
+          {!next && events.length > pageSize / 2 && <p className="text-center text-xs text-fg-muted">That&apos;s everything kept. Reads and asks are kept for 180 days.</p>}
         </div>
       )}
     </section>

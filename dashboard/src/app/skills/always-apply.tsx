@@ -41,7 +41,7 @@ export function AlwaysApplyBadge({ item, short = false }: { item: Pick<Skill, "a
 export function SuggestionHint({ item }: { item: Pick<Skill, "suggestion" | "always_apply" | "kind"> }) {
   if (!item.suggestion || item.always_apply?.on || item.kind === "agent") return null;
   return (
-    <p data-testid="always-suggestion-hint" className="mt-1 text-xs text-blue-300">
+    <p data-testid="always-suggestion-hint" className="mt-1 text-xs text-accent">
       {suggestionLabel(item.suggestion)}
     </p>
   );
@@ -140,12 +140,12 @@ export function AlwaysApplySection({
         </>
       }
     >
-      <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-5" data-testid="always-section">
+      <div className="min-w-0 rounded-lg border border-line bg-surface p-4" data-testid="always-section">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             {saved?.on ? <AlwaysApplyBadge item={item} /> : <StatusPill>Read on demand</StatusPill>}
             {saved?.by && saved.at && (
-              <p className="mt-1.5 text-xs text-zinc-400">
+              <p className="mt-1.5 text-xs text-fg-muted">
                 Set by {saved.by} {formatDate(saved.at)}
               </p>
             )}
@@ -166,9 +166,9 @@ export function AlwaysApplySection({
         </div>
 
         {suggestion && !saved?.on && (
-          <div className="mt-4 rounded-md border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-200" data-testid="always-suggestion">
+          <div className="mt-4 rounded-md border border-accent-line bg-accent-soft px-3 py-2 text-sm text-accent-strong" data-testid="always-suggestion">
             <p>{suggestionLabel(suggestion)}</p>
-            {suggestion.reason && <p className="mt-0.5 text-xs text-blue-200/80">{suggestion.reason}</p>}
+            {suggestion.reason && <p className="mt-0.5 text-xs text-accent-strong/80">{suggestion.reason}</p>}
             {canManage && (
               <button
                 type="button"
@@ -184,19 +184,19 @@ export function AlwaysApplySection({
         {canManage && draft.on && (
           <div className="mt-5 grid gap-5 md:grid-cols-3">
             <fieldset className="min-w-0">
-              <legend className="text-sm font-medium text-zinc-200">Repositories</legend>
-              <p className="mt-0.5 text-xs text-zinc-400">None picked means every repository.</p>
+              <legend className="text-sm font-medium text-fg">Repositories</legend>
+              <p className="mt-0.5 text-xs text-fg-muted">None picked means every repository.</p>
               <div className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
                 {teamRepos === null ? (
-                  <p role="status" className="text-xs text-zinc-400">Loading…</p>
+                  <p role="status" className="text-xs text-fg-muted">Loading…</p>
                 ) : teamRepos.length === 0 ? (
-                  <p className="text-xs text-zinc-400">No repositories switched on.</p>
+                  <p className="text-xs text-fg-muted">No repositories switched on.</p>
                 ) : (
                   teamRepos.map((r) => (
-                    <label key={r} className="flex items-center gap-2 text-sm text-zinc-300">
+                    <label key={r} className="flex items-center gap-2 text-sm text-fg-secondary">
                       <input
                         type="checkbox"
-                        className={`h-4 w-4 accent-emerald-500 ${focusRing}`}
+                        className={`h-4 w-4 accent-good-solid ${focusRing}`}
                         checked={draft.repos.includes(r)}
                         onChange={() => setDraft({ ...draft, repos: toggleIn(draft.repos, r) })}
                       />
@@ -209,13 +209,13 @@ export function AlwaysApplySection({
               </div>
             </fieldset>
             <fieldset className="min-w-0">
-              <legend className="text-sm font-medium text-zinc-200">Use it when CoderHelm is…</legend>
+              <legend className="text-sm font-medium text-fg">Use it when CoderHelm is…</legend>
               <div className="mt-2 space-y-1.5">
                 {PASSES.map((p) => (
-                  <label key={p.id} className="flex items-center gap-2 text-sm text-zinc-300">
+                  <label key={p.id} className="flex items-center gap-2 text-sm text-fg-secondary">
                     <input
                       type="checkbox"
-                      className={`h-4 w-4 accent-emerald-500 ${focusRing}`}
+                      className={`h-4 w-4 accent-good-solid ${focusRing}`}
                       checked={draft.passes.includes(p.id)}
                       onChange={() =>
                         setDraft({ ...draft, passes: PASSES.map((x) => x.id).filter((id) => (id === p.id ? !draft.passes.includes(id) : draft.passes.includes(id))) })
@@ -226,9 +226,9 @@ export function AlwaysApplySection({
                 ))}
               </div>
             </fieldset>
-            <label className="min-w-0 text-sm font-medium text-zinc-200">
-              Only for certain folders <span className="font-normal text-zinc-400">(optional)</span>
-              <span className="mt-0.5 block text-xs font-normal text-zinc-400">
+            <label className="min-w-0 text-sm font-medium text-fg">
+              Only for certain folders <span className="font-normal text-fg-muted">(optional)</span>
+              <span className="mt-0.5 block text-xs font-normal text-fg-muted">
                 One folder a line, like apps/web. Patterns such as **/*.tsx work too.
               </span>
               <textarea
@@ -244,7 +244,7 @@ export function AlwaysApplySection({
         )}
 
         {error && (
-          <p role="alert" className="mt-3 text-sm text-red-300">
+          <p role="alert" className="mt-3 text-sm text-bad">
             {error}
           </p>
         )}

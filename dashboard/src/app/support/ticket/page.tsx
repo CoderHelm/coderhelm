@@ -144,7 +144,7 @@ function TicketPage() {
                 : "CoderHelm support will answer here and by email."}
             {deliveryWords(t) && (
               <span
-                className={`mt-1 block ${t.coderhelm?.state === "sending" && t.coderhelm.error ? "text-amber-300" : ""}`}
+                className={`mt-1 block ${t.coderhelm?.state === "sending" && t.coderhelm.error ? "text-warn" : ""}`}
                 data-testid="ticket-delivery"
                 data-state={t.coderhelm?.state}
               >
@@ -176,7 +176,7 @@ function TicketPage() {
         }
       />
       {justOpened && (
-        <p role="status" className="mt-4 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-300">
+        <p role="status" className="mt-4 rounded-lg border border-good-line bg-good-soft px-3 py-2 text-sm text-good">
           Sent. We emailed CoderHelm support and will email you when they answer.
         </p>
       )}
@@ -189,7 +189,7 @@ function TicketPage() {
             <PanelSection title="Status">
               <div className="space-y-1 text-sm">
                 <StatusText look={look} />
-                <p className="text-zinc-400">Priority: {PRIORITY_LABEL[t.priority] ?? t.priority}</p>
+                <p className="text-fg-muted">Priority: {PRIORITY_LABEL[t.priority] ?? t.priority}</p>
               </div>
             </PanelSection>
             <PanelSection title="People" testId="panel-people">
@@ -209,9 +209,9 @@ function TicketPage() {
             </PanelSection>
             {canGrant && t.status !== "resolved" && (
               <PanelSection title="Let support look at this" testId="ticket-support-access">
-                <p className="mb-3 text-xs text-zinc-400">
+                <p className="mb-3 text-xs text-fg-muted">
                   CoderHelm support sees your workspace read only, for the time you choose. You can end it any time in{" "}
-                  <Link href="/settings/support-access" className={`rounded underline underline-offset-4 hover:text-zinc-300 ${focusRing}`}>
+                  <Link href="/settings/support-access" className={`rounded underline underline-offset-4 hover:text-fg-secondary ${focusRing}`}>
                     Settings
                   </Link>
                   .

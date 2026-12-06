@@ -352,16 +352,16 @@ function NewTicket() {
               />
             </div>
             <div>
-              <p className="mb-1.5 text-sm font-medium text-zinc-200">What to bring over</p>
+              <p className="mb-1.5 text-sm font-medium text-fg">What to bring over</p>
               <ul className="grid gap-1.5 sm:grid-cols-2">
                 {BRING_OVER.map((b) => (
                   <li key={b}>
-                    <label className="flex cursor-pointer items-center gap-2.5 text-sm text-zinc-300">
+                    <label className="flex cursor-pointer items-center gap-2.5 text-sm text-fg-secondary">
                       <input
                         type="checkbox"
                         checked={bring.includes(b)}
                         onChange={() => setBring((now) => (now.includes(b) ? now.filter((x) => x !== b) : [...now, b]))}
-                        className="h-4 w-4 shrink-0 accent-emerald-500"
+                        className="h-4 w-4 shrink-0 accent-good-solid"
                       />
                       {b}
                     </label>
@@ -389,22 +389,22 @@ function NewTicket() {
           )}
         </Field>
         <div>
-          <p id="ticket-priority-label" className="mb-1.5 text-sm font-medium text-zinc-200">
+          <p id="ticket-priority-label" className="mb-1.5 text-sm font-medium text-fg">
             How urgent is it?
           </p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <Segmented label="How urgent is it?" options={URGENCY} value={priority} onChange={setPriority} />
-            <span className="text-xs text-zinc-400" data-testid="ticket-urgency-means">
+            <span className="text-xs text-fg-muted" data-testid="ticket-urgency-means">
               {URGENCY.find((u) => u.value === priority)?.means}
             </span>
           </div>
         </div>
 
         <section aria-labelledby="ticket-people-label" data-testid="new-ticket-people">
-          <h2 id="ticket-people-label" className="mb-1.5 text-sm font-medium text-zinc-200">
+          <h2 id="ticket-people-label" className="mb-1.5 text-sm font-medium text-fg">
             People
           </h2>
-          <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/30 px-3 py-2.5">
+          <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
             <TicketPeople
               ticket={{
                 opened_by_id: me?.user_id ?? "",
@@ -426,20 +426,20 @@ function NewTicket() {
 
         <section
           aria-labelledby="attached-heading"
-          className="rounded-lg border border-zinc-800/80 bg-zinc-900/30 px-3 py-2.5 text-xs text-zinc-400"
+          className="rounded-lg border border-line bg-surface px-3 py-2.5 text-xs text-fg-muted"
           data-testid="ticket-attached"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 id="attached-heading" className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+            <h2 id="attached-heading" className="text-section-title text-fg">
               {isSelfHosted() ? "Sent to CoderHelm support" : "Sent with your ticket"}
             </h2>
-            <span className="text-zinc-400">Never your code, diffs or settings.</span>
+            <span className="text-fg-muted">Never your code, diffs or settings.</span>
           </div>
           <ul className="mt-2 space-y-1">
             {page && (
               <li className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 [overflow-wrap:anywhere]">Page: {pageWords(page)}</span>
-                <button type="button" onClick={() => setPage("")} className={`rounded text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-300 ${focusRing}`}>
+                <button type="button" onClick={() => setPage("")} className={`rounded text-xs text-fg-muted underline underline-offset-4 hover:text-fg-secondary ${focusRing}`}>
                   Remove
                 </button>
               </li>
@@ -476,7 +476,7 @@ function NewTicket() {
         </section>
 
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}

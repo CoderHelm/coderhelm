@@ -211,7 +211,7 @@ function ModelProviderPage() {
       <div className="max-w-3xl space-y-8">
         {bedrock ? (
           <SettingsSection id="api-key" title="Model access">
-            <p className="px-4 py-4 text-sm text-zinc-400" data-testid="bedrock-note">
+            <p className="px-4 py-4 text-sm text-fg-muted" data-testid="bedrock-note">
               This install calls Claude through Amazon Bedrock in its own AWS account. No API key is needed, and usage is billed to that account.
             </p>
           </SettingsSection>
@@ -229,15 +229,15 @@ function ModelProviderPage() {
                     {hasKey ? (
                       <>
                         <StatusDot tone="success" />
-                        <span className="text-zinc-200">Key saved</span>
-                        {ending && <span className="whitespace-nowrap text-zinc-400">· ends <Code>{ending}</Code></span>}
-                        {testedAt && <span className="whitespace-nowrap text-zinc-400">· last tested <span aria-hidden="true" className="text-emerald-400">✓</span><span className="sr-only">passed</span> {timeAgo(testedAt)}</span>}
+                        <span className="text-fg">Key saved</span>
+                        {ending && <span className="whitespace-nowrap text-fg-muted">· ends <Code>{ending}</Code></span>}
+                        {testedAt && <span className="whitespace-nowrap text-fg-muted">· last tested <span aria-hidden="true" className="text-good">✓</span><span className="sr-only">passed</span> {timeAgo(testedAt)}</span>}
                       </>
                     ) : (
                       <>
                         <StatusDot tone="waiting" />
-                        <span className="text-amber-300">No key saved</span>
-                        <span className="text-zinc-400">· add one to start runs</span>
+                        <span className="text-warn">No key saved</span>
+                        <span className="text-fg-muted">· add one to start runs</span>
                       </>
                     )}
                   </p>
@@ -258,7 +258,7 @@ function ModelProviderPage() {
                         aria-describedby={[ids.helpId, `${ids.inputId}-where`].filter(Boolean).join(" ")}
                         className={monoInputClass}
                       />
-                      <p id={`${ids.inputId}-where`} className="mt-1.5 text-sm text-zinc-400">
+                      <p id={`${ids.inputId}-where`} className="mt-1.5 text-sm text-fg-muted">
                         Find it at console.anthropic.com, under API keys.
                       </p>
                     </div>
@@ -287,11 +287,11 @@ function ModelProviderPage() {
 
                   <div aria-live="polite" data-testid="key-test-result">
                     {test.state === "ok" && (
-                      <p className="text-sm text-emerald-300">
+                      <p className="text-sm text-good">
                         <span aria-hidden="true">✓ </span>The key works. It is saved, with the models below.
                       </p>
                     )}
-                    {test.state === "fail" && <p className="text-sm text-red-300">{test.message}</p>}
+                    {test.state === "fail" && <p className="text-sm text-bad">{test.message}</p>}
                   </div>
                 </div>
               )}
@@ -342,11 +342,11 @@ function ModelRow({ role, value, unsaved, onChange }: { role: ModelRole; value: 
               ...(older.length > 0 ? [{ group: "Older models", options: older.map((m) => ({ value: m.id, label: m.name })) }] : []),
             ]}
           />
-          <p id={`${ids.inputId}-about`} className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+          <p id={`${ids.inputId}-about`} className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
             {value === role.recommended && <Chip tone="success">Recommended</Chip>}
             <span>{info ? info.blurb : "Not on the current list. Pick another model to move off it."}</span>
             {value !== role.recommended && (
-              <button type="button" onClick={() => onChange(role.recommended)} className={`${linkButton} !text-xs !text-zinc-400 hover:!text-zinc-200`}>
+              <button type="button" onClick={() => onChange(role.recommended)} className={`${linkButton} !text-xs !text-fg-muted hover:!text-fg`}>
                 Use recommended ({modelName(role.recommended)})
               </button>
             )}

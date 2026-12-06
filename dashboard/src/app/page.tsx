@@ -203,7 +203,7 @@ function RunsPage() {
             value={startedBy}
             onChange={(v) => setParams({ started_by: v })}
             options={STARTED_BY_OPTIONS}
-            className={`bg-zinc-900 ${startedBy ? "border-zinc-500" : ""}`}
+            className={`bg-raised ${startedBy ? "border-line-emphasis" : ""}`}
           />
         }
         repo={{ value: repo, onChange: (v) => setParams({ repo: v }), repos: teamRepos }}
@@ -238,30 +238,30 @@ function RunsPage() {
           <p>Ask CoderHelm to do something. Work arrives here three ways:</p>
           <ul className="mx-auto mt-3 max-w-md space-y-1.5 text-left" data-testid="ways-in">
             <li>
-              <span className="font-medium text-zinc-200">Write a plan</span> and CoderHelm works through it step by step.
+              <span className="font-medium text-fg">Write a plan</span> and CoderHelm works through it step by step.
             </li>
             <li>
-              <span className="font-medium text-zinc-200">Tag a GitHub issue</span> with the <Code>coderhelm</Code> label.
+              <span className="font-medium text-fg">Tag a GitHub issue</span> with the <Code>coderhelm</Code> label.
             </li>
             <li>
-              <span className="font-medium text-zinc-200">Send a Jira ticket</span> with the same label.
+              <span className="font-medium text-fg">Send a Jira ticket</span> with the same label.
             </li>
           </ul>
         </EmptyState>
       ) : (
         <>
           {problems.length > 0 && (
-            <div role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/5 px-4 py-3" data-testid="close-problems">
-              <p className="text-sm font-semibold text-zinc-100">
+            <div role="alert" className="mb-4 rounded-lg border border-bad-line bg-bad-soft px-4 py-3" data-testid="close-problems">
+              <p className="text-sm font-semibold text-fg">
                 {problems.length === 1 ? "1 run was not closed" : `${problems.length} runs were not closed`}
               </p>
               <ul className="mt-2 space-y-1 text-sm">
                 {problems.map(({ result, title }) => (
                   <li key={result.run_id} className="min-w-0 [overflow-wrap:anywhere]">
-                    <Link href={`/runs/detail?id=${encodeURIComponent(result.run_id)}`} className={`text-zinc-200 underline underline-offset-4 rounded ${focusRing}`}>
+                    <Link href={`/runs/detail?id=${encodeURIComponent(result.run_id)}`} className={`text-fg underline underline-offset-4 rounded ${focusRing}`}>
                       {title}
                     </Link>
-                    <span className="text-zinc-400"> · {result.message}</span>
+                    <span className="text-fg-muted"> · {result.message}</span>
                   </li>
                 ))}
               </ul>
@@ -272,7 +272,7 @@ function RunsPage() {
           )}
           {/* Bulk tools stay out of the way until a row is picked. */}
           {canClose && closableIds.length > 0 && somePicked && (
-            <label className="mb-2 inline-flex cursor-pointer items-center gap-2 px-4 text-sm text-zinc-300">
+            <label className="mb-2 inline-flex cursor-pointer items-center gap-2 px-4 text-sm text-fg-secondary">
               <input
                 type="checkbox"
                 checked={allPicked}
@@ -281,7 +281,7 @@ function RunsPage() {
                 }}
                 onChange={(e) => pickAll(e.target.checked)}
                 aria-label={`Select all ${closableIds.length} that can be closed on this page`}
-                className={`h-4 w-4 cursor-pointer accent-zinc-100 ${focusRing}`}
+                className={`h-4 w-4 cursor-pointer accent-fg ${focusRing}`}
               />
               Select all {closableIds.length}
             </label>
@@ -315,9 +315,9 @@ function RunsPage() {
           role="region"
           aria-label="Selected runs"
           data-testid="bulk-bar"
-          className="sticky bottom-[calc(var(--bottom-bar)+1rem)] z-30 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900/95 px-4 py-3 shadow-2xl backdrop-blur"
+          className="sticky bottom-[calc(var(--bottom-bar)+1rem)] z-30 mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line-strong bg-raised/95 px-4 py-3 shadow-popover backdrop-blur"
         >
-          <p role="status" aria-live="polite" className="text-sm font-medium text-zinc-100">
+          <p role="status" aria-live="polite" className="text-sm font-medium text-fg">
             {selected.size} selected
           </p>
           <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -378,7 +378,7 @@ function RunItem({ group, showRepo, select, spacer }: { group: RunGroup; showRep
         spacer ? (
           <span className="flex items-start gap-3">
             <span aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <StatusDot tone={look.tone} live={look.live} className="mt-[5px]" />
+            <StatusDot tone={look.tone} live={look.live} className="mt-1" />
           </span>
         ) : undefined
       }
@@ -396,25 +396,25 @@ function RunItem({ group, showRepo, select, spacer }: { group: RunGroup; showRep
       chips={
         <>
           <StatusText look={look} />
-          {earlier.length > 0 && <span className="text-xs text-zinc-400">Tried {group.attempts.length} times</span>}
+          {earlier.length > 0 && <span className="text-xs text-fg-muted">Tried {group.attempts.length} times</span>}
         </>
       }
       time={latest.created_at}
       details={
         earlier.length > 0 ? (
-          <ol className="flex flex-col divide-y divide-zinc-800/60">
+          <ol className="flex flex-col divide-y divide-line">
             {earlier.map((run, i) => (
               <li key={run.run_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
-                <span className="w-6 shrink-0 tabular-nums text-zinc-400">#{earlier.length - i}</span>
+                <span className="w-6 shrink-0 tabular-nums text-fg-muted">#{earlier.length - i}</span>
                 <Link
                   href={`/runs/detail?id=${encodeURIComponent(run.run_id)}`}
-                  className={`min-w-0 rounded text-zinc-300 hover:text-zinc-100 hover:underline ${focusRing}`}
+                  className={`min-w-0 rounded text-fg-secondary hover:text-fg hover:underline ${focusRing}`}
                 >
                   {runTitle(run)}
                 </Link>
                 <StatusText look={runListLook(run.status, run.pause)} />
-                <Time iso={run.created_at} className="text-zinc-400" />
-                {run.duration_s ? <span className="text-zinc-400">took {formatDuration(run.duration_s)}</span> : null}
+                <Time iso={run.created_at} className="text-fg-muted" />
+                {run.duration_s ? <span className="text-fg-muted">took {formatDuration(run.duration_s)}</span> : null}
               </li>
             ))}
           </ol>

@@ -247,7 +247,7 @@ function MemoryPage() {
         </div>
       ) : (
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <label htmlFor="memory-repo" className="text-sm text-zinc-400">Repository</label>
+          <label htmlFor="memory-repo" className="text-sm text-fg-muted">Repository</label>
           <RepoCombobox
             id="memory-repo"
             repos={repos}
@@ -286,7 +286,7 @@ function MemoryPage() {
                       value={topic}
                       onChange={(v) => setParams({ topic: v })}
                       options={[{ value: "", label: "Every topic" }, ...TOPICS.map((t) => ({ value: t.value, label: t.label }))]}
-                      className="w-40 bg-zinc-900"
+                      className="w-40 bg-raised"
                     />
                     <SortSelect
                       value={sort}
@@ -354,7 +354,7 @@ function MemoryPage() {
                     );
                   })}
                   {total > memories.length && (
-                    <p className="text-sm text-zinc-400">Showing the first {memories.length} of {total}. Search or filter to find the rest.</p>
+                    <p className="text-sm text-fg-muted">Showing the first {memories.length} of {total}. Search or filter to find the rest.</p>
                   )}
                 </div>
               )}
@@ -371,7 +371,7 @@ function MemoryPage() {
               <Skeleton className="h-24" />
             ) : (
               <>
-                <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-zinc-800 bg-zinc-800 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" data-testid="memory-agents">
+                <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-control sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" data-testid="memory-agents">
                   {profiles.map((p) => (
                     <button
                       key={p.id}
@@ -381,17 +381,17 @@ function MemoryPage() {
                       title={p.role}
                       onClick={() => setOpenAgent(openAgent === p.id ? null : p.id)}
                       className={`flex min-w-0 flex-col justify-start p-4 text-left transition-colors motion-reduce:transition-none ${
-                        openAgent === p.id ? "bg-zinc-800" : "bg-zinc-950 hover:bg-zinc-900"
+                        openAgent === p.id ? "bg-control" : "bg-canvas hover:bg-raised"
                       } ${focusRing}`}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="shrink-0 text-zinc-400" aria-hidden="true">{AGENT_ICON[p.id]}</span>
-                        <span className="truncate text-sm font-medium text-zinc-100">{p.name}</span>
+                        <span className="shrink-0 text-fg-muted" aria-hidden="true">{AGENT_ICON[p.id]}</span>
+                        <span className="truncate text-sm font-medium text-fg">{p.name}</span>
                       </span>
-                      <span className="mt-2 block text-xs text-zinc-400">
-                        <span className="text-base font-semibold tabular-nums text-zinc-100">{p.activity_count}</span> {p.activity_label}
+                      <span className="mt-2 block text-xs text-fg-muted">
+                        <span className="text-base font-semibold tabular-nums text-fg">{p.activity_count}</span> {p.activity_label}
                       </span>
-                      <span className={`mt-1 block text-xs ${p.uses_repo_memory ? "text-emerald-300/90" : "text-zinc-400"}`}>
+                      <span className={`mt-1 block text-xs ${p.uses_repo_memory ? "text-good/90" : "text-fg-muted"}`}>
                         {memoryUse(p)}
                       </span>
                     </button>
@@ -418,13 +418,13 @@ function MemoryPage() {
 
 function AgentDetail({ agent }: { agent: AgentProfile }) {
   return (
-    <div id="agent-profile" role="region" aria-label={`${agent.name} profile`} className="mt-3 rounded-lg border border-zinc-700 bg-zinc-900 p-5">
+    <div id="agent-profile" role="region" aria-label={`${agent.name} profile`} className="mt-3 rounded-lg border border-line-strong bg-raised p-5">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300" aria-hidden="true">{AGENT_ICON[agent.id]}</span>
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-control text-fg-secondary" aria-hidden="true">{AGENT_ICON[agent.id]}</span>
         <h3 className="text-lg font-semibold">{agent.name}</h3>
       </div>
       {agent.uses_repo_memory && (
-        <p className="mt-2 text-sm text-zinc-400" data-testid="agent-memory-use">
+        <p className="mt-2 text-sm text-fg-muted" data-testid="agent-memory-use">
           {(agent.memory_uses ?? 0) === 0
             ? "Reads this repo's memories on each task. None were relevant enough to use in the last 30 days."
             : `Used ${agent.memory_uses} of this repo's memories in the last 30 days, over ${agent.memory_reads ?? 0} task${(agent.memory_reads ?? 0) === 1 ? "" : "s"}.`}
@@ -432,20 +432,20 @@ function AgentDetail({ agent }: { agent: AgentProfile }) {
       )}
       <div className="mt-5 grid gap-6 md:grid-cols-2">
         <div className="min-w-0">
-          <h4 className="text-sm font-semibold text-zinc-100">What it knows</h4>
+          <h4 className="text-sm font-semibold text-fg">What it knows</h4>
           <dl className="mt-2 flex flex-col gap-3">
             {agent.knows.map((k) => (
               <div key={k.label}>
-                <dt className="text-sm text-zinc-200">{k.label}</dt>
-                <dd className="mt-0.5 text-sm text-zinc-400">{k.detail}</dd>
+                <dt className="text-sm text-fg">{k.label}</dt>
+                <dd className="mt-0.5 text-sm text-fg-muted">{k.detail}</dd>
               </div>
             ))}
           </dl>
         </div>
         <div className="min-w-0">
-          <h4 className="text-sm font-semibold text-zinc-100">What it learned</h4>
+          <h4 className="text-sm font-semibold text-fg">What it learned</h4>
           {agent.learned.length === 0 ? (
-            <p className="mt-2 text-sm text-zinc-400">
+            <p className="mt-2 text-sm text-fg-muted">
               {agent.id === "feedback"
                 ? "Nothing yet. When a person asks for a change it makes, the preference behind it is remembered here."
                 : agent.id === "stop_judge"
@@ -457,10 +457,10 @@ function AgentDetail({ agent }: { agent: AgentProfile }) {
           ) : (
             <ul className="mt-2 flex flex-col gap-3">
               {agent.learned.map((l, i) => (
-                <li key={i} className="rounded-md border border-zinc-800 bg-zinc-950/50 p-3">
-                  <p className="text-sm text-zinc-200">{l.text}</p>
-                  <p className="mt-1 text-xs text-zinc-400">
-                    {l.link ? <a href={l.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-zinc-300">{l.source}</a> : l.source}
+                <li key={i} className="rounded-md border border-line bg-inset p-3">
+                  <p className="text-sm text-fg">{l.text}</p>
+                  <p className="mt-1 text-xs text-fg-muted">
+                    {l.link ? <a href={l.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg-secondary">{l.source}</a> : l.source}
                     {day(l.at) && <><span aria-hidden="true"> · </span>{day(l.at)}</>}
                   </p>
                 </li>
@@ -470,17 +470,17 @@ function AgentDetail({ agent }: { agent: AgentProfile }) {
         </div>
       </div>
       <div className="mt-6">
-        <h4 className="text-sm font-semibold text-zinc-100">Recent work</h4>
+        <h4 className="text-sm font-semibold text-fg">Recent work</h4>
         {agent.recent.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-400">Nothing on this repository yet.</p>
+          <p className="mt-2 text-sm text-fg-muted">Nothing on this repository yet.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-zinc-800 rounded-md border border-zinc-800">
+          <ul className="mt-2 divide-y divide-line rounded-md border border-line">
             {agent.recent.map((r, i) => (
               <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-3 py-2 text-sm">
-                <span className="min-w-0 text-zinc-200">
-                  {r.link ? <a href={r.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-zinc-100">{r.title || "Untitled"}</a> : r.title || "Untitled"}
+                <span className="min-w-0 text-fg">
+                  {r.link ? <a href={r.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-fg">{r.title || "Untitled"}</a> : r.title || "Untitled"}
                 </span>
-                <span className="text-xs text-zinc-400">{r.outcome}{day(r.at) && <> · {day(r.at)}</>}</span>
+                <span className="text-xs text-fg-muted">{r.outcome}{day(r.at) && <> · {day(r.at)}</>}</span>
               </li>
             ))}
           </ul>
@@ -533,7 +533,7 @@ function MemoryCard({
       title={<span className="line-clamp-3 whitespace-normal">{<InlineMarkdown>{m.content}</InlineMarkdown>}</span>}
       titleText={m.content}
       meta={[
-        showTopic ? <span key="topic" className="text-zinc-400">{topicLabel(m.topic)}</span> : null,
+        showTopic ? <span key="topic" className="text-fg-muted">{topicLabel(m.topic)}</span> : null,
         `${where(m)}${day(m.created_at) ? `, ${day(m.created_at)}` : ""}`,
         m.origin?.edited_by ? `Edited by ${m.origin.edited_by}` : null,
         uses === 0
@@ -574,12 +574,12 @@ function MemoryCard({
       detailsLabel="Full text"
     >
       {m.flagged && !editing && (
-        <p className="mt-2 text-sm text-amber-200/90" data-testid="memory-flagged">
+        <p className="mt-2 text-sm text-warn-strong/90" data-testid="memory-flagged">
           A review found the code says otherwise: {m.flagged.note}
           {m.flagged.link && (
             <>
               {" "}
-              <a href={m.flagged.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-amber-100">See the pull request</a>
+              <a href={m.flagged.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-warn-strong">See the pull request</a>
             </>
           )}
           . Edit it or forget it if it no longer holds.
@@ -599,7 +599,7 @@ function MemoryCard({
             <button type="button" onClick={submit} disabled={saving || !content.trim()} className={primaryButton}>{saving ? "Saving…" : "Save"}</button>
             <button type="button" onClick={() => { setEditing(false); setContent(m.content); setTopic(m.topic || "learned"); setError(""); }} className={secondaryButton}>Cancel</button>
           </div>
-          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-bad">{error}</p>}
         </div>
       )}
     </ListRow>
@@ -631,7 +631,7 @@ function TryIt({ repo }: { repo: string }) {
   return (
     <section aria-label="What would it remember for a ticket?">
       <div>
-        <label htmlFor="try-text" className="text-sm text-zinc-300">Describe a ticket, the way someone would write it</label>
+        <label htmlFor="try-text" className="text-sm text-fg-secondary">Describe a ticket, the way someone would write it</label>
         <textarea
           id="try-text"
           rows={2}
@@ -642,25 +642,25 @@ function TryIt({ repo }: { repo: string }) {
         />
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button type="button" onClick={run} disabled={busy || !text.trim()} className={secondaryButton}>{busy ? "Looking…" : "Show what it would remember"}</button>
-          <span className="text-xs text-zinc-400">The planner and coding agent get exactly this. Nothing is saved.</span>
+          <span className="text-xs text-fg-muted">The planner and coding agent get exactly this. Nothing is saved.</span>
         </div>
-        {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-bad">{error}</p>}
         {result && (
           <div className="mt-4" aria-live="polite">
             {nothing ? (
-              <p className="text-sm text-zinc-400">Nothing it remembers is close enough to this ticket, so it would start fresh.</p>
+              <p className="text-sm text-fg-muted">Nothing it remembers is close enough to this ticket, so it would start fresh.</p>
             ) : (
               <ol className="flex flex-col gap-2">
                 {result.pinned.map((m) => (
-                  <li key={m.id} className="rounded-md border border-zinc-800 bg-zinc-950/50 p-3">
-                    <p className="text-sm text-zinc-200">{m.content}</p>
-                    <p className="mt-1 text-xs text-amber-300">Pinned, so always included</p>
+                  <li key={m.id} className="rounded-md border border-line bg-inset p-3">
+                    <p className="text-sm text-fg">{m.content}</p>
+                    <p className="mt-1 text-xs text-warn">Pinned, so always included</p>
                   </li>
                 ))}
                 {result.recalled.map(({ memory: m, score }) => (
-                  <li key={m.id} className="rounded-md border border-zinc-800 bg-zinc-950/50 p-3">
-                    <p className="text-sm text-zinc-200">{m.content}</p>
-                    <p className="mt-1 text-xs text-zinc-400">{topicLabel(m.topic)} · {where(m)} · match {Math.round(Math.min(1, score / 0.08) * 100)}%</p>
+                  <li key={m.id} className="rounded-md border border-line bg-inset p-3">
+                    <p className="text-sm text-fg">{m.content}</p>
+                    <p className="mt-1 text-xs text-fg-muted">{topicLabel(m.topic)} · {where(m)} · match {Math.round(Math.min(1, score / 0.08) * 100)}%</p>
                   </li>
                 ))}
               </ol>
@@ -709,7 +709,7 @@ function TeachDialog({ repo, onClose, onSaved }: { repo: string; onClose: () => 
         </div>
       }
     >
-      <label htmlFor="teach-text" className="block text-sm text-zinc-300">What should it remember?</label>
+      <label htmlFor="teach-text" className="block text-sm text-fg-secondary">What should it remember?</label>
       <textarea
         id="teach-text"
         autoFocus
@@ -720,8 +720,8 @@ function TeachDialog({ repo, onClose, onSaved }: { repo: string; onClose: () => 
         placeholder="For example: run the unit tests with pnpm test:unit; the e2e suite needs staging."
         className={`${inputClass} mt-2`}
       />
-      <p className="mt-1 text-right text-xs text-zinc-400">{content.length} / 1000</p>
-      <label htmlFor="teach-topic" className="mt-2 block text-sm text-zinc-300">Topic</label>
+      <p className="mt-1 text-right text-xs text-fg-muted">{content.length} / 1000</p>
+      <label htmlFor="teach-topic" className="mt-2 block text-sm text-fg-secondary">Topic</label>
       <Select
         id="teach-topic"
         value={topic}
@@ -729,11 +729,11 @@ function TeachDialog({ repo, onClose, onSaved }: { repo: string; onClose: () => 
         options={TOPICS.map((t) => ({ value: t.value, label: `${t.label}: ${t.hint}` }))}
         className="mt-2 w-full"
       />
-      <label className="mt-4 flex items-start gap-2 text-sm text-zinc-300">
+      <label className="mt-4 flex items-start gap-2 text-sm text-fg-secondary">
         <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="mt-1" />
         <span>Pin it: the planner and coding agent get it on every ticket, not only when it seems relevant.</span>
       </label>
-      {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-bad">{error}</p>}
     </Modal>
   );
 }

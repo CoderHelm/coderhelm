@@ -48,13 +48,13 @@ import { useSignInMethods } from "@/hooks/use-sign-in-methods";
 import { CustomRoles } from "@/components/custom-roles";
 
 const ROLE_STYLE: Record<string, string> = {
-  owner: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-  admin: "border-sky-500/30 bg-sky-500/10 text-sky-300",
-  member: "border-zinc-700 bg-zinc-800/60 text-zinc-200",
-  billing: "border-zinc-700 bg-zinc-800/60 text-zinc-200",
-  viewer: "border-zinc-800 bg-zinc-900 text-zinc-400",
+  owner: "border-warn-line bg-warn-soft text-warn",
+  admin: "border-info-line bg-info-soft text-info",
+  member: "border-line-strong bg-hover text-fg",
+  billing: "border-line-strong bg-hover text-fg",
+  viewer: "border-line bg-raised text-fg-muted",
 };
-const CUSTOM_STYLE = "border-violet-500/30 bg-violet-500/10 text-violet-300";
+const CUSTOM_STYLE = "border-done-line bg-done-soft text-done";
 const roleStyle = (key: string) => (isCustomRole(key) ? CUSTOM_STYLE : (ROLE_STYLE[key] ?? ROLE_STYLE.member));
 
 type StatusFilter = "all" | "active" | "github";
@@ -261,7 +261,7 @@ function TeamPage() {
         title="Members and roles"
         lead={
           <>
-            {teamName ? <span className="text-zinc-200">{teamName}</span> : "This workspace"}
+            {teamName ? <span className="text-fg">{teamName}</span> : "This workspace"}
             {members ? ` · ${people(active.length)}` : ""}
             {members && notSetUp.length > 0 ? ` · ${notSetUp.length} haven't signed in here yet` : ""}
             {". "}
@@ -329,12 +329,12 @@ function TeamPage() {
           <SectionHeading id="dupes-heading" count={suggestions.length} className="mb-3">
             Possibly the same person
           </SectionHeading>
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/5">
-            <p className="border-b border-zinc-800 px-4 py-3 text-sm text-zinc-300">
+          <div className="rounded-lg border border-warn-line bg-warn-soft">
+            <p className="border-b border-line px-4 py-3 text-sm text-fg-secondary">
               These GitHub sign-ins look like members who sign in with email. Linking makes them one person who can sign in either way. Check
               each one: nothing is linked until you confirm.
             </p>
-            <ul className="divide-y divide-zinc-800">
+            <ul className="divide-y divide-line">
               {suggestions.map((s) => (
                 <SuggestionRow
                   key={s.github.user_id}
@@ -381,7 +381,7 @@ function TeamPage() {
                   title="How they sign in"
                   value={statusFilter}
                   onChange={(v) => setParams({ signin: v })}
-                  className="bg-zinc-900"
+                  className="bg-raised"
                   options={[
                     { value: "all", label: "Any way of signing in" },
                     { value: "active", label: "Signs in with email" },
@@ -440,7 +440,7 @@ function TeamPage() {
                       key={m.user_id}
                       testId="invite-row"
                       leading={
-                        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800 text-zinc-400">
+                        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-control text-fg-muted">
                           <MailIcon />
                         </span>
                       }
@@ -526,10 +526,10 @@ function Avatar({ m, size = 40 }: { m: Member; size?: number }) {
   const style = { width: size, height: size };
   if (m.avatar_url && !broken) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={m.avatar_url} alt="" style={style} className="shrink-0 rounded-full bg-zinc-800" onError={() => setBroken(true)} />;
+    return <img src={m.avatar_url} alt="" style={style} className="shrink-0 rounded-full bg-control" onError={() => setBroken(true)} />;
   }
   return (
-    <span aria-hidden="true" style={style} className="flex shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800 text-sm font-medium text-zinc-300">
+    <span aria-hidden="true" style={style} className="flex shrink-0 items-center justify-center rounded-full border border-line-strong bg-control text-sm font-medium text-fg-secondary">
       {(label[0] || "?").toUpperCase()}
     </span>
   );
@@ -547,7 +547,7 @@ function GithubLink({ login }: { login: string }) {
       href={`https://github.com/${encodeURIComponent(login)}`}
       target="_blank"
       rel="noreferrer"
-      className={`inline-flex items-center gap-1 rounded text-zinc-400 hover:text-zinc-100 ${focusRing}`}
+      className={`inline-flex items-center gap-1 rounded text-fg-muted hover:text-fg ${focusRing}`}
     >
       <span aria-hidden="true" className="scale-[0.8]">
         <GitHubIcon />
@@ -637,7 +637,7 @@ function MemberRow({
         m.github_login ? <GithubLink key="gh" login={m.github_login} /> : null,
         githubOnly ? <span key="how">Signs in with GitHub</span> : null,
         notHere ? (
-          <span key="setup" data-testid="setup-status" className="font-medium text-amber-300">
+          <span key="setup" data-testid="setup-status" className="font-medium text-warn">
             Hasn&apos;t signed in here yet
           </span>
         ) : (
@@ -711,7 +711,7 @@ function ActionsMenu({
           type="button"
           aria-label={label}
           disabled={disabled}
-          className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-50 ${focusRing}`}
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted hover:bg-control hover:text-fg disabled:opacity-50 ${focusRing}`}
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
             <circle cx="12" cy="5" r="1.6" />
@@ -726,24 +726,24 @@ function ActionsMenu({
 
 function SuggestionRow({ s, busy, onReview }: { s: LinkSuggestion; busy: boolean; onReview: () => void }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
       <div className="flex min-w-0 flex-1 basis-72 items-center gap-3">
         <div className="flex shrink-0 -space-x-2">
           <Avatar m={s.github} size={32} />
           <Avatar m={s.person} size={32} />
         </div>
         <div className="min-w-0 text-sm">
-          <p className="flex flex-wrap items-center gap-x-1.5 text-zinc-100">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-fg">
             <span className="inline-flex items-center gap-1">
               <span aria-hidden="true" className="scale-[0.8]">
                 <GitHubIcon />
               </span>
               {s.github.github_login}
             </span>
-            <span className="text-zinc-400">may be</span>
+            <span className="text-fg-muted">may be</span>
             <span className="truncate">{displayName(s.person)}</span>
           </p>
-          <p className="truncate text-xs text-zinc-400">
+          <p className="truncate text-xs text-fg-muted">
             {s.reason}
             {s.person.email && s.person.email !== displayName(s.person) ? ` · ${s.person.email}` : ""}
           </p>
@@ -807,7 +807,7 @@ function LinkDialog({
       }
     >
       {candidates.length === 0 ? (
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           {fromGithub ? "No members who sign in with email are left to link to." : "There are no GitHub sign-in-only records to link."}
         </p>
       ) : (
@@ -818,7 +818,7 @@ function LinkDialog({
               <li key={m.user_id}>
                 <label
                   className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 ${
-                    picked === m.user_id ? "border-zinc-400 bg-zinc-800/80" : "border-zinc-800 hover:bg-zinc-800/40"
+                    picked === m.user_id ? "border-fg-muted bg-hover" : "border-line hover:bg-hover"
                   }`}
                 >
                   <input
@@ -827,14 +827,14 @@ function LinkDialog({
                     value={m.user_id}
                     checked={picked === m.user_id}
                     onChange={() => setPicked(m.user_id)}
-                    className="h-4 w-4 accent-zinc-100"
+                    className="h-4 w-4 accent-fg"
                   />
                   <Avatar m={m} size={32} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-zinc-100">
+                    <span className="block truncate text-sm text-fg">
                       {fromGithub ? displayName(m) : m.github_login}
                     </span>
-                    <span className="block truncate text-xs text-zinc-400">
+                    <span className="block truncate text-xs text-fg-muted">
                       {fromGithub ? m.email : `GitHub sign-in only · ${m.role}`}
                     </span>
                     {score >= 0.5 && (
@@ -850,14 +850,14 @@ function LinkDialog({
         </fieldset>
       )}
       {person && github && (
-        <div className="mt-4 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-300">
+        <div className="mt-4 rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-fg-secondary">
           <p className="flex items-start gap-2">
-            <span aria-hidden="true" className="mt-0.5 text-emerald-400">
+            <span aria-hidden="true" className="mt-0.5 text-good">
               <CheckIcon />
             </span>
             <span>
-              <span className="text-zinc-100">{displayName(person)}</span> keeps their email sign-in and gains GitHub{" "}
-              <span className="text-zinc-100">{github.github_login}</span>. The separate GitHub-only row disappears.
+              <span className="text-fg">{displayName(person)}</span> keeps their email sign-in and gains GitHub{" "}
+              <span className="text-fg">{github.github_login}</span>. The separate GitHub-only row disappears.
             </span>
           </p>
         </div>
@@ -895,8 +895,8 @@ function InviteForm({ roles, onInvited }: { roles: RoleInfo[]; onInvited: (email
   };
 
   return (
-    <form onSubmit={submit} noValidate aria-labelledby="invite-heading" className="mt-6 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 sm:p-5">
-      <h2 id="invite-heading" className="text-sm font-semibold text-zinc-100">
+    <form onSubmit={submit} noValidate aria-labelledby="invite-heading" className="mt-6 rounded-lg border border-line bg-surface p-4 sm:p-5">
+      <h2 id="invite-heading" className="text-sm font-semibold text-fg">
         Invite someone
       </h2>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start">
@@ -934,11 +934,11 @@ function InviteForm({ roles, onInvited }: { roles: RoleInfo[]; onInvited: (email
         </div>
       </div>
       {error ? (
-        <p id="invite-error" role="alert" className="mt-2 text-sm text-red-400">
+        <p id="invite-error" role="alert" className="mt-2 text-sm text-bad">
           {error}
         </p>
       ) : (
-        <p id="invite-help" className="mt-2 text-sm text-zinc-400">
+        <p id="invite-help" className="mt-2 text-sm text-fg-muted">
           {selected ? `${selected.summary} ` : ""}We&apos;ll email them an invite; they join when they sign in with that address.
         </p>
       )}

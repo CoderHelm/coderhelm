@@ -109,13 +109,13 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
     return (
       <SettingsSection id="microsoft" title={title} description={description}>
         <div className="space-y-2 px-4 py-4 text-sm" id="setup" data-testid="microsoft-unavailable">
-          <p className="font-medium text-zinc-100">{selfHosted ? "This install has no Microsoft app yet" : "Microsoft sign-in isn't available right now"}</p>
-          <p className="text-zinc-400">
+          <p className="font-medium text-fg">{selfHosted ? "This install has no Microsoft app yet" : "Microsoft sign-in isn't available right now"}</p>
+          <p className="text-fg-muted">
             {selfHosted
               ? "A tenant can only be added once the install has its own Microsoft Entra app registration: its client ID and secret, with the redirect address below. Whoever runs the install adds them, then this page asks for your tenant ID."
               : "CoderHelm's Microsoft app isn't set up on this service at the moment, so a tenant can't be added. Try again later, or contact support."}
           </p>
-          <p className="text-zinc-400">
+          <p className="text-fg-muted">
             Redirect address: <Code>{data.redirect_uri}</Code>
           </p>
           {selfHosted && (
@@ -176,7 +176,7 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
             <p className="flex min-w-0 items-center gap-2 text-sm">
               <MicrosoftMark />
               <StatusDot tone={setup.enabled ? "success" : "muted"} />
-              <span id="ms-tenant-label" className="text-zinc-200">
+              <span id="ms-tenant-label" className="text-fg">
                 {setup.enabled ? "On" : "Off"}
                 {setup.tested_at ? `, tested ${when(setup.tested_at)}` : ", not tested yet"}
               </span>
@@ -190,13 +190,13 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
             />
           </div>
         )}
-        {result?.passed && <p role="status" className="text-sm text-emerald-300">Test sign-in passed. Turn it on within the hour.</p>}
+        {result?.passed && <p role="status" className="text-sm text-good">Test sign-in passed. Turn it on within the hour.</p>}
         {result && !result.passed && (
-          <p role="alert" className="text-sm text-red-300" data-testid="microsoft-test-failed">
+          <p role="alert" className="text-sm text-bad" data-testid="microsoft-test-failed">
             {microsoftTestFailure(result.reason)}
           </p>
         )}
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           The deployment&apos;s Microsoft app redirects to <Code>{data.redirect_uri}</Code>.
         </p>
         <form onSubmit={save} className="scroll-mt-6 space-y-3" id="setup">
@@ -216,7 +216,7 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
               onChange={(e) => setDomains(e.target.value)}
             />
           )}
-          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+          {error && <p role="alert" className="text-sm text-bad">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={busy || !isOwner || !tenant.trim()} className={`${buttonClass("secondary")} ${fullWidthOnPhone}`}>
               Save tenant
@@ -232,7 +232,7 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
               </button>
             )}
           </div>
-          {!isOwner && <p className="text-sm text-zinc-400">Only the owner can change the tenant.</p>}
+          {!isOwner && <p className="text-sm text-fg-muted">Only the owner can change the tenant.</p>}
         </form>
         {(data.domains ?? []).length > 0 && (
           <div id="domains" className="scroll-mt-6 space-y-2">
@@ -247,14 +247,14 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
           </button>
           <ul className="space-y-2">
             {data.domains.map((d) => (
-              <li key={d.domain} className="min-w-0 rounded-md border border-zinc-800 px-3 py-2 text-sm" data-testid="microsoft-domain">
+              <li key={d.domain} className="min-w-0 rounded-md border border-line px-3 py-2 text-sm" data-testid="microsoft-domain">
                 <p className="flex min-w-0 items-center gap-2">
                   <StatusDot tone={d.failing_since ? "attention" : d.verified_at ? "success" : "muted"} />
-                  <span className="text-zinc-100 [overflow-wrap:anywhere]">{d.domain}</span>
-                  <span className="text-zinc-400">{d.verified_at ? `Verified ${when(d.verified_at)}` : d.other_team ? "Verified by another team" : "Not verified"}</span>
+                  <span className="text-fg [overflow-wrap:anywhere]">{d.domain}</span>
+                  <span className="text-fg-muted">{d.verified_at ? `Verified ${when(d.verified_at)}` : d.other_team ? "Verified by another team" : "Not verified"}</span>
                 </p>
                 {!d.verified_at && (
-                  <p className="mt-1 text-zinc-400 [overflow-wrap:anywhere]">
+                  <p className="mt-1 text-fg-muted [overflow-wrap:anywhere]">
                     TXT <Code>{d.txt_name}</Code> = <Code>{d.txt_value}</Code>
                   </p>
                 )}

@@ -78,7 +78,7 @@ function CodegenEnvPage() {
     return (
       <Page>
         <PageHeader title="Codegen environment" />
-        <p className="mt-6 text-sm text-zinc-400">
+        <p className="mt-6 text-sm text-fg-muted">
           Pick a repository on <Link href="/settings/repos" className="underline">Repositories</Link>.
         </p>
       </Page>
@@ -100,7 +100,7 @@ function CodegenEnvPage() {
           </p>
         </Callout>
         {loading ? (
-          <p className="text-sm text-zinc-400">Loading…</p>
+          <p className="text-sm text-fg-muted">Loading…</p>
         ) : loadError ? (
           <Callout variant="error" title="Couldn't load the codegen environment" actions={<button type="button" onClick={load} className={secondaryButton}>Try again</button>}>
             <p>Nothing has changed.</p>
@@ -117,7 +117,7 @@ function CodegenEnvPage() {
             {vars.map((v, i) => (
               <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <label className="block text-sm">
-                  <span className="mb-1 block text-zinc-300">Name</span>
+                  <span className="mb-1 block text-fg-secondary">Name</span>
                   <input
                     className={inputClass}
                     value={v.name}
@@ -128,7 +128,7 @@ function CodegenEnvPage() {
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="mb-1 block text-zinc-300">Value</span>
+                  <span className="mb-1 block text-fg-secondary">Value</span>
                   <input
                     className={inputClass}
                     value={v.value}
@@ -149,7 +149,7 @@ function CodegenEnvPage() {
               </div>
             ))}
             {error && (
-              <p role="alert" className="text-sm text-red-300" data-testid="codegen-env-error">
+              <p role="alert" className="text-sm text-bad" data-testid="codegen-env-error">
                 {error}
               </p>
             )}

@@ -24,6 +24,10 @@ export const TOKENS = {
   "accent-solid": "#3b82f6",
   "chart-1": "#3987e5",
   "chart-2": "#d95926",
+  "chart-3": "#2ba99b",
+  "chart-4": "#a77de8",
+  "chart-5": "#c9a227",
+  "done-solid": "#a78bfa",
 } as const;
 
 /** The chart pieces every chart shares: grid, cursor, axis ticks, legend. */

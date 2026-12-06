@@ -41,10 +41,10 @@ export function timeDivider(prev: StreamMessage | undefined, msg: StreamMessage)
 
 export function TimeDivider({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-3 py-1 text-xs text-zinc-400" role="separator" aria-label={label}>
-      <span className="h-px flex-1 bg-zinc-800" />
+    <div className="flex items-center gap-3 py-1 text-xs text-fg-muted" role="separator" aria-label={label}>
+      <span className="h-px flex-1 bg-control" />
       <span>{label}</span>
-      <span className="h-px flex-1 bg-zinc-800" />
+      <span className="h-px flex-1 bg-control" />
     </div>
   );
 }
@@ -127,7 +127,7 @@ function WorkLine({
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className={`inline-flex max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-xs text-zinc-400 hover:text-zinc-300 ${focusRing}`}
+        className={`inline-flex max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-xs text-fg-muted hover:text-fg-secondary ${focusRing}`}
       >
         {streaming ? (
           <LoaderIcon className="shrink-0 animate-spin motion-reduce:animate-none" />
@@ -137,19 +137,19 @@ function WorkLine({
           </span>
         )}
         <span className="min-w-0 truncate">
-          <span className="text-zinc-400">{lead}</span>
+          <span className="text-fg-muted">{lead}</span>
           {words && <> · {words}</>}
-          {failed > 0 && <span className="text-amber-400/80"> · {failed} failed</span>}
+          {failed > 0 && <span className="text-warn/80"> · {failed} failed</span>}
           {streaming && took > 1000 && <span className="tabular-nums"> · {seconds(took)}</span>}
         </span>
       </button>
       {open && (
-        <div className="mt-1.5 ml-1.5 border-l border-zinc-800 pl-3">
-          {servers.length > 0 && <p className="mb-1 text-xs text-zinc-400">Through {servers.join(", ")}</p>}
+        <div className="mt-1.5 ml-1.5 border-l border-line pl-3">
+          {servers.length > 0 && <p className="mb-1 text-xs text-fg-muted">Through {servers.join(", ")}</p>}
           {thinking
             .filter((t) => t.content.trim())
             .map((t, i) => (
-              <p key={i} className="mb-1.5 max-h-48 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-zinc-400">
+              <p key={i} className="mb-1.5 max-h-48 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed text-fg-muted">
                 {t.content}
               </p>
             ))}
@@ -183,7 +183,7 @@ function Clamped({ children, enabled }: { children: React.ReactNode; enabled: bo
         {folded && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-zinc-950 to-transparent" />}
       </div>
       {enabled && tall && (
-        <button type="button" onClick={() => setOpen(!open)} className={`mt-1 rounded text-xs font-medium text-zinc-400 hover:text-zinc-200 ${focusRing}`}>
+        <button type="button" onClick={() => setOpen(!open)} className={`mt-1 rounded text-xs font-medium text-fg-muted hover:text-fg ${focusRing}`}>
           {open ? "Show less" : "Show more"}
         </button>
       )}
@@ -207,7 +207,7 @@ function CopyMessage({ text }: { text: string }) {
       }}
       aria-label={copied ? "Copied" : "Copy message"}
       title={copied ? "Copied" : "Copy message"}
-      className={`inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300 ${focusRing}`}
+      className={`inline-flex h-7 w-7 items-center justify-center rounded-md text-fg-subtle hover:bg-control hover:text-fg-secondary ${focusRing}`}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}
     </button>
@@ -249,7 +249,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       <UsedChips used={used} />
       {words ? (
         <Clamped enabled={!latest && !streaming}>
-          <div className="text-sm leading-relaxed text-zinc-200">
+          <div className="text-sm leading-relaxed text-fg">
             <ChatMarkdown>{words}</ChatMarkdown>
             {streaming && !writingPlan && <StreamingCursor />}
           </div>
@@ -259,7 +259,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       ) : null}
       {cards && <div className="mt-3 space-y-3">{cards}</div>}
       {writingPlan && (
-        <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-sky-300">
+        <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-info">
           <LoaderIcon className="animate-spin motion-reduce:animate-none" /> Writing the plan…
         </p>
       )}
@@ -267,19 +267,19 @@ export const AssistantMessage = memo(function AssistantMessage({
         <button
           type="button"
           onClick={onViewPlan}
-          className={`mt-2 flex w-full max-w-sm items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-left hover:border-zinc-700 ${focusRing}`}
+          className={`mt-2 flex w-full max-w-sm items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2 text-left hover:border-line-strong ${focusRing}`}
           data-testid="plan-card"
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sky-500/10 text-sky-300" aria-hidden="true">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-info-soft text-info" aria-hidden="true">
             <CheckIcon />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium text-zinc-200">{plan.change ? "Updated the plan" : "Drafted the plan"}</span>
-            <span className="block truncate text-xs text-zinc-400">
+            <span className="block text-sm font-medium text-fg">{plan.change ? "Updated the plan" : "Drafted the plan"}</span>
+            <span className="block truncate text-xs text-fg-muted">
               {plan.change ? changeWords(plan.change) || "No task changes" : `${plan.tasks} task${plan.tasks === 1 ? "" : "s"}`}
             </span>
           </span>
-          <span className="shrink-0 text-xs text-zinc-400">View</span>
+          <span className="shrink-0 text-xs text-fg-muted">View</span>
         </button>
       )}
       {!streaming && words && (
@@ -293,11 +293,11 @@ export const AssistantMessage = memo(function AssistantMessage({
 
 function Waiting() {
   return (
-    <p className="inline-flex items-center gap-2 text-sm text-zinc-500" role="status">
+    <p className="inline-flex items-center gap-2 text-sm text-fg-subtle" role="status">
       <span className="flex gap-1" aria-hidden="true">
-        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-500 [animation-delay:0ms] motion-reduce:animate-none" />
-        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-500 [animation-delay:150ms] motion-reduce:animate-none" />
-        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-500 [animation-delay:300ms] motion-reduce:animate-none" />
+        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-solid [animation-delay:0ms] motion-reduce:animate-none" />
+        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-solid [animation-delay:150ms] motion-reduce:animate-none" />
+        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-solid [animation-delay:300ms] motion-reduce:animate-none" />
       </span>
       Thinking…
     </p>
@@ -341,10 +341,10 @@ export const UserMessage = memo(function UserMessage({
           autoFocus
           rows={3}
           aria-label="Edit your message"
-          className="w-full resize-none rounded-xl border border-zinc-600 bg-zinc-800 px-4 py-2.5 text-sm text-zinc-100 focus:border-zinc-500 focus:outline-none"
+          className="w-full resize-none rounded-xl border border-line-emphasis bg-control px-4 py-2.5 text-sm text-fg focus:border-line-emphasis focus:outline-none"
         />
         <div className="mt-1.5 flex justify-end gap-2">
-          <button type="button" onClick={() => setEditing(false)} className={`flex items-center gap-1 rounded px-2.5 py-1 text-xs text-zinc-400 hover:text-zinc-300 ${focusRing}`}>
+          <button type="button" onClick={() => setEditing(false)} className={`flex items-center gap-1 rounded px-2.5 py-1 text-xs text-fg-muted hover:text-fg-secondary ${focusRing}`}>
             <XIcon />
             Cancel
           </button>
@@ -352,7 +352,7 @@ export const UserMessage = memo(function UserMessage({
             type="button"
             onClick={submitEdit}
             disabled={!editText.trim() || editText.trim() === text}
-            className={`flex items-center gap-1 rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-900 hover:bg-white disabled:opacity-50 ${focusRing}`}
+            className={`flex items-center gap-1 rounded-md bg-inverse px-2.5 py-1 text-xs font-medium text-fg-inverse hover:bg-inverse-hover disabled:opacity-50 ${focusRing}`}
           >
             <CheckIcon />
             Send
@@ -373,12 +373,12 @@ export const UserMessage = memo(function UserMessage({
           }}
           aria-label="Edit message"
           title="Edit message"
-          className={`mt-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:text-zinc-300 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 ${focusRing}`}
+          className={`mt-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-fg-muted hover:text-fg-secondary sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 ${focusRing}`}
         >
           <PenIcon />
         </button>
       )}
-      <div className="min-w-0 max-w-[85%] rounded-2xl rounded-br-md bg-zinc-800 px-4 py-2.5 text-sm leading-relaxed text-zinc-100">
+      <div className="min-w-0 max-w-[85%] rounded-xl rounded-br-md bg-control px-4 py-2.5 text-sm leading-relaxed text-fg">
         <Clamped enabled>
           <ChatMarkdown breaks>{text}</ChatMarkdown>
         </Clamped>

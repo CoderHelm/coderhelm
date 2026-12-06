@@ -112,14 +112,14 @@ function Setup() {
               runChecks();
             }}
           />
-          <p className="mt-2 text-sm text-zinc-400">
+          <p className="mt-2 text-sm text-fg-muted">
             <Link href="/settings/system#version" className={linkButton}>Open Version and updates</Link>
           </p>
         </div>
       )}
       <InstallChecks data={server} state={serverState} onRecheck={() => runChecks()} />
 
-      <h2 className="mb-3 mt-10 text-xs font-semibold uppercase tracking-wider text-zinc-400" id="getting-started">Getting started</h2>
+      <h2 className="mb-3 mt-10 text-section-title text-fg" id="getting-started">Getting started</h2>
       {!checks ? (
         <div className="space-y-3" aria-busy="true" aria-label="Checking">
           <Skeleton className="h-16 w-full" />
@@ -127,7 +127,7 @@ function Setup() {
           <Skeleton className="h-16 w-full" />
         </div>
       ) : (
-        <ol className="max-w-3xl divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid="setup-checklist" aria-label="Setup checklist">
+        <ol className="max-w-3xl divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="setup-checklist" aria-label="Setup checklist">
           {checks.map((c) => (
             <li
               key={c.key}
@@ -138,20 +138,20 @@ function Setup() {
               <div className="flex min-w-0 items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${c.done ? "border-emerald-400 bg-emerald-400 text-emerald-950" : "border-zinc-600"}`}
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${c.done ? "border-good-solid bg-good-solid text-fg-inverse" : "border-line-emphasis"}`}
                 >
                   {c.done && <span className="scale-75"><CheckIcon /></span>}
                 </span>
                 <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-100">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
                     {c.label}
                     <span className="sr-only">{c.done ? "done" : "not done"}</span>
                     {c.optional && <Chip tone="muted">Optional</Chip>}
                     {c.done === null && <Chip tone="neutral">Couldn&apos;t check</Chip>}
                   </p>
-                  <p className="text-sm text-zinc-400">{c.detail}</p>
+                  <p className="text-sm text-fg-muted">{c.detail}</p>
                   {c.key === "email" && email.text && (
-                    <p role="status" className={`mt-1 text-sm ${email.state === "failed" ? "text-red-300" : "text-emerald-300"}`}>{email.text}</p>
+                    <p role="status" className={`mt-1 text-sm ${email.state === "failed" ? "text-bad" : "text-good"}`}>{email.text}</p>
                   )}
                 </div>
               </div>
@@ -187,8 +187,8 @@ function InstallChecks({ data, state, onRecheck }: { data: SystemChecks | null; 
     <section aria-labelledby="install-checks-heading" data-testid="install-checks" className="min-w-0">
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h2 id="install-checks-heading" className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Install checks</h2>
-          <p className="mt-1 text-sm text-zinc-400" data-testid="install-checks-summary" aria-live="polite">
+          <h2 id="install-checks-heading" className="text-section-title text-fg">Install checks</h2>
+          <p className="mt-1 text-sm text-fg-muted" data-testid="install-checks-summary" aria-live="polite">
             {state === "loading" && !data
               ? "Checking GitHub, email, Claude and the rest..."
               : s
@@ -228,8 +228,8 @@ function InstallChecks({ data, state, onRecheck }: { data: SystemChecks | null; 
       <div className="space-y-4">
         {groups.map(([name, list]) => (
           <div key={name} className="min-w-0">
-            <h3 className="mb-1.5 text-sm font-medium text-zinc-300">{name}</h3>
-            <ul className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40" aria-label={`${name} checks`}>
+            <h3 className="mb-1.5 text-sm font-medium text-fg-secondary">{name}</h3>
+            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" aria-label={`${name} checks`}>
               {list.map((c) => <CheckRow key={c.key} check={c} />)}
             </ul>
           </div>

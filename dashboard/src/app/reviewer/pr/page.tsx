@@ -45,9 +45,9 @@ function GateSkeleton() {
 }
 
 const MARKS: Record<string, { glyph: string; cls: string; sr: string }> = {
-  done: { glyph: "✓", cls: "text-emerald-400", sr: "Done:" },
-  waiting: { glyph: "○", cls: "text-amber-400", sr: "Waiting:" },
-  blocked: { glyph: "✕", cls: "text-red-400", sr: "Blocked:" },
+  done: { glyph: "✓", cls: "text-good", sr: "Done:" },
+  waiting: { glyph: "○", cls: "text-warn", sr: "Waiting:" },
+  blocked: { glyph: "✕", cls: "text-bad", sr: "Blocked:" },
 };
 
 /** Gate states that are over: nothing to stop or re-arm. */
@@ -189,22 +189,22 @@ function GatePage() {
 
       {(action || result || failed) && (
         <section className={cardClass} aria-labelledby="gate-action-title">
-          <h2 id="gate-action-title" className="text-sm font-medium text-zinc-100">
+          <h2 id="gate-action-title" className="text-sm font-medium text-fg">
             {action ? GATE_ACTION_LABEL[action] : "Auto-merge"}
           </h2>
           {askedOther && (
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1 text-sm text-fg-muted">
               {asked === "rearm" ? "Auto-merge isn't stopped on this pull request." : "Auto-merge is already stopped."}
             </p>
           )}
           {action === "stop" && (
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1 text-sm text-fg-muted">
               CoderHelm won&apos;t merge this pull request until someone re-arms it, here or with a{" "}
-              <code className="text-zinc-300">@coderhelm resume auto-merge</code> comment. New commits don&apos;t re-arm it.
+              <code className="text-fg-secondary">@coderhelm resume auto-merge</code> comment. New commits don&apos;t re-arm it.
             </p>
           )}
           {action === "rearm" && (
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1 text-sm text-fg-muted">
               Nothing is skipped: before merging, CoderHelm checks its approval of the current commit, the required
               approvals and CI again. If the commit is new since its review, it reviews it first.
             </p>
@@ -216,7 +216,7 @@ function GatePage() {
           )}
           <div role="status" aria-live="polite" className="mt-3 empty:hidden">
             {result && (
-              <p className={`text-sm ${result.ok ? "text-emerald-300" : "text-amber-300"}`} data-testid="gate-result">
+              <p className={`text-sm ${result.ok ? "text-good" : "text-warn"}`} data-testid="gate-result">
                 {result.message}
               </p>
             )}
@@ -232,13 +232,13 @@ function GatePage() {
       )}
 
       <section className={cardClass} aria-labelledby="gate-checklist-title">
-        <h2 id="gate-checklist-title" className="text-sm font-medium text-zinc-100">What it waits on</h2>
+        <h2 id="gate-checklist-title" className="text-sm font-medium text-fg">What it waits on</h2>
         {checklist.length ? (
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {checklist.map((c, i) => {
               const m = MARKS[c.mark] ?? MARKS.waiting;
               return (
-                <li key={i} className="flex gap-2 text-zinc-400">
+                <li key={i} className="flex gap-2 text-fg-muted">
                   <span aria-hidden="true" className={`w-3 shrink-0 text-center ${m.cls}`}>{m.glyph}</span>
                   <span className="sr-only">{m.sr}</span>
                   <span className="min-w-0 [overflow-wrap:anywhere]">{shortShas(c.text)}</span>
@@ -247,30 +247,30 @@ function GatePage() {
             })}
           </ul>
         ) : (
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-fg-muted">
             {g ? "Nothing to show yet for this commit." : "Auto-merge hasn't started on this pull request yet."}
           </p>
         )}
       </section>
 
       <section className={cardClass} aria-labelledby="gate-history-title">
-        <h2 id="gate-history-title" className="text-sm font-medium text-zinc-100">Stops and re-arms</h2>
+        <h2 id="gate-history-title" className="text-sm font-medium text-fg">Stops and re-arms</h2>
         {controls.length ? (
-          <ol className="mt-2 flex flex-col divide-y divide-zinc-800/60 text-sm" data-testid="gate-history">
+          <ol className="mt-2 flex flex-col divide-y divide-line text-sm" data-testid="gate-history">
             {controls.map((c, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-zinc-400">
+              <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-fg-muted">
                 <span className="min-w-0 wrap-anywhere">
-                  <span className="text-zinc-200">
+                  <span className="text-fg">
                     {c.action === "stop" ? "Stopped" : c.outcome === "recheck" ? "Checked again" : "Re-armed"}
                   </span>
                   {` by ${stopperName(c)}${via(c.via) ? ` ${via(c.via)}` : ""}`}
                 </span>
-                <Time iso={c.at} className="text-zinc-400" />
+                <Time iso={c.at} className="text-fg-muted" />
               </li>
             ))}
           </ol>
         ) : (
-          <p className="mt-1 text-sm text-zinc-400">No one has stopped or re-armed it.</p>
+          <p className="mt-1 text-sm text-fg-muted">No one has stopped or re-armed it.</p>
         )}
       </section>
     </Page>

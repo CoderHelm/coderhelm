@@ -194,7 +194,7 @@ function FindingView({ f, timeline, admin, reload }: { f: Finding; timeline: Tim
           </span>
         }
         lead={
-          <span className="text-zinc-300" data-testid="finding-summary">
+          <span className="text-fg-secondary" data-testid="finding-summary">
             {plainSummary(f, name)}
           </span>
         }
@@ -294,51 +294,51 @@ function Evidence({ f, name }: { f: Finding; name: string }) {
   return (
     <section aria-labelledby="evidence-heading" className={`${cardClass} space-y-3 ${VERDICT_EDGE[f.verdict] ?? ""}`} data-testid="evidence">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h2 id="evidence-heading" className="text-sm font-semibold text-zinc-100">
+        <h2 id="evidence-heading" className="text-sm font-semibold text-fg">
           {HEADING[f.verdict]?.(name) ?? HEADING.unknown(name)}
         </h2>
         <VerdictPill verdict={f.verdict} scope={f.scope} />
       </div>
       {f.verdict === "unknown" ? (
         <dl className="grid gap-x-4 gap-y-2.5 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]" data-testid="why-unknown">
-          <dt className="text-zinc-400">What was searched</dt>
-          <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
+          <dt className="text-fg-muted">What was searched</dt>
+          <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">
             <InlineMarkdown>{tidy(ev?.checked || `The code, for ${f.package}.`)}</InlineMarkdown>
           </dd>
-          <dt className="text-zinc-400">What was found</dt>
-          <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
+          <dt className="text-fg-muted">What was found</dt>
+          <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">
             {lines.length > 0
               ? `${lines.length} line${lines.length === 1 ? "" : "s"} that use it (below).`
               : tidy(ev?.summary || "No line in the code names it.")}
           </dd>
-          <dt className="text-zinc-400">Why that isn&apos;t enough</dt>
-          <dd className="min-w-0 text-zinc-200">
+          <dt className="text-fg-muted">Why that isn&apos;t enough</dt>
+          <dd className="min-w-0 text-fg">
             {lines.length > 0
               ? "The lines use the package, but none shows whether the vulnerable part runs with input someone else controls."
               : parent
                 ? `Your code doesn't call ${f.package} itself, and the advisory names no function to look for inside ${parent}.`
                 : "The advisory names no function to look for, so a mention of the package doesn't show whether the vulnerable part runs."}
           </dd>
-          <dt className="text-zinc-400">What would settle it</dt>
-          <dd className="min-w-0 text-zinc-200" data-testid="settle">
+          <dt className="text-fg-muted">What would settle it</dt>
+          <dd className="min-w-0 text-fg" data-testid="settle">
             {parent
               ? `It's pulled in by ${parent}. Whether your code sends untrusted input into ${f.package} through ${parent} settles it: if it doesn't, dismiss this with that reason. CoderHelm checks again when the advisory names the vulnerable function.`
               : `Whether your code sends untrusted input into the vulnerable part of ${f.package}. If it doesn't, dismiss this with that reason; CoderHelm checks again when the advisory names the vulnerable function.`}
           </dd>
         </dl>
       ) : ev?.summary ? (
-        <p className="text-sm text-zinc-200 [overflow-wrap:anywhere]">{tidy(ev.summary)}</p>
+        <p className="text-sm text-fg [overflow-wrap:anywhere]">{tidy(ev.summary)}</p>
       ) : (
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           {f.verdict === "pending" ? "CoderHelm is reading the code. This updates in a few minutes." : "No evidence was recorded for this verdict."}
         </p>
       )}
       {lines.length > 0 && (
-        <div className="overflow-x-auto rounded-md bg-zinc-950 px-3 py-2.5" data-testid="evidence-lines">
-          <ul className="font-mono text-xs leading-relaxed text-zinc-300">
+        <div className="overflow-x-auto rounded-md bg-canvas px-3 py-2.5" data-testid="evidence-lines">
+          <ul className="font-mono text-xs leading-relaxed text-fg-secondary">
             {lines.map((l, i) => (
               <li key={`${l.file}:${l.line}:${i}`} className="flex min-w-0 flex-col py-0.5 sm:flex-row sm:gap-4">
-                <span className="shrink-0 text-zinc-400">
+                <span className="shrink-0 text-fg-muted">
                   {l.file}:{l.line}
                 </span>
                 <span className="whitespace-pre">{l.text}</span>
@@ -348,11 +348,11 @@ function Evidence({ f, name }: { f: Finding; name: string }) {
         </div>
       )}
       {ev && f.verdict !== "unknown" && (ev.checked || ev.confidence) && (
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-fg-muted">
           {ev.checked ? `Checked: ${tidy(ev.checked).replace(/\.$/, "")}. ` : ""}Confidence {ev.confidence}.
         </p>
       )}
-      {ev && f.verdict === "unknown" && ev.confidence && <p className="text-xs text-zinc-400">Confidence {ev.confidence}.</p>}
+      {ev && f.verdict === "unknown" && ev.confidence && <p className="text-xs text-fg-muted">Confidence {ev.confidence}.</p>}
     </section>
   );
 }
@@ -389,14 +389,14 @@ function FixBlock({
   const others = (places ?? []).filter((g) => !g.finding_ids.includes(f.id));
   const path = f.path.length > 0 ? f.path : [f.package];
   return (
-    <section aria-labelledby="fix-heading" className={`${cardClass} space-y-4 border-zinc-700 bg-zinc-900 text-sm`} data-testid="fix">
+    <section aria-labelledby="fix-heading" className={`${cardClass} space-y-4 border-line-strong bg-raised text-sm`} data-testid="fix">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="fix-heading" className="text-sm font-semibold text-zinc-100">
+          <h2 id="fix-heading" className="text-sm font-semibold text-fg">
             The fix
           </h2>
           {f.next_build ? (
-            <div className="mt-1 space-y-1 text-zinc-200 [overflow-wrap:anywhere]" data-testid="fix-next-build">
+            <div className="mt-1 space-y-1 text-fg [overflow-wrap:anywhere]" data-testid="fix-next-build">
               <p>
                 Fixed on next build. This file names only the line, so a rebuild and redeploy takes{" "}
                 <span className="font-mono">
@@ -404,14 +404,14 @@ function FixBlock({
                 </span>
                 . Nothing in the code has to change.
               </p>
-              <p className="text-zinc-300">
+              <p className="text-fg-secondary">
                 {f.fixed_version
                   ? `Optional: pin ${f.fixed_version} with a pull request so no build can take an older one.`
                   : "This file can't pin a build, so there is no pull request."}
               </p>
             </div>
           ) : f.fixed_version ? (
-            <p className="mt-1 text-zinc-200 [overflow-wrap:anywhere]">
+            <p className="mt-1 text-fg [overflow-wrap:anywhere]">
               Fixed in{" "}
               <span className="font-mono">
                 {f.package} {f.fixed_version}
@@ -419,7 +419,7 @@ function FixBlock({
               .
             </p>
           ) : (
-            <p className="mt-1 text-zinc-200">No fixed version is out yet. CoderHelm checks again when the advisory gets one.</p>
+            <p className="mt-1 text-fg">No fixed version is out yet. CoderHelm checks again when the advisory gets one.</p>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -489,25 +489,25 @@ function FixBlock({
         </div>
       </div>
       {f.pr?.state === "closed" && isActive(f) && (
-        <p className="text-xs text-zinc-300" data-testid="fix-closed">
+        <p className="text-xs text-fg-secondary" data-testid="fix-closed">
           PR #{f.pr.number} was {closedWords(f.pr)} without merging.{" "}
           {reask ? "Open a new one when you want the fix; CoderHelm does not open one by itself for a week after a pull request is closed." : "A new one can be opened by an admin."}
         </p>
       )}
       {cannot && f.fixed_version && admin && !f.pr && isActive(f) && (
-        <p id="fix-cannot" className="text-xs text-zinc-400" data-testid="fix-cannot">
+        <p id="fix-cannot" className="text-xs text-fg-muted" data-testid="fix-cannot">
           {cannot}
         </p>
       )}
       {f.pr && (
-        <p className="text-zinc-300">
+        <p className="text-fg-secondary">
           <OutLink href={f.pr.url}>Pull request #{f.pr.number}</OutLink>{" "}
           {f.pr.state === "merged" ? "is merged." : f.pr.state === "closed" ? "was closed without merging." : ci ? `is open; ${ci}.` : "is open."}
           {f.pr.adopted && " CoderHelm adopted the pull request Dependabot or Renovate had opened, instead of opening a duplicate."}
         </p>
       )}
 
-      <div className="rounded-md border border-zinc-800 bg-zinc-950/50" data-testid="fix-places">
+      <div className="rounded-md border border-line bg-inset" data-testid="fix-places">
         <Place
           manifest={f.manifest}
           from={f.version}
@@ -529,23 +529,23 @@ function FixBlock({
         ))}
       </div>
       {others.length > 0 && (
-        <p className="text-xs text-zinc-400" data-testid="fix-places-note">
+        <p className="text-xs text-fg-muted" data-testid="fix-places-note">
           {f.package} is installed at {others.length + 1} versions in this repo. Each one is its own finding with its own fix.
         </p>
       )}
 
       <div>
-        <h3 className="text-xs font-medium text-zinc-400">How it gets in</h3>
+        <h3 className="text-xs font-medium text-fg-muted">How it gets in</h3>
         <ol className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1 text-xs" data-testid="dependency-path" aria-label="Dependency path">
           {path.map((p, i) => (
             <li key={`${p}-${i}`} className="flex min-w-0 items-center gap-1">
               {i > 0 && (
-                <span aria-hidden="true" className="text-zinc-500">
+                <span aria-hidden="true" className="text-fg-subtle">
                   ›
                 </span>
               )}
               <span
-                className={`rounded border px-1.5 py-0.5 font-mono [overflow-wrap:anywhere] ${i === path.length - 1 ? "border-zinc-600 bg-zinc-800 text-zinc-100" : "border-zinc-800 text-zinc-300"}`}
+                className={`rounded border px-1.5 py-0.5 font-mono [overflow-wrap:anywhere] ${i === path.length - 1 ? "border-line-emphasis bg-control text-fg" : "border-line text-fg-secondary"}`}
               >
                 {p}
               </span>
@@ -555,12 +555,12 @@ function FixBlock({
       </div>
 
       {f.dependabot_alert && (
-        <p className="text-zinc-400">
+        <p className="text-fg-muted">
           <OutLink href={f.dependabot_alert.url}>Dependabot alert #{f.dependabot_alert.number}</OutLink> closes when the fix merges.
         </p>
       )}
       {f.private_report && (
-        <p className="text-zinc-300" data-testid="private-report">
+        <p className="text-fg-secondary" data-testid="private-report">
           A private report against this repository&apos;s own code. CoderHelm keeps it here only: it is never posted to a channel and never fixed in a public
           pull request or issue. Publishing the advisory on GitHub makes it public.
         </p>
@@ -588,25 +588,25 @@ function Place({
 }) {
   return (
     <div
-      className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-zinc-800 px-3 py-2.5 last:border-b-0"
+      className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line px-3 py-2.5 last:border-b-0"
       data-testid="fix-place"
     >
       <div className="min-w-0">
-        <p className="font-mono text-xs text-zinc-300 [overflow-wrap:anywhere]">{manifest || "Manifest unknown"}</p>
-        {detail && <p className="mt-0.5 text-xs text-zinc-400">{detail}</p>}
+        <p className="font-mono text-xs text-fg-secondary [overflow-wrap:anywhere]">{manifest || "Manifest unknown"}</p>
+        {detail && <p className="mt-0.5 text-xs text-fg-muted">{detail}</p>}
       </div>
-      <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-zinc-100">
+      <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-fg">
         <span className="min-w-0 font-mono wrap-anywhere">{from || "?"}</span>
-        <span className="text-zinc-400">to</span>
-        {to ? <span className="min-w-0 font-mono wrap-anywhere">{to}</span> : <span className="text-zinc-400">no fix yet</span>}
-        {major && <span className="rounded bg-amber-500/15 px-1.5 py-px text-xs font-medium text-amber-200">major</span>}
+        <span className="text-fg-muted">to</span>
+        {to ? <span className="min-w-0 font-mono wrap-anywhere">{to}</span> : <span className="text-fg-muted">no fix yet</span>}
+        {major && <span className="rounded bg-warn-soft px-1.5 py-px text-xs font-medium text-warn-strong">major</span>}
         {note &&
           (href ? (
             <Link href={href} className={`${linkButton} !text-xs`}>
               {note}
             </Link>
           ) : (
-            <span className="text-xs text-zinc-400">{note}</span>
+            <span className="text-xs text-fg-muted">{note}</span>
           ))}
       </p>
     </div>
@@ -638,7 +638,7 @@ function AdvisoryBlock({ f, facts }: { f: Finding; facts: string[] }) {
   return (
     <section aria-labelledby="advisory-heading" className={`${cardClass} space-y-3 text-sm`} data-testid="advisory">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h2 id="advisory-heading" className="text-sm font-semibold text-zinc-100">
+        <h2 id="advisory-heading" className="text-sm font-semibold text-fg">
           What it is
         </h2>
         <span className="flex flex-wrap gap-2">
@@ -664,11 +664,11 @@ function AdvisoryBlock({ f, facts }: { f: Finding; facts: string[] }) {
         {a.cwe.length > 0 && <Fact label="Weakness" value={a.cwe.join(", ")} tone="zinc" />}
         {a.published_at && <Fact label="Published" value={formatDate(a.published_at)} tone="zinc" />}
       </div>
-      <p className="font-mono text-xs text-zinc-400 [overflow-wrap:anywhere]" data-testid="finding-facts">
+      <p className="font-mono text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="finding-facts">
         {facts.join(" · ")}
       </p>
       {summary && (
-        <div className="min-w-0 rounded-md border border-zinc-800 bg-zinc-950/40 px-3 py-2.5 [&_pre]:max-w-full" data-testid="advisory-body">
+        <div className="min-w-0 rounded-md border border-line bg-inset px-3 py-2.5 [&_pre]:max-w-full" data-testid="advisory-body">
           <Markdown>{full ? summary : short}</Markdown>
           {more && (
             <button type="button" className={`${linkButton} mt-1 !text-sm`} onClick={() => setFull((v) => !v)} aria-expanded={full} data-testid="advisory-more">
@@ -678,21 +678,21 @@ function AdvisoryBlock({ f, facts }: { f: Finding; facts: string[] }) {
         </div>
       )}
       {(a.cvss_vector || rest.length > 0) && (
-        <details className="text-xs text-zinc-400">
-          <summary className="cursor-pointer select-none text-zinc-400 hover:text-zinc-200">More details</summary>
+        <details className="text-xs text-fg-muted">
+          <summary className="cursor-pointer select-none text-fg-muted hover:text-fg">More details</summary>
           <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
             {a.cvss_vector && (
               <>
                 <dt>CVSS vector</dt>
-                <dd className="font-mono text-zinc-200 [overflow-wrap:anywhere]">{a.cvss_vector}</dd>
+                <dd className="font-mono text-fg [overflow-wrap:anywhere]">{a.cvss_vector}</dd>
               </>
             )}
             <dt>Found in</dt>
-            <dd className="font-mono text-zinc-200 [overflow-wrap:anywhere]">
+            <dd className="font-mono text-fg [overflow-wrap:anywhere]">
               {f.repo} · {f.manifest} · {f.ecosystem}
             </dd>
             <dt>First seen</dt>
-            <dd className="text-zinc-200">
+            <dd className="text-fg">
               <Time iso={f.first_seen_at} />
             </dd>
           </dl>
@@ -708,21 +708,21 @@ function AdvisoryBlock({ f, facts }: { f: Finding; facts: string[] }) {
         </details>
       )}
       {a.kev && <p className="sr-only">On CISA&apos;s list of exploited vulnerabilities</p>}
-      <p className="text-xs text-zinc-400">Advisory data: {SOURCE_WORD[a.source] ?? a.source}, OSV and GitHub (CC-BY).</p>
+      <p className="text-xs text-fg-muted">Advisory data: {SOURCE_WORD[a.source] ?? a.source}, OSV and GitHub (CC-BY).</p>
     </section>
   );
 }
 
 const FACT_TONE = {
-  red: "border-red-500/30 bg-red-500/10 text-red-200",
-  amber: "border-amber-500/30 bg-amber-500/10 text-amber-100",
-  zinc: "border-zinc-800 bg-zinc-950/40 text-zinc-200",
+  red: "border-bad-line bg-bad-soft text-bad-strong",
+  amber: "border-warn-line bg-warn-soft text-warn-strong",
+  zinc: "border-line bg-inset text-fg",
 } as const;
 
 function Fact({ label, value, tone }: { label: string; value: string; tone: keyof typeof FACT_TONE }) {
   return (
     <div className={`min-w-0 rounded-md border px-2.5 py-1.5 ${FACT_TONE[tone]}`}>
-      <p className="text-xs text-zinc-400">{label}</p>
+      <p className="text-xs text-fg-muted">{label}</p>
       <p className="text-sm font-medium [overflow-wrap:anywhere]">{value}</p>
     </div>
   );
@@ -812,26 +812,26 @@ function EventIcon({ kind }: { kind: EventKind }) {
 }
 
 const KIND_TONE: Record<EventKind, string> = {
-  alert: "border-sky-500/40 text-sky-300",
-  check: "border-violet-500/40 text-violet-300",
-  pr: "border-emerald-500/40 text-emerald-300",
-  run: "border-emerald-500/40 text-emerald-300",
-  risk: "border-amber-500/40 text-amber-300",
-  dismiss: "border-zinc-600 text-zinc-300",
-  other: "border-zinc-700 text-zinc-400",
+  alert: "border-info-line text-info",
+  check: "border-done-line text-done",
+  pr: "border-good-line text-good",
+  run: "border-good-line text-good",
+  risk: "border-warn-line text-warn",
+  dismiss: "border-line-emphasis text-fg-secondary",
+  other: "border-line-strong text-fg-muted",
 };
 
 function Timeline({ events }: { events: TimelineEvent[] }) {
   return (
     <section aria-labelledby="timeline-heading" className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-      <h2 id="timeline-heading" className="text-sm font-semibold text-zinc-100">
+      <h2 id="timeline-heading" className="text-sm font-semibold text-fg">
         Timeline
       </h2>
       {events.length === 0 ? (
-        <p className="mt-2 text-sm text-zinc-400">Nothing has happened yet.</p>
+        <p className="mt-2 text-sm text-fg-muted">Nothing has happened yet.</p>
       ) : (
         <ol
-          className="relative mt-3 space-y-4 before:absolute before:bottom-2 before:left-[0.8rem] before:top-2 before:w-px before:bg-zinc-800"
+          className="relative mt-3 space-y-4 before:absolute before:bottom-2 before:left-[0.8rem] before:top-2 before:w-px before:bg-control"
           data-testid="timeline"
         >
           {events.map((e, i) => {
@@ -840,16 +840,16 @@ function Timeline({ events }: { events: TimelineEvent[] }) {
               <li key={`${e.at}-${i}`} className="relative flex min-w-0 gap-3" data-kind={kind}>
                 <span
                   aria-hidden="true"
-                  className={`relative z-10 mt-0.5 flex h-[1.6rem] w-[1.6rem] shrink-0 items-center justify-center rounded-full border bg-zinc-950 ${KIND_TONE[kind]}`}
+                  className={`relative z-10 mt-0.5 flex h-[1.6rem] w-[1.6rem] shrink-0 items-center justify-center rounded-full border bg-canvas ${KIND_TONE[kind]}`}
                 >
                   <EventIcon kind={kind} />
                 </span>
                 <div className="min-w-0 text-sm">
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-fg-muted">
                     <span className="sr-only">{KIND_WORD[kind]}, </span>
                     <span title={new Date(e.at).toLocaleString()}>{formatDate(e.at, { time: true })}</span>
                   </p>
-                  <p className="text-zinc-200 [overflow-wrap:anywhere]">{e.link ? <OutLink href={e.link}>{e.text}</OutLink> : e.text}</p>
+                  <p className="text-fg [overflow-wrap:anywhere]">{e.link ? <OutLink href={e.link}>{e.text}</OutLink> : e.text}</p>
                 </div>
               </li>
             );
@@ -904,12 +904,12 @@ function DismissForm({ f, onDone, onCancel }: { f: Finding; onDone: () => void; 
   };
 
   return (
-    <section aria-labelledby="dismiss-heading" className={`mt-6 ${cardClass} space-y-4 border-zinc-600`} data-testid="dismiss-form">
+    <section aria-labelledby="dismiss-heading" className={`mt-6 ${cardClass} space-y-4 border-line-emphasis`} data-testid="dismiss-form">
       <div>
-        <h2 id="dismiss-heading" className="text-sm font-semibold text-zinc-100">
+        <h2 id="dismiss-heading" className="text-sm font-semibold text-fg">
           Dismiss this finding
         </h2>
-        <p className="mt-1 max-w-prose text-sm text-zinc-400">
+        <p className="mt-1 max-w-prose text-sm text-fg-muted">
           CoderHelm stops working on it and posts nothing more about it. The reason is kept with the finding
           {f.dependabot_alert ? ", and the Dependabot alert is dismissed too when the GitHub App may change alerts" : ""}.
         </p>

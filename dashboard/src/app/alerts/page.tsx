@@ -132,7 +132,7 @@ function AlertsHistory() {
                   key={a.id}
                   testId={repeats ? "alert-episode" : "alert-row"}
                   data={{ outcome: a.outcome }}
-                  title={a.title || <span className="italic text-zinc-400">Alert with no title</span>}
+                  title={a.title || <span className="italic text-fg-muted">Alert with no title</span>}
                   titleText={a.title || undefined}
                   href={`/alerts/detail?id=${a.id}`}
                   meta={[a.kind ? KIND_LABEL[a.kind] ?? humanize(a.kind) : null, !repo ? a.repo || null : null]}

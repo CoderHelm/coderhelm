@@ -320,7 +320,7 @@ function AddSource({ onAdded }: { onAdded: () => Promise<void> }) {
   return (
     <form
       data-testid="add-source"
-      className="flex flex-col gap-4 rounded-lg border border-zinc-800 bg-zinc-900/30 p-4"
+      className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -338,7 +338,7 @@ function AddSource({ onAdded }: { onAdded: () => Promise<void> }) {
       </Field>
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <p className="mb-1.5 text-sm font-semibold text-zinc-100">Follow</p>
+          <p className="mb-1.5 text-sm font-semibold text-fg">Follow</p>
           <Segmented
             label="Follow a branch, a tag or one commit"
             value={kind}
@@ -431,7 +431,7 @@ function TeamSettings({ settings, onSaved }: { settings: TeamPluginSettings; onS
         >
           <form
             data-testid="chat-settings"
-            className="flex flex-col gap-4 rounded-lg border border-zinc-800 bg-zinc-900/30 p-4"
+            className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4"
             onSubmit={(e) => {
               e.preventDefault();
               saveChat();
@@ -458,11 +458,11 @@ function TeamSettings({ settings, onSaved }: { settings: TeamPluginSettings; onS
                 <SecretInput {...props} className={inputClass} value={teamsSecret} onChange={(e) => setTeamsSecret(e.target.value)} placeholder={settings.teams_webhook_set ? "Saved" : ""} autoComplete="off" />
               )}
             </Field>
-            <p className="text-sm text-zinc-400" data-testid="slack-command-url">
+            <p className="text-sm text-fg-muted" data-testid="slack-command-url">
               In your Slack app, set the slash command&apos;s Request URL to <Code>{`${apiOrigin()}/webhooks/slack/plugins`}</Code>
             </p>
             {path && (
-              <p className="text-sm text-zinc-400" data-testid="teams-webhook-path">
+              <p className="text-sm text-fg-muted" data-testid="teams-webhook-path">
                 In Teams, paste this as the outgoing webhook&apos;s address: <Code>{path.startsWith("http") ? path : `${apiOrigin()}${path}`}</Code>
               </p>
             )}

@@ -270,25 +270,25 @@ function GitHubSettingsPage() {
         )}
 
         {/* The app */}
-        <section aria-labelledby="gh-app-heading" className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5" data-testid="github-app">
+        <section aria-labelledby="gh-app-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="github-app">
           <div className="flex min-w-0 flex-wrap items-center gap-4">
-            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-200">
+            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-control text-fg">
               <GitHubIcon />
             </span>
             <div className="min-w-0 flex-1 basis-48">
-              <h2 id="gh-app-heading" className="text-sm text-zinc-400">
+              <h2 id="gh-app-heading" className="text-sm text-fg-muted">
                 GitHub App
               </h2>
-              <p className="mt-0.5 text-base font-semibold text-zinc-100 [overflow-wrap:anywhere]">
+              <p className="mt-0.5 text-base font-semibold text-fg [overflow-wrap:anywhere]">
                 {status === "connected" ? githubOrg ?? login ?? "Installed" : status === "linking" ? "Connecting to GitHub…" : "Not installed"}
               </p>
               {status === "connected" && login && githubOrg && login !== githubOrg && (
-                <p className="mt-0.5 text-sm text-zinc-400">
+                <p className="mt-0.5 text-sm text-fg-muted">
                   You&apos;re signed in as <span className="[overflow-wrap:anywhere]">{login}</span>
                 </p>
               )}
               {status === "not_connected" && (
-                <p className="mt-0.5 text-sm text-zinc-400">
+                <p className="mt-0.5 text-sm text-fg-muted">
                   {canConnect ? "Install the app to give CoderHelm access to the repositories you choose." : "Ask an admin on your team to install the app."}
                 </p>
               )}
@@ -342,15 +342,15 @@ function GitHubSettingsPage() {
               {status === "connected" ? "Turn one on in Repositories and CoderHelm starts reading its code." : "Install the app first, then turn repositories on."}
             </EmptyState>
           ) : (
-            <ul aria-label="Active repositories" className="divide-y divide-zinc-800">
+            <ul aria-label="Active repositories" className="divide-y divide-line">
               {enabledRepos.map((repo) => {
                 const st = repo.onboard_status ? REPO_STATUS[repo.onboard_status] : undefined;
                 return (
                   <li key={repo.name} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
-                    <span className="min-w-0 text-sm text-zinc-100 [overflow-wrap:anywhere]">{repo.name}</span>
+                    <span className="min-w-0 text-sm text-fg [overflow-wrap:anywhere]">{repo.name}</span>
                     {st && <StatusText look={{ label: st.label, tone: st.tone, live: repo.onboard_status === "pending" }} />}
                     {repo.onboard_status === "failed" && (
-                      <p className="basis-full text-sm text-zinc-400">
+                      <p className="basis-full text-sm text-fg-muted">
                         CoderHelm couldn&apos;t read this repository. Check the app has access to it on GitHub, then try again from{" "}
                         <Link href="/settings/repos" className={linkButton}>
                           Repositories

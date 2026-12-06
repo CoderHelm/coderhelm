@@ -99,7 +99,7 @@ function VoicePage() {
       <ScopeBar label="Whose voice" scope={scope} onScope={text.setScope} repos={repos} repo={repo} onRepo={text.setRepo} />
 
       <div className="max-w-3xl">
-        <p className="mb-4 text-sm text-zinc-400" data-testid="voice-scope-note">
+        <p className="mb-4 text-sm text-fg-muted" data-testid="voice-scope-note">
           {isRepo
             ? `${repo || "This repository"} uses its own voice instead of the one for every repository.`
             : "Used in every repository that has no voice of its own."}
@@ -113,10 +113,10 @@ function VoicePage() {
             Nothing has changed. The editor stays hidden until the saved voice loads, so it can&apos;t be overwritten.
           </Problem>
         ) : generating ? (
-          <div role="status" className="flex flex-col items-center justify-center rounded-lg border border-zinc-800 py-12 text-center">
-            <div aria-hidden="true" className="mb-3 h-6 w-6 animate-spin rounded-full border-2 border-zinc-600 border-t-zinc-300 motion-reduce:animate-none" />
-            <p className="text-sm text-zinc-300">Writing this repository&apos;s voice…</p>
-            <p className="mt-1 text-sm text-zinc-400">CoderHelm is reading its pull requests and commits.</p>
+          <div role="status" className="flex flex-col items-center justify-center rounded-lg border border-line py-12 text-center">
+            <div aria-hidden="true" className="mb-3 h-6 w-6 animate-spin rounded-full border-2 border-line-emphasis border-t-fg-secondary motion-reduce:animate-none" />
+            <p className="text-sm text-fg-secondary">Writing this repository&apos;s voice…</p>
+            <p className="mt-1 text-sm text-fg-muted">CoderHelm is reading its pull requests and commits.</p>
           </div>
         ) : generationFailed ? (
           <Problem title="CoderHelm couldn't write this voice" onRetry={regenerate} details={repoData?.onboard_error}>

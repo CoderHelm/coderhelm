@@ -55,7 +55,7 @@ const COLUMN = "max-w-[46rem]";
 
 export default function ChatPage() {
   return (
-    <Suspense fallback={<Page><p className="text-sm text-zinc-500">Loading…</p></Page>}>
+    <Suspense fallback={<Page><p className="text-sm text-fg-subtle">Loading…</p></Page>}>
       <Chat />
     </Suspense>
   );
@@ -640,7 +640,7 @@ function Chat() {
   );
 
   const readOnlyNote = (
-    <p className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3 text-sm text-zinc-400" data-testid="read-only-note">
+    <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted" data-testid="read-only-note">
       {thread && !thread.mine
         ? `Shared by ${thread.owner_email}. You can read it; only they can ask in it.`
         : "You can read chats your team shares with you. To ask your own questions, ask an admin for access."}
@@ -657,7 +657,7 @@ function Chat() {
           onClick={() => setSheetOpen(true)}
           aria-label="Chats"
           data-testid="open-chats"
-          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 lg:hidden ${focusRing}`}
+          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-hover hover:text-fg lg:hidden ${focusRing}`}
         >
           <SidebarIcon />
         </button>
@@ -669,7 +669,7 @@ function Chat() {
           aria-label="Show chats"
           title="Show chats"
           data-testid="show-chats"
-          className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 lg:inline-flex ${focusRing}`}
+          className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-hover hover:text-fg lg:inline-flex ${focusRing}`}
         >
           <SidebarIcon />
         </button>
@@ -680,7 +680,7 @@ function Chat() {
           onClick={startNew}
           aria-label="New chat"
           title={`New chat (${shortcut})`}
-          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 ${railOpen ? "lg:hidden" : ""} ${focusRing}`}
+          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-hover hover:text-fg ${railOpen ? "lg:hidden" : ""} ${focusRing}`}
         >
           <ComposeIcon />
         </button>
@@ -699,7 +699,7 @@ function Chat() {
               <button
                 type="button"
                 aria-label="More actions for this chat"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 ${focusRing}`}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-hover hover:text-fg ${focusRing}`}
               >
                 <MoreIcon />
               </button>
@@ -773,7 +773,7 @@ function Chat() {
           {broke}
         </div>
       ) : live.answer.stopped && !live.answer.text ? (
-        <p key={`${convo}-${q + 1}-stopped`} className="text-sm text-zinc-500" data-testid="answer-stopped">
+        <p key={`${convo}-${q + 1}-stopped`} className="text-sm text-fg-subtle" data-testid="answer-stopped">
           You stopped this answer. Ask again when you&apos;re ready.
         </p>
       ) : (
@@ -790,7 +790,7 @@ function Chat() {
           after={
             broke ??
             (a.stopped && a.done ? (
-              <p className="mt-3 text-sm text-zinc-500" data-testid="answer-stopped">
+              <p className="mt-3 text-sm text-fg-subtle" data-testid="answer-stopped">
                 You stopped this answer.
               </p>
             ) : null)
@@ -818,14 +818,14 @@ function Chat() {
 
           {empty ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="chat-empty">
-              <div className={`mx-auto my-auto flex w-full ${COLUMN} flex-col pb-[8vh] pt-4`}>
-                <h1 className="animate-chat-in text-center text-[1.6rem] font-semibold leading-tight tracking-tight text-zinc-100 sm:text-[1.85rem]">What would you like to know?</h1>
-                <p className="animate-chat-in mx-auto mt-2 max-w-[30rem] text-center text-sm leading-relaxed text-zinc-500">
+              <div className={`mx-auto my-auto flex w-full ${COLUMN} flex-col pb-16 pt-4`}>
+                <h1 className="animate-chat-in text-center text-3xl font-semibold leading-tight tracking-tight text-fg sm:text-3xl">What would you like to know?</h1>
+                <p className="animate-chat-in mx-auto mt-2 max-w-[30rem] text-center text-sm leading-relaxed text-fg-subtle">
                   Ask about your team&apos;s code, docs and work. Chat reads what it needs and shows where each answer comes from.
                 </p>
-                <div className="mt-7">{!capsReady ? <Skeleton className="h-28 rounded-2xl" /> : canAsk ? composer(true) : readOnlyNote}</div>
+                <div className="mt-6">{!capsReady ? <Skeleton className="h-28 rounded-xl" /> : canAsk ? composer(true) : readOnlyNote}</div>
                 {canAsk && mentionOptions.length > 0 && (
-                  <p className="mt-2.5 text-center text-xs text-zinc-600" data-testid="mention-hint">
+                  <p className="mt-2.5 text-center text-xs text-fg-disabled" data-testid="mention-hint">
                     Type @ to focus on one repository or collection.
                   </p>
                 )}
@@ -839,7 +839,7 @@ function Chat() {
                       </div>
                     ) : starters.length > 0 ? (
                       <>
-                        <p className="mb-1.5 px-3 text-xs font-medium text-zinc-500">Try asking</p>
+                        <p className="mb-1.5 px-3 text-xs font-medium text-fg-subtle">Try asking</p>
                         <ul className="flex flex-col" aria-label="Suggested questions">
                           {starters.map((s, i) => (
                             <li key={s.question} className="animate-chat-in min-w-0" style={{ animationDelay: `${60 + i * 35}ms` }}>
@@ -848,20 +848,20 @@ function Chat() {
                                 data-testid="starter"
                                 disabled={busy}
                                 onClick={() => ask(s.question, s.mentions ?? [])}
-                                className={`group flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-zinc-900 motion-reduce:transition-none ${focusRing}`}
+                                className={`group flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-raised motion-reduce:transition-none ${focusRing}`}
                               >
-                                <span aria-hidden="true" className="shrink-0 text-zinc-600 transition-colors group-hover:text-zinc-300 motion-reduce:transition-none [&_svg]:h-4 [&_svg]:w-4">
+                                <span aria-hidden="true" className="shrink-0 text-fg-disabled transition-colors group-hover:text-fg-secondary motion-reduce:transition-none [&_svg]:h-4 [&_svg]:w-4">
                                   <SourceIcon kind={starterKind(s)} />
                                 </span>
-                                <span className="min-w-0 flex-1 text-sm leading-snug text-zinc-300 group-hover:text-zinc-100">{s.question}</span>
-                                <span className="hidden max-w-[11rem] truncate text-xs text-zinc-600 sm:block">{s.why}</span>
+                                <span className="min-w-0 flex-1 text-sm leading-snug text-fg-secondary group-hover:text-fg">{s.question}</span>
+                                <span className="hidden max-w-[11rem] truncate text-xs text-fg-disabled sm:block">{s.why}</span>
                               </button>
                             </li>
                           ))}
                         </ul>
                       </>
                     ) : noData ? (
-                      <p className="text-center text-sm text-zinc-500" data-testid="no-knowledge">
+                      <p className="text-center text-sm text-fg-subtle" data-testid="no-knowledge">
                         {canManageKnowledge ? (
                           <>
                             Connect a repository or add your team&apos;s documents so Chat has something to read.{" "}
@@ -893,7 +893,7 @@ function Chat() {
                 <div ref={follow.contentRef} className={`mx-auto flex ${COLUMN} flex-col pb-8 pt-2 [&>[data-testid=answer]]:mt-5 [&>[data-testid=question]:not(:first-child)]:mt-12`}>
                   {loadingThread && messages.length === 0 && !live ? (
                     <div className="space-y-4" aria-label="Loading the chat">
-                      <Skeleton className="ml-auto h-10 w-1/2 rounded-2xl" />
+                      <Skeleton className="ml-auto h-10 w-1/2 rounded-xl" />
                       <Skeleton className="h-4 w-full" />
                       <Skeleton className="h-4 w-5/6" />
                       <Skeleton className="h-4 w-2/3" />
@@ -932,12 +932,12 @@ function Question({ text, attachments, mentions, anchor }: { text: string; attac
   const scope = scopeNote(mentions);
   return (
     <div className="animate-chat-in flex flex-col items-end gap-1.5" data-testid="question" data-scroll-anchor={anchor}>
-      <div className="max-w-[85%] min-w-0 rounded-2xl bg-zinc-800/80 px-4 py-2.5 text-sm leading-relaxed text-zinc-100">
+      <div className="max-w-[85%] min-w-0 rounded-xl bg-hover px-4 py-2.5 text-sm leading-relaxed text-fg">
         <p className="whitespace-pre-wrap wrap-anywhere">{text}</p>
-        {attachments.length > 0 && <p className="mt-1 truncate text-xs text-zinc-400">Attached: {attachments.join(", ")}</p>}
+        {attachments.length > 0 && <p className="mt-1 truncate text-xs text-fg-muted">Attached: {attachments.join(", ")}</p>}
       </div>
       {scope && (
-        <p className="max-w-[85%] truncate text-xs text-zinc-500" data-testid="question-scope">
+        <p className="max-w-[85%] truncate text-xs text-fg-subtle" data-testid="question-scope">
           {scope}
         </p>
       )}
@@ -1003,7 +1003,7 @@ function RenameDialog({ thread, onClose, onSave }: { thread: BrainThread | null;
       }
     >
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-zinc-400">Name</span>
+        <span className="mb-1 block text-xs font-medium text-fg-muted">Name</span>
         <input className={inputClass} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label="Chat name" />
       </label>
     </Modal>
