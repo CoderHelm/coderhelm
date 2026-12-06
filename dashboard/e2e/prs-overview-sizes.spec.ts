@@ -125,3 +125,30 @@ test("the legend check fails when a legend item has no drawn mark", async ({ pag
   await aging.evaluate((el) => el.querySelectorAll('[data-testid="aging-dot"][data-marks~="person"]').forEach((d) => d.remove()));
   expect(await undrawnLegendItems(aging)).toEqual(["person"]);
 });
+
+test("the legend drops an item when no mark of its kind is drawn, and lists only drawn ones", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const legendMarks = async () => page.getByTestId("aging-legend").locator("[data-mark]").evaluateAll((els) => els.map((e) => e.getAttribute("data-mark")));
+  // With other bots' pull requests: the key names them.
+  const base = sized("medium");
+  expect(base.aging.dots.some((d) => d.author_type === "bot" && !d.coderhelm), "the fixture has other bots' PRs").toBe(true);
+  await mockOverview(page, () => sized("medium"));
+  await page.goto("/prs/overview?org=acme");
+  const aging = page.getByTestId("overview-aging");
+  await expect(aging.getByTestId("aging-dot").first()).toBeVisible();
+  expect(await legendMarks()).toContain("bot");
+  expect(await undrawnLegendItems(aging)).toEqual([]);
+  // The same org with every other bot's PR turned into a person's: no square
+  // is drawn, so the key no longer names "Other bots'".
+  await mockOverview(page, () => {
+    const o = sized("medium");
+    o.aging.dots = o.aging.dots.map((d) => (d.author_type === "bot" && !d.coderhelm ? { ...d, author_type: "person" } : d));
+    return o;
+  });
+  await page.reload();
+  await expect(aging.getByTestId("aging-dot").first()).toBeVisible();
+  await expect(aging.locator('[data-testid="aging-dot"][data-marks~="bot"]')).toHaveCount(0);
+  expect(await legendMarks()).not.toContain("bot");
+  expect(await legendMarks()).toContain("person");
+  expect(await undrawnLegendItems(aging)).toEqual([]);
+});

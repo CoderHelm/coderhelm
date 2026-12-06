@@ -135,7 +135,7 @@ export function missingFor(o: PrsOverview | null, path: string): OverviewMissing
   return (o?.missing ?? []).find((m) => m.path === path || m.path.startsWith(`${path}.`));
 }
 
-/** "Not enough history yet" or "Not recorded yet": the short words for a gap. */
+/** The short words for a gap: "Not enough history yet", "Not recorded yet" or "Too few to rate yet" (tested in e2e/prs-overview-model.spec.ts). */
 export function gapWords(m: OverviewMissing | undefined): string {
   return m?.reason === "not_recorded" ? "Not recorded yet" : m?.reason === "few" ? "Too few to rate yet" : "Not enough history yet";
 }
