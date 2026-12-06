@@ -594,7 +594,10 @@ export function StageTrend({ days, splitFrom }: { days: FlowDay[]; splitFrom: st
   const xw = (W - pad.l - pad.r) / Math.max(1, days.length - 1);
   const x = (i: number) => pad.l + i * xw;
   const y = (v: number) => pad.t + plotH - (v / top) * plotH;
-  const split = splitFrom ? Math.max(0, days.findIndex((d) => d.day >= splitFrom)) : days.length;
+  // The first day with a complete split; a split date after the last day
+  // means no day has one, so the chart is totals only.
+  const from = splitFrom ? days.findIndex((d) => d.day >= splitFrom) : -1;
+  const split = from === -1 ? days.length : from;
   // Stacked layers over the days with a complete split.
   const layers = STAGES.map((s, k) => {
     const lower = (d: FlowDay) => STAGES.slice(0, k).reduce((a, p) => a + (d.stages[p.stage] ?? 0), 0);
@@ -602,7 +605,7 @@ export function StageTrend({ days, splitFrom }: { days: FlowDay[]; splitFrom: st
     if (pts.length < 2) return null;
     const up = pts.map((p) => `${x(p.i).toFixed(1)},${y(p.hi).toFixed(1)}`);
     const down = pts.map((p) => `${x(p.i).toFixed(1)},${y(p.lo).toFixed(1)}`).reverse();
-    return <path key={s.stage} d={`M${up.join("L")}L${down.join("L")}Z`} className={`${STAGE_SVG_FILL[s.stage]} opacity-85`} />;
+    return <path key={s.stage} d={`M${up.join("L")}L${down.join("L")}Z`} className={`${STAGE_SVG_FILL[s.stage]} opacity-85`} data-testid="stage-trend-layer" />;
   });
   const before = days.map((d, i) => ({ i, t: d.total })).filter((p) => p.i <= split);
   const beforePath =

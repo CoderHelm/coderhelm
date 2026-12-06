@@ -336,3 +336,28 @@ test("a recorded number with too few events says so, not that history is missing
   await expect(cell.getByTestId("not-yet")).toHaveAttribute("title", /needs 10 or more/);
   await expect(page.locator('[data-testid="strip-cell"][data-stage="draft"]:visible').getByTestId("not-yet")).toHaveCount(0);
 });
+
+test("security alerts that can't be read keep their row and its words, never 'no alerts'", async ({ page }) => {
+  await open(page, () => {
+    const o = overview("normal");
+    o.security.alerts = { ...o.security.alerts!, dependabot: "no_permission", open_without_pr: { critical: 0, high: 0, medium: 0, low: 0 }, text: "Dependabot alerts need the vulnerability alerts permission." };
+    return o;
+  });
+  const sec = page.getByTestId("panel-security");
+  await expect(sec.getByTestId("security-alerts")).toHaveText("Not read");
+  await expect(sec.getByTestId("security-alerts-text")).toHaveText("Dependabot alerts need the vulnerability alerts permission.");
+  await expect(sec).not.toContainText("security alerts without a PR");
+});
+
+test("a stage split date after the last day draws totals only, no stage layers", async ({ page }) => {
+  await open(page, () => {
+    const o = overview("normal");
+    o.trends = { ...o.trends!, split_from: "2999-01-01" };
+    return o;
+  });
+  const flow = page.locator('[data-testid="stage-trend"]:visible');
+  await expect(flow).toBeVisible();
+  await expect(flow.getByTestId("stage-trend-total")).toBeAttached();
+  await expect(flow.getByTestId("stage-trend-layer")).toHaveCount(0);
+  await expect(flow.getByTestId("stage-trend-split")).toHaveCount(0);
+});

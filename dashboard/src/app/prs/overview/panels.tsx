@@ -429,12 +429,14 @@ export function SecurityPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
         <Num>{s.sensitive_without_owner}</Num>
       </div>
     ),
-    k.zero(total(s.alerts?.open_without_pr), "security alerts without a PR") && (
+    // Zero counts mean "none" only while the alerts can be read; otherwise
+    // the row stays, with the words that say why they can't.
+    (s.alerts && s.alerts.dependabot !== "on" ? true : k.zero(total(s.alerts?.open_without_pr), "security alerts without a PR")) && (
       <div key="alerts">
         <div className={row}>
           <span>Security alerts with no PR</span>
           <span className="text-sm tabular-nums text-fg-secondary" data-testid="security-alerts">
-            {bySeverity(s.alerts!.open_without_pr)}
+            {s.alerts!.dependabot === "on" ? bySeverity(s.alerts!.open_without_pr) : "Not read"}
           </span>
         </div>
         <p className={sub} data-testid="security-alerts-text">
