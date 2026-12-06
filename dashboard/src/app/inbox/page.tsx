@@ -2,8 +2,7 @@
 
 import { Redirect } from "@/components/redirect";
 
-// The Inbox is part of For you now: what needs you, grouped by whose turn
-// it is. Old links and bookmarks land there.
-export default function InboxPage() {
+// An old address: what needs you is on For you. Bookmarks land there.
+export default function InboxMoved() {
   return <Redirect to="/foryou" />;
 }

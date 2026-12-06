@@ -4,11 +4,12 @@
 // a fit band per ticket, what CoderHelm is doing for you, your pull
 // requests waiting on others, Later, the private numbers and suggestions.
 //
-// An older backend answers 404: the page then shows the Inbox's rows
-// (lib/inbox.ts) as "Needs you now" and says the rest isn't served yet.
+// An older backend answers 404: the page then reads what needs you from the
+// other endpoints (lib/foryou-sources.ts) as "Needs you now" and says the
+// rest isn't served yet.
 
 import { ApiError, request } from "@/lib/api";
-import { loadDecisions, loadInbox, type InboxRow } from "@/lib/inbox";
+import { forgetOlderCount, loadDecisions, loadOlderNeeds, type NeedRowData } from "@/lib/foryou-sources";
 
 export type Group = "reviews" | "returned" | "asks";
 
@@ -40,6 +41,36 @@ export interface WaitingItem {
   by_coderhelm?: boolean;
   href: string;
   nudge_href?: string;
+  pr?: { repo: string; number: number };
+  /** Who a nudge would reach (null: no one person has the turn), and the nudge already sent (an older backend sends none). */
+  nudge?: { to: string | null; sent: NudgeSent | null };
+}
+
+export interface NudgeSent {
+  to: string;
+  by: string;
+  at: number;
+  /** Sent by you: you can undo it. */
+  mine: boolean;
+  comment_url: string;
+  until: number;
+}
+
+/** A run's plan as the planner wrote it (GET /api/foryou/plan). */
+export interface PlanStep {
+  text: string;
+  done: boolean;
+  test: boolean;
+  files: string[];
+}
+
+export interface RunPlan {
+  run_id: string;
+  ticket: string | null;
+  status: string;
+  ready: boolean;
+  awaiting_ok: { question_id: string; approve: string; change: string } | null;
+  plan: { repos: { repo: string; steps: PlanStep[] }[]; files: string[]; tests: string[]; done: number; total: number };
 }
 
 export interface LaterItem {
@@ -213,13 +244,13 @@ export interface ForYou {
     jira: {
       state: "linked" | "not_linked" | "not_connected";
       name: string | null;
-      suggestion: { account_id: string; name: string; why: string } | null;
+      suggestion: { account_id: string; name: string; why: string; /** Tickets the account was seen on (an older backend sends none). */ seen_on?: string[] } | null;
     };
   };
   prefs: { layout: Layout; muted_kinds: string[] };
   synced_at: string | null;
   sources: { name: string; read: "ok" | "failed" | "off" | "old"; detail: string }[];
-  /** Set on the page only: built from the Inbox because the backend is older. */
+  /** Set on the page only: built from the other endpoints because the backend is older. */
   fallback?: boolean;
 }
 
@@ -227,8 +258,8 @@ export const DEFAULT_LAYOUT: Layout = { order: SECTIONS.map((s) => s.key), rail:
 
 const old = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405 || e.status === 501);
 
-/** The page from an older backend: the Inbox's rows as what needs you. */
-export function fromInbox(rows: InboxRow[]): ForYou {
+/** The page from an older backend: the rows read from the other endpoints as what needs you. */
+export function fromOlder(rows: NeedRowData[], github: string | null = null): ForYou {
   const needs: NeedItem[] = rows.map((r) => ({
     key: r.key,
     group: r.kind === "pr" ? "reviews" : "asks",
@@ -250,11 +281,11 @@ export function fromInbox(rows: InboxRow[]): ForYou {
     working: [],
     waiting: [],
     later: [],
-    stats: { waiting_on_you: { count: needs.length, oldest: null }, waiting_on_others: { count: 0, longest: null }, review_turnaround: null },
+    stats: { waiting_on_you: { count: needs.length, oldest: oldestOf(needs) }, waiting_on_others: { count: 0, longest: null }, review_turnaround: null },
     suggestions: [],
     suggestion_summary: { count: 0, kinds: [], top: [], batch: null },
     withdrawn: [],
-    accounts: { github: { state: "linked", login: null }, jira: { state: "not_linked", name: null, suggestion: null } },
+    accounts: { github: github ? { state: "linked", login: github } : { state: "not_linked", login: null }, jira: { state: "not_linked", name: null, suggestion: null } },
     prefs: { layout: DEFAULT_LAYOUT, muted_kinds: [] },
     synced_at: new Date().toISOString(),
     sources: [],
@@ -262,8 +293,16 @@ export function fromInbox(rows: InboxRow[]): ForYou {
   };
 }
 
+/** The longest-waiting row, for the rail. */
+function oldestOf(items: NeedItem[]): { where: string; since: string } | null {
+  const dated = items.filter((i) => i.since);
+  if (!dated.length) return null;
+  const o = dated.reduce((a, b) => (Date.parse(a.since as string) <= Date.parse(b.since as string) ? a : b));
+  return { where: o.where, since: o.since as string };
+}
+
 /** A plan or a security finding as one of "CoderHelm asks you". */
-function decisionItem(r: InboxRow): NeedItem {
+function decisionItem(r: NeedRowData): NeedItem {
   return {
     key: r.key,
     group: "asks",
@@ -280,7 +319,7 @@ function decisionItem(r: InboxRow): NeedItem {
   };
 }
 
-/** The page with the plans and findings that wait on you, or the Inbox's rows on an older backend. */
+/** The page with the plans and findings that wait on you, or the rows read from the other endpoints on an older backend. */
 export async function loadForYou(): Promise<ForYou> {
   try {
     const [r, d] = await Promise.all([request<ForYou>("/api/foryou"), loadDecisions().catch(() => ({ rows: [], sources: [] }))]);
@@ -294,8 +333,8 @@ export async function loadForYou(): Promise<ForYou> {
     return r;
   } catch (e) {
     if (!old(e)) throw e;
-    const inbox = await loadInbox();
-    return fromInbox(inbox.rows);
+    const [older, me] = await Promise.all([loadOlderNeeds(), request<{ github_login?: string | null }>("/api/me").catch(() => null)]);
+    return fromOlder(older.rows, me?.github_login ?? null);
   }
 }
 
@@ -308,6 +347,9 @@ export const foryouApi = {
   give: (key: string, planFirst: boolean) => request<{ state: string; ticket: string; message: string; plan_first: boolean }>("/api/foryou/give", { method: "POST", body: JSON.stringify({ key, plan_first: planFirst }) }),
   linkCode: () => request<{ code: string; expires_at: string; steps: string[] }>("/api/foryou/link/jira", { method: "POST", body: "{}" }),
   unlink: () => request<{ unlinked: boolean }>("/api/foryou/link/jira", { method: "DELETE" }),
+  plan: (run: string) => request<RunPlan>(`/api/foryou/plan?run=${encodeURIComponent(run)}`),
+  nudge: (repo: string, number: number) => request<{ nudged: boolean; to: string; comment_url: string; until: number; effect: string }>("/api/foryou/nudge", { method: "POST", body: JSON.stringify({ repo, number }) }),
+  unnudge: (repo: string, number: number) => request<{ undone: boolean; effect: string }>("/api/foryou/nudge", { method: "DELETE", body: JSON.stringify({ repo, number }) }),
   notMe: (accountId: string) => request<{ ok: boolean }>("/api/foryou/link/jira/not-me", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
 };
 
@@ -320,7 +362,8 @@ export interface GivePreview {
   repo_source: string;
   files: string[];
   criteria: string[];
-  plan: { available: boolean; text: string };
+  /** The plan the ticket's newest run wrote, when there is one (`view`); otherwise what happens. */
+  plan: { available: boolean; text: string; run_id?: string; view?: RunPlan["plan"] };
   plan_first_default: boolean;
   owner: string;
   delegate: string;
@@ -338,6 +381,7 @@ export const FORYOU_CHANGED = "coderhelm:foryou-changed";
 
 export function forYouChanged() {
   cached = null;
+  forgetOlderCount();
   if (typeof window !== "undefined") window.dispatchEvent(new Event(FORYOU_CHANGED));
 }
 
@@ -354,18 +398,21 @@ export function knownCount(): number | null {
   return cached ? cached.n : null;
 }
 
-/** What waits on you, at most one read every 30 seconds; the Inbox's count on an older backend. */
-export async function forYouCount(): Promise<number> {
+/** What waits on you, at most one read every 30 seconds; read from the other endpoints on an older backend. */
+export async function forYouCount(opts: { light?: boolean } = {}): Promise<number> {
   if (cached && Date.now() - cached.at < FRESH_MS) return cached.n;
   if (inflight) return inflight;
   inflight = (async () => {
     try {
-      const r = await loadForYou();
-      return r.header.needs;
+      // The one read For you's own header counts, nothing else, so the menu
+      // costs one request per page. The page itself adds plans and findings
+      // when it opens (FORYOU_COUNTED). A wide screen on an older backend
+      // shows no count; a phone reads the other pages' count instead.
+      return (await request<ForYou>("/api/foryou")).header.needs;
     } catch (e) {
-      if (!old(e)) throw e;
-      const { inboxCount } = await import("@/lib/inbox");
-      return inboxCount();
+      if (!old(e) || opts.light) throw e;
+      const { olderNeedsCount } = await import("@/lib/foryou-sources");
+      return olderNeedsCount();
     }
   })().finally(() => {
     inflight = null;

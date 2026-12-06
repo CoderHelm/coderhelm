@@ -1,3 +1,4 @@
+import { quietForYou } from "./foryou-data";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -205,6 +206,8 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname;
+    // The menu's For you count (read with the shell on every page).
+    if (p === "/api/foryou") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(quietForYou()) });
     db.calls.push(`${req.method()} ${p}${url.search}`);
     if (req.method() !== "GET") db.bodies.push(JSON.parse(req.postData() || "{}"));
     if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: null, email: "someone@example.com", avatar_url: "", role: db.role });

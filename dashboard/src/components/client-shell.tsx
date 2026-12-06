@@ -18,9 +18,8 @@ import { Logo, TopBar, TopBarProvider } from "./top-bar";
 import { tabTitle as routeTabTitle } from "@/lib/routes";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
-import { BookIcon, ChatIcon, GearIcon, InboxIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
+import { BookIcon, ChatIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
 import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
-import { INBOX_CHANGED } from "@/lib/inbox";
 import { forYouCount, FORYOU_CHANGED, FORYOU_COUNTED, knownCount, LANDING_HREF, readLanding } from "@/lib/foryou";
 import { MenuSearch } from "./menu-search";
 import { PhoneBar, type PhoneBarItem } from "./phone-bar";
@@ -85,7 +84,6 @@ function isPlatformAdmin(user: User | null): boolean {
 
 const NAV_ICONS: Record<NavIconKey, ReactNode> = {
   foryou: <TargetIcon />,
-  inbox: <InboxIcon />,
   runs: <PlayIcon />,
   prs: <PullRequestIcon />,
   plans: <PlanIcon />,
@@ -859,52 +857,35 @@ function useNavCounts(): NavCounts {
     };
   }, [pathname]);
 
-  // Beside For you: what waits on this person. A phone reads it (its bar
-  // carries the only count), at most every 30 seconds however often the
-  // page changes (lib/foryou.ts), and again right after an answer, an
-  // approval, a give or a snooze. A wider screen shows the count For you
-  // itself last read, and reads nothing of its own.
-  const [phone, setPhone] = useState(false);
-  useEffect(() => {
-    const m = window.matchMedia("(max-width: 767px)");
-    const on = () => setPhone(m.matches);
-    on();
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
+  // Beside For you: what waits on this person, read with the shell on every
+  // screen size, at most every 30 seconds however often the page changes
+  // (lib/foryou.ts), and again right after an answer, an approval, a give or
+  // a snooze. A count the For you page itself just read is shown at once.
   const [foryou, setForYou] = useState(0);
   useEffect(() => {
+    let live = true;
     const seen = () => {
       const n = knownCount();
-      if (n !== null) setForYou(n);
+      if (n !== null && live) setForYou(n);
     };
     seen();
-    if (!phone) {
-      window.addEventListener(FORYOU_CHANGED, seen);
-      window.addEventListener(FORYOU_COUNTED, seen);
-      return () => {
-        window.removeEventListener(FORYOU_CHANGED, seen);
-        window.removeEventListener(FORYOU_COUNTED, seen);
-      };
-    }
-    let live = true;
     const load = () =>
-      forYouCount().then(
+      forYouCount({ light: !window.matchMedia("(max-width: 767px)").matches }).then(
         (n) => live && setForYou(n),
         () => {},
       );
     // After the page's own reads: the count waits a moment, so it never
     // holds up what the page is loading (and a page left at once reads none).
     const t = window.setTimeout(load, FORYOU_COUNT_DELAY_MS);
+    window.addEventListener(FORYOU_COUNTED, seen);
     window.addEventListener(FORYOU_CHANGED, load);
-    window.addEventListener(INBOX_CHANGED, load);
     return () => {
       live = false;
       window.clearTimeout(t);
+      window.removeEventListener(FORYOU_COUNTED, seen);
       window.removeEventListener(FORYOU_CHANGED, load);
-      window.removeEventListener(INBOX_CHANGED, load);
     };
-  }, [pathname, phone]);
+  }, [pathname]);
 
   return { support, securityUrgent, setupTodo, foryou };
 }
