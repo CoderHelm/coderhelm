@@ -118,6 +118,25 @@ const home: Page = {
       ],
     },
     {
+      id: "pull-requests",
+      heading: "Every open pull request, and whose turn it is",
+      blocks: [
+        {
+          type: "p",
+          text: "People's, bots' and CoderHelm's, in every repository it is installed on. Each one says what it needs next and from whom.",
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "Pull requests overview", text: "A written summary of your org's pull requests: what went stale, what failed, whether review happened, and what needs attention, with an owner and an age for each. Waits are compared with your org's own history, not someone else's.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsOverview" },
+            { title: "Pull requests list", text: "Every open pull request grouped by whose turn it is, with one sentence on what it needs and from whom. Open one for its path to merge, where its time went and its timeline. Saved views and keyboard shortcuts keep it quick.", href: `${SITE.docsUrl}/getting-started/pull-requests/`, shot: "homePrs" },
+            { title: "From your phone", text: "Answer CoderHelm's questions, approve and merge from your phone, or hand a failing check back to CoderHelm. The bottom bar keeps runs, pull requests and Chat in reach.", href: `${SITE.docsUrl}/concepts/phone/`, shot: "homePhonePrs", also: "homePhoneMerge" },
+            // TODO(for-you): add the "For you" card here when it ships (dashboard #547, platform #990). It covers the desktop and the phone, so the phone card above then points to it.
+          ],
+        },
+      ],
+    },
+    {
       id: "how-it-works",
       heading: "From ticket to pull request",
       blocks: [

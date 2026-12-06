@@ -106,21 +106,83 @@ function Platform() {
                   <ProductShot id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
                 </div>
               )}
-              <h3 className="mt-6 text-[18px] font-semibold text-text-primary">
-                {p.href ? (
-                  <GoLink href={p.href} className="underline decoration-text-muted/40 underline-offset-[6px] hover:decoration-text-primary">
-                    {p.title}
-                  </GoLink>
-                ) : (
-                  p.title
-                )}
-              </h3>
+              <PartTitle title={p.title} href={p.href} />
               <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
                 <Inline text={p.text} />
               </p>
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+// The title of a part, a link when it has its own page.
+function PartTitle({ title, href }: { title: string; href?: string }) {
+  return (
+    <h3 className="mt-6 text-[18px] font-semibold text-text-primary">
+      {href ? (
+        <GoLink href={href} className="underline decoration-text-muted/40 underline-offset-[6px] hover:decoration-text-primary">
+          {title}
+        </GoLink>
+      ) : (
+        title
+      )}
+    </h3>
+  );
+}
+
+// Every open pull request: the overview and the list as two screens, then the
+// phone as its own row, its words beside two phone screens.
+function PullRequests() {
+  const s = section("pull-requests");
+  const intro = first(s, "p");
+  const parts = first(s, "cards").items;
+  const wide = parts.filter((p) => !p.also);
+  const phone = parts.find((p) => p.also);
+  return (
+    <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
+      <div className={`${wrap} py-20 lg:py-28`}>
+        <H2 s={s} className="max-w-3xl" />
+        <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-text-secondary">
+          <Inline text={intro.text} />
+        </p>
+        <ul className="mt-12 grid gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
+          {wide.map((p) => (
+            <li key={p.title} className="flex min-w-0 flex-col">
+              {p.shot && (
+                <div className={frame}>
+                  <ProductShot id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
+                </div>
+              )}
+              <PartTitle title={p.title} href={p.href} />
+              <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
+                <Inline text={p.text} />
+              </p>
+            </li>
+          ))}
+        </ul>
+        {phone && (
+          <div className="mt-14 grid items-center gap-8 border-t border-line pt-14 md:grid-cols-[1fr_1.25fr] lg:mt-16 lg:gap-12 lg:pt-16">
+            <div className="max-w-md md:order-2">
+              <PartTitle title={phone.title} href={phone.href} />
+              <p className="mt-2 text-[16px] leading-relaxed text-text-secondary">
+                <Inline text={phone.text} />
+              </p>
+            </div>
+            <div className="grid max-w-[34rem] grid-cols-2 gap-4 sm:gap-6 md:order-1">
+              {[phone.shot, phone.also].map(
+                (id) =>
+                  id && (
+                    <div key={id} className={`${frame} rounded-[1.25rem]`}>
+                      <ProductShot id={id} sizes="(min-width: 768px) 260px, calc(50vw - 1.5rem)" />
+                    </div>
+                  ),
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -287,6 +349,7 @@ export default function Home() {
     <Shell page={page}>
       <Hero />
       <Platform />
+      <PullRequests />
       <HowItWorks />
       <ARealOne />
       <AfterThePullRequest />

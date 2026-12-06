@@ -37,7 +37,12 @@ export type ShotId =
   | "homeAlert"
   | "homeRelease"
   | "homeChat"
-  | "homeAppMap";
+  | "homeAppMap"
+  | "homePrs"
+  | "homePrsOverview"
+  // Phone screens, kept at their own width (750 at 2x) with no crop.
+  | "homePhonePrs"
+  | "homePhoneMerge";
 
 // A real pull request CoderHelm opened in a public repository, quoted word
 // for word: the review thread and the commits, with links to check them.
@@ -55,7 +60,8 @@ export type Block =
   | { type: "p"; text: string }
   | { type: "list"; items: string[] }
   | { type: "steps"; items: { title: string; text: string }[] }
-  | { type: "cards"; items: { title: string; text: string; href?: string; shot?: ShotId }[] }
+  // `also` is a second picture shown beside `shot`, such as two phone screens.
+  | { type: "cards"; items: { title: string; text: string; href?: string; shot?: ShotId; also?: ShotId }[] }
   | { type: "faq"; items: { q: string; a: string }[] }
   | { type: "table"; head: string[]; rows: string[][] }
   | { type: "pr"; pr: PullRequest }
