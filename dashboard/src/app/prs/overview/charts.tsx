@@ -71,9 +71,9 @@ const HOUR = 3600;
 const DAY = 86_400;
 
 /** Log-scaled age axis ticks, in hours and days. */
-const TICKS = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY, 14 * DAY, 30 * DAY, 90 * DAY];
+export const TICKS = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY, 14 * DAY, 30 * DAY, 90 * DAY];
 
-function hexPath(cx: number, cy: number, r: number): string {
+export function hexPath(cx: number, cy: number, r: number): string {
   const pts = Array.from({ length: 6 }, (_, i) => {
     const a = (Math.PI / 3) * i - Math.PI / 2;
     return `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
@@ -82,7 +82,7 @@ function hexPath(cx: number, cy: number, r: number): string {
 }
 
 /** A stable spread inside a column for a key, so dots don't move on every read. */
-function jitter(key: string): number {
+export function jitter(key: string): number {
   let h = 2166136261;
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
   return ((h >>> 0) % 1000) / 1000;
@@ -195,7 +195,7 @@ function Legend({ present }: { present: Set<string> }) {
 }
 
 /** The width an element is drawn at, followed as it changes. */
-function useWidth<T extends Element>(fallback: number): [React.RefObject<T | null>, number] {
+export function useWidth<T extends Element>(fallback: number): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null);
   const [w, setW] = useState(fallback);
   useEffect(() => {
@@ -522,7 +522,7 @@ export function QueueFlow({ weeks }: { weeks: { week: string; requests: number; 
   );
 }
 
-const STAGE_SVG_FILL: Record<string, string> = {
+export const STAGE_SVG_FILL: Record<string, string> = {
   draft: "fill-line-emphasis",
   first_review: "fill-warn-solid",
   in_review: "fill-severe-solid",
@@ -532,7 +532,7 @@ const STAGE_SVG_FILL: Record<string, string> = {
 };
 
 /** "Nov 10", in UTC like the days it labels. */
-function shortDay(d: string | number): string {
+export function shortDay(d: string | number): string {
   const t = typeof d === "number" ? d : Date.parse(`${d}T00:00:00Z`);
   return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
@@ -549,7 +549,7 @@ function spaced<T extends { at: number }>(ticks: T[], lo: number, hi: number): T
 }
 
 /** Round count ticks for an axis from 0 to `max`, about four of them. */
-function countTicks(max: number): number[] {
+export function countTicks(max: number): number[] {
   const raw = Math.max(1, max) / 4;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
@@ -559,13 +559,13 @@ function countTicks(max: number): number[] {
 }
 
 /** A small card over a chart, placed beside the hovered day or point and kept inside it. */
-function ChartTip({ x, y, width, children, testId }: { x: number; y: number; width: number; children: ReactNode; testId: string }) {
+export function ChartTip({ x, y, width, children, testId, interactive = false }: { x: number; y: number; width: number; children: ReactNode; testId: string; interactive?: boolean }) {
   const left = Math.min(Math.max(x, 110), width - 110);
   const below = y < 80;
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-10 w-52 -translate-x-1/2 rounded-md border border-line-strong bg-canvas/95 px-2.5 py-1.5 text-xs leading-snug text-fg-secondary shadow-lg"
+      className={`${interactive ? "pointer-events-auto" : "pointer-events-none"} absolute z-10 w-52 -translate-x-1/2 rounded-md border border-line-strong bg-canvas/95 px-2.5 py-1.5 text-xs leading-snug text-fg-secondary shadow-lg`}
       style={{ left, top: below ? y + 14 : y - 14, transform: `translate(-50%, ${below ? "0" : "-100%"})` }}
       data-testid={testId}
     >

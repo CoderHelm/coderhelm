@@ -307,7 +307,7 @@ test("the trends: open PRs by stage over 12 weeks and every merge's cycle time, 
   await expect(flow).toBeVisible();
   await expect(cycle).toBeVisible();
   await expect(page.locator('[data-testid="cycle-point"]:visible')).toHaveCount(overview("normal").trends!.merged.length);
-  await expect(page.locator('[data-testid="cycle-line-p85"]:visible')).toBeAttached();
+  await expect(page.locator('[data-testid="cycle-rolling-p85"]:visible, [data-testid="cycle-line-p85"]:visible').first()).toBeAttached();
   await expect(page.locator('[role="tooltip"]')).toHaveCount(0);
   const box = (await flow.boundingBox())!;
   await flow.hover({ position: { x: box.width * 0.6, y: box.height / 2 } });
@@ -320,7 +320,7 @@ test("the trends: open PRs by stage over 12 weeks and every merge's cycle time, 
 
 test("a young org's stage split starts where the change log does, labeled, with totals before it", async ({ page }) => {
   await open(page, "young");
-  await expect(page.locator('[data-testid="stage-trend-split"]:visible')).toContainText("stage split from");
+  await expect(page.locator('[data-testid="stage-trend-split"]:visible')).toContainText("Stages from");
   await expect(page.locator('[data-testid="stage-trend-total"]:visible')).toBeAttached();
 });
 

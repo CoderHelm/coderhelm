@@ -15,7 +15,8 @@ import { focusRing, linkButton } from "@/components/ui";
 import { AnyLink, Card, fold, joinWords, NotYet, Rest } from "./parts";
 import { NotAvailable, RepoScope, scopeWords, SettingUp, useInstalledRepos, ownersOf } from "../scope";
 import { EventsPanel, FailuresPanel, phoneSentences, ReviewPanel, SecurityPanel, StalePanel } from "./panels";
-import { AgingChart, AgingList, AGING_LIST_UNDER, CycleKey, CycleTrend, StageTrend, MixBar, MixLegend, QueueFlow, Sparkline, type Brushed } from "./charts";
+import { AgingChart, AgingList, AGING_LIST_UNDER, MixBar, MixLegend, QueueFlow, Sparkline, type Brushed } from "./charts";
+import { TrendCharts } from "./trends";
 import {
   dur,
   durLong,
@@ -953,31 +954,27 @@ function PhoneFold({ sentence, children, testId }: { sentence: ReactNode; childr
  * and every merged PR's cycle time over 90 days. Shown for the org and for
  * one repo; each says plainly when there is nothing to draw.
  */
-function Trends({ o }: { o: PrsOverview }) {
+function Trends({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const t = o.trends;
   // A trend needs a week of open days, or one merge, to say anything.
   const flow = t?.flow && t.flow.filter((d) => d.total > 0).length >= 7 ? t.flow : null;
   const merged = t?.merged ?? [];
   if (!t || (!flow && merged.length === 0)) return null;
   return (
-    <div className={`mt-4 grid min-w-0 gap-4 ${flow && merged.length ? "lg:grid-cols-2" : ""}`} data-testid="overview-trends">
-      {flow && (
-        <Card id="flow" testId="trend-flow" title={`Open PRs by stage, ${Math.round((t.flow_days || 84) / 7)} weeks`} aside="Count at the end of each day">
-          <StageTrend days={flow} splitFrom={t.split_from} />
-          <div className="mt-2">
-            <MixLegend />
-          </div>
+    <TrendCharts
+      flow={flow}
+      splitFrom={t.split_from}
+      merged={merged}
+      lines={o.thresholds.cycle}
+      flowWeeks={Math.round((t.flow_days || 84) / 7)}
+      cycleDays={t.cycle_days || 90}
+      scope={scope}
+      header={(h) => (
+        <Card id={h.id} testId={h.testId} title={h.title} aside={h.aside}>
+          {h.children}
         </Card>
       )}
-      {merged.length > 0 && (
-        <Card id="cycle" testId="trend-cycle" title={`Cycle time of merged PRs, ${t.cycle_days || 90} days`} aside={`${merged.length} merged`}>
-          <CycleTrend merged={merged} lines={o.thresholds.cycle} days={t.cycle_days || 90} now={Date.parse(o.generated_at ?? "") || Date.now()} />
-          <div className="mt-2">
-            <CycleKey coderhelm={merged.some((m) => m.coderhelm)} />
-          </div>
-        </Card>
-      )}
-    </div>
+    />
   );
 }
 
@@ -1082,7 +1079,7 @@ function OverviewBody({ data, scope }: { data?: PrsOverview; scope?: Scope }) {
         <div className="mt-6">
           <RepoTable o={o} scope={scope} />
         </div>
-        <Trends o={o} />
+        <Trends o={o} scope={scope} />
         <div className="mt-4">
           <Aging o={o} scope={scope} />
         </div>
@@ -1119,7 +1116,7 @@ function OverviewBody({ data, scope }: { data?: PrsOverview; scope?: Scope }) {
         ) : (
           <PastUsual o={o} scope={scope} />
         )}
-        <Trends o={o} />
+        <Trends o={o} scope={scope} />
         <div className="space-y-2">
           <PhoneFold testId="phone-stale" sentence={ph.stale}>
             <StalePanel o={o} scope={scope} />

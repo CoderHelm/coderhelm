@@ -89,7 +89,7 @@ function typing(e: KeyboardEvent): boolean {
 const rowId = (key: string) => `pr-row-${key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 
 function PrsPage() {
-  const [params, setParams] = useListParams({ org: "", repo: "", turn: "", state: "", person: "", q: "", view: "", stage: "", past: "", pr: "" });
+  const [params, setParams] = useListParams({ org: "", repo: "", turn: "", state: "", person: "", q: "", view: "", stage: "", past: "", open_on: "", pr: "" });
   const phone = usePhone();
   const split = useSplit();
   const [page, setPage] = useState<PrsPage | null>(null);
@@ -202,8 +202,16 @@ function PrsPage() {
   // gets the rows narrowed here, from the stage each row carries.
   const rows = useMemo(() => {
     const all = [...(page?.prs ?? []), ...more];
-    return isStage(params.stage) ? all.filter((r) => !r.stage || r.stage === params.stage) : all;
-  }, [page, more, params.stage]);
+    const byStage = isStage(params.stage) ? all.filter((r) => !r.stage || r.stage === params.stage) : all;
+    // A day from the overview's stage chart: the open pull requests that were
+    // already open at the end of that day (opened on or before it).
+    const end = /^\d{4}-\d{2}-\d{2}$/.test(params.open_on) ? Date.parse(`${params.open_on}T23:59:59.999Z`) : NaN;
+    if (Number.isNaN(end)) return byStage;
+    return byStage.filter((r) => {
+      const t = Date.parse(r.ready_at ?? r.created_at ?? "");
+      return Number.isNaN(t) || t <= end;
+    });
+  }, [page, more, params.stage, params.open_on]);
   const groups = useMemo(() => groupByTurn(rows), [rows]);
   const viewer = page?.viewer ?? null;
   const counts = page?.counts ?? {};
@@ -272,8 +280,8 @@ function PrsPage() {
     return () => document.removeEventListener("keydown", onKey);
   }, [order, focusKey, focusRow, openPr, closePr, params.pr, split]);
 
-  const filtered = !!(params.turn || params.state || params.person || params.q || params.view || params.stage || params.past);
-  const clear = () => setParams({ turn: "", state: "", person: "", q: "", view: "", stage: "", past: "" });
+  const filtered = !!(params.turn || params.state || params.person || params.q || params.view || params.stage || params.past || params.open_on);
+  const clear = () => setParams({ turn: "", state: "", person: "", q: "", view: "", stage: "", past: "", open_on: "" });
   const known = useMemo(() => Object.keys(counts.repo ?? {}), [counts.repo]);
   const installed = useInstalledRepos(known);
   const owners = ownersOf(installed.repos);
@@ -334,7 +342,7 @@ function PrsPage() {
 
           {page && <TurnStrip counts={counts.turn ?? {}} value={params.turn} onPick={(t) => setParams({ turn: params.turn === t ? "" : t, view: "" })} />}
 
-          <OverviewFilters stage={params.stage} past={params.past} onClear={(k) => setParams({ [k]: "" })} />
+          <OverviewFilters stage={params.stage} past={params.past} openOn={params.open_on} onClear={(k) => setParams({ [k]: "" })} />
 
           <ListToolbar
             className="mt-4"
@@ -491,8 +499,10 @@ function isStage(v: string): v is PrStage {
 }
 
 /** The filters the overview opens the list with, each one clearable. */
-function OverviewFilters({ stage, past, onClear }: { stage: string; past: string; onClear: (k: "stage" | "past") => void }) {
-  const chips: { k: "stage" | "past"; text: string }[] = [];
+function OverviewFilters({ stage, past, openOn, onClear }: { stage: string; past: string; openOn: string; onClear: (k: "stage" | "past" | "open_on") => void }) {
+  const chips: { k: "stage" | "past" | "open_on"; text: string }[] = [];
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(openOn) ? new Date(`${openOn}T00:00:00Z`) : null;
+  if (day && !Number.isNaN(day.getTime())) chips.push({ k: "open_on", text: `Open on ${day.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(/,/g, "")}` });
   if (isStage(stage)) chips.push({ k: "stage", text: `Stage: ${STAGE_WORDS[stage]}` });
   if (past === "p85" || past === "p95") chips.push({ k: "past", text: `Open past the ${past}` });
   if (chips.length === 0) return null;
