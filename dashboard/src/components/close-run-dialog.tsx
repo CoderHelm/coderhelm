@@ -124,10 +124,10 @@ export function CloseRunDialog({
         className="space-y-4"
       >
         <fieldset>
-          <legend className="mb-2 text-sm font-medium text-zinc-200">
+          <legend className="mb-2 text-sm font-medium text-fg">
             Why
           </legend>
-          <div className="space-y-1 rounded-xl border border-zinc-800 bg-zinc-950/40 p-1">
+          <div className="space-y-1 rounded-xl border border-line bg-inset p-1">
             {CLOSE_REASONS.map((r, i) => {
               const checked = preset === r;
               return (
@@ -135,8 +135,8 @@ export function CloseRunDialog({
                   key={r}
                   data-testid="close-reason"
                   data-checked={checked || undefined}
-                  className={`flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2 transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-zinc-400 ${
-                    checked ? "bg-zinc-800" : "hover:bg-zinc-800/50"
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2 transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-fg-muted ${
+                    checked ? "bg-control" : "hover:bg-hover"
                   }`}
                 >
                   <input
@@ -147,13 +147,13 @@ export function CloseRunDialog({
                     onChange={() => setPreset(r)}
                     aria-labelledby={`${ids}-r${i}`}
                     aria-describedby={`${ids}-r${i}-help`}
-                    className="mt-0.5 h-4 w-4 shrink-0 appearance-none rounded-full border border-zinc-600 bg-zinc-900 transition-[border] motion-reduce:transition-none checked:border-[5px] checked:border-zinc-100 focus:outline-none"
+                    className="mt-0.5 h-4 w-4 shrink-0 appearance-none rounded-full border border-line-emphasis bg-raised transition-[border] motion-reduce:transition-none checked:border-[5px] checked:border-fg focus:outline-none"
                   />
                   <span className="min-w-0">
-                    <span id={`${ids}-r${i}`} className={`block text-sm font-medium ${checked ? "text-zinc-100" : "text-zinc-200"}`}>
+                    <span id={`${ids}-r${i}`} className={`block text-sm font-medium ${checked ? "text-fg-strong" : "text-fg"}`}>
                       {r}
                     </span>
-                    <span id={`${ids}-r${i}-help`} className="mt-0.5 block text-sm text-zinc-400">
+                    <span id={`${ids}-r${i}-help`} className="mt-0.5 block text-sm text-fg-muted">
                       {REASON[r].help}
                     </span>
                   </span>
@@ -166,7 +166,7 @@ export function CloseRunDialog({
         <Field
           label={
             <>
-              Note <span className="font-normal text-zinc-400">(optional)</span>
+              Note <span className="font-normal text-fg-muted">(optional)</span>
             </>
           }
           help={noteGoesTo(tickets)}
@@ -178,12 +178,12 @@ export function CloseRunDialog({
         />
 
         {hasPrs && (
-          <div className="flex items-start justify-between gap-4 rounded-xl border border-zinc-800 px-4 py-3">
+          <div className="flex items-start justify-between gap-4 rounded-xl border border-line px-4 py-3">
             <div className="min-w-0">
-              <label id={`${prId}-label`} htmlFor={prId} className="block cursor-pointer text-sm font-medium text-zinc-200">
+              <label id={`${prId}-label`} htmlFor={prId} className="block cursor-pointer text-sm font-medium text-fg">
                 {prLabel}
               </label>
-              <p id={`${prId}-help`} className="mt-0.5 text-sm text-zinc-400">
+              <p id={`${prId}-help`} className="mt-0.5 text-sm text-fg-muted">
                 {closePr
                   ? "Closed with a comment giving the reason."
                   : `Off: ${prNumbers.length > 1 ? "they stay" : "it stays"} open on GitHub.`}

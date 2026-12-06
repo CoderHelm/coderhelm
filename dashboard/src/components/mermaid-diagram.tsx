@@ -2,6 +2,7 @@
 
 import { CodeBlock } from "./code-block";
 import { useEffect, useRef, useState } from "react";
+import { CHART, TOKENS } from "@/lib/tokens";
 
 interface Props {
   chart: string;
@@ -33,13 +34,13 @@ export function MermaidDiagram({ chart, className = "" }: Props) {
             padding: 56,
           },
           themeVariables: {
-            background: "#09090b",
-            primaryColor: "#27272a",
-            primaryTextColor: "#e4e4e7",
-            lineColor: "#52525b",
-            edgeLabelBackground: "#18181b",
-            tertiaryColor: "#18181b",
-            fontSize: "13px",
+            background: TOKENS.canvas,
+            primaryColor: TOKENS.control,
+            primaryTextColor: TOKENS.fg,
+            lineColor: TOKENS["line-emphasis"],
+            edgeLabelBackground: TOKENS.raised,
+            tertiaryColor: TOKENS.raised,
+            fontSize: `${CHART.fontSize}px`,
           },
         });
 
@@ -76,8 +77,8 @@ export function MermaidDiagram({ chart, className = "" }: Props) {
 
   if (error) {
     return (
-      <div className={`p-4 rounded-lg border border-red-500/20 bg-red-500/5 ${className}`}>
-        <p className="text-xs text-red-400 font-mono">{error}</p>
+      <div className={`p-4 rounded-lg border border-bad-line bg-bad-soft ${className}`}>
+        <p className="text-xs text-bad font-mono">{error}</p>
         <CodeBlock code={chart} lang="mermaid" label="Diagram source" className="mt-2" />
       </div>
     );
@@ -87,7 +88,7 @@ export function MermaidDiagram({ chart, className = "" }: Props) {
     <div className={`relative ${className}`}>
       {!rendered && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-5 h-5 border-2 border-zinc-600 border-t-zinc-300 rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-line-emphasis border-t-fg-secondary rounded-full animate-spin" />
         </div>
       )}
       <div ref={ref} className="w-full overflow-auto" />

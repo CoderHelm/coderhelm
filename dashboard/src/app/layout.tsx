@@ -25,6 +25,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: THEME_COLOR,
   colorScheme: "dark",
+  // Draw under the notch and the home indicator; the shell pads itself by
+  // env(safe-area-inset-*) (top bar, bottom bar, Menu sheet, dialogs).
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -43,7 +46,7 @@ export default function RootLayout({
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/runtime-config.js" />
       </head>
-      <body className="bg-zinc-950 text-zinc-100 min-h-screen antialiased">
+      <body className="bg-canvas text-fg min-h-screen antialiased">
         <RouteHead />
         <GoogleAnalytics />
         <ClientShell>{children}</ClientShell>

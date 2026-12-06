@@ -26,20 +26,20 @@ export function CheckList({ items, label = "Checks" }: { items: CheckItem[]; lab
         <li key={item.id} data-state={item.state} className="flex items-start gap-3">
           <CheckDot state={item.state} />
           <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold text-zinc-100">
+            <p className="font-semibold text-fg">
               {item.label}
               <span
                 className={`ml-2 text-xs font-medium ${
-                  item.state === "passed" ? "text-emerald-400" : item.state === "failed" ? "text-red-400" : "text-zinc-500"
+                  item.state === "passed" ? "text-good" : item.state === "failed" ? "text-bad" : "text-fg-subtle"
                 }`}
               >
                 {STATE_WORD[item.state]}
               </span>
             </p>
-            {item.detail && <p className="text-zinc-400">{item.detail}</p>}
+            {item.detail && <p className="text-fg-muted">{item.detail}</p>}
             {item.state === "failed" && item.fix && (
-              <p role="alert" className="mt-1 text-red-200">
-                <span className="font-semibold text-zinc-100">What to do: </span>
+              <p role="alert" className="mt-1 text-bad-strong">
+                <span className="font-semibold text-fg">What to do: </span>
                 {item.fix}
               </p>
             )}
@@ -53,13 +53,13 @@ export function CheckList({ items, label = "Checks" }: { items: CheckItem[]; lab
 function CheckDot({ state }: { state: CheckState }) {
   const base = "mt-0.5 w-6 h-6 shrink-0 rounded-full border flex items-center justify-center";
   if (state === "passed") {
-    return <span aria-hidden="true" className={`${base} bg-emerald-400 border-emerald-400 text-emerald-950`}><span className="scale-75"><CheckIcon /></span></span>;
+    return <span aria-hidden="true" className={`${base} bg-good-solid border-good-solid text-fg-inverse`}><span className="scale-75"><CheckIcon /></span></span>;
   }
   if (state === "failed") {
-    return <span aria-hidden="true" className={`${base} bg-red-400 border-red-400 text-red-950`}><span className="scale-75"><XIcon /></span></span>;
+    return <span aria-hidden="true" className={`${base} bg-bad-solid border-bad-solid text-fg-inverse`}><span className="scale-75"><XIcon /></span></span>;
   }
   if (state === "running") {
-    return <span aria-hidden="true" className={`${base} border-zinc-600 border-t-zinc-100 animate-spin motion-reduce:animate-none`} />;
+    return <span aria-hidden="true" className={`${base} border-line-emphasis border-t-fg animate-spin motion-reduce:animate-none`} />;
   }
-  return <span aria-hidden="true" className={`${base} border-zinc-600`} />;
+  return <span aria-hidden="true" className={`${base} border-line-emphasis`} />;
 }

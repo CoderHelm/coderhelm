@@ -605,7 +605,7 @@ function ApplyBar({ summary, onApply, applying, problem }: { summary: ReturnType
   return (
     <>
       <div aria-hidden="true" style={{ height: barHeight + 32 }} data-testid="apply-bar-spacer" />
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-4 md:left-56 md:px-8">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[var(--bottom-bar)] z-20 px-4 pb-4 md:left-56 md:px-8">
     <div ref={barRef} role="region" aria-label="Apply" className="pointer-events-auto mx-auto max-w-6xl rounded-lg border border-zinc-600 bg-zinc-900/95 shadow-xl backdrop-blur" data-testid="apply-bar">
       {confirming && (
         <div className="max-h-[50vh] overflow-y-auto border-b border-zinc-700 px-4 py-3" data-testid="overwrite-confirm">

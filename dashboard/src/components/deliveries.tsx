@@ -65,7 +65,7 @@ function SourceIcon({ source }: { source: string }) {
     webhook: <SendIcon />,
   };
   return (
-    <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 [&_svg]:h-3.5 [&_svg]:w-3.5">
+    <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-raised text-fg-secondary [&_svg]:h-3.5 [&_svg]:w-3.5">
       {icon[source] ?? <PluginIcon />}
     </span>
   );
@@ -92,7 +92,7 @@ export function DeliveryStatusChip({ status, nextRetry }: { status: DeliveryStat
   return (
     <span className="inline-flex min-w-0 flex-col items-start gap-0.5" data-status={status}>
       <Chip tone={look.tone}>{look.label}</Chip>
-      {status === "pending" && nextRetry && <span className="whitespace-nowrap text-xs text-amber-300/90">at {clock(nextRetry)}</span>}
+      {status === "pending" && nextRetry && <span className="whitespace-nowrap text-xs text-warn/90">at {clock(nextRetry)}</span>}
     </span>
   );
 }
@@ -302,7 +302,7 @@ export function Deliveries({
           <>
             <DeliveryTable rows={rows} openId={openId} onOpen={onOpen} />
             <DeliveryCards rows={rows} onOpen={onOpen} />
-            <p className="mt-3 text-xs text-zinc-400">Deliveries are kept for {retention} days.</p>
+            <p className="mt-3 text-xs text-fg-muted">Deliveries are kept for {retention} days.</p>
           </>
         )}
       </section>
@@ -315,9 +315,9 @@ export function Deliveries({
 /** One narrowing from the overview, with a button that takes it off. */
 function NarrowChip({ label, onClear, testId }: { label: string; onClear: () => void; testId: string }) {
   return (
-    <span data-testid={testId} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 py-0.5 pl-3 pr-1 text-xs text-zinc-200">
+    <span data-testid={testId} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-line-strong bg-raised py-0.5 pl-3 pr-1 text-xs text-fg">
       <span className="min-w-0 truncate">{label}</span>
-      <button type="button" onClick={onClear} aria-label={`Remove ${label}`} className={`rounded-full px-1.5 py-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}>
+      <button type="button" onClick={onClear} aria-label={`Remove ${label}`} className={`rounded-full px-1.5 py-0.5 text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}>
         Remove
       </button>
     </span>
@@ -357,7 +357,7 @@ function Health({ data }: { data: DeliveriesReply }) {
         <StatTile label="Total" value={s.total} note="In the last 24 hours" testId="stat-total" />
       </StatGrid>
       {data.hybrid && (
-        <p className="mt-3 max-w-prose text-xs text-zinc-400" data-testid="relay-note">
+        <p className="mt-3 max-w-prose text-xs text-fg-muted" data-testid="relay-note">
           This install is connected to CoderHelm. Events that reach it through CoderHelm&apos;s apps show as source Relay, with the time CoderHelm passed them on.
         </p>
       )}
@@ -369,7 +369,7 @@ function HealthSkeleton() {
   return (
     <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+        <div key={i} className="rounded-lg border border-line bg-surface p-4">
           <Skeleton className="mb-2 h-3 w-20" />
           <Skeleton className="h-7 w-14" />
           <Skeleton className="mt-2 h-2.5 w-24" />
@@ -396,7 +396,7 @@ export function sharingWords(enabled: boolean, payloads: boolean): string {
 
 function SharingNote({ enabled, payloads }: { enabled: boolean; payloads: boolean }) {
   return (
-    <p className="mb-4 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-300" data-testid="sharing-note" data-enabled={String(enabled)} data-payloads={String(payloads)}>
+    <p className="mb-4 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-secondary" data-testid="sharing-note" data-enabled={String(enabled)} data-payloads={String(payloads)}>
       <span className="flex min-w-0 items-center gap-2">
         <StatusDot tone={enabled ? "success" : "muted"} />
         <span className="min-w-0">{sharingWords(enabled, payloads)}</span>
@@ -420,10 +420,10 @@ function When({ iso }: { iso: string }) {
 
 function DeliveryTable({ rows, openId, onOpen }: { rows: DeliveryRow[]; openId: string; onOpen: (id: string) => void }) {
   return (
-    <div className="hidden min-w-0 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900/30 lg:block">
+    <div className="hidden min-w-0 overflow-x-auto rounded-lg border border-line bg-surface lg:block">
       <table className="w-full table-auto text-sm" aria-label="Deliveries">
         <thead>
-          <tr className="border-b border-zinc-800 text-left text-xs text-zinc-400">
+          <tr className="border-b border-line text-left text-xs text-fg-muted">
             <th scope="col" className="w-px whitespace-nowrap px-4 py-2.5 font-medium">Status</th>
             <th scope="col" className="w-full px-3 py-2.5 font-medium">Event</th>
             <th scope="col" className="w-px whitespace-nowrap px-3 py-2.5 font-medium">Target</th>
@@ -432,14 +432,14 @@ function DeliveryTable({ rows, openId, onOpen }: { rows: DeliveryRow[]; openId: 
             <th scope="col" className="w-px whitespace-nowrap px-4 py-2.5 text-right font-medium">When</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-800">
+        <tbody className="divide-y divide-line">
           {rows.map((r) => (
             <tr
               key={r.id}
               data-testid="delivery-row"
               data-id={r.id}
               onClick={() => onOpen(r.id)}
-              className={`cursor-pointer align-top transition-colors hover:bg-zinc-800/40 motion-reduce:transition-none ${openId === r.id ? "bg-zinc-800/50" : ""}`}
+              className={`cursor-pointer align-top transition-colors hover:bg-hover motion-reduce:transition-none ${openId === r.id ? "bg-hover" : ""}`}
             >
               <td className="px-4 py-3">
                 <DeliveryStatusChip status={r.status} nextRetry={r.next_retry_at} />
@@ -454,23 +454,23 @@ function DeliveryTable({ rows, openId, onOpen }: { rows: DeliveryRow[]; openId: 
                         e.stopPropagation();
                         onOpen(r.id);
                       }}
-                      className={`rounded text-left font-medium text-zinc-100 hover:underline ${focusRing}`}
+                      className={`rounded text-left font-medium text-fg hover:underline ${focusRing}`}
                     >
                       <span className="wrap-anywhere">{r.event || "Event"}</span>
                     </button>
-                    <p className="mt-0.5 text-xs text-zinc-400">
+                    <p className="mt-0.5 text-xs text-fg-muted">
                       {sourceName(r.source)} · {directionWord(r.direction)}
                       {r.repo ? <> · <span>{r.repo}{r.pr ? ` #${r.pr}` : ""}</span></> : null}
                     </p>
                   </div>
                 </div>
               </td>
-              <td className="px-3 py-3 text-zinc-300">
+              <td className="px-3 py-3 text-fg-secondary">
                 <span className="block max-w-[11rem] truncate" title={r.target}>{r.target || "None"}</span>
               </td>
-              <td className={`px-3 py-3 text-right tabular-nums ${r.attempts > 1 ? "text-amber-300" : "text-zinc-400"}`}>{r.attempts}</td>
-              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-zinc-400">{r.duration_ms ? formatMs(r.duration_ms) : ""}</td>
-              <td className="px-4 py-3 text-right text-zinc-400">
+              <td className={`px-3 py-3 text-right tabular-nums ${r.attempts > 1 ? "text-warn" : "text-fg-muted"}`}>{r.attempts}</td>
+              <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-fg-muted">{r.duration_ms ? formatMs(r.duration_ms) : ""}</td>
+              <td className="px-4 py-3 text-right text-fg-muted">
                 <When iso={r.created_at} />
               </td>
             </tr>
@@ -483,23 +483,23 @@ function DeliveryTable({ rows, openId, onOpen }: { rows: DeliveryRow[]; openId: 
 
 function DeliveryCards({ rows, onOpen }: { rows: DeliveryRow[]; onOpen: (id: string) => void }) {
   return (
-    <ul aria-label="Deliveries" className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30 lg:hidden">
+    <ul aria-label="Deliveries" className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface lg:hidden">
       {rows.map((r) => (
         <li key={r.id} data-testid="delivery-card" data-id={r.id}>
-          <button type="button" onClick={() => onOpen(r.id)} className={`flex w-full min-w-0 items-start gap-3 px-4 py-3 text-left hover:bg-zinc-800/40 ${focusRing} focus-visible:outline-offset-[-2px]`}>
+          <button type="button" onClick={() => onOpen(r.id)} className={`flex w-full min-w-0 items-start gap-3 px-4 py-3 text-left hover:bg-hover ${focusRing} focus-visible:outline-offset-[-2px]`}>
             <SourceIcon source={r.source} />
             <span className="min-w-0 flex-1">
               <span className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                <span className="min-w-0 text-sm font-medium text-zinc-100"><span className="wrap-anywhere">{r.event || "Event"}</span></span>
+                <span className="min-w-0 text-sm font-medium text-fg"><span className="wrap-anywhere">{r.event || "Event"}</span></span>
                 <DeliveryStatusChip status={r.status} nextRetry={r.next_retry_at} />
               </span>
-              <span className="mt-1 block text-xs text-zinc-400">
+              <span className="mt-1 block text-xs text-fg-muted">
                 {sourceName(r.source)} · {directionWord(r.direction)} · <When iso={r.created_at} />
                 {r.attempts > 1 ? ` · ${r.attempts} attempts` : ""}
                 {r.duration_ms ? ` · ${formatMs(r.duration_ms)}` : ""}
               </span>
               {(r.target || r.repo) && (
-                <span className="mt-0.5 block text-xs text-zinc-400">
+                <span className="mt-0.5 block text-xs text-fg-muted">
                   <span className="wrap-anywhere">{r.repo ? `${r.repo}${r.pr ? ` #${r.pr}` : ""}` : r.target}</span>
                 </span>
               )}
@@ -615,7 +615,7 @@ function DeliveryDrawer({ id, onClose, onChanged }: { id: string; onClose: () =>
       footer={
         detail?.can_redeliver ? (
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-zinc-400">Sending it again can start work again.</p>
+            <p className="text-xs text-fg-muted">Sending it again can start work again.</p>
             <button type="button" className={primaryButton} disabled={busy} onClick={() => void redeliver()} data-testid="redeliver">
               {busy ? "Sending…" : words.label}
             </button>
@@ -643,7 +643,7 @@ function DeliveryDrawer({ id, onClose, onChanged }: { id: string; onClose: () =>
 function Block({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
   return (
     <section className="min-w-0" data-testid={testId}>
-      <h3 className="mb-2 text-sm font-semibold text-zinc-100">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold text-fg">{title}</h3>
       {children}
     </section>
   );
@@ -694,13 +694,13 @@ export function groupHeaders(headers: Record<string, string>): { title: string; 
 
 function HeaderTable({ rows, label }: { rows: [string, string][]; label: string }) {
   return (
-    <div className="min-w-0 overflow-x-auto rounded-lg border border-zinc-800">
+    <div className="min-w-0 overflow-x-auto rounded-lg border border-line">
       <table className="w-full text-sm" aria-label={label}>
-        <tbody className="divide-y divide-zinc-800">
+        <tbody className="divide-y divide-line">
           {rows.map(([k, v]) => (
             <tr key={k} className="align-top">
-              <th scope="row" className="w-px whitespace-nowrap px-3 py-2 text-left font-normal text-zinc-400">{k}</th>
-              <td className="px-3 py-2 text-zinc-200">
+              <th scope="row" className="w-px whitespace-nowrap px-3 py-2 text-left font-normal text-fg-muted">{k}</th>
+              <td className="px-3 py-2 text-fg">
                 {v === "[redacted]" ? <Chip tone="muted">Hidden</Chip> : <span className="wrap-anywhere">{v}</span>}
               </td>
             </tr>
@@ -759,23 +759,23 @@ function DeliveryDetail({ detail, refusal }: { detail: DeliveryDetailReply; refu
 
   return (
     <div className="space-y-6" data-testid="delivery-detail" data-status={d.status}>
-      <section className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4" data-testid="delivery-summary">
-        <p className="text-base font-semibold text-zinc-100">{eventWords(d.event)}</p>
-        {about.title && <p className="mt-1 text-sm text-zinc-200 wrap-anywhere" data-testid="delivery-about">{about.title}</p>}
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
+      <section className="min-w-0 rounded-lg border border-line bg-surface p-4" data-testid="delivery-summary">
+        <p className="text-base font-semibold text-fg">{eventWords(d.event)}</p>
+        {about.title && <p className="mt-1 text-sm text-fg wrap-anywhere" data-testid="delivery-about">{about.title}</p>}
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
           {d.repo &&
             (prUrl ? (
               <a href={prUrl} target="_blank" rel="noopener noreferrer" className={linkButton}>
                 <span className="wrap-anywhere">{d.repo}{d.pr ? ` #${d.pr}` : ""}</span>
               </a>
             ) : (
-              <span className="wrap-anywhere text-zinc-300">{d.repo}</span>
+              <span className="wrap-anywhere text-fg-secondary">{d.repo}</span>
             ))}
           {about.sender && <span data-testid="delivery-sender">by {about.sender}</span>}
         </p>
-        <p className={`mt-3 text-sm ${d.status === "failed" ? "text-red-300" : d.status === "pending" ? "text-amber-300" : "text-zinc-200"}`} data-testid="delivery-outcome">
+        <p className={`mt-3 text-sm ${d.status === "failed" ? "text-bad" : d.status === "pending" ? "text-warn" : "text-fg"}`} data-testid="delivery-outcome">
           {outcome}
-          {d.outcome ? <span className="block text-xs text-zinc-400 wrap-anywhere">{d.outcome}</span> : null}
+          {d.outcome ? <span className="block text-xs text-fg-muted wrap-anywhere">{d.outcome}</span> : null}
         </p>
         {d.status === "pending" && d.next_retry_at && (
           <p className="sr-only" data-testid="delivery-next-retry">CoderHelm tries again at {clock(d.next_retry_at)}.</p>
@@ -791,7 +791,7 @@ function DeliveryDetail({ detail, refusal }: { detail: DeliveryDetailReply; refu
           >
             {reason.fix && (
               <p data-testid="delivery-fix">
-                <span className="font-medium text-zinc-100">How to fix: </span>
+                <span className="font-medium text-fg">How to fix: </span>
                 {reason.fix}
               </p>
             )}
@@ -806,39 +806,39 @@ function DeliveryDetail({ detail, refusal }: { detail: DeliveryDetailReply; refu
       )}
 
       <Block title="Timeline" testId="delivery-attempts">
-        <ol className="relative min-w-0 space-y-3 border-l border-zinc-800 pl-5">
+        <ol className="relative min-w-0 space-y-3 border-l border-line pl-5">
           <li className="relative min-w-0">
-            <span aria-hidden="true" className={`absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-zinc-900 ${TONES.neutral.dot}`} />
-            <div className="text-sm text-zinc-200">{verb} <span className="text-zinc-400">{formatDate(d.created_at, { time: true })}</span></div>
+            <span aria-hidden="true" className={`absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-line ${TONES.neutral.dot}`} />
+            <div className="text-sm text-fg">{verb} <span className="text-fg-muted">{formatDate(d.created_at, { time: true })}</span></div>
           </li>
           {attempts.map((a, i) => (
             <li key={`${a.at}-${i}`} className="relative min-w-0" data-testid="delivery-attempt">
-              <span aria-hidden="true" className={`absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-zinc-900 ${TONES[a.error ? "danger" : httpTone(a.code)].dot}`} />
+              <span aria-hidden="true" className={`absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-line ${TONES[a.error ? "danger" : httpTone(a.code)].dot}`} />
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                <span className="text-zinc-200">{attempts.length > 1 ? `Attempt ${i + 1}` : d.direction === "inbound" ? "Handled" : "Sent"}</span>
+                <span className="text-fg">{attempts.length > 1 ? `Attempt ${i + 1}` : d.direction === "inbound" ? "Handled" : "Sent"}</span>
                 {a.code ? <Chip tone={httpTone(a.code)}>{`HTTP ${a.code}`}</Chip> : <Chip tone="danger">No answer</Chip>}
-                {a.duration_ms ? <span className="text-xs tabular-nums text-zinc-400">in {formatMs(a.duration_ms)}</span> : null}
-                <span className="text-xs text-zinc-400">{clock(a.at)}</span>
+                {a.duration_ms ? <span className="text-xs tabular-nums text-fg-muted">in {formatMs(a.duration_ms)}</span> : null}
+                <span className="text-xs text-fg-muted">{clock(a.at)}</span>
               </div>
-              {a.error && <p className="mt-1 text-sm text-red-300"><span className="wrap-anywhere">{a.error}</span></p>}
+              {a.error && <p className="mt-1 text-sm text-bad"><span className="wrap-anywhere">{a.error}</span></p>}
             </li>
           ))}
           {d.status === "pending" && d.next_retry_at && (
             <li className="relative min-w-0">
-              <span aria-hidden="true" className={`absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-zinc-900 ${TONES.queued.dot}`} />
-              <div className="text-sm text-amber-300">Next try at {clock(d.next_retry_at)}</div>
+              <span aria-hidden="true" className={`absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-line ${TONES.queued.dot}`} />
+              <div className="text-sm text-warn">Next try at {clock(d.next_retry_at)}</div>
             </li>
           )}
         </ol>
-        {attempts.length === 0 && <p className="mt-2 text-sm text-zinc-400">No attempts recorded.</p>}
+        {attempts.length === 0 && <p className="mt-2 text-sm text-fg-muted">No attempts recorded.</p>}
       </Block>
 
       <Block title="Key facts">
         <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[9rem_1fr]">
           {facts.map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="text-zinc-400">{k}</dt>
-              <dd className="mb-1 min-w-0 text-zinc-200 sm:mb-0">{v}</dd>
+              <dt className="text-fg-muted">{k}</dt>
+              <dd className="mb-1 min-w-0 text-fg sm:mb-0">{v}</dd>
             </div>
           ))}
         </dl>
@@ -850,7 +850,7 @@ function DeliveryDetail({ detail, refusal }: { detail: DeliveryDetailReply; refu
             {kept ? (
               <CodeBlock code={prettyPayload(preview)} lang={payloadLang(preview)} title={d.payload_bytes ? `Preview of ${bytes(d.payload_bytes)}` : "Preview"} label="Payload preview" maxHeightClass="max-h-96" />
             ) : (
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-fg-muted">
                 {preview ? `Not kept: ${bytes(d.payload_bytes) || "the body"} wasn't JSON.` : "No payload kept for this delivery."}
               </p>
             )}
@@ -859,14 +859,14 @@ function DeliveryDetail({ detail, refusal }: { detail: DeliveryDetailReply; refu
         <div data-testid="delivery-headers">
           <Disclosure summary={`Request headers (${headerCount})`}>
             {headerCount === 0 ? (
-              <p className="text-sm text-zinc-400">No headers kept.</p>
+              <p className="text-sm text-fg-muted">No headers kept.</p>
             ) : (
               <div className="space-y-3">
                 {groups
                   .filter((g) => g.title !== "Network details")
                   .map((g) => (
                     <div key={g.title} className="min-w-0" data-testid="header-group" data-group={g.title}>
-                      <p className="mb-1 text-xs font-medium text-zinc-300">{g.title}</p>
+                      <p className="mb-1 text-xs font-medium text-fg-secondary">{g.title}</p>
                       <HeaderTable rows={g.rows} label={`${g.title} headers`} />
                     </div>
                   ))}
@@ -877,7 +877,7 @@ function DeliveryDetail({ detail, refusal }: { detail: DeliveryDetailReply; refu
                     </Disclosure>
                   </div>
                 )}
-                <p className="text-xs text-zinc-400">Signatures and tokens are never kept: they show as Hidden. Where the sender is (location and IP addresses) isn&apos;t kept either.</p>
+                <p className="text-xs text-fg-muted">Signatures and tokens are never kept: they show as Hidden. Where the sender is (location and IP addresses) isn&apos;t kept either.</p>
               </div>
             )}
           </Disclosure>

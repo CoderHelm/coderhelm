@@ -22,13 +22,13 @@ export function SettingsSection({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="min-w-0 scroll-mt-6">
-      <h2 id={`${id}-heading`} className={`text-sm font-semibold ${danger ? "text-red-300" : "text-zinc-100"}`}>
+      <h2 id={`${id}-heading`} className={`text-sm font-semibold ${danger ? "text-bad" : "text-fg"}`}>
         {title}
       </h2>
-      {description && <p className="mt-1 max-w-prose text-sm text-zinc-400">{description}</p>}
+      {description && <p className="mt-1 max-w-prose text-sm text-fg-muted">{description}</p>}
       <div
-        className={`mt-3 divide-y overflow-hidden rounded-lg border bg-zinc-900/40 ${
-          danger ? "divide-red-500/20 border-red-500/30" : "divide-zinc-800 border-zinc-800"
+        className={`mt-3 divide-y overflow-hidden rounded-lg border bg-surface ${
+          danger ? "divide-bad-line border-bad-line" : "divide-line border-line"
         }`}
       >
         {children}

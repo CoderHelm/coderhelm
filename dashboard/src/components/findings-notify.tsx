@@ -57,9 +57,9 @@ export function FindingsNotify() {
   };
 
   return (
-    <aside aria-labelledby="findings-notify-heading" className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-5 text-sm">
-      <h3 id="findings-notify-heading" className="font-semibold text-zinc-100">Post new findings to chat</h3>
-      <p className="mt-1 text-zinc-400">
+    <aside aria-labelledby="findings-notify-heading" className="min-w-0 rounded-lg border border-line bg-surface p-5 text-sm">
+      <h3 id="findings-notify-heading" className="font-semibold text-fg">Post new findings to chat</h3>
+      <p className="mt-1 text-fg-muted">
         After each analysis, new findings post as one message in Microsoft Teams, Slack or both, and so does each fix PR
         opened from a finding. The team channel is the one set in{" "}
         <Link href="/settings/alerts" className={linkButton}>Alert routes</Link>.

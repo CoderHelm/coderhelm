@@ -143,7 +143,7 @@ export function Modal({
     <div
       ref={setSlot}
       data-modal-footer
-      className={`mt-auto shrink-0 bg-zinc-900 px-5 empty:hidden ${sheet ? `border-t pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 ${overflows ? "border-zinc-800" : "border-transparent"}` : "border-t border-zinc-800 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3"}`}
+      className={`mt-auto shrink-0 bg-raised px-5 empty:hidden ${sheet ? `border-t pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 ${overflows ? "border-line" : "border-transparent"}` : "border-t border-line pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3"}`}
     >
       {footer}
     </div>
@@ -151,7 +151,7 @@ export function Modal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/60" />
+        <Dialog.Overlay className="fixed inset-0 z-[60] bg-scrim" />
         <Dialog.Content
           ref={(el) => {
             box.current = el;
@@ -178,23 +178,23 @@ export function Modal({
             e.preventDefault();
             returnFocus.current.focus();
           }}
-          className={`fixed z-[61] flex flex-col overflow-hidden bg-zinc-900 shadow-2xl ${sheet ? "inset-x-0 bottom-0 max-h-[92dvh] rounded-t-2xl border-t border-zinc-800" : "inset-0 h-[100dvh]"} ${
+          className={`fixed z-[61] flex flex-col overflow-hidden bg-raised shadow-dialog ${sheet ? "inset-x-0 bottom-0 max-h-[92dvh] rounded-t-xl border-t border-line" : "inset-0 h-[100dvh]"} ${
             side
-              ? "sm:inset-y-0 sm:left-auto sm:right-0 sm:h-[100dvh] sm:max-h-none sm:w-[min(44rem,100vw)] sm:rounded-none sm:border-0 sm:border-l sm:border-zinc-800 xl:w-[min(68rem,100vw)]"
-              : `sm:inset-x-4 sm:bottom-auto sm:top-[8dvh] sm:mx-auto sm:h-auto sm:max-h-[84dvh] sm:rounded-xl sm:border sm:border-zinc-800 ${wide === "xl" ? "sm:max-w-2xl lg:max-w-4xl" : wide === "md" ? "sm:max-w-lg" : wide ? "sm:max-w-2xl" : "sm:max-w-md"}`
+              ? "sm:inset-y-0 sm:left-auto sm:right-0 sm:h-[100dvh] sm:max-h-none sm:w-[min(44rem,100vw)] sm:rounded-none sm:border-0 sm:border-l sm:border-line xl:w-[min(68rem,100vw)]"
+              : `sm:inset-x-4 sm:bottom-auto sm:top-[8dvh] sm:mx-auto sm:h-auto sm:max-h-[84dvh] sm:rounded-xl sm:border sm:border-line ${wide === "xl" ? "sm:max-w-2xl lg:max-w-4xl" : wide === "md" ? "sm:max-w-lg" : wide ? "sm:max-w-2xl" : "sm:max-w-md"}`
           }`}
         >
           <div
             data-modal-head
-            className={`flex shrink-0 items-start justify-between gap-3 px-5 ${sheet ? "pb-1 pt-5 [&:has(+[data-modal-body]:empty)]:pb-3" : "border-b border-zinc-800 pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-4 [&:has(+[data-modal-body]:empty)]:border-b-0 [&:has(+[data-modal-body]:empty)]:pb-4"}`}
+            className={`flex shrink-0 items-start justify-between gap-3 px-5 ${sheet ? "pb-1 pt-5 [&:has(+[data-modal-body]:empty)]:pb-3" : "border-b border-line pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:pt-4 [&:has(+[data-modal-body]:empty)]:border-b-0 [&:has(+[data-modal-body]:empty)]:pb-4"}`}
           >
             <div className="min-w-0">
-              <Dialog.Title className="text-base font-semibold text-zinc-100">{title}</Dialog.Title>
-              {description && <Dialog.Description className="mt-1 text-sm text-zinc-400">{description}</Dialog.Description>}
+              <Dialog.Title className="text-base font-semibold text-fg">{title}</Dialog.Title>
+              {description && <Dialog.Description className="mt-1 text-sm text-fg-muted">{description}</Dialog.Description>}
             </div>
             <Dialog.Close
               aria-label="Close"
-              className={`-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+              className={`-mr-1 -mt-1 inline-flex h-8 w-8 max-md:h-11 max-md:w-11 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
             >
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                 <line x1="6" y1="6" x2="18" y2="18" />

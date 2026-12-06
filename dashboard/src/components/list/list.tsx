@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { ChevronRightIcon } from "../icons";
 import { Skeleton } from "../skeleton";
 import { focusRing, secondaryButton } from "../ui";
@@ -16,11 +16,26 @@ import { Problem } from "../problem";
 // line, and chips with the time on the right; details open under the row.
 
 /** The box the rows sit in. */
-export function List({ children, label, className = "" }: { children: ReactNode; label?: string; className?: string }) {
+export function List({
+  children,
+  label,
+  className = "",
+  listProps,
+  listRef,
+}: {
+  children: ReactNode;
+  label?: string;
+  className?: string;
+  /** More attributes on the <ul>: a windowed list's spacing, an id the keyboard moves through. */
+  listProps?: HTMLAttributes<HTMLUListElement> & Record<`data-${string}`, string>;
+  listRef?: Ref<HTMLUListElement>;
+}) {
   return (
     <ul
+      {...listProps}
+      ref={listRef}
       aria-label={label}
-      className={`divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30 ${className}`}
+      className={`divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface ${className}`}
     >
       {children}
     </ul>
@@ -85,6 +100,25 @@ export interface ListRowProps {
   className?: string;
   /** Extra data-* for tests, e.g. { status: "running" }. */
   data?: Record<string, string>;
+  /**
+   * More attributes on the row's <li>: its spoken sentence (`aria-label`),
+   * its place in a windowed list (`aria-posinset`, `aria-setsize`), a
+   * `tabIndex` and key handlers for a list the keyboard moves through.
+   */
+  rowProps?: HTMLAttributes<HTMLLIElement>;
+  rowRef?: Ref<HTMLLIElement>;
+  /** False: the chips, time and actions show from `sm:` up only, so a phone row stays short. */
+  chipsOnPhone?: boolean;
+  /** False: the meta line shows from `sm:` up only. */
+  metaOnPhone?: boolean;
+  /** A short line above the title (a state and where it is). */
+  eyebrow?: ReactNode;
+  /** The title stays on one line, cut with an ellipsis, on every screen. */
+  oneLineTitle?: boolean;
+  /** The summary sits right under the title, above the meta line (it is the row's point). */
+  summaryFirst?: boolean;
+  /** False: the summary is never cut; it wraps as far as it needs. */
+  summaryClamp?: boolean;
   children?: ReactNode;
 }
 
@@ -114,6 +148,14 @@ export function ListRow({
   testId,
   className = "",
   data,
+  rowProps,
+  rowRef,
+  chipsOnPhone = true,
+  metaOnPhone = true,
+  eyebrow,
+  oneLineTitle = false,
+  summaryFirst = false,
+  summaryClamp = true,
   children,
 }: ListRowProps) {
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
@@ -126,13 +168,19 @@ export function ListRow({
   const dataAttrs = Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const menuItems = (menu ?? []).filter(Boolean);
   const metaBits = (meta ?? []).filter((m) => m !== null && m !== undefined && m !== false && m !== "");
-  const titleClass = `relative block line-clamp-2 sm:truncate rounded text-sm font-medium ${
-    quiet ? "text-zinc-400" : "text-zinc-100"
+  const titleClass = `relative block ${oneLineTitle ? "truncate" : "line-clamp-2 sm:truncate"} rounded text-sm font-medium ${
+    quiet ? "text-fg-muted" : "text-fg"
   } ${href || externalHref ? "hover:underline" : ""} ${focusRing}`;
+
+  const summaryLine = summary ? (
+    <p className={`mt-1 ${summaryClamp ? "line-clamp-2" : "[overflow-wrap:anywhere]"} text-xs ${summaryTone ? toneText(summaryTone) : "text-fg-muted"}`}>{summary}</p>
+  ) : null;
 
   return (
     <li
-      className={`px-4 py-3 ${select?.checked ? "bg-zinc-800/40" : ""} ${className}`}
+      {...rowProps}
+      ref={rowRef}
+      className={`px-4 py-3 ${select?.checked ? "bg-hover" : ""} ${className}`}
       data-testid={testId}
       data-selected={select ? String(select.checked) : undefined}
       {...dataAttrs}
@@ -148,16 +196,17 @@ export function ListRow({
             // Click, not change: only the click knows whether shift was held.
             onClick={(e) => select.onChange(e.currentTarget.checked, e.shiftKey)}
             onChange={() => {}}
-            className={`mt-[3px] h-4 w-4 shrink-0 cursor-pointer accent-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
+            className={`mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-fg disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
           />
         )}
         {leading ? (
           <span className="mt-0.5 shrink-0">{leading}</span>
         ) : status ? (
-          <StatusDot tone={status.tone} live={status.live} className="mt-[7px]" />
+          <StatusDot tone={status.tone} live={status.live} className="mt-1.5" />
         ) : null}
         <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-4">
           <div className="min-w-0 flex-1">
+            {eyebrow && <div className="mb-0.5 flex min-w-0 items-center gap-2 text-xs text-fg-muted">{eyebrow}</div>}
             {href ? (
               <Link href={href} className={titleClass} title={titleText}>
                 {title}
@@ -172,15 +221,16 @@ export function ListRow({
                 {title}
               </span>
             )}
+            {summaryFirst && summaryLine}
             {metaBits.length > 0 && (
               // The dot rides at the end of the bit before it, so a wrapped
               // line never starts with a stray separator.
-              <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-zinc-400">
+              <p className={`mt-0.5 min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-fg-muted ${metaOnPhone ? "flex" : "hidden sm:flex"}`}>
                 {metaBits.map((m, i) => (
                   <span key={i} className="min-w-0 [overflow-wrap:anywhere]">
                     <span>{m}</span>
                     {i < metaBits.length - 1 && (
-                      <span aria-hidden="true" className="ml-1.5 text-zinc-500">
+                      <span aria-hidden="true" className="ml-1.5 text-fg-subtle">
                         ·
                       </span>
                     )}
@@ -188,15 +238,15 @@ export function ListRow({
                 ))}
               </p>
             )}
-            {summary && (
-              <p className={`mt-1 line-clamp-2 text-xs ${summaryTone ? toneText(summaryTone) : "text-zinc-400"}`}>{summary}</p>
-            )}
+            {!summaryFirst && summaryLine}
             {children}
           </div>
           {(chips || time || actions || details || menuItems.length > 0) && (
-            <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:mt-0 sm:max-w-[50%] sm:shrink-0 sm:justify-end">
+            <div
+              className={`mt-2 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:mt-0 sm:flex sm:max-w-[50%] sm:shrink-0 sm:justify-end ${chipsOnPhone ? "flex" : "hidden"}`}
+            >
               {chips}
-              {time && <Time iso={time} className="text-xs text-zinc-400" />}
+              {time && <Time iso={time} className="text-xs text-fg-muted" />}
               {actions}
               {details && (
                 <button
@@ -205,7 +255,7 @@ export function ListRow({
                   aria-expanded={open}
                   aria-controls={panelId}
                   aria-label={detailsFor ? `${open ? "Hide" : "Show"} ${detailsFor}` : undefined}
-                  className={`inline-flex min-h-7 items-center gap-1 rounded-md px-1.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 ${focusRing}`}
+                  className={`inline-flex min-h-7 items-center gap-1 rounded-md px-1.5 text-xs text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
                 >
                   {detailsLabel}
                   <span aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
@@ -219,7 +269,7 @@ export function ListRow({
         </div>
       </div>
       {details && open && (
-        <div id={panelId} className="mt-3 ml-5 flex min-w-0 flex-col gap-3 border-l border-zinc-800 pl-4 text-xs text-zinc-400">
+        <div id={panelId} className="mt-3 ml-5 flex min-w-0 flex-col gap-3 border-l border-line pl-4 text-xs text-fg-muted">
           {details}
         </div>
       )}
@@ -231,24 +281,24 @@ export function ListRow({
 export function DetailBlock({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="mb-1 font-medium text-zinc-300">{title}</p>
-      <div className="text-zinc-400">{children}</div>
+      <p className="mb-1 font-medium text-fg-secondary">{title}</p>
+      <div className="text-fg-muted">{children}</div>
     </div>
   );
 }
 
 function toneText(tone: Tone): string {
   return {
-    live: "text-sky-300",
-    queued: "text-sky-300",
-    waiting: "text-amber-300",
-    attention: "text-orange-300",
-    success: "text-emerald-300",
-    merged: "text-violet-300",
-    danger: "text-red-300",
-    info: "text-blue-300",
-    neutral: "text-zinc-300",
-    muted: "text-zinc-400",
+    live: "text-info",
+    queued: "text-info",
+    waiting: "text-warn",
+    attention: "text-severe",
+    success: "text-good",
+    merged: "text-done",
+    danger: "text-bad",
+    info: "text-accent",
+    neutral: "text-fg-secondary",
+    muted: "text-fg-muted",
   }[tone];
 }
 
@@ -285,12 +335,12 @@ export function ListSection({
     <section aria-labelledby={`${id}-heading`} className="min-w-0" data-testid={`list-section-${id}`}>
       <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
-          <Heading id={`${id}-heading`} className="flex min-w-0 items-center gap-2 text-sm font-semibold text-zinc-100">
+          <Heading id={`${id}-heading`} className="flex min-w-0 items-center gap-2 text-sm font-semibold text-fg">
             {dotTone && <StatusDot tone={dotTone} live={!!live} className="!h-1.5 !w-1.5" />}
             <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
-            {count !== undefined && <span className="font-normal tabular-nums text-zinc-400">{count}</span>}
+            {count !== undefined && <span className="font-normal tabular-nums text-fg-muted">{count}</span>}
           </Heading>
-          {description && <div className="mt-1 max-w-prose text-sm text-zinc-400">{description}</div>}
+          {description && <div className="mt-1 max-w-prose text-sm text-fg-muted">{description}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -306,7 +356,7 @@ export function ListSkeleton({ rows = 5, label = "Loading" }: { rows?: number; l
       <p role="status" className="sr-only">
         {label}…
       </p>
-      <ul aria-hidden="true" className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30">
+      <ul aria-hidden="true" className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
         {Array.from({ length: rows }).map((_, i) => (
           <li key={i} className="flex gap-3 px-4 py-3">
             <Skeleton className="mt-1.5 h-2 w-2 rounded-full" />
@@ -396,7 +446,7 @@ export function MoreMenu({
           aria-label={buttonLabel}
           className={
             compact
-              ? `inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`
+              ? `inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg ${focusRing}`
               : `${secondaryButton} gap-1.5`
           }
         >
@@ -409,7 +459,7 @@ export function MoreMenu({
           ) : (
             <>
               {label}
-              <svg aria-hidden="true" className="h-3.5 w-3.5 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg aria-hidden="true" className="h-3.5 w-3.5 text-fg-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
             </>

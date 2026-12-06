@@ -156,11 +156,11 @@ for (const width of [1280, 390]) {
     // Its severity is history: said, in the quiet tone a resolved finding uses.
     const chip = row.locator('span[title="Critical while it was happening"]');
     await expect(chip).toHaveText("Critical");
-    await expect(chip).not.toHaveClass(/text-red/);
+    await expect(chip).not.toHaveClass(/text-bad\b/);
     await expect(row.locator('span[title="Critical"]')).toHaveCount(0);
     // The live one beside it still reads as live, and comes first.
     const live = page.getByTestId("finding-rec_live");
-    await expect(live.locator('span[title="Critical"]')).toHaveClass(/text-red/);
+    await expect(live.locator('span[title="Critical"]')).toHaveClass(/text-bad\b/);
     await expect(live.getByRole("button", { name: /Create fix PR/ })).toBeVisible();
     const ids = await page.locator('[data-testid^="finding-rec_"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
     expect(ids).toEqual(["finding-rec_live", "finding-rec_stopped"]);
@@ -227,7 +227,7 @@ test("when the service itself went quiet the page says it can't tell, and the fi
     "No matching line in the last 3 log checks, but the service itself wrote little or nothing then, so CoderHelm can't tell whether the error stopped.",
   );
   await expect(row).not.toContainText("Stopped:");
-  await expect(row.locator('span[title="Critical"]')).toHaveClass(/text-red/);
+  await expect(row.locator('span[title="Critical"]')).toHaveClass(/text-bad\b/);
   await expect(row.getByRole("button", { name: /Create fix PR/ })).toBeVisible();
 });
 
@@ -321,7 +321,7 @@ test("an incident whose findings all stopped reads Stopped, not as a live incide
   await expect(row).toHaveAttribute("data-state", "stopped");
   await expect(row).toContainText("Stopped: no matching line since");
   await expect(row).toContainText("5 log checks in a row found none while the service kept logging.");
-  await expect(row.locator('span[title="Critical"]')).not.toHaveClass(/text-red/);
+  await expect(row.locator('span[title="Critical"]')).not.toHaveClass(/text-bad\b/);
   // One of them is still live: the incident is live, with its own words.
   await mockApi(page, { findings: [a, { ...b, status: "new", activity: null }] });
   await page.reload();
@@ -329,5 +329,5 @@ test("an incident whose findings all stopped reads Stopped, not as a live incide
   await expect(live).toHaveAttribute("data-state", "live");
   await expect(live).toContainText("The search domain was replaced; the service still read the old hostname.");
   await expect(live).not.toContainText("Stopped:");
-  await expect(live.locator('span[title="Critical"]')).toHaveClass(/text-red/);
+  await expect(live.locator('span[title="Critical"]')).toHaveClass(/text-bad\b/);
 });

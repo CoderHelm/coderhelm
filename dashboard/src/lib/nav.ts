@@ -1,4 +1,4 @@
-// The app's top-level destinations: ten places a person goes, each with
+// The app's top-level destinations: the places a person goes, each with
 // the pages that belong to it. The sidebar lists the destinations; when a
 // destination has more than one page, the shell shows its pages as tabs
 // above the page (components/section-tabs.tsx). Settings has its own left
@@ -7,7 +7,7 @@
 import { ANY_CHANGE } from "./capabilities";
 import { KNOWLEDGE_HREF, normalizePath } from "./routes";
 
-export type NavIconKey = "runs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
+export type NavIconKey = "foryou" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
 
 export interface NavPage {
   href: string;
@@ -19,6 +19,8 @@ export interface NavPage {
 export interface NavSection {
   key: string;
   label: string;
+  /** A shorter name for the phone's bottom bar, where five items share 320px. */
+  phoneLabel?: string;
   icon: NavIconKey;
   /** The section's pages, the first one the person can open is where the menu item goes. */
   pages: NavPage[];
@@ -26,22 +28,40 @@ export interface NavSection {
   alsoUnder?: string[];
   superAdminOnly?: boolean;
   /** A count beside the label. */
-  countKey?: "supportQueue" | "securityUrgent" | "setupTodo";
+  countKey?: "supportQueue" | "securityUrgent" | "setupTodo" | "foryou";
   /** Shown only while this team flag is on. */
   flag?: "plugins";
 }
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    // Recommended settings per repo. The count is the new recommendations
-    // plus the repos not set up yet, shown as "9+" past nine.
-    key: "setup",
-    label: "Setup",
-    icon: "setup",
-    pages: [{ href: "/setup", label: "Setup", need: ANY_CHANGE }],
-    countKey: "setupTodo",
+    // One person's own page: what needs them now (grouped by whose turn it
+    // is), their sprint, CoderHelm's work for them, their pull requests
+    // waiting on others (lib/foryou.ts), with its one-screen answers
+    // (/foryou/answer, /foryou/pr). The old /inbox addresses redirect here.
+    // Where a phone opens.
+    key: "foryou",
+    label: "For you",
+    icon: "foryou",
+    pages: [{ href: "/foryou", label: "For you" }],
+    alsoUnder: ["/inbox"],
+    countKey: "foryou",
   },
   { key: "runs", label: "Runs", icon: "runs", pages: [{ href: "/", label: "Runs" }], alsoUnder: ["/runs"] },
+  // Every open pull request in the installed repos, people's and CoderHelm's,
+  // grouped by whose turn it is. Reading it is everyone's ("view"). Its key is
+  // the phone bar's "prs" place.
+  // The Overview (the org's state in one screen) comes first, so the menu
+  // lands there; the List is every pull request by whose turn it is.
+  {
+    key: "prs",
+    label: "Pull requests",
+    icon: "prs",
+    pages: [
+      { href: "/prs/overview", label: "Overview", need: "view" },
+      { href: "/prs", label: "List", need: "view" },
+    ],
+  },
   {
     key: "plans",
     label: "Plans",
@@ -135,6 +155,15 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    // Recommended settings per repo. The count is the new recommendations
+    // plus the repos not set up yet, shown as "9+" past nine.
+    key: "setup",
+    label: "Setup",
+    icon: "setup",
+    pages: [{ href: "/setup", label: "Setup", need: ANY_CHANGE }],
+    countKey: "setupTodo",
+  },
+  {
     key: "settings",
     label: "Settings",
     icon: "settings",
@@ -143,6 +172,35 @@ export const NAV_SECTIONS: NavSection[] = [
     alsoUnder: ["/settings", "/data-sources", "/skills", "/connections"],
   },
 ];
+
+/**
+ * On a phone, the bottom bar holds four destinations and a Menu button; Menu
+ * opens a sheet with every destination, searchable. The four, in order:
+ * For you (where a phone opens, and the only count in the bar), Runs, Pull
+ * requests and Chat. Security, Code review and the rest are in the sheet.
+ *
+ * "prs" is the Pull requests destination (/prs). While it is not in
+ * NAV_SECTIONS (an older dashboard build) its slot is left out, never filled
+ * with another destination, so the bar's places don't move under a thumb.
+ */
+export const PHONE_BAR_KEYS = ["foryou", "runs", "prs", "chat"] as const;
+export const PHONE_BAR_SIZE = 4;
+
+/** Shorter names for the bar, where five items share 320px: a section's `phoneLabel`, or this. */
+export const PHONE_LABELS: Record<string, string> = { prs: "PRs" };
+
+export function phoneLabel(section: NavSection): string {
+  return section.phoneLabel ?? PHONE_LABELS[section.key] ?? section.label;
+}
+
+/** The destinations in the phone's bottom bar, from the ones this person can open. */
+export function phoneBar<T extends { section: NavSection }>(visible: T[]): T[] {
+  const order = PHONE_BAR_KEYS as readonly string[];
+  return visible
+    .filter((x) => order.includes(x.section.key) && !x.section.superAdminOnly)
+    .sort((a, b) => order.indexOf(a.section.key) - order.indexOf(b.section.key))
+    .slice(0, PHONE_BAR_SIZE);
+}
 
 /** Only for the install's platform admins. */
 export const ADMIN_SECTIONS: NavSection[] = [

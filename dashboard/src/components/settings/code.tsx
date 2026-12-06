@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
  */
 export function Code({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <code className={`rounded bg-zinc-800/70 px-1 py-px font-mono text-[0.9em] text-zinc-300 [overflow-wrap:anywhere] ${className}`}>
+    <code className={`rounded bg-hover px-1 py-px font-mono text-code-inline text-fg-secondary [overflow-wrap:anywhere] ${className}`}>
       {children}
     </code>
   );

@@ -28,11 +28,11 @@ export function StatePill({ state }: { state: TestState }) {
 }
 
 const ATTEMPT_STYLE: Record<TestAttempt["status"], string> = {
-  passed: "bg-emerald-500/80 border-emerald-400/40",
-  failed: "bg-red-500/80 border-red-400/40",
-  timedOut: "bg-red-500/80 border-red-400/40",
-  interrupted: "bg-zinc-600 border-zinc-500",
-  skipped: "bg-transparent border-zinc-500",
+  passed: "bg-good-solid/80 border-good-line",
+  failed: "bg-bad-solid/80 border-bad-line",
+  timedOut: "bg-bad-solid/80 border-bad-line",
+  interrupted: "bg-line-emphasis border-line-emphasis",
+  skipped: "bg-transparent border-line-emphasis",
 };
 
 /**
@@ -46,7 +46,7 @@ export function AttemptSquares({ attempts, size = "md" }: { attempts: TestAttemp
   return (
     <span role="img" aria-label={label || "No attempts"} title={label} className="inline-flex items-center gap-0.5">
       {attempts.map((a, i) => (
-        <span key={i} className={`${box} rounded-[3px] border ${ATTEMPT_STYLE[a.status]}`} />
+        <span key={i} className={`${box} rounded-sm border ${ATTEMPT_STYLE[a.status]}`} />
       ))}
     </span>
   );
@@ -55,17 +55,17 @@ export function AttemptSquares({ attempts, size = "md" }: { attempts: TestAttemp
 /** A legend for AttemptSquares, so the colours never have to be guessed. */
 export function AttemptLegend() {
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400" data-testid="attempt-legend">
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted" data-testid="attempt-legend">
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-[3px] border ${ATTEMPT_STYLE.passed}`} />
+        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm border ${ATTEMPT_STYLE.passed}`} />
         Passed
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-[3px] border ${ATTEMPT_STYLE.failed}`} />
+        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm border ${ATTEMPT_STYLE.failed}`} />
         Failed
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-[3px] border ${ATTEMPT_STYLE.skipped}`} />
+        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-sm border ${ATTEMPT_STYLE.skipped}`} />
         Skipped
       </span>
     </span>
@@ -96,7 +96,7 @@ export function ErrorSummary({ message }: { message: string }) {
   const more = message.trim() !== head;
   return (
     <div className="mt-1.5 min-w-0" data-testid="test-error">
-      <p className="text-sm text-red-200 [overflow-wrap:anywhere]">{head}</p>
+      <p className="text-sm text-bad-strong [overflow-wrap:anywhere]">{head}</p>
       {more && <TechnicalDetails text={message} summary="Full error" />}
     </div>
   );
@@ -169,7 +169,7 @@ export function Select<T extends string>({
   const labelId = useId();
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span id={labelId} className={hideLabel ? "sr-only" : "text-xs text-zinc-400"}>{label}</span>
+      <span id={labelId} className={hideLabel ? "sr-only" : "text-xs text-fg-muted"}>{label}</span>
       <SharedSelect aria-labelledby={labelId} sheetTitle={label} value={value} onChange={onChange} options={options} className="w-full min-w-0" />
     </div>
   );

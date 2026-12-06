@@ -1,10 +1,10 @@
 // Shared class strings for the small form components, so focus rings and
 // button shapes stay identical everywhere they are used.
 export const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg";
 
 export const inputClass =
-  "w-full px-3 py-2 bg-zinc-950 border border-zinc-700 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-zinc-100";
+  "w-full min-h-9 px-3 py-1.5 bg-canvas border border-line-strong rounded-md text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-fg";
 
 /** An input whose value is an identifier or something people copy: a label name, a URL, a key. */
 export const monoInputClass = `${inputClass} font-mono`;
@@ -19,18 +19,20 @@ export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_BASE =
-  "inline-flex items-center justify-center rounded-lg font-medium transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-md font-medium transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50";
 
 const BUTTON_LOOK: Record<ButtonVariant, string> = {
-  primary: "bg-white text-zinc-900 hover:bg-zinc-200",
-  secondary: "bg-zinc-800 border border-zinc-700 text-zinc-300 hover:bg-zinc-700",
-  danger: "bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20",
-  ghost: "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60",
+  primary: "bg-inverse text-fg-inverse hover:bg-inverse-hover",
+  secondary: "bg-control border border-line-strong text-fg-secondary hover:bg-control-hover",
+  danger: "bg-bad-soft border border-bad-line text-bad hover:bg-bad-solid/20",
+  ghost: "text-fg-muted hover:text-fg hover:bg-hover",
 };
 
+// Below `md:` every size is at least 44px tall (globals.css also holds every
+// <button> to it), so a thumb can hit it; the drawn look is unchanged above.
 const BUTTON_SIZE: Record<ButtonSize, string> = {
-  sm: "min-h-8 px-3 py-1 text-xs",
-  md: "min-h-9 px-4 py-2 text-sm",
+  sm: "min-h-8 max-md:min-h-11 px-3 py-1 text-xs max-sm:text-sm",
+  md: "min-h-9 max-md:min-h-11 px-4 py-1.5 text-sm",
   // The one large call to action on an empty page.
   lg: "min-h-11 px-6 py-2 text-base",
 };
@@ -52,4 +54,4 @@ export const smallDangerButton = buttonClass("danger", "sm");
 export const fullWidthOnPhone = "w-full sm:w-auto";
 
 export const linkButton =
-  `inline-flex items-center min-h-6 py-0.5 text-sm text-zinc-300 underline underline-offset-4 hover:text-zinc-100 rounded ${focusRing}`;
+  `inline-flex items-center min-h-6 py-0.5 text-sm text-fg-secondary underline underline-offset-4 hover:text-fg rounded ${focusRing}`;

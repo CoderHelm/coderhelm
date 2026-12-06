@@ -46,7 +46,7 @@ export function TestList({
               <span key="file" className="wrap-anywhere font-mono">{t.file}</span>,
               t.cause && t.cause.label !== "unknown" ? CAUSE_LABEL[t.cause.label] : null,
               // Where the server says where a quarantined test stands, that says it.
-              t.fix_status && !t.quarantine ? <span key="fix" className="text-zinc-300">{FIX_LABEL[t.fix_status]}</span> : null,
+              t.fix_status && !t.quarantine ? <span key="fix" className="text-fg-secondary">{FIX_LABEL[t.fix_status]}</span> : null,
               t.owner ? `Owner ${t.owner}` : null,
             ]}
             chips={
@@ -55,8 +55,8 @@ export function TestList({
                 <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
                   {facts(t).map((f) => (
                     <div key={f.label} className="flex min-w-0 gap-1">
-                      <dt className="text-zinc-500">{f.label}</dt>
-                      <dd className="tabular-nums text-zinc-200">{f.value}</dd>
+                      <dt className="text-fg-subtle">{f.label}</dt>
+                      <dd className="tabular-nums text-fg">{f.value}</dd>
                     </div>
                   ))}
                 </dl>

@@ -18,8 +18,11 @@ import { Logo, TopBar, TopBarProvider } from "./top-bar";
 import { tabTitle as routeTabTitle } from "@/lib/routes";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
-import { BookIcon, ChatIcon, GearIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
-import { ADMIN_SECTIONS, NAV_SECTIONS, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
+import { BookIcon, ChatIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
+import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
+import { forYouCount, FORYOU_CHANGED, FORYOU_COUNTED, knownCount, LANDING_HREF, readLanding } from "@/lib/foryou";
+import { MenuSearch } from "./menu-search";
+import { PhoneBar, type PhoneBarItem } from "./phone-bar";
 import { SETTINGS_ITEMS, offered } from "./settings-items";
 import { isSelfHosted } from "@/lib/runtime-config";
 import { hybridGithubSetupTarget, hybridOAuthHandoff, maybeHybridOAuthCallback } from "@/lib/hybrid";
@@ -41,6 +44,7 @@ import { TwoFactorSetup } from "./two-factor-setup";
 import { useSignInMethods } from "@/hooks/use-sign-in-methods";
 import type { MyTwoFactor } from "@/lib/api";
 import { securityApi } from "@/lib/security";
+import { pageWidthClass } from "./page";
 import { SETUP_CHANGED, badgeCount, badgeText, setupApi } from "@/lib/setup";
 
 /** Sign out everywhere the same way: end the session, then the sign-in screen. */
@@ -79,7 +83,9 @@ function isPlatformAdmin(user: User | null): boolean {
 }
 
 const NAV_ICONS: Record<NavIconKey, ReactNode> = {
+  foryou: <TargetIcon />,
   runs: <PlayIcon />,
+  prs: <PullRequestIcon />,
   plans: <PlanIcon />,
   reviews: <ReviewerIcon />,
   logs: <LogFindingsIcon />,
@@ -143,6 +149,49 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-ch-mounted", "");
   }, []);
+  // A visit opens where the person chose (For you's Customize), else a phone
+  // opens on For you: the first page of a visit, when it is the app's root.
+  // The loading screen stays up until it is there, so Runs is never drawn
+  // first and nothing tapped meanwhile is lost; later taps on Runs stay on
+  // Runs.
+  const landingRouter = useRouter();
+  const [landing, setLanding] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("ch-landed")) return;
+      sessionStorage.setItem("ch-landed", "1");
+    } catch {
+      return;
+    }
+    if (window.location.pathname !== "/" || window.location.search) return;
+    const chosen = readLanding();
+    const to = chosen ? LANDING_HREF[chosen] : window.matchMedia("(max-width: 767px)").matches ? "/foryou" : "/";
+    if (to !== "/") {
+      setLanding(true);
+      landingRouter.replace(to);
+    }
+  }, [landingRouter]);
+  useEffect(() => {
+    if (landing && pathname !== "/") setLanding(false);
+  }, [landing, pathname]);
+  // G then F goes to For you from anywhere (not while typing).
+  useEffect(() => {
+    let g = 0;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (e.key === "g" || e.key === "G") {
+        g = Date.now();
+        return;
+      }
+      if ((e.key === "f" || e.key === "F") && Date.now() - g < 1500) {
+        g = 0;
+        landingRouter.push("/foryou");
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [landingRouter]);
   // A dismissed banner stays dismissed: by its id, never reset by the month
   // (a banner that matters again is posted with a new id).
   useEffect(() => {
@@ -212,25 +261,76 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Small screens: the sidebar is a drawer opened from a top bar. From md up
-  // the wrapper is `display: contents`, so the desktop layout is untouched.
+
+  // Small screens: the sidebar is the Menu sheet, opened from the bottom bar
+  // (components/phone-bar.tsx) and filling the screen. From md up the wrapper
+  // is `display: contents`, so the desktop layout is untouched.
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  // The browser's Back closes the sheet, as on any phone screen: opening it
+  // adds a history entry at the same address (the app router keeps its own
+  // state in it), and Back takes it off again. Every other way of closing
+  // (Close, Escape, the backdrop) takes the entry off too, so Back after a
+  // closed sheet goes to the page before, not to the same page twice.
+  const menuEntry = useRef(false);
+  const openMenu = () => {
+    try {
+      window.history.pushState({ ...(window.history.state ?? {}), chMenu: true }, "");
+      menuEntry.current = true;
+    } catch {
+      /* no history: Close and Escape still close it */
+    }
+    setMenuOpen(true);
+  };
+  const closeMenu = () => {
+    if (menuEntry.current) {
+      menuEntry.current = false;
+      window.history.back();
+    }
+    setMenuOpen(false);
+  };
+  useEffect(() => {
+    const onPop = () => {
+      menuEntry.current = false;
+      setMenuOpen(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   // A link to the page you are already on does not change the path, so close on any link click too.
   // A native listener: links rendered into the menu through a portal (the chat list) don't
-  // bubble through this element in React's tree.
+  // bubble through this element in React's tree. A row opening a page first takes the sheet's
+  // history entry off, then goes there, so the history holds the page, not the sheet.
   useEffect(() => {
     const el = drawerRef.current;
     if (!el) return;
     const onClick = (e: MouseEvent) => {
-      if ((e.target as HTMLElement | null)?.closest("a")) setMenuOpen(false);
+      const a = (e.target as HTMLElement | null)?.closest("a");
+      if (!a) return;
+      const href = a.getAttribute("href") ?? "";
+      const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !a.target && href.startsWith("/") && !href.startsWith("//");
+      if (plain && menuEntry.current) {
+        e.preventDefault();
+        menuEntry.current = false;
+        const go = () => {
+          window.removeEventListener("popstate", go);
+          window.setTimeout(() => router.push(href), 0);
+        };
+        window.addEventListener("popstate", go);
+        window.history.back();
+      }
+      setMenuOpen(false);
     };
     el.addEventListener("click", onClick);
     return () => el.removeEventListener("click", onClick);
     // Attached when the menu opens: the element exists only once signed in.
-  }, [menuOpen]);
+  }, [menuOpen, router]);
   const menuWasOpen = useRef(false);
+  const closeRef = useRef(closeMenu);
+  closeRef.current = closeMenu;
+
 
   // Close on navigation.
   useEffect(() => { setMenuOpen(false); }, [pathname]);
@@ -255,7 +355,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        setMenuOpen(false);
+        closeRef.current();
         return;
       }
       if (e.key !== "Tab") return;
@@ -277,7 +377,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
 
     // The drawer only exists below md. If the window grows, close it.
     const wide = window.matchMedia("(min-width: 768px)");
-    const onWide = () => { if (wide.matches) setMenuOpen(false); };
+    const onWide = () => { if (wide.matches) closeRef.current(); };
     wide.addEventListener("change", onWide);
 
     return () => {
@@ -344,7 +444,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!authChecked) {
+  if (!authChecked || landing) {
     return (
       // Styled by the inline BOOT_STYLE, not Tailwind: this markup is in the
       // static HTML and must look right even when the stylesheet failed.
@@ -395,14 +495,14 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
 
   if (user.status === "deactivated") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-950">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
         {tabTitle}
         <div className="flex flex-col items-center gap-6 max-w-md text-center px-6">
-          <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400" aria-hidden="true">
+          <div className="w-12 h-12 rounded-full bg-bad-soft border border-bad-line flex items-center justify-center text-bad" aria-hidden="true">
             <WarningIcon />
           </div>
-          <h1 className="text-xl font-semibold text-zinc-50">The GitHub app was removed</h1>
-          <p className="text-sm text-zinc-300">
+          <h1 className="text-xl font-semibold text-fg-strong">The GitHub app was removed</h1>
+          <p className="text-sm text-fg-secondary">
             CoderHelm can&apos;t reach your code until someone with admin rights on your GitHub organization reinstalls the CoderHelm app.
             Runs and reviews are paused until then.
           </p>
@@ -428,7 +528,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           </div>
           {teams.filter((t) => t.status !== "deactivated").length > 0 && (
             <div className="mt-2">
-              <p className="text-sm text-zinc-400 mb-2">Or switch to an active organization:</p>
+              <p className="text-sm text-fg-muted mb-2">Or switch to an active organization:</p>
               {teams.filter((t) => t.status !== "deactivated" && !t.current).map((t) => (
                 <button
                   key={t.team_id}
@@ -441,7 +541,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
                       window.alert(e instanceof ApiError && e.code === "sso_required" ? e.message : `Could not switch to ${t.org}. Try again.`);
                     }
                   }}
-                  className={`block mx-auto mt-1 text-sm text-zinc-300 hover:text-white underline rounded ${focusRing}`}
+                  className={`block mx-auto mt-1 text-sm text-fg-secondary hover:text-fg-strong underline rounded ${focusRing}`}
                 >
                   Switch to {t.org}
                 </button>
@@ -458,47 +558,21 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     <ConfirmProvider>
     <CommandPaletteProvider pages={palettePages(user, pluginsOn)} user={user}>
     <TopBarProvider>
-      <div className="flex min-h-screen bg-zinc-950">
-        {menuOpen && (
-          <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMenuOpen(false)} />
-        )}
-        <div
-          id="app-menu"
-          ref={drawerRef}
-          role={menuOpen ? "dialog" : undefined}
-          aria-modal={menuOpen ? true : undefined}
-          aria-label={menuOpen ? "Menu" : undefined}
-          className={`${menuOpen ? "fixed inset-y-0 left-0 z-50 flex shadow-2xl" : "hidden"} md:contents`}
-        >
-          <Sidebar usage={usage} user={user} teams={teams} pluginsOn={pluginsOn} />
-          <button
-            type="button"
-            onClick={() => setMenuOpen(false)}
-            className="md:hidden absolute top-3 right-2 inline-flex h-8 items-center rounded-md px-2 text-xs text-zinc-400 hover:text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-100"
-          >
-            Close
-          </button>
-        </div>
+      <div className="flex min-h-screen bg-canvas">
+        <ShellNav
+          usage={usage}
+          user={user}
+          teams={teams}
+          pluginsOn={pluginsOn}
+          menuOpen={menuOpen}
+          onOpenMenu={openMenu}
+          onCloseMenu={closeMenu}
+          drawerRef={drawerRef}
+          menuButtonRef={menuButtonRef}
+        />
         <div className="flex-1 min-w-0 flex flex-col">
           {user.support_view && <SupportViewBanner />}
-          <TopBar
-            teamName={teams.find((t) => t.current)?.org}
-            menuButton={
-              <button
-                ref={menuButtonRef}
-                type="button"
-                aria-label="Menu"
-                aria-expanded={menuOpen}
-                aria-controls="app-menu"
-                onClick={() => setMenuOpen(true)}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 md:hidden ${focusRing}`}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                  <line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" />
-                </svg>
-              </button>
-            }
-          />
+          <TopBar teamName={teams.find((t) => t.current)?.org} />
           <ShellBanners
             banners={banners.filter((b) => !dismissedBanners.has(b.id))}
             limit={usage && !dismissedBanners.has("token-limit-banner") ? reachedLimit(usage) : undefined}
@@ -512,11 +586,12 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
             onLimitPage={pathname.replace(/\/+$/, "") === "/settings/budget"}
             onDismiss={dismissBanner}
           />
-          <main className="flex-1 p-4 md:p-8">
+          {/* The page leaves room at the bottom for the phone's bar (--bottom-bar, globals.css). */}
+          <main className="flex-1 p-4 pb-[calc(var(--bottom-bar)+1.5rem)] md:p-8">
             <SetupBanner />
             {inSettings(pathname) ? (
-              <div data-settings-layout="" className="w-full min-w-0">
-                <div className="min-w-0 pb-24 md:pb-32" data-testid="settings-content">
+              <div data-settings-layout="" className={pageWidthClass}>
+                <div className="min-w-0 pb-24 md:pb-24" data-testid="settings-content">
                   <SettingsPageTabs />
                   {children}
                 </div>
@@ -536,6 +611,94 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     </ConfirmProvider>
     </ToastProvider>
   );
+}
+
+/**
+ * The app's navigation: the sidebar (from `md:` up), which on a phone is the
+ * Menu sheet, and the phone's bottom bar. It owns the menu counts, so a count
+ * arriving redraws the navigation only, never the page.
+ */
+function ShellNav({
+  usage,
+  user,
+  teams,
+  pluginsOn,
+  menuOpen,
+  onOpenMenu,
+  onCloseMenu,
+  drawerRef,
+  menuButtonRef,
+}: {
+  usage: UsageInfo | null;
+  user: User;
+  teams: TeamInfo[];
+  pluginsOn: boolean;
+  menuOpen: boolean;
+  onOpenMenu: () => void;
+  onCloseMenu: () => void;
+  drawerRef: React.RefObject<HTMLDivElement | null>;
+  menuButtonRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const pathname = usePathname();
+  const counts = useNavCounts();
+  const bar = phoneItems(user, pluginsOn, pathname, counts);
+  return (
+    <>
+      {menuOpen && (
+        <div aria-hidden="true" className="fixed inset-0 z-40 bg-scrim md:hidden" onClick={onCloseMenu} />
+      )}
+      <div
+        id="app-menu"
+        ref={drawerRef}
+        role={menuOpen ? "dialog" : undefined}
+        aria-modal={menuOpen ? true : undefined}
+        aria-label={menuOpen ? "Menu" : undefined}
+        className={`${menuOpen ? "fixed inset-0 z-50 flex animate-sheet-up bg-canvas" : "hidden"} md:contents`}
+      >
+        <Sidebar usage={usage} user={user} teams={teams} pluginsOn={pluginsOn} counts={counts} sheetOpen={menuOpen} />
+        <button
+          type="button"
+          onClick={onCloseMenu}
+          data-testid="menu-close"
+          className={`md:hidden absolute right-2 top-[max(0.5rem,env(safe-area-inset-top))] inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-base text-fg-secondary hover:bg-control hover:text-fg ${focusRing}`}
+        >
+          <XIcon />
+          Close
+        </button>
+      </div>
+      <PhoneBar
+        items={bar}
+        menuOpen={menuOpen}
+        menuCurrent={!bar.some((i) => i.current)}
+        onMenu={onOpenMenu}
+        menuButtonRef={menuButtonRef}
+      />
+    </>
+  );
+}
+
+/**
+ * The phone's bottom bar: its four destinations (lib/nav.ts). Only For you
+ * carries a count: one number for "what needs me", so it keeps its meaning.
+ * Other counts (Security, Setup) are on their rows in the Menu sheet.
+ */
+function phoneItems(user: User | null, pluginsOn: boolean, pathname: string, counts: NavCounts): PhoneBarItem[] {
+  const current = sectionFor(pathname)?.key;
+  return phoneBar(visibleSections(user, pluginsOn)).map(({ section, href }) => ({
+    key: section.key,
+    href,
+    label: phoneLabel(section),
+    icon: NAV_ICONS[section.icon] ?? NAV_ICONS.reviews,
+    current: current === section.key,
+    count: section.countKey === "foryou" ? sectionCount(section, counts) : undefined,
+  }));
+}
+
+function sectionCount(section: NavSection, counts: NavCounts): PhoneBarItem["count"] {
+  if (section.countKey === "foryou") return { n: counts.foryou, text: badgeText(counts.foryou), label: counts.foryou === 1 ? "thing needs you" : "things need you", tone: "danger" };
+  if (section.countKey === "securityUrgent") return { n: counts.securityUrgent, label: "urgent security findings", tone: "danger" };
+  if (section.countKey === "setupTodo") return { n: counts.setupTodo, text: badgeText(counts.setupTodo), label: counts.setupTodo === 1 ? "thing to set up" : "things to set up", tone: "info" };
+  return undefined;
 }
 
 function TeamSwitcher({
@@ -570,54 +733,57 @@ function TeamSwitcher({
   if (!currentTeam) return null;
 
   return (
-    <div ref={ref} className="relative mb-2 pb-3 border-b border-zinc-800/60">
-      <p className="px-2 mb-1.5 text-xs font-medium text-zinc-400">Team</p>
+    <div ref={ref} className="relative mb-2 pb-3 border-b border-line">
+      <p className="px-2 mb-1.5 text-xs font-medium text-fg-muted">Team</p>
       <button
         type="button"
         onClick={() => canSwitch && setOpen(!open)}
         disabled={switching}
         aria-expanded={canSwitch ? open : undefined}
         aria-label={canSwitch ? `Team: ${currentTeam.org}. Switch team` : `Team: ${currentTeam.org}`}
-        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors disabled:opacity-50 border ${focusRing} ${
+        className={`w-full flex items-center gap-2.5 px-2.5 py-2 max-md:min-h-14 rounded-lg text-left transition-colors disabled:opacity-50 border ${focusRing} ${
           canSwitch
-            ? "hover:bg-zinc-800/60 border-zinc-800 cursor-pointer"
+            ? "hover:bg-hover border-line cursor-pointer"
             : "border-transparent cursor-default"
-        } ${open ? "bg-zinc-800/60 border-zinc-700" : ""}`}
+        } ${open ? "bg-hover border-line-strong" : ""}`}
       >
-        <span className="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-sm">
-          {currentTeam.org.charAt(0).toUpperCase()}
-        </span>
+        {/* The initial is drawn from an attribute, so the button's visible words are the team's name alone. */}
+        <span
+          aria-hidden="true"
+          data-initial={currentTeam.org.charAt(0).toUpperCase()}
+          className="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-semibold text-fg-strong shrink-0 shadow-sm before:content-[attr(data-initial)]"
+        />
         <div className="flex-1 min-w-0">
-          <span className="text-sm font-medium text-zinc-100 truncate block">{currentTeam.org}</span>
+          <span className="text-sm max-md:text-base font-medium text-fg truncate block">{currentTeam.org}</span>
         </div>
         {canSwitch && (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-zinc-500 shrink-0" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-fg-subtle shrink-0" aria-hidden="true">
             <polyline points="7 15 12 20 17 15" />
             <polyline points="7 9 12 4 17 9" />
           </svg>
         )}
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-50 py-1 max-h-56 overflow-y-auto">
-          <p className="px-3 py-1.5 text-xs font-medium text-zinc-400">Switch team</p>
+        <div className="absolute left-0 right-0 top-full mt-1 bg-raised border border-line-strong rounded-lg shadow-popover z-50 py-1 max-h-56 max-md:max-h-[60dvh] overflow-y-auto">
+          <p className="px-3 py-1.5 text-xs font-medium text-fg-muted">Switch team</p>
           {activeTeams.map((t) => (
             <button
               type="button"
               key={t.team_id}
               aria-current={t.team_id === currentTeam.team_id ? "true" : undefined}
               onClick={() => { onSwitch(t.team_id); setOpen(false); }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors ${focusRing} ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 max-md:min-h-12 max-md:text-base text-left text-sm transition-colors ${focusRing} ${
                 t.team_id === currentTeam.team_id
-                  ? "text-zinc-100 bg-zinc-800"
-                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50"
+                  ? "text-fg bg-control"
+                  : "text-fg-muted hover:text-fg hover:bg-hover"
               }`}
             >
-              <span className="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-bold text-white shrink-0">
+              <span className="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xs font-semibold text-fg-strong shrink-0">
                 {t.org.charAt(0).toUpperCase()}
               </span>
               <span className="truncate">{t.org}</span>
               {t.team_id === currentTeam.team_id && (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="ml-auto text-blue-400 shrink-0" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="ml-auto text-accent shrink-0" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
               )}
@@ -629,55 +795,20 @@ function TeamSwitcher({
   );
 }
 
-function Sidebar({
-  usage,
-  user,
-  teams,
-  pluginsOn,
-}: {
-  usage: UsageInfo | null;
-  user: User | null;
-  teams: TeamInfo[];
-  /** The team's plugins flag. */
-  pluginsOn: boolean;
-}) {
+/** How long a page has to itself before the For you count is read. */
+const FORYOU_COUNT_DELAY_MS = 1500;
+
+/** The counts beside menu items: the Menu sheet and the phone's bottom bar show the same numbers. */
+interface NavCounts {
+  support: { waiting: number; queue_open: number | null };
+  securityUrgent: number;
+  setupTodo: number;
+  /** What waits on this person (lib/foryou.ts). */
+  foryou: number;
+}
+
+function useNavCounts(): NavCounts {
   const pathname = usePathname();
-  const [switching, setSwitching] = useState(false);
-  // "Report an issue" carries the page the person is on, and the run,
-  // review or plan it shows. Read after render: the search string isn't
-  // known while the static page is built.
-  const [issueHref, setIssueHref] = useState("/support?new=1&type=issue");
-  useEffect(() => {
-    const search = typeof window === "undefined" ? "" : window.location.search;
-    setIssueHref(`${helpHref(pathname, helpTargetFromUrl(pathname, search))}&type=issue`);
-  }, [pathname]);
-
-  // The destination the page belongs to (an item's page counts for its list).
-  const currentSection = sectionFor(pathname)?.key;
-  // In Settings the sidebar is the settings menu (one column of navigation).
-  const settingsMode = inSettings(pathname);
-  // In Chat the sidebar is the chat menu: the way back, then your chats.
-  const chatMode = inChat(pathname);
-  const settingsStatus = useSettingsStatus(settingsMode ? user : null);
-
-  const currentTeam = teams.find((t) => t.current);
-
-  // The current page's menu item is always in view, even when it sits below
-  // the fold of the menu (Token limit, Members on a short window).
-  const navRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const nav = navRef.current;
-    const area = nav?.querySelector<HTMLElement>("[data-scroll-fade]");
-    const item = nav?.querySelector<HTMLElement>('[data-scroll-fade] a[aria-current="page"]');
-    if (!area || !item) return;
-    const a = area.getBoundingClientRect();
-    const i = item.getBoundingClientRect();
-    // In Settings the menu's header stays pinned at the top of the area.
-    const top = a.top + (nav?.querySelector<HTMLElement>("[data-settings-sticky]")?.offsetHeight ?? 0);
-    if (i.bottom > a.bottom - 24) area.scrollTop += i.bottom - a.bottom + 48;
-    else if (i.top < top) area.scrollTop -= top - i.top + 8;
-  }, [pathname, user]);
-
   // Support counts: tickets waiting on this team, and for platform admins
   // tickets waiting on support. Refetched on navigation, so answering or
   // opening a ticket updates them. An older backend answers 404: no badges.
@@ -726,6 +857,97 @@ function Sidebar({
     };
   }, [pathname]);
 
+  // Beside For you: what waits on this person, read with the shell on every
+  // screen size, at most every 30 seconds however often the page changes
+  // (lib/foryou.ts), and again right after an answer, an approval, a give or
+  // a snooze. A count the For you page itself just read is shown at once.
+  const [foryou, setForYou] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const seen = () => {
+      const n = knownCount();
+      if (n !== null && live) setForYou(n);
+    };
+    seen();
+    const load = () =>
+      forYouCount({ light: !window.matchMedia("(max-width: 767px)").matches }).then(
+        (n) => live && setForYou(n),
+        () => {},
+      );
+    // After the page's own reads: the count waits a moment, so it never
+    // holds up what the page is loading (and a page left at once reads none).
+    const t = window.setTimeout(load, FORYOU_COUNT_DELAY_MS);
+    window.addEventListener(FORYOU_COUNTED, seen);
+    window.addEventListener(FORYOU_CHANGED, load);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+      window.removeEventListener(FORYOU_COUNTED, seen);
+      window.removeEventListener(FORYOU_CHANGED, load);
+    };
+  }, [pathname]);
+
+  return { support, securityUrgent, setupTodo, foryou };
+}
+
+function Sidebar({
+  usage,
+  user,
+  teams,
+  pluginsOn,
+  counts: { support, securityUrgent, setupTodo, foryou },
+  sheetOpen = false,
+}: {
+  usage: UsageInfo | null;
+  user: User | null;
+  teams: TeamInfo[];
+  /** The team's plugins flag. */
+  pluginsOn: boolean;
+  counts: NavCounts;
+  /** Drawn as the phone's Menu sheet (its search field shows). */
+  sheetOpen?: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (!sheetOpen) setQuery("");
+  }, [sheetOpen]);
+  const pathname = usePathname();
+  const [switching, setSwitching] = useState(false);
+  // "Report an issue" carries the page the person is on, and the run,
+  // review or plan it shows. Read after render: the search string isn't
+  // known while the static page is built.
+  const [issueHref, setIssueHref] = useState("/support?new=1&type=issue");
+  useEffect(() => {
+    const search = typeof window === "undefined" ? "" : window.location.search;
+    setIssueHref(`${helpHref(pathname, helpTargetFromUrl(pathname, search))}&type=issue`);
+  }, [pathname]);
+
+  // The destination the page belongs to (an item's page counts for its list).
+  const currentSection = sectionFor(pathname)?.key;
+  // In Settings the sidebar is the settings menu (one column of navigation).
+  const settingsMode = inSettings(pathname);
+  // In Chat the sidebar is the chat menu: the way back, then your chats.
+  const chatMode = inChat(pathname);
+  const settingsStatus = useSettingsStatus(settingsMode ? user : null);
+
+  const currentTeam = teams.find((t) => t.current);
+
+  // The current page's menu item is always in view, even when it sits below
+  // the fold of the menu (Token limit, Members on a short window).
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const area = nav?.querySelector<HTMLElement>("[data-scroll-fade]");
+    const item = nav?.querySelector<HTMLElement>('[data-scroll-fade] a[aria-current="page"]');
+    if (!area || !item) return;
+    const a = area.getBoundingClientRect();
+    const i = item.getBoundingClientRect();
+    // In Settings the menu's header stays pinned at the top of the area.
+    const top = a.top + (nav?.querySelector<HTMLElement>("[data-settings-sticky]")?.offsetHeight ?? 0);
+    if (i.bottom > a.bottom - 24) area.scrollTop += i.bottom - a.bottom + 48;
+    else if (i.top < top) area.scrollTop -= top - i.top + 8;
+  }, [pathname, user]);
+
   const handleSwitch = async (teamId: string) => {
     setSwitching(true);
     try {
@@ -744,19 +966,24 @@ function Sidebar({
     // h-dvh, not h-screen: on a phone 100vh is taller than the visible window,
     // so the pinned footer (help, the person, Sign out) sat under the
     // browser's toolbar.
-    <nav ref={navRef} aria-label="Main" className="w-56 border-r border-zinc-800/60 bg-zinc-950 flex flex-col h-dvh sticky top-0">
-      <ScrollFade axis="y" className="flex-1" innerClassName="px-3 pt-3 pb-2" testId="sidebar-scroll">
+    // On a phone it is the Menu sheet: the whole screen, rows at least 48px
+    // tall in 18px type, clear of the notch and the home indicator.
+    <nav ref={navRef} aria-label="Main" className="w-full md:w-56 md:border-r border-line bg-canvas flex flex-col h-dvh sticky top-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:p-0">
+      <ScrollFade axis="y" className="flex-1" innerClassName="px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:pt-3" testId="sidebar-scroll">
       <Link
         href="/"
-        className={`flex items-center gap-2.5 px-2 py-2 mb-1 rounded-md ${focusRing}`}
+        className={`mr-24 flex min-h-11 items-center gap-2.5 px-2 py-2 mb-1 rounded-md md:mr-0 md:min-h-0 ${focusRing}`}
       >
         <Logo />
-        <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
+        <span className="text-sm font-semibold text-fg">CoderHelm</span>
       </Link>
 
       <TeamSwitcher teams={teams} currentTeam={currentTeam ?? null} switching={switching} onSwitch={handleSwitch} />
 
-      {chatMode && user ? (
+      {/* Settings' own menu has its own search ("Find a setting"): one search field at a time. */}
+      {sheetOpen && !settingsMode && <MenuSearch value={query} onChange={setQuery} pages={palettePages(user, pluginsOn)} />}
+
+      {sheetOpen && !settingsMode && query.trim() ? null : chatMode && user ? (
         <ChatSidebarNav />
       ) : settingsMode && user ? (
         <SettingsSidebarNav
@@ -776,6 +1003,8 @@ function Sidebar({
             badge={
               section.countKey === "securityUrgent" ? (
                 <CountBadge n={securityUrgent} label="urgent security findings" tone="danger" />
+              ) : section.countKey === "foryou" ? (
+                <CountBadge n={foryou} text={badgeText(foryou)} label={foryou === 1 ? "thing needs you" : "things need you"} tone="danger" />
               ) : section.countKey === "setupTodo" ? (
                 <CountBadge n={setupTodo} text={badgeText(setupTodo)} label={setupTodo === 1 ? "thing to set up" : "things to set up"} tone="info" />
               ) : null
@@ -787,7 +1016,7 @@ function Sidebar({
       {/* Platform pages (all teams, the support queue) are the hosted service's; a self-hosted install has neither. */}
       {!isSelfHosted() && visibleSections(user).some((x) => x.section.superAdminOnly) && (
         <div className="mt-3">
-          <p className="mb-1 px-2 text-xs font-medium text-zinc-400">Platform</p>
+          <p className="mb-1 px-2 text-xs font-medium text-fg-muted">Platform</p>
           <ul className="space-y-0.5">
             {visibleSections(user).filter((x) => x.section.superAdminOnly).map(({ section, href }) => (
               <NavItemLink
@@ -810,34 +1039,21 @@ function Sidebar({
       </>
       )}
 
+      <UsageMeters usage={usage} testId="sheet-token-meter" className="mt-3 md:hidden" />
       </ScrollFade>
 
-      <div className="shrink-0 px-3 pb-3" data-testid="sidebar-footer">
+      <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3" data-testid="sidebar-footer">
       {/* Help: one menu, always in view, so help is one click from any page. */}
-      <div className="border-t border-zinc-800/60 pt-2">
+      <div className="border-t border-line pt-2">
         <HelpMenu issueHref={issueHref} waiting={support.waiting} current={pathname.startsWith("/support")} />
       </div>
 
-      {/* One small bar per monthly limit that is set */}
-      {usage && usageLimits(usage).length > 0 && (
-        <Link
-          href="/settings/budget"
-          prefetch={false}
-          className={`mt-2 block rounded-md border-t border-zinc-800/60 px-2 pb-1 pt-3 hover:bg-zinc-900 ${focusRing}`}
-          data-testid="sidebar-token-meter"
-          title={usageBreakdown(usage)}
-          aria-label="Token usage this month: open Token limit"
-        >
-          <span className="mb-2 flex items-baseline justify-between gap-2 text-xs" title={usage.month ? resetLabel(usage.month) : undefined}>
-            <span className="whitespace-nowrap font-medium text-zinc-300">Usage this month</span>
-            {usage.month && <span className="whitespace-nowrap text-zinc-400">{resetLabel(usage.month).replace("Resets ", "")}</span>}
-          </span>
-          <TokenMeters limits={usageLimits(usage)} compact />
-        </Link>
-      )}
+      {/* One small bar per monthly limit that is set. On a phone they scroll
+          with the menu instead (above), so the rows keep the screen. */}
+      <UsageMeters usage={usage} testId="sidebar-token-meter" className="mt-2 max-md:hidden" />
 
       {user && (
-        <div className="mt-3 pt-3 border-t border-zinc-800/60 shrink-0">
+        <div className="mt-3 pt-3 border-t border-line shrink-0">
           <div className="flex items-center gap-2">
           {user.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -847,15 +1063,15 @@ function Sidebar({
               className="w-6 h-6 rounded-full"
             />
           ) : (
-            <span aria-hidden="true" className="w-6 h-6 rounded-full bg-zinc-800 text-zinc-400 text-xs flex items-center justify-center">
+            <span aria-hidden="true" className="w-6 h-6 rounded-full bg-control text-fg-muted text-xs flex items-center justify-center">
               {(user.github_login || user.email || "?").charAt(0).toUpperCase()}
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-sm text-zinc-200 truncate" title={user.email}>{user.email || user.github_login}</p>
-            {user.github_login && <p className="text-xs text-zinc-400 truncate">@{user.github_login}</p>}
+            <p className="text-sm text-fg truncate" title={user.email}>{user.email || user.github_login}</p>
+            {user.github_login && <p className="text-xs text-fg-muted truncate">@{user.github_login}</p>}
             {runtimeConfig().version && (
-              <p className="text-xs text-zinc-400 truncate" data-testid="install-version" title="This install's CoderHelm version">
+              <p className="text-xs text-fg-muted truncate" data-testid="install-version" title="This install's CoderHelm version">
                 CoderHelm {runtimeConfig().version}
               </p>
             )}
@@ -866,7 +1082,7 @@ function Sidebar({
             title="Sign out"
             aria-label="Sign out"
             data-testid="sign-out-icon"
-            className={`hidden md:inline-flex rounded p-1 text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer ${focusRing}`}
+            className={`hidden md:inline-flex rounded p-1 text-fg-muted hover:text-fg transition-colors cursor-pointer ${focusRing}`}
           >
             <SignOutIcon />
           </button>
@@ -877,7 +1093,7 @@ function Sidebar({
             type="button"
             onClick={signOut}
             data-testid="sign-out"
-            className={`md:hidden mt-2 flex w-full min-h-11 items-center gap-2.5 rounded-md px-2 text-sm text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100 cursor-pointer ${focusRing}`}
+            className={`md:hidden mt-2 flex w-full min-h-12 items-center gap-2.5 rounded-md px-3 text-base text-fg-secondary hover:bg-raised hover:text-fg cursor-pointer ${focusRing}`}
           >
             <span className="w-4 flex items-center justify-center" aria-hidden="true"><SignOutIcon /></span>
             Sign out
@@ -886,6 +1102,27 @@ function Sidebar({
       )}
       </div>
     </nav>
+  );
+}
+
+/** The token meters, linking to Token limit: in the sidebar's footer, or scrolling with the phone's Menu sheet. */
+function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; testId: string; className: string }) {
+  if (!usage || usageLimits(usage).length === 0) return null;
+  return (
+    <Link
+      href="/settings/budget"
+      prefetch={false}
+      className={`block rounded-md border-t border-line px-2 pb-1 pt-3 hover:bg-raised ${focusRing} ${className}`}
+      data-testid={testId}
+      title={usageBreakdown(usage)}
+      aria-label="Token usage this month: open Token limit"
+    >
+      <span className="mb-2 flex items-baseline justify-between gap-2 text-xs" title={usage.month ? resetLabel(usage.month) : undefined}>
+        <span className="whitespace-nowrap font-medium text-fg-secondary">Usage this month</span>
+        {usage.month && <span className="whitespace-nowrap text-fg-muted">{resetLabel(usage.month).replace("Resets ", "")}</span>}
+      </span>
+      <TokenMeters limits={usageLimits(usage)} compact />
+    </Link>
   );
 }
 
@@ -911,7 +1148,7 @@ function GithubSignInAgain() {
   return (
     <a
       href={`${apiBase()}/auth/github`}
-      className={`text-sm text-zinc-300 hover:text-zinc-100 underline transition-colors rounded ${focusRing}`}
+      className={`text-sm text-fg-secondary hover:text-fg underline transition-colors rounded ${focusRing}`}
     >
       Then sign in with GitHub again
     </a>
@@ -924,12 +1161,12 @@ function SignInProblemNotice({ problem }: { problem: SignInProblem }) {
     setChromeHref(openInChromeHref(window.location.origin + "/", navigator.userAgent));
   }, []);
   return (
-    <div role="alert" data-testid="sign-in-problem" className="w-full rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-300">
+    <div role="alert" data-testid="sign-in-problem" className="w-full rounded-lg bg-bad-soft border border-bad-line px-4 py-3 text-sm text-bad">
       <p className="wrap-anywhere">{problem.sentence}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         {problem.canRetry && problem.provider && (
           // Okta starts from the work email (a form), the others from a link.
-          <a href={problem.provider === "okta" ? "/?okta=1" : `${apiBase()}/auth/${problem.provider}`} className={`font-medium text-zinc-100 underline underline-offset-4 rounded ${focusRing}`}>
+          <a href={problem.provider === "okta" ? "/?okta=1" : `${apiBase()}/auth/${problem.provider}`} className={`font-medium text-fg underline underline-offset-4 rounded ${focusRing}`}>
             Try again
           </a>
         )}
@@ -937,7 +1174,7 @@ function SignInProblemNotice({ problem }: { problem: SignInProblem }) {
           <>
             <CopyButton text={() => window.location.origin + "/"} label="Copy the link" copiedLabel="Link copied" variant="link" />
             {chromeHref && (
-              <a href={chromeHref} className={`font-medium text-zinc-100 underline underline-offset-4 rounded ${focusRing}`}>
+              <a href={chromeHref} className={`font-medium text-fg underline underline-offset-4 rounded ${focusRing}`}>
                 Open in Chrome
               </a>
             )}
@@ -957,18 +1194,18 @@ function SignInProblemNotice({ problem }: { problem: SignInProblem }) {
 function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[] }) {
   const others = teams.filter((t) => t.status !== "deactivated" && !t.current);
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-zinc-950 px-4 py-10">
+    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
       <main className="w-full max-w-md space-y-6" data-testid="team-moved">
         <div className="flex items-center gap-2.5">
           <Logo />
-          <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
+          <span className="text-sm font-semibold text-fg">CoderHelm</span>
         </div>
         <div className="space-y-2">
-          <h1 className="text-xl font-semibold text-zinc-50">This team moved to its own CoderHelm</h1>
-          <p className="text-sm text-zinc-300">
+          <h1 className="text-xl font-semibold text-fg-strong">This team moved to its own CoderHelm</h1>
+          <p className="text-sm text-fg-secondary">
             Its work, settings and history are there now. Sign in there with the same email.
           </p>
-          {url && <p className="text-sm text-zinc-400 [overflow-wrap:anywhere]">{url}</p>}
+          {url && <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">{url}</p>}
         </div>
         {url && (
           <a href={url} rel="noopener noreferrer" className={buttonClass("primary")} data-testid="team-moved-link">
@@ -977,7 +1214,7 @@ function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[]
         )}
         {others.length > 0 && (
           <div className="space-y-1">
-            <p className="text-sm text-zinc-400">Or switch to another team:</p>
+            <p className="text-sm text-fg-muted">Or switch to another team:</p>
             {others.map((t) => (
               <button
                 key={t.team_id}
@@ -990,7 +1227,7 @@ function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[]
                     window.alert(e instanceof ApiError && e.code === "sso_required" ? e.message : `Could not switch to ${t.org}. Try again.`);
                   }
                 }}
-                className={`block text-sm text-zinc-300 hover:text-white underline rounded ${focusRing}`}
+                className={`block text-sm text-fg-secondary hover:text-fg-strong underline rounded ${focusRing}`}
               >
                 Switch to {t.org}
               </button>
@@ -1000,7 +1237,7 @@ function TeamMovedNotice({ url, teams }: { url: string | null; teams: TeamInfo[]
         <button
           type="button"
           onClick={signOut}
-          className={`block text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-100 rounded ${focusRing}`}
+          className={`block text-sm text-fg-muted underline underline-offset-4 hover:text-fg rounded ${focusRing}`}
         >
           Sign out
         </button>
@@ -1014,38 +1251,38 @@ function TwoFactorGate({ status, email, onDone }: { status: MyTwoFactor; email: 
   const hasIt = !!status.set_up;
   const who = status.self_hosted ? "Your organization" : "This team";
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-zinc-950 px-4 py-10">
+    <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10">
       <main className="w-full max-w-md space-y-6" data-testid="two-factor-gate">
         <div className="flex items-center gap-2.5">
           <Logo />
-          <span className="text-sm font-semibold text-zinc-100">CoderHelm</span>
+          <span className="text-sm font-semibold text-fg">CoderHelm</span>
         </div>
         <div className="space-y-2">
-          <h1 className="text-xl font-semibold text-zinc-50">
+          <h1 className="text-xl font-semibold text-fg-strong">
             {hasIt ? "Sign in again with your code" : "Set up two-factor sign-in"}
           </h1>
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-fg-secondary">
             {who} requires two-factor sign-in. {hasIt
               ? status.set_up === "cognito" && fits === "app"
                 ? "Your code is on your password account. Sign out, then sign in with your email and password and enter the code from your authenticator app."
                 : "You have it set up, but this session started without your code. Sign out, then sign in again and enter the code from your authenticator app."
               : "Before you go on, set up an authenticator app: every sign-in will then ask for the 6-digit code it shows."}
           </p>
-          {email && <p className="text-sm text-zinc-400 [overflow-wrap:anywhere]">Signed in as {email}</p>}
+          {email && <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">Signed in as {email}</p>}
         </div>
         {!hasIt && (
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+          <div className="rounded-lg border border-line bg-surface p-4">
             <TwoFactorSetup kind={fits} onDone={onDone} />
           </div>
         )}
         <button
           type="button"
           onClick={signOut}
-          className={hasIt ? buttonClass("primary") : `text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-100 rounded ${focusRing}`}
+          className={hasIt ? buttonClass("primary") : `text-sm text-fg-muted underline underline-offset-4 hover:text-fg rounded ${focusRing}`}
         >
           {hasIt ? "Sign out and sign in again" : "Sign out"}
         </button>
-        <p className="text-sm text-zinc-400">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
+        <p className="text-sm text-fg-muted">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
       </main>
     </div>
   );
@@ -1094,7 +1331,7 @@ function SenderNote({ senders }: { senders?: SignInSenders }) {
   if (senders.setup) lines.push(`Set-up links come from ${senders.setup}.`);
   if (lines.length === 0) return null;
   return (
-    <div data-testid="sender-note" className="w-full space-y-1 text-xs text-zinc-400">
+    <div data-testid="sender-note" className="w-full space-y-1 text-xs text-fg-muted">
       {lines.map((l) => <p key={l}>{l}</p>)}
       <p>
         Not in your inbox after a few minutes? Check spam or quarantine, or ask IT to allow {lines.length > 1 ? "those addresses" : "that address"}.
@@ -1388,28 +1625,28 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950">
+    <div className="flex min-h-screen items-center justify-center bg-canvas">
       <div className="w-full max-w-sm px-6">
         <div className="flex flex-col items-center gap-6">
           <div className="flex flex-col items-center gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" className="w-12 h-12" aria-hidden="true">
               <polygon points="106,416 158,416 226,96 174,96" fill="white"/>
-              <polygon points="196,416 248,416 316,96 264,96" fill="#3B82F6"/>
+              <polygon points="196,416 248,416 316,96 264,96" className="fill-accent-solid" />
               <polygon points="286,416 338,416 406,96 354,96" fill="white"/>
             </svg>
-            <span className="text-2xl font-bold text-white tracking-tight">coderhelm</span>
+            <span className="text-2xl font-semibold text-fg-strong tracking-tight">coderhelm</span>
           </div>
 
           {problem && view === "login" && <SignInProblemNotice problem={problem} />}
 
           {error && (
-            <div role="alert" data-testid="auth-error" className="mt-2 w-full rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-2.5 text-sm text-red-400">
+            <div role="alert" data-testid="auth-error" className="mt-2 w-full rounded-lg bg-bad-soft border border-bad-line px-4 py-2.5 text-sm text-bad">
               {error}
             </div>
           )}
 
           {message && (
-            <div role="status" className="w-full rounded-lg bg-blue-500/10 border border-blue-500/20 px-4 py-2.5 text-sm text-blue-400">
+            <div role="status" className="w-full rounded-lg bg-accent-soft border border-accent-line px-4 py-2.5 text-sm text-accent">
               {message}
             </div>
           )}
@@ -1419,9 +1656,9 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── Login, for a team that requires single sign-on: its provider only ── */}
           {view === "login" && ssoOnly && (
             <div className="w-full space-y-4" data-testid="sso-required">
-              <div role="status" className="w-full rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-200">
+              <div role="status" className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg">
                 <p className="wrap-anywhere" data-testid="sso-required-words">{ssoRequiredWords}</p>
-                <p className="mt-1 text-zinc-400">
+                <p className="mt-1 text-fg-muted">
                   {ssoOnly.provider === "okta"
                     ? "Sign in with your work email. We'll send you to its Okta."
                     : "Sign in with your work Microsoft account."}
@@ -1432,7 +1669,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
               ) : (
                 <a
                   href={`${apiBase()}/auth/microsoft${ssoOnly.teamId ? `?team_id=${encodeURIComponent(ssoOnly.teamId)}` : ""}`}
-                  className="block w-full rounded-lg bg-blue-600 px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-500 transition-colors"
+                  className="block w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-center text-sm font-medium text-fg-strong hover:bg-accent-solid transition-colors"
                   data-testid="sso-microsoft"
                 >
                   Continue with Microsoft
@@ -1445,14 +1682,14 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {view === "login" && !ssoOnly && (
             <div className="w-full space-y-4">
               {!selfHosted && (
-              <div className="flex items-center justify-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                <span className="text-xs font-medium text-emerald-400">Open beta</span>
-                <span className="text-xs text-zinc-400">· anyone can sign up</span>
+              <div className="flex items-center justify-center gap-2 rounded-full bg-good-soft border border-good-line px-3 py-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-good-solid" />
+                <span className="text-xs font-medium text-good">Open beta</span>
+                <span className="text-xs text-fg-muted">· anyone can sign up</span>
               </div>
               )}
               {consentBack && methods.github && (
-              <p className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-300" data-testid="sign-in-reader">
+              <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-secondary" data-testid="sign-in-reader">
                 An app wants to read your team&apos;s knowledge. No CoderHelm account? Continue with GitHub: if your team lets people connect AI tools as readers, you get read only access, without a seat.
               </p>
               )}
@@ -1462,8 +1699,9 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 {methods.google && (
                 <a
                   href={`${apiBase()}/auth/google`}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-zinc-900 hover:bg-zinc-200 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-inverse px-4 py-2.5 text-sm font-medium text-fg-inverse hover:bg-inverse-hover transition-colors"
                 >
+                  {/* ui-lint-allow raw-hex: Google's logo keeps its own colors. */}
                   <svg className="w-4 h-4" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
                   Continue with Google
                 </a>
@@ -1472,7 +1710,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 {methods.github && (
                 <a
                   href={githubHref}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-control border border-line-strong px-4 py-2.5 text-sm font-medium text-fg hover:bg-control-hover transition-colors"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
                   Continue with GitHub
@@ -1482,7 +1720,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 {methods.microsoft && (
                 <a
                   href={`${apiBase()}/auth/microsoft`}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-control border border-line-strong px-4 py-2.5 text-sm font-medium text-fg hover:bg-control-hover transition-colors"
                 >
                   <MicrosoftMark />
                   Continue with Microsoft
@@ -1493,7 +1731,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 <button
                   type="button"
                   onClick={() => { setView("okta"); setError(""); setMessage(""); }}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-100 hover:bg-zinc-700 transition-colors cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-control border border-line-strong px-4 py-2.5 text-sm font-medium text-fg hover:bg-control-hover transition-colors cursor-pointer"
                 >
                   <OktaMark />
                   Continue with Okta
@@ -1504,19 +1742,19 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
 
               {providers && (
               <div className="flex items-center gap-3">
-                <div className="flex-1 h-px bg-zinc-800" />
-                <span className="text-xs text-zinc-400">or</span>
-                <div className="flex-1 h-px bg-zinc-800" />
+                <div className="flex-1 h-px bg-control" />
+                <span className="text-xs text-fg-muted">or</span>
+                <div className="flex-1 h-px bg-control" />
               </div>
               )}
 
               <form onSubmit={(e) => { e.preventDefault(); handleLogin(); }} className="space-y-3">
                 <input type="email" name="email" id="login-email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); setMessage(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <input type="password" name="password" id="login-password" autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button type="submit" disabled={loading || !email || !password}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Signing in..." : "Sign in"}
                 </button>
               </form>
@@ -1525,12 +1763,12 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 {selfHosted ? (
                   <span />
                 ) : (
-                  <button onClick={() => { setView("signup"); setError(""); setMessage(""); }} className="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Create account</button>
+                  <button onClick={() => { setView("signup"); setError(""); setMessage(""); }} className="text-fg-muted hover:text-fg transition-colors cursor-pointer">Create account</button>
                 )}
-                <button onClick={() => { setView("forgot"); setError(""); setMessage(""); }} className="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Forgot password?</button>
+                <button onClick={() => { setView("forgot"); setError(""); setMessage(""); }} className="text-fg-muted hover:text-fg transition-colors cursor-pointer">Forgot password?</button>
               </div>
               {selfHosted && (
-                <p className="text-xs text-zinc-400 text-center" data-testid="login-invite-only">
+                <p className="text-xs text-fg-muted text-center" data-testid="login-invite-only">
                   New here? An admin adds you, and your invite email has the link to set up your account.
                 </p>
               )}
@@ -1540,10 +1778,10 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── Signup ── */}
           {view === "signup" && selfHosted && !joinVia && (
             <div className="w-full space-y-4 text-center" data-testid="signup-invite-only">
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-fg-muted">
                 This CoderHelm is invite-only. Use the link in your invite email, or ask an admin to invite you.
               </p>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Sign in
               </button>
             </div>
@@ -1553,44 +1791,44 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
             <div className="w-full space-y-4">
               <div className="text-center">
                 {selfHosted ? (
-                  <p className="text-sm text-zinc-400" data-testid="signup-one-org">
+                  <p className="text-sm text-fg-muted" data-testid="signup-one-org">
                     {joinVia === "first_admin"
                       ? "Create the first admin account with the email your install was set up with."
                       : "Set up your account with the email your invite was sent to."}
                   </p>
                 ) : (
                   <>
-                    <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 mb-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      <span className="text-xs font-medium text-emerald-400">Open beta</span>
+                    <div className="inline-flex items-center gap-2 rounded-full bg-good-soft border border-good-line px-3 py-1.5 mb-2">
+                      <span className="h-1.5 w-1.5 rounded-full bg-good-solid" />
+                      <span className="text-xs font-medium text-good">Open beta</span>
                     </div>
-                    <p className="text-xs text-zinc-400">Your account starts its own team. To join a team that already uses CoderHelm, ask one of its admins to invite you.</p>
+                    <p className="text-xs text-fg-muted">Your account starts its own team. To join a team that already uses CoderHelm, ask one of its admins to invite you.</p>
                   </>
                 )}
               </div>
               <form onSubmit={(e) => { e.preventDefault(); if (password.length >= 8 && agreedTos) handleSignup(); }} className="space-y-3">
                 <input type="email" name="email" id="signup-email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); setMessage(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <input type="password" name="password" id="signup-password" autoComplete="new-password" aria-label="Password, at least 8 characters" placeholder="Password (8+ chars)" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 {site && (
                   <label className="flex items-start gap-2 cursor-pointer">
                     <input type="checkbox" checked={agreedTos} onChange={(e) => setAgreedTos(e.target.checked)}
-                      className="mt-0.5 rounded border-zinc-700 bg-zinc-900 text-blue-600 focus:ring-0 focus:ring-offset-0 cursor-pointer" />
-                    <span className="text-xs text-zinc-400">
+                      className="mt-0.5 rounded border-line-strong bg-raised text-accent focus:ring-0 focus:ring-offset-0 cursor-pointer" />
+                    <span className="text-xs text-fg-muted">
                       I agree to the{" "}
-                      <a href={`${site}/terms`} target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-zinc-200 underline">Terms of Service</a>
+                      <a href={`${site}/terms`} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-fg underline">Terms of Service</a>
                       {" "}and{" "}
-                      <a href={`${site}/privacy`} target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-zinc-200 underline">Privacy Policy</a>
+                      <a href={`${site}/privacy`} target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-fg underline">Privacy Policy</a>
                     </span>
                   </label>
                 )}
                 <button type="submit" disabled={loading || !email || password.length < 8 || !agreedTos}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Creating account..." : "Create account"}
                 </button>
               </form>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Already have an account? Sign in
               </button>
             </div>
@@ -1600,17 +1838,17 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── Verify email ── */}
           {view === "verify" && (
             <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">Enter the verification code sent to <span className="text-zinc-200">{email}</span></p>
+              <p className="text-sm text-fg-muted text-center">Enter the verification code sent to <span className="text-fg">{email}</span></p>
               <div className="space-y-3">
                 <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Verification code" placeholder="Verification code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }}
                   onKeyDown={(e) => e.key === "Enter" && handleVerify()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide" />
                 <button onClick={handleVerify} disabled={loading || !code}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Verifying..." : "Verify email"}
                 </button>
               </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
@@ -1622,13 +1860,13 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
             <div className="w-full space-y-4" data-testid="okta-sign-in">
               <div className="flex items-center justify-center gap-2">
                 <OktaMark className="h-5 w-5" />
-                <h2 className="text-base font-medium text-zinc-100">Sign in with Okta</h2>
+                <h2 className="text-base font-medium text-fg">Sign in with Okta</h2>
               </div>
-              <p className="text-sm text-zinc-400 text-center">
+              <p className="text-sm text-fg-muted text-center">
                 Enter your work email. We&apos;ll send you to your organization&apos;s Okta to sign in.
               </p>
               <OktaEmailForm email={email} onEmail={(v) => { setEmail(v); setError(""); }} />
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
@@ -1636,7 +1874,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
 
           {view === "forgot" && (
             <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">
+              <p className="text-sm text-fg-muted text-center">
                 {selfHosted
                   ? "Enter your email. We'll send a reset code, or a set-up link if you don't have an account here yet."
                   : "Enter your email to receive a reset code"}
@@ -1644,13 +1882,13 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
               <div className="space-y-3">
                 <input type="email" autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }}
                   onKeyDown={(e) => e.key === "Enter" && handleForgot()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button onClick={handleForgot} disabled={loading || !email}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Sending..." : selfHosted ? "Send" : "Send reset code"}
                 </button>
               </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
@@ -1659,24 +1897,24 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── Reset password ── */}
           {view === "reset" && (
             <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">Enter the code and your new password</p>
+              <p className="text-sm text-fg-muted text-center">Enter the code and your new password</p>
               {selfHosted && (
-                <p className="text-xs text-zinc-400 text-center" data-testid="setup-link-instead">
+                <p className="text-xs text-fg-muted text-center" data-testid="setup-link-instead">
                   Got a set-up link instead of a code? There&apos;s no code to enter: open the link in that email to set up your account.
                 </p>
               )}
               <div className="space-y-3">
                 <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Reset code" placeholder="Reset code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide" />
                 <input type="password" autoComplete="new-password" aria-label="New password, at least 8 characters" placeholder="New password (8+ chars)" value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setError(""); }}
                   onKeyDown={(e) => e.key === "Enter" && handleReset()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button onClick={handleReset} disabled={loading || !code || newPassword.length < 8}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Resetting..." : "Reset password"}
                 </button>
               </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
@@ -1685,50 +1923,50 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
           {/* ── The code after Google or GitHub ── */}
           {view === "second_step" && (
             <form onSubmit={(e) => { e.preventDefault(); if (code.length === 6) handleSecondStep(); }} className="w-full space-y-4" data-testid="second-step">
-              <p className="text-sm text-zinc-300 text-center">Enter the code from your authenticator app to finish signing in.</p>
+              <p className="text-sm text-fg-secondary text-center">Enter the code from your authenticator app to finish signing in.</p>
               <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Six digit code" placeholder="6-digit code" value={code}
                 onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }}
-                className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest text-lg" />
+                className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide text-lg" />
               <button type="submit" disabled={loading || code.length < 6}
-                className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                 {loading ? "Checking..." : "Sign in"}
               </button>
-              <button type="button" onClick={() => { setView("login"); setError(""); setCode(""); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button type="button" onClick={() => { setView("login"); setError(""); setCode(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
-              <p className="text-xs text-zinc-400 text-center">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
+              <p className="text-xs text-fg-muted text-center">Lost your phone? Ask an admin to reset your two-factor sign-in.</p>
             </form>
           )}
 
           {/* ── MFA ── */}
           {view === "mfa" && (
             <div className="w-full space-y-4">
-              <p className="text-sm text-zinc-400 text-center">Enter the code from your authenticator app</p>
+              <p className="text-sm text-fg-muted text-center">Enter the code from your authenticator app</p>
               {carryOver && (
-                <p data-testid="carry-over-note" className="text-xs text-zinc-400 text-center">
+                <p data-testid="carry-over-note" className="text-xs text-fg-muted text-center">
                   Your team moved here from another CoderHelm. Use the authenticator app you used there.
                 </p>
               )}
               <div className="space-y-3">
                 <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label="Six digit code" placeholder="6-digit code" value={code} onChange={(e) => { setCode(e.target.value); setError(""); }}
                   onKeyDown={(e) => e.key === "Enter" && handleMfa()}
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 text-center tracking-widest text-lg" />
+                  className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide text-lg" />
                 <button onClick={handleMfa} disabled={loading || code.length < 6}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Verifying..." : "Verify"}
                 </button>
               </div>
-              <button onClick={() => { setView("login"); setError(""); setMessage(""); setCode(""); setCarryOver(false); }} className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+              <button onClick={() => { setView("login"); setError(""); setMessage(""); setCode(""); setCarryOver(false); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
                 Back to sign in
               </button>
             </div>
           )}
 
           {site && (
-            <div className="flex gap-3 text-xs text-zinc-400 mt-4">
-              <a href={`${site}/terms`} className="hover:text-zinc-400 transition-colors">Terms</a>
+            <div className="flex gap-3 text-xs text-fg-muted mt-4">
+              <a href={`${site}/terms`} className="hover:text-fg-muted transition-colors">Terms</a>
               <span>·</span>
-              <a href={`${site}/privacy`} className="hover:text-zinc-400 transition-colors">Privacy</a>
+              <a href={`${site}/privacy`} className="hover:text-fg-muted transition-colors">Privacy</a>
             </div>
           )}
         </div>
@@ -1742,9 +1980,9 @@ function OktaEmailForm({ email, onEmail }: { email: string; onEmail: (v: string)
   return (
     <form method="post" action={`${apiBase()}/auth/okta`} className="space-y-3">
       <input type="email" name="email" id="okta-email" required autoComplete="email" aria-label="Work email" placeholder="Work email" value={email} onChange={(e) => onEmail(e.target.value)}
-        className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600" />
+        className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
       <button type="submit" disabled={!email}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+        className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
         Continue to Okta
       </button>
     </form>
@@ -1754,7 +1992,7 @@ function OktaEmailForm({ email, onEmail }: { email: string; onEmail: (v: string)
 /** A small count beside a menu item; nothing when zero. */
 function CountBadge({ n, text, label, tone = "waiting" }: { n: number; text?: string; label: string; tone?: "waiting" | "danger" | "info" }) {
   if (!n) return null;
-  const look = tone === "danger" ? "bg-red-500/15 text-red-300" : tone === "info" ? "bg-sky-500/15 text-sky-300" : "bg-amber-500/15 text-amber-300";
+  const look = tone === "danger" ? "bg-bad-soft text-bad" : tone === "info" ? "bg-info-soft text-info" : "bg-warn-soft text-warn";
   return (
     <span className={`min-w-5 rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-5 ${look}`} data-testid="count-badge">
       {text ?? n}
@@ -1773,12 +2011,14 @@ function NavItemLink({ href, label, icon, current, badge }: { href: string; labe
         // A little less air between items on a short window, so the whole
         // menu (with the App map's own entry and the platform pages) still
         // fits a 1280x800 screen without scrolling.
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
-          current ? "bg-zinc-800 font-medium text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
+        // On a phone (the Menu sheet) a row is 48px+ tall in 18px type, and the
+        // current one also carries a bar on its left edge.
+        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 [@media(max-height:820px)]:py-0! max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
+          current ? "bg-control font-medium text-fg-strong max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-fg-secondary md:text-fg-muted hover:bg-hover hover:text-fg"
         }`}
       >
         <span className="flex min-w-0 items-center gap-2.5">
-          <span className="flex w-4 shrink-0 items-center justify-center" aria-hidden="true">
+          <span className="flex w-4 shrink-0 items-center justify-center max-md:w-5 max-md:scale-110" aria-hidden="true">
             {icon}
           </span>
           <span className="truncate">{label}</span>
@@ -1813,8 +2053,8 @@ function HelpMenu({ issueHref, waiting, current }: { issueHref: string; waiting:
         <button
           type="button"
           data-testid="nav-help"
-          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${focusRing} ${
-            current ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100"
+          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors ${focusRing} ${
+            current ? "bg-control text-fg-strong" : "text-fg-muted hover:bg-hover hover:text-fg"
           }`}
         >
           <span className="flex items-center gap-2.5">
@@ -1831,11 +2071,11 @@ function HelpMenu({ issueHref, waiting, current }: { issueHref: string; waiting:
 }
 
 const BANNER_LOOK: Record<string, { box: string; icon: ReactNode; iconClass: string }> = {
-  error: { box: "border-red-500/30 bg-red-950/60", icon: <AlertCircleIcon />, iconClass: "text-red-400" },
+  error: { box: "border-bad-line bg-bad-soft", icon: <AlertCircleIcon />, iconClass: "text-bad" },
   // A token limit at 95%: louder than a warning, short of a reached limit.
-  urgent: { box: "border-orange-500/40 bg-orange-950/60", icon: <WarningIcon />, iconClass: "text-orange-400" },
-  warning: { box: "border-amber-500/30 bg-amber-950/50", icon: <WarningIcon />, iconClass: "text-amber-400" },
-  info: { box: "border-blue-500/25 bg-blue-950/40", icon: <InfoIcon />, iconClass: "text-blue-300" },
+  urgent: { box: "border-severe-line bg-severe-soft", icon: <WarningIcon />, iconClass: "text-severe" },
+  warning: { box: "border-warn-line bg-warn-soft", icon: <WarningIcon />, iconClass: "text-warn" },
+  info: { box: "border-accent-line bg-accent-soft", icon: <InfoIcon />, iconClass: "text-accent" },
 };
 
 /** A link's words: a raw URL as link text reads as "Read more". */
@@ -1950,8 +2190,8 @@ function ShellBanners({
           {look.icon}
         </span>
         <div className="min-w-0 flex-1 basis-56">
-          <p className={`text-sm font-medium text-zinc-50 [overflow-wrap:anywhere] ${open ? "" : "line-clamp-1"}`}>{first.title}</p>
-          {first.detail && <p className={`mt-0.5 text-sm text-zinc-300 ${open ? "" : "line-clamp-1"}`}>{first.detail}</p>}
+          <p className={`text-sm font-medium text-fg-strong [overflow-wrap:anywhere] ${open ? "" : "line-clamp-1"}`}>{first.title}</p>
+          {first.detail && <p className={`mt-0.5 text-sm text-fg-secondary ${open ? "" : "line-clamp-1"}`}>{first.detail}</p>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {(first.detail || typeof first.title === "string") && (
@@ -1965,9 +2205,9 @@ function ShellBanners({
             </button>
           )}
           {first.action}
-          {more > 0 && <span className="text-xs text-zinc-300">{more} more</span>}
+          {more > 0 && <span className="text-xs text-fg-secondary">{more} more</span>}
           {first.dismissible && (
-            <button type="button" aria-label="Dismiss this message" onClick={() => onDismiss(first.id)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-50 ${focusRing}`}>
+            <button type="button" aria-label="Dismiss this message" onClick={() => onDismiss(first.id)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-secondary hover:bg-control hover:text-fg-strong ${focusRing}`}>
               <XIcon />
             </button>
           )}

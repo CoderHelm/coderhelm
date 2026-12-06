@@ -1,10 +1,19 @@
 <!--
-Release notes for the top of /changelog/, newest first. scripts/import-platform.mjs
-puts them above the generated list of merged pull requests. Write what changed for
-the team in plain words, one "## <date>: <what>" heading per release, and link the
-pull requests that shipped it. Leave out CI, pins and dependency bumps. The page
-groups releases by day: one heading per day, each release a subheading under it.
+Release notes for /changelog/, newest first. scripts/import-platform.mjs gives the
+page one heading per published release (its version, channel and day) and puts
+each note under the release that shipped it: the release holding the first
+coderhelm-platform pull request the note links, else the first release published
+on or after the note's date. Write what changed for the team in plain words, one
+"## <date>: <what>" heading per change, and link the pull requests that shipped
+it. Start <what> with "Breaking:" for a change that needs action from whoever
+updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
+
+## December 5, 2026: on a phone, the dashboard opens on what needs you
+
+- **An Inbox of decisions.** On a phone the dashboard opens on **Inbox**: one row per thing only you can do, what blocks work first. CoderHelm's questions, tool calls and plans waiting for your approval, runs handed to a person, pull requests where it is your turn, and security findings that need a call. Each row says the ask in plain words ("Answer: should a gift card pay for shipping too?") and opens that exact item. **Snooze** puts a row aside for a few hours on that phone (a swipe to the left does the same); a row leaves for good once the thing is settled anywhere, the desktop included. ([dashboard #545](https://github.com/CoderHelm/coderhelm/pull/545))
+- **Inbox, Runs, PRs, Chat and Menu.** The bottom bar is Inbox (the only count in the bar), Runs, Pull requests and Chat, then Menu. Security and Code review moved into the Menu sheet, which now starts with a search over every page and setting, keeps the desktop's groups in 54px rows, has a visible **Close**, and closes on the phone's Back. ([dashboard #545](https://github.com/CoderHelm/coderhelm/pull/545))
+- **Done on one screen.** Answer a question with CoderHelm's suggested answers as large buttons and a reply box; approve or merge a pull request after its summary, checks and CoderHelm's verdict, with the merge confirmed in a sheet that names the branch and what still blocks it; and hand failing checks to CoderHelm with **Fix with CoderHelm**. Approving and merging open GitHub, except re-arming a stopped auto-merge, which is done here. ([dashboard #545](https://github.com/CoderHelm/coderhelm/pull/545))
 
 ## November 30, 2026: an approved database update says where it stands
 

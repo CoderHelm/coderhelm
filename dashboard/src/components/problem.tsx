@@ -51,15 +51,15 @@ export function Problem({
       role="alert"
       data-testid={testId}
       className={`flex min-w-0 gap-3 text-sm ${
-        compact ? "" : `rounded-lg border px-4 py-3 ${tone === "error" ? "border-red-500/30 bg-red-500/5" : "border-amber-500/30 bg-amber-500/5"}`
+        compact ? "" : `rounded-lg border px-4 py-3 ${tone === "error" ? "border-bad-line bg-bad-soft" : "border-warn-line bg-warn-soft"}`
       }`}
     >
-      <span aria-hidden="true" className={`mt-0.5 shrink-0 ${tone === "error" ? "text-red-400" : "text-amber-400"}`}>
+      <span aria-hidden="true" className={`mt-0.5 shrink-0 ${tone === "error" ? "text-bad" : "text-warn"}`}>
         {tone === "error" ? <AlertCircleIcon /> : <WarningIcon />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-zinc-50">{title}</p>
-        <div className="mt-0.5 max-w-prose text-zinc-300">{children ?? "Check your connection and try again."}</div>
+        <p className="font-semibold text-fg-strong">{title}</p>
+        <div className="mt-0.5 max-w-prose text-fg-secondary">{children ?? "Check your connection and try again."}</div>
         {(onRetry || action) && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {onRetry && (
@@ -80,7 +80,7 @@ export function Problem({
 export function TechnicalDetails({ text, lang, summary = "Technical details" }: { text: string; lang?: string; summary?: string }) {
   return (
     <details className="group mt-3 min-w-0">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-zinc-400 hover:text-zinc-200 [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded text-xs text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden">
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="transition-transform group-open:rotate-90 motion-reduce:transition-none">
           <path d="M9 6l6 6-6 6" />
         </svg>

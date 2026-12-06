@@ -1,19 +1,72 @@
 name: Deploy
 
+# Deploys main on every push. The docs changelog lists every published
+# release of coderhelm-platform (docs/scripts/import-platform.mjs reads them
+# when the docs are built), and a release is published there, not here, so
+# every few minutes the changelog job checks the live page for the newest
+# published release and deploys main again when it is missing. Starting this
+# workflow by hand deploys main too; a run on any other branch deploys
+# nothing. Every trigger runs on main, so the deploy role sees the same
+# OIDC subject (repo, ref main) it does for a push.
 on:
   push:
     branches: [main]
-
-concurrency:
-  group: deploy
-  cancel-in-progress: false
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
 
 env:
   AWS_REGION: us-east-1
+  PLATFORM_REPO: CoderHelm/coderhelm-platform
+  CHANGELOG_URL: https://docs.coderhelm.com/changelog/
 
 jobs:
+  changelog:
+    name: Is the newest release on the live changelog
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      stale: ${{ steps.check.outputs.stale }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs
+      # The newest release as the docs build picks it (docs/scripts/lib/releases.mjs).
+      - id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(node docs/scripts/newest-release.mjs)
+          if [ -z "$newest" ]; then
+            echo "No published release of $PLATFORM_REPO."
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          page=$(curl -fsS --retry 3 --max-time 30 "$CHANGELOG_URL")
+          if grep -qF "/releases/tag/$newest\"" <<<"$page"; then
+            echo "$CHANGELOG_URL lists $newest."
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$CHANGELOG_URL does not list $newest yet; deploying main."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
   deploy:
     name: Build & Deploy
+    needs: changelog
+    # A push or a manual start always deploys; the schedule only when the
+    # live changelog is missing the newest release.
+    # Only main deploys, however the run started.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.changelog.result == 'skipped' || needs.changelog.outputs.stale == 'true') }}
+    # One deploy at a time. A newer deploy waiting its turn replaces an
+    # older waiting one; each deploys main as it is when it starts.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -49,6 +102,9 @@ jobs:
       - name: Build docs
         working-directory: docs
         run: npm ci && npm run build
+        env:
+          # Reads coderhelm-platform's published releases for the changelog.
+          GITHUB_TOKEN: ${{ github.token }}
 
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
@@ -61,3 +117,23 @@ jobs:
         run: npm test
       - working-directory: infra
         run: npx cdk deploy --all --require-approval never
+
+      # The guard: the live changelog lists the newest release this build
+      # read (docs/.generated/newest-release.txt). The deploy invalidates
+      # the docs distribution, so it shows within a few minutes.
+      - name: The live changelog lists the newest release
+        run: |
+          newest=$(tr -d '[:space:]' < docs/.generated/newest-release.txt)
+          if [ -z "$newest" ]; then
+            echo "::error::The docs build found no published release of $PLATFORM_REPO."
+            exit 1
+          fi
+          for _ in $(seq 1 20); do
+            if curl -fsS --max-time 30 "$CHANGELOG_URL?release=$newest" | grep -qF "/releases/tag/$newest\""; then
+              echo "$CHANGELOG_URL lists $newest."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::$CHANGELOG_URL still does not list $newest five minutes after the deploy."
+          exit 1

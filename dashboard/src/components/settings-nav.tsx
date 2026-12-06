@@ -68,14 +68,14 @@ export function SettingsSidebarNav({
   return (
     <div data-testid="settings-nav">
       {/* Pinned while the list scrolls, so the way back and the filter never leave view. */}
-      <div data-settings-sticky="" className="sticky -top-3 z-10 -mx-3 bg-zinc-950 px-3 pb-2 pt-3">
+      <div data-settings-sticky="" className="sticky -top-3 z-10 -mx-3 bg-canvas px-3 pb-2 pt-3">
       <Link
         href="/"
-        className={`mb-3 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100 ${focusRing}`}
+        className={`mb-3 flex items-center gap-2 rounded-md px-2 py-1.5 max-md:min-h-12 max-md:text-base text-sm text-fg-muted hover:bg-hover hover:text-fg ${focusRing}`}
       >
         <span aria-hidden="true">&lsaquo;</span> Back to CoderHelm
       </Link>
-      <p className="px-2 text-base font-semibold text-zinc-50">Settings</p>
+      <p className="px-2 text-base font-semibold text-fg-strong">Settings</p>
       <div className="mt-3 px-0.5">
         <label htmlFor="settings-filter" className="sr-only">
           Find a setting
@@ -102,7 +102,7 @@ export function SettingsSidebarNav({
         )}
         {groups.map((g) => (
           <div key={g.id}>
-            <p className="mb-1 px-2 text-xs font-medium text-zinc-400">{g.label}</p>
+            <p className="mb-1 px-2 text-xs font-medium text-fg-muted">{g.label}</p>
             <ul className="space-y-0.5">
               {g.items.map((i) => {
                 const s = i.status ? status[i.status] : undefined;
@@ -115,7 +115,7 @@ export function SettingsSidebarNav({
             </ul>
           </div>
         ))}
-        {q && groups.length === 0 && <p className="px-2 text-sm text-zinc-400">No setting matches &ldquo;{query}&rdquo;.</p>}
+        {q && groups.length === 0 && <p className="px-2 text-sm text-fg-muted">No setting matches &ldquo;{query}&rdquo;.</p>}
       </nav>
     </div>
   );
@@ -128,14 +128,14 @@ function MenuLink({ href, current, attention, children }: { href: string; curren
         href={href}
         prefetch={false}
         aria-current={current ? "page" : undefined}
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
-          current ? "bg-zinc-800 font-medium text-zinc-50" : "text-zinc-300 hover:bg-zinc-800/50 hover:text-zinc-100"
+        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
+          current ? "bg-control font-medium text-fg-strong max-md:shadow-[inset_3px_0_0_var(--color-accent-solid)]" : "text-fg-secondary hover:bg-hover hover:text-fg"
         }`}
       >
         <span className="min-w-0 truncate">{children}</span>
         {attention && (
           <span className="flex shrink-0 items-center" title={attention}>
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-400" />
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-warn-solid" />
             <span className="sr-only">Needs attention: {attention}</span>
           </span>
         )}

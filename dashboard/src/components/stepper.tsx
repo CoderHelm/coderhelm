@@ -26,14 +26,14 @@ export function Stepper({
   return (
     <>
     <div className={wideFrom === "lg" ? "lg:hidden" : "md:hidden"} data-testid="stepper-compact">
-      <p className="text-sm text-zinc-300">
-        <span className="font-semibold text-zinc-100">
+      <p className="text-sm text-fg-secondary">
+        <span className="font-semibold text-fg">
           Step {shownAt + 1} of {steps.length}
         </span>
         {steps[shownAt] && <> · {steps[shownAt].label}</>}
       </p>
-      <div aria-hidden="true" className="mt-2 h-1 overflow-hidden rounded-full bg-zinc-800">
-        <div className="h-full rounded-full bg-zinc-200" style={{ width: `${((shownAt + 1) / Math.max(1, steps.length)) * 100}%` }} />
+      <div aria-hidden="true" className="mt-2 h-1 overflow-hidden rounded-full bg-control">
+        <div className="h-full rounded-full bg-inverse" style={{ width: `${((shownAt + 1) / Math.max(1, steps.length)) * 100}%` }} />
       </div>
     </div>
     <ol aria-label={label} className={`hidden flex-col gap-3 ${wideFrom === "lg" ? "lg:flex" : "md:flex"}`}>
@@ -44,7 +44,7 @@ export function Stepper({
             key={step.id}
             aria-current={state === "current" ? "step" : undefined}
             className={`flex items-center gap-2.5 text-sm ${
-              state === "current" ? "text-zinc-100 font-semibold" : "text-zinc-400"
+              state === "current" ? "text-fg font-semibold" : "text-fg-muted"
             }`}
           >
             <StepDot state={state} number={i + 1} />
@@ -68,10 +68,10 @@ export function StepDot({ state, number }: { state: "done" | "current" | "upcomi
       aria-hidden="true"
       className={`w-6 h-6 shrink-0 rounded-full border flex items-center justify-center text-xs ${
         state === "done"
-          ? "bg-emerald-400 border-emerald-400 text-emerald-950"
+          ? "bg-good-solid border-good-solid text-fg-inverse"
           : state === "current"
-            ? "border-zinc-100 text-zinc-100"
-            : "border-zinc-600 text-zinc-400"
+            ? "border-fg text-fg"
+            : "border-line-emphasis text-fg-muted"
       }`}
     >
       {state === "done" ? <span className="scale-75"><CheckIcon /></span> : number}

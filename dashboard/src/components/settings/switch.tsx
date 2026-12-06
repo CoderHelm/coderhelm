@@ -40,9 +40,10 @@ export function Switch({
       disabled={disabled}
       data-testid={testId}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 ${checked ? "bg-emerald-600" : "bg-zinc-700"} ${focusRing}`}
+      // The drawn switch is small; its hit area reaches 44px past it (after:).
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 ${checked ? "bg-good-solid" : "bg-control-hover"} ${focusRing}`}
     >
-      <span aria-hidden="true" className={`absolute left-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none ${checked ? "translate-x-4" : ""}`} />
+      <span aria-hidden="true" className={`absolute left-0.5 h-4 w-4 rounded-full bg-inverse shadow-sm transition-transform motion-reduce:transition-none ${checked ? "translate-x-4" : ""}`} />
     </button>
   );
 }

@@ -215,15 +215,15 @@ export function RoleEditor({
 
           {!existing && (
             <fieldset>
-              <legend className="text-sm font-medium text-zinc-200">Start from</legend>
-              <p className="mt-0.5 text-sm text-zinc-400">Ticks what that role can do. Change anything below.</p>
+              <legend className="text-sm font-medium text-fg">Start from</legend>
+              <p className="mt-0.5 text-sm text-fg-muted">Ticks what that role can do. Change anything below.</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-3">
                 {BASES.map((b) => {
                   const n = templateOf(b.key).size;
                   return (
                     <label
                       key={b.label}
-                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-800 px-3 py-2.5 hover:border-zinc-600 has-[:checked]:border-zinc-300 has-[:checked]:bg-zinc-800/70"
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-3 py-2.5 hover:border-line-emphasis has-[:checked]:border-fg-secondary has-[:checked]:bg-hover"
                     >
                       <input
                         type="radio"
@@ -231,11 +231,11 @@ export function RoleEditor({
                         value={b.key}
                         checked={base === b.key}
                         onChange={() => pickBase(b.key)}
-                        className={`mt-0.5 h-4 w-4 shrink-0 accent-zinc-100 ${focusRing}`}
+                        className={`mt-0.5 h-4 w-4 shrink-0 accent-fg ${focusRing}`}
                       />
                       <span className="min-w-0">
-                        <span className="block text-sm font-medium text-zinc-100">{b.label}</span>
-                        <span className="block text-xs text-zinc-400">
+                        <span className="block text-sm font-medium text-fg">{b.label}</span>
+                        <span className="block text-xs text-fg-muted">
                           {b.blurb} · {n === 0 ? "nothing extra" : `${n} abilities`}
                         </span>
                       </span>
@@ -249,10 +249,10 @@ export function RoleEditor({
           <section aria-labelledby="role-abilities-title" className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h3 id="role-abilities-title" className="text-sm font-medium text-zinc-200">
+                <h3 id="role-abilities-title" className="text-sm font-medium text-fg">
                   What it can do
                 </h3>
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm text-fg-muted">
                   {picked.size} of {total} abilities on
                 </p>
               </div>
@@ -266,7 +266,7 @@ export function RoleEditor({
             </div>
 
             <div className="relative">
-              <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 scale-90 text-zinc-500">
+              <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 scale-90 text-fg-subtle">
                 <SearchIcon />
               </span>
               <input
@@ -275,13 +275,13 @@ export function RoleEditor({
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Find an ability"
                 placeholder="Find an ability"
-                className={`${inputClass} pl-9`}
+                className={`${inputClass} pl-8`}
               />
             </div>
 
             {everyone.length > 0 && (
-              <p className="flex gap-2 text-sm text-zinc-400" data-testid="role-everyone">
-                <span aria-hidden="true" className="mt-0.5 shrink-0 scale-75 text-emerald-400">
+              <p className="flex gap-2 text-sm text-fg-muted" data-testid="role-everyone">
+                <span aria-hidden="true" className="mt-0.5 shrink-0 scale-75 text-good">
                   <CheckIcon />
                 </span>
                 <span>Everyone on the team can always {everyone.map((c) => lower(shortLabel(c))).join(", ")}.</span>
@@ -289,11 +289,11 @@ export function RoleEditor({
             )}
 
             {shown.length === 0 ? (
-              <p className="rounded-lg border border-zinc-800 px-4 py-6 text-center text-sm text-zinc-400">
+              <p className="rounded-lg border border-line px-4 py-6 text-center text-sm text-fg-muted">
                 No ability matches “{query.trim()}”.
               </p>
             ) : (
-              <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+              <ul className="divide-y divide-line rounded-lg border border-line">
                 {shown.map((g) => {
                   const full = offered.find((x) => x.id === g.id)!;
                   return (
@@ -317,7 +317,7 @@ export function RoleEditor({
             )}
 
             {leftOut.length > 0 && (
-              <p className="flex gap-2 text-xs text-zinc-400" data-testid="role-left-out">
+              <p className="flex gap-2 text-xs text-fg-muted" data-testid="role-left-out">
                 <span aria-hidden="true" className="mt-px shrink-0 scale-75">
                   <LockIcon />
                 </span>
@@ -327,7 +327,7 @@ export function RoleEditor({
           </section>
 
           {error && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-bad">
               {error}
             </p>
           )}
@@ -343,7 +343,7 @@ export function RoleEditor({
         />
 
         <ModalFooter>
-          <p className="order-last text-sm text-zinc-400 sm:order-none sm:mr-auto" data-testid="role-footer-summary" aria-live="polite">
+          <p className="order-last text-sm text-fg-muted sm:order-none sm:mr-auto" data-testid="role-footer-summary" aria-live="polite">
             {picked.size} {picked.size === 1 ? "ability" : "abilities"} · {changes}
           </p>
           <button type="button" className={secondaryButton} onClick={onClose}>
@@ -403,17 +403,17 @@ function Group({
           aria-expanded={open}
           aria-controls={panel}
           onClick={onToggleOpen}
-          className={`flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg py-2 pl-3 text-left hover:bg-zinc-800/40 ${focusRing}`}
+          className={`flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg py-2 pl-3 text-left hover:bg-hover ${focusRing}`}
         >
-          <span aria-hidden="true" className={`shrink-0 text-zinc-400 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+          <span aria-hidden="true" className={`shrink-0 text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
             <ChevronRightIcon />
           </span>
-          <span className="min-w-0 flex-1 text-sm font-medium text-zinc-100">{label}</span>
-          <span className={`shrink-0 text-sm ${on ? "text-zinc-300" : "text-zinc-400"}`} data-testid="role-group-count">
+          <span className="min-w-0 flex-1 text-sm font-medium text-fg">{label}</span>
+          <span className={`shrink-0 text-sm ${on ? "text-fg-secondary" : "text-fg-muted"}`} data-testid="role-group-count">
             {on} of {all.length}
           </span>
         </button>
-        <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded px-1 py-1 text-xs text-zinc-400 hover:text-zinc-200">
+        <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded px-1 py-1 text-xs text-fg-muted hover:text-fg">
           <input
             ref={allBox}
             type="checkbox"
@@ -421,7 +421,7 @@ function Group({
             disabled={settable.length === 0}
             onChange={(e) => onToggle(settable, e.target.checked)}
             aria-label={`Allow all in ${label}`}
-            className={`h-4 w-4 accent-zinc-100 ${focusRing}`}
+            className={`h-4 w-4 accent-fg ${focusRing}`}
           />
           <span aria-hidden="true">All</span>
         </label>
@@ -437,7 +437,7 @@ function Group({
               <li key={c.key}>
                 <label
                   htmlFor={box}
-                  className={`flex gap-3 rounded-md px-2 py-2 ${notYours ? "cursor-not-allowed" : "cursor-pointer hover:bg-zinc-800/50"}`}
+                  className={`flex gap-3 rounded-md px-2 py-2 ${notYours ? "cursor-not-allowed" : "cursor-pointer hover:bg-hover"}`}
                   data-testid="role-ability"
                 >
                   <input
@@ -448,23 +448,23 @@ function Group({
                     onChange={(e) => onToggle([c.key], e.target.checked)}
                     aria-labelledby={`${box}-name`}
                     aria-describedby={`${box}-about`}
-                    className={`mt-0.5 h-4 w-4 shrink-0 accent-zinc-100 disabled:opacity-50 ${focusRing}`}
+                    className={`mt-0.5 h-4 w-4 shrink-0 accent-fg disabled:opacity-50 ${focusRing}`}
                   />
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-x-2">
-                      <span id={`${box}-name`} className={`text-sm ${notYours ? "text-zinc-400" : "text-zinc-100"}`}>
+                      <span id={`${box}-name`} className={`text-sm ${notYours ? "text-fg-muted" : "text-fg"}`}>
                         {shortLabel(c)}
                       </span>
                       {delta && (
                         <span
-                          className={`rounded px-1.5 text-xs leading-5 ${delta === "added" ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300"}`}
+                          className={`rounded px-1.5 text-xs leading-5 ${delta === "added" ? "bg-good-soft text-good" : "bg-warn-soft text-warn"}`}
                           title={delta === "added" ? `Not in ${referenceName}` : `In ${referenceName}`}
                         >
                           {delta === "added" ? "Added" : "Removed"}
                         </span>
                       )}
                     </span>
-                    <span id={`${box}-about`} className="block text-sm text-zinc-400">
+                    <span id={`${box}-about`} className="block text-sm text-fg-muted">
                       {detailOf(c)}
                       {notYours && <span className="block text-xs">Your own role doesn&apos;t include this</span>}
                     </span>
@@ -497,21 +497,21 @@ function Summary({
   const held = offered.map((g) => ({ ...g, items: g.items.filter((c) => picked.has(c.key)) })).filter((g) => g.items.length > 0);
   return (
     <aside aria-labelledby="role-summary-title" className="mt-8 xl:mt-0" data-testid="role-summary">
-      <div className="space-y-5 rounded-lg border border-zinc-800 bg-zinc-950/40 p-4 xl:sticky xl:top-0">
+      <div className="space-y-5 rounded-lg border border-line bg-inset p-4 xl:sticky xl:top-0">
         <div>
-          <h3 id="role-summary-title" className="text-sm font-medium text-zinc-200">
+          <h3 id="role-summary-title" className="text-sm font-medium text-fg">
             This role can
           </h3>
           {held.length === 0 ? (
-            <p className="mt-1 text-sm text-zinc-400">Only what everyone on the team can do.</p>
+            <p className="mt-1 text-sm text-fg-muted">Only what everyone on the team can do.</p>
           ) : (
             <dl className="mt-2 space-y-2 text-sm">
               {held.map((g) => (
                 <div key={g.id}>
-                  <dt className="text-xs text-zinc-400">{g.label}</dt>
+                  <dt className="text-xs text-fg-muted">{g.label}</dt>
                   <dd className="mt-1 flex flex-wrap gap-1">
                     {g.items.map((c) => (
-                      <span key={c.key} className="rounded bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-200">
+                      <span key={c.key} className="rounded bg-control px-1.5 py-0.5 text-xs text-fg">
                         {shortLabel(c)}
                       </span>
                     ))}
@@ -522,21 +522,21 @@ function Summary({
           )}
         </div>
         <div data-testid="role-diff">
-          <h3 className="text-sm font-medium text-zinc-200">{compared}</h3>
+          <h3 className="text-sm font-medium text-fg">{compared}</h3>
           {added.length === 0 && removed.length === 0 ? (
-            <p className="mt-1 text-sm text-zinc-400">{same}</p>
+            <p className="mt-1 text-sm text-fg-muted">{same}</p>
           ) : (
             <ul className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
               {added.map((c) => (
                 <li key={c.key} className="col-span-2 grid grid-cols-subgrid">
-                  <span className="whitespace-nowrap text-emerald-300">Added</span>
-                  <span className="text-zinc-200">{shortLabel(c)}</span>
+                  <span className="whitespace-nowrap text-good">Added</span>
+                  <span className="text-fg">{shortLabel(c)}</span>
                 </li>
               ))}
               {removed.map((c) => (
                 <li key={c.key} className="col-span-2 grid grid-cols-subgrid">
-                  <span className="whitespace-nowrap text-amber-300">Removed</span>
-                  <span className="text-zinc-200">{shortLabel(c)}</span>
+                  <span className="whitespace-nowrap text-warn">Removed</span>
+                  <span className="text-fg">{shortLabel(c)}</span>
                 </li>
               ))}
             </ul>

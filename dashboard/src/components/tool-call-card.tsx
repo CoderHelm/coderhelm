@@ -29,55 +29,55 @@ export function ToolCallCard({ tool }: ToolCallCardProps) {
     <div className="my-1.5">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:border-zinc-700 transition-colors text-xs cursor-pointer group"
+        className="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-lg border border-line bg-surface hover:border-line-strong transition-colors text-xs cursor-pointer group"
       >
         {/* Status indicator */}
         {tool.status === "running" ? (
-          <LoaderIcon className="animate-spin text-zinc-500 flex-shrink-0" />
+          <LoaderIcon className="animate-spin text-fg-subtle flex-shrink-0" />
         ) : tool.status === "success" ? (
-          <span className="text-zinc-500 flex-shrink-0"><CheckIcon /></span>
+          <span className="text-fg-subtle flex-shrink-0"><CheckIcon /></span>
         ) : (
-          <span className="text-zinc-500 flex-shrink-0"><XIcon /></span>
+          <span className="text-fg-subtle flex-shrink-0"><XIcon /></span>
         )}
 
         {/* Tool icon + name */}
-        <span className="text-zinc-500 flex-shrink-0"><Icon /></span>
-        <span className="text-zinc-400 font-medium truncate">{displayName}</span>
+        <span className="text-fg-subtle flex-shrink-0"><Icon /></span>
+        <span className="text-fg-muted font-medium truncate">{displayName}</span>
 
         {/* Server badge */}
         {serverName && (
-          <span className="px-1.5 py-0.5 bg-zinc-800 border border-zinc-700 rounded text-zinc-400 text-xs font-medium flex-shrink-0">
+          <span className="px-1.5 py-0.5 bg-control border border-line-strong rounded text-fg-muted text-xs font-medium flex-shrink-0">
             {serverName}
           </span>
         )}
 
         {/* Summary (when collapsed and done) */}
         {!expanded && tool.summary && tool.status !== "running" && (
-          <span className="text-zinc-400 truncate ml-auto">{tool.summary}</span>
+          <span className="text-fg-muted truncate ml-auto">{tool.summary}</span>
         )}
 
         {/* Expand chevron */}
         {(tool.input || tool.summary) && (
           <ChevronDownIcon
-            className={`ml-auto text-zinc-600 transition-transform duration-200 flex-shrink-0 opacity-0 group-hover:opacity-100 ${expanded ? "rotate-180" : ""}`}
+            className={`ml-auto text-fg-disabled transition-transform duration-200 flex-shrink-0 opacity-0 group-hover:opacity-100 ${expanded ? "rotate-180" : ""}`}
           />
         )}
       </button>
 
       {expanded && (tool.input || tool.summary) && (
-        <div className="mt-1 ml-5 pl-2.5 border-l border-zinc-800 text-xs space-y-1.5">
+        <div className="mt-1 ml-5 pl-2.5 border-l border-line text-xs space-y-1.5">
           {tool.input && (
             <div>
-              <span className="text-zinc-400 text-xs uppercase tracking-wider">Input</span>
-              <pre className="text-zinc-500 font-mono whitespace-pre-wrap wrap-anywhere mt-0.5 max-h-32 overflow-y-auto">
+              <span className="text-fg-muted text-xs">Input</span>
+              <pre className="text-fg-subtle font-mono whitespace-pre-wrap wrap-anywhere mt-0.5 max-h-32 overflow-y-auto">
                 {formatToolInput(tool.input)}
               </pre>
             </div>
           )}
           {tool.summary && (
             <div>
-              <span className="text-zinc-400 text-xs uppercase tracking-wider">Result</span>
-              <p className="text-zinc-400 mt-0.5">{tool.summary}</p>
+              <span className="text-fg-muted text-xs">Result</span>
+              <p className="text-fg-muted mt-0.5">{tool.summary}</p>
             </div>
           )}
         </div>

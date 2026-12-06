@@ -52,6 +52,14 @@ interface Backend {
 }
 
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
+  // "/" stays on Runs: the visit has begun (a phone's first visit opens For you).
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem("ch-landed", "1");
+    } catch {
+      /* ignore */
+    }
+  });
   const db: Backend = { calls: [], role: "admin", searchStatus: 200, ...init };
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });

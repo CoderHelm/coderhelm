@@ -1480,6 +1480,35 @@ export const api = {
     const q = params.toString();
     return request<{ prs?: LivePr[] }>(`/api/reviewer/live${q ? `?${q}` : ""}`).then((r) => r.prs ?? []);
   },
+  /**
+   * Every open pull request in the team's installed repos, people's and
+   * CoderHelm's, each with its one state and what it needs next from whom.
+   * The team comes from the session. A 404 means this backend doesn't serve it yet.
+   */
+  listPrs: (q: PrsQuery = {}) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
+    const s = params.toString();
+    return request<PrsPage>(`/api/prs${s ? `?${s}` : ""}`);
+  },
+  /** One pull request: the path to merge, the wait ledger and the timeline. */
+  getPr: (repo: string, number: number) =>
+    request<PrDetail>(`/api/prs/detail?repo=${encodeURIComponent(repo)}&number=${number}`),
+  /**
+   * The state of the org's pull requests in one answer: the written summary,
+   * the stage strip, the aging dots, the repos and review load, and
+   * CoderHelm's part. Computed facts only; a 404 means this backend doesn't
+   * serve it yet.
+   */
+  prsSettings: () => request<PrSettings>("/api/prs/settings"),
+  savePrSettings: (body: PrSettings) =>
+    request<PrSettings>("/api/prs/settings", { method: "PUT", body: JSON.stringify(body) }),
+  prsOverview: (q: { org?: string; repo?: string; window?: string } = {}) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+    const s = params.toString();
+    return request<PrsOverview>(`/api/prs/overview${s ? `?${s}` : ""}`);
+  },
   /** A repo's open pull requests, most recently updated first (read from GitHub through the app). */
   listOpenPrs: (repo: string) =>
     request<{ prs?: OpenPr[] }>(`/api/reviewer/open-prs?repo=${encodeURIComponent(repo)}`).then((r) => r.prs ?? []),
@@ -2278,6 +2307,479 @@ export interface LivePr {
     checklist?: MergeChecklistLine[];
     stopped?: GateStop | null;
   } | null;
+}
+
+/** Filters for `GET /api/prs`; every one optional. */
+export interface PrsQuery {
+  org?: string;
+  repo?: string;
+  turn?: PrTurn | "";
+  state?: string;
+  person?: string;
+  q?: string;
+  view?: PrView | "";
+  /** One of the overview's six stages. */
+  stage?: PrStage | "";
+  /** Open past the scope's cycle-time percentile: `p85` or `p95`. */
+  past?: "p85" | "p95" | "";
+  limit?: number;
+  cursor?: string;
+}
+
+/** Who has the next move on a pull request. "you" is "person" seen by the viewer. */
+export type PrTurn = "you" | "person" | "coderhelm" | "machines" | "done";
+
+/** The saved views every team has. */
+export type PrView = "my_turn" | "coderhelm_working" | "needs_decision" | "ready" | "stale";
+
+/** Exactly one per pull request, first match wins (the server decides). */
+export type PrState =
+  | "merged" | "closed" | "in_queue" | "left_queue" | "coderhelm_working" | "needs_decision" | "draft" | "waiting_on_pr"
+  | "conflicts" | "checks_failing" | "changes_requested" | "re_review" | "needs_reviewer" | "needs_review"
+  | "needs_code_owner" | "open_threads" | "checks_running" | "ready_auto_merge" | "ready_to_merge" | "unknown";
+
+/** Where a rule behind the next step is set. */
+export type PrRuleSource = "repo_rule" | "codeowners" | "required_check" | "team_rule" | "branch_rule";
+
+export interface PrNext {
+  code: string;
+  /** The needs sentence: the block, then who. */
+  text: string;
+  /** `coderhelm`, `ci`, `queue`, `nobody`, `author`, `person:<login>`, `team:<org>/<slug>`. */
+  from: string[];
+  since?: string | null;
+  rule?: PrRuleSource | string | null;
+}
+
+export interface PrPerson {
+  login: string;
+  /** author, committer, reviewer, commenter, requested, requester, coderhelm */
+  roles: string[];
+  coderhelm?: boolean;
+}
+
+export interface PrLink {
+  /** stack_base, stack_child, plan, depends */
+  kind: string;
+  repo: string;
+  number: number;
+  url?: string;
+  state?: PrState | string | null;
+}
+
+/** One open pull request as the list shows it. Fields past the key may be missing on older backends. */
+export interface PrRow {
+  key: string;
+  org: string;
+  repo: string;
+  number: number;
+  title: string;
+  url?: string;
+  author: { login: string; coderhelm?: boolean };
+  /** The person a CoderHelm pull request is for. */
+  for?: string | null;
+  draft?: boolean;
+  base?: string;
+  head?: string;
+  created_at?: string;
+  updated_at?: string;
+  state: PrState | string;
+  state_label?: string;
+  /** The overview's stage; null once merged or closed. */
+  stage?: PrStage | string | null;
+  /** Left draft, else created: every age starts here. */
+  ready_at?: string | null;
+  turn: PrTurn | string;
+  next: PrNext;
+  /** stale, stacked, agent_authored, large */
+  modifiers?: string[];
+  people?: PrPerson[];
+  checks?: { total: number; passed: number; failed: number; running: number; required_failed?: string[]; known?: boolean } | null;
+  reviews?: { approvals: number; required: number; changes_requested_by?: string[]; requested?: string[]; coderhelm_verdict?: string | null } | null;
+  conflict?: boolean | null;
+  open_threads?: number;
+  labels?: string[];
+  size?: { additions: number; deletions: number } | null;
+  last_action?: { actor: string; text: string; at: string } | null;
+  coderhelm?: { run_id?: string | null; session_id?: string | null; round?: number; working?: boolean; what?: string } | null;
+  links?: PrLink[];
+  waiting_since?: string | null;
+}
+
+export interface PrSource {
+  name: string;
+  read: "ok" | "held" | "failed" | string;
+  detail?: string;
+}
+
+/** One organization's reading of its closed and merged pull requests into history. */
+export interface PrBackfill {
+  owner: string;
+  months_read: number;
+  months_total: number;
+  done: boolean;
+  paused_until?: string | null;
+  paused_why?: string | null;
+  /** Pull requests read so far, per repo. */
+  repos?: Record<string, number>;
+  updated_at?: string | null;
+}
+
+export interface PrsPage {
+  prs: PrRow[];
+  total: number;
+  next?: string | null;
+  counts?: {
+    turn?: Partial<Record<PrTurn, number>>;
+    state?: Record<string, number>;
+    repo?: Record<string, number>;
+    org?: Record<string, number>;
+    views?: Partial<Record<PrView, number>>;
+  };
+  viewer?: string | null;
+  synced_at?: string | null;
+  sources?: PrSource[];
+  /** History reading per organization; absent or empty shows nothing. */
+  backfill?: PrBackfill[];
+}
+
+/** The six stages of an open pull request, in the strip's order. */
+export type PrStage = "draft" | "first_review" | "in_review" | "blocked" | "coderhelm_working" | "approved";
+
+/** Where a number goes: the list with a filter, the overview with a scope, or GitHub for closed work. */
+export interface OverviewLink {
+  list?: string;
+  overview?: string;
+  github?: string;
+}
+
+/** A metric the backend can't give yet, and why. Nothing is estimated in its place. */
+export interface OverviewMissing {
+  path: string;
+  /** `history`: the store is younger than the comparison; `not_recorded`: not stored yet. */
+  reason: "history" | "not_recorded" | string;
+  text: string;
+}
+
+export interface OverviewPercentiles {
+  p50: number;
+  p85: number;
+  p95?: number;
+}
+
+export interface OverviewStripCell {
+  stage: PrStage | string;
+  label: string;
+  count: number;
+  delta: number | null;
+  spark: number[] | null;
+  past_p85: number | null;
+  link: OverviewLink;
+}
+
+export interface OverviewDot {
+  key: string;
+  repo: string;
+  number: number;
+  title: string;
+  stage: PrStage | string;
+  state: string;
+  state_label: string;
+  age_secs: number;
+  coderhelm: boolean;
+  /** Who wrote it: a person, CoderHelm, or another bot (Dependabot and the like). */
+  author_type?: "person" | "coderhelm" | "bot";
+  band: "p50" | "p85" | "p95" | null;
+  /** The turn-holder has taken no human action for longer than the stage's p85 (drawn hollow). */
+  idle?: boolean;
+  /** Its required checks fail on the same check that fails on main (drawn with a ring). */
+  main_blocked?: boolean;
+}
+
+/** The ordered scale, with Quiet its own grey state. */
+export type RepoHealth = "healthy" | "at_risk" | "slipping" | "quiet";
+
+export interface OverviewRepo {
+  repo: string;
+  open: number;
+  stages: Partial<Record<PrStage, number>>;
+  past_p85: number;
+  past_p85_delta: number | null;
+  first_review: OverviewPercentiles | null;
+  arrivals: number;
+  merges: number;
+  spark: number[] | null;
+  oldest_secs: number | null;
+  reworked: number | null;
+  /** Idle past the stage p85, and abandoned candidates. */
+  stale?: number | null;
+  abandoned?: number | null;
+  /** Human-approved share of merges, 7 days; null under 10 merges. */
+  human_reviewed?: number | null;
+  human_reviewed_delta?: number | null;
+  /** First required-check rollup green on the first head, no rerun; null under 10 PRs. */
+  ci_first_try?: number | null;
+  /** Hours (in seconds) the default branch's required checks sat red this week; null when not recorded. */
+  main_red_secs?: number | null;
+  reverts?: number | null;
+  large_share?: number | null;
+  security_past_sla?: { count: number; worst: "critical" | "high" | "medium" | "low" } | null;
+  bypasses_unreviewed?: number | null;
+  /** Short words for what drove the health word: "2 crit past SLA", "main red 3h". */
+  flags?: string[];
+  health: RepoHealth | string;
+  why: string;
+  inherited: boolean;
+  link: OverviewLink;
+}
+
+/** One part of a summary line: words, or a number that comes from a fact and links to what produced it. */
+export type SummaryPart = { t: string } | { n: number; unit?: "count" | "secs" | "share"; fact: string; link: OverviewLink };
+
+export interface SummaryLine {
+  /** The fact the line is written from. */
+  fact: string;
+  parts: SummaryPart[];
+}
+
+/** One "Needs attention" item: a specific pull request or a group of them, with its owner (an item's owner, never a count per person) and age. */
+export interface SummaryItem extends SummaryLine {
+  rank: number;
+  /** Who owns the item: a team or CODEOWNERS entry, or a GitHub login only as the owner of that one item. */
+  owner: string | null;
+  owner_kind?: "person" | "team" | "codeowners" | null;
+  /** Why there is no owner: "no reviewer assigned", "several repos". */
+  owner_note?: string | null;
+  age_secs: number | null;
+  link: OverviewLink;
+}
+
+export interface SummaryTile {
+  /** The three fixed tiles: stale, failures, reviewed. */
+  fact: "stale" | "failures" | "reviewed" | string;
+  label: string;
+  value: number | null;
+  unit: "count" | "secs" | "share";
+  delta: number | null;
+  /** What the delta is against, in words: "was 95%", "+4". */
+  delta_words?: string | null;
+  /** A second number in the same tile (Failures: reverts beside main red time). */
+  second?: { value: number; unit: "count" | "secs" | "share"; label: string; link: OverviewLink } | null;
+  link: OverviewLink;
+}
+
+/**
+ * The summary block: a verdict, up to three numbers each with its change, up
+ * to five ranked items that need attention, what changed, and the stability
+ * and CoderHelm lines (always there, failures included). Every number in it
+ * comes from `facts`; a quiet week says what was checked.
+ */
+export interface OverviewSummary {
+  window: { from: string; to: string };
+  computed_at: string;
+  verdict: { state: "healthy" | "at_risk" | "slipping" | "quiet"; word: string; parts: SummaryPart[]; rule: string };
+  tiles: SummaryTile[];
+  attention: SummaryItem[];
+  /** More items past the five shown, in the list. */
+  more: { count: number; link: OverviewLink } | null;
+  quiet: { repos: number; open: number; parts: SummaryPart[] } | null;
+  changed: SummaryLine | null;
+  stability: SummaryLine;
+  coderhelm: SummaryLine & { link: OverviewLink };
+  /** How the block was made, for "view source". */
+  method: string;
+}
+
+export interface OverviewFact {
+  id: string;
+  kind: string;
+  scope: string;
+  value: number;
+  prev?: number | null;
+  delta?: number | null;
+  unusual?: boolean;
+  weight: number;
+  link: OverviewLink;
+}
+
+export interface PrsOverview {
+  scope: { org: string | null; repo: string | null; window: string; vs: string; repos: number; repos_read: number; orgs?: string[] };
+  synced_at?: string | null;
+  generated_at?: string | null;
+  history: {
+    days: number;
+    weeks: number;
+    young: boolean;
+    merged_90d: number;
+    since?: string | null;
+    /** Merged and closed PRs read back from GitHub at install, every author's, under the shared budget. */
+    backfill?: { repos: number; repos_read: number; done: boolean; days: number; held?: boolean } | null;
+  };
+  thresholds: {
+    scope: "org" | "repo" | string;
+    inherited: boolean;
+    min_merged: number;
+    min_weeks: number;
+    external: boolean;
+    cycle: OverviewPercentiles | null;
+    first_review: OverviewPercentiles | null;
+    bands: { key: string; label: string; secs: number; source: string }[];
+    rule: string;
+  };
+  open: number;
+  drafts: number;
+  strip: OverviewStripCell[];
+  turns: { person: number; coderhelm: number; machines: number; nobody: number };
+  /** The staleness states over the same open PRs. Null when not computable yet (see `missing`). */
+  conditions: {
+    stale: { count: number; delta: number | null; author: number; reviewer: number } | null;
+    abandoned: number | null;
+    zombie: number | null;
+    high_drift: number | null;
+    blocked_by_main: number | null;
+  };
+  needs_decision: { count: number; oldest_secs: number | null; link: OverviewLink };
+  aging: { dots: OverviewDot[]; total: number; shown: number };
+  repos: OverviewRepo[];
+  rollup: { health: RepoHealth | string; repo: string | null; rule: string };
+  review: {
+    flow: { week: string; requests: number; done: number }[] | null;
+    gap: number | null;
+    concentration: { top_share: number | null; reviewers: number; delta: number | null; where: { repo: string; share: number }[] | null };
+    depth: { merged_without_review: number | null; rubber_stamp: number | null; median_size: number | null; median_size_delta: number | null };
+    /** Merged PRs in exactly one coverage state, 7 days. */
+    coverage: { merged: number; human: number; ai_only: number; non_owner: number; bypass: number; none: number } | null;
+    first_review_human: OverviewPercentiles | null;
+    first_review_any: OverviewPercentiles | null;
+    /** Share per size bucket; null under 10 qualifying PRs. */
+    rubber_stamp_by_size: { small: number | null; medium: number | null; large: number | null } | null;
+    queue: { under_4h: number; h4_24: number; d1_3: number; over_3d: number } | null;
+    single_reviewer_paths: { repo: string; path: string }[] | null;
+    funnel: { raised: number; acknowledged: number; changed: number; verified: number; incorrect: number } | null;
+  };
+  stale: {
+    /** The headline: open, not draft or blocked, the turn-holder idle past the stage p85. Equals the Stale tile. */
+    stale: number | null;
+    /** A second measure, labeled apart: age since ready past the cycle-time p85, moving or not. */
+    past_usual: number | null;
+    on_author: number | null;
+    on_reviewer: number | null;
+    abandoned: { count: number; oldest_secs: number | null } | null;
+    zombie: number | null;
+    drift: { key: string; overlapping: number }[] | null;
+    draft_p85_secs: number | null;
+    archive_candidates: number | null;
+  };
+  failures: {
+    ci_first_try: { share: number | null; lo: number | null; hi: number | null; n: number } | null;
+    ci_fail_rate: { share: number | null; n: number } | null;
+    flaky: { count: number; new: number; top: { check: string; repo: string; retries: number }[] } | null;
+    main_red: { episodes: number; secs: number; repo: string | null; mean_to_green_secs: number | null } | null;
+    reverts: { count: number; coderhelm: number; coderhelm_merged: number; people: number; people_merged: number } | null;
+    /** Merged PRs later reverted or hotfixed, 30 days; null under 10 merges. */
+    proxy: number | null;
+    suspects: { kind: "hotfix" | "incident"; target: string; by: string; reason: string }[] | null;
+    queue_p95_secs: number | null;
+  };
+  security: {
+    sla_days: { critical: number; high: number; medium: number; low: number };
+    open: { critical: number; high: number; medium: number; low: number } | null;
+    past_sla: { key: string; severity: string; age_secs: number }[] | null;
+    bypasses: { count: number; reviewed_after: number } | null;
+    exempt_by_coderhelm: number | null;
+    no_human_approval: { total: number; person: number; coderhelm: number; bot: number } | null;
+    sensitive_without_owner: number | null;
+    dependency: { group: string; merge_rate: number | null; superseded: number | null }[] | null;
+    /** Open security alerts no pull request addresses yet. */
+    alerts?: {
+      open_without_pr: { critical: number; high: number; medium: number; low: number };
+      past_sla_without_pr: number;
+      oldest_secs: number | null;
+      /** `on`, `off`, `no_permission`, `not_accepted` or `unknown`. */
+      dependabot: string;
+      /** CoderHelm doesn't hold the security events permission yet. */
+      code_scanning: "needs_permission" | string;
+      text: string;
+    } | null;
+  };
+  /** Notable events this week, each kind behind its floor; at most 8 here. */
+  events: { at: string; repo: string; kind: string; text: string; link: OverviewLink; severity: number }[] | null;
+  coderhelm: {
+    author: { opened: number; merged: number; closed_unmerged: number; open: number; merge_rate: number | null; p50_merge_secs: number | null; waiting_on_people: number | null; rule: string };
+    fixer: { fixed: number; merged: number; closed_unmerged: number; open: number };
+    reviewer: { reviewed: number; findings: { p0: number; p1: number; p2: number } | null; verified_rate: number | null; p50_first_look_secs: number | null };
+    /** Every run ends in exactly one state. */
+    runs: { first_try: number; after_fixes: number; rerun_only: number; gave_up: number; blocked: number; stopped: number; reasons: { reason: string; count: number }[] } | null;
+    exceptions: {
+      needs_decision: number;
+      oldest_secs: number | null;
+      reworked: { coderhelm: number; people: number; coderhelm_merged: number; people_merged: number } | null;
+      merges: { on_approval: number; own_authority: number; exempt?: number | null } | null;
+      cost_per_merged: number | null;
+    };
+  };
+  /** One repo's scope adds two time views: open PRs by stage per day (12 weeks), and merged PRs' cycle times. */
+  repo_view?: {
+    flow: { day: string; stages: Partial<Record<PrStage, number>> }[] | null;
+    merged: { key: string; number: number; title: string; cycle_secs: number; merged_at: string; coderhelm: boolean }[] | null;
+  } | null;
+  facts: OverviewFact[];
+  summary: OverviewSummary;
+  missing: OverviewMissing[];
+  sources?: PrSource[];
+}
+
+/** A team's pull request settings: sensitive paths per repository, the
+ * security deadlines, and the opt-in digest and nudges (both off by default). */
+export interface PrSettings {
+  sensitive: Record<string, string[]>;
+  sla: { critical: number; high: number; medium: number; low: number };
+  digest: { enabled: boolean; channel: "slack" | "teams" | "email" | ""; to: string[] };
+  nudges: { enabled: boolean };
+  updated_at?: number;
+  updated_by?: string;
+}
+
+export interface PrChecklistLine {
+  key: string;
+  mark: "done" | "waiting" | "blocked" | "none" | string;
+  text: string;
+  source?: PrRuleSource | string | null;
+}
+
+export interface PrLedgerSpan {
+  /** coderhelm, ci, queue, nobody, person:<login> */
+  who: string;
+  from: string;
+  to?: string | null;
+  secs: number;
+}
+
+export interface PrTimelineEvent {
+  at: string;
+  actor: string;
+  coderhelm?: boolean;
+  kind: string;
+  text: string;
+  run_id?: string | null;
+}
+
+export interface PrRun {
+  run_id: string;
+  title: string;
+  status: string;
+  started_at?: string | null;
+  ended_at?: string | null;
+  url?: string;
+}
+
+export interface PrDetail {
+  pr: PrRow;
+  checklist: PrChecklistLine[];
+  ledger: { open_secs: number; spans: PrLedgerSpan[]; totals: { who: string; secs: number }[] };
+  timeline: PrTimelineEvent[];
+  runs: PrRun[];
+  synced_at?: string | null;
 }
 
 /** A person's stop of auto-merge. `by` is a GitHub login when `is_login`, else the user's email. */

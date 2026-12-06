@@ -1,12 +1,12 @@
 export function Skeleton({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
   return (
-    <div className={`animate-pulse bg-zinc-800/50 rounded ${className}`} style={style} />
+    <div className={`animate-pulse bg-hover rounded ${className}`} style={style} />
   );
 }
 
 export function CardSkeleton() {
   return (
-    <div className="p-4 bg-zinc-900/50 border border-zinc-800 rounded-lg">
+    <div className="p-4 bg-surface border border-line rounded-lg">
       <Skeleton className="h-3 w-20 mb-2" />
       <Skeleton className="h-6 w-16" />
     </div>
@@ -15,13 +15,13 @@ export function CardSkeleton() {
 
 export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
   return (
-    <div className="border border-zinc-800 rounded-lg overflow-hidden">
-      <div className="bg-zinc-900 px-4 py-3 flex gap-4">
+    <div className="border border-line rounded-lg overflow-hidden">
+      <div className="bg-raised px-4 py-3 flex gap-4">
         {Array.from({ length: cols }).map((_, i) => (
           <Skeleton key={i} className="h-3 w-20" />
         ))}
       </div>
-      <div className="divide-y divide-zinc-800">
+      <div className="divide-y divide-line">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="px-4 py-3 flex gap-4">
             {Array.from({ length: cols }).map((_, j) => (
@@ -36,7 +36,7 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
 
 export function ChartSkeleton() {
   return (
-    <div className="p-5 bg-zinc-900/50 border border-zinc-800 rounded-lg">
+    <div className="p-5 bg-surface border border-line rounded-lg">
       <Skeleton className="h-4 w-32 mb-4" />
       <div className="flex items-end gap-2 h-[260px]">
         {[40, 65, 50, 80, 55, 70].map((h, i) => (

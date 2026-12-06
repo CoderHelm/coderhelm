@@ -119,10 +119,10 @@ export function FilterSelect({
   onChange: (value: string) => void;
   options: readonly SelectItem[];
 }) {
-  return <Select aria-label={label} value={value} onChange={onChange} options={options} className="min-w-0 bg-zinc-900" />;
+  return <Select aria-label={label} value={value} onChange={onChange} options={options} className="min-w-0 bg-raised" />;
 }
 
-const subtleLink = `text-zinc-400 underline underline-offset-2 hover:text-zinc-200 rounded ${focusRing}`;
+const subtleLink = `text-fg-muted underline underline-offset-2 hover:text-fg rounded ${focusRing}`;
 
 /**
  * A live feed of every lookup CoderHelm and teammates run against connected
@@ -289,10 +289,10 @@ export function ActivityFeed({
     <section id="activity" aria-labelledby="activity-heading" className="mt-10 scroll-mt-8">
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <SectionHeading id="activity-heading">Activity</SectionHeading>
-        <span className="flex items-center gap-1.5 text-xs text-zinc-400" aria-live="polite">
+        <span className="flex items-center gap-1.5 text-xs text-fg-muted" aria-live="polite">
           <span
             aria-hidden="true"
-            className={`h-2 w-2 rounded-full ${following ? "bg-emerald-400 motion-safe:animate-pulse" : "bg-zinc-600"}`}
+            className={`h-2 w-2 rounded-full ${following ? "bg-good-solid motion-safe:animate-pulse" : "bg-line-emphasis"}`}
           />
           {following ? "Following live" : "Paused"}
         </span>
@@ -392,7 +392,7 @@ export function ActivityFeed({
                 summary={ev.outcome !== "ok" && ev.detail ? ev.detail : undefined}
                 summaryTone={ev.outcome === "failed" ? "danger" : "waiting"}
                 meta={[
-                  <span key="who" className="text-zinc-400">{actorLabel(ev)}</span>,
+                  <span key="who" className="text-fg-muted">{actorLabel(ev)}</span>,
                   ev.source_name,
                   <Time key="at" iso={ev.at} />,
                   ev.ms > 0 ? formatDuration(ev.ms) : null,
@@ -402,7 +402,7 @@ export function ActivityFeed({
                   <>
                     <OutcomePill outcome={ev.outcome} />
                     {repeats > 1 && (
-                      <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium tabular-nums text-zinc-300">
+                      <span className="rounded-full bg-control px-2 py-0.5 text-xs font-medium tabular-nums text-fg-secondary">
                         {repeats} times in a row
                       </span>
                     )}
@@ -415,19 +415,19 @@ export function ActivityFeed({
                   <>
                     <CodeBlock code={full} title="What was asked" wrap maxHeightClass="max-h-72" />
                     {ev.detail && (
-                      <p className="text-sm text-zinc-400">
-                        <span className="text-zinc-500">{ev.outcome === "ok" ? "Came back: " : ev.outcome === "refused" ? "Refused because: " : ev.outcome === "unknown_name" ? "Not sent, because: " : "Failed because: "}</span>
+                      <p className="text-sm text-fg-muted">
+                        <span className="text-fg-subtle">{ev.outcome === "ok" ? "Came back: " : ev.outcome === "refused" ? "Refused because: " : ev.outcome === "unknown_name" ? "Not sent, because: " : "Failed because: "}</span>
                         {ev.detail}
                       </p>
                     )}
                     {repeats > 1 && (
-                      <p className="text-sm text-zinc-400">
+                      <p className="text-sm text-fg-muted">
                         The same lookup {ev.outcome === "refused" ? "was refused" : ev.outcome === "unknown_name" ? "was stopped" : "failed"} {repeats} times in a row, from{" "}
                         <time dateTime={oldest.at}>{new Date(oldest.at).toLocaleString()}</time> to{" "}
                         <time dateTime={ev.at}>{new Date(ev.at).toLocaleString()}</time>.
                       </p>
                     )}
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
                       <span>Only the lookup is kept, never what came back.</span>
                       {ev.origin && !prUrl && (
                         <span className="[overflow-wrap:anywhere]">
@@ -435,7 +435,7 @@ export function ActivityFeed({
                           {workUrl ? (
                             <a href={workUrl} target="_blank" rel="noreferrer" className={subtleLink}>{ev.origin}</a>
                           ) : (
-                            <span className="text-zinc-400">{ev.origin}</span>
+                            <span className="text-fg-muted">{ev.origin}</span>
                           )}
                         </span>
                       )}

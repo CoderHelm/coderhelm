@@ -1,3 +1,4 @@
+import { quietForYou } from "./foryou-data";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -54,6 +55,8 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname;
+    // The menu's For you count (read with the shell on every page).
+    if (p === "/api/foryou") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(quietForYou()) });
     db.calls.push(`${req.method()} ${p}${url.search}`);
     if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: null, email: "admin@example.com", avatar_url: "", role: "admin" });
     if (p === "/api/usage") return json(route, { month: "2026-01", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
@@ -230,7 +233,7 @@ test("an alert's page shows its source, runs and text in words", async ({ page }
   await expect(page.getByText("Waiting for checks")).toBeVisible();
   await expect(page.getByText("awaiting_ci")).toHaveCount(0);
   await expect(page.getByText("Started by this alert")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Pull request" })).toHaveAttribute("href", "https://github.com/your-team/web/pull/12");
+  await expect(page.getByRole("link", { name: "Pull request", exact: true })).toHaveAttribute("href", "https://github.com/your-team/web/pull/12");
   // The facts list is two columns: each label sits beside its value.
   const label = await page.locator("dt", { hasText: "Source" }).boundingBox();
   const value = await page.locator("dd", { hasText: "CloudWatch alarm" }).boundingBox();

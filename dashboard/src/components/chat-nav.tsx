@@ -22,14 +22,14 @@ export const CHAT_NAV_SLOT = "chat-nav-slot";
 export function ChatSidebarNav() {
   return (
     <div data-testid="chat-nav">
-      <div data-settings-sticky="" className="sticky -top-3 z-10 -mx-3 bg-zinc-950 px-3 pb-1 pt-3">
+      <div data-settings-sticky="" className="sticky -top-3 z-10 -mx-3 bg-canvas px-3 pb-1 pt-3">
         <Link
           href="/"
-          className={`mb-3 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-100 ${focusRing}`}
+          className={`mb-3 flex items-center gap-2 rounded-md px-2 py-1.5 max-md:min-h-12 max-md:text-base text-sm text-fg-muted hover:bg-hover hover:text-fg ${focusRing}`}
         >
           <span aria-hidden="true">&lsaquo;</span> Back to CoderHelm
         </Link>
-        <p className="px-2 text-base font-semibold text-zinc-50">Chat</p>
+        <p className="px-2 text-base font-semibold text-fg-strong">Chat</p>
       </div>
       <div id={CHAT_NAV_SLOT} className="mt-2" />
     </div>

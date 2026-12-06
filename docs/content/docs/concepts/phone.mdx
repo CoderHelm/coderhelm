@@ -1,0 +1,65 @@
+---
+title: CoderHelm on a phone
+description: The dashboard on a phone opens on For you, what waits on you, and lets you answer, approve, merge or hand a failing check to CoderHelm on one screen.
+---
+
+On a phone, the dashboard is built for the short jobs that get CoderHelm moving again: answering its question, approving or merging a pull request, handing a failing check back to it, and checking how a run is going. Setting things up, editing plans and reading large diffs stay on a bigger screen.
+
+The examples on this page use a made-up team: an online bookstore with the repositories `acme/web`, `acme/api`, `acme/billing` and `acme/docs`, Dana Ortiz holding the phone, and teammates @mara, @theo, @jun and octocat.
+
+## The bottom bar
+
+Five places sit along the bottom of the screen, where your thumb reaches:
+
+- **For you**: what waits on you. It opens first when you visit the dashboard on a phone (you can choose another first page in **Customize**), and it carries the only number in the bar: how many things need you.
+- **Runs**: CoderHelm's work, running and finished.
+- **PRs**: every open pull request, grouped by whose turn it is.
+- **Chat**: ask CoderHelm about your code and your team's work, or start something.
+- **Menu**: everything else. It opens a full-screen list with a search field at the top, the same groups as the desktop sidebar (Security, Code review, Plans, Settings and the rest), your team, help and Sign out. Type a few letters ("sec pol") to jump straight to a page or a setting. Close it with **Close** or the phone's Back.
+
+![The Menu sheet on a phone, searching for "sec"](/images/phone/menu-search.png)
+
+## For you
+
+![For you on a phone: what needs you now, grouped by whose turn it is, with the suggestion line under the heading](/images/for-you/phone-busy.png)
+
+[For you](/getting-started/for-you) is your own page. On a phone it is the same page in one column:
+
+1. **Needs you now**, grouped by whose turn it is: reviews requested of you, your pull requests returned to you, and what CoderHelm asks you (its questions, tool calls to approve, plans and security findings waiting on you). Each row names its action ("Review", "Open checks", "Answer"), how long it has waited, and opens that exact item.
+2. **Your sprint**, with a fit for CoderHelm on each ticket and **Give to CoderHelm**.
+3. **CoderHelm is working for you**, **Waiting on others** and **Later**.
+
+Your private numbers and connected accounts follow at the bottom. A line under the heading counts CoderHelm's suggestions ("Suggested · 2 tickets · 1 review · See all"), and each suggestion sits under the row it acts on.
+
+A row leaves the page once the thing it points at is settled, wherever that happens, on your laptop included. To put one aside, press the clock on the row: it comes back tomorrow at 9:00, and **Later** lists it until then. The check marks it done. Both offer **Undo**, and both are kept for you on the server, so your laptop shows the same. **Customize** is in the **•••** menu beside the heading.
+
+![For you on a phone before any account is linked](/images/for-you/phone-not-connected.png)
+
+## Answering CoderHelm's question
+
+![Answering a question on a phone: the question, why it matters, what CoderHelm did so far, and suggested answers as buttons](/images/phone/answer.png)
+
+Press **Answer** on a question. One screen shows the question and why it matters, the run and pull request it belongs to, and what CoderHelm did so far. CoderHelm's suggested answers are large buttons: press one to fill in the reply, or type your own. **Send answer and continue** posts your answer on the ticket or issue as a reply from you, and the run carries on with it. The screen says **CoderHelm is continuing** and goes back to For you.
+
+## Approving and merging
+
+![The merge sheet on a phone: Merge #812 into main, checks pass and nothing blocks it](/images/phone/merge-sheet.png)
+
+A pull request row opens one screen that leads with what you need to decide, before any code:
+
+- **What it does**: CoderHelm's summary of the change and why, who it is by and the branch it goes into.
+- **Checks**: passing, running or failing, with each failing check named and a link to its log.
+- **CoderHelm's review**: its verdict, a link to the review, and how many approvals from people the repository needs.
+- **The changes**: lines added and removed, and the diff on GitHub.
+
+**Approve on GitHub** and **Merge** sit in a bar at the bottom of the screen. **Merge** always asks first, in a sheet that names the branch it merges into and lists anything that still blocks it (a failing check, a missing approval, a conflict). When nothing blocks it, **Merge on GitHub** opens the pull request to merge it there. When CoderHelm's own auto-merge on that pull request was stopped, the sheet offers **Re-arm auto-merge** instead: CoderHelm checks every condition again, then merges it.
+
+## Handing a failing check to CoderHelm
+
+When a check fails on one of CoderHelm's pull requests, the pull request screen offers **Fix with CoderHelm**. A short sheet names the failing checks; pressing **Fix with CoderHelm** in it picks the run up again on the same pull request, and CoderHelm reads why each check failed and pushes a fix. The screen then says **CoderHelm is fixing it**. On the merge sheet, a red check offers this hand-off in place of merging.
+
+## Checking a run
+
+![A run on a phone: its title, where it stands and its steps](/images/phone/run-detail.png)
+
+**Runs** lists CoderHelm's work. Open one to see where it stands, the step it is on and the steps before it, with the full log one tap deeper.

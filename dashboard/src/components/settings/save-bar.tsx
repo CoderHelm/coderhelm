@@ -56,7 +56,7 @@ export function SaveBar({
       aria-label="Save changes"
       data-testid={testId}
       className={`mt-8 rounded-lg border px-4 py-3 ${
-        raised ? "sticky bottom-4 z-10 border-zinc-600 bg-zinc-900/95 shadow-xl backdrop-blur" : "border-zinc-800 bg-zinc-900/40"
+        raised ? "sticky bottom-[calc(var(--bottom-bar)+1rem)] z-10 border-line-emphasis bg-raised/95 shadow-popover backdrop-blur" : "border-line bg-surface"
       }`}
     >
       {problem && (
@@ -67,7 +67,7 @@ export function SaveBar({
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p aria-live="polite" className={`text-sm ${dirty ? "text-amber-300" : "text-zinc-500"}`}>
+        <p aria-live="polite" className={`text-sm ${dirty ? "text-warn" : "text-fg-subtle"}`}>
           {dirty ? `${count} unsaved change${count === 1 ? "" : "s"}${context ? ` on ${context}` : ""}` : idleText}
         </p>
         <div className="flex flex-wrap gap-2">

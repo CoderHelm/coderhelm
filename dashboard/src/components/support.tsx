@@ -70,17 +70,20 @@ export function Avatar({
   url,
   support = false,
   size = "md",
+  oneLetter = false,
 }: {
   name: string;
   email?: string;
   url?: string;
   support?: boolean;
   size?: "sm" | "md";
+  /** One initial, for faces that overlap in a stack. */
+  oneLetter?: boolean;
 }) {
   const box = size === "sm" ? "h-6 w-6 text-xs" : "h-8 w-8 text-xs";
   if (support) {
     return (
-      <span aria-hidden="true" className={`${box} grid shrink-0 place-items-center rounded-full bg-sky-500/15 text-sky-300 ring-2 ring-zinc-950`}>
+      <span aria-hidden="true" className={`${box} grid shrink-0 place-items-center rounded-full bg-info-soft text-info ring-2 ring-canvas`}>
         <span className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"}>
           <LifeBuoyIcon />
         </span>
@@ -89,11 +92,57 @@ export function Avatar({
   }
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" aria-hidden="true" className={`${box} shrink-0 rounded-full bg-zinc-800 object-cover ring-2 ring-zinc-950`} />;
+    return <img src={url} alt="" aria-hidden="true" className={`${box} shrink-0 rounded-full bg-control object-cover ring-2 ring-canvas`} />;
   }
   return (
-    <span aria-hidden="true" className={`${box} grid shrink-0 place-items-center rounded-full font-semibold ring-2 ring-zinc-950 ${avatarTone(email || name)}`}>
-      {initials(name)}
+    <span aria-hidden="true" className={`${box} grid shrink-0 place-items-center rounded-full font-semibold ring-2 ring-canvas ${avatarTone(email || name)}`}>
+      {oneLetter ? initials(name).slice(0, 1) : initials(name)}
+    </span>
+  );
+}
+
+/** One face in an `AvatarGroup`. */
+export interface GroupPerson {
+  key: string;
+  name: string;
+  email?: string;
+  url?: string;
+  /** CoderHelm itself: its hexagon, never a person's circle. */
+  coderhelm?: boolean;
+}
+
+/** CoderHelm's own face: a hexagon, so it never passes for a person's avatar. */
+export function CoderHelmAvatar({ size = "sm" }: { size?: "sm" | "md" }) {
+  const box = size === "sm" ? "h-6 w-6" : "h-8 w-8";
+  return (
+    <span aria-hidden="true" data-testid="coderhelm-avatar" className={`${box} grid shrink-0 place-items-center text-info`}>
+      <svg viewBox="0 0 24 24" className="h-full w-full" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+        <path d="M12 2.2l8.5 4.9v9.8L12 21.8l-8.5-4.9V7.1z" />
+        <text x="12" y="15.2" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="currentColor" fillOpacity="1" stroke="none">AI</text>
+      </svg>
+    </span>
+  );
+}
+
+/** Overlapping avatars, with "+3" past `max` and every name for a screen reader. */
+export function AvatarGroup({ people, max = 5, label }: { people: GroupPerson[]; max?: number; label: string }) {
+  const shown = people.slice(0, max);
+  const more = people.length - shown.length;
+  return (
+    <span className="flex items-center" data-testid="avatar-stack" title={people.map((p) => p.name).join(", ")}>
+      <span className="sr-only">
+        {label}: {people.map((p) => p.name).join(", ")}
+      </span>
+      {shown.map((p, i) => (
+        <span key={p.key} className={`rounded-full ${i ? "-ml-1" : ""}`}>
+          {p.coderhelm ? <CoderHelmAvatar /> : <Avatar name={p.name} email={p.email} url={p.url} size="sm" oneLetter={people.length > 1} />}
+        </span>
+      ))}
+      {more > 0 && (
+        <span aria-hidden="true" className="-ml-1 grid h-6 min-w-6 place-items-center rounded-full bg-control px-1 text-xs font-medium text-fg-secondary ring-2 ring-canvas">
+          +{more}
+        </span>
+      )}
     </span>
   );
 }
@@ -101,24 +150,12 @@ export function Avatar({
 /** Overlapping avatars of everyone on a ticket, with "+3" past `max`. */
 export function AvatarStack({ ticket, avatars = {}, max = 5 }: { ticket: SupportTicket; avatars?: Record<string, string>; max?: number }) {
   const people = ticketPeople(ticket);
-  const shown = people.slice(0, max);
-  const more = people.length - shown.length;
   return (
-    <span className="flex items-center" data-testid="avatar-stack" title={people.map((p) => p.name).join(", ")}>
-      <span className="sr-only">
-        {people.length} {people.length === 1 ? "person" : "people"} on this ticket: {people.map((p) => p.name).join(", ")}
-      </span>
-      {shown.map((p, i) => (
-        <span key={p.key} className={i ? "-ml-2" : ""}>
-          <Avatar name={p.name} email={p.email} url={avatars[p.email.toLowerCase()]} size="sm" />
-        </span>
-      ))}
-      {more > 0 && (
-        <span aria-hidden="true" className="-ml-2 grid h-6 min-w-6 place-items-center rounded-full bg-zinc-800 px-1 text-xs font-medium text-zinc-300 ring-2 ring-zinc-950">
-          +{more}
-        </span>
-      )}
-    </span>
+    <AvatarGroup
+      max={max}
+      label={`${people.length} ${people.length === 1 ? "person" : "people"} on this ticket`}
+      people={people.map((p) => ({ key: p.key, name: p.name, email: p.email, url: avatars[p.email.toLowerCase()] }))}
+    />
   );
 }
 
@@ -152,10 +189,10 @@ function writeSeen(ticketId: string, at: string) {
 
 
 const EVENT_DOT: Record<ReturnType<typeof eventKind>, string> = {
-  people: "bg-violet-400",
-  status: "bg-emerald-400",
-  access: "bg-sky-400",
-  other: "bg-zinc-500",
+  people: "bg-done-solid",
+  status: "bg-good-solid",
+  access: "bg-info-solid",
+  other: "bg-neutral-solid",
 };
 
 /**
@@ -218,22 +255,22 @@ export function SupportThread({
       <ol
         aria-label="Conversation"
         data-testid="support-thread"
-        className="relative min-w-0 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-zinc-800"
+        className="relative min-w-0 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-control"
       >
         {entries.map((e, i) => {
           if (e.type === "hidden") {
             const others = e.count - e.messages;
             return (
-              <li key={`hidden-${e.from}`} className="relative py-2 pl-11">
+              <li key={`hidden-${e.from}`} className="relative py-2 pl-10">
                 <button
                   type="button"
                   onClick={() => setExpanded(true)}
                   data-testid="thread-show-earlier"
-                  className={`inline-flex min-h-8 items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-300 hover:border-zinc-500 hover:text-zinc-100 ${focusRing}`}
+                  className={`inline-flex min-h-8 items-center gap-2 rounded-full border border-line-strong bg-raised px-3 text-xs text-fg-secondary hover:border-line-emphasis hover:text-fg ${focusRing}`}
                 >
                   Show {e.messages} earlier message{e.messages === 1 ? "" : "s"}
                   {others > 0 && (
-                    <span className="text-zinc-500">
+                    <span className="text-fg-subtle">
                       and {others} update{others === 1 ? "" : "s"}
                     </span>
                   )}
@@ -243,10 +280,10 @@ export function SupportThread({
           }
           if (e.type === "unread") {
             return (
-              <li key="unread" role="separator" aria-label="New since you last looked" data-testid="unread-divider" className="relative flex items-center gap-2 py-2 pl-11 text-xs font-medium text-rose-300">
-                <span className="h-px flex-1 bg-rose-500/40" aria-hidden="true" />
+              <li key="unread" role="separator" aria-label="New since you last looked" data-testid="unread-divider" className="relative flex items-center gap-2 py-2 pl-10 text-xs font-medium text-bad">
+                <span className="h-px flex-1 bg-bad-solid/40" aria-hidden="true" />
                 New
-                <span className="h-px w-6 bg-rose-500/40" aria-hidden="true" />
+                <span className="h-px w-6 bg-bad-solid/40" aria-hidden="true" />
               </li>
             );
           }
@@ -254,15 +291,15 @@ export function SupportThread({
           const who = author(m, admin);
           if (e.type === "event") {
             return (
-              <li key={m.id} className="relative flex min-w-0 items-start gap-3 py-1.5 text-xs text-zinc-400" data-testid="support-event" data-event={eventKind(m.body)}>
+              <li key={m.id} className="relative flex min-w-0 items-start gap-3 py-1.5 text-xs text-fg-muted" data-testid="support-event" data-event={eventKind(m.body)}>
                 <span className="grid h-8 w-8 shrink-0 place-items-center" aria-hidden="true">
-                  <span className={`h-2 w-2 rounded-full ring-4 ring-zinc-950 ${EVENT_DOT[eventKind(m.body)]}`} />
+                  <span className={`h-2 w-2 rounded-full ring-4 ring-canvas ${EVENT_DOT[eventKind(m.body)]}`} />
                 </span>
                 <span className="min-w-0 pt-2 [overflow-wrap:anywhere]">
-                  <span className="font-medium text-zinc-400" title={who.title}>
+                  <span className="font-medium text-fg-muted" title={who.title}>
                     {who.name}
                   </span>{" "}
-                  {eventWords(m.body)} <Time iso={m.created_at} className="text-zinc-400" />
+                  {eventWords(m.body)} <Time iso={m.created_at} className="text-fg-muted" />
                 </span>
               </li>
             );
@@ -296,7 +333,7 @@ export function SupportThread({
             type="button"
             onClick={jump}
             data-testid="jump-to-latest"
-            className={`pointer-events-auto inline-flex min-h-8 items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900/95 px-3 text-xs font-medium text-zinc-200 shadow-lg hover:bg-zinc-800 ${focusRing}`}
+            className={`pointer-events-auto inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line-strong bg-raised/95 px-3 text-xs font-medium text-fg shadow-popover hover:bg-control ${focusRing}`}
           >
             Jump to latest <span aria-hidden="true">↓</span>
           </button>
@@ -340,12 +377,12 @@ function MessageRow({
           type="button"
           onClick={onExpand}
           aria-expanded="false"
-          className={`flex w-full min-w-0 items-center gap-3 rounded-lg py-1 pr-1 text-left text-sm hover:bg-zinc-900/60 ${focusRing}`}
+          className={`flex w-full min-w-0 items-center gap-3 rounded-lg py-1 pr-1 text-left text-sm hover:bg-surface ${focusRing}`}
         >
           <Avatar name={who.name} email={m.author_email} url={avatarUrl} support={support && !admin} />
-          <span className={`shrink-0 font-medium ${support ? "text-sky-300" : "text-zinc-200"}`}>{who.name}</span>
-          <span className="min-w-0 flex-1 truncate text-zinc-500">{m.body || (m.attachments?.length ? "Attached items" : "")}</span>
-          <Time iso={m.created_at} className="shrink-0 text-xs text-zinc-400" />
+          <span className={`shrink-0 font-medium ${support ? "text-info" : "text-fg"}`}>{who.name}</span>
+          <span className="min-w-0 flex-1 truncate text-fg-subtle">{m.body || (m.attachments?.length ? "Attached items" : "")}</span>
+          <Time iso={m.created_at} className="shrink-0 text-xs text-fg-muted" />
         </button>
       </li>
     );
@@ -362,15 +399,15 @@ function MessageRow({
       <div className="min-w-0 flex-1">
         {!continued && (
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className={`text-sm font-medium ${support ? "text-sky-300" : "text-zinc-100"}`} title={who.title} data-testid="message-author">
+            <span className={`text-sm font-medium ${support ? "text-info" : "text-fg"}`} title={who.title} data-testid="message-author">
               {who.name}
             </span>
-            {support && admin && <span className="rounded border border-sky-500/30 px-1 text-xs uppercase tracking-wide text-sky-300">Support</span>}
-            <Time iso={m.created_at} className="text-xs text-zinc-400" />
+            {support && admin && <span className="rounded border border-info-line px-1 text-xs text-info">Support</span>}
+            <Time iso={m.created_at} className="text-xs text-fg-muted" />
           </div>
         )}
         {main && (
-          <div className={`relative min-w-0 text-sm text-zinc-300 [overflow-wrap:anywhere] [&_p]:text-zinc-300 ${continued ? "" : "mt-0.5"}`}>
+          <div className={`relative min-w-0 text-sm text-fg-secondary [overflow-wrap:anywhere] [&_p]:text-fg-secondary ${continued ? "" : "mt-0.5"}`}>
             <div className={long && !more ? "max-h-64 overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" : ""} data-testid="support-message-body">
               <ChatMarkdown breaks>{main}</ChatMarkdown>
             </div>
@@ -379,7 +416,7 @@ function MessageRow({
                 type="button"
                 onClick={() => setMore(!more)}
                 aria-expanded={more}
-                className={`rounded text-xs font-medium text-zinc-400 underline underline-offset-4 hover:text-zinc-200 ${focusRing}`}
+                className={`rounded text-xs font-medium text-fg-muted underline underline-offset-4 hover:text-fg ${focusRing}`}
               >
                 {more ? "Show less" : "Show more"}
               </button>
@@ -394,7 +431,7 @@ function MessageRow({
               aria-expanded={showQuote}
               aria-label={showQuote ? "Hide quoted text" : "Show quoted text"}
               title={showQuote ? "Hide quoted text" : "Show quoted text"}
-              className={`rounded bg-zinc-800 px-1.5 text-xs leading-4 text-zinc-400 hover:text-zinc-200 ${focusRing}`}
+              className={`rounded bg-control px-1.5 text-xs leading-4 text-fg-muted hover:text-fg ${focusRing}`}
               data-testid="quoted-toggle"
             >
               •••
@@ -417,7 +454,7 @@ function MessageRow({
           type="button"
           onClick={() => onQuote(quoteFor(who.name, m.body))}
           aria-label={`Quote ${who.name}`}
-          className={`absolute right-0 top-3 rounded px-1.5 py-0.5 text-xs text-zinc-400 opacity-0 hover:text-zinc-200 focus-visible:opacity-100 group-hover:opacity-100 ${focusRing}`}
+          className={`absolute right-0 top-3 rounded px-1.5 py-0.5 text-xs text-fg-muted opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100 ${focusRing}`}
           data-testid="quote-message"
         >
           Quote
@@ -580,7 +617,7 @@ export function Composer({
 
   return (
     <form
-      className="min-w-0 rounded-xl border border-zinc-800 bg-zinc-950 transition-colors focus-within:border-zinc-600 motion-reduce:transition-none"
+      className="min-w-0 rounded-xl border border-line bg-canvas transition-colors focus-within:border-line-emphasis motion-reduce:transition-none"
       data-testid="composer"
       onSubmit={(e) => {
         e.preventDefault();
@@ -601,7 +638,7 @@ export function Composer({
           <AttachPicker chosen={items} onAdd={(i) => setItems([...items, i])} room={room} onClose={() => setPicking(false)} />
         </div>
       )}
-      <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-zinc-800/80 px-2 py-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line px-2 py-2">
         {attachRoom !== undefined && (
           <button
             type="button"
@@ -609,7 +646,7 @@ export function Composer({
             disabled={disabled || room <= 0}
             aria-expanded={picking}
             title={room <= 0 ? `This ticket has ${MAX_ATTACHMENTS} items, the most it can carry` : "Attach a run, review, release, plan, alert or data source"}
-            className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200 disabled:opacity-50 ${focusRing}`}
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs text-fg-muted hover:bg-raised hover:text-fg disabled:opacity-50 ${focusRing}`}
             data-testid="reply-attach"
           >
             <span aria-hidden="true" className="text-sm leading-none">
@@ -683,17 +720,17 @@ export function TicketPeople({
           return (
             <li key={p.key} className="flex min-w-0 items-center gap-2 text-sm" data-testid="ticket-person">
               <Avatar name={p.name} email={p.email} url={avatars[p.email.toLowerCase()]} size="sm" />
-              <span className="min-w-0 flex-1 truncate text-zinc-200" title={p.email || undefined}>
+              <span className="min-w-0 flex-1 truncate text-fg" title={p.email || undefined}>
                 {p.name}
-                {self && <span className="text-zinc-500"> (you)</span>}
+                {self && <span className="text-fg-subtle"> (you)</span>}
               </span>
-              <span className="shrink-0 text-xs text-zinc-400">{p.filer ? "Filed" : p.outside ? "CC'd" : ""}</span>
+              <span className="shrink-0 text-xs text-fg-muted">{p.filer ? "Filed" : p.outside ? "CC'd" : ""}</span>
               {removable && !self && (
                 <button
                   type="button"
                   onClick={() => void onRemove(p.outside ? { email: p.email } : { user_id: p.p?.user_id })}
                   aria-label={`Remove ${p.name} from this ticket`}
-                  className={`-mr-1 shrink-0 rounded px-1 text-zinc-500 hover:text-zinc-200 ${focusRing}`}
+                  className={`-mr-1 shrink-0 rounded px-1 text-fg-subtle hover:text-fg ${focusRing}`}
                 >
                   ×
                 </button>
@@ -720,9 +757,9 @@ export function TicketPeople({
           </button>
         )}
       </div>
-      {full && <p className="mt-2 text-xs text-zinc-400">A ticket can have {MAX_PARTICIPANTS} people besides the person who filed it.</p>}
+      {full && <p className="mt-2 text-xs text-fg-muted">A ticket can have {MAX_PARTICIPANTS} people besides the person who filed it.</p>}
       {adding && canManage && <AddPeople ticket={ticket} admin={admin} onAdd={onAdd} onClose={() => setAdding(false)} />}
-      <p className="mt-2 text-xs text-zinc-400">{note}</p>
+      <p className="mt-2 text-xs text-fg-muted">{note}</p>
     </div>
   );
 }
@@ -775,8 +812,8 @@ function AddPeople({
       label: (
         <span className="flex min-w-0 items-center gap-2">
           <Avatar name={personName(u.name || u.github_login, u.email)} email={u.email ?? ""} url={u.avatar_url ?? undefined} size="sm" />
-          <span className="min-w-0 truncate text-zinc-200">{personName(u.name || u.github_login, u.email)}</span>
-          {u.email && <span className="min-w-0 truncate text-xs text-zinc-400">{u.email}</span>}
+          <span className="min-w-0 truncate text-fg">{personName(u.name || u.github_login, u.email)}</span>
+          {u.email && <span className="min-w-0 truncate text-xs text-fg-muted">{u.email}</span>}
         </span>
       ),
     })),
@@ -787,8 +824,8 @@ function AddPeople({
             who: { email },
             label: (
               <span className="min-w-0">
-                <span className="block truncate text-zinc-200">Copy {email} by email</span>
-                <span className="block text-xs text-zinc-400">{admin ? "A team member's address adds them as a member." : "Not on the team: they get the emails but can't sign in."}</span>
+                <span className="block truncate text-fg">Copy {email} by email</span>
+                <span className="block text-xs text-fg-muted">{admin ? "A team member's address adds them as a member." : "Not on the team: they get the emails but can't sign in."}</span>
               </span>
             ),
           },
@@ -819,7 +856,7 @@ function AddPeople({
           : "";
 
   return (
-    <div className="mt-3 min-w-0 rounded-lg border border-zinc-800 bg-zinc-950 p-2" data-testid="add-people-form">
+    <div className="mt-3 min-w-0 rounded-lg border border-line bg-canvas p-2" data-testid="add-people-form">
       <div className="flex items-center gap-2">
         <label htmlFor="add-person" className="sr-only">
           {admin ? "Email address" : "Name or email"}
@@ -857,12 +894,12 @@ function AddPeople({
           placeholder={admin ? "name@example.com" : "Search the team, or type an email"}
           className={`${inputClass} min-w-0 flex-1`}
         />
-        <button type="button" onClick={onClose} className={`shrink-0 rounded px-2 py-1 text-xs text-zinc-400 hover:text-zinc-200 ${focusRing}`}>
+        <button type="button" onClick={onClose} className={`shrink-0 rounded px-2 py-1 text-xs text-fg-muted hover:text-fg ${focusRing}`}>
           Done
         </button>
       </div>
       {hint && (
-        <p className="mt-1.5 px-1 text-xs text-zinc-400" role="status">
+        <p className="mt-1.5 px-1 text-xs text-fg-muted" role="status">
           {hint}
         </p>
       )}
@@ -878,7 +915,7 @@ function AddPeople({
               onClick={() => !busy && void pick(o.who, o.user)}
               onMouseEnter={() => setActive(i)}
               data-testid="add-person-option"
-              className={`flex min-w-0 cursor-pointer items-center rounded-md px-2 py-1.5 text-sm ${i === active ? "bg-zinc-800/80" : ""}`}
+              className={`flex min-w-0 cursor-pointer items-center rounded-md px-2 py-1.5 text-sm ${i === active ? "bg-hover" : ""}`}
             >
               {o.label}
             </li>
@@ -894,8 +931,8 @@ function AddPeople({
 /** One titled block of the side panel. */
 export function PanelSection({ title, children, testId }: { title: ReactNode; children: ReactNode; testId?: string }) {
   return (
-    <section className="min-w-0 border-t border-zinc-800/80 pt-4 first:border-t-0 first:pt-0" data-testid={testId}>
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{title}</h2>
+    <section className="min-w-0 border-t border-line pt-4 first:border-t-0 first:pt-0" data-testid={testId}>
+      <h2 className="mb-2 text-section-title text-fg">{title}</h2>
       {children}
     </section>
   );
@@ -921,21 +958,21 @@ export function TicketContext({
     rows.push([
       "Team",
       <span key="team">
-        {ticket.team_name || "(no name)"} <span className="font-mono text-xs text-zinc-400">{ticket.team_id}</span>
+        {ticket.team_name || "(no name)"} <span className="font-mono text-xs text-fg-muted">{ticket.team_id}</span>
       </span>,
     ]);
   }
   if (c.page) {
     rows.push([
       "Page",
-      <Link key="page" href={c.page} className={`rounded text-zinc-200 underline underline-offset-4 hover:text-zinc-100 ${focusRing}`}>
+      <Link key="page" href={c.page} className={`rounded text-fg underline underline-offset-4 hover:text-fg-strong ${focusRing}`}>
         {pageWords(c.page)}
       </Link>,
     ]);
   }
   rows.push(["Created", <time key="c" dateTime={ticket.created_at}>{when(ticket.created_at)}</time>]);
   rows.push(["Updated", <time key="u" dateTime={ticket.updated_at}>{when(ticket.updated_at)}</time>]);
-  if (admin && c.user_agent) rows.push(["Browser", <span key="ua" className="wrap-anywhere text-zinc-500">{c.user_agent}</span>]);
+  if (admin && c.user_agent) rows.push(["Browser", <span key="ua" className="wrap-anywhere text-fg-subtle">{c.user_agent}</span>]);
   return (
     <div className="min-w-0" data-testid="ticket-context">
       {items.length > 0 && (
@@ -947,8 +984,8 @@ export function TicketContext({
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="text-zinc-500">{k}</dt>
-            <dd className="min-w-0 text-zinc-300 [overflow-wrap:anywhere]">{v}</dd>
+            <dt className="text-fg-subtle">{k}</dt>
+            <dd className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]">{v}</dd>
           </div>
         ))}
       </dl>
@@ -985,18 +1022,18 @@ export function TicketLayout({
             onClick={() => setDetailsOpen(!detailsOpen)}
             aria-expanded={detailsOpen}
             aria-controls="ticket-details"
-            className={`flex min-h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-left text-sm text-zinc-300 hover:text-zinc-100 @min-[860px]:hidden ${focusRing}`}
+            className={`flex min-h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-line px-3 py-2 text-left text-sm text-fg-secondary hover:text-fg @min-[860px]:hidden ${focusRing}`}
             data-testid="details-toggle"
           >
-            <span aria-hidden="true" className={`shrink-0 text-zinc-500 transition-transform motion-reduce:transition-none ${detailsOpen ? "rotate-90" : ""}`}>
+            <span aria-hidden="true" className={`shrink-0 text-fg-subtle transition-transform motion-reduce:transition-none ${detailsOpen ? "rotate-90" : ""}`}>
               ›
             </span>
             <span className="font-medium">Details</span>
-            <span className="min-w-0 flex-1 truncate text-xs text-zinc-400">{detailsSummary}</span>
+            <span className="min-w-0 flex-1 truncate text-xs text-fg-muted">{detailsSummary}</span>
           </button>
           <div
             id="ticket-details"
-            className={`${detailsOpen ? "mt-3 block" : "hidden"} min-w-0 space-y-4 rounded-lg border border-zinc-800 p-4 @min-[860px]:mt-0 @min-[860px]:block @min-[860px]:border-0 @min-[860px]:p-0`}
+            className={`${detailsOpen ? "mt-3 block" : "hidden"} min-w-0 space-y-4 rounded-lg border border-line p-4 @min-[860px]:mt-0 @min-[860px]:block @min-[860px]:border-0 @min-[860px]:p-0`}
             data-testid="ticket-details"
           >
             {details}
@@ -1022,15 +1059,15 @@ export function TicketHeader({
 }) {
   const opened = new Date(ticket.created_at);
   return (
-    <header className="min-w-0 border-b border-zinc-800/80 bg-zinc-950/95 pb-3 backdrop-blur md:sticky md:top-12 md:z-20 md:-mx-1 md:px-1 md:pt-2" data-testid="ticket-header">
+    <header className="min-w-0 border-b border-line bg-canvas/95 pb-3 backdrop-blur md:sticky md:top-12 md:z-20 md:-mx-1 md:px-1 md:pt-2" data-testid="ticket-header">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           {/* The page's title; the top bar above names the ticket in the trail. */}
           <PageHeader detail title={ticket.subject} titleClassName="text-xl sm:text-2xl" />
-          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
+          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
             {status}
             {ticket.priority !== "normal" && (
-              <span className={`rounded border px-1.5 py-0.5 font-medium ${ticket.priority === "urgent" ? "border-red-500/40 text-red-300" : "border-amber-500/40 text-amber-300"}`}>
+              <span className={`rounded border px-1.5 py-0.5 font-medium ${ticket.priority === "urgent" ? "border-bad-line text-bad" : "border-warn-line text-warn"}`}>
                 {PRIORITY_LABEL[ticket.priority]}
               </span>
             )}
@@ -1044,7 +1081,7 @@ export function TicketHeader({
               </time>
             </span>
           </div>
-          {note && <div className="mt-1 text-xs text-zinc-400">{note}</div>}
+          {note && <div className="mt-1 text-xs text-fg-muted">{note}</div>}
         </div>
         <div className="flex shrink-0 items-center gap-2">{people}</div>
       </div>
@@ -1059,7 +1096,7 @@ export function HelpLink({ item, children, className = "" }: { item: HelpTarget;
     <Link
       href={helpHref(pathname, item)}
       data-testid="help-link"
-      className={`inline-flex items-center gap-1.5 rounded text-xs text-zinc-400 hover:text-zinc-300 ${focusRing} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded text-xs text-fg-muted hover:text-fg-secondary ${focusRing} ${className}`}
     >
       <span className="h-3.5 w-3.5" aria-hidden="true">
         <LifeBuoyIcon />
@@ -1099,19 +1136,19 @@ export function AttachmentChips({
         const w = chipWords(item);
         const how = onRemove ? null : open ? open(item) : { href: itemHref(item) };
         const chip =
-          "inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border border-zinc-700/80 bg-zinc-900 px-2 text-xs text-zinc-300";
+          "inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border border-line-strong bg-raised px-2 text-xs text-fg-secondary";
         // The chip reads its full name to screen readers (and to tests);
         // the short visible form is decoration.
         const body = (
           <>
             <span className="sr-only">{w.full}</span>
-            <span aria-hidden="true" className="shrink-0 font-medium text-zinc-400">{w.kind}</span>
-            <span aria-hidden="true" className="shrink-0 text-zinc-400">·</span>
+            <span aria-hidden="true" className="shrink-0 font-medium text-fg-muted">{w.kind}</span>
+            <span aria-hidden="true" className="shrink-0 text-fg-muted">·</span>
             <span aria-hidden="true" className="min-w-0 truncate">{w.name}</span>
             {w.status && (
               <>
-                <span aria-hidden="true" className="shrink-0 text-zinc-400">·</span>
-                <span aria-hidden="true" className="shrink-0 text-zinc-500">{w.status}</span>
+                <span aria-hidden="true" className="shrink-0 text-fg-muted">·</span>
+                <span aria-hidden="true" className="shrink-0 text-fg-subtle">{w.status}</span>
               </>
             )}
           </>
@@ -1125,21 +1162,21 @@ export function AttachmentChips({
                   type="button"
                   onClick={() => onRemove(raw as SupportItemRef)}
                   aria-label={`Remove ${itemWords(item)}`}
-                  className={`-mr-1 shrink-0 rounded-full px-1 text-zinc-500 hover:text-zinc-200 ${focusRing}`}
+                  className={`-mr-1 shrink-0 rounded-full px-1 text-fg-subtle hover:text-fg ${focusRing}`}
                 >
                   ×
                 </button>
               </span>
             ) : how?.href && !how.onClick ? (
-              <Link href={how.href} title={w.full} className={`${chip} hover:border-zinc-500 hover:text-zinc-100 ${focusRing}`}>
+              <Link href={how.href} title={w.full} className={`${chip} hover:border-line-emphasis hover:text-fg ${focusRing}`}>
                 {body}
               </Link>
             ) : how?.onClick ? (
-              <button type="button" title={w.full} onClick={how.onClick} className={`${chip} hover:border-zinc-500 hover:text-zinc-100 ${focusRing}`}>
+              <button type="button" title={w.full} onClick={how.onClick} className={`${chip} hover:border-line-emphasis hover:text-fg ${focusRing}`}>
                 {body}
               </button>
             ) : (
-              <span className={`${chip} text-zinc-400`} title={how?.reason ? `${w.full}. ${how.reason}` : w.full}>
+              <span className={`${chip} text-fg-muted`} title={how?.reason ? `${w.full}. ${how.reason}` : w.full}>
                 {body}
               </span>
             )}
@@ -1235,7 +1272,7 @@ export function AttachPicker({
   const taken = (i: SupportItemRef) => chosen.some((c) => c.kind === i.kind && c.id === i.id);
 
   return (
-    <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950 p-2" data-testid="attach-picker">
+    <div className="min-w-0 rounded-lg border border-line bg-canvas p-2" data-testid="attach-picker">
       <div className="flex items-center gap-2">
         <label htmlFor="attach-search" className="sr-only">
           Find something to attach
@@ -1255,16 +1292,16 @@ export function AttachPicker({
           autoComplete="off"
         />
         {onClose && (
-          <button type="button" onClick={onClose} className={`shrink-0 rounded px-2 py-1 text-xs text-zinc-400 hover:text-zinc-200 ${focusRing}`}>
+          <button type="button" onClick={onClose} className={`shrink-0 rounded px-2 py-1 text-xs text-fg-muted hover:text-fg ${focusRing}`}>
             Done
           </button>
         )}
       </div>
-      <p className="mt-1.5 px-1 text-xs text-zinc-400">
+      <p className="mt-1.5 px-1 text-xs text-fg-muted">
         {room > 0 ? `You can attach ${room} more.` : `A ticket carries at most ${MAX_ATTACHMENTS} items.`} Only the name and a link are sent, never the contents.
       </p>
-      {busy && hits === null && <p className="mt-2 px-1 text-xs text-zinc-400">Searching…</p>}
-      {hits && hits.length === 0 && <p className="mt-2 px-1 text-xs text-zinc-400" role="status">Nothing matches.</p>}
+      {busy && hits === null && <p className="mt-2 px-1 text-xs text-fg-muted">Searching…</p>}
+      {hits && hits.length === 0 && <p className="mt-2 px-1 text-xs text-fg-muted" role="status">Nothing matches.</p>}
       {hits && hits.length > 0 && (
         <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto" aria-label="Matches">
           {hits.map((h) => {
@@ -1276,14 +1313,14 @@ export function AttachPicker({
                   disabled={already || room <= 0}
                   onClick={() => onAdd(h.item)}
                   data-testid="attach-result"
-                  className={`flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-zinc-800/70 disabled:opacity-50 ${focusRing}`}
+                  className={`flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-hover disabled:opacity-50 ${focusRing}`}
                 >
-                  <span className="mt-0.5 shrink-0 rounded border border-zinc-700 px-1 text-xs uppercase tracking-wide text-zinc-400">{KIND_LABEL[h.item.kind]}</span>
+                  <span className="mt-0.5 shrink-0 rounded border border-line-strong px-1 text-xs text-fg-muted">{KIND_LABEL[h.item.kind]}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-zinc-200">{h.item.label || h.item.id}</span>
-                    {h.sub && <span className="block truncate text-xs text-zinc-400">{h.sub}</span>}
+                    <span className="block truncate text-fg">{h.item.label || h.item.id}</span>
+                    {h.sub && <span className="block truncate text-xs text-fg-muted">{h.sub}</span>}
                   </span>
-                  <span className="shrink-0 text-xs text-zinc-400">{already ? "Attached" : "Attach"}</span>
+                  <span className="shrink-0 text-xs text-fg-muted">{already ? "Attached" : "Attach"}</span>
                 </button>
               </li>
             );

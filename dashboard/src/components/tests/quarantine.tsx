@@ -66,13 +66,13 @@ export function AutoFixNote({
   if (budgets.length === 0) return null;
   const off = budgets.every((b) => !b.on);
   return (
-    <div className="mb-4 rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3 text-sm" data-testid="auto-fix-note">
-      <ul className="space-y-1 text-zinc-200">
+    <div className="mb-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm" data-testid="auto-fix-note">
+      <ul className="space-y-1 text-fg">
         {budgets.map((b) => (
           <li key={b.repo} className="[overflow-wrap:anywhere]">{budgetLine(b, budgets.length > 1)}</li>
         ))}
       </ul>
-      <p className="mt-1.5 text-zinc-400">
+      <p className="mt-1.5 text-fg-muted">
         {off ? "Tests are worked oldest in quarantine first once they are on." : `Tests are worked oldest in quarantine first. ${reason || CAP_REASON}`}{" "}
         {canEdit && (
           <Link href="/tests?view=settings#auto-fixes" className={linkButton}>
@@ -114,23 +114,23 @@ export function ReleaseProgress({ progress }: { progress: QuarantineProgress }) 
         aria-valuemax={progress.needed}
         aria-valuenow={now}
         aria-valuetext={progress.line}
-        className="h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-zinc-800"
+        className="h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-control"
       >
-        <div className="h-full rounded-full bg-emerald-500/80" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-good-solid/80" style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-1 text-xs text-zinc-300 [overflow-wrap:anywhere]">{progress.line}</p>
+      <p className="mt-1 text-xs text-fg-secondary [overflow-wrap:anywhere]">{progress.line}</p>
     </div>
   );
 }
 
 const STATE_DOT: Record<string, string> = {
-  idle: "bg-zinc-500",
-  fix_running: "bg-sky-400",
-  fix_pr: "bg-sky-400",
-  fix_merged: "bg-emerald-400",
-  fix_failed: "bg-amber-400",
-  removal_running: "bg-sky-400",
-  removal_pr: "bg-sky-400",
+  idle: "bg-neutral-solid",
+  fix_running: "bg-info-solid",
+  fix_pr: "bg-info-solid",
+  fix_merged: "bg-good-solid",
+  fix_failed: "bg-warn-solid",
+  removal_running: "bg-info-solid",
+  removal_pr: "bg-info-solid",
 };
 
 /**
@@ -146,25 +146,25 @@ export function Standing({ test }: { test: TestCase }) {
   const showProgress = q.state === "fix_merged" || q.progress.passes > 0;
   return (
     <div className="mt-2 min-w-0 space-y-1.5 text-sm" data-testid="standing" data-state={q.state}>
-      <p className="flex min-w-0 items-start gap-2 text-zinc-100">
-        <span aria-hidden="true" className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${STATE_DOT[q.state] ?? "bg-zinc-500"}`} />
+      <p className="flex min-w-0 items-start gap-2 text-fg">
+        <span aria-hidden="true" className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${STATE_DOT[q.state] ?? "bg-neutral-solid"}`} />
         <span className="min-w-0 [overflow-wrap:anywhere]">
           {q.state === "fix_merged" ? "Fix merged, proving itself" : q.headline}
           {q.link && <span className="ml-2 inline-block"><StandingLink link={q.link} /></span>}
         </span>
       </p>
       {test.unstable && (
-        <p className="text-xs text-amber-200 [overflow-wrap:anywhere]" data-testid="unstable">{test.unstable}</p>
+        <p className="text-xs text-warn-strong [overflow-wrap:anywhere]" data-testid="unstable">{test.unstable}</p>
       )}
       {showProgress && <ReleaseProgress progress={q.progress} />}
       {q.attempt && (
-        <p className="text-xs text-zinc-300 [overflow-wrap:anywhere]" data-testid="last-attempt">
+        <p className="text-xs text-fg-secondary [overflow-wrap:anywhere]" data-testid="last-attempt">
           {q.attempt}{" "}
           {q.attempt_link && <StandingLink link={q.attempt_link} />}
         </p>
       )}
       {q.why && (
-        <p className="text-xs text-zinc-400 [overflow-wrap:anywhere]" data-testid="why-not-fixed">{q.why}</p>
+        <p className="text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="why-not-fixed">{q.why}</p>
       )}
     </div>
   );
@@ -341,19 +341,19 @@ export function QuarantineView({ repo, canEdit, ticketDays = 2 }: { repo: string
             />
           )}
           {old.length > 0 && (
-            <p className="mb-3 text-sm text-amber-200">{plural(old.length, "test has", "tests have")} been quarantined for over {plural(ticketDays, "day")}.</p>
+            <p className="mb-3 text-sm text-warn-strong">{plural(old.length, "test has", "tests have")} been quarantined for over {plural(ticketDays, "day")}.</p>
           )}
           {anyPickable && (
             <div
-              className="mb-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-2 text-sm"
+              className="mb-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm"
               data-testid="quarantine-bulk"
             >
-              <label className="flex cursor-pointer items-center gap-2.5 text-zinc-300">
+              <label className="flex cursor-pointer items-center gap-2.5 text-fg-secondary">
                 <input
                   type="checkbox"
                   checked={allPicked}
                   onChange={(e) => pickAll(e.target.checked)}
-                  className={`h-4 w-4 cursor-pointer accent-zinc-100 ${focusRing}`}
+                  className={`h-4 w-4 cursor-pointer accent-fg ${focusRing}`}
                 />
                 {chosen.length > 0 ? `${plural(chosen.length, "test")} selected` : "Select all"}
               </label>

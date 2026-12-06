@@ -301,7 +301,7 @@ function NewPlan() {
 
   return (
     // The column fills the window under the top bar (3rem plus its border).
-    <Page className="flex h-[calc(100dvh-5.25rem)] flex-col md:h-[calc(100dvh-7.25rem)]">
+    <Page className="flex h-[calc(100dvh-5.75rem-var(--bottom-bar)-env(safe-area-inset-top))] flex-col md:h-[calc(100dvh-7.25rem)]">
       <PageHeader
         title="New plan"
         actions={

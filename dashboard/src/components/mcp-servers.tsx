@@ -22,9 +22,9 @@ import { DangerRow, PanelDetails, PanelSection, SignInControl } from "./integrat
 // their vendor's own remote server.
 
 const ACCESS: Record<McpTool["access"], { label: string; cls: string; hint: string }> = {
-  read: { label: "Reads", cls: "border-emerald-500/30 text-emerald-300", hint: "The server says this tool only reads." },
-  write: { label: "Writes", cls: "border-amber-500/30 text-amber-300", hint: "The server says this tool can change data." },
-  unknown: { label: "Not said", cls: "border-zinc-700 text-zinc-400", hint: "The server doesn't say whether this tool changes data." },
+  read: { label: "Reads", cls: "border-good-line text-good", hint: "The server says this tool only reads." },
+  write: { label: "Writes", cls: "border-warn-line text-warn", hint: "The server says this tool can change data." },
+  unknown: { label: "Not said", cls: "border-line-strong text-fg-muted", hint: "The server doesn't say whether this tool changes data." },
 };
 
 /** Starts a catalog server's sign-in through its vendor's remote server (setting it up first if needed). */
@@ -197,22 +197,22 @@ export function AddMcpServerDialog({
         </Field>
 
         {detected && (
-          <div data-testid="mcp-detected" data-auth={detected.auth} className="flex flex-col gap-4 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3">
-            <p className="text-sm text-zinc-300">
+          <div data-testid="mcp-detected" data-auth={detected.auth} className="flex flex-col gap-4 rounded-lg border border-line bg-inset p-3">
+            <p className="text-sm text-fg-secondary">
               {detected.auth === "oauth" && (
                 <>
-                  <span className="font-medium text-zinc-100">Signs in with OAuth</span> through {hostOf(detected.issuer ?? "")}. You approve access on its page, and
+                  <span className="font-medium text-fg">Signs in with OAuth</span> through {hostOf(detected.issuer ?? "")}. You approve access on its page, and
                   CoderHelm keeps the sign-in sealed, renews it and never shows it to a model.
                 </>
               )}
               {detected.auth === "header" && (
                 <>
-                  <span className="font-medium text-zinc-100">Uses a key</span> sent in a request header. It is sealed when saved and never shown again.
+                  <span className="font-medium text-fg">Uses a key</span> sent in a request header. It is sealed when saved and never shown again.
                 </>
               )}
               {detected.auth === "none" && (
                 <>
-                  <span className="font-medium text-zinc-100">Needs no sign-in.</span> It lists {detected.tool_count ?? 0} tool
+                  <span className="font-medium text-fg">Needs no sign-in.</span> It lists {detected.tool_count ?? 0} tool
                   {detected.tool_count === 1 ? "" : "s"}.
                 </>
               )}
@@ -222,7 +222,7 @@ export function AddMcpServerDialog({
             </Field>
             {detected.auth === "oauth" && (
               <div className="flex flex-col gap-2">
-                <span className="text-sm font-semibold text-zinc-100">Who signs in</span>
+                <span className="text-sm font-semibold text-fg">Who signs in</span>
                 <Segmented
                   label="Who signs in"
                   value={sharing}
@@ -232,7 +232,7 @@ export function AddMcpServerDialog({
                     { value: "personal", label: "Each person" },
                   ]}
                 />
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm text-fg-muted">
                   {sharing === "shared"
                     ? "An admin signs in once and every agent uses that account."
                     : "Each person connects their own account. Agents use it for that person's work; reviews and scheduled runs don't get it."}
@@ -241,7 +241,7 @@ export function AddMcpServerDialog({
             )}
             {manual && (
               <div className="flex flex-col gap-3" data-testid="mcp-manual-client">
-                <p className="text-sm text-amber-300">
+                <p className="text-sm text-warn">
                   This sign-in server can&apos;t register CoderHelm on its own. Register an OAuth app with the vendor using this redirect address, then paste its client id.
                 </p>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -270,7 +270,7 @@ export function AddMcpServerDialog({
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-red-400" data-testid="mcp-add-error">
+          <p role="alert" className="text-sm text-bad" data-testid="mcp-add-error">
             {error}
           </p>
         )}
@@ -416,7 +416,7 @@ export function McpServerPanel({
       {/* Not connected: what happens, one action, what comes next. */}
       {view.status === "not_connected" && (
         <>
-          <p className="text-sm text-zinc-300" data-testid="mcp-status-reason">
+          <p className="text-sm text-fg-secondary" data-testid="mcp-status-reason">
             {personal
               ? `Each person signs in to ${s.name} with their own account. Agents use it for that person's work, with only the tools an admin allowed.`
               : `You sign in at ${hostOf(s.url)}, then pick which of its tools agents may use. Agents get none until you do.`}
@@ -428,7 +428,7 @@ export function McpServerPanel({
 
       {/* Connected: its tools, instructions and calls. Nothing before that. */}
       {connected && view.reason && (
-        <p className="text-sm text-zinc-400" data-testid="mcp-status-reason">
+        <p className="text-sm text-fg-muted" data-testid="mcp-status-reason">
           {view.reason}
         </p>
       )}
@@ -535,7 +535,7 @@ function ClientForm({ server, onSaved }: { server: McpServer; onSaved: (s: McpSe
   }, []);
   return (
     <form
-      className="flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3"
+      className="flex flex-col gap-3 rounded-lg border border-warn-line bg-warn-soft p-3"
       onSubmit={async (e) => {
         e.preventDefault();
         setError("");
@@ -547,7 +547,7 @@ function ClientForm({ server, onSaved }: { server: McpServer; onSaved: (s: McpSe
         }
       }}
     >
-      <p className="text-sm text-amber-200">
+      <p className="text-sm text-warn-strong">
         This sign-in server can&apos;t register CoderHelm on its own. Register an OAuth app with the vendor using this redirect address, then paste its client id.
       </p>
       {redirect && (
@@ -563,7 +563,7 @@ function ClientForm({ server, onSaved }: { server: McpServer; onSaved: (s: McpSe
         {(props) => <SecretInput {...props} value={secret} onChange={(e) => setSecret(e.target.value)} />}
       </Field>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
@@ -608,7 +608,7 @@ function KeyForm({ server, onSaved }: { server: McpServer; onSaved: (s: McpServe
           {(props) => <SecretInput {...props} value={value} onChange={(e) => setValue(e.target.value)} />}
         </Field>
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}
@@ -638,7 +638,7 @@ function ToolPicker({ server, canEdit, me, onSaved }: { server: McpServer; canEd
     // Nothing to pick: said only once the server was asked and listed none.
     if (!server.tools_listed_at) return null;
     return (
-      <p className="text-sm text-zinc-400" data-testid="mcp-no-tools">
+      <p className="text-sm text-fg-muted" data-testid="mcp-no-tools">
         The server lists no tools.
       </p>
     );
@@ -672,8 +672,8 @@ function ToolPicker({ server, canEdit, me, onSaved }: { server: McpServer; canEd
 
   return (
     <fieldset className="min-w-0" data-testid="mcp-tool-picker">
-      <legend className="text-sm font-semibold text-zinc-100">{canEdit ? "Tools agents may use" : "Tools agents use"}</legend>
-      <p className="mt-1 text-sm text-zinc-400">
+      <legend className="text-sm font-semibold text-fg">{canEdit ? "Tools agents may use" : "Tools agents use"}</legend>
+      <p className="mt-1 text-sm text-fg-muted">
         {canEdit ? "Only checked tools exist for agents. Prefer tools that read; allow writes only where an agent should change things." : "An admin picks these."}
       </p>
       {waiting.length > 0 && (
@@ -692,7 +692,7 @@ function ToolPicker({ server, canEdit, me, onSaved }: { server: McpServer; canEd
           </Callout>
         </div>
       )}
-      <ul className="mt-3 divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+      <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
         {shown.map((t) => {
           const a = ACCESS[t.access];
           const id = `${server.id}-tool-${t.name}`;
@@ -702,7 +702,7 @@ function ToolPicker({ server, canEdit, me, onSaved }: { server: McpServer; canEd
                 <input
                   id={id}
                   type="checkbox"
-                  className="mt-1 h-4 w-4 shrink-0 accent-zinc-100"
+                  className="mt-1 h-4 w-4 shrink-0 accent-fg"
                   checked={pick.has(t.name)}
                   disabled={!t.offerable}
                   onChange={(e) =>
@@ -721,23 +721,23 @@ function ToolPicker({ server, canEdit, me, onSaved }: { server: McpServer; canEd
                   <span title={a.hint} className={`rounded-full border px-2 py-0.5 text-xs ${a.cls}`} data-testid="mcp-tool-access">
                     {a.label}
                   </span>
-                  {t.allowed && !t.approved && <span className="text-xs text-amber-300">Waiting for approval</span>}
-                  {!t.offerable && <span className="text-xs text-zinc-400">Name too long for agents</span>}
+                  {t.allowed && !t.approved && <span className="text-xs text-warn">Waiting for approval</span>}
+                  {!t.offerable && <span className="text-xs text-fg-muted">Name too long for agents</span>}
                 </span>
-                {t.description && <span className="mt-0.5 line-clamp-2 block text-xs text-zinc-400">{t.description}</span>}
+                {t.description && <span className="mt-0.5 line-clamp-2 block text-xs text-fg-muted">{t.description}</span>}
               </label>
             </li>
           );
         })}
-        {shown.length === 0 && <li className="px-3 py-2 text-sm text-zinc-500">None yet.</li>}
+        {shown.length === 0 && <li className="px-3 py-2 text-sm text-fg-subtle">None yet.</li>}
       </ul>
       {server.skipped.length > 0 && (
-        <p className="mt-2 text-xs text-zinc-400">
+        <p className="mt-2 text-xs text-fg-muted">
           Not offered: {server.skipped.map((x) => `${x.name} (${x.reason})`).join("; ")}.
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-400">
+        <p role="alert" className="mt-2 text-sm text-bad">
           {error}
         </p>
       )}
@@ -813,9 +813,9 @@ function Activity({ server }: { server: McpServer }) {
       <ul className="flex flex-col gap-1" data-testid="mcp-activity">
         {calls.map((c, i) => (
           <li key={i} className="min-w-0">
-            <span className={c.ok ? "text-zinc-300" : "text-red-300"}>{c.ok ? "OK" : "Failed"}</span> <Code className="text-xs">{c.tool}</Code> · {c.actor} ·{" "}
+            <span className={c.ok ? "text-fg-secondary" : "text-bad"}>{c.ok ? "OK" : "Failed"}</span> <Code className="text-xs">{c.tool}</Code> · {c.actor} ·{" "}
             {timeAgo(c.at)}
-            {c.detail && <span className="block text-xs text-zinc-400">{c.detail}</span>}
+            {c.detail && <span className="block text-xs text-fg-muted">{c.detail}</span>}
           </li>
         ))}
       </ul>
