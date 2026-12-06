@@ -804,10 +804,10 @@ test("small screens: the menu opens, navigates and closes with Escape", async ({
   await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Data sources/ })).toBeVisible();
 
-  // Backdrop click closes too.
+  // The sheet fills the phone's screen, so its Close button closes it too.
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
-  await page.mouse.click(370, 400);
+  await page.getByTestId("menu-close").click();
   await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
 });
 
