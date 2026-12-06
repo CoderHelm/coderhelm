@@ -22,7 +22,7 @@ interface TipEntry { name: string; value: number; color: string }
 function Tip({ active, payload, label, percent }: { active?: boolean; payload?: TipEntry[]; label?: string; percent?: boolean }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-line bg-inset px-3 py-2 shadow-popover">
+    <div className="rounded-lg border border-line bg-canvas/95 px-3 py-2 shadow-popover">
       <p className="mb-1 text-xs text-fg-muted">{label}</p>
       {payload.map((e) => (
         <p key={e.name} className="flex items-center gap-2 text-xs">

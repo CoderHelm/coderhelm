@@ -15,8 +15,8 @@ export interface PhoneBarItem {
 }
 
 const TONE: Record<NonNullable<PhoneBarItem["count"]>["tone"], string> = {
-  danger: "bg-bad-solid text-fg-strong",
-  info: "bg-info-solid text-fg-strong",
+  danger: "bg-bad-solid text-fg-inverse",
+  info: "bg-info-solid text-fg-inverse",
   waiting: "bg-warn-solid text-fg-inverse",
 };
 
@@ -53,7 +53,7 @@ export function PhoneBar({
     <nav
       aria-label="Main"
       data-testid="phone-bar"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-inset pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur supports-[backdrop-filter]:bg-inset md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur supports-[backdrop-filter]:bg-canvas/85 md:hidden"
     >
       <ul className="mx-auto flex max-w-xl">
         {items.map((it) => (

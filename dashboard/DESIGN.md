@@ -118,7 +118,8 @@ Use the shared pieces before writing classes: `<Page>`, `<PageHeader>`,
 `node scripts/ui-lint.mjs` (part of `npm run lint`) fails on:
 
 - `type-ramp`: `text-[13px]`, `text-[0.8rem]`, `text-4xl` and up,
-  `font-bold`, `font-light`, `leading-[1.1]`, a numeric `fontSize` in code;
+  `font-bold`, `font-light`, `leading-[1.1]`, an `uppercase` label, a numeric
+  `fontSize` in code;
 - `spacing-scale`: an arbitrary or off-scale padding, margin or gap;
 - `raw-hex`: a hex color outside the two token files;
 - `token-drift`: `src/lib/tokens.ts` disagreeing with `tokens.css`;

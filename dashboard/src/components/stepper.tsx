@@ -68,7 +68,7 @@ export function StepDot({ state, number }: { state: "done" | "current" | "upcomi
       aria-hidden="true"
       className={`w-6 h-6 shrink-0 rounded-full border flex items-center justify-center text-xs ${
         state === "done"
-          ? "bg-good-solid border-good-solid text-good"
+          ? "bg-good-solid border-good-solid text-fg-inverse"
           : state === "current"
             ? "border-fg text-fg"
             : "border-line-emphasis text-fg-muted"

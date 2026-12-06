@@ -84,6 +84,8 @@
   --ch-accent: #93c5fd;
   --ch-accent-strong: #bfdbfe;
   --ch-accent-solid: #3b82f6;
+  /* A filled button in the accent: deep enough for white text (5.2:1). */
+  --ch-accent-emphasis: #2563eb;
   --ch-accent-soft: rgb(59 130 246 / 0.12);
   --ch-accent-line: rgb(59 130 246 / 0.35);
 
@@ -163,6 +165,7 @@
   --color-accent: var(--ch-accent);
   --color-accent-strong: var(--ch-accent-strong);
   --color-accent-solid: var(--ch-accent-solid);
+  --color-accent-emphasis: var(--ch-accent-emphasis);
   --color-accent-soft: var(--ch-accent-soft);
   --color-accent-line: var(--ch-accent-line);
 

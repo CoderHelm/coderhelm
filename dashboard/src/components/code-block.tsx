@@ -131,7 +131,7 @@ export function CodeBlock({
         </figcaption>
       )}
       {!title && (
-        <div className="absolute right-1 top-1 z-10 rounded-md bg-inset [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/code:opacity-100 [@media(hover:hover)]:has-[:focus-visible]:opacity-100">
+        <div className="absolute right-1 top-1 z-10 rounded-md bg-canvas/90 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/code:opacity-100 [@media(hover:hover)]:has-[:focus-visible]:opacity-100">
           {button}
         </div>
       )}

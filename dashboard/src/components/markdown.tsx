@@ -23,7 +23,7 @@ export function Markdown({ children, codeLang }: { children: string; /** The lan
         ol: ({ children }) => <ol className={`list-decimal pl-5 marker:text-fg-subtle text-sm text-fg-secondary mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ol>,
         li: ({ children }) => <li className="leading-relaxed [&>ul]:mt-1 [&>ol]:mt-1 [&>ul]:mb-0 [&>ol]:mb-0">{children}</li>,
         ...(codeLang ? markdownCodeFor(codeLang) : markdownCode),
-        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent underline underline-offset-2">{children}</a>,
+        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-strong underline underline-offset-2">{children}</a>,
         blockquote: ({ children }) => <blockquote className={`border-l-2 border-line-strong pl-3 text-sm text-fg-muted italic mb-2 ${MEASURE}`}>{children}</blockquote>,
         // A table wider than its card scrolls inside it, with a fade on the edge that has more, so a cut-off column reads as "scroll", not as clipped text.
         table: ({ children }) => (
@@ -65,7 +65,7 @@ export function InlineMarkdown({ children }: { children: string }) {
         p: ({ children }) => <>{children}</>,
         code: ({ children }) => <Code>{children}</Code>,
         strong: ({ children }) => <strong className="font-semibold text-fg">{children}</strong>,
-        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent underline underline-offset-2">{children}</a>,
+        a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-strong underline underline-offset-2">{children}</a>,
       }}
     >
       {children}

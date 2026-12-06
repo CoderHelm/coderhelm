@@ -129,7 +129,7 @@ function MenuLink({ href, current, attention, children }: { href: string; curren
         prefetch={false}
         aria-current={current ? "page" : undefined}
         className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
-          current ? "bg-control font-medium text-fg-strong max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-fg-secondary hover:bg-hover hover:text-fg"
+          current ? "bg-control font-medium text-fg-strong max-md:shadow-[inset_3px_0_0_var(--color-accent-solid)]" : "text-fg-secondary hover:bg-hover hover:text-fg"
         }`}
       >
         <span className="min-w-0 truncate">{children}</span>

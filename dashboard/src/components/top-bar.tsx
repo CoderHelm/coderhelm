@@ -166,7 +166,7 @@ function TopBarFrame({ teamName, canGoBack }: { teamName?: string; canGoBack: bo
   return (
     <div
       data-testid="topbar"
-      className="sticky top-0 z-30 border-b border-line bg-inset pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-inset"
+      className="sticky top-0 z-30 border-b border-line bg-canvas/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-canvas/80"
     >
       <title>{tab ? `${tab} · CoderHelm` : "CoderHelm"}</title>
       <div className="mx-auto box-content flex h-12 max-w-6xl min-w-0 items-center gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-8">

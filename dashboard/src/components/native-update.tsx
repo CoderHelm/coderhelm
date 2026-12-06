@@ -151,7 +151,7 @@ export function NativeUpdateCard({
             </p>
             <UpdateSteps at={phase === "preparing" ? "prepare" : "apply"} />
             <div className="mt-2 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-control" role="progressbar" aria-label={title} aria-busy="true">
-              <div className="h-full w-1/3 rounded-full bg-accent-soft animate-pulse motion-reduce:animate-none" />
+              <div className="h-full w-1/3 rounded-full bg-accent-solid/70 animate-pulse motion-reduce:animate-none" />
             </div>
           </>
         )}

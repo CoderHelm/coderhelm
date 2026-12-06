@@ -29,7 +29,7 @@ export interface ToneLook {
 
 export const TONES: Record<Tone, ToneLook> = {
   live: { dot: "bg-info-solid", text: "text-info", chip: "border-info-line bg-info-soft text-info", pulse: true },
-  queued: { dot: "bg-info-soft", text: "text-info", chip: "border-info-line bg-info-soft text-info", pulse: true },
+  queued: { dot: "bg-info-solid/60", text: "text-info", chip: "border-info-line bg-info-soft text-info", pulse: true },
   waiting: { dot: "bg-warn-solid", text: "text-warn", chip: "border-warn-line bg-warn-soft text-warn" },
   attention: { dot: "bg-severe-solid", text: "text-severe", chip: "border-severe-line bg-severe-soft text-severe" },
   success: { dot: "bg-good-solid", text: "text-good", chip: "border-good-line bg-good-soft text-good" },

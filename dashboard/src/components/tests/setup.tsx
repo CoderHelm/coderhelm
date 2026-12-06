@@ -230,7 +230,7 @@ function Action({ r, canEdit, onAsk }: { r: TestRepoSetup; canEdit: boolean; onA
     return (
       <div className="space-y-3">
         <div className="flex items-start gap-3 rounded-lg border border-good-line bg-good-soft px-4 py-3" data-testid="ci-setup-done">
-          <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-good-solid text-good">
+          <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-good-solid text-fg-inverse">
             <span className="scale-75"><CheckIcon /></span>
           </span>
           <div className="min-w-0 text-sm">
@@ -342,7 +342,7 @@ function PrProgress({ pr }: { pr: TestSetupPr }) {
         {PROGRESS.map((s, i) => (
           <li key={s.id} className={`flex items-center gap-2 ${i < at ? "text-fg-muted" : i === at ? "font-medium text-fg" : "text-fg-subtle"}`}>
             {i < at ? (
-              <span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded-full bg-good-solid text-good">
+              <span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded-full bg-good-solid text-fg-inverse">
                 <span className="scale-[0.6]"><CheckIcon /></span>
               </span>
             ) : i === at ? (
