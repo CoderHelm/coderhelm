@@ -189,7 +189,7 @@ function PrDecision() {
       <PageHeader detail eyebrow={<span className="[overflow-wrap:anywhere]">{where}</span>} title={view?.title ?? `Pull request #${number || ""}`} crumb={`#${number}`} />
       {error ? (
         <div className="mt-4">
-          <Problem title="Couldn't load this pull request" details={error} onRetry={() => void load()} action={<Link href="/inbox" className={buttonClass("secondary")}>Back to the Inbox</Link>}>
+          <Problem title="Couldn't load this pull request" details={error} onRetry={() => void load()} action={<Link href="/foryou" className={buttonClass("secondary")}>Back to For you</Link>}>
             Nothing was changed.
           </Problem>
         </div>

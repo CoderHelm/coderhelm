@@ -25,10 +25,9 @@ test("phone screenshots: the Inbox, its states and its flows", async ({ page }) 
   await hideDevOverlay(page);
   await skipLanding(page);
 
-  await page.goto("/inbox");
-  await expect(page.getByTestId("inbox-row")).toHaveCount(8);
-  // The count on the Inbox tab is read a moment after the page.
-  await expect(page.getByTestId("phone-bar-inbox")).toHaveAccessibleName(/decisions wait on you/);
+  // An older backend: For you lists the Inbox's decisions.
+  await page.goto("/foryou");
+  await expect(page.getByTestId("fy-need")).toHaveCount(8);
   await shot(page, "inbox");
 
   await page.goto("/inbox/answer?run=run_q1");
@@ -48,7 +47,7 @@ test("phone screenshots: the Inbox, its states and its flows", async ({ page }) 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await shot(page, "run-detail");
 
-  await page.goto("/inbox");
+  await page.goto("/foryou");
   await page.getByTestId("phone-bar-menu").click();
   await page.getByRole("searchbox", { name: "Search the menu" }).fill("sec");
   await expect(page.getByTestId("menu-search-results")).toBeVisible();
@@ -57,7 +56,7 @@ test("phone screenshots: the Inbox, its states and its flows", async ({ page }) 
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mockInbox(page, { runs: "empty", approvals: "empty", plans: "empty", prs: "empty", security: "empty" });
-  await page.goto("/inbox");
-  await expect(page.getByTestId("inbox-empty")).toBeVisible();
+  await page.goto("/foryou");
+  await expect(page.getByTestId("fy-quiet")).toBeVisible();
   await shot(page, "inbox-empty");
 });

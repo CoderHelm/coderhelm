@@ -18,7 +18,7 @@ const ROUTES = [...new Set(NAV_SECTIONS.flatMap((s) => s.pages.map((p) => p.href
 
 async function hideDevOverlay(page: Page) {
   await page.addInitScript(() => {
-    // The visit has begun: "/" stays on Runs (a first visit on a phone opens the Inbox; phone-inbox.spec.ts).
+    // The visit has begun: "/" stays on Runs (a first visit on a phone opens For you; foryou.spec.ts).
     try {
       sessionStorage.setItem("ch-landed", "1");
     } catch {
@@ -105,17 +105,17 @@ for (const route of ROUTES) {
   });
 }
 
-test("phone: the bottom bar holds Inbox, Runs, PRs and Chat, then Menu; the current page is marked", async ({ page }) => {
+test("phone: the bottom bar holds For you, Runs, PRs and Chat, then Menu; the current page is marked", async ({ page }) => {
   await mockWideApi(page);
   await hideDevOverlay(page);
   await page.setViewportSize({ width: 375, height: 740 });
   await page.goto("/");
   const bar = page.getByRole("navigation", { name: "Main" });
   const prs = NAV_SECTIONS.some((s) => s.key === "prs");
-  await expect(bar.getByRole("link")).toHaveText(prs ? [/^Inbox/, "Runs", "PRs", "Chat"] : [/^Inbox/, "Runs", "Chat"]);
+  await expect(bar.getByRole("link")).toHaveText(prs ? [/^For you/, "Runs", "PRs", "Chat"] : [/^For you/, "Runs", "Chat"]);
   await expect(bar.getByRole("link", { name: "Runs" })).toHaveAttribute("aria-current", "page");
-  // Only Inbox carries a count, said in words; Menu never does.
-  await expect(bar.getByRole("link", { name: /^Inbox/ })).toHaveAccessibleName(/^Inbox, \d+ decisions? waits? on you$/);
+  // Only For you carries a count, said in words; Menu never does.
+  await expect(bar.getByRole("link", { name: /^For you/ })).toHaveAccessibleName(/^For you,? \d+ things? needs? you$/);
   await expect(page.getByRole("button", { name: /^Menu/ })).toHaveAccessibleName("Menu");
   // Security and Code review are pages in the sheet: Menu is marked on them.
   for (const path of ["/security", "/reviewer/stale", "/analytics"]) {
@@ -189,15 +189,15 @@ test("phone: the team switcher in the Menu sheet lists every team in rows a thum
   await expect(sheet.getByRole("button", { name: /example-org$/ })).toHaveAttribute("aria-current", "true");
 });
 
-test("phone: the bar is Inbox, Runs, PRs and Chat; without the Pull requests page its place is left out", () => {
-  expect([...PHONE_BAR_KEYS]).toEqual(["inbox", "runs", "prs", "chat"]);
+test("phone: the bar is For you, Runs, PRs and Chat; without the Pull requests page its place is left out", () => {
+  expect([...PHONE_BAR_KEYS]).toEqual(["foryou", "runs", "prs", "chat"]);
   const sec = (key: string, label: string): NavSection => ({ key, label, icon: "reviews", pages: [{ href: `/${key}`, label }] });
   const base = NAV_SECTIONS.filter((s) => s.key !== "prs");
   const withPrs = [...base, sec("prs", "Pull requests")].map((section) => ({ section, href: section.pages[0].href }));
-  expect(phoneBar(withPrs).map((x) => x.section.key)).toEqual(["inbox", "runs", "prs", "chat"]);
+  expect(phoneBar(withPrs).map((x) => x.section.key)).toEqual(["foryou", "runs", "prs", "chat"]);
   // "Pull requests" is "PRs" in the bar, where five items share 320px.
   expect(phoneLabel(sec("prs", "Pull requests"))).toBe("PRs");
   // An older build without the page: the slot is left out, never filled by Security or Code review.
   const without = base.map((section) => ({ section, href: section.pages[0].href }));
-  expect(phoneBar(without).map((x) => x.section.key)).toEqual(["inbox", "runs", "chat"]);
+  expect(phoneBar(without).map((x) => x.section.key)).toEqual(["foryou", "runs", "chat"]);
 });

@@ -21,11 +21,24 @@ function wide(): unknown {
   for (const e of o.events) e.text = `${e.text}: ${SENTENCE} ${TOKEN}`;
   o.summary.changed.parts.push({ t: ` ${SENTENCE} ${TOKEN}` });
   o.failures.flaky = { count: 1, new: 1, top: [{ check: TOKEN, repo: REPO, retries: 12 }] };
+  if (o.security.alerts) o.security.alerts.text = `${o.security.alerts.text} ${SENTENCE} ${TOKEN}`;
   return o;
+}
+
+/** The settings with every repo list, pattern and address at its longest. */
+function settings(): unknown {
+  const pats = [`${TOKEN}/**/${TOKEN}/**`, `**/payments-${TOKEN}/**`, `*.${TOKEN}`];
+  return {
+    sensitive: { [REPO]: pats, [`${REPO}-second-${TOKEN}`]: pats },
+    sla: { critical: 7, high: 30, medium: 90, low: 180 },
+    digest: { enabled: true, channel: "email", to: [`${LOGIN}-${TOKEN}@example.com`, `octocat-${TOKEN}@example.com`] },
+    nudges: { enabled: true },
+  };
 }
 
 export const prsOverviewData: Handler = ({ method, path }) => {
   if (method !== "GET") return undefined;
   if (path === "/api/prs/overview") return wide();
+  if (path === "/api/prs/settings") return settings();
   return undefined;
 };
