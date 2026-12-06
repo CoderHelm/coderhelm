@@ -97,7 +97,7 @@ export function RepoCombobox({
       valueLabel={
         selected ? (
           <>
-            {owner && <span className="text-zinc-500">{owner}/</span>}
+            {owner && <span className="text-fg-subtle">{owner}/</span>}
             {name}
           </>
         ) : undefined

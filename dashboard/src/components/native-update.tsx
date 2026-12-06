@@ -34,12 +34,12 @@ export function UpdateSteps({ at, waiting }: { at: UpdateStep; waiting?: string 
             data-step={k}
             data-state={state}
             aria-current={state === "current" ? "step" : undefined}
-            className={state === "todo" ? "text-zinc-500" : state === "current" ? "font-medium text-zinc-100" : "text-zinc-300"}
+            className={state === "todo" ? "text-fg-subtle" : state === "current" ? "font-medium text-fg" : "text-fg-secondary"}
           >
             <span aria-hidden="true">{state === "done" ? "\u2713 " : `${n + 1}. `}</span>
             {label}
             {state === "done" ? <span className="sr-only"> (done)</span> : null}
-            {state === "current" && waiting ? <span className="font-normal text-zinc-400"> ({waiting})</span> : null}
+            {state === "current" && waiting ? <span className="font-normal text-fg-muted"> ({waiting})</span> : null}
           </li>
         );
       })}
@@ -150,8 +150,8 @@ export function NativeUpdateCard({
               {from ? <> CoderHelm keeps running {from} until it finishes, and this page updates by itself.</> : null}
             </p>
             <UpdateSteps at={phase === "preparing" ? "prepare" : "apply"} />
-            <div className="mt-2 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-label={title} aria-busy="true">
-              <div className="h-full w-1/3 rounded-full bg-blue-400/70 animate-pulse motion-reduce:animate-none" />
+            <div className="mt-2 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-control" role="progressbar" aria-label={title} aria-busy="true">
+              <div className="h-full w-1/3 rounded-full bg-accent-soft animate-pulse motion-reduce:animate-none" />
             </div>
           </>
         )}
@@ -180,12 +180,12 @@ export function NativeUpdateCard({
         ) : null}
         {rolesLine}
         {p.held?.length ? (
-          <p className="mt-2 text-zinc-400" data-testid="native-update-held">
+          <p className="mt-2 text-fg-muted" data-testid="native-update-held">
             This install&apos;s deploy role and permission limit stay as they are in this update (no update can change them). Any newer permissions are the separate Permissions item below.
           </p>
         ) : null}
         {waiting ? <UpdateSteps at="apply" waiting={canApply ? "waits for your OK" : "waits for an AWS admin"} /> : null}
-        {p.reason && !waiting ? <p className="mt-2 text-zinc-400">{p.reason}</p> : null}
+        {p.reason && !waiting ? <p className="mt-2 text-fg-muted">{p.reason}</p> : null}
         {next}
         <p className="mt-3 flex flex-wrap items-center gap-3">
           {canApply ? (
@@ -198,8 +198,8 @@ export function NativeUpdateCard({
         </p>
         {p.counts || p.link || data.length || perms.length ? (
           <details className="mt-3 text-sm" data-testid="native-update-details">
-            <summary className="cursor-pointer text-zinc-400">Technical details</summary>
-            <div className="mt-2 space-y-2 text-zinc-300">
+            <summary className="cursor-pointer text-fg-muted">Technical details</summary>
+            <div className="mt-2 space-y-2 text-fg-secondary">
               {p.counts ? (
                 <p data-testid="native-update-summary">
                   It changes {total} resource{total === 1 ? "" : "s"} ({n.add} to add, {n.modify} to change, {n.remove} to remove)
@@ -217,7 +217,7 @@ export function NativeUpdateCard({
                   {perms.map((c) => <li key={c}><Code className="text-xs">{c}</Code></li>)}
                 </ul>
               ) : null}
-              {perms.length ? <p className="text-xs text-zinc-400">Every CoderHelm role stays inside the install&apos;s permissions boundary whatever its policy says, and the deploy role can&apos;t change itself or the boundary.</p> : null}
+              {perms.length ? <p className="text-xs text-fg-muted">Every CoderHelm role stays inside the install&apos;s permissions boundary whatever its policy says, and the deploy role can&apos;t change itself or the boundary.</p> : null}
               {p.link ? (
                 <a href={p.link} target="_blank" rel="noopener noreferrer" className="font-medium underline" data-testid="native-update-console">See the change in the AWS console</a>
               ) : null}

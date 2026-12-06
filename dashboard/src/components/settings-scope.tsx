@@ -35,11 +35,11 @@ export function SettingsScope({
   const { owner, name } = splitRepo(value);
   return (
     <div
-      className="flex min-w-0 flex-col gap-2 rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4"
+      className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4"
       data-testid={testId}
       data-scope={value ? "repo" : "all"}
     >
-      <span aria-hidden="true" className="shrink-0 text-sm font-medium text-zinc-300">
+      <span aria-hidden="true" className="shrink-0 text-sm font-medium text-fg-secondary">
         Settings for
       </span>
       <div className="min-w-0 sm:w-96">
@@ -52,7 +52,7 @@ export function SettingsScope({
           valueLabel={
             value ? (
               <>
-                {owner && <span className="text-zinc-500">{owner}/</span>}
+                {owner && <span className="text-fg-subtle">{owner}/</span>}
                 {name}
               </>
             ) : (

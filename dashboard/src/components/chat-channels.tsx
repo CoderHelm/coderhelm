@@ -83,9 +83,9 @@ type TestState = { state: "idle" } | { state: "sending" } | { state: "sent" } | 
 /** How to make a Slack incoming webhook, as a short list. */
 export function SlackHowTo() {
   return (
-    <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-400">
+    <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
       <li>
-        Go to <span className="text-zinc-300">api.slack.com/apps</span> and create an app &ldquo;From scratch&rdquo; in your workspace
+        Go to <span className="text-fg-secondary">api.slack.com/apps</span> and create an app &ldquo;From scratch&rdquo; in your workspace
         (or open one your team already uses for CoderHelm).
       </li>
       <li>Open Incoming Webhooks and turn them on.</li>
@@ -133,8 +133,8 @@ function ChannelRow({
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-zinc-800 p-3">
-      <label className="inline-flex min-h-6 items-center gap-2 text-sm font-semibold text-zinc-100">
+    <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
+      <label className="inline-flex min-h-6 items-center gap-2 text-sm font-semibold text-fg">
         <input
           type="checkbox"
           checked={draft.on}
@@ -143,16 +143,16 @@ function ChannelRow({
             onChange({ ...draft, on: e.target.checked });
             setTest({ state: "idle" });
           }}
-          className={`h-4 w-4 accent-emerald-500 ${focusRing}`}
+          className={`h-4 w-4 accent-good-solid ${focusRing}`}
         />
         {label}
       </label>
       {draft.on && (
         <>
           {isSaved && !showInput && (
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-400">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
               <span className="min-w-0 wrap-anywhere">
-                Saved webhook: <span className="font-mono text-xs text-zinc-300">{saved[kind].hint}</span>
+                Saved webhook: <span className="font-mono text-xs text-fg-secondary">{saved[kind].hint}</span>
               </span>
               <button type="button" onClick={() => setReplacing(true)} disabled={disabled} className={linkButton}>
                 Replace
@@ -189,8 +189,8 @@ function ChannelRow({
               {test.state === "sending" ? "Sending…" : "Send test message"}
             </button>
             <p aria-live="polite" className="min-w-0 text-sm">
-              {test.state === "sent" && <span className="text-emerald-400">Test message sent. Check the channel.</span>}
-              {test.state === "failed" && <span className="text-red-400">{test.message}</span>}
+              {test.state === "sent" && <span className="text-good">Test message sent. Check the channel.</span>}
+              {test.state === "failed" && <span className="text-bad">{test.message}</span>}
             </p>
           </div>
           <Disclosure summary={`How to get a ${label} webhook address`}>{kind === "teams" ? <TeamsHowTo /> : <SlackHowTo />}</Disclosure>
@@ -228,7 +228,7 @@ export function ChannelPicker({
   const s = saved ?? NO_WEBHOOKS;
   return (
     <fieldset className="flex min-w-0 flex-col gap-2" data-testid={`${idPrefix}-channels`}>
-      <legend className="mb-1.5 text-sm font-semibold text-zinc-100">{legend}</legend>
+      <legend className="mb-1.5 text-sm font-semibold text-fg">{legend}</legend>
       {CHANNELS.filter((k) => !only || only.includes(k)).map((k) => (
         <ChannelRow
           key={k}

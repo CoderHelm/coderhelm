@@ -217,11 +217,11 @@ export function CommandPaletteButton({ compact = false, inline = false }: { comp
         onClick={() => open()}
         aria-keyshortcuts="Meta+K Control+K"
         data-testid="open-command-palette"
-        className={`flex min-h-9 w-44 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 text-sm text-zinc-500 hover:border-zinc-700 hover:text-zinc-300 lg:w-56 ${focusRing}`}
+        className={`flex min-h-9 w-44 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-sm text-fg-subtle hover:border-line-strong hover:text-fg-secondary lg:w-56 ${focusRing}`}
       >
         <SearchGlyph />
         <span className="flex-1 text-left">Search</span>
-        <kbd className="rounded border border-zinc-700 px-1.5 text-xs leading-5 text-zinc-400">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <kbd className="rounded border border-line-strong px-1.5 text-xs leading-5 text-fg-muted">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
     );
   }
@@ -232,7 +232,7 @@ export function CommandPaletteButton({ compact = false, inline = false }: { comp
         onClick={() => open()}
         aria-label="Search"
         aria-keyshortcuts="Meta+K Control+K"
-        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 ${focusRing}`}
+        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line-strong bg-control text-fg-secondary hover:bg-control-hover ${focusRing}`}
       >
         <SearchGlyph />
       </button>
@@ -244,11 +244,11 @@ export function CommandPaletteButton({ compact = false, inline = false }: { comp
       onClick={() => open()}
       aria-keyshortcuts="Meta+K Control+K"
       data-testid="open-command-palette"
-      className={`mb-3 flex w-full items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 py-1.5 text-sm text-zinc-500 hover:border-zinc-700 hover:text-zinc-300 ${focusRing}`}
+      className={`mb-3 flex w-full items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-fg-subtle hover:border-line-strong hover:text-fg-secondary ${focusRing}`}
     >
       <SearchGlyph />
       <span className="flex-1 text-left">Search</span>
-      <kbd className="rounded border border-zinc-700 px-1.5 text-xs leading-5 text-zinc-400">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <kbd className="rounded border border-line-strong px-1.5 text-xs leading-5 text-fg-muted">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );
 }
@@ -304,11 +304,11 @@ export function CommandPaletteProvider({
       {user && (
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-[70] bg-black/60" />
+            <Dialog.Overlay className="fixed inset-0 z-[70] bg-scrim" />
             <Dialog.Content
               aria-describedby={undefined}
               data-testid="command-palette"
-              className="fixed inset-x-0 top-0 z-[71] mx-auto flex max-h-[100dvh] w-full flex-col overflow-hidden border-zinc-800 bg-zinc-900 shadow-2xl sm:inset-x-4 sm:top-[12vh] sm:max-h-[70vh] sm:max-w-xl sm:rounded-xl sm:border"
+              className="fixed inset-x-0 top-0 z-[71] mx-auto flex max-h-[100dvh] w-full flex-col overflow-hidden border-line bg-raised shadow-dialog sm:inset-x-4 sm:top-[12vh] sm:max-h-[70vh] sm:max-w-xl sm:rounded-xl sm:border"
             >
               <Dialog.Title className="sr-only">Search and commands</Dialog.Title>
               {open && (
@@ -669,8 +669,8 @@ function Palette({
       onValueChange={setSelected}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="flex items-center gap-2 border-b border-zinc-800 px-3">
-        <span className="text-zinc-500">
+      <div className="flex items-center gap-2 border-b border-line px-3">
+        <span className="text-fg-subtle">
           <SearchGlyph />
         </span>
         {effectiveScope && !actionMode && (
@@ -678,7 +678,7 @@ function Palette({
             type="button"
             onClick={() => setScope(null)}
             aria-label={`Searching ${SCOPE_TITLE[effectiveScope]}. Search everything instead`}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-md bg-zinc-800 px-2 py-0.5 text-xs text-zinc-200 hover:bg-zinc-700 ${focusRing}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-md bg-control px-2 py-0.5 text-xs text-fg hover:bg-control-hover ${focusRing}`}
           >
             {SCOPE_TITLE[effectiveScope]}
             <span aria-hidden="true">×</span>
@@ -695,27 +695,27 @@ function Palette({
             }
           }}
           placeholder={effectiveScope && !actionMode ? `Search ${SCOPE_TITLE[effectiveScope].toLowerCase()}…` : "Search or jump to…  (type > for actions)"}
-          className="min-w-0 flex-1 bg-transparent py-3.5 text-base text-zinc-100 placeholder-zinc-500 outline-none sm:text-sm"
+          className="min-w-0 flex-1 bg-transparent py-3 text-base text-fg placeholder-fg-subtle outline-none sm:text-sm"
         />
         <Dialog.Close
-          className={`shrink-0 rounded border border-zinc-700 px-1.5 text-xs leading-5 text-zinc-400 hover:text-zinc-300 ${focusRing}`}
+          className={`shrink-0 rounded border border-line-strong px-1.5 text-xs leading-5 text-fg-muted hover:text-fg-secondary ${focusRing}`}
         >
           <span className="hidden sm:inline">Esc</span>
           <span className="sm:hidden">Close</span>
         </Dialog.Close>
       </div>
-      <Command.List ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-zinc-400">
+      <Command.List ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-muted">
         {waiting && (
           <Command.Loading>
-            <p className="px-2 py-1.5 text-xs text-zinc-400" aria-live="polite">
+            <p className="px-2 py-1.5 text-xs text-fg-muted" aria-live="polite">
               Searching runs, pull requests, releases and plans…
             </p>
           </Command.Loading>
         )}
-        {server.failed && !waiting && <p className="px-2 py-1.5 text-xs text-red-300">The search did not answer. Pages and actions still work.</p>}
+        {server.failed && !waiting && <p className="px-2 py-1.5 text-xs text-bad">The search did not answer. Pages and actions still work.</p>}
         {!waiting && total === 0 && !fullSearch && (
           <Command.Empty>
-            <div className="px-2 py-8 text-center text-sm text-zinc-500" data-testid="palette-empty">
+            <div className="px-2 py-8 text-center text-sm text-fg-subtle" data-testid="palette-empty">
               {q ? <>Nothing matches “{q}”.</> : "Nothing here yet."}
             </div>
           </Command.Empty>
@@ -730,14 +730,14 @@ function Palette({
                   key={e.id}
                   value={e.id}
                   onSelect={() => choose(e)}
-                  className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-zinc-300 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-zinc-100"
+                  className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-fg-secondary data-[selected=true]:bg-control data-[selected=true]:text-fg"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{e.label}</span>
-                    {e.sub && <span className="block truncate text-xs text-zinc-400">{e.sub}</span>}
+                    {e.sub && <span className="block truncate text-xs text-fg-muted">{e.sub}</span>}
                   </span>
-                  {e.run && <span className="shrink-0 text-xs text-zinc-400">Scope</span>}
-                  {e.external && <span className="shrink-0 text-xs text-zinc-400">↗</span>}
+                  {e.run && <span className="shrink-0 text-xs text-fg-muted">Scope</span>}
+                  {e.external && <span className="shrink-0 text-xs text-fg-muted">↗</span>}
                 </Command.Item>
               ))}
             </Command.Group>
@@ -748,14 +748,14 @@ function Palette({
             <Command.Item
               value={fullSearch.id}
               onSelect={() => choose(fullSearch)}
-              className="flex cursor-pointer items-center rounded-md px-2 py-2 text-sm text-zinc-300 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-zinc-100"
+              className="flex cursor-pointer items-center rounded-md px-2 py-2 text-sm text-fg-secondary data-[selected=true]:bg-control data-[selected=true]:text-fg"
             >
               {fullSearch.label}
             </Command.Item>
           </Command.Group>
         )}
       </Command.List>
-      <div className="hidden items-center gap-4 border-t border-zinc-800 px-3 py-2 text-xs text-zinc-400 sm:flex">
+      <div className="hidden items-center gap-4 border-t border-line px-3 py-2 text-xs text-fg-muted sm:flex">
         <span>
           <kbd className="font-sans">↑↓</kbd> move
         </span>

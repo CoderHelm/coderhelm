@@ -91,32 +91,32 @@ export function ApprovalCard({
       data-testid="approval-card"
       data-approval-id={a.id}
       data-status={pending ? "pending" : a.status}
-      className={`min-w-0 rounded-lg border bg-zinc-900/60 p-4 ${focus ? "border-amber-500/50" : "border-zinc-800"}`}
+      className={`min-w-0 rounded-lg border bg-surface p-4 ${focus ? "border-warn-line" : "border-line"}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <StatusPill tone={pending ? "warning" : a.status === "approved" ? "success" : a.status === "denied" ? "error" : "neutral"}>
           {pending ? "Waiting for approval" : a.status === "pending" ? "Expired" : a.status[0].toUpperCase() + a.status.slice(1)}
         </StatusPill>
         {a.risk && <StatusPill tone={RISK_TONE[a.risk]}>{RISK_LABELS[a.risk]}</StatusPill>}
-        <span className="text-xs text-zinc-400">
+        <span className="text-xs text-fg-muted">
           {AGENT_LABELS[a.agent]}
           {a.repo ? ` in ${a.repo}` : ""}
         </span>
       </div>
-      <p className="mt-2 text-sm text-zinc-200 [overflow-wrap:anywhere]" data-testid="approval-headline">
+      <p className="mt-2 text-sm text-fg [overflow-wrap:anywhere]" data-testid="approval-headline">
         {headline.lead}{" "}
-        {a.kind === "command" ? <code className="rounded bg-zinc-800 px-1 py-px text-zinc-100">{headline.action}</code> : <strong className="font-semibold text-zinc-50">{headline.action}</strong>}
+        {a.kind === "command" ? <code className="rounded bg-control px-1 py-px text-fg">{headline.action}</code> : <strong className="font-semibold text-fg-strong">{headline.action}</strong>}
         {headline.where ? (
           <>
-            {" "}in <strong className="font-semibold text-zinc-50">{headline.where}</strong>
+            {" "}in <strong className="font-semibold text-fg-strong">{headline.where}</strong>
           </>
         ) : null}
       </p>
-      {a.why && <p className="mt-1 text-sm text-zinc-300">Why: {a.why}</p>}
+      {a.why && <p className="mt-1 text-sm text-fg-secondary">Why: {a.why}</p>}
       <details className="mt-2">
-        <summary className="cursor-pointer text-sm text-zinc-400 hover:text-zinc-200">Show details</summary>
+        <summary className="cursor-pointer text-sm text-fg-muted hover:text-fg">Show details</summary>
         <div className="mt-2 space-y-2">
-          <p className="text-sm text-zinc-400 [overflow-wrap:anywhere]">
+          <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">
             {approvalHeadline(a)}. CoderHelm asked because {decidedByText(a.asked_because).replace(/^./, (c) => c.toLowerCase())}
           </p>
           <CodeBlock code={args} lang="json" label="Arguments" wrap maxHeightClass="max-h-64" />
@@ -128,7 +128,7 @@ export function ApprovalCard({
           <div className="mt-3 space-y-2">
             {denying && (
               <div>
-                <label htmlFor={noteId} className="block text-sm text-zinc-300">
+                <label htmlFor={noteId} className="block text-sm text-fg-secondary">
                   Tell the agent why (optional)
                 </label>
                 <textarea id={noteId} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={`${inputClass} mt-1`} />
@@ -158,22 +158,22 @@ export function ApprovalCard({
                 </button>
               )}
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-fg-muted">
               Answer {relativeTime(a.expires_at)}, or CoderHelm stops without doing it.
               {can.always ? " “Always allow” adds a rule you can see and remove on the Agent permissions page." : ""}
             </p>
           </div>
         ) : (
-          <p className="mt-3 text-xs text-zinc-400">Someone who can approve agent actions needs to answer this.</p>
+          <p className="mt-3 text-xs text-fg-muted">Someone who can approve agent actions needs to answer this.</p>
         )
       ) : (
-        <p className="mt-3 text-xs text-zinc-400" data-testid="approval-decision">
+        <p className="mt-3 text-xs text-fg-muted" data-testid="approval-decision">
           {a.status === "pending" ? "Nobody answered in time. Nothing was done." : decisionLine(a)}
           {a.note ? ` “${a.note}”` : ""}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-300">
+        <p role="alert" className="mt-2 text-sm text-bad">
           {error}
         </p>
       )}

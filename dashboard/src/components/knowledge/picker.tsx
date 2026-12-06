@@ -146,7 +146,7 @@ const KIND_ICON: Record<string, string> = {
 
 function KindIcon({ kind }: { kind: string }) {
   return (
-    <svg aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-fg-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d={KIND_ICON[kind] ?? KIND_ICON.page} />
     </svg>
   );
@@ -169,7 +169,7 @@ function NodeIcon({ kind, icon }: { kind: string; icon?: string }) {
   }
   if (icon && !imageUrl(icon)) {
     return (
-      <span className={`${box} text-[17px] leading-none`} aria-hidden="true" data-testid="node-icon-emoji">
+      <span className={`${box} text-base leading-none`} aria-hidden="true" data-testid="node-icon-emoji">
         {icon}
       </span>
     );
@@ -191,7 +191,7 @@ function Chevron({ open }: { open: boolean }) {
 
 function Spinner() {
   return (
-    <svg aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin text-zinc-400 motion-reduce:animate-none" viewBox="0 0 24 24" fill="none">
+    <svg aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin text-fg-muted motion-reduce:animate-none" viewBox="0 0 24 24" fill="none">
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
       <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
     </svg>
@@ -210,7 +210,7 @@ function TriCheck({ checked, partial, disabled, label, onChange }: { checked: bo
       type="checkbox"
       tabIndex={-1}
       aria-label={label}
-      className="h-4 w-4 shrink-0 accent-emerald-500"
+      className="h-4 w-4 shrink-0 accent-good-solid"
       checked={checked}
       disabled={disabled}
       onChange={onChange}
@@ -228,7 +228,7 @@ function Marked({ text, q }: { text: string; q: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <mark className="rounded-sm bg-amber-300/20 text-amber-100" data-testid="picker-match">
+      <mark className="rounded-sm bg-warn-soft text-warn-strong" data-testid="picker-match">
         {text.slice(at, at + term.length)}
       </mark>
       {text.slice(at + term.length)}
@@ -285,14 +285,14 @@ function ShareSteps({ kind }: { kind: SourceKind }) {
   const s = SHARE[kind];
   if (!s) return null;
   return (
-    <div className="text-sm leading-relaxed text-zinc-300" data-testid="share-steps">
+    <div className="text-sm leading-relaxed text-fg-secondary" data-testid="share-steps">
       <p>{s.lead}</p>
-      <ol className="mt-2 list-decimal space-y-1 pl-5 marker:text-zinc-400">
+      <ol className="mt-2 list-decimal space-y-1 pl-5 marker:text-fg-muted">
         {s.steps.map((t) => (
           <li key={t}>{t}</li>
         ))}
       </ol>
-      {s.note && <p className="mt-2 text-zinc-400">{s.note}</p>}
+      {s.note && <p className="mt-2 text-fg-muted">{s.note}</p>}
     </div>
   );
 }
@@ -576,7 +576,7 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
   const body = (() => {
     if (rootError && !searchMode) {
       return (
-        <div className="flex flex-col items-start gap-3 p-4 text-sm text-zinc-300" data-testid="picker-error" role="alert">
+        <div className="flex flex-col items-start gap-3 p-4 text-sm text-fg-secondary" data-testid="picker-error" role="alert">
           <p>{rootError}</p>
           <button type="button" className={smallSecondaryButton} onClick={loadRoots}>
             Try again
@@ -586,7 +586,7 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
     }
     if (searchError) {
       return (
-        <p className="p-4 text-sm text-amber-300" data-testid="picker-error" role="alert">
+        <p className="p-4 text-sm text-warn" data-testid="picker-error" role="alert">
           {searchError}
         </p>
       );
@@ -596,11 +596,11 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
         <div className="space-y-1.5 p-2" aria-label="Loading" role="status">
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="flex h-12 items-center gap-3 px-2">
-              <div className="h-4 w-4 rounded bg-zinc-800/80" />
-              <div className="h-5 w-5 rounded bg-zinc-800/80" />
+              <div className="h-4 w-4 rounded bg-hover" />
+              <div className="h-5 w-5 rounded bg-hover" />
               <div className="flex-1 space-y-1.5">
-                <div className="h-3 animate-pulse rounded bg-zinc-800/80 motion-reduce:animate-none" style={{ width: `${70 - i * 9}%` }} />
-                <div className="h-2.5 w-1/3 animate-pulse rounded bg-zinc-800/50 motion-reduce:animate-none" />
+                <div className="h-3 animate-pulse rounded bg-hover motion-reduce:animate-none" style={{ width: `${70 - i * 9}%` }} />
+                <div className="h-2.5 w-1/3 animate-pulse rounded bg-hover motion-reduce:animate-none" />
               </div>
             </div>
           ))}
@@ -610,15 +610,15 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
     if (!rows.length && searchMode) {
       return (
         <div className="space-y-3 p-5" data-testid="picker-empty">
-          <p className="text-sm text-zinc-300">Nothing in {label} matches &quot;{q.trim()}&quot;.</p>
-          <p className="text-sm text-zinc-400">Check the spelling, or share the page with CoderHelm if it isn&rsquo;t listed.</p>
+          <p className="text-sm text-fg-secondary">Nothing in {label} matches &quot;{q.trim()}&quot;.</p>
+          <p className="text-sm text-fg-muted">Check the spelling, or share the page with CoderHelm if it isn&rsquo;t listed.</p>
         </div>
       );
     }
     if (!rows.length) {
       return (
         <div className="space-y-4 p-5" data-testid="picker-empty">
-          <p className="text-sm font-medium text-zinc-100">{label} hasn&rsquo;t shared anything with CoderHelm yet.</p>
+          <p className="text-sm font-medium text-fg">{label} hasn&rsquo;t shared anything with CoderHelm yet.</p>
           <ShareSteps kind={kind} />
           <button type="button" className={smallSecondaryButton} onClick={loadRoots} data-testid="picker-recheck">
             Check again
@@ -651,7 +651,7 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
           if (row.type === "loading") {
             return (
               <div key={row.key} {...common} data-testid="picker-loading">
-                <div role="gridcell" className="flex min-h-9 items-center gap-2 text-xs text-zinc-400" style={indent(row.depth + 1.4)}>
+                <div role="gridcell" className="flex min-h-9 items-center gap-2 text-xs text-fg-muted" style={indent(row.depth + 1.4)}>
                   <Spinner />
                   Opening {row.parent.title}…
                 </div>
@@ -661,7 +661,7 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
           if (row.type === "empty") {
             return (
               <div key={row.key} {...common}>
-                <div role="gridcell" className="flex min-h-9 items-center text-xs text-zinc-400" style={indent(row.depth + 1.4)}>
+                <div role="gridcell" className="flex min-h-9 items-center text-xs text-fg-muted" style={indent(row.depth + 1.4)}>
                   Nothing inside that {label} shares with CoderHelm
                 </div>
               </div>
@@ -669,8 +669,8 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
           }
           if (row.type === "error") {
             return (
-              <div key={row.key} {...common} className={`rounded-md outline-none focus-visible:ring-2 focus-visible:ring-zinc-300`} data-testid="picker-node-error">
-                <div role="gridcell" className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1 pr-3 text-xs text-amber-300" style={indent(row.depth + 1.4)}>
+              <div key={row.key} {...common} className={`rounded-md outline-none focus-visible:ring-2 focus-visible:ring-fg-secondary`} data-testid="picker-node-error">
+                <div role="gridcell" className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1 pr-3 text-xs text-warn" style={indent(row.depth + 1.4)}>
                   <span className="min-w-0">
                     Couldn&rsquo;t open {row.parent.title}. {row.message}
                   </span>
@@ -683,7 +683,7 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
           }
           if (row.type === "more") {
             return (
-              <div key={row.key} {...common} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-zinc-300">
+              <div key={row.key} {...common} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-fg-secondary">
                 <div role="gridcell" className="flex min-h-10 items-center" style={indent(row.depth + 1.4)}>
                   <button
                     type="button"
@@ -721,7 +721,7 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
               aria-posinset={row.pos}
               aria-setsize={row.size}
               aria-busy={isOpen && kids === "loading" ? true : undefined}
-              className={`group rounded-md outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 ${isPicked ? "bg-emerald-500/[0.07]" : ""}`}
+              className={`group rounded-md outline-none focus-visible:ring-2 focus-visible:ring-fg-secondary ${isPicked ? "bg-good-soft" : ""}`}
               data-testid="picker-row"
               data-id={node.id}
               data-state={state}
@@ -733,7 +733,7 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
                     tabIndex={-1}
                     onClick={() => setOpenTo(node, row.ancestors, !isOpen)}
                     aria-label={`${isOpen ? "Close" : "Open"} ${node.title}`}
-                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
                     data-testid="picker-toggle"
                   >
                     {isOpen && kids === "loading" ? <Spinner /> : <Chevron open={isOpen} />}
@@ -742,7 +742,7 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
                   <span className="w-8 shrink-0" />
                 )}
                 <label
-                  className={`flex min-w-0 flex-1 items-center gap-3 rounded-md px-1.5 py-1.5 ${cover ? "cursor-default" : "cursor-pointer hover:bg-zinc-800/50"}`}
+                  className={`flex min-w-0 flex-1 items-center gap-3 rounded-md px-1.5 py-1.5 ${cover ? "cursor-default" : "cursor-pointer hover:bg-hover"}`}
                   title={node.title}
                   onClick={(e) => {
                     // The label ticks; a heading (a Sanity project) opens instead.
@@ -766,11 +766,11 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
                   )}
                   <NodeIcon kind={node.kind} icon={node.icon} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-zinc-100" data-testid="picker-title">
+                    <span className="block truncate text-sm text-fg" data-testid="picker-title">
                       {searchMode ? <Marked text={node.title} q={q} /> : node.title}
                     </span>
                     {line && (
-                      <span className="block truncate text-xs text-zinc-400" data-testid="picker-meta">
+                      <span className="block truncate text-xs text-fg-muted" data-testid="picker-meta">
                         {line}
                       </span>
                     )}
@@ -803,13 +803,13 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
         <div className="relative">
           <label>
             <span className="sr-only">Search {label}</span>
-            <svg aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" />
             </svg>
             <input
               ref={searchBox}
-              className={`${inputClass} !py-2.5 pl-9 pr-10`}
+              className={`${inputClass} !py-2.5 pl-8 pr-10`}
               value={q}
               onChange={(e) => typeSearch(e.target.value)}
               onKeyDown={(e) => {
@@ -837,7 +837,7 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
                 searchBox.current?.focus();
               }}
               aria-label="Clear the search"
-              className={`absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+              className={`absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
               data-testid="picker-clear"
             >
               {searching ? (
@@ -853,29 +853,29 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
 
         <div className={`mt-2 flex min-h-8 items-center justify-between gap-3 px-1 ${allRoots || status ? "" : "hidden"}`}>
           {allRoots ? (
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-zinc-300" data-testid="picker-all">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-fg-secondary" data-testid="picker-all">
               <TriCheck checked={rootsPicked === pickableRoots.length} partial={value.length > 0} disabled={false} label={`Select everything in ${label}`} onChange={toggleAll} />
               Select all
             </label>
           ) : (
             <span />
           )}
-          <span id="picker-status" className="text-xs text-zinc-400" aria-live="polite" data-testid="picker-status">
+          <span id="picker-status" className="text-xs text-fg-muted" aria-live="polite" data-testid="picker-status">
             {status}
           </span>
         </div>
 
-        <div ref={grid} className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-zinc-800 bg-zinc-950/40 px-1">
+        <div ref={grid} className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-line bg-inset px-1">
           {body}
         </div>
 
         {SHARE[kind] && roots && roots.length > 0 && (
           <div className="mt-2 px-1">
-            <button type="button" className={`inline-flex min-h-6 items-center rounded py-0.5 text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-100 ${focusRing}`} aria-expanded={helpOpen} onClick={() => setHelpOpen((o) => !o)} data-testid="picker-help">
+            <button type="button" className={`inline-flex min-h-6 items-center rounded py-0.5 text-xs text-fg-muted underline underline-offset-4 hover:text-fg ${focusRing}`} aria-expanded={helpOpen} onClick={() => setHelpOpen((o) => !o)} data-testid="picker-help">
               {kind === "github" ? "Don't see a repository?" : kind === "google_drive" ? "Don't see a folder or file?" : "Don't see a page?"}
             </button>
             {helpOpen && (
-              <div className="mt-2 rounded-lg border border-zinc-800 bg-zinc-950/60 p-3">
+              <div className="mt-2 rounded-lg border border-line bg-inset p-3">
                 <ShareSteps kind={kind} />
               </div>
             )}
@@ -885,26 +885,26 @@ function TreePicker({ kind, value, onChange, via }: { kind: SourceKind; value: S
         {/* On a phone the selection sits in a bar that opens a sheet. */}
         <button
           type="button"
-          className={`mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 text-left text-sm md:hidden ${focusRing}`}
+          className={`mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line bg-inset px-3 text-left text-sm md:hidden ${focusRing}`}
           onClick={() => setSheet(true)}
           disabled={!value.length}
           data-testid="picked-bar"
         >
-          <span className="min-w-0 truncate text-zinc-300">
+          <span className="min-w-0 truncate text-fg-secondary">
             {value.length ? (
               <>
-                <span className="font-medium text-zinc-100">{value.length} selected</span>
-                {estimate(value, seen.current, kind) && <span className="text-zinc-400"> · {estimate(value, seen.current, kind)}</span>}
+                <span className="font-medium text-fg">{value.length} selected</span>
+                {estimate(value, seen.current, kind) && <span className="text-fg-muted"> · {estimate(value, seen.current, kind)}</span>}
               </>
             ) : (
               "Tick what to bring in"
             )}
           </span>
-          {value.length > 0 && <span className="shrink-0 text-xs font-medium text-zinc-300 underline underline-offset-4">Review</span>}
+          {value.length > 0 && <span className="shrink-0 text-xs font-medium text-fg-secondary underline underline-offset-4">Review</span>}
         </button>
       </div>
 
-      <aside className={`hidden min-h-0 flex-col ${nothingShared ? "" : "md:flex"} rounded-xl border border-zinc-800 bg-zinc-950/40`} aria-label="Selected" data-testid="picked-summary">
+      <aside className={`hidden min-h-0 flex-col ${nothingShared ? "" : "md:flex"} rounded-xl border border-line bg-inset`} aria-label="Selected" data-testid="picked-summary">
         <SelectedList kind={kind} value={value} seen={seen.current} onChange={onChange} />
       </aside>
 
@@ -978,18 +978,18 @@ function SelectedList({
   const Title = inSheet ? Dialog.Title : "h3";
   return (
     <>
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
-        <Title className="text-sm font-medium text-zinc-100" aria-live="polite">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <Title className="text-sm font-medium text-fg" aria-live="polite">
           {value.length ? `${value.length} selected` : "Selected"}
         </Title>
         {value.length > 0 && (
-          <button type="button" className={`inline-flex min-h-6 items-center rounded py-0.5 text-xs text-zinc-300 underline underline-offset-4 hover:text-zinc-100 ${focusRing}`} onClick={() => onChange([])} data-testid="picked-clear">
+          <button type="button" className={`inline-flex min-h-6 items-center rounded py-0.5 text-xs text-fg-secondary underline underline-offset-4 hover:text-fg ${focusRing}`} onClick={() => onChange([])} data-testid="picked-clear">
             Clear
           </button>
         )}
       </div>
       {value.length === 0 ? (
-        <p className="p-4 text-sm leading-relaxed text-zinc-400">Tick what to bring in. Ticking something brings in everything inside it.</p>
+        <p className="p-4 text-sm leading-relaxed text-fg-muted">Tick what to bring in. Ticking something brings in everything inside it.</p>
       ) : (
         <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1" data-testid="picked-list">
           {value.map((v) => {
@@ -999,12 +999,12 @@ function SelectedList({
               <li key={v.id} className="flex min-w-0 items-center gap-2.5 py-1.5 pl-4 pr-2" data-testid="picked-item" data-id={v.id}>
                 <NodeIcon kind={v.kind} icon={n?.icon} />
                 <span className="min-w-0 flex-1" title={[...v.path, v.title].join(" / ")}>
-                  <span className="block truncate text-sm text-zinc-100">{v.title}</span>
-                  <span className="block truncate text-xs text-zinc-400" data-testid="picked-brings">
+                  <span className="block truncate text-sm text-fg">{v.title}</span>
+                  <span className="block truncate text-xs text-fg-muted" data-testid="picked-brings">
                     {brings(v, n)}
                   </span>
                   {where && (
-                    <span className="block truncate text-xs text-zinc-400" data-testid="picked-where">
+                    <span className="block truncate text-xs text-fg-muted" data-testid="picked-where">
                       In {where}
                     </span>
                   )}
@@ -1013,7 +1013,7 @@ function SelectedList({
                   type="button"
                   onClick={() => onChange(value.filter((x) => x.id !== v.id))}
                   aria-label={`Remove ${v.title}`}
-                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
                   data-testid="picked-remove"
                 >
                   <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -1026,8 +1026,8 @@ function SelectedList({
         </ul>
       )}
       {value.length > 0 && (est || deep) && (
-        <div className="shrink-0 space-y-1 border-t border-zinc-800 px-4 py-3 text-xs leading-relaxed text-zinc-400" data-testid="picked-estimate">
-          {est && <p className="text-sm text-zinc-200">{est} in all</p>}
+        <div className="shrink-0 space-y-1 border-t border-line px-4 py-3 text-xs leading-relaxed text-fg-muted" data-testid="picked-estimate">
+          {est && <p className="text-sm text-fg">{est} in all</p>}
           {deep && <p>What&rsquo;s added inside them later comes in too.</p>}
         </div>
       )}
@@ -1041,13 +1041,13 @@ function SelectionSheet({ open, onOpenChange, children }: { open: boolean; onOpe
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal container={layer ?? undefined}>
-        <Dialog.Overlay className="fixed inset-0 z-[70] bg-black/50 md:hidden" />
+        <Dialog.Overlay className="fixed inset-0 z-[70] bg-scrim md:hidden" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-x-0 bottom-0 z-[71] flex max-h-[75dvh] flex-col rounded-t-2xl border-t border-zinc-700 bg-zinc-900 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:hidden"
+          className="fixed inset-x-0 bottom-0 z-[71] flex max-h-[75dvh] flex-col rounded-t-xl border-t border-line-strong bg-raised pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-popover md:hidden"
           data-testid="picked-sheet"
         >
-          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-zinc-700" />
+          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-control-hover" />
           {children}
           <div className="shrink-0 px-4 pt-2">
             <Dialog.Close className={`${buttonClass("secondary")} w-full`}>Done</Dialog.Close>
@@ -1107,16 +1107,16 @@ function AddressPicker({ value, onChange }: { value: Selected[]; onChange: (v: S
           {busy ? "Checking…" : "Add"}
         </button>
       </form>
-      {error && <p className="mt-2 text-sm text-amber-300">{error}</p>}
-      <p className="mt-3 text-sm text-zinc-400">Add a single page, or a sitemap to bring in every page it lists.</p>
+      {error && <p className="mt-2 text-sm text-warn">{error}</p>}
+      <p className="mt-3 text-sm text-fg-muted">Add a single page, or a sitemap to bring in every page it lists.</p>
       {value.length > 0 && (
-        <ul className="mt-4 divide-y divide-zinc-800 rounded-xl border border-zinc-800" data-testid="address-list">
+        <ul className="mt-4 divide-y divide-line rounded-xl border border-line" data-testid="address-list">
           {value.map((v) => (
             <li key={v.id} className="flex min-w-0 items-center gap-3 px-3 py-2.5">
               <NodeIcon kind={v.kind} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-zinc-100">{v.title}</span>
-                <span className="block text-xs text-zinc-400">{v.kind === "sitemap" ? "Every page in this sitemap" : "This page"}</span>
+                <span className="block truncate text-sm text-fg">{v.title}</span>
+                <span className="block text-xs text-fg-muted">{v.kind === "sitemap" ? "Every page in this sitemap" : "This page"}</span>
               </span>
               <button type="button" className={smallSecondaryButton} onClick={() => onChange(value.filter((x) => x.id !== v.id))} aria-label={`Remove ${v.title}`}>
                 Remove

@@ -75,15 +75,15 @@ export function PostsTo({ p, testId = "autofix-posts-to" }: { p: LogPostsTo | un
         </>
       );
     return (
-      <p className="min-w-0 text-sm text-amber-200" data-testid={testId} data-state="none">
+      <p className="min-w-0 text-sm text-warn-strong" data-testid={testId} data-state="none">
         {why}
       </p>
     );
   }
   return (
-    <p className="min-w-0 text-sm text-zinc-300" data-testid={testId} data-state={p.mode}>
-      Posts to: <span className="font-medium text-zinc-100">{names}</span>{" "}
-      <span className="text-zinc-400">{p.mode === "team" ? "(same as production alerts)" : "(this page's own channel)"}</span>{" "}
+    <p className="min-w-0 text-sm text-fg-secondary" data-testid={testId} data-state={p.mode}>
+      Posts to: <span className="font-medium text-fg">{names}</span>{" "}
+      <span className="text-fg-muted">{p.mode === "team" ? "(same as production alerts)" : "(this page's own channel)"}</span>{" "}
       <Link href={postsToHref(p)} className={linkButton} aria-label="Change where fix PRs post">
         Change
       </Link>

@@ -93,13 +93,13 @@ export function Field(props: FieldProps) {
   return (
     <div className={`min-w-0 ${className}`}>
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
-        <label htmlFor={id} className="text-sm font-medium text-zinc-200">{label}</label>
+        <label htmlFor={id} className="text-sm font-medium text-fg">{label}</label>
         <RowMarks unsaved={unsaved} notDefault={notDefault} />
       </div>
       {control}
-      {help && <p id={helpId} className="mt-1.5 max-w-prose text-sm text-zinc-400">{help}</p>}
+      {help && <p id={helpId} className="mt-1.5 max-w-prose text-sm text-fg-muted">{help}</p>}
       {error && (
-        <p id={errorId} role="alert" className="mt-1.5 text-sm text-red-300">
+        <p id={errorId} role="alert" className="mt-1.5 text-sm text-bad">
           {error}
         </p>
       )}

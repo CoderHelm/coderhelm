@@ -638,17 +638,17 @@ export const SOURCE_LOOK: Record<Source, { label: string; hover: string; classNa
   detected: {
     label: "Detected",
     hover: "Read straight from the repo: a file, a workflow or a GitHub setting.",
-    className: "border-emerald-500/30 text-emerald-300",
+    className: "border-good-line text-good",
   },
   inferred: {
     label: "Inferred",
     hover: "A judgment from the repo's files and its recent pull requests. Check it before you use it.",
-    className: "border-sky-500/30 text-sky-300",
+    className: "border-info-line text-info",
   },
   default: {
     label: "Default",
     hover: "Nothing in the repo says otherwise, so this is CoderHelm's own default.",
-    className: "border-zinc-700 text-zinc-400",
+    className: "border-line-strong text-fg-muted",
   },
 };
 

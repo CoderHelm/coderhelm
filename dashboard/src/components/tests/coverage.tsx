@@ -126,22 +126,22 @@ export function CoverageView({ repo, canEdit }: { repo: string; canEdit: boolean
         >
           Tests worth adding
         </SectionHeading>
-        <p className="mb-3 max-w-prose text-sm text-zinc-400">
+        <p className="mb-3 max-w-prose text-sm text-fg-muted">
           Pages and journeys with no E2E test, riskiest first: errors in production, payments and sign-in, busy pages, frequent changes and bugs fixed without a test.
         </p>
         {data?.rebuilding && (
-          <p role="status" className="mb-3 max-w-prose rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3 text-sm text-zinc-300">
+          <p role="status" className="mb-3 max-w-prose rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-secondary">
             Suggestions are being rebuilt by page and journey. This page fills in after the next read of your repositories.
           </p>
         )}
         {canEdit && openIds.length > 0 && (
-          <div role="toolbar" aria-label="Bulk actions" className="mb-2 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-400">
+          <div role="toolbar" aria-label="Bulk actions" className="mb-2 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
             <label className="inline-flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={allPicked}
                 onChange={() => setPicked(allPicked ? new Set() : new Set(openIds))}
-                className={`h-4 w-4 rounded border-zinc-600 bg-zinc-900 accent-zinc-100 ${focusRing}`}
+                className={`h-4 w-4 rounded border-line-emphasis bg-raised accent-fg ${focusRing}`}
               />
               {picked.size > 0 ? `${picked.size} selected` : "Select all shown"}
             </label>
@@ -161,7 +161,7 @@ export function CoverageView({ repo, canEdit }: { repo: string; canEdit: boolean
           <EmptyBox>{all.length === 0 ? "No suggestions right now. Every page with a reason to have a test has one." : "No suggestions for this reason."}</EmptyBox>
         ) : (
           <>
-            <ul aria-label="Suggested tests" className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/50">
+            <ul aria-label="Suggested tests" className="divide-y divide-line rounded-lg border border-line bg-surface">
               {visible.map((r, i) => (
                 <SuggestionRow
                   key={r.id}
@@ -187,7 +187,7 @@ export function CoverageView({ repo, canEdit }: { repo: string; canEdit: boolean
           </>
         )}
         {(data?.dismissed ?? 0) > 0 && (
-          <p className="mt-3 text-xs text-zinc-400">{plural(data?.dismissed ?? 0, "suggestion")} dismissed. A dismissed one comes back when a new pull request or error arrives for it.</p>
+          <p className="mt-3 text-xs text-fg-muted">{plural(data?.dismissed ?? 0, "suggestion")} dismissed. A dismissed one comes back when a new pull request or error arrives for it.</p>
         )}
       </section>
 
@@ -223,8 +223,8 @@ function CoverageSummary({ data, open }: { data: TestCoverage | null; open: Test
         />
       </dl>
       {top.length > 0 && (
-        <p className="mt-3 text-sm text-zinc-300" data-testid="top-gaps">
-          <span className="text-zinc-400">Top gaps:</span> {top.join(", ")}
+        <p className="mt-3 text-sm text-fg-secondary" data-testid="top-gaps">
+          <span className="text-fg-muted">Top gaps:</span> {top.join(", ")}
         </p>
       )}
     </section>
@@ -259,7 +259,7 @@ function SuggestionRow({
   const other = prs.length === 0 ? r.evidence.filter((e) => e.kind !== "error" && e.kind !== "alert" && e.kind !== "traffic") : [];
   const pickable = canEdit && r.status === "open";
   return (
-    <li className="flex gap-3 px-4 py-3.5 sm:px-5" data-testid="suggestion">
+    <li className="flex gap-3 px-4 py-3 sm:px-5" data-testid="suggestion">
       {canEdit && (
         <span className="pt-0.5">
           <input
@@ -268,20 +268,20 @@ function SuggestionRow({
             checked={picked}
             disabled={!pickable}
             onChange={onPick}
-            className={`h-4 w-4 rounded border-zinc-600 bg-zinc-900 accent-zinc-100 disabled:opacity-30 ${focusRing}`}
+            className={`h-4 w-4 rounded border-line-emphasis bg-raised accent-fg disabled:opacity-30 ${focusRing}`}
           />
         </span>
       )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <div className="min-w-0 flex-1 basis-56">
-            <p className="text-sm font-medium text-zinc-100">
+            <p className="text-sm font-medium text-fg">
               <span className="sr-only">{rank}. </span>
               {r.title}
-              {r.kind === "journey" && <span className="ml-2 rounded border border-zinc-700 px-1.5 py-px align-middle text-xs font-normal text-zinc-400">Journey</span>}
-              {r.reopened && <span className="ml-2 rounded border border-amber-500/40 px-1.5 py-px align-middle text-xs font-normal text-amber-300">New evidence</span>}
+              {r.kind === "journey" && <span className="ml-2 rounded border border-line-strong px-1.5 py-px align-middle text-xs font-normal text-fg-muted">Journey</span>}
+              {r.reopened && <span className="ml-2 rounded border border-warn-line px-1.5 py-px align-middle text-xs font-normal text-warn">New evidence</span>}
             </p>
-            <p className="mt-0.5 text-sm text-zinc-400">{r.why}</p>
+            <p className="mt-0.5 text-sm text-fg-muted">{r.why}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {r.status !== "open" && <StatusPill tone={r.status === "pr_opened" ? "success" : "neutral"}>{RECOMMENDATION_STATUS[r.status]}</StatusPill>}
@@ -303,7 +303,7 @@ function SuggestionRow({
                     <button
                       type="button"
                       aria-label={`More actions for ${r.title}`}
-                      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+                      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
                     >
                       <MoreIcon />
                     </button>
@@ -313,17 +313,17 @@ function SuggestionRow({
             )}
           </div>
         </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-          {r.reason && <span className="text-zinc-300">{REASON_LABEL[r.reason]}</span>}
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
+          {r.reason && <span className="text-fg-secondary">{REASON_LABEL[r.reason]}</span>}
           {showRepo && <Code>{r.repo}</Code>}
           {r.route && <Code>{r.route}</Code>}
           {incidents.map((e, i) =>
             e.url ? (
-              <Link key={i} href={e.url} className="text-red-200 underline underline-offset-2 hover:text-red-100">
+              <Link key={i} href={e.url} className="text-bad-strong underline underline-offset-2 hover:text-bad-strong">
                 {EVIDENCE_LABEL[e.kind]}: {e.text}
               </Link>
             ) : (
-              <span key={i} className="text-red-200">
+              <span key={i} className="text-bad-strong">
                 {EVIDENCE_LABEL[e.kind]}: {e.text}
               </span>
             ),
@@ -339,21 +339,21 @@ function SuggestionRow({
           <ul aria-label={`Pull requests for ${r.title}`} className="mt-2 space-y-1 text-xs">
             {prs.map((p) => (
               <li key={p.number} className="min-w-0 [overflow-wrap:anywhere]">
-                <a href={p.url} target="_blank" rel="noreferrer" className="text-zinc-300 underline underline-offset-2 hover:text-zinc-100">
+                <a href={p.url} target="_blank" rel="noreferrer" className="text-fg-secondary underline underline-offset-2 hover:text-fg">
                   #{p.number} {p.title}
                 </a>
-                {p.fix && <span className="ml-2 text-amber-300">bug fix, no test</span>}
+                {p.fix && <span className="ml-2 text-warn">bug fix, no test</span>}
               </li>
             ))}
           </ul>
         )}
         {other.length > 0 && (
-          <ul aria-label="Evidence" className="mt-2 space-y-1 text-xs text-zinc-400">
+          <ul aria-label="Evidence" className="mt-2 space-y-1 text-xs text-fg-muted">
             {other.map((ev, i) => (
               <li key={i} className="[overflow-wrap:anywhere]">
-                <span className="text-zinc-400">{EVIDENCE_LABEL[ev.kind] ?? "Evidence"}:</span>{" "}
+                <span className="text-fg-muted">{EVIDENCE_LABEL[ev.kind] ?? "Evidence"}:</span>{" "}
                 {ev.url ? (
-                  <a href={ev.url} target="_blank" rel="noreferrer" className="text-zinc-300 underline underline-offset-2 hover:text-zinc-100">{ev.text}</a>
+                  <a href={ev.url} target="_blank" rel="noreferrer" className="text-fg-secondary underline underline-offset-2 hover:text-fg">{ev.text}</a>
                 ) : (
                   ev.text
                 )}
@@ -374,10 +374,10 @@ function AreasSection({ areas }: { areas: CoverageArea[] }) {
   return (
     <section aria-labelledby="areas-heading">
       <SectionHeading id="areas-heading">Test map areas</SectionHeading>
-      <p className="mb-3 max-w-prose text-sm text-zinc-400">
+      <p className="mb-3 max-w-prose text-sm text-fg-muted">
         {covered.length} of {plural(areas.length, "area")} in your test map {areas.length === 1 ? "has" : "have"} a test that ran in the last 30 days. Pages outside the test map are counted in Coverage above.
       </p>
-      <ul aria-label="Areas without a test" className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/50">
+      <ul aria-label="Areas without a test" className="divide-y divide-line rounded-lg border border-line bg-surface">
         {gaps.map((a) => <AreaRow key={a.area} area={a} />)}
         {showCovered && covered.map((a) => <AreaRow key={a.area} area={a} />)}
       </ul>
@@ -394,13 +394,13 @@ function AreasSection({ areas }: { areas: CoverageArea[] }) {
 
 function AreaRow({ area }: { area: CoverageArea }) {
   return (
-    <li className="px-4 py-3.5 sm:px-5">
+    <li className="px-4 py-3 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 text-sm font-medium text-zinc-100">{area.area}</p>
+        <p className="min-w-0 text-sm font-medium text-fg">{area.area}</p>
         {area.covered ? <StatusPill tone="success">{plural(area.tests.length, "test")}</StatusPill> : <StatusPill tone="warning">No test</StatusPill>}
       </div>
       {area.paths.length > 0 && (
-        <p className="mt-1 wrap-anywhere font-mono text-xs text-zinc-400">{area.paths.slice(0, 4).join("  ")}{area.paths.length > 4 ? `  +${area.paths.length - 4} more` : ""}</p>
+        <p className="mt-1 wrap-anywhere font-mono text-xs text-fg-muted">{area.paths.slice(0, 4).join("  ")}{area.paths.length > 4 ? `  +${area.paths.length - 4} more` : ""}</p>
       )}
       {area.tests.length > 0 && (
         <ul aria-label={`Tests for ${area.area}`} className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -411,7 +411,7 @@ function AreaRow({ area }: { area: CoverageArea }) {
           ))}
         </ul>
       )}
-      {area.covered && <p className="mt-1 text-xs text-zinc-400">{plural(area.runs_30d, "run")} in the last 30 days</p>}
+      {area.covered && <p className="mt-1 text-xs text-fg-muted">{plural(area.runs_30d, "run")} in the last 30 days</p>}
     </li>
   );
 }

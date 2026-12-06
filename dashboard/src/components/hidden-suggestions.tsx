@@ -56,16 +56,16 @@ export function HiddenSuggestions({
   };
 
   return (
-    <section aria-labelledby={`hs-${source.id}`} className="flex flex-col gap-2 rounded-lg border border-zinc-800 p-3">
-      <h4 id={`hs-${source.id}`} className="text-sm font-semibold text-zinc-100">Suggested hidden fields</h4>
-      <p className="text-xs text-zinc-400">
+    <section aria-labelledby={`hs-${source.id}`} className="flex flex-col gap-2 rounded-lg border border-line p-3">
+      <h4 id={`hs-${source.id}`} className="text-sm font-semibold text-fg">Suggested hidden fields</h4>
+      <p className="text-xs text-fg-muted">
         Columns whose table and column names suggest they hold a person&apos;s details. Only names are read, never data.
         Nothing is hidden until you accept it.
       </p>
       {error && <Callout variant="error" title="Suggestions">{error}</Callout>}
-      {items === null && !error && <p role="status" className="text-sm text-zinc-500">Loading suggestions…</p>}
+      {items === null && !error && <p role="status" className="text-sm text-fg-subtle">Loading suggestions…</p>}
       {items !== null && items.length === 0 && (
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           {checkedAt ? "No suggestions right now." : "Suggestions appear after the list of tables is read."}
         </p>
       )}
@@ -73,8 +73,8 @@ export function HiddenSuggestions({
         <ul aria-label="Suggested hidden columns" className="flex flex-col gap-2">
           {items.map((s) => (
             <li key={s.entry} className="flex flex-wrap items-center gap-2 text-sm">
-              <code className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-xs text-zinc-200 wrap-anywhere">{s.entry}</code>
-              {s.reason && <span className="min-w-0 flex-1 text-zinc-400">{s.reason}</span>}
+              <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-fg wrap-anywhere">{s.entry}</code>
+              {s.reason && <span className="min-w-0 flex-1 text-fg-muted">{s.reason}</span>}
               <span className="flex gap-2">
                 <button
                   type="button"

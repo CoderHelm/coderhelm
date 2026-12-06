@@ -60,7 +60,7 @@ export function SecretInput({
         onClick={() => setShown((v) => !v)}
         aria-pressed={shown}
         aria-label={shown ? "Hide the key" : "Show the key"}
-        className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 min-h-7 px-2 rounded-md text-xs text-zinc-400 hover:text-zinc-100 ${focusRing}`}
+        className={`absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 min-h-7 px-2 rounded-md text-xs text-fg-muted hover:text-fg ${focusRing}`}
       >
         {shown ? <EyeOffIcon /> : <EyeIcon />}
         {shown ? "Hide" : "Show"}

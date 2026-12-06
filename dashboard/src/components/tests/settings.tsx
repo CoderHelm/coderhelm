@@ -48,11 +48,11 @@ function ReportSourceRow({
   return (
     <li className="min-w-0 space-y-3 py-4 first:pt-0 last:pb-0" data-testid={`report-source-${slug}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="wrap-anywhere text-sm font-medium text-zinc-100">{repo}</p>
+        <p className="wrap-anywhere text-sm font-medium text-fg">{repo}</p>
         <RowMarks unsaved={unsaved} />
       </div>
       <div className="min-w-0">
-        <label htmlFor={`loc-${slug}`} className="text-sm text-zinc-300">Where test reports are stored</label>
+        <label htmlFor={`loc-${slug}`} className="text-sm text-fg-secondary">Where test reports are stored</label>
         <input
           id={`loc-${slug}`}
           type="text"
@@ -65,13 +65,13 @@ function ReportSourceRow({
           onChange={(e) => onChange({ repo, location: e.target.value, target_url: target })}
           className={`${inputClass} mt-1 w-full`}
         />
-        <p id={`loc-${slug}-help`} className="mt-1 text-xs text-zinc-400">
+        <p id={`loc-${slug}-help`} className="mt-1 text-xs text-fg-muted">
           An S3 folder per CI run, read through your read-only AWS connection, or <Code>ci</Code> for the run&apos;s GitHub Actions artifacts. Empty: CoderHelm only reads artifacts of runs a ticket links to.
         </p>
-        {!parsed.ok && <p role="alert" className="mt-1.5 text-xs text-red-400">{parsed.error}</p>}
+        {!parsed.ok && <p role="alert" className="mt-1.5 text-xs text-bad">{parsed.error}</p>}
       </div>
       <div className="min-w-0">
-        <label htmlFor={`target-${slug}`} className="text-sm text-zinc-300">Test address (optional)</label>
+        <label htmlFor={`target-${slug}`} className="text-sm text-fg-secondary">Test address (optional)</label>
         <input
           id={`target-${slug}`}
           type="text"
@@ -83,14 +83,14 @@ function ReportSourceRow({
           onChange={(e) => onChange({ repo, location, target_url: e.target.value })}
           className={`${inputClass} mt-1 w-full`}
         />
-        {tErr && <p role="alert" className="mt-1.5 text-xs text-red-400">{tErr}</p>}
+        {tErr && <p role="alert" className="mt-1.5 text-xs text-bad">{tErr}</p>}
       </div>
       {statement && (
-        <details className="group min-w-0 rounded-lg border border-zinc-800">
-          <summary className={`cursor-pointer list-none px-3 py-2 text-xs text-zinc-300 hover:text-zinc-100 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+        <details className="group min-w-0 rounded-lg border border-line">
+          <summary className={`cursor-pointer list-none px-3 py-2 text-xs text-fg-secondary hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
             Read access for the AWS role
           </summary>
-          <div className="space-y-2 border-t border-zinc-800 px-3 py-3 text-xs text-zinc-400">
+          <div className="space-y-2 border-t border-line px-3 py-3 text-xs text-fg-muted">
             <p>Add this statement to the CoderHelmLogReader role in the account that owns the bucket. CoderHelm only lists and reads reports there.</p>
             <CodeBlock code={statement} lang="json" title="IAM statement" testId="report-read-statement" />
           </div>
@@ -257,7 +257,7 @@ export function SettingsView({
                     className={`${inputClass} w-24 disabled:opacity-50`}
                   />
                   {!weeklyValid && (
-                    <p role="alert" className="mt-1.5 text-xs text-red-400">Pick between 1 and 10 automatic fixes per week.</p>
+                    <p role="alert" className="mt-1.5 text-xs text-bad">Pick between 1 and 10 automatic fixes per week.</p>
                   )}
                 </div>
               )}
@@ -314,7 +314,7 @@ export function SettingsView({
                 className={`${inputClass} w-24 disabled:opacity-50`}
               />
               {!daysValid && (
-                <p role="alert" className="mt-1.5 text-xs text-red-400">Pick between 1 and 30 days before a ticket.</p>
+                <p role="alert" className="mt-1.5 text-xs text-bad">Pick between 1 and 30 days before a ticket.</p>
               )}
             </div>
           )}
@@ -324,35 +324,35 @@ export function SettingsView({
       <SettingsSection id="test-repos" title="Repositories" description="Which repositories' E2E runs CoderHelm reads.">
         <div className="px-4 py-4">
           {repos === null ? (
-            <p role="status" className="text-sm text-zinc-500">Loading repositories…</p>
+            <p role="status" className="text-sm text-fg-subtle">Loading repositories…</p>
           ) : repos.length === 0 ? (
-            <p className="text-sm text-zinc-500">No repositories are set up yet.</p>
+            <p className="text-sm text-fg-subtle">No repositories are set up yet.</p>
           ) : (
             <fieldset className="min-w-0">
               <legend className="sr-only">Repositories to track</legend>
               <div className="space-y-2">
-                <label className="flex items-center gap-2.5 text-sm text-zinc-200">
-                  <input type="radio" name="test-repo-mode" checked={mode === "all"} onChange={() => chooseMode("all")} className="h-4 w-4 accent-emerald-500" />
+                <label className="flex items-center gap-2.5 text-sm text-fg">
+                  <input type="radio" name="test-repo-mode" checked={mode === "all"} onChange={() => chooseMode("all")} className="h-4 w-4 accent-good-solid" />
                   Every repository, including ones added later
                 </label>
-                <label className="flex items-center gap-2.5 text-sm text-zinc-200">
-                  <input type="radio" name="test-repo-mode" checked={mode === "some"} onChange={() => chooseMode("some")} className="h-4 w-4 accent-emerald-500" />
+                <label className="flex items-center gap-2.5 text-sm text-fg">
+                  <input type="radio" name="test-repo-mode" checked={mode === "some"} onChange={() => chooseMode("some")} className="h-4 w-4 accent-good-solid" />
                   Only the repositories I tick
                 </label>
               </div>
               {mode === "some" && (
-                <ul aria-label="Repositories to track" className="mt-3 space-y-2 border-l-2 border-zinc-800 pl-4">
+                <ul aria-label="Repositories to track" className="mt-3 space-y-2 border-l-2 border-line pl-4">
                   {repos.map((r) => (
                     <li key={r.name}>
-                      <label className="flex min-w-0 items-center gap-2.5 text-sm text-zinc-200">
-                        <input type="checkbox" checked={draft.repos.includes(r.name)} onChange={() => toggleRepo(r.name)} className="h-4 w-4 accent-emerald-500" />
+                      <label className="flex min-w-0 items-center gap-2.5 text-sm text-fg">
+                        <input type="checkbox" checked={draft.repos.includes(r.name)} onChange={() => toggleRepo(r.name)} className="h-4 w-4 accent-good-solid" />
                         <span className="wrap-anywhere">{r.name}</span>
                       </label>
                     </li>
                   ))}
                 </ul>
               )}
-              <p className="mt-3 text-sm text-zinc-400" data-testid="tracked-repos">
+              <p className="mt-3 text-sm text-fg-muted" data-testid="tracked-repos">
                 {mode === "all"
                   ? "Every repository is tracked."
                   : noneTicked
@@ -371,11 +371,11 @@ export function SettingsView({
       >
         <div className="px-4 py-4">
           {repos === null ? (
-            <p role="status" className="text-sm text-zinc-500">Loading repositories…</p>
+            <p role="status" className="text-sm text-fg-subtle">Loading repositories…</p>
           ) : reportRepos.length === 0 ? (
-            <p className="text-sm text-zinc-500">Track a repository above to say where its reports are.</p>
+            <p className="text-sm text-fg-subtle">Track a repository above to say where its reports are.</p>
           ) : (
-            <ul aria-label="Test report locations" className="divide-y divide-zinc-800">
+            <ul aria-label="Test report locations" className="divide-y divide-line">
               {reportRepos.map((name) => (
                 <ReportSourceRow key={name} repo={name} source={sourceOf(name)} unsaved={sourceUnsaved(name)} onChange={setSource} />
               ))}
@@ -387,7 +387,7 @@ export function SettingsView({
       <SaveBar count={count} onSave={save} onDiscard={discard} saving={saving} problem={problem} />
 
       <section aria-labelledby="setup-heading">
-        <h2 id="setup-heading" className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">CI setup</h2>
+        <h2 id="setup-heading" className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">CI setup</h2>
         <SetupPointer>
           Each repository&apos;s workflow, the results arriving and a one-click setup PR are in Setup.
         </SetupPointer>

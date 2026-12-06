@@ -252,7 +252,7 @@ const TIPS: Record<MarkdownEditorVariant, ReactNode[]> = {
 };
 
 function Kbd({ children }: { children: ReactNode }) {
-  return <code className="rounded bg-zinc-800 px-1 py-px text-xs text-zinc-300">{children}</code>;
+  return <code className="rounded bg-control px-1 py-px text-xs text-fg-secondary">{children}</code>;
 }
 
 function useIsMac(): boolean {
@@ -325,6 +325,7 @@ function edgeFade(el: HTMLElement | null): string | undefined {
   const top = el.scrollTop > 1;
   const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
   if (!top && !bottom) return undefined;
+  // ui-lint-allow raw-hex: a mask, where black means "fully shown", not a color on screen.
   return `linear-gradient(to bottom, ${top ? "transparent 0, #000 1.5rem" : "#000 0"}, ${bottom ? "#000 calc(100% - 1.5rem), transparent 100%" : "#000 100%"})`;
 }
 
@@ -373,7 +374,7 @@ function ReadingView({ value, max, minHeight, empty, id, describedBy, testId }: 
       style={{ maxHeight: max, minHeight }}
       data-testid={testId}
     >
-      {value.trim() ? <ChatMarkdown breaks tone="reading">{value}</ChatMarkdown> : <p className="text-sm text-zinc-500">{empty}</p>}
+      {value.trim() ? <ChatMarkdown breaks tone="reading">{value}</ChatMarkdown> : <p className="text-sm text-fg-subtle">{empty}</p>}
     </div>
   );
 }
@@ -401,11 +402,11 @@ function PreviewPanel({ id, labelledBy, value, max, minHeight, note }: {
       style={{ minHeight, maxHeight: max }}
       data-testid="md-preview"
     >
-      {note && <p className="mb-2 text-xs text-zinc-400">{note}</p>}
+      {note && <p className="mb-2 text-xs text-fg-muted">{note}</p>}
       {value.trim() ? (
         <ChatMarkdown breaks tone="reading">{value}</ChatMarkdown>
       ) : (
-        <p className="text-sm text-zinc-500">Nothing to preview yet.</p>
+        <p className="text-sm text-fg-subtle">Nothing to preview yet.</p>
       )}
     </div>
   );
@@ -592,9 +593,9 @@ export function MarkdownEditor({
   const nearLimit = maxLength !== undefined && value.length >= maxLength * 0.8;
   const atLimit = maxLength !== undefined && value.length >= maxLength * 0.95;
   const frame = compact
-    ? "rounded-xl border border-zinc-700 bg-zinc-900 focus-within:border-zinc-500"
-    : "rounded-lg border border-zinc-700 bg-zinc-950 focus-within:border-zinc-500";
-  const border = invalid ? "border-red-500/60" : "";
+    ? "rounded-xl border border-line-strong bg-raised focus-within:border-line-emphasis"
+    : "rounded-lg border border-line-strong bg-canvas focus-within:border-line-emphasis";
+  const border = invalid ? "border-bad-line" : "";
 
   const toolbar = showTools && (
     <div
@@ -606,7 +607,7 @@ export function MarkdownEditor({
       data-testid="md-toolbar"
     >
       {GROUPS[variant].map((group, gi) => (
-        <div key={gi} className={`flex items-center ${gi > 0 ? "border-l border-zinc-800 pl-1" : ""}`}>
+        <div key={gi} className={`flex items-center ${gi > 0 ? "border-l border-line pl-1" : ""}`}>
           {group.map((action) => {
             const key = SHORTCUT[action];
             const tip = key ? `${LABELS[action]} (${mod}${key})` : LABELS[action];
@@ -621,7 +622,7 @@ export function MarkdownEditor({
                 aria-label={LABELS[action]}
                 aria-keyshortcuts={key ? `${mac ? "Meta" : "Control"}+${key}` : undefined}
                 title={tip}
-                className={`inline-flex h-8 w-7 items-center justify-center rounded-md text-zinc-400 sm:w-8 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40 disabled:hover:bg-transparent ${focusRing}`}
+                className={`inline-flex h-8 w-7 items-center justify-center rounded-md text-fg-muted sm:w-8 hover:bg-control hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent ${focusRing}`}
               >
                 {ICONS[action]}
               </button>
@@ -652,7 +653,7 @@ export function MarkdownEditor({
           }
         }}
         className={`-mb-px inline-flex min-h-9 items-center border-b-2 px-3 text-sm ${
-          on ? "border-zinc-100 font-medium text-zinc-100" : "border-transparent text-zinc-400 hover:text-zinc-100"
+          on ? "border-fg font-medium text-fg" : "border-transparent text-fg-muted hover:text-fg"
         } ${focusRing}`}
       >
         {label}
@@ -692,7 +693,7 @@ export function MarkdownEditor({
       tabIndex={idleView ? -1 : undefined}
       spellCheck={!mono}
       data-testid={testId}
-      className={`block w-full resize-none bg-transparent text-sm leading-relaxed text-zinc-300 placeholder-zinc-500 [scrollbar-width:thin] focus:outline-none disabled:opacity-60 ${
+      className={`block w-full resize-none bg-transparent text-sm leading-relaxed text-fg-secondary placeholder-fg-subtle [scrollbar-width:thin] focus:outline-none disabled:opacity-60 ${
         mono ? "font-mono" : ""
       } ${compact ? "px-3 pb-1 pt-2.5" : "px-3 py-2.5"}`}
     />
@@ -701,12 +702,12 @@ export function MarkdownEditor({
   const status = (
     <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       {draft !== "idle" && (
-        <span role="status" className="text-zinc-500" data-testid="md-draft-status">
+        <span role="status" className="text-fg-subtle" data-testid="md-draft-status">
           {draft === "restored" ? "Draft restored" : "Draft saved"}
         </span>
       )}
       {nearLimit && maxLength !== undefined && (
-        <span className={atLimit ? "text-amber-400" : "text-zinc-500"} data-testid="md-count" aria-live="polite">
+        <span className={atLimit ? "text-warn" : "text-fg-subtle"} data-testid="md-count" aria-live="polite">
           {value.length.toLocaleString()} / {maxLength.toLocaleString()}
         </span>
       )}
@@ -727,7 +728,7 @@ export function MarkdownEditor({
             aria-label={toolsOpen ? "Hide formatting" : "Show formatting"}
             title={toolsOpen ? "Hide formatting" : "Show formatting"}
             className={`inline-flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-xs font-semibold ${
-              toolsOpen ? "bg-zinc-800 text-zinc-100" : "text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+              toolsOpen ? "bg-control text-fg" : "text-fg-subtle hover:bg-control hover:text-fg"
             } ${focusRing}`}
           >
             Aa
@@ -759,7 +760,7 @@ export function MarkdownEditor({
       <div ref={frameRef} onBlur={onFrameBlur} className={`${frame} ${border} relative overflow-hidden`}>
         {idleView && (
           <>
-            <div className="flex min-w-0 items-center justify-end gap-2 border-b border-zinc-800 bg-zinc-900/60 px-1.5 py-1">
+            <div className="flex min-w-0 items-center justify-end gap-2 border-b border-line bg-surface px-1.5 py-1">
               <button
                 type="button"
                 onClick={() => {
@@ -770,7 +771,7 @@ export function MarkdownEditor({
                 }}
                 disabled={disabled}
                 aria-controls={id}
-                className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40 ${focusRing}`}
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-fg-secondary hover:bg-control hover:text-fg disabled:opacity-40 ${focusRing}`}
                 data-testid="md-edit"
               >
                 <PencilIcon />
@@ -781,7 +782,7 @@ export function MarkdownEditor({
           </>
         )}
         <div
-          className={idleView ? "hidden" : "flex min-w-0 flex-wrap items-end gap-x-2 border-b border-zinc-800 bg-zinc-900/60 px-1.5 pt-1"}
+          className={idleView ? "hidden" : "flex min-w-0 flex-wrap items-end gap-x-2 border-b border-line bg-surface px-1.5 pt-1"}
         >
           <div role="tablist" aria-label="Write or preview" className="flex shrink-0">
             {tabButton("write", "Write", writeTabId)}
@@ -793,7 +794,7 @@ export function MarkdownEditor({
               onMouseDown={(e) => e.preventDefault()}
               onClick={insertTemplate}
               disabled={disabled}
-              className={`mb-1 ml-auto inline-flex h-8 items-center rounded-md px-2 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40 ${focusRing}`}
+              className={`mb-1 ml-auto inline-flex h-8 items-center rounded-md px-2 text-xs text-fg-muted hover:bg-control hover:text-fg disabled:opacity-40 ${focusRing}`}
               data-testid="md-template"
             >
               <span className="sm:hidden">Template</span>
@@ -816,13 +817,13 @@ export function MarkdownEditor({
         {tab === "preview" && !idleView && (
           <PreviewPanel id={previewId} labelledBy={previewTabId} value={value} max={max} minHeight={minHeight} note={previewNote} />
         )}
-        <div className={`${idleView ? "hidden" : "flex"} min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-zinc-800/70 px-3 py-1.5 text-xs`}>
+        <div className={`${idleView ? "hidden" : "flex"} min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-1.5 text-xs`}>
           <button
             type="button"
             onClick={() => setTipsOpen((v) => !v)}
             aria-expanded={tipsOpen}
             aria-controls={tipsId}
-            className={`inline-flex min-h-6 items-center gap-1.5 rounded text-zinc-500 hover:text-zinc-300 ${focusRing}`}
+            className={`inline-flex min-h-6 items-center gap-1.5 rounded text-fg-subtle hover:text-fg-secondary ${focusRing}`}
             data-testid="md-tips-toggle"
           >
             <svg width={16} height={10} viewBox="0 0 16 10" fill="none" stroke="currentColor" strokeWidth={1.25} aria-hidden>
@@ -830,20 +831,20 @@ export function MarkdownEditor({
               <path d="M3 7V3l2 2.2L7 3v4M11 3v4M9.5 5.6L11 7l1.5-1.4" />
             </svg>
             Markdown supported
-            <span aria-hidden className="text-zinc-400">· Tips</span>
+            <span aria-hidden className="text-fg-muted">· Tips</span>
           </button>
           {status}
         </div>
         {tipsOpen && !idleView && (
-          <ul id={tipsId} className="space-y-1 border-t border-zinc-800/70 px-3 py-2 text-xs leading-relaxed text-zinc-400" data-testid="md-tips">
+          <ul id={tipsId} className="space-y-1 border-t border-line px-3 py-2 text-xs leading-relaxed text-fg-muted" data-testid="md-tips">
             {tipList.map((t, i) => (
               <li key={i} className="flex gap-2">
-                <span aria-hidden className="text-zinc-400">•</span>
+                <span aria-hidden className="text-fg-muted">•</span>
                 <span className="min-w-0">{t}</span>
               </li>
             ))}
             <li className="flex gap-2">
-              <span aria-hidden className="text-zinc-400">•</span>
+              <span aria-hidden className="text-fg-muted">•</span>
               <span className="min-w-0">
                 Shortcuts: {mod}B bold, {mod}I italic, {mod}E code, {mod}K link{onSubmitShortcut ? `, ${mod}Enter send` : ""}.
               </span>

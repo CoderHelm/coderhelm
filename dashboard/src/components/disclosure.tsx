@@ -13,9 +13,9 @@ export function Disclosure({
   defaultOpen?: boolean;
 }) {
   return (
-    <details open={defaultOpen} className="group rounded-lg border border-zinc-800 text-sm text-zinc-400">
+    <details open={defaultOpen} className="group rounded-lg border border-line text-sm text-fg-muted">
       <summary
-        className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 text-zinc-300 hover:text-zinc-100 [&::-webkit-details-marker]:hidden ${focusRing}`}
+        className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 text-fg-secondary hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}
       >
         <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none">
           <ChevronRightIcon />

@@ -41,10 +41,10 @@ export function DataTable<T>({
   if (rows.length === 0 && empty) return <>{empty}</>;
   const [first, ...rest] = columns;
   return (
-    <div data-testid={testId} className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30">
+    <div data-testid={testId} className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface">
       <table aria-label={label} className="hidden w-full table-auto text-sm sm:table">
         <thead>
-          <tr className="border-b border-zinc-800 text-left text-xs text-zinc-400">
+          <tr className="border-b border-line text-left text-xs text-fg-muted">
             {columns.map((c) => (
               <th
                 key={c.key}
@@ -56,14 +56,14 @@ export function DataTable<T>({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-800">
+        <tbody className="divide-y divide-line">
           {rows.map((r, i) => (
             <tr key={rowKey(r, i)} className="align-top">
               {columns.map((c) => (
                 <td
                   key={c.key}
                   title={c.title?.(r)}
-                  className={`px-4 py-2.5 ${c.width === "grow" ? "min-w-48 text-zinc-100" : "whitespace-nowrap tabular-nums text-zinc-300"} ${
+                  className={`px-4 py-2.5 ${c.width === "grow" ? "min-w-48 text-fg" : "whitespace-nowrap tabular-nums text-fg-secondary"} ${
                     c.align === "right" ? "text-right" : "text-left"
                   }`}
                 >
@@ -75,17 +75,17 @@ export function DataTable<T>({
         </tbody>
       </table>
       {/* Phone: one card per row. */}
-      <ul aria-label={label} className="divide-y divide-zinc-800 sm:hidden">
+      <ul aria-label={label} className="divide-y divide-line sm:hidden">
         {rows.map((r, i) => (
           <li key={rowKey(r, i)} className="min-w-0 px-4 py-3">
-            <div className="text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]">{first.cell(r)}</div>
+            <div className="text-sm font-medium text-fg [overflow-wrap:anywhere]">{first.cell(r)}</div>
             <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
               {rest
                 .filter((c) => !c.hideOnPhone)
                 .map((c) => (
                   <div key={c.key} className="contents">
-                    <dt className="text-zinc-400">{c.header}</dt>
-                    <dd className="min-w-0 text-right tabular-nums text-zinc-200 [overflow-wrap:anywhere]">{c.cell(r)}</dd>
+                    <dt className="text-fg-muted">{c.header}</dt>
+                    <dd className="min-w-0 text-right tabular-nums text-fg [overflow-wrap:anywhere]">{c.cell(r)}</dd>
                   </div>
                 ))}
             </dl>

@@ -28,7 +28,7 @@ export function FlowShell({
 }) {
   return (
     <div className={pageWidthClass}>
-      <Link href={back.href} className={`inline-flex min-h-6 items-center gap-1 rounded text-sm text-zinc-400 hover:text-zinc-100 ${focusRing}`}>
+      <Link href={back.href} className={`inline-flex min-h-6 items-center gap-1 rounded text-sm text-fg-muted hover:text-fg ${focusRing}`}>
         <span aria-hidden="true" className="inline-flex rotate-180 scale-90">
           <ChevronRightIcon />
         </span>
@@ -43,7 +43,7 @@ export function FlowShell({
         <div className="flex min-w-0 max-w-2xl flex-col gap-5">
           <PageHeader detail crumb={false} title={title} titleId="step-heading" titleClassName="text-balance" />
           {children}
-          <div className="border-t border-zinc-800 pt-4 text-sm">
+          <div className="border-t border-line pt-4 text-sm">
             <CopyButton
               variant="link"
               text={() => window.location.href}

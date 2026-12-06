@@ -45,7 +45,7 @@ export function MenuSearch({ value, onChange, pages }: { value: string; onChange
         autoComplete="off"
         enterKeyHint="go"
         aria-controls={`${id}-results`}
-        className={`w-full min-h-12 rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-base text-zinc-100 placeholder-zinc-500 focus:border-zinc-500 focus:outline-none ${focusRing}`}
+        className={`w-full min-h-12 rounded-lg border border-line-strong bg-raised px-3 text-base text-fg placeholder-fg-subtle focus:border-line-emphasis focus:outline-none ${focusRing}`}
       />
       <div id={`${id}-results`} role="status" aria-live="polite" className="sr-only">
         {typed ? (found.length === 1 ? "1 page" : `${found.length} pages`) : ""}
@@ -57,19 +57,19 @@ export function MenuSearch({ value, onChange, pages }: { value: string; onChange
               <Link
                 href={p.href}
                 prefetch={false}
-                className={`flex min-h-[3.375rem] items-center justify-between gap-3 rounded-md px-3 text-base text-zinc-200 hover:bg-zinc-800/60 hover:text-zinc-50 ${focusRing}`}
+                className={`flex min-h-[3.375rem] items-center justify-between gap-3 rounded-md px-3 text-base text-fg hover:bg-hover hover:text-fg-strong ${focusRing}`}
               >
                 <span className="min-w-0">
                   <span className="block truncate">{p.label}</span>
-                  {p.section && p.section !== p.label && <span className="block truncate text-sm text-zinc-400">{p.section}</span>}
+                  {p.section && p.section !== p.label && <span className="block truncate text-sm text-fg-muted">{p.section}</span>}
                 </span>
-                <span aria-hidden="true" className="shrink-0 text-zinc-500">
+                <span aria-hidden="true" className="shrink-0 text-fg-subtle">
                   <ChevronRightIcon />
                 </span>
               </Link>
             </li>
           ))}
-          {found.length === 0 && <li className="px-3 py-4 text-base text-zinc-400">No page matches &ldquo;{value.trim()}&rdquo;.</li>}
+          {found.length === 0 && <li className="px-3 py-4 text-base text-fg-muted">No page matches &ldquo;{value.trim()}&rdquo;.</li>}
         </ul>
       )}
     </div>

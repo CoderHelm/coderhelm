@@ -38,7 +38,7 @@ import { SourceLogo } from "./logos";
 export const ARCHIVE_WARNING =
   "Every page in the archive becomes readable by everyone who can read this knowledge base. A Confluence Full Export also includes pages that are restricted in Confluence.";
 
-const notice = "rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-200";
+const notice = "rounded-xl border border-warn-line bg-warn-soft p-3 text-sm leading-relaxed text-warn-strong";
 
 // ── A search tool through MCP ───────────────────────────────────────
 
@@ -70,12 +70,12 @@ export function McpStep({ value, onChange }: { value: McpChoice | null; onChange
     onChange({ server: s, search_tool: s.search_tool ?? s.tools[0]?.name ?? "", fetch_tool: s.fetch_tool ?? "" });
   return (
     <div className="space-y-5" data-testid="mcp-step">
-      <p className="text-sm leading-relaxed text-zinc-400">
+      <p className="text-sm leading-relaxed text-fg-muted">
         Already run a search tool with an MCP server (Glean, Atlassian Rovo, Azure AI Search, Pinecone Assistant, your own)? Connect it in place: Chat and the agents search it live through
         that server, and nothing is copied. It answers alongside your other knowledge bases.
       </p>
-      {loadError && <p className="text-sm text-amber-300">{loadError}</p>}
-      {servers === null && !loadError && <div className="h-24 animate-pulse rounded-xl bg-zinc-900/60 motion-reduce:animate-none" role="status" aria-label="Loading" />}
+      {loadError && <p className="text-sm text-warn">{loadError}</p>}
+      {servers === null && !loadError && <div className="h-24 animate-pulse rounded-xl bg-surface motion-reduce:animate-none" role="status" aria-label="Loading" />}
       {servers && servers.length === 0 && (
         <p className={notice} data-testid="mcp-none">
           No MCP servers yet. Add the search tool&apos;s MCP server on{" "}
@@ -86,7 +86,7 @@ export function McpStep({ value, onChange }: { value: McpChoice | null; onChange
         </p>
       )}
       {servers && servers.length > 0 && (
-        <ul className="divide-y divide-zinc-800 rounded-xl border border-zinc-800" role="radiogroup" aria-label="MCP servers" data-testid="mcp-servers">
+        <ul className="divide-y divide-line rounded-xl border border-line" role="radiogroup" aria-label="MCP servers" data-testid="mcp-servers">
           {servers.map((s) => {
             const on = value?.server.id === s.id;
             const used = connected.includes(s.id);
@@ -99,18 +99,18 @@ export function McpStep({ value, onChange }: { value: McpChoice | null; onChange
                   disabled={used}
                   onClick={() => pick(s)}
                   data-testid="mcp-option"
-                  className={`flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusRing} ${on ? "bg-zinc-800" : "hover:bg-zinc-800/60"}`}
+                  className={`flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left transition-colors motion-reduce:transition-none disabled:opacity-50 ${focusRing} ${on ? "bg-control" : "hover:bg-hover"}`}
                 >
-                  <span aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 rounded-full border ${on ? "border-emerald-400 bg-emerald-400" : "border-zinc-600"}`} />
+                  <span aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 rounded-full border ${on ? "border-good-solid bg-good-solid" : "border-line-emphasis"}`} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-zinc-100">{s.name}</span>
-                    <span className="block truncate text-xs text-zinc-400">
+                    <span className="block truncate text-sm text-fg">{s.name}</span>
+                    <span className="block truncate text-xs text-fg-muted">
                       {used
                         ? "Already connected"
                         : `${s.sharing === "personal" ? "Each person signs in" : "One team connection"}${s.search_tool ? `, searches with ${s.search_tool}` : ""}`}
                     </span>
                   </span>
-                  {!s.connected && !used && <span className="shrink-0 text-xs text-amber-300">not signed in</span>}
+                  {!s.connected && !used && <span className="shrink-0 text-xs text-warn">not signed in</span>}
                 </button>
               </li>
             );
@@ -120,7 +120,7 @@ export function McpStep({ value, onChange }: { value: McpChoice | null; onChange
       {value && (
         <div className="space-y-3" data-testid="mcp-tools">
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-zinc-400">The tool that searches</span>
+            <span className="mb-1 block text-xs font-medium text-fg-muted">The tool that searches</span>
             <Select
               className="w-full"
               value={value.search_tool}
@@ -130,7 +130,7 @@ export function McpStep({ value, onChange }: { value: McpChoice | null; onChange
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-zinc-400">The tool that reads a whole result (optional)</span>
+            <span className="mb-1 block text-xs font-medium text-fg-muted">The tool that reads a whole result (optional)</span>
             <Select
               className="w-full"
               value={value.fetch_tool}
@@ -140,11 +140,11 @@ export function McpStep({ value, onChange }: { value: McpChoice | null; onChange
             />
           </label>
           {value.server.sharing === "personal" ? (
-            <p className="text-sm leading-relaxed text-zinc-400" data-testid="mcp-per-person">
+            <p className="text-sm leading-relaxed text-fg-muted" data-testid="mcp-per-person">
               Each person&apos;s search uses their own sign-in, so they only see what that tool lets them see. Agent runs search as the person who started them; runs nobody started skip it.
             </p>
           ) : (
-            <p className="text-sm leading-relaxed text-zinc-400" data-testid="mcp-team">
+            <p className="text-sm leading-relaxed text-fg-muted" data-testid="mcp-team">
               Searches use the team&apos;s one connection: everyone who can read this knowledge base sees what that connection can see.
             </p>
           )}
@@ -232,11 +232,11 @@ export function S3Step({
   };
   return (
     <div className="space-y-5" data-testid="s3-step">
-      <p className="text-sm leading-relaxed text-zinc-400">
+      <p className="text-sm leading-relaxed text-fg-muted">
         CoderHelm reads the bucket with the CoderHelmLogReader role in that account. The bucket must be named in the role&apos;s update stack; if it isn&apos;t yet, the link CoderHelm
         shows does it. Documents are indexed here and kept in sync: changed ones are read again and deleted ones removed.
       </p>
-      {error && <p className="text-sm text-amber-300">{error}</p>}
+      {error && <p className="text-sm text-warn">{error}</p>}
       {start && accounts.length === 0 && (
         <p className={notice} data-testid="s3-no-account">
           No AWS account is connected yet. Connect one on{" "}
@@ -248,7 +248,7 @@ export function S3Step({
       )}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
         <label className="block min-w-0">
-          <span className="mb-1 block text-xs font-medium text-zinc-400">AWS account</span>
+          <span className="mb-1 block text-xs font-medium text-fg-muted">AWS account</span>
           <Select
             className="w-full"
             value={place.account}
@@ -258,7 +258,7 @@ export function S3Step({
           />
         </label>
         <label className="block min-w-0">
-          <span className="mb-1 block text-xs font-medium text-zinc-400">Bucket</span>
+          <span className="mb-1 block text-xs font-medium text-fg-muted">Bucket</span>
           <input
             className={inputClass}
             value={place.bucket}
@@ -274,7 +274,7 @@ export function S3Step({
           />
         </label>
         <label className="block min-w-0">
-          <span className="mb-1 block text-xs font-medium text-zinc-400">Region</span>
+          <span className="mb-1 block text-xs font-medium text-fg-muted">Region</span>
           <input className={inputClass} value={place.region} onChange={(e) => onPlace({ ...place, region: e.target.value.trim() })} placeholder="us-east-1" spellCheck={false} data-testid="s3-region" />
         </label>
       </div>
@@ -282,10 +282,10 @@ export function S3Step({
         <button type="button" className={secondaryButton} disabled={!ready || loading} onClick={() => open(null, [])} data-testid="s3-browse">
           {loading && !nodes ? "Reading the bucket…" : "Show folders"}
         </button>
-        <label className="flex items-center gap-2 text-sm text-zinc-200">
+        <label className="flex items-center gap-2 text-sm text-fg">
           <input
             type="checkbox"
-            className="accent-emerald-500"
+            className="accent-good-solid"
             checked={whole}
             disabled={!ready}
             onChange={(e) => onPicked(e.target.checked ? [{ id: WHOLE_BUCKET, title: place.bucket, kind: "prefix", path: [], include_children: true }] : [])}
@@ -298,7 +298,7 @@ export function S3Step({
       {nodes && (
         <div data-testid="s3-tree">
           {path.length > 0 && (
-            <p className="mb-2 flex min-w-0 flex-wrap items-center gap-1 text-xs text-zinc-400">
+            <p className="mb-2 flex min-w-0 flex-wrap items-center gap-1 text-xs text-fg-muted">
               <button type="button" className={linkButton} onClick={() => open(null, [])}>
                 {place.bucket}
               </button>
@@ -311,17 +311,17 @@ export function S3Step({
             </p>
           )}
           {nodes.length === 0 ? (
-            <p className="text-sm text-zinc-400">Nothing here.</p>
+            <p className="text-sm text-fg-muted">Nothing here.</p>
           ) : (
-            <ul className="max-h-72 divide-y divide-zinc-800 overflow-y-auto rounded-xl border border-zinc-800">
+            <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-xl border border-line">
               {nodes.map((n) => {
                 const on = whole || picked.some((p) => p.id === n.id);
                 return (
                   <li key={n.id} className="flex min-w-0 items-center gap-3 px-3 py-2" data-testid="s3-node">
-                    <input type="checkbox" className="accent-emerald-500" checked={on} disabled={!n.selectable || whole} onChange={() => toggle(n)} aria-label={`Bring in ${n.title}`} />
+                    <input type="checkbox" className="accent-good-solid" checked={on} disabled={!n.selectable || whole} onChange={() => toggle(n)} aria-label={`Bring in ${n.title}`} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-zinc-100">{n.title}</span>
-                      <span className="block truncate text-xs text-zinc-400">{n.detail || (n.kind === "prefix" ? "Folder, with everything inside" : n.bytes ? fileSize(n.bytes) : "File")}</span>
+                      <span className="block truncate text-sm text-fg">{n.title}</span>
+                      <span className="block truncate text-xs text-fg-muted">{n.detail || (n.kind === "prefix" ? "Folder, with everything inside" : n.bytes ? fileSize(n.bytes) : "File")}</span>
                     </span>
                     {n.has_children && (
                       <button type="button" className={buttonClass("ghost", "sm")} onClick={() => open(n.id, [...path, n.title])} aria-label={`Open ${n.title}`}>
@@ -335,7 +335,7 @@ export function S3Step({
           )}
         </div>
       )}
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-fg-muted">
         PDF, Word, Markdown, text, spreadsheets and web pages. A <code>&lt;file&gt;.metadata.json</code> next to a document (as Bedrock data sources have) gives its title, link and date.
       </p>
     </div>
@@ -345,15 +345,15 @@ export function S3Step({
 /** An import that couldn't read, what to do, and the one-click role update when that is all it needs. */
 export function ImportProblem({ problem }: { problem: ConnectProblem }) {
   return (
-    <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm leading-relaxed" role="alert" data-testid="import-problem" data-code={problem.code}>
-      <p className="font-medium text-red-200">{problem.message}</p>
-      {problem.fix && <p className="mt-1 text-zinc-300">{problem.fix}</p>}
+    <div className="rounded-xl border border-bad-line bg-bad-soft p-4 text-sm leading-relaxed" role="alert" data-testid="import-problem" data-code={problem.code}>
+      <p className="font-medium text-bad-strong">{problem.message}</p>
+      {problem.fix && <p className="mt-1 text-fg-secondary">{problem.fix}</p>}
       {problem.grant && (
         <div className="mt-3 space-y-2">
           <a href={problem.grant.url} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm")} data-testid="import-grant">
             Update the role in one click
           </a>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-fg-muted">
             Sign in to AWS account {problem.grant.account} and create the stack {problem.grant.stack_name}. It lets the CoderHelmLogReader role read the buckets you import from, read-only.
             Then try again.
           </p>
@@ -401,25 +401,25 @@ export function BedrockImportStep({
   const bad = trimmed !== "" && !KB_ARN.test(trimmed);
   return (
     <div className="space-y-5" data-testid="bedrock-import-step">
-      <p className="text-sm leading-relaxed text-zinc-400">
+      <p className="text-sm leading-relaxed text-fg-muted">
         CoderHelm reads the documents in the knowledge base&apos;s S3 data source and indexes them itself. Nothing in Bedrock changes. To search it live instead, without copying, connect the
         Bedrock knowledge base in place.
       </p>
       {start?.install && !!start.bases?.length && (
-        <ul className="max-h-48 divide-y divide-zinc-800 overflow-y-auto rounded-xl border border-zinc-800" aria-label="Knowledge bases in this account">
+        <ul className="max-h-48 divide-y divide-line overflow-y-auto rounded-xl border border-line" aria-label="Knowledge bases in this account">
           {start.bases.map((b) => (
             <li key={b.arn}>
               <button
                 type="button"
-                className={`flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left hover:bg-zinc-800/60 ${focusRing}`}
+                className={`flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left hover:bg-hover ${focusRing}`}
                 onClick={() => {
                   setArn(b.arn);
                   void look(b.arn);
                 }}
                 data-testid="bedrock-import-option"
               >
-                <span className="min-w-0 flex-1 truncate text-sm text-zinc-100">{b.name}</span>
-                <span className="shrink-0 text-xs text-zinc-400">{b.id}</span>
+                <span className="min-w-0 flex-1 truncate text-sm text-fg">{b.name}</span>
+                <span className="shrink-0 text-xs text-fg-muted">{b.id}</span>
               </button>
             </li>
           ))}
@@ -441,17 +441,17 @@ export function BedrockImportStep({
         </button>
       </div>
       {bad && (
-        <p className="text-sm text-amber-300" role="alert">
+        <p className="text-sm text-warn" role="alert">
           That isn&apos;t a knowledge base ARN. It looks like arn:aws:bedrock:us-east-1:111122223333:knowledge-base/ABCDE12345.
         </p>
       )}
       {problem && <ImportProblem problem={problem} />}
       {plan && (
         <div data-testid="bedrock-import-sources">
-          <p className="mb-2 text-sm font-medium text-zinc-300">
+          <p className="mb-2 text-sm font-medium text-fg-secondary">
             {plan.info.name}: {plan.info.data_sources.length} data source{plan.info.data_sources.length === 1 ? "" : "s"}
           </p>
-          <ul className="divide-y divide-zinc-800 rounded-xl border border-zinc-800">
+          <ul className="divide-y divide-line rounded-xl border border-line">
             {plan.info.data_sources.map((d) => {
               const on = plan.chosen.some((c) => c.id === d.id);
               return (
@@ -459,7 +459,7 @@ export function BedrockImportStep({
                   {d.importable ? (
                     <input
                       type="checkbox"
-                      className="mt-1 accent-emerald-500"
+                      className="mt-1 accent-good-solid"
                       checked={on}
                       aria-label={`Import ${d.name}`}
                       onChange={() => onPlan({ ...plan, chosen: on ? plan.chosen.filter((c) => c.id !== d.id) : [...plan.chosen, d] })}
@@ -468,10 +468,10 @@ export function BedrockImportStep({
                     <span className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-zinc-100">
-                      {d.name} <span className="text-xs text-zinc-400">{d.type}</span>
+                    <span className="block truncate text-sm text-fg">
+                      {d.name} <span className="text-xs text-fg-muted">{d.type}</span>
                     </span>
-                    <span className="block text-xs leading-relaxed text-zinc-400 [overflow-wrap:anywhere]">
+                    <span className="block text-xs leading-relaxed text-fg-muted [overflow-wrap:anywhere]">
                       {d.importable ? `s3://${d.bucket}/${d.prefixes.length ? d.prefixes.join(", ") : ""}` : d.note}
                     </span>
                   </span>
@@ -511,7 +511,7 @@ export function ArchiveStep({ limits, file, onFile }: { limits: KnowledgeLimits 
   };
   return (
     <div className="space-y-5" data-testid="archive-step">
-      <p className="flex gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-200" role="note" data-testid="archive-warning">
+      <p className="flex gap-2.5 rounded-xl border border-warn-line bg-warn-soft p-3 text-sm leading-relaxed text-warn-strong" role="note" data-testid="archive-warning">
         {ARCHIVE_WARNING}
       </p>
       <div
@@ -520,11 +520,11 @@ export function ArchiveStep({ limits, file, onFile }: { limits: KnowledgeLimits 
           e.preventDefault();
           take(e.dataTransfer.files[0]);
         }}
-        className="flex flex-col items-center rounded-xl border border-zinc-800 bg-zinc-950/40 px-6 py-10 text-center"
+        className="flex flex-col items-center rounded-xl border border-line bg-inset px-6 py-10 text-center"
       >
         <SourceLogo kind="archive" size="lg" />
-        <p className="mt-4 text-sm font-medium text-zinc-100">{file ? file.name : "Drop a .zip here"}</p>
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-4 text-sm font-medium text-fg">{file ? file.name : "Drop a .zip here"}</p>
+        <p className="mt-1 text-xs text-fg-muted">
           {file
             ? fileSize(file.size)
             : `Notion Markdown and CSV exports, Confluence HTML exports, or a zipped docs folder${limits?.max_archive_bytes ? `, up to ${Math.round(limits.max_archive_bytes / (1024 * 1024))} MB` : ""}`}
@@ -546,11 +546,11 @@ export function ArchiveStep({ limits, file, onFile }: { limits: KnowledgeLimits 
         />
       </div>
       {error && (
-        <p className="text-sm text-amber-300" role="alert" data-testid="archive-bad">
+        <p className="text-sm text-warn" role="alert" data-testid="archive-bad">
           {error}
         </p>
       )}
-      <p className="text-xs leading-relaxed text-zinc-400">
+      <p className="text-xs leading-relaxed text-fg-muted">
         CoderHelm unpacks it and reads every page. To bring in a newer export later, upload it to the same source: unchanged pages are kept, changed ones read again and missing ones
         removed.
       </p>

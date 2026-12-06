@@ -52,21 +52,21 @@ export function stateLabel(s: AccountPermissions): string {
 function StateIcon({ s }: { s: AccountPermissions }) {
   const v = s.view;
   if (!v)
-    return <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-700 border-t-zinc-300 motion-reduce:animate-none" />;
+    return <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-line-strong border-t-fg-secondary motion-reduce:animate-none" />;
   if (v.status === "up_to_date")
     return (
-      <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 [&_svg]:h-3 [&_svg]:w-3">
+      <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-good-soft text-good [&_svg]:h-3 [&_svg]:w-3">
         <CheckIcon />
       </span>
     );
   if (v.status === "error")
     return (
-      <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center text-red-400 [&_svg]:h-4 [&_svg]:w-4">
+      <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center text-bad [&_svg]:h-4 [&_svg]:w-4">
         <AlertCircleIcon />
       </span>
     );
   return (
-    <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center text-amber-400 [&_svg]:h-4 [&_svg]:w-4">
+    <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center text-warn [&_svg]:h-4 [&_svg]:w-4">
       <WarningIcon />
     </span>
   );
@@ -90,29 +90,29 @@ export function PermissionsOverview({ connections, perms, canEdit }: { connectio
   // The install's own account gets its permissions with the next CoderHelm update: never "needs an update".
   const needing = rows.filter((r) => r.s.view?.status === "update_needed" && !r.s.view?.install_account).length;
   return (
-    <section aria-labelledby="aws-perms-heading" className="rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid="aws-permissions-overview">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-zinc-800 px-4 py-3">
-        <h2 id="aws-perms-heading" className="font-semibold text-zinc-100">
+    <section aria-labelledby="aws-perms-heading" className="rounded-lg border border-line bg-surface" data-testid="aws-permissions-overview">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-3">
+        <h2 id="aws-perms-heading" className="font-semibold text-fg">
           Permissions
         </h2>
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           {needing === 0 ? "Every account is up to date." : `${needing} of ${rows.length} accounts need an update.`}
         </p>
       </div>
-      <ul className="divide-y divide-zinc-800">
+      <ul className="divide-y divide-line">
         {rows.map(({ account, region, s }) => (
           <li key={account} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
             <StateIcon s={s} />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-zinc-100">
+              <p className="text-sm font-medium text-fg">
                 <a href={`#aws-account-${account}`} className="hover:underline">
                   Account {account}
                 </a>
-                <span className="ml-2 font-normal text-zinc-500">{region}</span>
+                <span className="ml-2 font-normal text-fg-subtle">{region}</span>
               </p>
-              <p className={`text-sm ${s.view?.status === "update_needed" ? "text-amber-300" : s.view?.status === "error" ? "text-red-300" : "text-zinc-400"}`}>
+              <p className={`text-sm ${s.view?.status === "update_needed" ? "text-warn" : s.view?.status === "error" ? "text-bad" : "text-fg-muted"}`}>
                 {stateLabel(s)}
-                {s.pressedAt && s.view?.status === "update_needed" && <span className="text-zinc-400"> · waiting for the update</span>}
+                {s.pressedAt && s.view?.status === "update_needed" && <span className="text-fg-muted"> · waiting for the update</span>}
               </p>
             </div>
             {canEdit && s.view?.update && <UpdateLink size="sm" url={s.view.update.url} onPress={() => perms.pressed(account)} />}
@@ -138,7 +138,7 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
 
   if (!v) {
     return (
-      <div className="flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3 text-sm text-zinc-400" data-testid={`aws-perms-${account}`}>
+      <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted" data-testid={`aws-perms-${account}`}>
         <StateIcon s={s} />
         {s.error ? (
           <span className="min-w-0 [overflow-wrap:anywhere]">Couldn&apos;t check the role&apos;s permissions: {s.error}</span>
@@ -173,10 +173,10 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
             <p>The role now has everything this release reads. Nothing else changed in your account, and everything stays read-only.</p>
           </Callout>
         )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-surface px-4 py-3">
           <StateIcon s={s} />
-          <p className="text-sm font-medium text-zinc-100">Permissions up to date</p>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm font-medium text-fg">Permissions up to date</p>
+          <p className="text-sm text-fg-subtle">
             All {total} read-only permissions this release uses · checked {timeAgo(v.checked_at)}
           </p>
         </div>
@@ -206,13 +206,13 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
     const n = v.missing_count;
     return (
       <div className="flex flex-col gap-3" data-testid={`aws-perms-${account}`}>
-        <section aria-labelledby={`aws-perms-title-${account}`} className="rounded-lg border border-zinc-800 bg-zinc-900/40" data-case="install">
+        <section aria-labelledby={`aws-perms-title-${account}`} className="rounded-lg border border-line bg-surface" data-case="install">
           <div className="flex flex-col gap-3 px-4 py-3">
             <div className="min-w-0">
-              <h3 id={`aws-perms-title-${account}`} className="text-sm font-medium text-zinc-100">
+              <h3 id={`aws-perms-title-${account}`} className="text-sm font-medium text-fg">
                 Updates with the release
               </h3>
-              <p className="mt-1 text-sm text-zinc-400" data-testid={`aws-install-reads-${account}`}>
+              <p className="mt-1 text-sm text-fg-muted" data-testid={`aws-install-reads-${account}`}>
                 This install&apos;s own account. This release reads a little more from it: {n} read-only permission{n === 1 ? "" : "s"}. Each version
                 update brings {n === 1 ? "it" : "them"} to <Code>{v.role || "CoderHelmLogReader"}</Code> here by itself, so there is nothing to do. Until
                 then, CoderHelm skips what needs {n === 1 ? "it" : "them"} and keeps working with the rest.
@@ -237,7 +237,7 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
     <div className="flex flex-col gap-3" data-testid={`aws-perms-${account}`}>
       <section
         aria-labelledby={`aws-perms-title-${account}`}
-        className="overflow-hidden rounded-lg border border-amber-500/30 bg-amber-500/[0.04]"
+        className="overflow-hidden rounded-lg border border-warn-line bg-warn-soft"
         data-case="account"
       >
         <div className="flex flex-col gap-4 p-4 sm:p-5">
@@ -246,10 +246,10 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
               <StateIcon s={s} />
             </span>
             <div className="min-w-0">
-              <h3 id={`aws-perms-title-${account}`} className="font-semibold text-zinc-100">
+              <h3 id={`aws-perms-title-${account}`} className="font-semibold text-fg">
                 {title}
               </h3>
-              <p className="mt-1 text-sm text-zinc-300">
+              <p className="mt-1 text-sm text-fg-secondary">
                 {`This release reads a little more from account ${v.account}. Everything stays read-only: CoderHelm can list, describe and query, never change anything.`}{" "}
                 Until the role has it, CoderHelm skips what needs it and keeps working with the rest.
               </p>
@@ -257,12 +257,12 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
           </div>
 
           <div className="flex flex-col gap-3 sm:pl-8">
-            <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">Needed now</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-fg-muted">Needed now</p>
             <ul className="flex flex-col gap-3" data-testid={`aws-needed-${account}`}>
               {neededGroups.map((g) => (
                 <li key={g.key} className="min-w-0">
-                  <p className="text-sm font-medium text-zinc-100">{g.name}</p>
-                  <p className="mt-0.5 text-sm text-zinc-400">{g.why}</p>
+                  <p className="text-sm font-medium text-fg">{g.name}</p>
+                  <p className="mt-0.5 text-sm text-fg-muted">{g.why}</p>
                   <p className="mt-1.5 flex flex-wrap gap-1.5">
                     {g.missing.map((a) => (
                       <Code key={a} className="!text-xs">
@@ -285,13 +285,13 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
               )}
               {canEdit && v.update && (
                 <div className="flex flex-col gap-3 sm:pl-8">
-                  <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-zinc-300">
+                  <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm text-fg-secondary">
                     <li>
-                      Sign in to AWS account <span className="font-medium text-zinc-100">{v.update.sign_in_account}</span>, the role&apos;s account.
+                      Sign in to AWS account <span className="font-medium text-fg">{v.update.sign_in_account}</span>, the role&apos;s account.
                     </li>
                     <li>
-                      Press <span className="font-medium text-zinc-100">Update in AWS</span>, review the stack and press{" "}
-                      <span className="font-medium text-zinc-100">Create stack</span>.
+                      Press <span className="font-medium text-fg">Update in AWS</span>, review the stack and press{" "}
+                      <span className="font-medium text-fg">Create stack</span>.
                     </li>
                     <li>Come back here. This page checks again by itself.</li>
                   </ol>
@@ -300,13 +300,13 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
                     {checkAgain}
                   </div>
                   {waiting && (
-                    <p role="status" className="flex items-center gap-2 text-sm text-zinc-400">
-                      <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-700 border-t-zinc-300 motion-reduce:animate-none" />
+                    <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
+                      <span aria-hidden="true" className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line-strong border-t-fg-secondary motion-reduce:animate-none" />
                       Waiting for the update. Last checked {timeAgo(v.checked_at)}.
                     </p>
                   )}
-                  <details className="text-sm text-zinc-400">
-                    <summary className="cursor-pointer text-zinc-300 hover:text-zinc-100">Made the role by hand?</summary>
+                  <details className="text-sm text-fg-muted">
+                    <summary className="cursor-pointer text-fg-secondary hover:text-fg">Made the role by hand?</summary>
                     <p className="mt-2">
                       Add these actions to <Code>CoderhelmLogReader</Code>&apos;s policy instead, then press Check again. The stack is{" "}
                       <Code>{v.update.stack_name}</Code>, from <span className="[overflow-wrap:anywhere]">{v.update.template_url}</span>.
@@ -321,7 +321,7 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
                   </details>
                 </div>
               )}
-              {!canEdit && <p className="text-sm text-zinc-400 sm:pl-8">An admin can update the role in one click from this page.</p>}
+              {!canEdit && <p className="text-sm text-fg-muted sm:pl-8">An admin can update the role in one click from this page.</p>}
           </>
         </div>
       </section>

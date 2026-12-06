@@ -109,12 +109,12 @@ export function SupportAccessControl({
     <div className="space-y-3" data-testid="support-access-control" data-active={g ? "true" : "false"}>
       {g ? (
         <>
-          <p className="text-sm text-emerald-300" role="status">
+          <p className="text-sm text-good" role="status">
             CoderHelm support can see your workspace, read only, until {untilWords(g)}
-            <span className="text-zinc-500"> ({timeLeft(g.until)})</span>.
+            <span className="text-fg-subtle"> ({timeLeft(g.until)})</span>.
           </p>
           {!compact && (
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-fg-muted">
               Turned on by {g.granted_by_email}
               {g.note ? ` · “${g.note}”` : ""}
             </p>
@@ -125,10 +125,10 @@ export function SupportAccessControl({
         </>
       ) : (
         <>
-          {!compact && <p className="text-sm text-zinc-400">Off. CoderHelm support cannot see your workspace.</p>}
+          {!compact && <p className="text-sm text-fg-muted">Off. CoderHelm support cannot see your workspace.</p>}
           <div className={`grid gap-3 ${compact ? "" : "sm:grid-cols-[12rem_minmax(0,1fr)]"}`}>
             <div>
-              <label htmlFor={`support-hours${ticketId ? "-t" : ""}`} className="mb-1.5 block text-sm font-medium text-zinc-300">
+              <label htmlFor={`support-hours${ticketId ? "-t" : ""}`} className="mb-1.5 block text-sm font-medium text-fg-secondary">
                 For how long
               </label>
               <Select
@@ -141,8 +141,8 @@ export function SupportAccessControl({
             </div>
             {!compact && (
               <div className="min-w-0">
-                <label htmlFor="support-note" className="mb-1.5 block text-sm font-medium text-zinc-300">
-                  Note for support <span className="font-normal text-zinc-500">(optional)</span>
+                <label htmlFor="support-note" className="mb-1.5 block text-sm font-medium text-fg-secondary">
+                  Note for support <span className="font-normal text-fg-subtle">(optional)</span>
                 </label>
                 <input
                   id="support-note"
@@ -224,22 +224,22 @@ const LOG_WORDS: Record<string, string> = {
 /** Every support access change and every request support made, newest first. */
 export function SupportAccessLog({ access }: { access: SupportAccess }) {
   if (access.log.length === 0) {
-    return <p className="text-sm text-zinc-500">Nothing yet. Every view and every page support reads will be listed here.</p>;
+    return <p className="text-sm text-fg-subtle">Nothing yet. Every view and every page support reads will be listed here.</p>;
   }
   return (
-    <ol className="divide-y divide-zinc-800/70 rounded-lg border border-zinc-800" aria-label="Support access log" data-testid="support-access-log">
+    <ol className="divide-y divide-line rounded-lg border border-line" aria-label="Support access log" data-testid="support-access-log">
       {access.log.map((e) => (
         <li key={e.id} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-sm" data-kind={e.kind}>
-          <span className={`shrink-0 font-medium ${e.kind === "refused" ? "text-amber-300" : e.kind === "read" ? "text-zinc-300" : "text-zinc-100"}`}>
+          <span className={`shrink-0 font-medium ${e.kind === "refused" ? "text-warn" : e.kind === "read" ? "text-fg-secondary" : "text-fg"}`}>
             {LOG_WORDS[e.kind] ?? e.kind}
           </span>
           {e.route && (
-            <span className="min-w-0 text-zinc-300" title={`${e.method} ${e.route}`}>
+            <span className="min-w-0 text-fg-secondary" title={`${e.method} ${e.route}`}>
               {supportRouteWords(e.method, e.route)}
             </span>
           )}
-          {e.detail && <span className="min-w-0 text-xs text-zinc-400 [overflow-wrap:anywhere]">{e.detail}</span>}
-          <span className="ml-auto flex min-w-0 items-baseline gap-2 text-xs text-zinc-400">
+          {e.detail && <span className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]">{e.detail}</span>}
+          <span className="ml-auto flex min-w-0 items-baseline gap-2 text-xs text-fg-muted">
             <span className="min-w-0 [overflow-wrap:anywhere]">{e.actor_email}</span>
             <span className="shrink-0"><Time iso={e.at} /></span>
           </span>
@@ -289,10 +289,10 @@ export function SupportViewBanner() {
 
   if (ended) {
     return (
-      <div role="alert" data-testid="support-view-banner" data-state="ended" className="border-b border-amber-500/40 bg-amber-500/15 px-4 py-2 text-sm text-amber-100">
+      <div role="alert" data-testid="support-view-banner" data-state="ended" className="border-b border-warn-line bg-warn-soft px-4 py-2 text-sm text-warn-strong">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>Support view ended: the team&apos;s access ran out or was turned off.</span>
-          <button type="button" onClick={() => void exit()} className={`rounded-md bg-amber-300 px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-amber-200 ${focusRing}`}>
+          <button type="button" onClick={() => void exit()} className={`rounded-md bg-warn-solid px-3 py-1 text-sm font-medium text-fg-inverse hover:bg-warn-strong ${focusRing}`}>
             Back to the support queue
           </button>
         </div>
@@ -307,15 +307,15 @@ export function SupportViewBanner() {
       aria-label="Support view"
       data-testid="support-view-banner"
       data-state="active"
-      className="z-40 border-b border-amber-500/40 bg-amber-500/15 px-4 py-2 text-sm text-amber-100 md:sticky md:top-0"
+      className="z-40 border-b border-warn-line bg-warn-soft px-4 py-2 text-sm text-warn-strong md:sticky md:top-0"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         <p className="min-w-0 [overflow-wrap:anywhere]">
           <span className="font-semibold">Support view</span> of <span className="font-semibold">{view.team_name || view.team_id}</span>
-          <span className="mx-1.5 rounded border border-amber-300/50 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide">read only</span>
-          <span className="text-amber-200/80">{left || "ending now"}</span>
+          <span className="mx-1.5 rounded border border-warn-line px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide">read only</span>
+          <span className="text-warn-strong/80">{left || "ending now"}</span>
         </p>
-        <button type="button" onClick={() => void exit()} className={`shrink-0 rounded-md bg-amber-300 px-3 py-1 text-sm font-medium text-zinc-950 hover:bg-amber-200 ${focusRing}`}>
+        <button type="button" onClick={() => void exit()} className={`shrink-0 rounded-md bg-warn-solid px-3 py-1 text-sm font-medium text-fg-inverse hover:bg-warn-strong ${focusRing}`}>
           Exit
         </button>
       </div>

@@ -93,17 +93,17 @@ export function SyncLimits({ open, onOpenChange, onSaved }: { open: boolean; onO
       }
     >
       {loadError ? (
-        <p className="text-sm text-orange-200" role="alert">
+        <p className="text-sm text-severe-strong" role="alert">
           {loadError}
         </p>
       ) : !settings ? (
-        <p className="text-sm text-zinc-400" role="status">
+        <p className="text-sm text-fg-muted" role="status">
           Loading…
         </p>
       ) : (
         <div className="space-y-4">
           <div>
-            <label htmlFor="items-per-source" className="block text-sm font-semibold text-zinc-100">
+            <label htmlFor="items-per-source" className="block text-sm font-semibold text-fg">
               Items per source
             </label>
             {canEdit ? (
@@ -118,26 +118,26 @@ export function SyncLimits({ open, onOpenChange, onSaved }: { open: boolean; onO
                 data-testid="items-per-source"
               />
             ) : (
-              <p className="mt-1.5 text-sm text-zinc-200" data-testid="items-per-source-value">
+              <p className="mt-1.5 text-sm text-fg" data-testid="items-per-source-value">
                 {settings.items_per_source.toLocaleString()}
               </p>
             )}
-            <p id="items-per-source-help" className="mt-1.5 text-xs text-zinc-400">
+            <p id="items-per-source-help" className="mt-1.5 text-xs text-fg-muted">
               From {settings.min_items_per_source.toLocaleString()} to {settings.max_items_per_source.toLocaleString()}. The default is{" "}
               {settings.default_items_per_source.toLocaleString()}. A knowledge base holds up to {settings.items_per_base.toLocaleString()} synced items across its sources.
             </p>
             {problem && (
-              <p className="mt-1.5 text-xs text-orange-200" role="alert" data-testid="items-per-source-error">
+              <p className="mt-1.5 text-xs text-severe-strong" role="alert" data-testid="items-per-source-error">
                 {problem}
               </p>
             )}
-            {!canEdit && <p className="mt-1.5 text-xs text-zinc-400">Admins and owners can change this.</p>}
+            {!canEdit && <p className="mt-1.5 text-xs text-fg-muted">Admins and owners can change this.</p>}
           </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-4 text-sm text-zinc-300" data-testid="sync-limits-estimate">
+          <div className="rounded-xl border border-line bg-inset p-4 text-sm text-fg-secondary" data-testid="sync-limits-estimate">
             <p>
               A full source of {items.toLocaleString()} items takes about {shortTokens(tokens)} tokens to embed the first time (about {usd(cost)}). Later syncs embed only what changed.
             </p>
-            <p className="mt-2 text-zinc-400">
+            <p className="mt-2 text-fg-muted">
               {settings.token_budget
                 ? `Embeddings count against your team's monthly token limit: ${shortTokens(settings.token_budget.left)} of ${shortTokens(settings.token_budget.limit)} tokens are left this month.`
                 : "Embeddings count against your team's monthly token limit. Your team hasn't set one."}{" "}

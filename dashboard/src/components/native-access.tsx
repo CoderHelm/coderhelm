@@ -84,8 +84,8 @@ function NewPermissions({ access }: { access: NativeAccess }) {
       {needed.map((g) => (
         <li key={g.line}>
           {g.name ? <><strong>{capitalFirst(g.name)}</strong> (switched on): </> : null}
-          read {g.services} <span className="text-zinc-400">({g.actions.join(", ")})</span>
-          {g.name ? null : <span className="text-zinc-400">, which the install always uses</span>}.
+          read {g.services} <span className="text-fg-muted">({g.actions.join(", ")})</span>
+          {g.name ? null : <span className="text-fg-muted">, which the install always uses</span>}.
         </li>
       ))}
       {[...rules, ...legacy].map((l) => <li key={l}>{capitalFirst(l)}.</li>)}
@@ -97,7 +97,7 @@ function Later({ access }: { access: NativeAccess }) {
   const later = access.later ?? [];
   if (!later.length) return null;
   return (
-    <p className="mt-2 text-zinc-400" data-testid="native-access-later">
+    <p className="mt-2 text-fg-muted" data-testid="native-access-later">
       It also covers {later.map((g) => g.name).join(" and ")}, which {later.length === 1 ? "is" : "are"} off here, so {later.length === 1 ? "it works" : "they work"} the moment you switch {later.length === 1 ? "it" : "them"} on.
     </p>
   );
@@ -118,7 +118,7 @@ export function NativeAccessCard({ access }: { access: NativeAccess | null | und
   if (access.state === "optional") {
     const later = access.later ?? [];
     return (
-      <details className="text-sm text-zinc-400" data-testid="native-access" data-state="optional">
+      <details className="text-sm text-fg-muted" data-testid="native-access" data-state="optional">
         <summary className="cursor-pointer">AWS permissions: nothing needed for what you use</summary>
         <p className="mt-2">
           {access.version ?? "This release"} can also read {later.map((g) => g.services).join(", and ")} for{" "}
@@ -192,7 +192,7 @@ export function NativeAccessCard({ access }: { access: NativeAccess | null | und
         <NewPermissions access={access} />
         <Later access={access} />
         {rolledBack && update ? (
-          <p className="mt-2 text-amber-300" data-testid="native-access-rolled-back">
+          <p className="mt-2 text-warn" data-testid="native-access-rolled-back">
             The last change to <Code className="text-xs">{stack}</Code> didn&apos;t finish ({status}). Nothing changed; the steps below try it again.
           </p>
         ) : null}
@@ -216,7 +216,7 @@ export function NativeAccessCard({ access }: { access: NativeAccess | null | und
                 <a href={existing} target="_blank" rel="noopener noreferrer" className={primaryButton} data-testid="native-access-existing-link">Open {stack}</a>
               </p>
             ) : null}
-            <p className="mt-2 text-zinc-400">It takes about a minute. This card goes away by itself once the stack says it applied {access.version ?? "this release"}.</p>
+            <p className="mt-2 text-fg-muted">It takes about a minute. This card goes away by itself once the stack says it applied {access.version ?? "this release"}.</p>
           </>
         ) : (
           <>

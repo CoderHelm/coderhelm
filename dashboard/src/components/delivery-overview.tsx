@@ -19,6 +19,7 @@ import { CardSkeleton, ChartSkeleton } from "./skeleton";
 import { StatGrid, StatTile } from "./stat-tile";
 import { buttonClass, focusRing } from "./ui";
 import { sourceName } from "./deliveries";
+import { CHART, TOKENS } from "@/lib/tokens";
 
 // ── Words ───────────────────────────────────────────────────────────
 
@@ -104,7 +105,7 @@ function endpointState(e: DeliveryEndpointRow): { label: string; tone: Tone } {
   return { label: "On", tone: "success" };
 }
 
-const textLink = `rounded text-zinc-100 underline-offset-2 hover:underline ${focusRing}`;
+const textLink = `rounded text-fg underline-offset-2 hover:underline ${focusRing}`;
 
 /** A latency bucket in words: "Up to 25 ms", "300 ms to 500 ms", "Over 1 min". */
 export function bucketName(b: DeliveryLatencyBucket): string {
@@ -121,7 +122,7 @@ export function Sparkline({ values, failed = [], label }: { values: number[]; fa
   const w = 96;
   const h = 24;
   if (values.length < 2 || values.every((v) => v === 0)) {
-    return <span className="text-xs text-zinc-400" data-testid="sparkline-empty">No trend yet</span>;
+    return <span className="text-xs text-fg-muted" data-testid="sparkline-empty">No trend yet</span>;
   }
   const max = Math.max(1, ...values);
   const x = (i: number) => (i / (values.length - 1)) * (w - 4) + 2;
@@ -132,7 +133,7 @@ export function Sparkline({ values, failed = [], label }: { values: number[]; fa
       <polyline points={points} fill="none" stroke={SERIES.first} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       {failed.map((f, i) =>
         f > 0 && i < values.length ? (
-          <circle key={i} cx={x(i)} cy={y(values[i])} r={3} fill={SERIES.second} stroke="#18181b" strokeWidth={2} data-testid="sparkline-failure" />
+          <circle key={i} cx={x(i)} cy={y(values[i])} r={3} fill={SERIES.second} stroke={TOKENS.raised} strokeWidth={2} data-testid="sparkline-failure" />
         ) : null,
       )}
     </svg>
@@ -250,7 +251,7 @@ function RelayPanel({ rows, span, whole }: { rows: DeliveryRelayRow[]; span: str
               <Link href={listHref({ ...whole, source: RELAY_SOURCE[r.provider] ?? "relay" })} className={textLink} data-testid="relay-provider">
                 {PROVIDER_NAME[r.provider] ?? r.provider}
               </Link>
-              {r.last_failed_at && <span className="block text-xs text-zinc-400">Last failed {timeAgo(r.last_failed_at)}</span>}
+              {r.last_failed_at && <span className="block text-xs text-fg-muted">Last failed {timeAgo(r.last_failed_at)}</span>}
             </span>,
             count(r.deliveries),
             count(r.failed),
@@ -435,7 +436,7 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
           />
         </StatGrid>
         {s.deliveries > 0 && s.deliveries < 20 && (
-          <p className="mt-3 text-xs text-zinc-400" data-testid="overview-low-data">
+          <p className="mt-3 text-xs text-fg-muted" data-testid="overview-low-data">
             Only {count(s.deliveries)} {s.deliveries === 1 ? "delivery" : "deliveries"} in this period, so a single failure moves the success rate a lot.
           </p>
         )}
@@ -461,11 +462,11 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
           <div className="h-56 cursor-pointer" role="img" aria-label={`Bar chart of deliveries per ${hourly ? "hour" : "day"}, fine and failed. Select a bar to list its deliveries; Show table has the same numbers as links.`} data-testid="chart-volume">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={series} barCategoryGap="20%" onClick={(e: unknown) => open(clicked(e))}>
-                <CartesianGrid vertical={false} stroke="#27272a" />
+                <CartesianGrid vertical={false} stroke={CHART.grid} />
                 <XAxis dataKey="label" tickFormatter={(v: string) => bucketLabel(v, hourly)} {...axis} minTickGap={24} />
                 <YAxis allowDecimals={false} width={32} {...axis} />
-                <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip labelFormat={tipLabel} />} />
-                <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} iconType="circle" iconSize={8} />
+                <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip labelFormat={tipLabel} />} />
+                <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} iconType="circle" iconSize={8} />
                 <Bar dataKey="ok" name="Went fine" stackId="d" fill={SERIES.first} maxBarSize={18} />
                 <Bar dataKey="failed" name="Failed" stackId="d" fill={SERIES.second} radius={[4, 4, 0, 0]} maxBarSize={18} />
               </BarChart>
@@ -488,15 +489,15 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
           }
         >
           {series.every((x) => x.rate == null) ? (
-            <div className="flex h-56 items-center justify-center text-center text-sm text-zinc-400" data-testid="rate-empty">Nothing finished in this period, so there is no rate to show.</div>
+            <div className="flex h-56 items-center justify-center text-center text-sm text-fg-muted" data-testid="rate-empty">Nothing finished in this period, so there is no rate to show.</div>
           ) : (
             <div className="h-56 cursor-pointer" role="img" aria-label="Line chart of the success rate. Select a point to list its deliveries; Show table has the same numbers as links." data-testid="chart-rate">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={series} onClick={(e: unknown) => open(clicked(e))}>
-                  <CartesianGrid vertical={false} stroke="#27272a" />
+                  <CartesianGrid vertical={false} stroke={CHART.grid} />
                   <XAxis dataKey="label" tickFormatter={(v: string) => bucketLabel(v, hourly)} {...axis} minTickGap={24} />
                   <YAxis width={40} domain={[(min: number) => Math.max(0, Math.floor(Math.min(min, 90) / 10) * 10), 100]} tickFormatter={(v: number) => `${v}%`} {...axis} />
-                  <Tooltip cursor={{ stroke: "#3f3f46" }} content={<ChartTip labelFormat={tipLabel} format={(v) => `${v}%`} />} />
+                  <Tooltip cursor={{ stroke: CHART.cursorLine }} content={<ChartTip labelFormat={tipLabel} format={(v) => `${v}%`} />} />
                   <Line type="monotone" dataKey="rate" name="Success rate" stroke={SERIES.first} strokeWidth={2} dot={{ r: 2.5, fill: SERIES.first }} activeDot={{ r: 5 }} connectNulls={false} />
                 </LineChart>
               </ResponsiveContainer>
@@ -521,7 +522,7 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
             }
           >
             {!timed ? (
-              <div className="flex h-56 items-center justify-center text-center text-sm text-zinc-400" data-testid="latency-empty">No timed deliveries in this period.</div>
+              <div className="flex h-56 items-center justify-center text-center text-sm text-fg-muted" data-testid="latency-empty">No timed deliveries in this period.</div>
             ) : (
               <div
                 className="h-56 cursor-pointer"
@@ -531,11 +532,11 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
               >
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={latencySeries} onClick={(e: unknown) => open(clicked(e))}>
-                    <CartesianGrid vertical={false} stroke="#27272a" />
+                    <CartesianGrid vertical={false} stroke={CHART.grid} />
                     <XAxis dataKey="label" tickFormatter={(v: string) => bucketLabel(v, hourly)} {...axis} minTickGap={24} />
                     <YAxis width={56} tickFormatter={(v: number) => formatMs(v)} {...axis} />
-                    <Tooltip cursor={{ stroke: "#3f3f46" }} content={<ChartTip labelFormat={tipLabel} format={(v) => formatMs(v)} />} />
-                    <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} iconType="circle" iconSize={8} />
+                    <Tooltip cursor={{ stroke: CHART.cursorLine }} content={<ChartTip labelFormat={tipLabel} format={(v) => formatMs(v)} />} />
+                    <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} iconType="circle" iconSize={8} />
                     <Line type="monotone" dataKey="p50" name="Typical (median)" stroke={SERIES.first} strokeWidth={2} dot={{ r: 2.5, fill: SERIES.first }} activeDot={{ r: 5 }} connectNulls={false} />
                     <Line type="monotone" dataKey="p95" name="Slowest 5%" stroke={SERIES.second} strokeWidth={2} dot={{ r: 2.5, fill: SERIES.second }} activeDot={{ r: 5 }} connectNulls={false} />
                   </LineChart>
@@ -555,18 +556,18 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
             }
           >
             {distShown.length === 0 ? (
-              <div className="flex h-56 items-center justify-center text-center text-sm text-zinc-400" data-testid="distribution-empty">No timed deliveries in this period.</div>
+              <div className="flex h-56 items-center justify-center text-center text-sm text-fg-muted" data-testid="distribution-empty">No timed deliveries in this period.</div>
             ) : (
               <div className="h-56" role="img" aria-label="Bar chart of how many deliveries took each length of time, fine and failed stacked. Show table has the same numbers." data-testid="chart-distribution">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={distShown} barCategoryGap="20%">
-                    <CartesianGrid vertical={false} stroke="#27272a" />
+                    <CartesianGrid vertical={false} stroke={CHART.grid} />
                     <XAxis dataKey="name" {...axis} interval="preserveStartEnd" minTickGap={16} />
                     <YAxis allowDecimals={false} width={32} {...axis} />
-                    <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip labelFormat={(v) => v} />} />
-                    <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} iconType="circle" iconSize={8} />
-                    <Bar dataKey="ok" name="Went fine" stackId="l" fill={SERIES.first} maxBarSize={22} stroke="#18181b" strokeWidth={1} />
-                    <Bar dataKey="failed" name="Failed" stackId="l" fill={SERIES.second} radius={[4, 4, 0, 0]} maxBarSize={22} stroke="#18181b" strokeWidth={1} />
+                    <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip labelFormat={(v) => v} />} />
+                    <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} iconType="circle" iconSize={8} />
+                    <Bar dataKey="ok" name="Went fine" stackId="l" fill={SERIES.first} maxBarSize={22} stroke={TOKENS.raised} strokeWidth={1} />
+                    <Bar dataKey="failed" name="Failed" stackId="l" fill={SERIES.second} radius={[4, 4, 0, 0]} maxBarSize={22} stroke={TOKENS.raised} strokeWidth={1} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -574,35 +575,35 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
           </ChartCard>
         </div>
       {olderThanRecords && (
-        <p className="mt-3 text-xs text-zinc-400" data-testid="overview-records-note">
+        <p className="mt-3 text-xs text-fg-muted" data-testid="overview-records-note">
           Counts are kept {data.kept_days} days; each delivery&apos;s own record is kept {data.records_kept_days}, so a day older than that opens an empty list.
         </p>
       )}
 
       <Section title="Failures by reason" id="reasons" description={data.reasons.length ? "What went wrong, in plain words, with the fix. Open one to list those deliveries." : undefined}>
         {data.reasons.length === 0 ? (
-          <p className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400" data-testid="reasons-empty">
+          <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted" data-testid="reasons-empty">
             No failures in {span}.
           </p>
         ) : (
-          <ul className="min-w-0 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="reasons">
+          <ul className="min-w-0 divide-y divide-line rounded-lg border border-line bg-surface" data-testid="reasons">
             {data.reasons.map((r) => (
               <li key={r.code} className="min-w-0">
                 <Link
                   href={listHref({ ...whole, status: "failed", reason: r.code })}
                   data-testid="reason-row"
                   data-code={r.code}
-                  className={`block min-w-0 px-4 py-3 transition-colors hover:bg-zinc-800/40 motion-reduce:transition-none ${focusRing}`}
+                  className={`block min-w-0 px-4 py-3 transition-colors hover:bg-hover motion-reduce:transition-none ${focusRing}`}
                 >
                   <div className="flex min-w-0 items-start justify-between gap-3">
-                    <p className="min-w-0 text-sm font-medium text-zinc-100">{r.message}</p>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums text-zinc-100">{count(r.count)}</span>
+                    <p className="min-w-0 text-sm font-medium text-fg">{r.message}</p>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-fg">{count(r.count)}</span>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-control" aria-hidden="true">
                     <div className="h-full rounded-full" style={{ width: `${Math.max(3, (r.count / maxReason) * 100)}%`, background: SERIES.second }} />
                   </div>
-                  <p className="mt-2 text-xs text-zinc-400">{r.fix}</p>
-                  <p className="mt-1 text-xs text-zinc-400">
+                  <p className="mt-2 text-xs text-fg-muted">{r.fix}</p>
+                  <p className="mt-1 text-xs text-fg-muted">
                     {r.sources.map(sourceName).join(", ")} · {r.previous_count ? `${count(r.previous_count)} in ${vs}` : `none in ${vs}`}
                   </p>
                 </Link>
@@ -624,23 +625,23 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
                 <span key={e.id} className="block min-w-0" data-testid="endpoint-row" data-id={e.id}>
                   <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     {e.deleted ? (
-                      <span className="text-zinc-300">{endpointName(e)}</span>
+                      <span className="text-fg-secondary">{endpointName(e)}</span>
                     ) : (
                       <Link href={endpointHref(e.id)} className={textLink} data-testid="endpoint-link">{endpointName(e)}</Link>
                     )}
                     <Chip tone={st.tone}>{st.label}</Chip>
                   </span>
-                  {e.url && e.description && <span className="mt-0.5 block text-xs text-zinc-400 wrap-anywhere">{e.url}</span>}
+                  {e.url && e.description && <span className="mt-0.5 block text-xs text-fg-muted wrap-anywhere">{e.url}</span>}
                 </span>,
                 <span key="rate" className="block whitespace-nowrap">
                   {rateText(e.success_rate)}
-                  <Link href={listHref({ ...whole, source: "webhook", endpoint: e.id })} className={`${textLink} block text-xs text-zinc-400`} data-testid="endpoint-deliveries" aria-label={`${count(e.deliveries)} deliveries to ${endpointName(e)}`}>
+                  <Link href={listHref({ ...whole, source: "webhook", endpoint: e.id })} className={`${textLink} block text-xs text-fg-muted`} data-testid="endpoint-deliveries" aria-label={`${count(e.deliveries)} deliveries to ${endpointName(e)}`}>
                     {e.deliveries ? `of ${count(e.deliveries)}` : "No deliveries"}
                   </Link>
                 </span>,
                 msText(e.p95_ms),
                 e.last_failure_at ? (
-                  <span key="lf" className="block min-w-0 text-xs text-zinc-300" title={`${formatDate(e.last_failure_at, { time: true })}${e.last_failure_message ? `: ${e.last_failure_message}` : ""}`}>
+                  <span key="lf" className="block min-w-0 text-xs text-fg-secondary" title={`${formatDate(e.last_failure_at, { time: true })}${e.last_failure_message ? `: ${e.last_failure_message}` : ""}`}>
                     {timeAgo(e.last_failure_at)}
                     {e.last_failure_message ? `: ${e.last_failure_message}` : ""}
                   </span>
@@ -662,7 +663,7 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
             rows={data.sources.map((r) => [
               <span key={`${r.source}-${r.direction}`} className="block min-w-0" data-testid="source-row" data-source={r.source}>
                 <Link href={listHref({ ...whole, source: r.source })} className={textLink} data-testid="source-link">{sourceName(r.source)}</Link>
-                <span className="block text-xs text-zinc-400">
+                <span className="block text-xs text-fg-muted">
                   {r.direction === "inbound" ? "Received" : "Sent"} · {changeWords(r.deliveries, r.previous_deliveries, "count", vs)}
                   {r.p50_ms != null ? ` · typical ${formatMs(r.p50_ms)}` : ""}
                 </span>
@@ -688,7 +689,7 @@ function Body({ data, filters, filtering, onClear }: { data: DeliveryAnalytics; 
             rows={data.events.map((e) => [
               <span key={`${e.source}-${e.event}`} className="block min-w-0">
                 <Link href={listHref({ ...whole, source: e.source, status: "failed", q: e.event })} className={`${textLink} wrap-anywhere`} data-testid="event-link">{e.event}</Link>
-                <span className="block text-xs text-zinc-400">{sourceName(e.source)}</span>
+                <span className="block text-xs text-fg-muted">{sourceName(e.source)}</span>
               </span>,
               count(e.failed),
             ])}

@@ -13,11 +13,11 @@ import { roleLadder, type Permissions, type RoleInfo } from "@/lib/team";
 // role picker shows one role's column as a list instead.
 
 const ROLE_STYLE: Record<string, string> = {
-  owner: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-  admin: "border-sky-500/30 bg-sky-500/10 text-sky-300",
-  member: "border-zinc-700 bg-zinc-800/60 text-zinc-200",
-  billing: "border-zinc-700 bg-zinc-800/60 text-zinc-200",
-  viewer: "border-zinc-800 bg-zinc-900 text-zinc-400",
+  owner: "border-warn-line bg-warn-soft text-warn",
+  admin: "border-info-line bg-info-soft text-info",
+  member: "border-line-strong bg-hover text-fg",
+  billing: "border-line-strong bg-hover text-fg",
+  viewer: "border-line bg-raised text-fg-muted",
 };
 
 export function RolesMatrix({ perms, inUse }: { perms: Permissions; inUse: Set<string> }) {
@@ -37,10 +37,10 @@ export function RolesMatrix({ perms, inUse }: { perms: Permissions; inUse: Set<s
 
   return (
     <section aria-labelledby="perms-heading" className="mt-10 min-w-0" data-testid="roles">
-      <h2 id="perms-heading" className="text-sm font-semibold text-zinc-100">
+      <h2 id="perms-heading" className="text-sm font-semibold text-fg">
         What each role can do
       </h2>
-      <p className="mt-2 max-w-prose text-sm text-zinc-400">Each role can do everything the role before it can, and more.</p>
+      <p className="mt-2 max-w-prose text-sm text-fg-muted">Each role can do everything the role before it can, and more.</p>
 
       {/* One line per role. */}
       <ul className="mt-4 hidden gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-4" aria-label="Roles">
@@ -50,31 +50,31 @@ export function RolesMatrix({ perms, inUse }: { perms: Permissions; inUse: Set<s
             <li
               key={r.key}
               data-testid={`role-summary-${r.key}`}
-              className={`flex min-w-0 flex-col gap-1.5 rounded-lg border p-3 ${mine ? "border-zinc-500 bg-zinc-900" : "border-zinc-800 bg-zinc-900/40"}`}
+              className={`flex min-w-0 flex-col gap-1.5 rounded-lg border p-3 ${mine ? "border-line-emphasis bg-raised" : "border-line bg-surface"}`}
             >
               <span className="flex items-center gap-2">
                 <RoleChip role={r} />
-                {mine && <span className="text-xs text-zinc-400">Your role</span>}
+                {mine && <span className="text-xs text-fg-muted">Your role</span>}
               </span>
-              <span className="text-xs leading-relaxed text-zinc-400">{r.summary}</span>
+              <span className="text-xs leading-relaxed text-fg-muted">{r.summary}</span>
             </li>
           );
         })}
       </ul>
 
       {/* Wide screens: the matrix. */}
-      <div className="mt-4 hidden overflow-hidden rounded-lg border border-zinc-800 lg:block">
+      <div className="mt-4 hidden overflow-hidden rounded-lg border border-line lg:block">
         <table className="w-full table-fixed border-collapse text-sm" data-testid="roles-matrix">
           <caption className="sr-only">What each role can do. Your role is {yours?.label ?? perms.your_role}.</caption>
           <colgroup>
             <col />
             {ladder.map((r) => (
-              <col key={r.key} className={`w-20 lg:w-24 ${r.key === perms.your_role ? "bg-zinc-800/40" : ""}`} />
+              <col key={r.key} className={`w-20 lg:w-24 ${r.key === perms.your_role ? "bg-hover" : ""}`} />
             ))}
           </colgroup>
           <thead>
-            <tr className="border-b border-zinc-800 bg-zinc-900/60">
-              <th scope="col" className="px-4 py-2.5 text-left text-xs font-medium text-zinc-400">
+            <tr className="border-b border-line bg-surface">
+              <th scope="col" className="px-4 py-2.5 text-left text-xs font-medium text-fg-muted">
                 What they can do
               </th>
               {ladder.map((r) => {
@@ -85,11 +85,11 @@ export function RolesMatrix({ perms, inUse }: { perms: Permissions; inUse: Set<s
                     scope="col"
                     aria-current={mine ? "true" : undefined}
                     data-testid={`role-col-${r.key}`}
-                    className={`px-2 py-2.5 text-center text-xs font-semibold ${mine ? "text-zinc-100" : "text-zinc-400"}`}
+                    className={`px-2 py-2.5 text-center text-xs font-semibold ${mine ? "text-fg" : "text-fg-muted"}`}
                   >
                     {r.label}
                     {mine && " "}
-                    {mine && <span className="mt-0.5 block text-xs font-normal uppercase tracking-wider text-zinc-400">You</span>}
+                    {mine && <span className="mt-0.5 block text-xs font-normal uppercase tracking-wide text-fg-muted">You</span>}
                   </th>
                 );
               })}
@@ -100,27 +100,27 @@ export function RolesMatrix({ perms, inUse }: { perms: Permissions; inUse: Set<s
             const rowsId = `perm-group-${g.id}`;
             return (
               <tbody key={g.id} id={rowsId} data-testid={`perm-group-${g.id}`}>
-                <tr className="border-b border-zinc-800 bg-zinc-950/40">
+                <tr className="border-b border-line bg-inset">
                   <th scope="colgroup" colSpan={ladder.length + 1} className="p-0 text-left">
                     <button
                       type="button"
                       aria-expanded={open}
                       aria-controls={rowsId}
                       onClick={() => toggle(g.id)}
-                      className={`flex w-full items-center gap-2 px-4 py-2 text-sm font-semibold text-zinc-100 hover:text-zinc-200 ${focusRing} focus-visible:outline-offset-[-2px]`}
+                      className={`flex w-full items-center gap-2 px-4 py-2 text-sm font-semibold text-fg hover:text-fg ${focusRing} focus-visible:outline-offset-[-2px]`}
                     >
                       <span aria-hidden="true" className={`inline-block transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
                         ›
                       </span>
                       {g.label}
-                      <span className="font-normal normal-case tracking-normal text-zinc-400">{g.items.length}</span>
+                      <span className="font-normal normal-case tracking-normal text-fg-muted">{g.items.length}</span>
                     </button>
                   </th>
                 </tr>
                 {open &&
                   g.items.map((c) => (
-                    <tr key={c.key} className="border-b border-zinc-800/60 last:border-b-0" data-testid={`perm-${c.key}`}>
-                      <th scope="row" className="px-4 py-2 text-left font-normal text-zinc-300">
+                    <tr key={c.key} className="border-b border-line last:border-b-0" data-testid={`perm-${c.key}`}>
+                      <th scope="row" className="px-4 py-2 text-left font-normal text-fg-secondary">
                         {c.label}
                       </th>
                       {ladder.map((r) => (
@@ -142,7 +142,7 @@ export function RolesMatrix({ perms, inUse }: { perms: Permissions; inUse: Set<s
         <PhoneList perms={perms} role={ladder.find((r) => r.key === picked) ?? ladder[0]} groups={groups} />
       </div>
 
-      {legacy.length > 0 && <p className="mt-3 text-xs text-zinc-400">{legacy.map((r) => `${r.label}: ${r.summary}`).join(" ")}</p>}
+      {legacy.length > 0 && <p className="mt-3 text-xs text-fg-muted">{legacy.map((r) => `${r.label}: ${r.summary}`).join(" ")}</p>}
     </section>
   );
 }
@@ -159,22 +159,22 @@ function PhoneList({
   if (!role) return null;
   const mine = role.key === perms.your_role;
   return (
-    <div className="mt-3 rounded-lg border border-zinc-800" aria-live="polite" data-testid="roles-phone-list">
-      <div className="border-b border-zinc-800 px-3 py-2.5">
-        <p className="text-sm font-medium text-zinc-200">
+    <div className="mt-3 rounded-lg border border-line" aria-live="polite" data-testid="roles-phone-list">
+      <div className="border-b border-line px-3 py-2.5">
+        <p className="text-sm font-medium text-fg">
           {role.label}
           {mine ? " (your role)" : ""}
         </p>
-        <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">{role.summary}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">{role.summary}</p>
       </div>
       {groups.map((g) => (
-        <div key={g.id} className="border-b border-zinc-800 last:border-b-0">
-          <p className="px-3 pt-2.5 text-sm font-semibold text-zinc-100">{g.label}</p>
+        <div key={g.id} className="border-b border-line last:border-b-0">
+          <p className="px-3 pt-2.5 text-sm font-semibold text-fg">{g.label}</p>
           <ul className="px-3 pb-2.5 pt-1.5">
             {g.items.map((c) => {
               const yes = roleCan(perms, role, c);
               return (
-                <li key={c.key} className={`flex gap-2 py-1 text-sm ${yes ? "text-zinc-200" : "text-zinc-500"}`}>
+                <li key={c.key} className={`flex gap-2 py-1 text-sm ${yes ? "text-fg" : "text-fg-subtle"}`}>
                   <span className="mt-0.5 shrink-0">
                     <Mark yes={yes} />
                   </span>
@@ -191,12 +191,12 @@ function PhoneList({
 
 function Mark({ yes }: { yes: boolean }) {
   return yes ? (
-    <span className="inline-flex scale-90 text-emerald-400">
+    <span className="inline-flex scale-90 text-good">
       <CheckIcon />
       <span className="sr-only">Yes</span>
     </span>
   ) : (
-    <span className="inline-flex w-4 justify-center text-zinc-700">
+    <span className="inline-flex w-4 justify-center text-fg-subtle">
       <span aria-hidden="true">–</span>
       <span className="sr-only">No</span>
     </span>

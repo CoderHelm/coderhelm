@@ -177,7 +177,7 @@ export function JumpToLatest({ visible, onClick, className = "bottom-20" }: { vi
       type="button"
       onClick={onClick}
       data-testid="jump-to-latest"
-      className={`absolute left-1/2 z-10 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 shadow-lg transition-colors animate-message-in hover:border-zinc-600 hover:text-zinc-100 motion-reduce:animate-none ${focusRing} ${className}`}
+      className={`absolute left-1/2 z-10 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-control px-3 py-1.5 text-xs text-fg-secondary shadow-popover transition-colors animate-message-in hover:border-line-emphasis hover:text-fg motion-reduce:animate-none ${focusRing} ${className}`}
     >
       <ArrowDownIcon />
       Jump to latest

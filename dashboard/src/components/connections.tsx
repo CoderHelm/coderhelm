@@ -129,14 +129,14 @@ export function ConnectorForm({
 
   return (
     <form
-      className={bare ? "flex flex-col gap-4" : "mt-4 flex flex-col gap-4 border-t border-zinc-800 pt-4"}
+      className={bare ? "flex flex-col gap-4" : "mt-4 flex flex-col gap-4 border-t border-line pt-4"}
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
     >
       {viaSignIn ? (
-        <div className="text-sm text-zinc-400" data-testid="confluence-via-sign-in">
+        <div className="text-sm text-fg-muted" data-testid="confluence-via-sign-in">
           <p>
             Agents read pages with the team&apos;s Atlassian sign-in{item.site ? ` on ${item.site}` : ""}, the one Knowledge syncs with. No token is
             needed, and it only reads.
@@ -146,7 +146,7 @@ export function ConnectorForm({
           </button>
         </div>
       ) : viaApp ? (
-        <div className="text-sm text-zinc-400" data-testid="confluence-via-jira-app">
+        <div className="text-sm text-fg-muted" data-testid="confluence-via-jira-app">
           <p>
             Connected through the Jira app{item.site ? ` on ${item.site}` : ""}. Agents read the pages the CoderHelm app can see there; no token
             is needed.
@@ -156,7 +156,7 @@ export function ConnectorForm({
           </button>
         </div>
       ) : (
-        <p className="text-sm text-zinc-400">{NEEDS[k]}</p>
+        <p className="text-sm text-fg-muted">{NEEDS[k]}</p>
       )}
       {naming &&
         text(
@@ -179,17 +179,17 @@ export function ConnectorForm({
         </Field>
       ) : (
         <div>
-          <p className="text-sm font-medium text-zinc-200">{k === "opensearch" ? "Password" : k === "newrelic" ? "User key" : "API key"}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2">
-            <span className="font-mono text-sm text-zinc-300" aria-label={`Saved, ending in ${item.key_hint}`}>
+          <p className="text-sm font-medium text-fg">{k === "opensearch" ? "Password" : k === "newrelic" ? "User key" : "API key"}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-canvas px-3 py-2">
+            <span className="font-mono text-sm text-fg-secondary" aria-label={`Saved, ending in ${item.key_hint}`}>
               ••••••••{item.key_hint}
             </span>
-            <span className="text-xs text-emerald-400">Saved</span>
+            <span className="text-xs text-good">Saved</span>
             <button type="button" onClick={() => setReplacingKey(true)} className={`ml-auto ${secondaryButton}`}>
               Replace key
             </button>
           </div>
-          <p className="mt-1 text-xs text-zinc-400">Encrypted for your team. It can be replaced but never shown.</p>
+          <p className="mt-1 text-xs text-fg-muted">Encrypted for your team. It can be replaced but never shown.</p>
         </div>
       )}
       {k === "newrelic" && (
@@ -228,11 +228,11 @@ export function ConnectorForm({
             "ENG, OPS",
           )}
           {!viaSignIn && (
-            <label className="flex items-start gap-2 text-sm text-zinc-200">
+            <label className="flex items-start gap-2 text-sm text-fg">
               <input type="checkbox" className="mt-1" checked={writeEnabled} onChange={(e) => setWriteEnabled(e.target.checked)} />
               <span>
                 Allow agents to add text to the end of the pages listed below
-                <span className="block text-zinc-500">Off by default. Nothing else can be written; every addition is logged.</span>
+                <span className="block text-fg-subtle">Off by default. Nothing else can be written; every addition is logged.</span>
               </span>
             </label>
           )}
@@ -287,12 +287,12 @@ export function ConnectorForm({
           />
         )}
       </Field>
-      <label className="flex items-center gap-2 text-sm text-zinc-200">
+      <label className="flex items-center gap-2 text-sm text-fg">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
         Let agents use it once the test passes
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
@@ -309,12 +309,12 @@ export function ConnectorForm({
 export function AwsAbilitySummary({ a }: { a: AwsAccountAbilities }) {
   const row = (name: string, on: boolean, available: boolean | null, extra?: string) => {
     const state = on ? "On" : available === false ? "No access yet" : available === null ? "Not checked yet" : "Off";
-    const tone = on ? "text-emerald-400" : available === false ? "text-amber-300" : "text-zinc-500";
+    const tone = on ? "text-good" : available === false ? "text-warn" : "text-fg-subtle";
     return (
       <li key={name} className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className="font-medium text-zinc-200">{name}</span>
+        <span className="font-medium text-fg">{name}</span>
         <span className={tone}>{state}</span>
-        {extra && <span className="min-w-0 text-zinc-400">{extra}</span>}
+        {extra && <span className="min-w-0 text-fg-muted">{extra}</span>}
       </li>
     );
   };
@@ -375,8 +375,8 @@ export function AwsAbilitiesPanel({
   });
 
   return (
-    <div className="mt-4 flex flex-col gap-4 border-t border-zinc-800 pt-4" data-testid={`aws-panel-${a.account}`}>
-      <p className="text-sm text-zinc-400">
+    <div className="mt-4 flex flex-col gap-4 border-t border-line pt-4" data-testid={`aws-panel-${a.account}`}>
+      <p className="text-sm text-fg-muted">
         {a.install_account
           ? "This is the install's own AWS account: CoderHelm reads it with the install's own role, and each version update brings that role's read-only permissions. CoderHelm checks what it can do (one read of metrics, one list of Airflow environments) and turns each ability on when it can."
           : "CoderHelm checks what the CoderHelmLogReader role can do (one read of metrics, one list of Airflow environments) and turns each ability on when the role allows it."}{" "}
@@ -405,15 +405,15 @@ export function AwsAbilitiesPanel({
           onToggle={(on) => set({ airflow: on })}
         />
         {a.airflow.available && a.airflow.found.length > 0 && !a.airflow.switched_off && (
-          <fieldset className="ml-0 sm:ml-14">
-            <legend className="text-sm font-semibold text-zinc-100">Airflow environments</legend>
-            <p className="mt-1 text-sm text-zinc-400">Found in {a.region}. Agents read the production one unless the work names another.</p>
+          <fieldset className="ml-0 sm:ml-12">
+            <legend className="text-sm font-semibold text-fg">Airflow environments</legend>
+            <p className="mt-1 text-sm text-fg-muted">Found in {a.region}. Agents read the production one unless the work names another.</p>
             <ul className="mt-2 space-y-1">
               {a.airflow.found.map((env) => {
                 const checked = !a.airflow.skipped.includes(env);
                 return (
                   <li key={env}>
-                    <label className="flex items-center gap-2 text-sm text-zinc-200">
+                    <label className="flex items-center gap-2 text-sm text-fg">
                       <input
                         type="checkbox"
                         checked={checked}
@@ -466,7 +466,7 @@ export function AwsAbilitiesPanel({
         </Callout>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
@@ -501,9 +501,9 @@ function AbilityRow({
     <div className="flex min-w-0 items-start gap-3">
       <Switch checked={on} onChange={onToggle} disabled={disabled || available !== true} label={`Let agents read ${name}`} />
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-zinc-100">{name}</p>
-        <p className="text-sm text-zinc-400">{what}</p>
-        {note && <p className="text-sm text-amber-300">{note}</p>}
+        <p className="text-sm font-semibold text-fg">{name}</p>
+        <p className="text-sm text-fg-muted">{what}</p>
+        {note && <p className="text-sm text-warn">{note}</p>}
       </div>
     </div>
   );

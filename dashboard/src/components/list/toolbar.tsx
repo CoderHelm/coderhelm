@@ -75,7 +75,7 @@ export function ListToolbar({ search, status, repo, sort, filters, actions, onCl
         {actions && <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {(summary || onClear) && (
-        <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-3 text-xs text-zinc-400">
+        <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-3 text-xs text-fg-muted">
           {summary && <p role="status">{summary}</p>}
           {onClear && (
             <button type="button" onClick={onClear} className={`${linkButton} !text-xs`}>
@@ -96,7 +96,7 @@ function typingInField(e: KeyboardEvent): boolean {
 }
 
 const controlBox =
-  "min-h-9 rounded-lg border border-zinc-700 bg-zinc-900 text-sm text-zinc-100 hover:border-zinc-500 transition-colors motion-reduce:transition-none";
+  "min-h-9 rounded-lg border border-line-strong bg-raised text-sm text-fg hover:border-line-emphasis transition-colors motion-reduce:transition-none";
 
 export function SearchField({
   value,
@@ -149,7 +149,7 @@ export function SearchField({
 
   return (
     <div className="relative min-w-0 flex-1 basis-56">
-      <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">
+      <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <circle cx="11" cy="11" r="7" />
           <line x1="21" y1="21" x2="16.5" y2="16.5" />
@@ -179,7 +179,7 @@ export function SearchField({
         }}
         autoComplete="off"
         spellCheck={false}
-        className={`w-full ${controlBox} bg-zinc-950 py-2 pl-9 pr-9 placeholder-zinc-500 focus:border-zinc-500 focus:outline-none ${focusRing} [&::-webkit-search-cancel-button]:hidden`}
+        className={`w-full ${controlBox} bg-canvas py-2 pl-8 pr-8 placeholder-fg-subtle focus:border-line-emphasis focus:outline-none ${focusRing} [&::-webkit-search-cancel-button]:hidden`}
       />
       {text ? (
         <button
@@ -189,7 +189,7 @@ export function SearchField({
             setText("");
             input.current?.focus();
           }}
-          className={`absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 ${focusRing}`}
+          className={`absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-fg-subtle hover:bg-control hover:text-fg ${focusRing}`}
         >
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <line x1="6" y1="6" x2="18" y2="18" />
@@ -199,7 +199,7 @@ export function SearchField({
       ) : (
         <kbd
           aria-hidden="true"
-          className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-zinc-700 px-1.5 text-xs leading-5 text-zinc-400 sm:block"
+          className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line-strong px-1.5 text-xs leading-5 text-fg-muted sm:block"
         >
           /
         </kbd>
@@ -223,7 +223,7 @@ export function StatusToggles({
   return (
     // On a phone the toggles wrap onto a second line rather than hiding off
     // the edge of the screen.
-    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-zinc-700 bg-zinc-900 p-0.5">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-line-strong bg-raised p-0.5">
         {options.map((o) => {
           const on = o.value === value;
           return (
@@ -233,13 +233,13 @@ export function StatusToggles({
               aria-pressed={on}
               onClick={() => onChange(o.value)}
               className={`inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm transition-colors motion-reduce:transition-none ${
-                on ? "bg-zinc-100 font-medium text-zinc-900" : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                on ? "bg-inverse font-medium text-fg-inverse" : "text-fg-muted hover:bg-control hover:text-fg"
               } ${focusRing}`}
             >
               {o.tone && !on && <StatusDot tone={o.tone} live={false} className="!h-1.5 !w-1.5" />}
               {o.label}
               {o.count !== undefined && (
-                <span className={`tabular-nums text-xs ${on ? "text-zinc-400" : "text-zinc-400"}`}>{o.count}</span>
+                <span className={`tabular-nums text-xs ${on ? "text-fg-muted" : "text-fg-muted"}`}>{o.count}</span>
               )}
             </button>
           );
@@ -263,7 +263,7 @@ export function RepoFilter({ value, onChange, repos }: { value: string; onChange
       valueLabel={
         value ? (
           <>
-            {owner && <span className="text-zinc-500">{owner}/</span>}
+            {owner && <span className="text-fg-subtle">{owner}/</span>}
             {name}
           </>
         ) : undefined
@@ -283,7 +283,7 @@ export function RepoFilter({ value, onChange, repos }: { value: string; onChange
           <path d="M6 8.5v7M18 10.5c0 4-6 3-10.5 6" />
         </svg>
       }
-      triggerClassName={`inline-flex max-w-full items-center gap-2 px-3 text-left ${controlBox} ${value ? "border-zinc-500" : ""}`}
+      triggerClassName={`inline-flex max-w-full items-center gap-2 px-3 text-left ${controlBox} ${value ? "border-line-emphasis" : ""}`}
     />
   );
 }
@@ -298,7 +298,7 @@ export function SortSelect({
   options: { value: string; label: string }[];
 }) {
   return (
-    <Select aria-label="Sort" value={value} onChange={onChange} options={options} className="bg-zinc-900" />
+    <Select aria-label="Sort" value={value} onChange={onChange} options={options} className="bg-raised" />
   );
 }
 

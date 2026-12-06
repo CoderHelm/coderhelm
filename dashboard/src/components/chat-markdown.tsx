@@ -50,32 +50,32 @@ const MEASURE = "max-w-[80ch]";
 export type ChatMarkdownTone = "chat" | "reading";
 
 function components(tone: ChatMarkdownTone): Partial<Components> {
-  const body = tone === "reading" ? "text-zinc-300" : "text-zinc-200";
+  const body = tone === "reading" ? "text-fg-secondary" : "text-fg";
   const lead = "leading-relaxed";
   return {
-    h1: ({ children }) => <h1 className={`text-base font-bold text-zinc-100 mt-4 mb-1.5 first:mt-0 ${MEASURE}`}>{children}</h1>,
-    h2: ({ children }) => <h2 className={`text-sm font-semibold text-zinc-100 mt-4 mb-1.5 first:mt-0 ${MEASURE}`}>{children}</h2>,
-    h3: ({ children }) => <h3 className={`text-sm font-semibold text-zinc-200 mt-3 mb-1 first:mt-0 ${MEASURE}`}>{children}</h3>,
+    h1: ({ children }) => <h1 className={`text-base font-semibold text-fg mt-4 mb-1.5 first:mt-0 ${MEASURE}`}>{children}</h1>,
+    h2: ({ children }) => <h2 className={`text-sm font-semibold text-fg mt-4 mb-1.5 first:mt-0 ${MEASURE}`}>{children}</h2>,
+    h3: ({ children }) => <h3 className={`text-sm font-semibold text-fg mt-3 mb-1 first:mt-0 ${MEASURE}`}>{children}</h3>,
     p: ({ children }) => <p className={`text-sm ${body} mb-2 last:mb-0 ${lead} ${MEASURE}`}>{children}</p>,
     ul: ({ className, children }) =>
       className?.includes("contains-task-list") ? (
         <ul className={`text-sm ${body} mb-2 last:mb-0 space-y-1 ml-1 list-none ${MEASURE}`}>{children}</ul>
       ) : (
-        <ul className={`list-disc pl-5 marker:text-zinc-500 text-sm ${body} mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ul>
+        <ul className={`list-disc pl-5 marker:text-fg-subtle text-sm ${body} mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ul>
       ),
-    ol: ({ children }) => <ol className={`list-decimal pl-5 marker:text-zinc-500 text-sm ${body} mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ol>,
+    ol: ({ children }) => <ol className={`list-decimal pl-5 marker:text-fg-subtle text-sm ${body} mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ol>,
     li: ({ children }) => <li className={`${lead} [&>ul]:mt-1 [&>ol]:mt-1 [&>ul]:mb-0 [&>ol]:mb-0`}>{children}</li>,
     ...markdownCode,
-    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 underline underline-offset-2">{children}</a>,
-    blockquote: ({ children }) => <blockquote className={`border-l-2 border-zinc-600 pl-3 text-sm text-zinc-400 italic mb-2 last:mb-0 ${MEASURE}`}>{children}</blockquote>,
-    table: ({ children }) => <div className="overflow-x-auto mb-2 last:mb-0 rounded-lg border border-zinc-800"><table className="text-sm text-zinc-300 border-collapse w-full">{children}</table></div>,
-    thead: ({ children }) => <thead className="bg-zinc-800/50">{children}</thead>,
-    th: ({ children }) => <th className="text-left text-xs font-medium text-zinc-200 px-3 py-1.5">{children}</th>,
-    td: ({ children }) => <td className="text-sm text-zinc-300 px-3 py-1.5 border-t border-zinc-800 align-top [&:has(code)]:min-w-[14rem]">{children}</td>,
-    hr: () => <hr className="border-zinc-700 my-3" />,
-    strong: ({ children }) => <strong className="font-semibold text-zinc-100">{children}</strong>,
-    em: ({ children }) => <em className="italic text-zinc-300">{children}</em>,
-    input: ({ checked }) => <input type="checkbox" aria-label={checked ? "Done" : "Not done"} checked={!!checked} disabled readOnly className="mr-1.5 align-middle accent-emerald-500" />,
+    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent underline underline-offset-2">{children}</a>,
+    blockquote: ({ children }) => <blockquote className={`border-l-2 border-line-emphasis pl-3 text-sm text-fg-muted italic mb-2 last:mb-0 ${MEASURE}`}>{children}</blockquote>,
+    table: ({ children }) => <div className="overflow-x-auto mb-2 last:mb-0 rounded-lg border border-line"><table className="text-sm text-fg-secondary border-collapse w-full">{children}</table></div>,
+    thead: ({ children }) => <thead className="bg-hover">{children}</thead>,
+    th: ({ children }) => <th className="text-left text-xs font-medium text-fg px-3 py-1.5">{children}</th>,
+    td: ({ children }) => <td className="text-sm text-fg-secondary px-3 py-1.5 border-t border-line align-top [&:has(code)]:min-w-[14rem]">{children}</td>,
+    hr: () => <hr className="border-line-strong my-3" />,
+    strong: ({ children }) => <strong className="font-semibold text-fg">{children}</strong>,
+    em: ({ children }) => <em className="italic text-fg-secondary">{children}</em>,
+    input: ({ checked }) => <input type="checkbox" aria-label={checked ? "Done" : "Not done"} checked={!!checked} disabled readOnly className="mr-1.5 align-middle accent-good-solid" />,
   };
 }
 
@@ -115,12 +115,12 @@ export const ChatMarkdown = memo(function ChatMarkdown({
                   onClick={() => onCite(href.slice(6))}
                   aria-label={`Source ${String(label)}`}
                   data-testid="cite-marker"
-                  className="mx-0.5 inline-flex h-4 min-w-4 -translate-y-1 items-center justify-center rounded bg-zinc-800 px-1 align-baseline text-[10px] font-semibold text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-100"
+                  className="mx-0.5 inline-flex h-4 min-w-4 -translate-y-1 items-center justify-center rounded bg-control px-1 align-baseline text-xs font-semibold text-fg-secondary hover:bg-control-hover hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg"
                 >
                   {label}
                 </button>
               ) : (
-                <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 underline underline-offset-2">
+                <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent underline underline-offset-2">
                   {label}
                 </a>
               ),
