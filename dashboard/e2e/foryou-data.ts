@@ -98,7 +98,7 @@ export function busy(): ForYou {
         },
         {
           key: "BOOK-121", title: "Rotate the payment provider signing keys", url: "https://acme.atlassian.net/browse/BOOK-121", status: "To Do", status_category: "new", points: 5, type: "Story", repos: ["acme/billing"], repo_source: "label",
-          fit: { band: "not", label: "Not suggested", kind: "stories", why: [], missing: ["It is security work, which CoderHelm is never suggested for: it needs a person's judgment"], excluded: "security" },
+          fit: { band: "not", label: "Not suggested", kind: "stories", why: [], missing: ["It is security work, which CoderHelm is never suggested for: it is a judgment call"], excluded: "security" },
           delegated: null, note: null,
         },
       ],
