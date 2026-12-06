@@ -714,7 +714,7 @@ export default function ForYouPage() {
         )}
 
         {data && notConnected ? (
-          <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0 space-y-6">
               <ConnectCards github={data.accounts.github.state === "linked"} onJira={() => void connectJira()} />
               <div>
@@ -728,7 +728,7 @@ export default function ForYouPage() {
           </div>
         ) : (
           data && (
-            <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
               <div className="min-w-0 space-y-8">{order.map((k) => sections[k])}</div>
               {rail}
             </div>
@@ -795,7 +795,7 @@ function Stat({ label, value, sub, testId }: { label: string; value: string; sub
 
 function Loading() {
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]" aria-busy="true" data-testid="fy-loading">
+    <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]" aria-busy="true" data-testid="fy-loading">
       <div className="space-y-4">
         <Skeleton className="h-5 w-48" />
         <Skeleton className="h-28 w-full" />
