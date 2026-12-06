@@ -257,7 +257,7 @@ export function PermissionsPanel({ account, perms, canEdit }: { account: string;
           </div>
 
           <div className="flex flex-col gap-3 sm:pl-8">
-            <p className="text-xs font-medium uppercase tracking-wide text-fg-muted">Needed now</p>
+            <p className="text-xs font-medium text-fg-muted">Needed now</p>
             <ul className="flex flex-col gap-3" data-testid={`aws-needed-${account}`}>
               {neededGroups.map((g) => (
                 <li key={g.key} className="min-w-0">

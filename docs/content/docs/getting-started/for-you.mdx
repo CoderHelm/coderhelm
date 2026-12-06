@@ -1,0 +1,151 @@
+---
+title: For you
+description: Your own page in CoderHelm. What needs you now, grouped by whose turn it is, your sprint with a fit for CoderHelm on each ticket, the work CoderHelm is doing for you, and your pull requests waiting on others. Only you can see it.
+---
+
+**For you** is the first item in the menu. It shows what is yours: the reviews asked of you, your pull requests that came back to you, CoderHelm's questions to you, your open sprint, the work CoderHelm is doing for you, and your pull requests where someone else has the turn.
+
+The examples on this page use a made-up team: an online bookstore with the repositories `acme/web`, `acme/api` and `acme/billing`, a Jira project `BOOK`, Dana Ortiz as the person reading the page, and teammates @mara, @theo and @jun.
+
+![For you on a laptop: needs you now, the sprint with fit bands and suggestions, CoderHelm's work, and the private numbers on the right](/images/for-you/desktop-busy.png)
+
+## Link your accounts
+
+For you finds what is yours by your GitHub and Jira accounts. CoderHelm never links an account by matching emails: an Atlassian email can be hidden, and your work email can differ from the one you sign in with.
+
+- **GitHub** is linked when you sign in with GitHub. CoderHelm keeps your GitHub user id and login and drops the sign-in token. If you signed in another way, **Connect GitHub** on For you signs you in with GitHub once.
+- **Jira** is linked from Jira, as you:
+  1. On For you, press **Connect Jira**. CoderHelm shows a one-time code, signed for your team, that works once for 15 minutes.
+  2. In Jira, open any issue, open its **•••** menu and choose **Link my CoderHelm account**.
+  3. Paste the code and choose **Link my account**.
+
+  Jira tells the CoderHelm app which account opened the action, so only your own account can be linked with your code. Only the account id and the code are sent, never your name or email.
+
+When CoderHelm has seen a Jira account with your sign-in email, For you asks **Is this you?**. It is only a suggestion: **Yes, that's me** gives you the code above, and **No** stops asking.
+
+![For you with GitHub linked and Jira not: the sprint asks you to link Jira, with an "Is this you?" suggestion](/images/for-you/desktop-partial.png)
+
+To remove a link, press **Unlink** beside Jira under **Connected accounts**. Your sprint stops showing at once. Before anything is linked, For you shows what each account brings in.
+
+![For you before any account is linked](/images/for-you/desktop-nc.png)
+
+Your Jira site needs version 7.1 or later of the CoderHelm Jira app for the link and the sprint. An older one keeps working for everything else, and the sprint section says so.
+
+## Needs you now
+
+Everything waiting on you, grouped by whose turn it is, oldest first in each group:
+
+- **Reviews requested of you**: pull requests where your review was asked for, with who asked and how long they have waited.
+- **Your PRs returned to you**: failing checks, changes requested, conflicts or a pull request ready to merge, on your pull requests and on CoderHelm's pull requests for your tickets.
+- **CoderHelm asks you**: a question a run stopped on, a tool call waiting for your approval, a plan waiting on you, a security finding that needs your decision.
+
+Each row names its action: **Review**, **Open checks**, **See comments**, **Answer**, **Review and approve**. Two small buttons sit beside it:
+
+- **Snooze** puts the row aside until tomorrow at 9:00, under **Later**. **Bring back** returns it sooner.
+- **Done** takes it off the page until it waits on you again: a new review request or a new push brings it back.
+
+Both show a toast with **Undo**. They are kept for you on the server, so your laptop and your phone agree.
+
+When nothing waits on you, the page says so, with your oldest pull request waiting on others and the tickets CoderHelm could take.
+
+![For you when nothing needs you](/images/for-you/desktop-quiet.png)
+
+## Your sprint and the fit bands
+
+Your sprint lists the tickets assigned to you in every open sprint, with their status, points and the repository each would change. CoderHelm reads the repository from a `coderhelm:<owner/repo>` label, from a repository the ticket names, or from where this project's tickets went before.
+
+Each ticket not started yet has one band. It is a checklist, never a score:
+
+| Band | When |
+|---|---|
+| **Good fit** | Acceptance criteria are written, one repository is known, it is small (3 points or less), and the files or the area are named. A test check on the repository's pull requests is listed in its favour. |
+| **Maybe (plan first)** | Something on that list is missing, or it touches two repositories. Its action is **Draft a plan first**. |
+| **Not suggested** | Security, sign-in and permissions, personal data, an incident, production-critical work, three or more repositories, 8 points or more, or no repository and no criteria. These need a person's judgment. |
+
+Press the band to see **Why** and **What's missing**, each missing piece with what would change it ("No acceptance criteria. Add two lines and it can become a good fit").
+
+![The reasons behind a Maybe band](/images/for-you/desktop-fit-popover.png)
+
+## Give to CoderHelm
+
+**Give to CoderHelm** on a ticket opens a preview first. It shows the band, what the ticket asks for, the repositories it will touch, the files it names, and that CoderHelm writes its plan first. Nothing starts until you confirm.
+
+![The Give to CoderHelm preview](/images/for-you/desktop-give-sheet.png)
+
+On **Give to CoderHelm**, CoderHelm adds your team's trigger label to the ticket in Jira, exactly as if you had added it, and the run starts the usual way. You stay the owner: the ticket stays assigned to you, the run is recorded as yours, and CoderHelm is the delegate. It opens one pull request on its own branch, and someone other than you approves it.
+
+The page answers at once, the ticket shows **Starting**, and then the run's stage: planning, coding, CI, waiting on you, PR ready. **CoderHelm is working for you** shows each run live, with a link to the run and its pull request.
+
+**Pause after the plan and wait for my OK before coding** (checked for you on **Draft a plan first**) makes the run stop once its plan is written. The plan waits in **CoderHelm asks you** as **Plan to approve**. **Approve the plan and start coding** on the run page lets it code; **Change the plan first** with your words makes it plan again, and ask you again.
+
+![For you just after giving a ticket: the run is planning](/images/for-you/desktop-after-give.png)
+
+## Suggestions
+
+CoderHelm suggests a few things, each under the row it acts on, never in a separate box:
+
+- **Give a ticket to CoderHelm**: a good-fit ticket in your sprint.
+- **Review a pull request nobody was asked to review**: when you changed the same files in your own merged pull requests. It shows as **Not requested of you** in your reviews; **Add to my reviews** asks GitHub to add you as a reviewer and posts nothing.
+
+A suggestion says its reason on the line, its effort and any real deadline. **Why?** lists every signal it rests on and when it was read. A line under the page heading counts them by kind; **See all** lists them, and when two or more tickets are suggested, **Give both to CoderHelm…** opens one preview with a checked list.
+
+![Why CoderHelm suggested a ticket](/images/for-you/desktop-suggestion-why.png)
+
+A suggestion appears only on a new or changed ticket or pull request, and stays about a week if nothing changes. When what it rests on changes (someone else takes the review, the ticket leaves your sprint), it is withdrawn and the page says why once.
+
+The **×** hides it in one click. You can then tell CoderHelm why, and each reason does one fixed thing:
+
+| Reason | What it changes |
+|---|---|
+| **Already handled** | Hidden until the ticket or pull request changes. |
+| **Not now** | Snoozed until tomorrow at 9:00. |
+| **Not me** | Never suggested to you again for that ticket or pull request. |
+| **Don't suggest this kind** | No more suggestions of that kind ("copy fixes", "review suggestions"). Turn it back on in **Customize**. |
+
+![Hiding a suggestion, with the optional reasons](/images/for-you/desktop-dismiss-reasons.png)
+
+**Snooze** on a suggestion offers later today, tomorrow or after the sprint. **Undo** takes back a dismissal, a reason or a snooze.
+
+## Waiting on others and Later
+
+**Waiting on others** lists your pull requests, and CoderHelm's for your tickets, where someone else has the turn: who is next and for how long. **Nudge** opens the pull request so you can ping them.
+
+**Later** is folded. It holds what you snoozed, your tickets that are not in the open sprint, and mentions of you in Jira.
+
+## Just for you
+
+The numbers on the right are yours and nobody else's: admins can't open your page, and no route reads another person's numbers.
+
+- **Waiting on you**: how many items, and the oldest.
+- **Your PRs waiting on others**: how many, and the longest wait.
+- **Your median review turnaround**: from a review request to your first review, over the last 28 days.
+
+There are no streaks, commit counts, lines of code or rankings, and nothing compares you with anyone.
+
+## Customize
+
+**Customize** (in the **•••** menu on a phone) turns sections on and off, orders them, picks the cards on the right, and chooses where CoderHelm opens: **For you**, **Runs** or **Pull requests**. Unset, a phone opens on For you and a wider screen on Runs. Suggestion kinds you turned off are listed there with **Turn back on**. Only your page changes.
+
+![Customize For you](/images/for-you/desktop-customize.png)
+
+## Keyboard
+
+| Key | Does |
+|---|---|
+| `j` / `k` | Next or previous row |
+| `Enter` | The row's main action |
+| `H` | Snooze until tomorrow 9:00 |
+| `D` | Mark done |
+| `G` then `F` | Go to For you from anywhere |
+| `?` | List the keys |
+
+## On a phone
+
+For you is the first place in the bottom bar and where a phone opens. See [CoderHelm on a phone](/concepts/phone).
+
+## Privacy
+
+- For you reads only the signed-in person. No address or setting shows another person's page, and the API has no user parameter.
+- Your numbers are computed for your own GitHub login only.
+- A Jira account is linked only by a one-time code you make, redeemed from Jira as that account. An email match is only ever a suggestion.
+- Unlinking removes the link at once. Your snoozes, dismissals and layout are kept for you alone.

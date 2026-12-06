@@ -15,17 +15,17 @@ export interface PhoneBarItem {
 }
 
 const TONE: Record<NonNullable<PhoneBarItem["count"]>["tone"], string> = {
-  danger: "bg-bad-solid text-fg-strong",
-  info: "bg-info-solid text-fg-strong",
+  danger: "bg-bad-solid text-fg-inverse",
+  info: "bg-info-solid text-fg-inverse",
   waiting: "bg-warn-solid text-fg-inverse",
 };
 
 /**
  * The app's navigation on a phone: four destinations along the bottom of the
- * screen, where a thumb reaches (Inbox, Runs, PRs, Chat), and Menu, which
+ * screen, where a thumb reaches (For you, Runs, PRs, Chat), and Menu, which
  * opens a sheet with a search field and every destination, the team
  * switcher, help and the account (the sidebar, drawn large). Below `md:`
- * only; wider screens keep the sidebar. Only Inbox carries a count; Menu
+ * only; wider screens keep the sidebar. Only For you carries a count; Menu
  * never does.
  *
  * Each item is at least 56px tall and a fifth of the width (64px at 320px),
@@ -53,7 +53,7 @@ export function PhoneBar({
     <nav
       aria-label="Main"
       data-testid="phone-bar"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-inset pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur supports-[backdrop-filter]:bg-inset md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur supports-[backdrop-filter]:bg-canvas/85 md:hidden"
     >
       <ul className="mx-auto flex max-w-xl">
         {items.map((it) => (
@@ -62,7 +62,7 @@ export function PhoneBar({
               href={it.href}
               prefetch={false}
               aria-current={it.current ? "page" : undefined}
-              // The name starts with what is seen ("Inbox 3"), then says what the number is.
+              // The name starts with what is seen ("For you 3"), then says what the number is.
               aria-label={it.count?.n ? `${it.label}, ${it.count.text ?? it.count.n} ${it.count.label}` : undefined}
               data-testid={`phone-bar-${it.key}`}
               className={`${cell} ${it.current ? on : off} ${focusRing}`}
@@ -114,8 +114,8 @@ function Mark({ current }: { current: boolean }) {
 
 /**
  * The count: drawn as a dot with its number at the icon's top right, and said
- * after the item's name ("Inbox, 3 decisions wait on you"). It follows the
- * name in the markup, so what is seen ("Inbox 3") is the start of what is
+ * after the item's name ("For you, 3 things need you"). It follows the
+ * name in the markup, so what is seen ("For you 3") is the start of what is
  * said, in the same order.
  */
 function Count({ count }: { count?: PhoneBarItem["count"] }) {

@@ -11,7 +11,7 @@ import { linkLabel } from "@/lib/link-label";
 
 /** Each status in words (never color alone), its tone and its icon. */
 export const STATUS: Record<CheckStatus, { label: string; tone: Tone; icon: React.ReactNode; ring: string }> = {
-  pass: { label: "Passed", tone: "success", icon: <CheckIcon />, ring: "border-good-solid bg-good-solid text-good" },
+  pass: { label: "Passed", tone: "success", icon: <CheckIcon />, ring: "border-good-solid bg-good-solid text-fg-inverse" },
   warn: { label: "Warning", tone: "waiting", icon: <WarningIcon />, ring: "border-warn-line text-warn" },
   fail: { label: "Needs a fix", tone: "danger", icon: <AlertCircleIcon />, ring: "border-bad-line text-bad" },
   skip: { label: "Not set up", tone: "muted", icon: <InfoIcon />, ring: "border-line-emphasis text-fg-subtle" },

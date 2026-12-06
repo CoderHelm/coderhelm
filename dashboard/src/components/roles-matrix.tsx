@@ -89,7 +89,7 @@ export function RolesMatrix({ perms, inUse }: { perms: Permissions; inUse: Set<s
                   >
                     {r.label}
                     {mine && " "}
-                    {mine && <span className="mt-0.5 block text-xs font-normal uppercase tracking-wide text-fg-muted">You</span>}
+                    {mine && <span className="mt-0.5 block text-xs font-normal text-fg-muted">You</span>}
                   </th>
                 );
               })}
@@ -107,7 +107,7 @@ export function RolesMatrix({ perms, inUse }: { perms: Permissions; inUse: Set<s
                       aria-expanded={open}
                       aria-controls={rowsId}
                       onClick={() => toggle(g.id)}
-                      className={`flex w-full items-center gap-2 px-4 py-2 text-sm font-semibold text-fg hover:text-fg ${focusRing} focus-visible:outline-offset-[-2px]`}
+                      className={`flex w-full items-center gap-2 px-4 py-2 text-sm font-semibold text-fg hover:text-fg-strong ${focusRing} focus-visible:outline-offset-[-2px]`}
                     >
                       <span aria-hidden="true" className={`inline-block transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
                         ›

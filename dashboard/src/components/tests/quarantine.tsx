@@ -116,7 +116,7 @@ export function ReleaseProgress({ progress }: { progress: QuarantineProgress }) 
         aria-valuetext={progress.line}
         className="h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-control"
       >
-        <div className="h-full rounded-full bg-good-soft" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-good-solid/80" style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-1 text-xs text-fg-secondary [overflow-wrap:anywhere]">{progress.line}</p>
     </div>

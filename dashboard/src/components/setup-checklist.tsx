@@ -60,7 +60,7 @@ function StepDot({ state }: { state: SetupStepState }) {
   const base = "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border";
   if (state === "done")
     return (
-      <span aria-hidden="true" className={`${base} border-good-solid bg-good-solid text-good`}>
+      <span aria-hidden="true" className={`${base} border-good-solid bg-good-solid text-fg-inverse`}>
         <span className="scale-[0.65]"><CheckIcon /></span>
       </span>
     );

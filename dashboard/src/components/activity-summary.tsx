@@ -57,7 +57,7 @@ export function ActivitySummaryStrip({ days = 7 }: { days?: number }) {
   const lookupLog = "/data-sources/activity/";
   return (
     <section aria-labelledby="summary-heading" className="mt-6" data-testid="activity-summary">
-      <h2 id="summary-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-muted">
+      <h2 id="summary-heading" className="mb-3 text-section-title text-fg">
         Last {days} days
       </h2>
       {summary === undefined ? (

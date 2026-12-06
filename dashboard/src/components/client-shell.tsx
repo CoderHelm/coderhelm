@@ -18,9 +18,10 @@ import { Logo, TopBar, TopBarProvider } from "./top-bar";
 import { tabTitle as routeTabTitle } from "@/lib/routes";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
-import { BookIcon, ChatIcon, GearIcon, InboxIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
+import { BookIcon, ChatIcon, GearIcon, InboxIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
 import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
-import { inboxCount, INBOX_CHANGED } from "@/lib/inbox";
+import { INBOX_CHANGED } from "@/lib/inbox";
+import { forYouCount, FORYOU_CHANGED, FORYOU_COUNTED, knownCount, LANDING_HREF, readLanding } from "@/lib/foryou";
 import { MenuSearch } from "./menu-search";
 import { PhoneBar, type PhoneBarItem } from "./phone-bar";
 import { SETTINGS_ITEMS, offered } from "./settings-items";
@@ -83,6 +84,7 @@ function isPlatformAdmin(user: User | null): boolean {
 }
 
 const NAV_ICONS: Record<NavIconKey, ReactNode> = {
+  foryou: <TargetIcon />,
   inbox: <InboxIcon />,
   runs: <PlayIcon />,
   prs: <PullRequestIcon />,
@@ -149,10 +151,11 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-ch-mounted", "");
   }, []);
-  // A phone opens on the Inbox: the first page of a visit, when it is the
-  // app's root. The loading screen stays up until it is there, so Runs is
-  // never drawn first and nothing tapped meanwhile is lost; later taps on
-  // Runs stay on Runs.
+  // A visit opens where the person chose (For you's Customize), else a phone
+  // opens on For you: the first page of a visit, when it is the app's root.
+  // The loading screen stays up until it is there, so Runs is never drawn
+  // first and nothing tapped meanwhile is lost; later taps on Runs stay on
+  // Runs.
   const landingRouter = useRouter();
   const [landing, setLanding] = useState(false);
   useEffect(() => {
@@ -162,14 +165,35 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     } catch {
       return;
     }
-    if (window.location.pathname === "/" && !window.location.search && window.matchMedia("(max-width: 767px)").matches) {
+    if (window.location.pathname !== "/" || window.location.search) return;
+    const chosen = readLanding();
+    const to = chosen ? LANDING_HREF[chosen] : window.matchMedia("(max-width: 767px)").matches ? "/foryou" : "/";
+    if (to !== "/") {
       setLanding(true);
-      landingRouter.replace("/inbox");
+      landingRouter.replace(to);
     }
   }, [landingRouter]);
   useEffect(() => {
-    if (landing && pathname.startsWith("/inbox")) setLanding(false);
+    if (landing && pathname !== "/") setLanding(false);
   }, [landing, pathname]);
+  // G then F goes to For you from anywhere (not while typing).
+  useEffect(() => {
+    let g = 0;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (e.key === "g" || e.key === "G") {
+        g = Date.now();
+        return;
+      }
+      if ((e.key === "f" || e.key === "F") && Date.now() - g < 1500) {
+        g = 0;
+        landingRouter.push("/foryou");
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [landingRouter]);
   // A dismissed banner stays dismissed: by its id, never reset by the month
   // (a banner that matters again is posted with a new id).
   useEffect(() => {
@@ -656,7 +680,7 @@ function ShellNav({
 }
 
 /**
- * The phone's bottom bar: its four destinations (lib/nav.ts). Only Inbox
+ * The phone's bottom bar: its four destinations (lib/nav.ts). Only For you
  * carries a count: one number for "what needs me", so it keeps its meaning.
  * Other counts (Security, Setup) are on their rows in the Menu sheet.
  */
@@ -668,12 +692,12 @@ function phoneItems(user: User | null, pluginsOn: boolean, pathname: string, cou
     label: phoneLabel(section),
     icon: NAV_ICONS[section.icon] ?? NAV_ICONS.reviews,
     current: current === section.key,
-    count: section.countKey === "inbox" ? sectionCount(section, counts) : undefined,
+    count: section.countKey === "foryou" ? sectionCount(section, counts) : undefined,
   }));
 }
 
 function sectionCount(section: NavSection, counts: NavCounts): PhoneBarItem["count"] {
-  if (section.countKey === "inbox") return { n: counts.inbox, text: badgeText(counts.inbox), label: counts.inbox === 1 ? "decision waits on you" : "decisions wait on you", tone: "danger" };
+  if (section.countKey === "foryou") return { n: counts.foryou, text: badgeText(counts.foryou), label: counts.foryou === 1 ? "thing needs you" : "things need you", tone: "danger" };
   if (section.countKey === "securityUrgent") return { n: counts.securityUrgent, label: "urgent security findings", tone: "danger" };
   if (section.countKey === "setupTodo") return { n: counts.setupTodo, text: badgeText(counts.setupTodo), label: counts.setupTodo === 1 ? "thing to set up" : "things to set up", tone: "info" };
   return undefined;
@@ -773,16 +797,16 @@ function TeamSwitcher({
   );
 }
 
-/** How long a page has to itself before the Inbox count is read. */
-const INBOX_COUNT_DELAY_MS = 1500;
+/** How long a page has to itself before the For you count is read. */
+const FORYOU_COUNT_DELAY_MS = 1500;
 
 /** The counts beside menu items: the Menu sheet and the phone's bottom bar show the same numbers. */
 interface NavCounts {
   support: { waiting: number; queue_open: number | null };
   securityUrgent: number;
   setupTodo: number;
-  /** Decisions waiting on this person (lib/inbox.ts). */
-  inbox: number;
+  /** What waits on this person (lib/foryou.ts). */
+  foryou: number;
 }
 
 function useNavCounts(): NavCounts {
@@ -835,10 +859,11 @@ function useNavCounts(): NavCounts {
     };
   }, [pathname]);
 
-  // On the phone's Inbox tab: the decisions waiting on this person. Read on
-  // a phone only (the desktop has no bar to carry it), at most every 30
-  // seconds however often the page changes (lib/inbox.ts), and again right
-  // after an answer, an approval or a hand-off.
+  // Beside For you: what waits on this person. A phone reads it (its bar
+  // carries the only count), at most every 30 seconds however often the
+  // page changes (lib/foryou.ts), and again right after an answer, an
+  // approval, a give or a snooze. A wider screen shows the count For you
+  // itself last read, and reads nothing of its own.
   const [phone, setPhone] = useState(false);
   useEffect(() => {
     const m = window.matchMedia("(max-width: 767px)");
@@ -847,27 +872,41 @@ function useNavCounts(): NavCounts {
     m.addEventListener("change", on);
     return () => m.removeEventListener("change", on);
   }, []);
-  const [inbox, setInbox] = useState(0);
+  const [foryou, setForYou] = useState(0);
   useEffect(() => {
-    if (!phone) return;
+    const seen = () => {
+      const n = knownCount();
+      if (n !== null) setForYou(n);
+    };
+    seen();
+    if (!phone) {
+      window.addEventListener(FORYOU_CHANGED, seen);
+      window.addEventListener(FORYOU_COUNTED, seen);
+      return () => {
+        window.removeEventListener(FORYOU_CHANGED, seen);
+        window.removeEventListener(FORYOU_COUNTED, seen);
+      };
+    }
     let live = true;
     const load = () =>
-      inboxCount().then(
-        (n) => live && setInbox(n),
+      forYouCount().then(
+        (n) => live && setForYou(n),
         () => {},
       );
     // After the page's own reads: the count waits a moment, so it never
     // holds up what the page is loading (and a page left at once reads none).
-    const t = window.setTimeout(load, INBOX_COUNT_DELAY_MS);
+    const t = window.setTimeout(load, FORYOU_COUNT_DELAY_MS);
+    window.addEventListener(FORYOU_CHANGED, load);
     window.addEventListener(INBOX_CHANGED, load);
     return () => {
       live = false;
       window.clearTimeout(t);
+      window.removeEventListener(FORYOU_CHANGED, load);
       window.removeEventListener(INBOX_CHANGED, load);
     };
   }, [pathname, phone]);
 
-  return { support, securityUrgent, setupTodo, inbox };
+  return { support, securityUrgent, setupTodo, foryou };
 }
 
 function Sidebar({
@@ -875,7 +914,7 @@ function Sidebar({
   user,
   teams,
   pluginsOn,
-  counts: { support, securityUrgent, setupTodo, inbox },
+  counts: { support, securityUrgent, setupTodo, foryou },
   sheetOpen = false,
 }: {
   usage: UsageInfo | null;
@@ -983,8 +1022,8 @@ function Sidebar({
             badge={
               section.countKey === "securityUrgent" ? (
                 <CountBadge n={securityUrgent} label="urgent security findings" tone="danger" />
-              ) : section.countKey === "inbox" ? (
-                <CountBadge n={inbox} text={badgeText(inbox)} label={inbox === 1 ? "decision waits on you" : "decisions wait on you"} tone="danger" />
+              ) : section.countKey === "foryou" ? (
+                <CountBadge n={foryou} text={badgeText(foryou)} label={foryou === 1 ? "thing needs you" : "things need you"} tone="danger" />
               ) : section.countKey === "setupTodo" ? (
                 <CountBadge n={setupTodo} text={badgeText(setupTodo)} label={setupTodo === 1 ? "thing to set up" : "things to set up"} tone="info" />
               ) : null
@@ -1649,7 +1688,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
               ) : (
                 <a
                   href={`${apiBase()}/auth/microsoft${ssoOnly.teamId ? `?team_id=${encodeURIComponent(ssoOnly.teamId)}` : ""}`}
-                  className="block w-full rounded-lg bg-accent-solid px-4 py-2.5 text-center text-sm font-medium text-fg-strong hover:bg-accent-solid transition-colors"
+                  className="block w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-center text-sm font-medium text-fg-strong hover:bg-accent-solid transition-colors"
                   data-testid="sso-microsoft"
                 >
                   Continue with Microsoft
@@ -1734,7 +1773,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 <input type="password" name="password" id="login-password" autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button type="submit" disabled={loading || !email || !password}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Signing in..." : "Sign in"}
                 </button>
               </form>
@@ -1804,7 +1843,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   </label>
                 )}
                 <button type="submit" disabled={loading || !email || password.length < 8 || !agreedTos}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Creating account..." : "Create account"}
                 </button>
               </form>
@@ -1824,7 +1863,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   onKeyDown={(e) => e.key === "Enter" && handleVerify()}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide" />
                 <button onClick={handleVerify} disabled={loading || !code}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Verifying..." : "Verify email"}
                 </button>
               </div>
@@ -1864,7 +1903,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   onKeyDown={(e) => e.key === "Enter" && handleForgot()}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button onClick={handleForgot} disabled={loading || !email}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Sending..." : selfHosted ? "Send" : "Send reset code"}
                 </button>
               </div>
@@ -1890,7 +1929,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   onKeyDown={(e) => e.key === "Enter" && handleReset()}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
                 <button onClick={handleReset} disabled={loading || !code || newPassword.length < 8}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Resetting..." : "Reset password"}
                 </button>
               </div>
@@ -1908,7 +1947,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                 onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }}
                 className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide text-lg" />
               <button type="submit" disabled={loading || code.length < 6}
-                className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                 {loading ? "Checking..." : "Sign in"}
               </button>
               <button type="button" onClick={() => { setView("login"); setError(""); setCode(""); }} className="text-xs text-fg-muted hover:text-fg transition-colors cursor-pointer">
@@ -1932,7 +1971,7 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
                   onKeyDown={(e) => e.key === "Enter" && handleMfa()}
                   className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis text-center tracking-wide text-lg" />
                 <button onClick={handleMfa} disabled={loading || code.length < 6}
-                  className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                  className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
                   {loading ? "Verifying..." : "Verify"}
                 </button>
               </div>
@@ -1962,7 +2001,7 @@ function OktaEmailForm({ email, onEmail }: { email: string; onEmail: (v: string)
       <input type="email" name="email" id="okta-email" required autoComplete="email" aria-label="Work email" placeholder="Work email" value={email} onChange={(e) => onEmail(e.target.value)}
         className="w-full rounded-lg bg-raised border border-line px-4 py-2.5 text-sm text-fg placeholder-fg-subtle focus:outline-none focus:border-line-emphasis" />
       <button type="submit" disabled={!email}
-        className="w-full rounded-lg bg-accent-solid px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
+        className="w-full rounded-lg bg-accent-emphasis px-4 py-2.5 text-sm font-medium text-fg-strong hover:bg-accent-solid disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-not-allowed">
         Continue to Okta
       </button>
     </form>

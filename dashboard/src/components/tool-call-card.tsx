@@ -68,7 +68,7 @@ export function ToolCallCard({ tool }: ToolCallCardProps) {
         <div className="mt-1 ml-5 pl-2.5 border-l border-line text-xs space-y-1.5">
           {tool.input && (
             <div>
-              <span className="text-fg-muted text-xs uppercase tracking-wide">Input</span>
+              <span className="text-fg-muted text-xs">Input</span>
               <pre className="text-fg-subtle font-mono whitespace-pre-wrap wrap-anywhere mt-0.5 max-h-32 overflow-y-auto">
                 {formatToolInput(tool.input)}
               </pre>
@@ -76,7 +76,7 @@ export function ToolCallCard({ tool }: ToolCallCardProps) {
           )}
           {tool.summary && (
             <div>
-              <span className="text-fg-muted text-xs uppercase tracking-wide">Result</span>
+              <span className="text-fg-muted text-xs">Result</span>
               <p className="text-fg-muted mt-0.5">{tool.summary}</p>
             </div>
           )}

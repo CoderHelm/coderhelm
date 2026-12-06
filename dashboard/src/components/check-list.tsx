@@ -53,10 +53,10 @@ export function CheckList({ items, label = "Checks" }: { items: CheckItem[]; lab
 function CheckDot({ state }: { state: CheckState }) {
   const base = "mt-0.5 w-6 h-6 shrink-0 rounded-full border flex items-center justify-center";
   if (state === "passed") {
-    return <span aria-hidden="true" className={`${base} bg-good-solid border-good-solid text-good`}><span className="scale-75"><CheckIcon /></span></span>;
+    return <span aria-hidden="true" className={`${base} bg-good-solid border-good-solid text-fg-inverse`}><span className="scale-75"><CheckIcon /></span></span>;
   }
   if (state === "failed") {
-    return <span aria-hidden="true" className={`${base} bg-bad-solid border-bad-solid text-bad`}><span className="scale-75"><XIcon /></span></span>;
+    return <span aria-hidden="true" className={`${base} bg-bad-solid border-bad-solid text-fg-inverse`}><span className="scale-75"><XIcon /></span></span>;
   }
   if (state === "running") {
     return <span aria-hidden="true" className={`${base} border-line-emphasis border-t-fg animate-spin motion-reduce:animate-none`} />;

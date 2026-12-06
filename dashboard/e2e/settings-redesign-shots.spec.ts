@@ -60,6 +60,11 @@ test("settings screenshots", async ({ page }) => {
   await page.getByRole("button", { name: /menu/i }).first().click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(DIR, `${LABEL}-menu-390.png`) });
+  // Close the Menu sheet first: closing it steps the history back, and a
+  // step back that lands during the next page.goto aborts that navigation.
+  await page.keyboard.press("Escape");
+  await page.waitForURL(/\/settings\/repos\/?$/);
+  await page.waitForTimeout(200);
   if (LABEL === "after") {
     // Filtering the settings menu.
     await page.setViewportSize({ width: 1440, height: 900 });
