@@ -44,10 +44,10 @@ export interface ComboGroup {
 
 /** An input-sized trigger. */
 export const comboTriggerClass =
-  "flex w-full min-h-9 items-center justify-between gap-2 rounded-md border border-line-strong bg-canvas px-3 py-2 text-left text-sm text-fg transition-colors motion-reduce:transition-none hover:border-line-emphasis disabled:cursor-not-allowed disabled:opacity-50";
+  "flex w-full min-h-9 items-center justify-between gap-2 rounded-md border border-line-strong bg-canvas px-3 py-1.5 text-left text-sm text-fg transition-colors motion-reduce:transition-none hover:border-line-emphasis disabled:cursor-not-allowed disabled:opacity-50";
 
 const GROUP =
-  "[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-zinc-500";
+  "[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-subtle";
 
 /** Fuzzy score of an option for a search (cmdk's scorer over its label, muted part, value and keywords); 0 = no match. */
 function score(o: ComboOption, search: string): number {
@@ -150,7 +150,7 @@ export function Combobox({
       data-testid="combo-option"
       data-option={o.value}
       aria-label={o.title ?? (o.sub ? `${o.label} · ${o.sub}` : o.label)}
-      className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg data-[selected=true]:bg-zinc-800 data-[selected=true]:text-zinc-100 sm:min-h-8"
+      className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg data-[selected=true]:bg-control data-[selected=true]:text-fg sm:min-h-8"
     >
       <span className="min-w-0 truncate">{o.label}</span>
       {o.sub && <span className="min-w-0 shrink truncate text-xs text-fg-muted">{o.sub}</span>}

@@ -407,7 +407,7 @@ function MessageRow({
           </div>
         )}
         {main && (
-          <div className={`relative min-w-0 text-sm text-fg-secondary [overflow-wrap:anywhere] [&_p]:text-zinc-300 ${continued ? "" : "mt-0.5"}`}>
+          <div className={`relative min-w-0 text-sm text-fg-secondary [overflow-wrap:anywhere] [&_p]:text-fg-secondary ${continued ? "" : "mt-0.5"}`}>
             <div className={long && !more ? "max-h-64 overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" : ""} data-testid="support-message-body">
               <ChatMarkdown breaks>{main}</ChatMarkdown>
             </div>

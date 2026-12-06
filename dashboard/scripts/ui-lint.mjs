@@ -537,7 +537,7 @@ for (const file of [...walk(SRC), ...walkCss(SRC)]) {
       if (/\bfontSize:\s*["'`]?\d/.test(line)) push("type-ramp", i, line.search(/fontSize/), "a font size written as a number: use a text-* class, or CHART.fontSize from src/lib/tokens.ts in a chart");
     }
     if (file.endsWith(".css") || comment) return;
-    for (const m of line.matchAll(/(^|[\s"'`{(])([!\w:\-\[\]\/.%(),+]+)(?=$|[\s"'`})])/g)) {
+    for (const m of line.matchAll(/(^|[\s"'`{(])([!\w:\-\[\]\/.%(),+=&>*@]+)(?=$|[\s"'`})])/g)) {
       const tok = m[2].includes("[") ? m[2] : m[2].replace(/[),.]+$/, "");
       const base = baseOf(tok);
       const col = m.index + m[1].length;
@@ -547,7 +547,7 @@ for (const file of [...walk(SRC), ...walkCss(SRC)]) {
       else if (/^leading-\[\d*\.?\d+(px|rem|em)?\]$/.test(base)) push("type-ramp", i, col, `${tok}: each size has its own line height; use leading-none, leading-tight or leading-relaxed if it must change`);
       const sp = base.match(SPACE);
       if (sp) {
-        const v = sp[2];
+        const v = sp[2].replace(/!$/, "");
         if (v.startsWith("[")) {
           if (!/(var\(|env\()/.test(v)) push("spacing-scale", i, col, `${tok}: an arbitrary spacing value. Use a step of the 4px scale (DESIGN.md)`);
         } else if (/^\d/.test(v) && !SPACE_STEPS.has(v)) {

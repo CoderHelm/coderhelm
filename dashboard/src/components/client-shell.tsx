@@ -44,6 +44,7 @@ import { TwoFactorSetup } from "./two-factor-setup";
 import { useSignInMethods } from "@/hooks/use-sign-in-methods";
 import type { MyTwoFactor } from "@/lib/api";
 import { securityApi } from "@/lib/security";
+import { pageWidthClass } from "./page";
 import { SETUP_CHANGED, badgeCount, badgeText, setupApi } from "@/lib/setup";
 
 /** Sign out everywhere the same way: end the session, then the sign-in screen. */
@@ -567,7 +568,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           <main className="flex-1 p-4 pb-[calc(var(--bottom-bar)+1.5rem)] md:p-8">
             <SetupBanner />
             {inSettings(pathname) ? (
-              <div data-settings-layout="" className="w-full min-w-0">
+              <div data-settings-layout="" className={pageWidthClass}>
                 <div className="min-w-0 pb-24 md:pb-24" data-testid="settings-content">
                   <SettingsPageTabs />
                   {children}

@@ -704,7 +704,7 @@ function Palette({
           <span className="sm:hidden">Close</span>
         </Dialog.Close>
       </div>
-      <Command.List ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-zinc-400">
+      <Command.List ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-muted">
         {waiting && (
           <Command.Loading>
             <p className="px-2 py-1.5 text-xs text-fg-muted" aria-live="polite">
@@ -730,7 +730,7 @@ function Palette({
                   key={e.id}
                   value={e.id}
                   onSelect={() => choose(e)}
-                  className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-fg-secondary data-[selected=true]:bg-zinc-800 data-[selected=true]:text-zinc-100"
+                  className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm text-fg-secondary data-[selected=true]:bg-control data-[selected=true]:text-fg"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{e.label}</span>
@@ -748,7 +748,7 @@ function Palette({
             <Command.Item
               value={fullSearch.id}
               onSelect={() => choose(fullSearch)}
-              className="flex cursor-pointer items-center rounded-md px-2 py-2 text-sm text-fg-secondary data-[selected=true]:bg-zinc-800 data-[selected=true]:text-zinc-100"
+              className="flex cursor-pointer items-center rounded-md px-2 py-2 text-sm text-fg-secondary data-[selected=true]:bg-control data-[selected=true]:text-fg"
             >
               {fullSearch.label}
             </Command.Item>

@@ -56,7 +56,7 @@ export function Tabs({
             <Link
               href={t.href}
               aria-current={on ? "page" : undefined}
-              className={`-mb-px inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-t border-b-2 px-3 text-sm ${
+              className={`-mb-px inline-flex min-h-10 max-md:min-h-11 items-center gap-2 whitespace-nowrap rounded-t border-b-2 px-3 text-sm ${
                 on ? "border-fg font-medium text-fg" : "border-transparent text-fg-muted hover:text-fg"
               } ${focusRing}`}
             >
