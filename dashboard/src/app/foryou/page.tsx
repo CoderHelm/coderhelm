@@ -33,6 +33,7 @@ import {
   loadForYou,
   rememberLanding,
   waited,
+  type ActOp,
   type DismissReason,
   type ForYou,
   type Layout,
@@ -42,7 +43,7 @@ import {
   type WaitingItem,
   type Withdrawn,
 } from "@/lib/foryou";
-import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, WaitingRow, WithdrawnRow, WorkCard } from "./parts";
+import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, WaitingRow, WaitingSummaryRow, WithdrawnRow, WorkCard } from "./parts";
 import { Customize } from "./customize";
 import { AccountsCard, LinkSheet } from "./accounts";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
@@ -201,6 +202,31 @@ export default function ForYouPage() {
     }
   };
 
+  // ── A row's secondary ops: Ask CoderHelm to fix, Revert, Merge ─────
+  const [acting, setActing] = useState<{ key: string; op: ActOp } | null>(null);
+  // An older backend has no act route: once it says so, op buttons are not drawn.
+  const [actMissing, setActMissing] = useState(false);
+  const act = async (item: NeedItem, op: ActOp) => {
+    if (acting) return;
+    setActing({ key: item.key, op });
+    try {
+      const r = await foryouApi.act(item.key, op);
+      const href = r.href;
+      toast(r.effect, "success", href ? { action: { label: "Open", onClick: () => (href.startsWith("http") ? window.open(href, "_blank", "noopener") : window.location.assign(href)) } } : undefined);
+      forYouChanged();
+      void load(true);
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 404 || e.status === 405)) {
+        setActMissing(true);
+        toast("Not available yet on this install. Open the pull request to do it there.", "error");
+      } else {
+        toast(e instanceof ApiError ? e.message : "That couldn't be started. Try again.", "error");
+      }
+    } finally {
+      setActing(null);
+    }
+  };
+
   // ── Plans and nudges ────────────────────────────────────────────────
   const [planRun, setPlanRun] = useState<string | null>(null);
   const onPlanAnswered = (approved: boolean) => {
@@ -281,28 +307,34 @@ export default function ForYouPage() {
     return m;
   }, [data]);
   const withdrawn = seenWithdrawn;
-  const needs = data?.needs;
+  // Each thing in one section only: fix, reviews, returned, asks, then waiting.
+  const one = useMemo(() => (data ? oneSection(data) : null), [data]);
+  const needs = one?.needs;
   const visible = (i: { key: string }) => !hidden.has(i.key);
   // Anything idle past STALE_DAYS is probably abandoned: it leaves the top
   // for a folded group of its own, with Dismiss all.
   const fresh = (i: NeedItem) => !isStale(i.since);
+  const allFix = (needs?.fix ?? []).filter(visible);
   const allReviews = (needs?.reviews ?? []).filter(visible);
   const allReturned = (needs?.returned ?? []).filter(visible);
   const allAsks = (needs?.asks ?? []).filter(visible);
+  const fix = allFix.filter(fresh);
   const reviews = allReviews.filter(fresh);
   const suggestedReviews = (needs?.suggested_reviews ?? []).filter(visible);
   const returned = allReturned.filter(fresh);
   // Copies of one thing (a template's plans, say) under one row with a count.
   const asks = groupAlike(allAsks.filter(fresh));
-  const stale = [...allReviews, ...allReturned, ...allAsks].filter((i) => !fresh(i));
-  const needCount = reviews.length + returned.length + asks.reduce((n, a) => n + 1 + a.more.length, 0);
+  const stale = [...allFix, ...allReviews, ...allReturned, ...allAsks].filter((i) => !fresh(i));
+  const needCount = fix.length + reviews.length + returned.length + asks.reduce((n, a) => n + 1 + a.more.length, 0);
   const oldestNeed = (() => {
-    const all = [...reviews, ...returned, ...asks.flatMap((a) => [a.item, ...a.more])].filter((i) => i.since);
+    const all = [...fix, ...reviews, ...returned, ...asks.flatMap((a) => [a.item, ...a.more])].filter((i) => i.since);
     if (!all.length) return data?.stats.waiting_on_you.oldest ?? null;
     const o = all.reduce((a, b) => (Date.parse(a.since as string) <= Date.parse(b.since as string) ? a : b));
     return { where: o.where, since: o.since as string };
   })();
-  const topKey = reviews[0]?.key ?? returned[0]?.key ?? asks[0]?.item.key ?? null;
+  const waiting = (one?.waiting ?? []).filter(visible);
+  const waitingSummary = data?.waiting_summary ?? [];
+  const topKey = fix[0]?.key ?? reviews[0]?.key ?? returned[0]?.key ?? asks[0]?.item.key ?? null;
   const notConnected = !!data && !data.fallback && data.accounts.github.state !== "linked" && data.accounts.jira.state !== "linked";
 
   // Rows in reading order, for j/k.
@@ -392,7 +424,18 @@ export default function ForYouPage() {
       .map((w) => <WithdrawnRow key={w.key} w={w} onOk={() => setSeenWithdrawn((l) => l.filter((x) => x.key !== w.key))} />);
 
   const needRow = (item: NeedItem, extra?: React.ReactNode) => (
-    <NeedRow key={item.key} item={item} primary={item.key === topKey} focused={isFocused(item.key)} onSnooze={() => void mark(item, "snooze")} onDone={() => void mark(item, "done")} onOpenPlan={setPlanRun}>
+    <NeedRow
+      key={item.key}
+      item={item}
+      primary={item.key === topKey}
+      focused={isFocused(item.key)}
+      onSnooze={() => void mark(item, "snooze")}
+      onDone={() => void mark(item, "done")}
+      onOpenPlan={setPlanRun}
+      onAct={actMissing ? undefined : (op) => void act(item, op)}
+      acting={acting?.key === item.key ? acting.op : null}
+      onGive={item.ticket ? () => setGive({ keys: [item.ticket as string], planFirst: data?.sprint.tickets.find((t) => t.key === item.ticket)?.fit?.band === "maybe" }) : undefined}
+    >
       {renderSuggestion(item.key)}
       {extra}
     </NeedRow>
@@ -472,6 +515,12 @@ export default function ForYouPage() {
               </div>
             ) : (
               <Card testId="fy-needs">
+                {fix.length > 0 && (
+                  <>
+                    <GroupHead title="Needs a fix" count={fix.length} oldest={fix[0]?.since} />
+                    {fix.map((r) => needRow(r))}
+                  </>
+                )}
                 {(reviews.length > 0 || suggestedReviews.length > 0 || withdrawn.some((w) => w.kind === "review")) && (
                   <>
                     <GroupHead title="Reviews requested of you" count={reviews.length} oldest={reviews[0]?.since} />
@@ -581,10 +630,13 @@ export default function ForYouPage() {
             </Section>
           ) : null,
         waiting:
-          data.waiting.filter(visible).length > 0 ? (
-            <Section key="waiting" id="waiting" title="Waiting on others" count={data.waiting.filter(visible).length} lead="Your PRs where someone else has the turn" tone="waiting">
+          waiting.length > 0 || waitingSummary.length > 0 ? (
+            <Section key="waiting" id="waiting" title="Waiting on others" count={waiting.length} lead="Your PRs where someone else has the turn" tone="waiting">
               <Card testId="fy-waiting-list">
-                {data.waiting.filter(visible).map((w) => (
+                {waitingSummary.map((x) => (
+                  <WaitingSummaryRow key={x.key} s={x} />
+                ))}
+                {waiting.map((w) => (
                   <WaitingRow key={w.key} w={w} onNudge={(x) => void nudge(x)} onUnnudge={(x) => void unnudge(x)} />
                 ))}
               </Card>
@@ -931,6 +983,32 @@ function ConnectCards({ github, onJira }: { github: boolean; onJira: () => void 
       </div>
     </div>
   );
+}
+
+/** Kinds only a team admin is sent; shown only when the item says so. */
+const ADMIN_KINDS = new Set(["update_held", "merge_blocked"]);
+
+/**
+ * Each thing in one section only, in the page's order: Needs a fix, reviews,
+ * returned, asks, then Waiting on others. The server already sends each once;
+ * this keeps the page from repeating a pull request if it ever doesn't.
+ */
+function oneSection(d: ForYou): { needs: ForYou["needs"] & { fix: NeedItem[] }; waiting: WaitingItem[] } {
+  const seen = new Set<string>();
+  const once = (i: { key: string; pr?: { repo: string; number: number } | null }) => {
+    const ids = [i.key, i.pr ? `pr:${i.pr.repo}#${i.pr.number}` : ""].filter(Boolean);
+    if (ids.some((x) => seen.has(x))) return false;
+    ids.forEach((x) => seen.add(x));
+    return true;
+  };
+  const admitted = (i: NeedItem) => !ADMIN_KINDS.has(i.kind) || i.admin === true;
+  const pick = (l: NeedItem[] | undefined) => (l ?? []).filter(admitted).filter(once);
+  const fix = pick(d.needs.fix);
+  const reviews = pick(d.needs.reviews);
+  const suggested_reviews = pick(d.needs.suggested_reviews);
+  const returned = pick(d.needs.returned);
+  const asks = pick(d.needs.asks);
+  return { needs: { fix, reviews, suggested_reviews, returned, asks }, waiting: d.waiting.filter(once) };
 }
 
 /** Past this many days without a move, a row is old, probably abandoned. */

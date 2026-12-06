@@ -11,7 +11,32 @@
 import { ApiError, request } from "@/lib/api";
 import { forgetOlderCount, loadDecisions, loadOlderNeeds, type NeedRowData } from "@/lib/foryou-sources";
 
-export type Group = "reviews" | "returned" | "asks";
+/** "fix" is the first group (an older backend sends none): main red, a failed deploy, a security alert past its SLA, a sprint ticket at risk. */
+export type Group = "fix" | "reviews" | "returned" | "asks";
+
+/** What a secondary action posts to /api/foryou/act; the server reads the item again from your own page. */
+export type ActOp = "fix" | "revert" | "merge";
+
+/** A secondary action under a row: a link (`href`) or an op posted to the act route. */
+export interface MoreAction {
+  label: string;
+  href?: string;
+  op?: ActOp;
+}
+
+/** Who already started a fix: a person's fix PR or push after the red, or a CoderHelm fix or revert run. */
+export interface OnIt {
+  who: string;
+  what: string;
+  href: string;
+  since?: string | null;
+}
+
+/** A muted line under a row (a flaky failure, say): never a task of its own. */
+export interface Note {
+  text: string;
+  href?: string;
+}
 
 export interface NeedItem {
   key: string;
@@ -30,6 +55,26 @@ export interface NeedItem {
   ticket?: string | null;
   pr?: { repo: string; number: number } | null;
   suggested?: boolean;
+  /** Secondary actions; `action` stays the one primary. */
+  more?: MoreAction[];
+  /** Someone already started a fix: the primary becomes Open their fix. */
+  on_it?: OnIt | null;
+  /** The files behind a merge from main (needs_merge_main). */
+  files?: string[];
+  /** What changed since you reviewed (re_review). */
+  changed?: { commits: number; files: string[]; since_review_at: string } | null;
+  notes?: Note[];
+  /** A team admin's item (update_held, merge_blocked): the server sends it to admins only. */
+  admin?: boolean;
+}
+
+/** One line per red main that blocks your open PRs, when you aren't shown the main_red task. */
+export interface WaitingSummary {
+  key: string;
+  text: string;
+  repo: string;
+  count: number;
+  href: string;
 }
 
 export interface WaitingItem {
@@ -44,6 +89,7 @@ export interface WaitingItem {
   pr?: { repo: string; number: number };
   /** Who a nudge would reach (null: no one person has the turn), and the nudge already sent (an older backend sends none). */
   nudge?: { to: string | null; sent: NudgeSent | null };
+  notes?: Note[];
 }
 
 export interface NudgeSent {
@@ -226,10 +272,12 @@ export const LANDINGS: { key: Layout["landing"]; label: string }[] = [
 export interface ForYou {
   viewer: { name: string; github: string | null };
   header: { needs: number; working: number; waiting: number };
-  needs: { reviews: NeedItem[]; suggested_reviews: NeedItem[]; returned: NeedItem[]; asks: NeedItem[] };
+  needs: { fix?: NeedItem[]; reviews: NeedItem[]; suggested_reviews: NeedItem[]; returned: NeedItem[]; asks: NeedItem[] };
   sprint: Sprint;
   working: Work[];
   waiting: WaitingItem[];
+  /** Red mains blocking your PRs, shown at the top of Waiting on others (an older backend sends none). */
+  waiting_summary?: WaitingSummary[];
   later: LaterItem[];
   stats: {
     waiting_on_you: { count: number; oldest: { where: string; since: string } | null };
@@ -350,6 +398,8 @@ export const foryouApi = {
   plan: (run: string) => request<RunPlan>(`/api/foryou/plan?run=${encodeURIComponent(run)}`),
   nudge: (repo: string, number: number) => request<{ nudged: boolean; to: string; comment_url: string; until: number; effect: string }>("/api/foryou/nudge", { method: "POST", body: JSON.stringify({ repo, number }) }),
   unnudge: (repo: string, number: number) => request<{ undone: boolean; effect: string }>("/api/foryou/nudge", { method: "DELETE", body: JSON.stringify({ repo, number }) }),
+  /** A row's secondary op (Ask CoderHelm to fix, Revert, Merge): the server says what it started. */
+  act: (key: string, op: ActOp) => request<{ effect: string; href?: string }>("/api/foryou/act", { method: "POST", body: JSON.stringify({ key, op }) }),
   notMe: (accountId: string) => request<{ ok: boolean }>("/api/foryou/link/jira/not-me", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
 };
 

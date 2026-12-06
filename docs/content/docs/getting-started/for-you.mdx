@@ -37,9 +37,14 @@ Your Jira site needs version 7.1 or later of the CoderHelm Jira app for the link
 
 Everything waiting on you, grouped by whose turn it is, oldest first in each group:
 
+- **Needs a fix**: first, because something is broken. Main is red in a repository (shown to whoever's merge or push turned it red, and to the repository's owners and code owners), a deploy failed after your merge, a security alert is past its deadline in a repository you own, or a sprint ticket of yours ends the sprint within two days with no pull request.
 - **Reviews requested of you**: pull requests where your review was asked for, with who asked and how long they have waited.
 - **Your PRs returned to you**: failing checks, changes requested, conflicts or a pull request ready to merge, on your pull requests and on CoderHelm's pull requests for your tickets.
 - **CoderHelm asks you**: a question a run stopped on, a tool call waiting for your approval, a plan waiting on you, a security finding that needs your decision.
+
+A row has one main action. When someone has already started a fix, the row says "Someone's on it" and the main action opens their fix. Red main also offers **Ask CoderHelm to fix** and **Revert**, which opens a revert pull request and never merges it; a pull request approved and green that needs a person offers **Merge**. Revert and Merge ask once more. A flaky check that failed and passed on retry is a quiet note under the pull request, never a task. A re-review request shows what changed since you looked, and a conflict with main names the files.
+
+On an install whose backend is older than the dashboard, these rows and buttons are simply absent.
 
 Each row names its action: **Review**, **Open checks**, **See comments**, **Answer**, **Review and approve**. Two small buttons sit beside it:
 
@@ -121,6 +126,8 @@ The **×** hides it in one click. You can then tell CoderHelm why, and each reas
 **Waiting on others** lists your pull requests, and CoderHelm's for your tickets, where someone else has the turn: who is next and for how long. **Nudge** reminds that one person: CoderHelm comments on the pull request, mentions them, and says the reminder is from you. It goes once a day at most, the row then shows it was sent, and **Undo** takes the comment back. A pull request waiting on a team, a check or CoderHelm has no one to nudge.
 
 ![Waiting on others: a Nudge button, and a nudge already sent with Undo](/images/for-you/desktop-waiting-nudge.png)
+
+When main is red and blocks some of your pull requests but the red is not yours to fix, one line at the top says so, for example "3 of your PRs wait on red main in acme/api". Team admins also see held install updates and blocked merges with their reason.
 
 **Later** is folded. It holds what you snoozed, your tickets that are not in the open sprint, and mentions of you in Jira.
 
