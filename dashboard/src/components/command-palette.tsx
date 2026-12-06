@@ -217,7 +217,7 @@ export function CommandPaletteButton({ compact = false, inline = false }: { comp
         onClick={() => open()}
         aria-keyshortcuts="Meta+K Control+K"
         data-testid="open-command-palette"
-        className={`flex min-h-9 w-44 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 text-sm text-zinc-500 hover:border-zinc-700 hover:text-zinc-300 lg:w-56 ${focusRing}`}
+        className={`flex min-h-9 w-44 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 text-sm text-zinc-400 hover:border-zinc-700 hover:text-zinc-300 lg:w-56 ${focusRing}`}
       >
         <SearchGlyph />
         <span className="flex-1 text-left">Search</span>
@@ -244,7 +244,7 @@ export function CommandPaletteButton({ compact = false, inline = false }: { comp
       onClick={() => open()}
       aria-keyshortcuts="Meta+K Control+K"
       data-testid="open-command-palette"
-      className={`mb-3 flex w-full items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 py-1.5 text-sm text-zinc-500 hover:border-zinc-700 hover:text-zinc-300 ${focusRing}`}
+      className={`mb-3 flex w-full items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 py-1.5 text-sm text-zinc-400 hover:border-zinc-700 hover:text-zinc-300 ${focusRing}`}
     >
       <SearchGlyph />
       <span className="flex-1 text-left">Search</span>

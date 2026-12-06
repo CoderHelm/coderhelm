@@ -28,5 +28,17 @@
     "file": "src/app/chat/page.tsx",
     "text": "What would you like to know?",
     "why": "Chat opens on a question as its heading, like the plan composer; the page renders <OwnTitle /> while it shows, so the bar's crumb is not a second heading."
+  },
+  {
+    "rule": "dashed-box",
+    "file": "src/app/foryou/parts.tsx",
+    "text": "border-l-2 border-dashed border-sky-400/40",
+    "why": "A suggestion's dashed left edge marks CoderHelm's proposal as not yet real (the approved For you design, from the suggestions research): it is one edge on a solid tinted block with real content, never an empty placeholder box."
+  },
+  {
+    "rule": "dashed-box",
+    "file": "src/app/foryou/page.tsx",
+    "text": "border-l-2 border-dashed border-sky-400/40",
+    "why": "A suggestion's dashed left edge marks CoderHelm's proposal as not yet real (the approved For you design, from the suggestions research): it is one edge on a solid tinted block with real content, never an empty placeholder box."
   }
 ]

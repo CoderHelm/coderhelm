@@ -65,7 +65,7 @@ function Answer() {
       />
       <div className="mt-4 space-y-4">
         {error ? (
-          <Problem title={error.title} details={error.details} onRetry={error.details ? load : undefined} action={<Link href="/inbox" className={buttonClass("secondary")}>Back to the Inbox</Link>}>
+          <Problem title={error.title} details={error.details} onRetry={error.details ? load : undefined} action={<Link href="/foryou" className={buttonClass("secondary")}>Back to For you</Link>}>
             {error.details ? "Nothing was sent. Check your connection and try again." : "It may have been answered or closed already."}
           </Problem>
         ) : !run ? (
@@ -74,7 +74,7 @@ function Answer() {
             <Skeleton className="h-24 w-full" />
           </div>
         ) : sent ? (
-          <EmptyState icon={<CheckIcon />} title="CoderHelm is continuing" testId="answer-sent" action={<Link href="/inbox" className={buttonClass("primary")}>Back to the Inbox</Link>}>
+          <EmptyState icon={<CheckIcon />} title="CoderHelm is continuing" testId="answer-sent" action={<Link href="/foryou" className={buttonClass("primary")}>Back to For you</Link>}>
             Your answer is with it. You hear back here when it needs you again or its pull request is ready.
           </EmptyState>
         ) : !waiting ? (
@@ -99,7 +99,7 @@ function Answer() {
               onAnswered={() => {
                 inboxChanged();
                 setSent(true);
-                window.setTimeout(() => router.push("/inbox"), 2500);
+                window.setTimeout(() => router.push("/foryou"), 2500);
               }}
             />
             <p className="flex flex-wrap gap-x-4 gap-y-1">
