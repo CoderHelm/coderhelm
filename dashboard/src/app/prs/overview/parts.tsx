@@ -61,3 +61,51 @@ export function Metric({ label, value, note, m }: { label: string; value: string
     </div>
   );
 }
+
+/** "a", "a and b", "a, b and c" (or "or"). */
+export function joinWords(xs: string[], last = "and"): string {
+  if (xs.length <= 1) return xs[0] ?? "";
+  return `${xs.slice(0, -1).join(", ")} ${last} ${xs[xs.length - 1]}`;
+}
+
+/**
+ * What a panel collects instead of listing rows of 0 and "not enough
+ * history yet": `zero(n, word)` keeps a row only when it has something to
+ * say, `ready(v, word)` only when its value is recorded; the rest are named
+ * once, in one quiet line ([`Rest`]).
+ */
+export function fold() {
+  const zeros: string[] = [];
+  const pending: string[] = [];
+  return {
+    zeros,
+    pending,
+    /** True when `n` is a positive count; a 0 joins the "nothing" line (unless `quiet`: too minor to name), a null the "shows once" line. */
+    zero(n: number | null | undefined, word: string, quiet = false): n is number {
+      if (n == null) pending.push(word);
+      else if (n === 0 && !quiet) zeros.push(word);
+      return n != null && n > 0;
+    },
+    /** True when `v` is recorded; otherwise it joins the "appears once" line. */
+    ready<T>(v: T | null | undefined, word: string): v is T {
+      if (v == null) pending.push(word);
+      return v != null;
+    },
+  };
+}
+
+/** The panel's left-out rows, as one line: "Nothing idle or abandoned. Drift appears once history builds." */
+export function Rest({ zeros, pending, none = "Nothing", testId = "panel-rest" }: { zeros: string[]; pending: string[]; none?: string; testId?: string }) {
+  if (zeros.length === 0 && pending.length === 0) return null;
+  // One quiet line: a long list reads as noise, so more than three zeros or
+  // two pending ones are summed up.
+  const z = zeros.length > 3 ? [...zeros.slice(0, 2), "anything else to flag"] : zeros;
+  const p = pending.length > 2 ? "the rest" : joinWords(pending);
+  return (
+    <p className="text-xs leading-relaxed text-zinc-400" data-testid={testId}>
+      {z.length > 0 && `${none} ${joinWords(z, "or")}.`}
+      {zeros.length > 0 && pending.length > 0 && " "}
+      {pending.length > 0 && `${p.charAt(0).toUpperCase()}${p.slice(1)} ${pending.length === 1 || pending.length > 2 ? "shows" : "show"} once there is enough data.`}
+    </p>
+  );
+}

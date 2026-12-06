@@ -137,7 +137,7 @@ export function missingFor(o: PrsOverview | null, path: string): OverviewMissing
 
 /** "Not enough history yet" or "Not recorded yet": the short words for a gap. */
 export function gapWords(m: OverviewMissing | undefined): string {
-  return m?.reason === "not_recorded" ? "Not recorded yet" : "Not enough history yet";
+  return m?.reason === "not_recorded" ? "Not recorded yet" : m?.reason === "few" ? "Too few to rate yet" : "Not enough history yet";
 }
 
 /** The window in words: "Last 7 days vs the 8 weeks before". */

@@ -124,11 +124,13 @@ test("the repo table: health words with their rule, new columns, and a row opens
   const db = await open(page, "bad");
   const rows = page.getByTestId("repo-row");
   await expect(rows.first()).toHaveAttribute("data-health", "slipping");
+  await expect(page.getByTestId("rollup-rule")).toBeHidden();
+  await page.getByText("How health is decided").click();
   await expect(page.getByTestId("rollup-rule")).toContainText("The org takes the worst state");
   await expect(page.getByTestId("repo-flags").first()).not.toBeEmpty();
   await page.getByTestId("repo-link").first().click();
   await expect(page).toHaveURL(/\/prs\/overview\/?\?org=acme&repo=acme%2F/, { timeout: 60_000 });
-  await expect(page.getByTestId("overview-repo-views")).toBeVisible();
+  await expect(page.locator('[data-testid="overview-trends"]:visible')).toBeVisible();
   await expect.poll(() => db.calls.some((c) => c.includes("/api/prs/overview?") && c.includes("repo=acme"))).toBe(true);
 });
 
@@ -266,8 +268,8 @@ for (const width of [320, 375]) {
 test("the Security panel counts open alerts with no pull request and says code scanning needs its permission", async ({ page }) => {
   await open(page, "bad");
   const sec = page.getByTestId("panel-security");
-  await expect(sec.getByTestId("security-alerts")).toHaveText("crit 1 · high 2 · medi 4 · low 0");
-  await expect(sec.getByTestId("security-alerts-text")).toContainText("Code scanning alerts need the security events permission.");
+  await expect(sec.getByTestId("security-alerts")).toHaveText("1 critical · 2 high · 4 medium");
+  await expect(sec.getByTestId("security-code-scanning")).toHaveText("Code scanning alerts need the security events permission.");
 });
 
 test("settings: the digest and nudges start off, sensitive paths save per repo, and an email digest needs an address", async ({ page }) => {
@@ -296,4 +298,28 @@ test("settings: without agent settings they can be read but not changed", async 
   await page.goto("/prs/overview/settings");
   await expect(page.getByTestId("prs-settings-sensitive")).toBeDisabled();
   await expect(page.getByTestId("prs-settings-nudges")).toBeDisabled();
+});
+
+test("the trends: open PRs by stage over 12 weeks and every merge's cycle time, on the org page, with a card per day or point", async ({ page }) => {
+  await open(page, "normal");
+  const flow = page.locator('[data-testid="stage-trend"]:visible');
+  const cycle = page.locator('[data-testid="cycle-trend"]:visible');
+  await expect(flow).toBeVisible();
+  await expect(cycle).toBeVisible();
+  await expect(page.locator('[data-testid="cycle-point"]:visible')).toHaveCount(overview("normal").trends!.merged.length);
+  await expect(page.locator('[data-testid="cycle-line-p85"]:visible')).toBeAttached();
+  await expect(page.locator('[role="tooltip"]')).toHaveCount(0);
+  const box = (await flow.boundingBox())!;
+  await flow.hover({ position: { x: box.width * 0.6, y: box.height / 2 } });
+  await expect(page.getByTestId("stage-trend-tip")).toContainText("open");
+  await page.mouse.move(0, 0);
+  await expect(page.locator('[role="tooltip"]')).toHaveCount(0);
+  await cycle.focus();
+  await expect(page.getByTestId("cycle-trend-tip")).toBeVisible();
+});
+
+test("a young org's stage split starts where the change log does, labeled, with totals before it", async ({ page }) => {
+  await open(page, "young");
+  await expect(page.locator('[data-testid="stage-trend-split"]:visible')).toContainText("stage split from");
+  await expect(page.locator('[data-testid="stage-trend-total"]:visible')).toBeAttached();
 });

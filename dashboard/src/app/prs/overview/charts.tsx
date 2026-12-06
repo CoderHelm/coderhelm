@@ -522,66 +522,313 @@ export function QueueFlow({ weeks }: { weeks: { week: string; requests: number; 
   );
 }
 
-/** One repo's open pull requests by stage per day, stacked. */
-export function StageFlow({ days }: { days: { day: string; stages: Partial<Record<PrStage, number>> }[] }) {
-  const W = 520;
-  const H = 140;
-  const totals = days.map((d) => STAGES.reduce((a, s) => a + (d.stages[s.stage] ?? 0), 0));
-  const max = Math.max(1, ...totals);
-  const step = days.length > 1 ? W / (days.length - 1) : W;
-  const layers: string[] = [];
-  const base = days.map(() => 0);
-  for (const s of STAGES) {
-    const lower = base.slice();
-    days.forEach((d, i) => (base[i] += d.stages[s.stage] ?? 0));
-    const up = days.map((_, i) => `${(i * step).toFixed(1)},${(H - (base[i] / max) * H).toFixed(1)}`);
-    const down = days.map((_, i) => `${(i * step).toFixed(1)},${(H - (lower[i] / max) * H).toFixed(1)}`).reverse();
-    layers.push(`M${up.join("L")}L${down.join("L")}Z`);
+const STAGE_SVG_FILL: Record<string, string> = {
+  draft: "fill-zinc-600",
+  first_review: "fill-amber-400",
+  in_review: "fill-orange-400",
+  blocked: "fill-red-400",
+  coderhelm_working: "fill-sky-400",
+  approved: "fill-emerald-400",
+};
+
+/** "Nov 10", in UTC like the days it labels. */
+function shortDay(d: string | number): string {
+  const t = typeof d === "number" ? d : Date.parse(`${d}T00:00:00Z`);
+  return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+/** Axis labels inside [lo, hi], at least 52px apart, so narrow charts drop some instead of overlapping. */
+function spaced<T extends { at: number }>(ticks: T[], lo: number, hi: number): T[] {
+  const out: T[] = [];
+  for (const t of [...ticks].sort((a, b) => a.at - b.at)) {
+    if (t.at < lo || t.at > hi) continue;
+    if (out.length && t.at - out[out.length - 1].at < 52) continue;
+    out.push(t);
   }
-  const fills = ["fill-zinc-600", "fill-amber-400", "fill-orange-400", "fill-red-400", "fill-sky-400", "fill-emerald-400"];
+  return out;
+}
+
+/** Round count ticks for an axis from 0 to `max`, about four of them. */
+function countTicks(max: number): number[] {
+  const raw = Math.max(1, max) / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
+  const out: number[] = [];
+  for (let v = 0; v <= max + 1e-9; v += step) out.push(Math.round(v));
+  return out;
+}
+
+/** A small card over a chart, placed beside the hovered day or point and kept inside it. */
+function ChartTip({ x, y, width, children, testId }: { x: number; y: number; width: number; children: ReactNode; testId: string }) {
+  const left = Math.min(Math.max(x, 110), width - 110);
+  const below = y < 80;
   return (
-    <svg role="img" aria-label={`Open pull requests by stage per day over ${days.length} days; latest ${totals[totals.length - 1] ?? 0}`} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" data-testid="stage-flow">
-      {layers.map((d, i) => (
-        <path key={STAGES[i].stage} d={d} className={`${fills[i]} opacity-80`} />
-      ))}
-    </svg>
+    <div
+      role="tooltip"
+      className="pointer-events-none absolute z-10 w-52 -translate-x-1/2 rounded-md border border-zinc-700 bg-zinc-950/95 px-2.5 py-1.5 text-xs leading-snug text-zinc-300 shadow-lg"
+      style={{ left, top: below ? y + 14 : y - 14, transform: `translate(-50%, ${below ? "0" : "-100%"})` }}
+      data-testid={testId}
+    >
+      {children}
+    </div>
   );
 }
 
-/** Merged pull requests' cycle times, with the same percentile lines. */
-export function CycleScatter({ merged, lines }: { merged: { key: string; merged_at: string; cycle_secs: number; coderhelm: boolean; title: string }[]; lines: OverviewPercentiles | null }) {
-  const W = 520;
-  const H = 160;
-  const times = merged.map((m) => new Date(m.merged_at).getTime());
-  const t0 = Math.min(...times);
-  const t1 = Math.max(...times, t0 + 1);
-  const maxC = Math.max(DAY, ...merged.map((m) => m.cycle_secs), lines?.p95 ?? 0) * 1.1;
-  const yv = (s: number) => H - 6 - (Math.log(Math.max(600, s)) - Math.log(600)) / (Math.log(maxC) - Math.log(600)) * (H - 12);
-  const xv = (t: number) => 4 + ((t - t0) / (t1 - t0)) * (W - 70);
+type FlowDay = { day: string; stages: Partial<Record<PrStage, number>>; total: number; unknown: number };
+
+/**
+ * Open pull requests per stage at the end of each day, stacked, from
+ * history. Days before `splitFrom` (when the stage change log begins) are
+ * drawn as the total only, in grey, and labeled. Hover or focus a day to
+ * read it.
+ */
+export function StageTrend({ days, splitFrom }: { days: FlowDay[]; splitFrom: string | null }) {
+  const [wrapRef, W] = useWidth<HTMLDivElement>(560);
+  const [hover, setHover] = useState<number | null>(null);
+  const pad = { l: 32, r: 10, t: 8, b: 22 };
+  const H = 180;
+  const plotH = H - pad.t - pad.b;
+  const max = Math.max(1, ...days.map((d) => d.total));
+  const ticks = countTicks(max);
+  const top = ticks[ticks.length - 1] || max;
+  const xw = (W - pad.l - pad.r) / Math.max(1, days.length - 1);
+  const x = (i: number) => pad.l + i * xw;
+  const y = (v: number) => pad.t + plotH - (v / top) * plotH;
+  const split = splitFrom ? Math.max(0, days.findIndex((d) => d.day >= splitFrom)) : days.length;
+  // Stacked layers over the days with a complete split.
+  const layers = STAGES.map((s, k) => {
+    const lower = (d: FlowDay) => STAGES.slice(0, k).reduce((a, p) => a + (d.stages[p.stage] ?? 0), 0);
+    const pts = days.map((d, i) => ({ i, lo: lower(d), hi: lower(d) + (d.stages[s.stage] ?? 0) })).filter((p) => p.i >= split);
+    if (pts.length < 2) return null;
+    const up = pts.map((p) => `${x(p.i).toFixed(1)},${y(p.hi).toFixed(1)}`);
+    const down = pts.map((p) => `${x(p.i).toFixed(1)},${y(p.lo).toFixed(1)}`).reverse();
+    return <path key={s.stage} d={`M${up.join("L")}L${down.join("L")}Z`} className={`${STAGE_SVG_FILL[s.stage]} opacity-85`} />;
+  });
+  const before = days.map((d, i) => ({ i, t: d.total })).filter((p) => p.i <= split);
+  const beforePath =
+    before.length >= 2 ? `M${before.map((p) => `${x(p.i).toFixed(1)},${y(p.t).toFixed(1)}`).join("L")}L${x(before[before.length - 1].i).toFixed(1)},${y(0)}L${x(before[0].i).toFixed(1)},${y(0)}Z` : null;
+  // A date label every two weeks, on Mondays.
+  const dateTicks = days.map((d, i) => ({ d, i })).filter(({ d }, k) => new Date(`${d.day}T00:00:00Z`).getUTCDay() === 1 && k % 14 < 7);
+  const pick = (clientX: number) => {
+    const r = wrapRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const i = Math.round((clientX - r.left - pad.l) / xw);
+    setHover(Math.min(days.length - 1, Math.max(0, i)));
+  };
+  const h = hover != null ? days[hover] : null;
   return (
-    <svg role="img" aria-label={`Cycle time of ${merged.length} merged pull requests over 90 days${lines ? `; p85 ${durLong(lines.p85)}` : ""}`} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" data-testid="cycle-scatter">
-      {lines &&
-        (["p50", "p85", "p95"] as const).map((k) => {
-          const v = lines[k];
-          if (v == null) return null;
-          return (
-            <g key={k}>
-              <line x1={0} x2={W - 66} y1={yv(v)} y2={yv(v)} className={k === "p85" ? "stroke-zinc-200" : "stroke-zinc-500"} strokeDasharray={k === "p50" ? "2 3" : "6 3"} />
-              <text x={W - 62} y={yv(v) + 3} className="fill-zinc-400 text-xs">{`${k} ${dur(v)}`}</text>
+    <div className="min-w-0">
+      <div
+        ref={wrapRef}
+        className={`relative min-w-0 rounded outline-none ${focusRing}`}
+        tabIndex={0}
+        role="img"
+        aria-label={`Open pull requests by stage per day over ${days.length} days; today ${days[days.length - 1]?.total ?? 0} open${splitFrom ? `; stage split from ${shortDay(splitFrom)}` : ""}`}
+        onPointerMove={(e) => pick(e.clientX)}
+        onPointerLeave={() => setHover(null)}
+        onFocus={() => setHover(days.length - 1)}
+        onBlur={() => setHover(null)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") setHover((v) => Math.max(0, (v ?? days.length - 1) - 1));
+          if (e.key === "ArrowRight") setHover((v) => Math.min(days.length - 1, (v ?? 0) + 1));
+        }}
+        data-testid="stage-trend"
+      >
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block max-w-full">
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-zinc-800/70" />
+              <text x={pad.l - 6} y={y(t) + 3.5} textAnchor="end" className="fill-zinc-500" fontSize="11">
+                {t}
+              </text>
             </g>
-          );
-        })}
-      {merged.map((m, i) =>
-        m.coderhelm ? (
-          <path key={m.key} d={hexPath(xv(times[i]), yv(m.cycle_secs), 4)} className="fill-zinc-400 stroke-zinc-200">
-            <title>{`${m.key} ${m.title}: ${durLong(m.cycle_secs)}, CoderHelm's`}</title>
-          </path>
-        ) : (
-          <circle key={m.key} cx={xv(times[i])} cy={yv(m.cycle_secs)} r="3" className="fill-zinc-400 stroke-zinc-200">
-            <title>{`${m.key} ${m.title}: ${durLong(m.cycle_secs)}, a person's`}</title>
-          </circle>
-        ),
+          ))}
+          {beforePath && <path d={beforePath} className="fill-zinc-700/70" data-testid="stage-trend-total" />}
+          {layers}
+          {splitFrom && split > 0 && split < days.length && (
+            <g data-testid="stage-trend-split">
+              <line x1={x(split)} x2={x(split)} y1={pad.t} y2={pad.t + plotH} className="stroke-zinc-400" strokeDasharray="3 3" />
+              <text x={x(split) + 4} y={pad.t + 10} className="fill-zinc-400" fontSize="11">
+                {`stage split from ${shortDay(splitFrom)}`}
+              </text>
+            </g>
+          )}
+          {spaced(dateTicks.map((d) => ({ ...d, at: x(d.i) })), pad.l + 16, W - pad.r - 16).map(({ d, i }) => (
+            <text key={d.day} x={x(i)} y={H - 6} textAnchor="middle" className="fill-zinc-500" fontSize="11">
+              {shortDay(d.day)}
+            </text>
+          ))}
+          {hover != null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + plotH} className="stroke-zinc-300" />}
+        </svg>
+        {h && hover != null && (
+          <ChartTip x={x(hover)} y={y(h.total)} width={W} testId="stage-trend-tip">
+            <span className="block font-medium text-zinc-100">
+              {new Date(`${h.day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })} · {h.total} open
+            </span>
+            {hover >= split ? (
+              STAGES.filter((s) => (h.stages[s.stage] ?? 0) > 0).map((s) => (
+                <span key={s.stage} className="flex justify-between gap-3 tabular-nums">
+                  <span>{s.short}</span>
+                  <span>{h.stages[s.stage]}</span>
+                </span>
+              ))
+            ) : (
+              <span className="block">Stage split from {splitFrom ? shortDay(splitFrom) : "later"}; total only before.</span>
+            )}
+          </ChartTip>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type MergedPoint = { key: string; number?: number; title: string; merged_at: string; cycle_secs: number; coderhelm: boolean };
+
+/**
+ * One point per merged pull request: when it merged (date) against how long
+ * it took from ready for review (log time), with the percentile lines
+ * labeled small inside the plot. Points that share a spot spread a little
+ * and draw translucent, so a pile reads darker. Hover or focus to read one.
+ */
+export function CycleTrend({ merged, lines, days = 90, now = Date.now() }: { merged: MergedPoint[]; lines: OverviewPercentiles | null; days?: number; now?: number }) {
+  const [wrapRef, W] = useWidth<HTMLDivElement>(560);
+  const [hover, setHover] = useState<number | null>(null);
+  const pad = { l: 36, r: lines ? 54 : 10, t: 8, b: 22 };
+  const H = 200;
+  const plotH = H - pad.t - pad.b;
+  const t1 = now;
+  const t0 = t1 - days * DAY * 1000;
+  const secs = merged.map((m) => m.cycle_secs);
+  const refs = lines ? [lines.p50, lines.p85, lines.p95 ?? 0] : [];
+  const lo = Math.max(10 * 60, Math.min(...secs, ...refs.filter((v) => v > 0)) / 1.6);
+  const hi = Math.max(...secs, ...refs, 2 * HOUR) * 1.25;
+  const y = (s: number) => pad.t + plotH - ((Math.log(Math.max(lo, s)) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * plotH;
+  const x = (t: number) => pad.l + ((t - t0) / (t1 - t0)) * (W - pad.l - pad.r);
+  const pts = merged.map((m) => {
+    const t = Date.parse(m.merged_at);
+    // A stable sideways nudge, so same-day merges don't stack on one pixel.
+    return { m, cx: x(t) + (jitter(m.key) - 0.5) * 4, cy: y(m.cycle_secs) + (jitter(`${m.key}y`) - 0.5) * 3 };
+  });
+  const yTicks = TICKS.filter((t) => t >= lo && t <= hi);
+  const xTicks: number[] = [];
+  for (let k = 0; k <= days; k += 14) {
+    const d = new Date(t1 - k * DAY * 1000);
+    d.setUTCHours(0, 0, 0, 0);
+    xTicks.push(d.getTime());
+  }
+  const pick = (clientX: number, clientY: number) => {
+    const r = wrapRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const px = clientX - r.left;
+    const py = clientY - r.top;
+    let best = -1;
+    let bd = 12 * 12;
+    pts.forEach((p, i) => {
+      const dd = (p.cx - px) ** 2 + (p.cy - py) ** 2;
+      if (dd < bd) {
+        bd = dd;
+        best = i;
+      }
+    });
+    setHover(best >= 0 ? best : null);
+  };
+  const order = pts.map((_, i) => i).sort((a, b) => pts[a].cx - pts[b].cx);
+  // Percentile labels closer than a line of text apart move apart.
+  const labelNudge = { p50: 0, p85: 0, p95: 0 };
+  if (lines) {
+    const gap = (a: number, b: number) => Math.abs(y(a) - y(b));
+    if (lines.p95 != null && gap(lines.p95, lines.p85) < 12) labelNudge.p95 = -(12 - gap(lines.p95, lines.p85));
+    if (gap(lines.p85, lines.p50) < 12) labelNudge.p50 = 12 - gap(lines.p85, lines.p50);
+  }
+  const hp = hover != null ? pts[hover] : null;
+  return (
+    <div
+      ref={wrapRef}
+      className={`relative min-w-0 rounded outline-none ${focusRing}`}
+      tabIndex={0}
+      role="img"
+      aria-label={`Cycle time of ${merged.length} merged pull requests over ${days} days${lines ? `; p50 ${durLong(lines.p50)}, p85 ${durLong(lines.p85)}` : ""}`}
+      onPointerMove={(e) => pick(e.clientX, e.clientY)}
+      onPointerLeave={() => setHover(null)}
+      onFocus={() => setHover(order[order.length - 1] ?? null)}
+      onBlur={() => setHover(null)}
+      onKeyDown={(e) => {
+        const at = hover == null ? order.length - 1 : order.indexOf(hover);
+        if (e.key === "ArrowLeft") setHover(order[Math.max(0, at - 1)] ?? null);
+        if (e.key === "ArrowRight") setHover(order[Math.min(order.length - 1, at + 1)] ?? null);
+      }}
+      data-testid="cycle-trend"
+    >
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block max-w-full">
+        {yTicks.map((t) => (
+          <g key={t}>
+            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-zinc-800/70" />
+            <text x={pad.l - 6} y={y(t) + 3.5} textAnchor="end" className="fill-zinc-500" fontSize="11">
+              {dur(t)}
+            </text>
+          </g>
+        ))}
+        {spaced(xTicks.map((t) => ({ t, at: x(t) })), pad.l + 16, W - pad.r - 16).map(({ t }) => (
+          <text key={t} x={x(t)} y={H - 6} textAnchor="middle" className="fill-zinc-500" fontSize="11">
+            {shortDay(t)}
+          </text>
+        ))}
+        {lines &&
+          (["p50", "p85", "p95"] as const).map((k) => {
+            const v = lines[k];
+            if (v == null) return null;
+            return (
+              <g key={k} data-testid={`cycle-line-${k}`}>
+                <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} className={k === "p85" ? "stroke-zinc-300" : "stroke-zinc-600"} strokeDasharray={k === "p50" ? "2 3" : k === "p85" ? "5 3" : "9 3"} />
+                <text x={W - pad.r + 4} y={y(v) + 3.5 + labelNudge[k]} className={k === "p85" ? "fill-zinc-200" : "fill-zinc-500"} fontSize="11">
+                  {`${k} ${dur(v)}`}
+                </text>
+              </g>
+            );
+          })}
+        {pts.map(({ m, cx, cy }, i) =>
+          m.coderhelm ? (
+            <path key={m.key} d={hexPath(cx, cy, 3.5)} className={`fill-sky-300/70 stroke-sky-100/60 ${hover === i ? "!fill-sky-200" : ""}`} strokeWidth="0.75" data-testid="cycle-point" />
+          ) : (
+            <circle key={m.key} cx={cx} cy={cy} r="3" className={`fill-zinc-300/60 stroke-zinc-100/50 ${hover === i ? "!fill-zinc-100" : ""}`} strokeWidth="0.75" data-testid="cycle-point" />
+          ),
+        )}
+      </svg>
+      {hp && (
+        <ChartTip x={hp.cx} y={hp.cy} width={W} testId="cycle-trend-tip">
+          <span className="block truncate font-medium text-zinc-100">{hp.m.title}</span>
+          <span className="block truncate">
+            {hp.m.key.split("/")[1] ?? hp.m.key}
+            {hp.m.coderhelm ? " · CoderHelm's" : ""}
+          </span>
+          <span className="block tabular-nums">
+            {durLong(hp.m.cycle_secs)} · merged {shortDay(Date.parse(hp.m.merged_at))}
+          </span>
+        </ChartTip>
       )}
-    </svg>
+    </div>
+  );
+}
+
+/** The key under the cycle-time chart. */
+export function CycleKey({ coderhelm }: { coderhelm: boolean }) {
+  return (
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400" aria-label="Key">
+      <li className="inline-flex items-center gap-1.5">
+        <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10">
+          <circle cx="5" cy="5" r="3" className="fill-zinc-300/60 stroke-zinc-100/50" />
+        </svg>
+        A person&apos;s or a bot&apos;s
+      </li>
+      {coderhelm && (
+        <li className="inline-flex items-center gap-1.5">
+          <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10">
+            <path d={hexPath(5, 5, 3.5)} className="fill-sky-300/70 stroke-sky-100/60" />
+          </svg>
+          CoderHelm&apos;s
+        </li>
+      )}
+      <li>Time from ready for review to merge, log scale</li>
+    </ul>
   );
 }

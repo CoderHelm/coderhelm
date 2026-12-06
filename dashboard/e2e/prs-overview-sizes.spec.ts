@@ -12,7 +12,7 @@ import { sized, type Size } from "./prs-overview-sizes";
 // an empty plot.
 
 const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "overview-sizes");
-const TAG = process.env.E2E_SHOTS_TAG || "after";
+const PREFIX = process.env.E2E_SHOTS_PREFIX || `org-polish-${process.env.E2E_SHOTS_TAG || "after"}`;
 const WIDTHS = [1440, 1280, 1024, 375];
 const SIZES: Size[] = ["sparse", "medium", "big"];
 
@@ -25,8 +25,8 @@ for (const size of SIZES) {
       await expect(page.getByTestId("overview-summary")).toBeVisible();
       await page.mouse.move(0, 0);
       fs.mkdirSync(SHOTS_DIR, { recursive: true });
-      await page.screenshot({ path: path.join(SHOTS_DIR, `org-polish-${TAG}-${size}-${width}.png`), fullPage: true });
-      if (width >= 640) await page.getByTestId("overview-aging").screenshot({ path: path.join(SHOTS_DIR, `org-polish-${TAG}-${size}-${width}-aging.png`) });
+      await page.screenshot({ path: path.join(SHOTS_DIR, `${PREFIX}-${size}-${width}.png`), fullPage: true });
+      if (width >= 640) await page.getByTestId("overview-aging").screenshot({ path: path.join(SHOTS_DIR, `${PREFIX}-${size}-${width}-aging.png`) });
 
       // Nothing floats over the page until a mark is hovered or focused.
       await expect(page.locator('[role="tooltip"]:visible')).toHaveCount(0);
@@ -60,6 +60,15 @@ for (const size of SIZES) {
             expect(await aging.locator(`[data-marks~="${mark}"]`).count(), `legend item ${mark} is drawn`).toBeGreaterThan(0);
           }
         }
+      }
+
+      // A new install: panels with nothing to say are one quiet line, never rows of 0.
+      if (size === "sparse" && width >= 640) {
+        const stale = page.getByTestId("panel-stale");
+        await expect(stale.getByTestId("panel-rest")).toContainText("Nothing idle");
+        await expect(stale).not.toContainText("Not enough history yet");
+        await expect(page.getByTestId("panel-security")).not.toContainText("Not enough history yet");
+        await expect(page.getByTestId("overview-coderhelm")).not.toContainText("Not enough history yet");
       }
 
       // No sideways scroll at any width.

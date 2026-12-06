@@ -59,6 +59,20 @@ function sparse(): PrsOverview {
     exceptions: { ...o.coderhelm.exceptions, needs_decision: 0, oldest_secs: null, reworked: null, merges: null, cost_per_merged: null },
   };
   o.security = { ...o.security, dependency: null };
+  // Opened in the last two days, nothing merged: the trends have nothing to say yet.
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  o.trends = {
+    flow: Array.from({ length: 84 }, (_, i) => {
+      const back = 83 - i;
+      const total = back === 0 ? 3 : back <= 2 ? 1 : 0;
+      return { day: new Date(today.getTime() - back * D * 1000).toISOString().slice(0, 10), stages: back === 0 ? stages : back <= 2 ? { approved: 1 } : {}, total, unknown: 0 };
+    }),
+    split_from: new Date(today.getTime() - 83 * D * 1000).toISOString().slice(0, 10),
+    merged: [],
+    cycle_days: 90,
+    flow_days: 84,
+  };
   o.stale = { ...o.stale, stale: 0, past_usual: 0, on_author: 0, on_reviewer: 0, abandoned: { count: 0, oldest_secs: null }, zombie: 0, drift: null, draft_p85_secs: null, archive_candidates: 0 };
   o.repos = [{ ...o.repos[0], repo, open: 3, stages, past_p85: 0, health: "healthy", why: "3 open, none past usual.", link: { overview: `repo=${repo}` } }];
   return o;

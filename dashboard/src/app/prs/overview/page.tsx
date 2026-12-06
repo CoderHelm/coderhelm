@@ -12,9 +12,9 @@ import { Skeleton } from "@/components/skeleton";
 import { EmptyState } from "@/components/empty-state";
 import { ChevronRightIcon } from "@/components/icons";
 import { focusRing, linkButton } from "@/components/ui";
-import { AnyLink, Card, NotYet } from "./parts";
+import { AnyLink, Card, fold, NotYet, Rest } from "./parts";
 import { EventsPanel, FailuresPanel, phoneSentences, ReviewPanel, SecurityPanel, StalePanel } from "./panels";
-import { AgingChart, AgingList, AGING_LIST_UNDER, CycleScatter, MixBar, MixLegend, QueueFlow, Sparkline, StageFlow, type Brushed } from "./charts";
+import { AgingChart, AgingList, AGING_LIST_UNDER, CycleKey, CycleTrend, StageTrend, MixBar, MixLegend, QueueFlow, Sparkline, type Brushed } from "./charts";
 import {
   dur,
   durLong,
@@ -273,7 +273,7 @@ function Summary({ o, scope }: { o: PrsOverview; scope: Scope }) {
         </p>
       </div>
 
-      <p className="mt-3 flex min-w-0 flex-wrap items-start gap-x-2.5 gap-y-1 text-base leading-relaxed text-zinc-100 sm:flex-nowrap sm:text-lg" data-testid="summary-verdict">
+      <p className="mt-3 flex min-w-0 flex-wrap items-start gap-x-2.5 gap-y-1 text-base leading-relaxed text-zinc-100 sm:flex-nowrap" data-testid="summary-verdict">
         <span className={`mt-1 inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${TONES[v.tone].chip}`} title={s.verdict.rule} data-testid="summary-verdict-word">
           <ShapeIcon shape={v.shape} tone={v.tone} live={false} />
           {s.verdict.word}
@@ -289,7 +289,7 @@ function Summary({ o, scope }: { o: PrsOverview; scope: Scope }) {
             <div key={t.fact} className="min-w-0 rounded-md border border-zinc-800 bg-zinc-950/40 px-3 py-2" data-testid="summary-tile" data-tile={t.fact}>
               <dt className="text-xs text-zinc-400">{t.label}</dt>
               <dd className="flex flex-wrap items-baseline gap-x-2">
-                <AnyLink link={t.link} scope={scope} className="rounded text-lg font-semibold tabular-nums text-zinc-50 underline decoration-zinc-700 underline-offset-4 hover:decoration-zinc-300 sm:text-xl">
+                <AnyLink link={t.link} scope={scope} className="rounded text-xl font-semibold tabular-nums text-zinc-50 underline decoration-zinc-700 underline-offset-4 hover:decoration-zinc-300">
                   <span data-fact={t.fact}>{tileValue(t.value, t.unit)}</span>
                 </AnyLink>
                 {t.second && (
@@ -438,7 +438,7 @@ function Strip({ o, scope, phone }: { o: PrsOverview; scope: Scope; phone?: bool
                   <span className="truncate" title={look.label}>{look.short}</span>
                 </span>
                 <span className="mt-1 flex items-baseline gap-2">
-                  <span className={`text-2xl font-semibold tabular-nums ${c.count === 0 ? "text-zinc-500" : "text-zinc-50"}`}>{c.count}</span>
+                  <span className={`text-xl font-semibold tabular-nums ${c.count === 0 ? "text-zinc-500" : "text-zinc-50"}`}>{c.count}</span>
                   {c.delta != null ? (
                     <span className="text-xs tabular-nums text-zinc-400">{signed(c.delta)}</span>
                   ) : (
@@ -622,6 +622,14 @@ function RepoTable({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const [all, setAll] = useState(false);
   const rows = all ? o.repos : o.repos.slice(0, 8);
   const roll = healthLook(o.rollup.health);
+  // Columns with nothing in any row are left out.
+  const cols = {
+    stale: o.repos.some((r) => (r.stale ?? 0) > 0 || (r.abandoned ?? 0) > 0),
+    firstReview: o.repos.some((r) => r.first_review != null),
+    human: o.repos.some((r) => r.human_reviewed != null),
+    ci: o.repos.some((r) => r.ci_first_try != null),
+    flags: o.repos.some((r) => repoFlags(r).length > 0),
+  };
   return (
     <Card
       id="repos"
@@ -634,19 +642,29 @@ function RepoTable({ o, scope }: { o: PrsOverview; scope: Scope }) {
       }
     >
       <div className="min-w-0 overflow-x-auto">
-        <table className="w-full min-w-[44rem] text-left text-sm">
+        <table className="w-full text-left text-sm" data-testid="repo-table">
           <caption className="sr-only">Repos sorted by obligations breached, then pull requests past usual, then oldest</caption>
           <thead>
             <tr className="text-xs text-zinc-400">
-              <th scope="col" className="pb-2 pr-2 font-normal">Repo</th>
-              <th scope="col" className="pb-2 pr-2 text-right font-normal">Open</th>
-              <th scope="col" className="pb-2 pr-2 font-normal">Mix</th>
-              <th scope="col" className="pb-2 pr-2 text-right font-normal" title="Open past the scope's p85 cycle time, with the change this week">Past usual</th>
-              <th scope="col" className="pb-2 pr-2 text-right font-normal" title="Idle past the stage p85 / abandoned candidates">Stale</th>
-              <th scope="col" className="pb-2 pr-2 text-right font-normal" title="Time to first human review, p50 / p85 over 8 weeks">1st review</th>
-              <th scope="col" className="pb-2 pr-2 text-right font-normal" title="Human-approved share of merges, 7 days; shown on 10 or more merges">Human</th>
-              <th scope="col" className="pb-2 pr-2 text-right font-normal" title="Required checks green on the first try, no rerun; shown on 10 or more PRs">CI 1st</th>
-              <th scope="col" className="pb-2 pr-2 font-normal" title="Main red time, reverts, large PRs, security past SLA, unreviewed bypasses">Flags</th>
+              <th scope="col" className="pb-2 pr-3 font-normal">Repo</th>
+              <th scope="col" className="pb-2 pr-3 text-right font-normal">Open</th>
+              <th scope="col" className="pb-2 pr-3 font-normal">Stages</th>
+              <th scope="col" className="pb-2 pr-3 text-right font-normal" title="Open past the scope's p85 cycle time, with the change this week">Past usual</th>
+              {cols.stale && (
+                <th scope="col" className="pb-2 pr-3 text-right font-normal" title="Idle past the stage p85; abandoned candidates beside it">Stale</th>
+              )}
+              {cols.firstReview && (
+                <th scope="col" className="whitespace-nowrap pb-2 pr-3 text-right font-normal" title="Time to the first human review over 8 weeks: median, and 85% within">First review p50 / p85</th>
+              )}
+              {cols.human && (
+                <th scope="col" className="pb-2 pr-3 text-right font-normal" title="Share of merges approved by a person, 7 days; shown on 10 or more merges">Human-approved</th>
+              )}
+              {cols.ci && (
+                <th scope="col" className="pb-2 pr-3 text-right font-normal" title="Required checks green on the first try, no rerun; shown on 10 or more PRs">CI green first try</th>
+              )}
+              {cols.flags && (
+                <th scope="col" className="pb-2 pr-3 font-normal" title="Main red time, reverts, large PRs, security past SLA, unreviewed bypasses">Flags</th>
+              )}
               <th scope="col" className="pb-2 font-normal">Health</th>
             </tr>
           </thead>
@@ -656,7 +674,7 @@ function RepoTable({ o, scope }: { o: PrsOverview; scope: Scope }) {
               const flags = repoFlags(r);
               return (
                 <tr key={r.repo} className="border-t border-zinc-800/80" data-testid="repo-row" data-health={r.health}>
-                  <th scope="row" className="py-1.5 pr-2 font-normal">
+                  <th scope="row" className="py-1.5 pr-3 font-normal">
                     <span className="flex min-w-0 items-center gap-2">
                       <AnyLink link={r.link} scope={scope} className="truncate rounded text-zinc-100 underline decoration-zinc-700 underline-offset-4 hover:decoration-zinc-300" testId="repo-link">
                         {r.repo.split("/")[1] ?? r.repo}
@@ -664,11 +682,11 @@ function RepoTable({ o, scope }: { o: PrsOverview; scope: Scope }) {
                       <Sparkline values={r.spark} label={`${r.repo} open PRs, 8 weeks`} className="hidden 2xl:block" />
                     </span>
                   </th>
-                  <td className="py-1.5 pr-2 text-right tabular-nums">{r.open}</td>
-                  <td className="py-1.5 pr-2">
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{r.open}</td>
+                  <td className="py-1.5 pr-3">
                     <MixBar stages={r.stages} open={r.open} />
                   </td>
-                  <td className="whitespace-nowrap py-1.5 pr-2 text-right tabular-nums">
+                  <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums">
                     {r.past_p85 > 0 ? (
                       <Link href={hrefOf({ list: "past=p85" }, { org: scope.org, repo: r.repo }) ?? "/prs"} className={`rounded text-amber-300 underline decoration-amber-700 underline-offset-4 ${focusRing}`}>
                         {r.past_p85}
@@ -678,17 +696,30 @@ function RepoTable({ o, scope }: { o: PrsOverview; scope: Scope }) {
                     )}
                     {r.past_p85_delta != null && r.past_p85_delta !== 0 && <span className="ml-1 text-xs text-zinc-400">{signed(r.past_p85_delta)}</span>}
                   </td>
-                  <td className="py-1.5 pr-2 text-right tabular-nums text-zinc-300">{r.stale != null ? `${r.stale}/${r.abandoned ?? 0}` : "\u2013"}</td>
-                  <td className="whitespace-nowrap py-1.5 pr-2 text-right tabular-nums text-zinc-300">{r.first_review ? `${dur(r.first_review.p50)}/${dur(r.first_review.p85)}` : <NotYet m={missingFor(o, `repos.${r.repo}.first_review`)} />}</td>
-                  <td className="py-1.5 pr-2 text-right tabular-nums text-zinc-300" title={r.human_reviewed == null ? "Fewer than 10 merges" : undefined}>
-                    {r.human_reviewed != null ? pct(r.human_reviewed) : "\u2013"}
-                  </td>
-                  <td className="py-1.5 pr-2 text-right tabular-nums text-zinc-300" title={r.ci_first_try == null ? "Fewer than 10 PRs" : undefined}>
-                    {r.ci_first_try != null ? pct(r.ci_first_try) : "\u2013"}
-                  </td>
-                  <td className="max-w-[12rem] py-1.5 pr-2 text-xs text-zinc-300" data-testid="repo-flags">
-                    {flags.length ? flags.join(" · ") : <span className="text-zinc-400">none</span>}
-                  </td>
+                  {cols.stale && (
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums text-zinc-300">
+                      {r.stale ?? 0}
+                      {r.abandoned ? <span className="ml-1 text-xs text-zinc-400" title="Abandoned candidates">+{r.abandoned} abandoned</span> : null}
+                    </td>
+                  )}
+                  {cols.firstReview && (
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums text-zinc-300">{r.first_review ? `${dur(r.first_review.p50)} / ${dur(r.first_review.p85)}` : <span className="text-zinc-500">–</span>}</td>
+                  )}
+                  {cols.human && (
+                    <td className="py-1.5 pr-3 text-right tabular-nums text-zinc-300" title={r.human_reviewed == null ? "Fewer than 10 merges" : undefined}>
+                      {r.human_reviewed != null ? pct(r.human_reviewed) : <span className="text-zinc-500">–</span>}
+                    </td>
+                  )}
+                  {cols.ci && (
+                    <td className="py-1.5 pr-3 text-right tabular-nums text-zinc-300" title={r.ci_first_try == null ? "Fewer than 10 PRs" : undefined}>
+                      {r.ci_first_try != null ? pct(r.ci_first_try) : <span className="text-zinc-500">–</span>}
+                    </td>
+                  )}
+                  {cols.flags && (
+                    <td className="max-w-[14rem] py-1.5 pr-3 text-xs text-zinc-300" data-testid="repo-flags">
+                      {flags.length ? flags.join(" · ") : <span className="text-zinc-400">none</span>}
+                    </td>
+                  )}
                   <td className="py-1.5" title={r.why}>
                     <span className={`inline-flex items-center gap-1 whitespace-nowrap text-xs ${TONES[h.tone].text}`}>
                       <ShapeIcon shape={h.shape} tone={h.tone} live={false} />
@@ -706,11 +737,19 @@ function RepoTable({ o, scope }: { o: PrsOverview; scope: Scope }) {
           {all ? "Show fewer" : `${o.repos.length - 8} more repos`}
         </button>
       )}
-      <div className="mt-3 space-y-1.5">
+      <div className="mt-3 flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <MixLegend />
-        <p className="text-xs text-zinc-400" data-testid="rollup-rule">
-          {o.rollup.rule}
-        </p>
+        <details className="group min-w-0 text-xs text-zinc-400" data-testid="rollup-rule-details">
+          <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded hover:text-zinc-200 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+            <span aria-hidden="true" className="transition-transform group-open:rotate-90 motion-reduce:transition-none">
+              <ChevronRightIcon />
+            </span>
+            How health is decided
+          </summary>
+          <p className="mt-1 max-w-prose leading-relaxed" data-testid="rollup-rule">
+            {o.rollup.rule}
+          </p>
+        </details>
       </div>
     </Card>
   );
@@ -758,107 +797,126 @@ function RepoRows({ o, scope }: { o: PrsOverview; scope: Scope }) {
 function CoderHelmPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const c = o.coderhelm;
   const e = c.exceptions;
-  const col = "min-w-0 space-y-0.5 text-sm text-zinc-200";
-  const h = "mb-1 text-xs font-semibold text-zinc-400";
-  return (
-    <Card id="coderhelm" testId="overview-coderhelm" title={`CoderHelm, ${o.scope.window.replace("d", " days")}`} aside="One slice of the same numbers; outcomes, no line counts">
-      <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className={col} data-testid="ch-author">
-          <h3 className={h}>Wrote</h3>
-          <p>
-            <b className="tabular-nums">{c.author.opened}</b> opened
-          </p>
-          <p>
-            <b className="tabular-nums">{c.author.merged}</b> merged
-          </p>
-          <p>
-            <b className="tabular-nums">{c.author.closed_unmerged}</b> closed unmerged
-          </p>
-          <p>
-            <Link href={hrefOf({ list: "turn=coderhelm" }, scope) ?? "/prs"} className={`rounded underline decoration-zinc-700 underline-offset-4 ${focusRing}`}>
-              <b className="tabular-nums">{c.author.open}</b> open
-            </Link>
-          </p>
-          <p className="pt-1 text-xs text-zinc-400" title={c.author.rule}>
-            merge rate {c.author.merge_rate != null ? pct(c.author.merge_rate) : "–"}
-            {c.author.p50_merge_secs != null && <> · p50 {dur(c.author.p50_merge_secs)}</>}
-          </p>
-          <p className="text-xs text-zinc-400">waiting on people {c.author.waiting_on_people != null ? pct(c.author.waiting_on_people) : <NotYet m={missingFor(o, "coderhelm.author.waiting_on_people")} />}</p>
-        </div>
-        <div className={col} data-testid="ch-fixer">
-          <h3 className={h}>Fixed</h3>
-          <p>
-            <b className="tabular-nums">{c.fixer.fixed}</b> people&apos;s PRs
-          </p>
-          <p className="text-xs text-zinc-400">
-            {c.fixer.merged} merged · {c.fixer.closed_unmerged} closed · {c.fixer.open} open
-          </p>
-        </div>
-        <div className={col} data-testid="ch-reviewer">
-          <h3 className={h}>Reviewed</h3>
-          <p>
-            <b className="tabular-nums">{c.reviewer.reviewed}</b> PRs
-          </p>
-          <p className="text-xs text-zinc-400">
-            findings{" "}
-            {c.reviewer.findings ? (
-              <span className="tabular-nums text-zinc-200">
-                {c.reviewer.findings.p0}/{c.reviewer.findings.p1}/{c.reviewer.findings.p2} (P0/P1/P2)
-              </span>
-            ) : (
-              <NotYet m={missingFor(o, "coderhelm.reviewer.findings")} />
-            )}
-          </p>
-          <p className="text-xs text-zinc-400">
-            verified fixed {c.reviewer.verified_rate != null ? pct(c.reviewer.verified_rate) : <NotYet m={missingFor(o, "coderhelm.reviewer.verified_rate")} />}
-          </p>
-          <p className="text-xs text-zinc-400">first look {c.reviewer.p50_first_look_secs != null ? dur(c.reviewer.p50_first_look_secs) : "–"}</p>
-        </div>
-        <div className={col} data-testid="ch-exceptions">
-          <h3 className={h}>Exceptions</h3>
-          <p>
-            <AnyLink link={o.needs_decision.link} scope={scope} className="rounded underline decoration-zinc-700 underline-offset-4">
-              <b className="tabular-nums">{e.needs_decision}</b> need a decision
-            </AnyLink>
-            {e.oldest_secs != null && e.needs_decision > 0 && <span className="text-xs text-zinc-400"> · oldest {dur(e.oldest_secs)}</span>}
-          </p>
-          <p className="text-xs text-zinc-400">
-            rework{" "}
-            {e.reworked ? (
-              <span className="tabular-nums text-zinc-200">
-                {e.reworked.coderhelm} of {e.reworked.coderhelm_merged} (people {e.reworked.people} of {e.reworked.people_merged})
-              </span>
-            ) : (
-              <NotYet m={missingFor(o, "coderhelm.exceptions.reworked")} />
-            )}
-          </p>
-          <p className="text-xs text-zinc-400">
-            merged{" "}
-            {e.merges ? (
-              <span className="tabular-nums text-zinc-200">
-                {e.merges.on_approval} on approval · {e.merges.own_authority} on its own
-              </span>
-            ) : (
-              "–"
-            )}
-          </p>
-          <p className="text-xs text-zinc-400">cost per merged PR {e.cost_per_merged != null ? `$${e.cost_per_merged.toFixed(2)}` : <NotYet m={missingFor(o, "coderhelm.exceptions.cost_per_merged")} />}</p>
-          {e.merges?.exempt != null && <p className="text-xs text-zinc-400">exempt merges {e.merges.exempt}</p>}
-        </div>
+  const k = fold();
+  const line = "text-sm text-zinc-200";
+  const meta = "text-xs text-zinc-400";
+  const b = (n: number) => <b className="font-semibold tabular-nums text-zinc-50">{n}</b>;
+  const wrote = [
+    k.zero(c.author.opened, "PRs of its own") && (
+      <p key="opened" className={line}>
+        {b(c.author.opened)} opened
+      </p>
+    ),
+    k.zero(c.author.merged, "merges") && (
+      <p key="merged" className={line}>
+        {b(c.author.merged)} merged
+      </p>
+    ),
+    c.author.closed_unmerged > 0 && (
+      <p key="closed" className={line}>
+        {b(c.author.closed_unmerged)} closed unmerged
+      </p>
+    ),
+    c.author.open > 0 && (
+      <p key="open" className={line}>
+        <Link href={hrefOf({ list: "turn=coderhelm" }, scope) ?? "/prs"} className={`rounded underline decoration-zinc-700 underline-offset-4 ${focusRing}`}>
+          {b(c.author.open)} open
+        </Link>
+      </p>
+    ),
+    k.ready(c.author.merge_rate, "its merge rate") && (
+      <p key="rate" className={meta} title={c.author.rule}>
+        merge rate {pct(c.author.merge_rate!)}
+        {c.author.p50_merge_secs != null && <> · p50 {dur(c.author.p50_merge_secs)}</>}
+      </p>
+    ),
+    k.ready(c.author.waiting_on_people, "time waiting on people") && <p key="waiting" className={meta}>waiting on people {pct(c.author.waiting_on_people!)}</p>,
+  ].filter(Boolean);
+  const fixed = [
+    k.zero(c.fixer.fixed, "fixes to people's PRs") && (
+      <div key="fixed">
+        <p className={line}>{b(c.fixer.fixed)} people&apos;s PRs</p>
+        <p className={meta}>
+          {c.fixer.merged} merged · {c.fixer.closed_unmerged} closed · {c.fixer.open} open
+        </p>
       </div>
-      <div className="mt-4 border-t border-zinc-800 pt-3 text-sm text-zinc-200" data-testid="ch-runs">
-        <h3 className="mb-1 text-xs font-semibold text-zinc-400">Runs, each in exactly one end state</h3>
-        {c.runs ? (
-          <>
-            <p className="tabular-nums">
-              first-try green {c.runs.first_try} · green after fixes {c.runs.after_fixes} · green only on a rerun (flaky, not fixed) {c.runs.rerun_only} · gave up {c.runs.gave_up} · blocked {c.runs.blocked} · stopped by a person{" "}
-              {c.runs.stopped}
-            </p>
-            {c.runs.reasons.length > 0 && <p className="text-xs text-zinc-400">why: {c.runs.reasons.map((r) => `${r.reason} ${r.count}`).join(", ")}</p>}
-          </>
-        ) : (
-          <NotYet m={missingFor(o, "coderhelm.runs")} />
-        )}
+    ),
+  ].filter(Boolean);
+  const reviewed = [
+    k.zero(c.reviewer.reviewed, "reviews") && (
+      <p key="reviewed" className={line}>
+        {b(c.reviewer.reviewed)} PRs
+      </p>
+    ),
+    k.ready(c.reviewer.findings, "findings") && (
+      <p key="findings" className={meta} title="P0 blocking · P1 high · P2 other">
+        findings {c.reviewer.findings!.p0} blocking · {c.reviewer.findings!.p1} high · {c.reviewer.findings!.p2} other
+      </p>
+    ),
+    k.ready(c.reviewer.verified_rate, "the verified-fixed rate") && <p key="verified" className={meta}>verified fixed {pct(c.reviewer.verified_rate!)}</p>,
+    c.reviewer.p50_first_look_secs != null && <p key="look" className={meta}>first look in {dur(c.reviewer.p50_first_look_secs)}</p>,
+  ].filter(Boolean);
+  const exceptions = [
+    e.needs_decision > 0 && (
+      <p key="decide" className={line}>
+        <AnyLink link={o.needs_decision.link} scope={scope} className="rounded underline decoration-zinc-700 underline-offset-4">
+          {b(e.needs_decision)} need a decision
+        </AnyLink>
+        {e.oldest_secs != null && <span className={meta}> · oldest {dur(e.oldest_secs)}</span>}
+      </p>
+    ),
+    k.ready(e.reworked, "rework") && (
+      <p key="rework" className={meta}>
+        rework {e.reworked!.coderhelm} of {e.reworked!.coderhelm_merged} (people {e.reworked!.people} of {e.reworked!.people_merged})
+      </p>
+    ),
+    e.merges && (
+      <p key="merges" className={meta}>
+        merged {e.merges.on_approval} on approval · {e.merges.own_authority} on its own
+        {e.merges.exempt ? ` · ${e.merges.exempt} exempt` : ""}
+      </p>
+    ),
+    k.ready(e.cost_per_merged, "cost per merged PR") && <p key="cost" className={meta}>cost per merged PR ${e.cost_per_merged!.toFixed(2)}</p>,
+  ].filter(Boolean);
+  const runs = c.runs;
+  k.ready(runs, "run outcomes");
+  const runParts = runs
+    ? ([
+        ["first-try green", runs.first_try],
+        ["green after fixes", runs.after_fixes],
+        ["green only on a rerun (flaky, not fixed)", runs.rerun_only],
+        ["gave up", runs.gave_up],
+        ["blocked", runs.blocked],
+        ["stopped by a person", runs.stopped],
+      ] as const).filter(([, n]) => n > 0)
+    : [];
+  const cols = [
+    ["Wrote", wrote, "ch-author"],
+    ["Fixed", fixed, "ch-fixer"],
+    ["Reviewed", reviewed, "ch-reviewer"],
+    ["Exceptions", exceptions, "ch-exceptions"],
+  ].filter(([, items]) => (items as unknown[]).length > 0) as [string, ReactNode[], string][];
+  return (
+    <Card id="coderhelm" testId="overview-coderhelm" title={`CoderHelm, ${o.scope.window.replace("d", " days")}`} aside={cols.length ? "One slice of the same numbers; outcomes, no line counts" : undefined}>
+      {cols.length > 0 && (
+        <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-4">
+          {cols.map(([title, items, testId]) => (
+            <div key={title} className="min-w-0 space-y-0.5" data-testid={testId}>
+              <h3 className="mb-1 text-xs font-semibold text-zinc-400">{title}</h3>
+              {items}
+            </div>
+          ))}
+        </div>
+      )}
+      {runParts.length > 0 && (
+        <div className="mt-3 border-t border-zinc-800 pt-3" data-testid="ch-runs">
+          <h3 className="mb-1 text-xs font-semibold text-zinc-400">Runs, each in exactly one end state</h3>
+          <p className="text-sm tabular-nums text-zinc-200">{runParts.map(([l, n]) => `${l} ${n}`).join(" · ")}</p>
+          {runs && runs.reasons.length > 0 && <p className={meta}>why: {runs.reasons.map((r) => `${r.reason} ${r.count}`).join(", ")}</p>}
+        </div>
+      )}
+      <div className={cols.length || runParts.length ? "mt-3" : ""}>
+        <Rest zeros={k.zeros} pending={k.pending} none="No" />
       </div>
     </Card>
   );
@@ -880,26 +938,35 @@ function PhoneFold({ sentence, children, testId }: { sentence: ReactNode; childr
   );
 }
 
-function RepoViews({ o }: { o: PrsOverview }) {
-  const v = o.repo_view;
-  if (!v) return null;
+/**
+ * The two trends, from history: open PRs by stage per day over 12 weeks,
+ * and every merged PR's cycle time over 90 days. Shown for the org and for
+ * one repo; each says plainly when there is nothing to draw.
+ */
+function Trends({ o }: { o: PrsOverview }) {
+  const t = o.trends;
+  // A trend needs a week of open days, or one merge, to say anything.
+  const flow = t?.flow && t.flow.filter((d) => d.total > 0).length >= 7 ? t.flow : null;
+  const merged = t?.merged ?? [];
+  if (!t || (!flow && merged.length === 0)) return null;
   return (
-    <div className="mt-6 grid min-w-0 gap-4 lg:grid-cols-2" data-testid="overview-repo-views">
-      <Card id="flow" title="Open PRs by stage, 12 weeks">
-        {v.flow && v.flow.length >= 2 ? (
-          <>
-            <StageFlow days={v.flow} />
-            <div className="mt-2">
-              <MixLegend />
-            </div>
-          </>
-        ) : (
-          <NotYet m={missingFor(o, "repo_view.flow")} className="block py-6 text-center" />
-        )}
-      </Card>
-      <Card id="cycle" title="Cycle time of merged PRs, 90 days">
-        {v.merged && v.merged.length > 0 ? <CycleScatter merged={v.merged} lines={o.thresholds.cycle} /> : <NotYet m={missingFor(o, "repo_view.merged")} className="block py-6 text-center" />}
-      </Card>
+    <div className={`mt-4 grid min-w-0 gap-4 ${flow && merged.length ? "lg:grid-cols-2" : ""}`} data-testid="overview-trends">
+      {flow && (
+        <Card id="flow" testId="trend-flow" title={`Open PRs by stage, ${Math.round((t.flow_days || 84) / 7)} weeks`} aside="Count at the end of each day">
+          <StageTrend days={flow} splitFrom={t.split_from} />
+          <div className="mt-2">
+            <MixLegend />
+          </div>
+        </Card>
+      )}
+      {merged.length > 0 && (
+        <Card id="cycle" testId="trend-cycle" title={`Cycle time of merged PRs, ${t.cycle_days || 90} days`} aside={`${merged.length} merged`}>
+          <CycleTrend merged={merged} lines={o.thresholds.cycle} days={t.cycle_days || 90} now={Date.parse(o.generated_at ?? "") || Date.now()} />
+          <div className="mt-2">
+            <CycleKey coderhelm={merged.some((m) => m.coderhelm)} />
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
@@ -956,52 +1023,23 @@ function OverviewBody({ data, scope }: { data?: PrsOverview; scope?: Scope }) {
         <div className="mt-6">
           <RepoTable o={o} scope={scope} />
         </div>
-        <RepoViews o={o} />
-        {few ? (
-          <>
-            <div className="mt-4">
-              <Aging o={o} scope={scope} />
-            </div>
-            {noHistory && (
-              <div className="mt-4">
-                <PendingPanels />
-              </div>
-            )}
-            <div className={`mt-4 grid min-w-0 items-start gap-4 lg:grid-cols-2 ${noHistory ? "" : "xl:grid-cols-3"}`}>
-              <StalePanel o={o} scope={scope} />
-              <SecurityPanel o={o} scope={scope} />
-              {!noHistory && (
-                <>
-                  <FailuresPanel o={o} scope={scope} />
-                  <ReviewPanel o={o} scope={scope} />
-                </>
-              )}
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-3">
-              <div className="min-w-0 xl:col-span-2">
-                <Aging o={o} scope={scope} />
-              </div>
-              <StalePanel o={o} scope={scope} />
-            </div>
-            <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-              {noHistory ? (
-                <div className="min-w-0 xl:col-span-2">
-                  <PendingPanels />
-                </div>
-              ) : (
-                <>
-                  <FailuresPanel o={o} scope={scope} />
-                  <ReviewPanel o={o} scope={scope} />
-                </>
-              )}
-              <SecurityPanel o={o} scope={scope} />
-            </div>
-          </>
-        )}
+        <Trends o={o} />
         <div className="mt-4">
+          <Aging o={o} scope={scope} />
+        </div>
+        {noHistory && (
+          <div className="mt-4">
+            <PendingPanels />
+          </div>
+        )}
+        {/* The panels flow in balanced columns, so a short one leaves no gap. */}
+        <div className={`mt-4 gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid lg:columns-2`} data-testid="overview-panels">
+          <StalePanel o={o} scope={scope} />
+          {!noHistory && <FailuresPanel o={o} scope={scope} />}
+          {!noHistory && <ReviewPanel o={o} scope={scope} />}
+          <SecurityPanel o={o} scope={scope} />
+        </div>
+        <div>
           <EventsPanel o={o} scope={scope} />
         </div>
         <div className="mt-4">
@@ -1021,6 +1059,7 @@ function OverviewBody({ data, scope }: { data?: PrsOverview; scope?: Scope }) {
           <PastUsual o={o} scope={scope} />
         )}
         {noHistory && <PendingPanels />}
+        <Trends o={o} />
         <div className="space-y-2">
           <PhoneFold testId="phone-stale" sentence={ph.stale}>
             <StalePanel o={o} scope={scope} />

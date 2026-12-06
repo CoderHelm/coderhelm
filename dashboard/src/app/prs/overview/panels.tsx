@@ -14,7 +14,7 @@ import { Select } from "@/components/select";
 import { focusRing } from "@/components/ui";
 import { QueueFlow } from "./charts";
 import { dur, hrefOf, missingFor, pct, prHref, type Scope, signed, span, when } from "./model";
-import { AnyLink, Card, Metric, NotYet } from "./parts";
+import { AnyLink, Card, fold, Metric, NotYet, Rest } from "./parts";
 
 const row = "flex min-w-0 items-baseline justify-between gap-3 text-sm";
 const sub = "text-xs text-zinc-400";
@@ -32,74 +32,88 @@ function Num({ children, href, testId }: { children: ReactNode; href?: string | 
 export function StalePanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const st = o.stale;
   const list = (q: string) => hrefOf({ list: q }, scope);
-  return (
-    <Card id="stale" testId="panel-stale" title="Stale" aside="Only people's actions reset the clock">
-      <div className="space-y-2">
+  const f = fold();
+  const rows = [
+    f.zero(st.stale, "idle") && (
+      <div key="stale">
         <div className={row}>
           <span>Stale, idle past the stage p85</span>
-          {st.stale != null ? (
-            <Num href={list("view=stale")} testId="stale-headline">
-              {st.stale}
-              {o.conditions.stale?.delta != null && <span className="ml-1 text-xs text-zinc-400">{signed(o.conditions.stale.delta)}</span>}
-            </Num>
-          ) : (
-            <NotYet m={missingFor(o, "stale.stale")} />
-          )}
+          <Num href={list("view=stale")} testId="stale-headline">
+            {st.stale}
+            {o.conditions.stale?.delta != null && <span className="ml-1 text-xs text-zinc-400">{signed(o.conditions.stale.delta)}</span>}
+          </Num>
         </div>
         {st.on_author != null && st.on_reviewer != null && (
           <p className={sub}>
             waiting on the author {st.on_author} · on a reviewer {st.on_reviewer}
           </p>
         )}
+      </div>
+    ),
+    f.zero(st.past_usual, "past usual") && (
+      <div key="past" className={row}>
+        <span title="Total age since ready past the p85 of merged PRs' cycle time, whether or not anyone is acting">Open past usual</span>
+        <Num href={list("past=p85")} testId="stale-past-usual">
+          {st.past_usual}
+        </Num>
+      </div>
+    ),
+    f.zero(st.abandoned?.count, "abandoned") && (
+      <div key="abandoned" className={row}>
+        <span>Abandoned candidates</span>
+        <span className="text-right">
+          <Num href={list("view=stale&past=p95")}>{st.abandoned!.count}</Num>
+          {st.abandoned!.oldest_secs != null && <span className={`ml-1 ${sub}`}>oldest {dur(st.abandoned!.oldest_secs)}</span>}
+        </span>
+      </div>
+    ),
+    f.zero(st.zombie, "touched only by bots", true) && (
+      <div key="zombie" className={row}>
+        <span>Zombie: only bots touched it lately</span>
+        <Num>{st.zombie}</Num>
+      </div>
+    ),
+    f.zero(st.drift?.length, "drift from main", true) && (
+      <div key="drift">
         <div className={row}>
-          <span title="A different measure: total age since ready past the p85 of merged PRs' cycle time, whether or not anyone is acting">Open past usual (age past the cycle-time p85)</span>
-          <Num href={list("past=p85")} testId="stale-past-usual">
-            {st.past_usual ?? "\u2013"}
-          </Num>
+          <span>High drift from main</span>
+          <Num>{st.drift!.length}</Num>
         </div>
-        <p className={sub}>Stale counts PRs nobody is acting on; past usual counts old ones, moving or not.</p>
-        <div className={row}>
-          <span>Abandoned candidates</span>
-          {st.abandoned ? (
-            <span className="text-right">
-              <Num href={list("view=stale&past=p95")}>{st.abandoned.count}</Num>
-              {st.abandoned.oldest_secs != null && st.abandoned.count > 0 && <span className={`ml-1 ${sub}`}>oldest {dur(st.abandoned.oldest_secs)}</span>}
-            </span>
-          ) : (
-            <NotYet m={missingFor(o, "stale.abandoned")} />
-          )}
-        </div>
-        <div className={row}>
-          <span>Zombie: only bots touched it lately</span>
-          {st.zombie != null ? <Num>{st.zombie}</Num> : <NotYet m={missingFor(o, "stale.zombie")} />}
-        </div>
-        <div>
-          <div className={row}>
-            <span>High drift from main</span>
-            {st.drift ? <Num>{st.drift.length}</Num> : <NotYet m={missingFor(o, "stale.drift")} />}
-          </div>
-          {st.drift && st.drift.length > 0 && (
-            <ul className="mt-1 space-y-0.5">
-              {st.drift.slice(0, 3).map((d) => (
-                <li key={d.key} className={`${sub} flex justify-between gap-2`}>
-                  <Link href={prHref(d.key, scope)} className={`truncate rounded underline underline-offset-2 hover:text-zinc-100 ${focusRing}`}>
-                    {d.key.split("/")[1]}
-                  </Link>
-                  <span className="shrink-0 tabular-nums">{d.overlapping} commits on its files</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className={row}>
-          <span>Drafts, p85 age</span>
-          {st.draft_p85_secs != null ? <Num>{dur(st.draft_p85_secs)}</Num> : <NotYet m={missingFor(o, "stale.draft_p85_secs")} />}
-        </div>
+        <ul className="mt-1 space-y-0.5">
+          {st.drift!.slice(0, 3).map((d) => (
+            <li key={d.key} className={`${sub} flex justify-between gap-2`}>
+              <Link href={prHref(d.key, scope)} className={`truncate rounded underline underline-offset-2 hover:text-zinc-100 ${focusRing}`}>
+                {d.key.split("/")[1]}
+              </Link>
+              <span className="shrink-0 tabular-nums">{d.overlapping} commits on its files</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ),
+    f.zero(st.draft_p85_secs, "draft age") && (
+      <div key="drafts" className={row}>
+        <span>Drafts, p85 age</span>
+        <Num>{dur(st.draft_p85_secs!)}</Num>
+      </div>
+    ),
+    f.zero(st.archive_candidates, "idle 30+ days", true) && (
+      <div key="archive">
         <div className={row}>
           <span>Archive candidates, idle 30+ days</span>
-          {st.archive_candidates != null ? <Num>{st.archive_candidates}</Num> : <NotYet m={missingFor(o, "stale.archive_candidates")} />}
+          <Num>{st.archive_candidates}</Num>
         </div>
         <p className={sub}>Archiving hides a PR from these numbers and leaves it open on GitHub. Nothing closes on its own.</p>
+      </div>
+    ),
+  ].filter(Boolean);
+  // A draft age of 0 is not a "nothing" to report.
+  const zeros = f.zeros.filter((z) => z !== "draft age");
+  return (
+    <Card id="stale" testId="panel-stale" title="Stale" aside={rows.length ? "Only people's actions reset the clock" : undefined}>
+      <div className="space-y-2">
+        {rows}
+        <Rest zeros={zeros} pending={f.pending} />
       </div>
     </Card>
   );
@@ -108,97 +122,106 @@ export function StalePanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
 /** Flaky is not broken, suspect is not cause: PR CI, main, reverts and suspects. */
 export function FailuresPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const f = o.failures;
-  return (
-    <Card id="failures" testId="panel-failures" title="Failures and incidents">
-      <div className="space-y-2">
+  const k = fold();
+  const rows = [
+    k.ready(f.ci_first_try?.share, "CI green on the first try") && (
+      <div key="first" className={row}>
+        <span>CI green on the first try</span>
+        <span>
+          <Num>{pct(f.ci_first_try!.share!)}</Num>
+          {f.ci_first_try!.lo != null && f.ci_first_try!.hi != null && (
+            <span className={`ml-1 ${sub}`}>
+              8 wk {pct(f.ci_first_try!.lo)} to {pct(f.ci_first_try!.hi)}
+            </span>
+          )}
+        </span>
+      </div>
+    ),
+    k.ready(f.ci_fail_rate?.share, "the CI failure rate") && (
+      <div key="fail" className={row}>
+        <span>PR CI failure rate</span>
+        <Num>{pct(f.ci_fail_rate!.share!)}</Num>
+      </div>
+    ),
+    k.zero(f.flaky?.count, "flaky checks", true) && (
+      <div key="flaky">
         <div className={row}>
-          <span>CI green on the first try</span>
-          {f.ci_first_try?.share != null ? (
-            <span>
-              <Num>{pct(f.ci_first_try.share)}</Num>
-              {f.ci_first_try.lo != null && f.ci_first_try.hi != null && (
-                <span className={`ml-1 ${sub}`}>
-                  8 wk {pct(f.ci_first_try.lo)} to {pct(f.ci_first_try.hi)}
+          <span>Flaky checks</span>
+          <Num>
+            {f.flaky!.count}
+            {f.flaky!.new > 0 && <span className="ml-1 text-xs text-zinc-400">{f.flaky!.new} new</span>}
+          </Num>
+        </div>
+        {f.flaky!.top.length > 0 && (
+          <ul className="mt-1 space-y-0.5">
+            {f.flaky!.top.slice(0, 3).map((x) => (
+              <li key={`${x.repo}-${x.check}`} className={`${sub} flex justify-between gap-2`}>
+                <span className="truncate">
+                  {x.check} <span className="text-zinc-400">({x.repo.split("/")[1]})</span>
                 </span>
-              )}
-            </span>
-          ) : (
-            <NotYet m={missingFor(o, "failures.ci_first_try")} />
-          )}
-        </div>
-        <div className={row}>
-          <span>PR CI failure rate</span>
-          {f.ci_fail_rate?.share != null ? <Num>{pct(f.ci_fail_rate.share)}</Num> : <NotYet m={missingFor(o, "failures.ci_fail_rate")} />}
-        </div>
-        <div>
-          <div className={row}>
-            <span>Flaky checks</span>
-            {f.flaky ? (
-              <Num>
-                {f.flaky.count}
-                {f.flaky.new > 0 && <span className="ml-1 text-xs text-zinc-400">{f.flaky.new} new</span>}
-              </Num>
-            ) : (
-              <NotYet m={missingFor(o, "failures.flaky")} />
-            )}
-          </div>
-          {f.flaky && f.flaky.top.length > 0 && (
-            <ul className="mt-1 space-y-0.5">
-              {f.flaky.top.slice(0, 3).map((x) => (
-                <li key={`${x.repo}-${x.check}`} className={`${sub} flex justify-between gap-2`}>
-                  <span className="truncate">
-                    {x.check} <span className="text-zinc-400">({x.repo.split("/")[1]})</span>
-                  </span>
-                  <span className="shrink-0 tabular-nums">{x.retries} pass on retry</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className={row}>
-          <span>Main red this week</span>
-          {f.main_red ? (
-            <span className="text-right">
-              <Num>{f.main_red.episodes === 0 ? "never" : `${span(f.main_red.secs)}, ${f.main_red.episodes} ${f.main_red.episodes === 1 ? "time" : "times"}`}</Num>
-              {f.main_red.repo && <span className={`ml-1 ${sub}`}>{f.main_red.repo.split("/")[1]}</span>}
-            </span>
-          ) : (
-            <NotYet m={missingFor(o, "failures.main_red")} />
-          )}
-        </div>
-        {f.main_red?.mean_to_green_secs != null && <p className={sub}>mean time to green, 8 weeks: {span(f.main_red.mean_to_green_secs)}</p>}
-        <div className={row}>
-          <span>Reverts, 14 days</span>
-          {f.reverts ? <Num>{f.reverts.count}</Num> : <NotYet m={missingFor(o, "failures.reverts")} />}
-        </div>
-        {f.reverts && (
-          <p className={sub}>
-            CoderHelm&apos;s {f.reverts.coderhelm} of {f.reverts.coderhelm_merged} merged · people&apos;s {f.reverts.people} of {f.reverts.people_merged}
-          </p>
-        )}
-        <div className={row}>
-          <span title="A proxy, not DORA: CoderHelm sees merges, not deployments">Merged PRs later reverted or hotfixed, 30 days</span>
-          {f.proxy != null ? <Num>{pct(f.proxy)}</Num> : <NotYet m={missingFor(o, "failures.proxy")} />}
-        </div>
-        {f.suspects && f.suspects.length > 0 && (
-          <ul className="space-y-1" data-testid="failure-suspects">
-            {f.suspects.slice(0, 3).map((x) => (
-              <li key={`${x.kind}-${x.target}`} className="text-xs text-zinc-300">
-                <span className="mr-1 rounded border border-amber-500/30 bg-amber-500/10 px-1 text-amber-200">{x.kind} suspect</span>
-                <Link href={prHref(x.target, scope)} className={`rounded underline underline-offset-2 ${focusRing}`}>
-                  {x.target.split("/")[1]}
-                </Link>{" "}
-                <span className="text-zinc-400">{x.reason}</span>
+                <span className="shrink-0 tabular-nums">{x.retries} pass on retry</span>
               </li>
             ))}
           </ul>
         )}
-        <div className="mt-2 rounded-md border border-zinc-800 px-3 py-2">
-          <div className={row}>
-            <span className={sub}>CI queue p95, capacity, not a failure</span>
-            {f.queue_p95_secs != null ? <span className="text-sm tabular-nums text-zinc-200">{span(f.queue_p95_secs)}</span> : <NotYet m={missingFor(o, "failures.queue_p95_secs")} />}
-          </div>
+      </div>
+    ),
+    k.zero(f.main_red?.episodes, "red main") && (
+      <div key="main">
+        <div className={row}>
+          <span>Main red this week</span>
+          <span className="text-right">
+            <Num>{`${span(f.main_red!.secs)}, ${f.main_red!.episodes} ${f.main_red!.episodes === 1 ? "time" : "times"}`}</Num>
+            {f.main_red!.repo && <span className={`ml-1 ${sub}`}>{f.main_red!.repo.split("/")[1]}</span>}
+          </span>
         </div>
+        {f.main_red!.mean_to_green_secs != null && <p className={sub}>mean time to green, 8 weeks: {span(f.main_red!.mean_to_green_secs)}</p>}
+      </div>
+    ),
+    k.zero(f.reverts?.count, "reverts") && (
+      <div key="reverts">
+        <div className={row}>
+          <span>Reverts, 14 days</span>
+          <Num>{f.reverts!.count}</Num>
+        </div>
+        <p className={sub}>
+          CoderHelm&apos;s {f.reverts!.coderhelm} of {f.reverts!.coderhelm_merged} merged · people&apos;s {f.reverts!.people} of {f.reverts!.people_merged}
+        </p>
+      </div>
+    ),
+    k.ready(f.proxy, "the revert-or-hotfix rate") && (
+      <div key="proxy" className={row}>
+        <span title="A proxy, not DORA: CoderHelm sees merges, not deployments">Merged PRs later reverted or hotfixed, 30 days</span>
+        <Num>{pct(f.proxy!)}</Num>
+      </div>
+    ),
+    f.suspects && f.suspects.length > 0 && (
+      <ul key="suspects" className="space-y-1" data-testid="failure-suspects">
+        {f.suspects.slice(0, 3).map((x) => (
+          <li key={`${x.kind}-${x.target}`} className="text-xs text-zinc-300">
+            <span className="mr-1 rounded border border-amber-500/30 bg-amber-500/10 px-1 text-amber-200">{x.kind} suspect</span>
+            <Link href={prHref(x.target, scope)} className={`rounded underline underline-offset-2 ${focusRing}`}>
+              {x.target.split("/")[1]}
+            </Link>{" "}
+            <span className="text-zinc-400">{x.reason}</span>
+          </li>
+        ))}
+      </ul>
+    ),
+    k.ready(f.queue_p95_secs, "the CI queue p95") && (
+      <div key="queue" className="rounded-md border border-zinc-800 px-3 py-2">
+        <div className={row}>
+          <span className={sub}>CI queue p95, capacity, not a failure</span>
+          <span className="text-sm tabular-nums text-zinc-200">{span(f.queue_p95_secs!)}</span>
+        </div>
+      </div>
+    ),
+  ].filter(Boolean);
+  return (
+    <Card id="failures" testId="panel-failures" title="Failures and incidents">
+      <div className="space-y-2">
+        {rows}
+        <Rest zeros={k.zeros} pending={k.pending} none="No" />
       </div>
     </Card>
   );
@@ -216,19 +239,28 @@ const COVERAGE: { key: "human" | "ai_only" | "non_owner" | "bypass" | "none"; la
 export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const r = o.review;
   const c = r.coverage;
+  const k = fold();
+  const covered = k.zero(c?.merged, "merges to read coverage from");
+  const humanFirst = k.ready(r.first_review_human, "first-review times");
+  const anyFirst = r.first_review_any != null;
+  const stamps = k.ready(r.rubber_stamp_by_size, "quick approvals by size");
+  const queue = k.ready(r.queue, "the first-review queue");
+  const conc = k.ready(r.concentration.top_share, "reviewer concentration");
+  const funnel = k.ready(r.funnel, "CoderHelm's findings");
   return (
     <Card id="review" testId="panel-review" title="Review health" aside="The system, no names">
       <div className="space-y-3">
+        {covered && c && (
         <div>
-          <h3 className={sub}>Merged PRs by coverage, 7 days{c ? ` (${c.merged})` : ""}</h3>
-          {c && c.merged > 0 ? (
+          <h3 className={sub}>Merged PRs by coverage, 7 days ({c.merged})</h3>
+          {c.merged > 0 && (
             <>
               <span role="img" aria-label={COVERAGE.map((k) => `${k.label} ${c[k.key]}`).join(", ")} className="mt-1 flex h-3 w-full overflow-hidden rounded-sm bg-zinc-800" data-testid="coverage-bar">
                 {COVERAGE.filter((k) => c[k.key] > 0).map((k) => (
                   <span key={k.key} className={`${k.fill} h-full border-r border-zinc-950 last:border-r-0`} style={{ width: `${(c[k.key] / c.merged) * 100}%` }} />
                 ))}
               </span>
-              <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-zinc-300">
+              <ul className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-3 gap-y-0.5 text-xs text-zinc-300">
                 {COVERAGE.map((k) => (
                   <li key={k.key} className="flex items-center gap-1.5">
                     <span aria-hidden="true" className={`h-2 w-2 rounded-sm ${k.fill}`} />
@@ -238,35 +270,35 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
                 ))}
               </ul>
             </>
-          ) : (
-            <NotYet m={missingFor(o, "review.coverage")} className="block py-1" />
           )}
         </div>
+        )}
+        {(humanFirst || anyFirst) && (
         <dl className="grid grid-cols-2 gap-2 text-sm">
           <Metric label="First review, people" value={r.first_review_human ? `p50 ${dur(r.first_review_human.p50)} · p85 ${dur(r.first_review_human.p85)}` : null} m={missingFor(o, "review.first_review_human")} />
           <Metric label="First review, any reviewer" value={r.first_review_any ? `p50 ${dur(r.first_review_any.p50)} · p85 ${dur(r.first_review_any.p85)}` : null} m={missingFor(o, "review.first_review_any")} />
         </dl>
+        )}
+        {stamps && r.rubber_stamp_by_size && (
         <div>
           <h3 className={sub}>Quick approvals with no comment, by PR size</h3>
-          {r.rubber_stamp_by_size ? (
+          {(
             <p className="text-sm text-zinc-200">
               small {r.rubber_stamp_by_size.small != null ? pct(r.rubber_stamp_by_size.small) : "under 10"} · medium {r.rubber_stamp_by_size.medium != null ? pct(r.rubber_stamp_by_size.medium) : "under 10"} · large{" "}
               {r.rubber_stamp_by_size.large != null ? pct(r.rubber_stamp_by_size.large) : "under 10"}
             </p>
-          ) : (
-            <NotYet m={missingFor(o, "review.rubber_stamp_by_size")} />
           )}
         </div>
+        )}
+        {(queue || (r.flow && r.flow.length >= 2)) && (
         <div>
           <h3 className={sub}>Waiting for a first human review</h3>
-          {r.queue ? (
+          {r.queue && (
             <p className="text-sm tabular-nums text-zinc-200" data-testid="review-queue">
               under 4h {r.queue.under_4h} · 4 to 24h {r.queue.h4_24} · 1 to 3d {r.queue.d1_3} ·{" "}
               <Num href={hrefOf({ list: "stage=first_review&past=p85" }, scope)}>over 3d {r.queue.over_3d}</Num>
               {r.gap != null && <span className="text-zinc-400"> · gap {signed(r.gap)} this week</span>}
             </p>
-          ) : (
-            <NotYet m={missingFor(o, "review.queue")} />
           )}
           {r.flow && r.flow.length >= 2 && (
             <div className="mt-1">
@@ -286,23 +318,24 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
             </div>
           )}
         </div>
+        )}
+        {(conc || (r.single_reviewer_paths && r.single_reviewer_paths.length > 0)) && (
         <div className="text-sm text-zinc-200">
-          {r.concentration.top_share != null ? (
+          {conc && r.concentration.top_share != null && (
             <p data-testid="review-concentration">
               The busiest 20% of reviewers did <span className="tabular-nums text-zinc-50">{pct(r.concentration.top_share)}</span> of human reviews
               {r.concentration.delta != null && <span className="text-zinc-400"> ({signed(Math.round(r.concentration.delta * 100))} pts)</span>}.
             </p>
-          ) : (
-            <NotYet m={missingFor(o, "review.concentration")} />
           )}
-          <p className={sub}>
-            Single-reviewer paths:{" "}
-            {r.single_reviewer_paths ? r.single_reviewer_paths.map((x) => `${x.repo.split("/")[1]} ${x.path}`).join(", ") || "none" : <NotYet m={missingFor(o, "review.concentration.where")} />}
-          </p>
+          {r.single_reviewer_paths && r.single_reviewer_paths.length > 0 && (
+            <p className={sub}>Single-reviewer paths: {r.single_reviewer_paths.map((x) => `${x.repo.split("/")[1]} ${x.path}`).join(", ")}</p>
+          )}
         </div>
+        )}
+        {funnel && r.funnel && (
         <div>
           <h3 className={sub}>CoderHelm&apos;s findings</h3>
-          {r.funnel ? (
+          {(
             <ol className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums text-zinc-200" data-testid="review-funnel">
               <li>raised {r.funnel.raised}</li>
               <li aria-hidden="true" className="text-zinc-400">/</li>
@@ -316,10 +349,10 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
               </li>
               <li className="w-full text-xs text-zinc-400">dismissed as incorrect {r.funnel.incorrect}</li>
             </ol>
-          ) : (
-            <p className="text-sm text-zinc-400">No CoderHelm reviews in this window.</p>
           )}
         </div>
+        )}
+        <Rest zeros={k.zeros} pending={k.pending} none="No" />
       </div>
     </Card>
   );
@@ -327,96 +360,118 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
 
 const SEV = ["critical", "high", "medium", "low"] as const;
 
+/** "1 critical · 2 high", leaving out the severities with none. */
+function bySeverity(c: Record<(typeof SEV)[number], number>): string {
+  return SEV.filter((k) => c[k] > 0)
+    .map((k) => `${c[k]} ${k}`)
+    .join(" · ");
+}
+
 /** Security fixes against the org's SLA, bypasses, approvals and CoderHelm's own exempt merges. */
 export function SecurityPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const s = o.security;
-  return (
-    <Card id="security" testId="panel-security" title="Security and policy" aside={`SLA ${s.sla_days.critical}/${s.sla_days.high}/${s.sla_days.medium}/${s.sla_days.low} days; known-exploited counts as critical`}>
-      <div className="space-y-2">
+  const k = fold();
+  const total = (c: Record<(typeof SEV)[number], number> | null | undefined) => (c ? SEV.reduce((a, x) => a + c[x], 0) : null);
+  const rows = [
+    k.zero(total(s.open), "open security fixes") && (
+      <div key="open" className={row}>
+        <span>Open security fixes</span>
+        <span className="text-sm tabular-nums text-zinc-200">{bySeverity(s.open!)}</span>
+      </div>
+    ),
+    k.zero(s.past_sla?.length, "fixes past their SLA") && (
+      <div key="sla">
         <div className={row}>
-          <span>Open security fixes</span>
-          {s.open ? (
-            <span className="text-sm tabular-nums text-zinc-200">{SEV.map((k) => `${k.slice(0, 4)} ${s.open![k]}`).join(" · ")}</span>
-          ) : (
-            <NotYet m={missingFor(o, "security.open")} />
-          )}
+          <span>Past SLA</span>
+          <Num testId="security-past-sla">{s.past_sla!.length}</Num>
         </div>
-        <div>
-          <div className={row}>
-            <span>Past SLA</span>
-            {s.past_sla ? <Num testId="security-past-sla">{s.past_sla.length}</Num> : <NotYet m={missingFor(o, "security.past_sla")} />}
-          </div>
-          {s.past_sla && s.past_sla.length > 0 && (
-            <ul className="mt-1 space-y-0.5">
-              {s.past_sla.slice(0, 3).map((x) => (
-                <li key={x.key} className={`${sub} flex justify-between gap-2`}>
-                  <Link href={prHref(x.key, scope)} className={`truncate rounded underline underline-offset-2 hover:text-zinc-100 ${focusRing}`}>
-                    {x.key.split("/")[1]} ({x.severity})
-                  </Link>
-                  <span className="shrink-0 tabular-nums">{dur(x.age_secs)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className={row}>
-          <span>Bypass merges</span>
-          {s.bypasses ? (
-            <span>
-              <Num testId="security-bypasses">{s.bypasses.count}</Num>
-              <span className={`ml-1 ${sub}`}>{s.bypasses.reviewed_after} reviewed after</span>
-            </span>
-          ) : (
-            <NotYet m={missingFor(o, "security.bypasses")} />
-          )}
-        </div>
-        <div className={row}>
-          <span>Exempt merges by CoderHelm</span>
-          {s.exempt_by_coderhelm != null ? <Num>{s.exempt_by_coderhelm}</Num> : <NotYet m={missingFor(o, "security.exempt_by_coderhelm")} />}
-        </div>
+        <ul className="mt-1 space-y-0.5">
+          {s.past_sla!.slice(0, 3).map((x) => (
+            <li key={x.key} className={`${sub} flex justify-between gap-2`}>
+              <Link href={prHref(x.key, scope)} className={`truncate rounded underline underline-offset-2 hover:text-zinc-100 ${focusRing}`}>
+                {x.key.split("/")[1]} ({x.severity})
+              </Link>
+              <span className="shrink-0 tabular-nums">{dur(x.age_secs)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ),
+    k.zero(s.bypasses?.count, "bypass merges") && (
+      <div key="bypass" className={row}>
+        <span>Bypass merges</span>
+        <span>
+          <Num testId="security-bypasses">{s.bypasses!.count}</Num>
+          <span className={`ml-1 ${sub}`}>{s.bypasses!.reviewed_after} reviewed after</span>
+        </span>
+      </div>
+    ),
+    k.zero(s.exempt_by_coderhelm, "exempt merges by CoderHelm", true) && (
+      <div key="exempt" className={row}>
+        <span>Exempt merges by CoderHelm</span>
+        <Num>{s.exempt_by_coderhelm}</Num>
+      </div>
+    ),
+    k.zero(s.no_human_approval?.total, "merges without a human approval", true) && (
+      <div key="human">
         <div className={row}>
           <span>Merged with no independent human approval</span>
-          {s.no_human_approval ? <Num>{s.no_human_approval.total}</Num> : <NotYet m={missingFor(o, "security.no_human_approval")} />}
+          <Num>{s.no_human_approval!.total}</Num>
         </div>
-        {s.no_human_approval && s.no_human_approval.total > 0 && (
-          <p className={sub}>
-            people&apos;s {s.no_human_approval.person} · CoderHelm&apos;s {s.no_human_approval.coderhelm} · other bots&apos; {s.no_human_approval.bot}
-          </p>
-        )}
+        <p className={sub}>
+          people&apos;s {s.no_human_approval!.person} · CoderHelm&apos;s {s.no_human_approval!.coderhelm} · other bots&apos; {s.no_human_approval!.bot}
+        </p>
+      </div>
+    ),
+    k.zero(s.sensitive_without_owner, "sensitive-path merges without an owner", true) && (
+      <div key="sensitive" className={row}>
+        <span>Sensitive paths merged without an owner</span>
+        <Num>{s.sensitive_without_owner}</Num>
+      </div>
+    ),
+    k.zero(total(s.alerts?.open_without_pr), "security alerts without a PR") && (
+      <div key="alerts">
         <div className={row}>
-          <span>Sensitive paths merged without an owner</span>
-          {s.sensitive_without_owner != null ? <Num>{s.sensitive_without_owner}</Num> : <NotYet m={missingFor(o, "security.sensitive_without_owner")} />}
+          <span>Security alerts with no PR</span>
+          <span className="text-sm tabular-nums text-zinc-200" data-testid="security-alerts">
+            {bySeverity(s.alerts!.open_without_pr)}
+          </span>
         </div>
-        <div>
-          <div className={row}>
-            <span>Security alerts with no PR</span>
-            {s.alerts ? (
-              <span className="text-sm tabular-nums text-zinc-200" data-testid="security-alerts">
-                {SEV.map((k) => `${k.slice(0, 4)} ${s.alerts!.open_without_pr[k]}`).join(" · ")}
-              </span>
-            ) : (
-              <NotYet m={missingFor(o, "security.alerts")} />
-            )}
-          </div>
-          {s.alerts && (
-            <p className={sub} data-testid="security-alerts-text">
-              {s.alerts.text}
-              {s.alerts.code_scanning === "needs_permission" && " Code scanning alerts need the security events permission."}
-            </p>
-          )}
-        </div>
-        {s.dependency && (
-          <div>
-            <h3 className={sub}>Dependency PRs, 30 days: merged · superseded</h3>
-            <ul className="text-sm text-zinc-200">
-              {s.dependency.map((d) => (
-                <li key={d.group} className="flex justify-between gap-2 tabular-nums">
-                  <span>{d.group}</span>
-                  <span>{d.merge_rate != null ? `${pct(d.merge_rate)} · ${pct(d.superseded ?? 0)}` : "under 10 PRs"}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <p className={sub} data-testid="security-alerts-text">
+          {s.alerts!.text}
+        </p>
+      </div>
+    ),
+    s.dependency && s.dependency.some((d) => d.merge_rate != null) && (
+      <div key="deps">
+        <h3 className={sub}>Dependency PRs, 30 days: merged · superseded</h3>
+        <ul className="text-sm text-zinc-200">
+          {s.dependency
+            .filter((d) => d.merge_rate != null)
+            .map((d) => (
+              <li key={d.group} className="flex justify-between gap-2 tabular-nums">
+                <span>{d.group}</span>
+                <span>{`${pct(d.merge_rate!)} · ${pct(d.superseded ?? 0)}`}</span>
+              </li>
+            ))}
+        </ul>
+      </div>
+    ),
+  ].filter(Boolean);
+  return (
+    <Card
+      id="security"
+      testId="panel-security"
+      title="Security and policy"
+      aside={<span title="Known-exploited counts as critical">{`SLA ${s.sla_days.critical} / ${s.sla_days.high} / ${s.sla_days.medium} / ${s.sla_days.low} days`}</span>}
+    >
+      <div className="space-y-2">
+        {rows}
+        <Rest zeros={k.zeros} pending={k.pending} none="No" />
+        {s.alerts?.code_scanning === "needs_permission" && (
+          <p className={sub} data-testid="security-code-scanning">
+            Code scanning alerts need the security events permission.
+          </p>
         )}
       </div>
     </Card>
