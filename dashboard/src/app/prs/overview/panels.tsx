@@ -387,6 +387,24 @@ export function SecurityPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
           <span>Sensitive paths merged without an owner</span>
           {s.sensitive_without_owner != null ? <Num>{s.sensitive_without_owner}</Num> : <NotYet m={missingFor(o, "security.sensitive_without_owner")} />}
         </div>
+        <div>
+          <div className={row}>
+            <span>Security alerts with no PR</span>
+            {s.alerts ? (
+              <span className="text-sm tabular-nums text-zinc-200" data-testid="security-alerts">
+                {SEV.map((k) => `${k.slice(0, 4)} ${s.alerts!.open_without_pr[k]}`).join(" · ")}
+              </span>
+            ) : (
+              <NotYet m={missingFor(o, "security.alerts")} />
+            )}
+          </div>
+          {s.alerts && (
+            <p className={sub} data-testid="security-alerts-text">
+              {s.alerts.text}
+              {s.alerts.code_scanning === "needs_permission" && " Code scanning alerts need the security events permission."}
+            </p>
+          )}
+        </div>
         {s.dependency && (
           <div>
             <h3 className={sub}>Dependency PRs, 30 days: merged · superseded</h3>
