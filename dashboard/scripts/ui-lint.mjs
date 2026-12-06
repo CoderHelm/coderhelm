@@ -52,6 +52,7 @@
 //   raw-hex          a hex color outside the token files (src/app/tokens.css, src/lib/tokens.ts).
 //                    Classes take semantic colors (`text-fg-muted`, `bg-warn-soft`); code that needs
 //                    a value (charts, QR codes) reads TOKENS from src/lib/tokens.ts
+//   radius-scale     an arbitrary radius (`rounded-[3px]`): radii are rounded-sm, md, lg, xl and full
 //   token-drift      a value in src/lib/tokens.ts that differs from its `--ch-*` twin in tokens.css
 //   Escape hatch for the three rules above, rare and with a reason: a comment on the line or the
 //   line above, `ui-lint-allow <rule>: <reason>`, or for a whole file (a brand's logo colors, a
@@ -544,6 +545,7 @@ for (const file of [...walk(SRC), ...walkCss(SRC)]) {
       if (/^text-\[\d*\.?\d+(px|rem|em|pt|%)\]$/.test(base)) push("type-ramp", i, col, `${tok}: an arbitrary font size. Use the ramp: text-xs 13, text-sm 15, text-base 16, text-lg 18, text-xl 20, text-2xl 24, text-3xl 32 (inline code: text-code-inline)`);
       else if (/^text-([4-9]xl)$/.test(base)) push("type-ramp", i, col, `${tok}: past the ramp; text-3xl (32px) is the largest`);
       else if (/^font-(thin|extralight|light|bold|extrabold|black)$/.test(base)) push("type-ramp", i, col, `${tok}: three weights only, font-normal, font-medium and font-semibold`);
+      else if (/^rounded(-[trblse]{1,2})?-\[/.test(base)) push("radius-scale", i, col, `${tok}: an arbitrary radius. Use rounded-sm (4), rounded-md (6), rounded-lg (8), rounded-xl (12) or rounded-full`);
       else if (base === "uppercase") push("type-ramp", i, col, "uppercase: labels and group headers are sentence case (DESIGN.md, Lists); a heading is <SectionHeading> or text-section-title");
       else if (/^leading-\[\d*\.?\d+(px|rem|em)?\]$/.test(base)) push("type-ramp", i, col, `${tok}: each size has its own line height; use leading-none, leading-tight or leading-relaxed if it must change`);
       const sp = base.match(SPACE);

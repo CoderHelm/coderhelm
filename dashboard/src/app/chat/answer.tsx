@@ -255,7 +255,7 @@ function CiteMarker({ doc }: { doc: SourceDoc }) {
           onClick={() => setOpen((o) => !o)}
           onMouseEnter={() => fine() && hover(true)}
           onMouseLeave={() => fine() && hover(false)}
-          className={`relative -top-[0.35em] mx-0.5 inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-[0.3rem] px-1 align-baseline text-xs font-semibold tabular-nums leading-none transition-colors motion-reduce:transition-none ${open ? "bg-inverse text-fg-inverse" : "bg-control text-fg-secondary hover:bg-control-hover hover:text-fg"} ${focusRing}`}
+          className={`relative -top-[0.35em] mx-0.5 inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-sm px-1 align-baseline text-xs font-semibold tabular-nums leading-none transition-colors motion-reduce:transition-none ${open ? "bg-inverse text-fg-inverse" : "bg-control text-fg-secondary hover:bg-control-hover hover:text-fg"} ${focusRing}`}
         >
           {doc.n}
         </button>

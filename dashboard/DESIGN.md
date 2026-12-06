@@ -121,6 +121,7 @@ Use the shared pieces before writing classes: `<Page>`, `<PageHeader>`,
   `font-bold`, `font-light`, `leading-[1.1]`, an `uppercase` label, a numeric
   `fontSize` in code;
 - `spacing-scale`: an arbitrary or off-scale padding, margin or gap;
+- `radius-scale`: an arbitrary radius (`rounded-[3px]`);
 - `raw-hex`: a hex color outside the two token files;
 - `token-drift`: `src/lib/tokens.ts` disagreeing with `tokens.css`;
 - `raw-color`: more palette color classes than the baseline.
