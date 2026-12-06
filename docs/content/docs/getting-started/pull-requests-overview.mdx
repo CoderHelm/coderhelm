@@ -129,7 +129,11 @@ Security fixes are measured against your org's deadlines. The defaults are **7 d
 - open fixes by severity, and the oldest past its deadline;
 - bypass merges, and whether anyone reviewed them afterwards;
 - merges with no independent human approval, split by who wrote them;
-- CoderHelm's own exempt merges and its merges without a person's approval.
+- CoderHelm's own exempt merges and its merges without a person's approval;
+- merges that touched a sensitive path without an owner's review;
+- open security alerts that no pull request addresses yet.
+
+Sensitive paths are set per repo in **Pull requests settings**. A repo that names none uses `**/auth/**`, `**/payments/**`, `**/secrets/**`, `**/infra/**` and `**/migrations/**`. For example, `acme/checkout` might list `cart/rounding/**` and `*.pem` instead. Dependabot alerts are counted when CoderHelm can read them. Code scanning alerts need the security events permission, and the panel says so until CoderHelm has it.
 
 CoderHelm reports these about itself, because nothing else would.
 
@@ -160,12 +164,11 @@ Click a repo to see the same overview for that repo alone. It adds the open pull
 
 The summary comes first, then the stages as a grid, the pull requests past usual, one line per panel that opens it, and the repos.
 
-## Digest, nudges and alerts
+## Digest and nudges
 
-Everything that reaches people is **off until a team turns it on**, and nothing is sent yet. Turning these on comes in a later release, and this page will say where. When they arrive, this is how they behave:
+Everything that reaches people is **off until a team turns it on** in **Pull requests settings** (open it from the overview's header; changing it needs the agent settings permission).
 
-- **Weekly digest:** sent by Slack or email on Monday morning, to subscribers only. It carries the summary, the three largest changes since last week, the pull requests past p95 by repo, obligation breaches and CoderHelm's line.
+- **Weekly digest:** sent Monday at 13:00 UTC to the team's Slack or Teams channels, or by email to the team members you list (never an address outside the team). It carries the summary, the three largest changes since last week, the pull requests past p95 by repo, obligation breaches and CoderHelm's line.
 - **Nudges:** turned on per team, and sent privately to whoever holds the turn. A pull request is nudged when it crosses its stage's p85, again two and four working days later, then never again. One with activity in the last working day is skipped.
-- **Alerts for leaders:** a breached obligation, main red for longer than usual, a repo whose review queue is growing while its old pull requests are outside their range, or data that stopped updating for more than an hour.
 
 CoderHelm never closes an idle pull request on its own.

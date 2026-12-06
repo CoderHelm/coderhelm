@@ -101,6 +101,11 @@ function Overview() {
           ? "One repo's open pull requests against its own history: where they wait, for whom, and whether that is usual here."
           : "Where your org's pull requests wait, for whom, and whether that is usual for this org."
       }
+      actions={
+        <Link href="/prs/overview/settings" className={linkButton} data-testid="overview-settings-link">
+          Settings
+        </Link>
+      }
     />
   );
 
