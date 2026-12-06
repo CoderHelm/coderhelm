@@ -1,0 +1,71 @@
+import fs from "node:fs";
+import path from "node:path";
+import { expect, test } from "@playwright/test";
+import { mockOverview } from "./prs-overview-mock";
+import { sized, type Size } from "./prs-overview-sizes";
+
+// The overview at three sizes of org (one repo with three open pull requests
+// and no history; 14 repos and about 40 open; about 300 open) and four widths.
+// Each is captured, and the layout rules hold at every one: no tooltip is
+// visible until something is hovered or focused, the age chart is never
+// taller than its marks need, and a handful of pull requests is a list, not
+// an empty plot.
+
+const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "overview-sizes");
+const TAG = process.env.E2E_SHOTS_TAG || "after";
+const WIDTHS = [1440, 1280, 1024, 375];
+const SIZES: Size[] = ["sparse", "medium", "big"];
+
+for (const size of SIZES) {
+  for (const width of WIDTHS) {
+    test(`overview, ${size} org at ${width}px: captured, nothing floating at rest, the chart sized to its marks`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await mockOverview(page, () => sized(size));
+      await page.goto("/prs/overview?org=acme");
+      await expect(page.getByTestId("overview-summary")).toBeVisible();
+      await page.mouse.move(0, 0);
+      fs.mkdirSync(SHOTS_DIR, { recursive: true });
+      await page.screenshot({ path: path.join(SHOTS_DIR, `org-polish-${TAG}-${size}-${width}.png`), fullPage: true });
+      if (width >= 640) await page.getByTestId("overview-aging").screenshot({ path: path.join(SHOTS_DIR, `org-polish-${TAG}-${size}-${width}-aging.png`) });
+
+      // Nothing floats over the page until a mark is hovered or focused.
+      await expect(page.locator('[role="tooltip"]:visible')).toHaveCount(0);
+
+      if (width >= 640) {
+        const aging = page.getByTestId("overview-aging");
+        await expect(aging).toBeVisible();
+        const marks = sized(size).aging.dots.length;
+        if (marks < 10) {
+          // A few pull requests are a list with their ages, not a plot.
+          await expect(aging.getByTestId("aging-chart")).toHaveCount(0);
+          await expect(aging.getByTestId("aging-row")).toHaveCount(marks);
+        } else {
+          const chart = aging.getByTestId("aging-chart");
+          const box = await chart.boundingBox();
+          expect(box && box.height, "the chart is never taller than 320px").toBeLessThanOrEqual(320);
+          // Axis words are body size or smaller.
+          const sizes = await chart.locator("text").evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize) * (e.getBoundingClientRect().height / Math.max(1, (e as SVGTextElement).getBBox().height))));
+          expect(Math.max(...sizes), "axis labels are at most 13px on screen").toBeLessThanOrEqual(13.5);
+          // A mark shows its tooltip on hover, and it goes away after.
+          await chart.getByTestId("aging-dot").first().hover();
+          await expect(page.locator('[role="tooltip"]:visible')).toHaveCount(1);
+          await page.mouse.move(0, 0);
+          await expect(page.locator('[role="tooltip"]:visible')).toHaveCount(0);
+        }
+        // The legend names only what is drawn.
+        const legend = aging.getByTestId("aging-legend");
+        if ((await legend.count()) > 0) {
+          for (const item of await legend.locator("[data-mark]").all()) {
+            const mark = await item.getAttribute("data-mark");
+            expect(await aging.locator(`[data-marks~="${mark}"]`).count(), `legend item ${mark} is drawn`).toBeGreaterThan(0);
+          }
+        }
+      }
+
+      // No sideways scroll at any width.
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways).toBeLessThanOrEqual(1);
+
+    });
+  }
+}

@@ -14,7 +14,7 @@ import { ChevronRightIcon } from "@/components/icons";
 import { focusRing, linkButton } from "@/components/ui";
 import { AnyLink, Card, NotYet } from "./parts";
 import { EventsPanel, FailuresPanel, phoneSentences, ReviewPanel, SecurityPanel, StalePanel } from "./panels";
-import { AgingChart, CycleScatter, MixBar, MixLegend, QueueFlow, Sparkline, StageFlow, type Brushed } from "./charts";
+import { AgingChart, AgingList, AGING_LIST_UNDER, CycleScatter, MixBar, MixLegend, QueueFlow, Sparkline, StageFlow, type Brushed } from "./charts";
 import {
   dur,
   durLong,
@@ -433,19 +433,19 @@ function Strip({ o, scope, phone }: { o: PrsOverview; scope: Scope; phone?: bool
                   <span className="truncate" title={look.label}>{look.short}</span>
                 </span>
                 <span className="mt-1 flex items-baseline gap-2">
-                  <span className="text-2xl font-semibold tabular-nums text-zinc-50">{c.count}</span>
+                  <span className={`text-2xl font-semibold tabular-nums ${c.count === 0 ? "text-zinc-500" : "text-zinc-50"}`}>{c.count}</span>
                   {c.delta != null ? (
                     <span className="text-xs tabular-nums text-zinc-400">{signed(c.delta)}</span>
                   ) : (
-                    !phone && <NotYet m={deltaMissing} className="truncate" />
+                    !phone && !o.history.young && <NotYet m={deltaMissing} className="truncate" />
                   )}
                 </span>
-                {!phone && (
+                {!phone && (c.spark || c.past_p85) ? (
                   <span className="mt-1 flex min-h-4 items-center justify-between gap-2 text-xs text-zinc-400">
                     {c.spark ? <Sparkline values={c.spark} label={`${look.label}, 8 weeks`} /> : <span />}
                     {c.past_p85 ? <span className="text-amber-300">{c.past_p85} past p85</span> : null}
                   </span>
-                )}
+                ) : null}
               </Link>
             </li>
           );
@@ -473,29 +473,42 @@ function Strip({ o, scope, phone }: { o: PrsOverview; scope: Scope; phone?: bool
 /** The staleness states over the same open PRs: stale (by whose turn), abandoned, zombie, drift, blocked by main. */
 function Conditions({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const c = o.conditions;
-  const item = (label: string, n: number | null, q: string | null, path: string, extra?: string) => (
-    <span className="inline-flex items-baseline gap-1">
-      {label}{" "}
-      {n == null ? (
-        <NotYet m={missingFor(o, `conditions.${path}`)} />
-      ) : q ? (
-        <Link href={hrefOf({ list: q }, scope) ?? "/prs"} className={`rounded tabular-nums text-zinc-50 underline decoration-zinc-700 underline-offset-4 hover:decoration-zinc-300 ${focusRing}`}>
-          {n}
-        </Link>
-      ) : (
-        <span className="tabular-nums text-zinc-50">{n}</span>
-      )}
-      {extra && <span className="text-xs text-zinc-400">{extra}</span>}
-    </span>
-  );
+  const pending: string[] = [];
+  const item = (label: string, n: number | null, q: string | null, extra?: string) => {
+    if (n == null) {
+      pending.push(label);
+      return null;
+    }
+    return (
+      <span key={label} className="inline-flex items-baseline gap-1">
+        {label}{" "}
+        {q && n > 0 ? (
+          <Link href={hrefOf({ list: q }, scope) ?? "/prs"} className={`rounded tabular-nums text-zinc-50 underline decoration-zinc-700 underline-offset-4 hover:decoration-zinc-300 ${focusRing}`}>
+            {n}
+          </Link>
+        ) : (
+          <span className={`tabular-nums ${n > 0 ? "text-zinc-50" : "text-zinc-400"}`}>{n}</span>
+        )}
+        {extra && n > 0 && <span className="text-xs text-zinc-400">{extra}</span>}
+      </span>
+    );
+  };
+  const items = [
+    item("stale", c.stale?.count ?? null, "view=stale", c.stale ? `(reviewer ${c.stale.reviewer}, author ${c.stale.author}${c.stale.delta != null ? `, ${signed(c.stale.delta)}` : ""})` : undefined),
+    item("abandoned?", c.abandoned, "view=stale&past=p95"),
+    item("zombie", c.zombie, null),
+    item("high drift", c.high_drift, null),
+    item("blocked by main", c.blocked_by_main, "state=checks_failing"),
+  ];
   return (
     <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-300" data-testid="strip-conditions">
       <span className="text-zinc-400">Condition:</span>
-      {item("stale", c.stale?.count ?? null, "view=stale", "stale", c.stale ? `(reviewer ${c.stale.reviewer}, author ${c.stale.author}${c.stale.delta != null ? `, ${signed(c.stale.delta)}` : ""})` : undefined)}
-      {item("abandoned?", c.abandoned, "view=stale&past=p95", "abandoned")}
-      {item("zombie", c.zombie, null, "zombie")}
-      {item("high drift", c.high_drift, null, "high_drift")}
-      {item("blocked by main", c.blocked_by_main, "state=checks_failing", "blocked_by_main")}
+      {items}
+      {pending.length > 0 && (
+        <span className="text-xs text-zinc-400" data-testid="not-yet" title={pending.map((p) => missingFor(o, `conditions.${p === "abandoned?" ? "abandoned" : p.replace(/ /g, "_")}`)?.text).filter(Boolean).join(" ")}>
+          {pending.join(" and ")}: not enough history yet
+        </span>
+      )}
     </p>
   );
 }
@@ -511,39 +524,50 @@ function TurnLink({ scope, q, label, n }: { scope: Scope; q: string; label: stri
 function Aging({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const [brush, setBrush] = useState<Brushed | null>(null);
   const t = o.thresholds;
+  const n = o.aging.dots.length;
+  const list = n > 0 && n < AGING_LIST_UNDER;
+  const bands = !t.cycle && t.external && t.bands.length > 0 && !list;
   return (
     <Card
       id="aging"
       testId="overview-aging"
-      title="Age of open PRs"
+      title={
+        <>
+          Age of open PRs <span className="font-normal tabular-nums text-zinc-400">{o.aging.total}</span>
+        </>
+      }
       aside={
         t.cycle ? (
           <span>
-            Lines: {t.scope === "repo" && !t.inherited ? "this repo's" : "the org's"} merged PRs, 90 days{t.inherited ? " (this repo has under 30 merges, so the org's)" : ""}
+            Lines: {t.scope === "repo" && !t.inherited ? "this repo's" : "the org's"} merged PRs, 90 days{t.inherited ? " (the org's: under 30 merges here)" : ""}
           </span>
-        ) : (
-          <NotYet m={missingFor(o, "thresholds.cycle")} />
-        )
+        ) : n > 0 ? (
+          <span title={missingFor(o, "thresholds.cycle")?.text}>No percentile lines until PRs merge here</span>
+        ) : null
       }
     >
-      {t.external && (
+      {bands && (
         <p className="mb-2 text-xs text-zinc-400" data-testid="aging-external">
-          {o.history.weeks < t.min_weeks ? `${o.history.weeks} of ${t.min_weeks} weeks of history: ` : ""}the shaded bands are external benchmarks, labeled as such, not this org&apos;s numbers.
+          Dashed blue lines are external benchmarks, not this org&apos;s numbers.
         </p>
       )}
-      {o.aging.dots.length === 0 ? (
-        <p className="py-10 text-center text-sm text-zinc-400">No open pull requests.</p>
+      {n === 0 ? (
+        <p className="text-sm text-zinc-400">No open pull requests.</p>
+      ) : list ? (
+        <AgingList overview={o} scope={scope} />
       ) : (
         <AgingChart overview={o} scope={scope} onBrush={setBrush} />
       )}
       {o.aging.shown < o.aging.total && (
-        <p className="mt-1 text-xs text-zinc-400">
+        <p className="mt-2 text-xs text-zinc-400">
           Showing the {o.aging.shown} oldest of {o.aging.total}.
         </p>
       )}
-      <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm text-zinc-200" data-testid="aging-bubble">
-        {brush?.sentence ?? ""}
-      </p>
+      {!list && n > 0 && (
+        <p role="status" aria-live="polite" className="mt-2 text-sm text-zinc-200 empty:hidden" data-testid="aging-bubble">
+          {brush?.sentence ?? ""}
+        </p>
+      )}
     </Card>
   );
 }
@@ -875,6 +899,18 @@ function RepoViews({ o }: { o: PrsOverview }) {
   );
 }
 
+/** Failures and review health before anything has merged: one line, not two empty frames. */
+function PendingPanels() {
+  return (
+    <section className={`${cardClass} min-w-0`} data-testid="panel-pending">
+      <h2 className="text-sm font-semibold text-zinc-100">Failures and review health</h2>
+      <p className="mt-1 text-sm text-zinc-400">
+        These fill in once pull requests merge here: CI first-try rate, flaky checks, main red time and reverts; review coverage, wait for a first review, and quick approvals.
+      </p>
+    </section>
+  );
+}
+
 function HistoryNote({ o }: { o: PrsOverview }) {
   const b = o.history.backfill;
   if (b && !b.done) {
@@ -889,7 +925,9 @@ function HistoryNote({ o }: { o: PrsOverview }) {
   return (
     <p className="mt-4 rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-sm text-zinc-300" data-testid="history-note">
       {o.history.young
-        ? `CoderHelm has ${o.history.weeks === 1 ? "1 week" : `${o.history.weeks} weeks`} of pull request history here. Week-over-week changes and 8-week ranges need ${o.thresholds.min_weeks}; until then they say "not enough history yet", and the percentile lines stand beside external benchmarks.`
+        ? o.history.weeks === 0
+          ? "CoderHelm is new here, so there is no pull request history yet. Changes week over week, percentile lines and the failure and review numbers fill in as pull requests merge."
+          : `CoderHelm has ${o.history.weeks === 1 ? "1 week" : `${o.history.weeks} weeks`} of pull request history here. Week-over-week changes and 8-week ranges need ${o.thresholds.min_weeks}; until then they say "not enough history yet".`
         : `This repo has fewer than ${o.thresholds.min_merged} merges in 90 days, so its thresholds are the org's.`}
     </p>
   );
@@ -899,6 +937,10 @@ function OverviewBody({ data, scope }: { data?: PrsOverview; scope?: Scope }) {
   if (!data || !scope) return <OverviewSkeletonBody />;
   const o = data;
   const ph = phoneSentences(o);
+  // Nothing has merged yet: failures and review health have nothing to say.
+  const noHistory = o.history.merged_90d === 0;
+  // A handful of open PRs: their ages are a short list, the width of the page.
+  const few = o.aging.dots.length < AGING_LIST_UNDER;
   return (
     <>
       <Summary o={o} scope={scope} />
@@ -910,17 +952,50 @@ function OverviewBody({ data, scope }: { data?: PrsOverview; scope?: Scope }) {
           <RepoTable o={o} scope={scope} />
         </div>
         <RepoViews o={o} />
-        <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-3">
-          <div className="min-w-0 xl:col-span-2">
-            <Aging o={o} scope={scope} />
-          </div>
-          <StalePanel o={o} scope={scope} />
-        </div>
-        <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-          <FailuresPanel o={o} scope={scope} />
-          <ReviewPanel o={o} scope={scope} />
-          <SecurityPanel o={o} scope={scope} />
-        </div>
+        {few ? (
+          <>
+            <div className="mt-4">
+              <Aging o={o} scope={scope} />
+            </div>
+            {noHistory && (
+              <div className="mt-4">
+                <PendingPanels />
+              </div>
+            )}
+            <div className={`mt-4 grid min-w-0 items-start gap-4 lg:grid-cols-2 ${noHistory ? "" : "xl:grid-cols-3"}`}>
+              <StalePanel o={o} scope={scope} />
+              <SecurityPanel o={o} scope={scope} />
+              {!noHistory && (
+                <>
+                  <FailuresPanel o={o} scope={scope} />
+                  <ReviewPanel o={o} scope={scope} />
+                </>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-3">
+              <div className="min-w-0 xl:col-span-2">
+                <Aging o={o} scope={scope} />
+              </div>
+              <StalePanel o={o} scope={scope} />
+            </div>
+            <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+              {noHistory ? (
+                <div className="min-w-0 xl:col-span-2">
+                  <PendingPanels />
+                </div>
+              ) : (
+                <>
+                  <FailuresPanel o={o} scope={scope} />
+                  <ReviewPanel o={o} scope={scope} />
+                </>
+              )}
+              <SecurityPanel o={o} scope={scope} />
+            </div>
+          </>
+        )}
         <div className="mt-4">
           <EventsPanel o={o} scope={scope} />
         </div>
@@ -931,17 +1006,30 @@ function OverviewBody({ data, scope }: { data?: PrsOverview; scope?: Scope }) {
       {/* Phone: priority order; each panel one sentence that opens it. */}
       <div className="mt-4 space-y-4 sm:hidden" data-testid="overview-phone">
         <Strip o={o} scope={scope} phone />
-        <PastUsual o={o} scope={scope} />
+        {few ? (
+          o.aging.dots.length > 0 && (
+            <Card id="aging-phone" testId="overview-aging-phone" title={`Open PRs by age ${o.aging.dots.length}`}>
+              <AgingList overview={o} scope={scope} />
+            </Card>
+          )
+        ) : (
+          <PastUsual o={o} scope={scope} />
+        )}
+        {noHistory && <PendingPanels />}
         <div className="space-y-2">
           <PhoneFold testId="phone-stale" sentence={ph.stale}>
             <StalePanel o={o} scope={scope} />
           </PhoneFold>
-          <PhoneFold testId="phone-failures" sentence={ph.failures}>
-            <FailuresPanel o={o} scope={scope} />
-          </PhoneFold>
-          <PhoneFold testId="phone-review" sentence={ph.review}>
-            <ReviewPanel o={o} scope={scope} />
-          </PhoneFold>
+          {!noHistory && (
+            <>
+              <PhoneFold testId="phone-failures" sentence={ph.failures}>
+                <FailuresPanel o={o} scope={scope} />
+              </PhoneFold>
+              <PhoneFold testId="phone-review" sentence={ph.review}>
+                <ReviewPanel o={o} scope={scope} />
+              </PhoneFold>
+            </>
+          )}
           <PhoneFold testId="phone-security" sentence={ph.security}>
             <SecurityPanel o={o} scope={scope} />
           </PhoneFold>

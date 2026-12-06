@@ -169,8 +169,35 @@ test("not enough history yet: young data says so instead of a zero", async ({ pa
   await open(page, "young");
   await expect(page.getByTestId("history-note")).toContainText("1 week");
   await expect(page.getByTestId("not-yet").first()).toBeVisible();
-  await expect(page.getByTestId("aging-external")).toBeVisible();
-  await expect(page.getByTestId("aging-band").first()).toBeAttached();
+  // The org has percentile lines of its own, so no external benchmark is drawn.
+  await expect(page.getByTestId("aging-line-p85")).toBeAttached();
+  await expect(page.getByTestId("aging-band")).toHaveCount(0);
+});
+
+test("without lines of its own, an external benchmark is one thin dashed line, labeled as external", async ({ page }) => {
+  await open(page, () => {
+    const o = overview("young");
+    o.thresholds = { ...o.thresholds, cycle: null, external: true };
+    return o;
+  });
+  await expect(page.getByTestId("aging-external")).toContainText("external benchmarks");
+  const band = page.getByTestId("aging-band").first();
+  await expect(band).toBeAttached();
+  await expect(band.locator("line")).toHaveAttribute("stroke-width", "1");
+  await expect(band.locator("line")).toHaveAttribute("stroke-dasharray", "3 3");
+});
+
+test("a tooltip shows on hover or focus only, and the legend names only what is drawn", async ({ page }) => {
+  await open(page, "normal");
+  await expect(page.locator('[role="tooltip"]')).toHaveCount(0);
+  const dot = page.getByTestId("aging-dot").first();
+  await dot.focus();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await page.getByTestId("aging-select-past").focus();
+  await expect(page.locator('[role="tooltip"]')).toHaveCount(0);
+  // The normal week has no main blocked: its key isn't in the legend.
+  await expect(page.getByTestId("aging-legend").locator('[data-mark="blocked"]')).toHaveCount(0);
+  await expect(page.getByTestId("aging-legend").locator('[data-mark="person"]')).toBeVisible();
 });
 
 test("a backfill in progress shows how far it has read", async ({ page }) => {
