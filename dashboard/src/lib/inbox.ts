@@ -326,6 +326,27 @@ export async function loadInbox(): Promise<InboxResult> {
   return { rows: order(dedupe(rows)), sources, working };
 }
 
+// ── For you's decisions beyond its own read ────────────────────────────
+// GET /api/foryou carries pull requests, CoderHelm's questions and held
+// tool calls. Plans waiting on a person and security findings to settle come
+// from their own endpoints, as the Inbox read them; each fails on its own.
+
+/** Plans and security findings waiting on a person, as rows. */
+export async function loadDecisions(): Promise<{ rows: InboxRow[]; sources: InboxSource[] }> {
+  const sources: InboxSource[] = [];
+  const [plans, findings] = await Promise.all([
+    source("Plans", sources, () => api.listPlans().then((r) => r.plans)),
+    source("Security", sources, () => securityApi.findings({ status: "open" }).then((r) => urgent(r.findings))),
+  ]);
+  const rows: InboxRow[] = [];
+  for (const p of plans ?? []) {
+    const r = planRow(p);
+    if (r) rows.push(r);
+  }
+  for (const f of findings ?? []) rows.push(securityRow(f));
+  return { rows: order(rows), sources };
+}
+
 // ── The count on the Inbox tab ─────────────────────────────────────────
 // The same sources without reading each run: one call per source, at most
 // once every 30 seconds however often the shell asks (it asks on every

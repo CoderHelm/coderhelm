@@ -45,7 +45,7 @@ interface Backend {
 const OVER = ["closed", "cancelled", "merged", "retried", "archived"];
 
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
-  // "/" stays on Runs: the visit has begun (a phone's first visit opens the Inbox).
+  // "/" stays on Runs: the visit has begun (a phone's first visit opens For you).
   await page.addInitScript(() => {
     try {
       sessionStorage.setItem("ch-landed", "1");

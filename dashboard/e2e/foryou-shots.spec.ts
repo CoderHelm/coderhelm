@@ -1,0 +1,84 @@
+import { expect, test, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { openForYou } from "./foryou-data";
+
+// Screenshots of For you with the invented bookstore team, at 1440 and 375
+// wide, for the pull request and the docs. Written only when E2E_SHOTS_DIR
+// is set; the checks are in foryou.spec.ts.
+
+const DIR = process.env.E2E_SHOTS_DIR;
+
+async function shot(page: Page, name: string, full = false) {
+  fs.mkdirSync(DIR!, { recursive: true });
+  await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(DIR!, `${name}.png`), fullPage: full });
+}
+
+const DESKTOP = { width: 1440, height: 900 };
+const PHONE = { width: 375, height: 812 };
+
+test("desktop screenshots: For you and its states", async ({ page }) => {
+  test.skip(!DIR, "E2E_SHOTS_DIR is not set");
+  test.setTimeout(300_000);
+  await openForYou(page, "busy", DESKTOP);
+  await expect(page.getByTestId("fy-need")).toHaveCount(7);
+  await shot(page, "desktop-busy", true);
+  await shot(page, "desktop-busy-top");
+
+  // Why? on a suggestion, then the dismiss reasons.
+  const s = page.getByTestId("fy-suggestion").filter({ hasText: "BOOK-118" });
+  await s.getByTestId("fy-sug-why").click();
+  await s.scrollIntoViewIfNeeded();
+  await shot(page, "desktop-suggestion-why");
+  await s.getByTestId("fy-sug-dismiss").click();
+  await expect(page.getByTestId("fy-sug-reasons")).toBeVisible();
+  await page.getByTestId("fy-sug-reasons").scrollIntoViewIfNeeded();
+  await shot(page, "desktop-dismiss-reasons");
+
+  // The fit band's reasons.
+  await openForYou(page, "busy", DESKTOP);
+  await page.getByTestId("fy-ticket").filter({ hasText: "BOOK-115" }).getByTestId("fy-fit").click();
+  await expect(page.getByTestId("fy-fit-why")).toBeVisible();
+  await shot(page, "desktop-fit-popover");
+  await page.keyboard.press("Escape");
+
+  // Give to CoderHelm: the preview, then the run starting.
+  await page.getByTestId("fy-suggestion").filter({ hasText: "BOOK-112" }).getByTestId("fy-sug-accept").click();
+  await expect(page.getByTestId("fy-plan-text")).toBeVisible();
+  await shot(page, "desktop-give-sheet");
+  await page.getByTestId("fy-give-confirm").click();
+  await expect(page.getByTestId("fy-work").first()).toContainText("Add an empty state");
+  await shot(page, "desktop-after-give", true);
+
+  await page.getByTestId("fy-customize-open").click();
+  await expect(page.getByTestId("fy-customize")).toBeVisible();
+  await shot(page, "desktop-customize");
+
+  for (const st of ["quiet", "partial", "nc"] as const) {
+    await openForYou(page, st, DESKTOP);
+    await expect(page.getByTestId("fy-status")).toBeVisible();
+    await shot(page, `desktop-${st}`, true);
+  }
+  await page.route("**/api/foryou", async () => {
+    /* never answers: the loading state */
+  });
+  await page.goto("/foryou");
+  await expect(page.getByTestId("fy-loading")).toBeVisible();
+  await shot(page, "desktop-loading");
+});
+
+test("phone screenshots: For you at 375", async ({ page }) => {
+  test.skip(!DIR, "E2E_SHOTS_DIR is not set");
+  test.setTimeout(180_000);
+  await openForYou(page, "busy", PHONE);
+  await expect(page.getByTestId("fy-need")).toHaveCount(7);
+  await shot(page, "phone-busy");
+  await shot(page, "phone-busy-full", true);
+  await page.getByTestId("fy-need").filter({ hasText: "acme/billing#218" }).scrollIntoViewIfNeeded();
+  await shot(page, "phone-suggestion");
+  await openForYou(page, "nc", PHONE);
+  await expect(page.getByTestId("fy-not-connected")).toBeVisible();
+  await shot(page, "phone-not-connected");
+});
