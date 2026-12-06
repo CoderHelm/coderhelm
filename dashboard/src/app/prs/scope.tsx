@@ -111,12 +111,12 @@ export function RepoScope({
   const { owner, name } = splitRepo(repo);
   const label: ReactNode = repo ? (
     <>
-      {many && owner && <span className="text-zinc-400">{owner} / </span>}
+      {many && owner && <span className="text-fg-muted">{owner} / </span>}
       {name}
     </>
   ) : org && many ? (
     <>
-      <span className="text-zinc-400">{org} / </span>All repos
+      <span className="text-fg-muted">{org} / </span>All repos
     </>
   ) : (
     "All repos"
@@ -202,12 +202,12 @@ export function SettingUp({ read, total, unit, testId }: { read?: number; total?
         aria-valuemax={100}
         aria-valuenow={known ? share : undefined}
         aria-busy={!known || undefined}
-        className="mx-auto mt-4 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-zinc-800"
+        className="mx-auto mt-4 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-control"
       >
         {known ? (
-          <div className="h-full rounded-full bg-zinc-300" style={{ width: `${Math.max(share, 4)}%` }} />
+          <div className="h-full rounded-full bg-fg-secondary" style={{ width: `${Math.max(share, 4)}%` }} />
         ) : (
-          <div className="h-full w-1/3 rounded-full bg-zinc-500 motion-safe:animate-pulse" />
+          <div className="h-full w-1/3 rounded-full bg-neutral-solid motion-safe:animate-pulse" />
         )}
       </div>
     </EmptyState>

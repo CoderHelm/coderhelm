@@ -441,7 +441,6 @@ export function overview(kind: Scenario = "normal", repo?: string): PrsOverview 
     missing.push({ path: "review.flow", reason: "history", text: "Not enough history yet: the weekly flow needs 2 weeks of review logs." });
     missing.push({ path: "review.depth.rubber_stamp", reason: "history", text: "Not enough history yet: the repo's p10 approval time needs 30 approvals." });
     missing.push({ path: "review.rubber_stamp_by_size", reason: "history", text: "Not enough history yet: fewer than 10 qualifying PRs." });
-    missing.push({ path: "repo_view.flow", reason: "history", text: "Not enough history yet: the flow by stage needs 2 nightly snapshots." });
     missing.push({ path: "failures.main_red", reason: "history", text: "Not enough history yet: main's checks are read from this week on." });
     missing.push({ path: "failures.flaky", reason: "history", text: "Not enough history yet: a flaky check needs 10 runs." });
   }
@@ -613,23 +612,79 @@ export function overview(kind: Scenario = "normal", repo?: string): PrsOverview 
     missing,
     sources: [{ name: "records", read: "ok", detail: "" }],
   };
-  if (repo) {
-    const days = young ? 1 : 84;
-    o.repo_view = {
-      flow: young
-        ? null
-        : Array.from({ length: days }, (_, i) => ({
-            day: iso((days - i) * D).slice(0, 10),
-            stages: { draft: 1 + (i % 3 === 0 ? 1 : 0), first_review: 3 + Math.round(4 * Math.sin(i / 9) ** 2) + Math.floor(i / 20), in_review: 3 + (i % 5 === 0 ? 1 : 0), blocked: 1 + Math.floor(i / 30), coderhelm_working: i % 4 === 0 ? 1 : 0, approved: 2 },
-          })),
-      merged: Array.from({ length: 34 }, (_, i) => {
-        const r = rng(i + 5);
-        const ch = i % 4 === 0;
-        return { key: `${repo}#${200 + i}`, number: 200 + i, title: TITLES[i % TITLES.length], cycle_secs: Math.round((1 + r() * r() * 120) * H), merged_at: iso((90 - i * 2.5) * D), coderhelm: ch };
-      }),
-    };
-  }
+  o.trends = isEmpty ? null : trendsOf(kind, repo, young, all);
   return o;
+}
+
+/** A normal draw (Box-Muller) from the seeded generator. */
+function normal(r: () => number): number {
+  return Math.sqrt(-2 * Math.log(Math.max(1e-9, r()))) * Math.cos(2 * Math.PI * r());
+}
+
+const STAGE_KEYS: PrStage[] = ["draft", "first_review", "in_review", "blocked", "coderhelm_working", "approved"];
+
+/**
+ * The trends as history would give them: merges on weekdays at working
+ * hours (a weekend merge now and then), cycle times long-tailed and longer
+ * for ones that sat over a weekend, and the open count walking with
+ * weekday arrivals and merges. A young org's stage split begins 9 days ago.
+ */
+function trendsOf(kind: Scenario, repo: string | undefined, young: boolean, open: OverviewDot[]): NonNullable<PrsOverview["trends"]> {
+  const r = rng(kind.length * 131 + (repo?.length ?? 0) * 17 + 3);
+  const scale = repo ? 0.18 : 1;
+  const rate = (kind === "bad" ? 3.2 : kind === "quiet" ? 0.8 : 4.6) * scale;
+  const today = new Date(NOW);
+  today.setUTCHours(0, 0, 0, 0);
+  const dayStart = (back: number) => today.getTime() - back * D * 1000;
+  const merged: NonNullable<PrsOverview["trends"]>["merged"] = [];
+  let n = 900;
+  for (let back = 89; back >= 0; back--) {
+    const t0 = dayStart(back);
+    const wd = new Date(t0).getUTCDay();
+    const weekend = wd === 0 || wd === 6;
+    const want = weekend ? (r() < 0.15 * scale + 0.05 ? 1 : 0) : Math.max(0, Math.round(rate + normal(r) * Math.sqrt(rate)));
+    for (let k = 0; k < want; k++) {
+      const at = t0 + (9 + r() * 10) * H * 1000;
+      if (at > NOW) continue;
+      let cycle = Math.exp(Math.log(19 * H) + normal(r) * 1.15);
+      // Waiting through a weekend adds it.
+      if (wd <= 2 && r() < 0.35) cycle += 2 * D;
+      cycle = Math.min(40 * D, Math.max(12 * 60, cycle));
+      const rp = repo ?? REPOS[Math.floor(r() * 9)];
+      const number = n++;
+      merged.push({ key: `${rp}#${number}`, repo: rp, number, title: TITLES[Math.floor(r() * TITLES.length)], merged_at: new Date(at).toISOString(), cycle_secs: Math.round(cycle), coderhelm: r() < 0.18 });
+    }
+  }
+  // Open per day: walk back from today's open, weekdays moving, weekends still.
+  const nowByStage: Record<string, number> = {};
+  for (const d of open) nowByStage[d.stage] = (nowByStage[d.stage] ?? 0) + 1;
+  let total = open.length;
+  const days: NonNullable<PrsOverview["trends"]>["flow"] = [];
+  const split = young ? 9 : 84;
+  for (let back = 0; back < 84; back++) {
+    const t0 = dayStart(back);
+    const wd = new Date(t0).getUTCDay();
+    const stages: Partial<Record<PrStage, number>> = {};
+    if (back < split) {
+      let left = total;
+      STAGE_KEYS.forEach((st, i) => {
+        const share = (nowByStage[st] ?? 0) / Math.max(1, open.length);
+        const v = i === STAGE_KEYS.length - 1 ? left : Math.max(0, Math.min(left, Math.round(total * share + normal(r) * 0.8)));
+        stages[st] = v;
+        left -= v;
+      });
+    }
+    days.unshift({ day: new Date(t0).toISOString().slice(0, 10), stages: back < split ? stages : {}, total, unknown: back < split ? 0 : total });
+    const weekend = wd === 0 || wd === 6;
+    if (!weekend) total = Math.max(0, total + Math.round(normal(r) * 2.2 * Math.sqrt(scale) + (kind === "bad" ? -0.6 : 0.1)));
+  }
+  return {
+    flow: days,
+    split_from: young ? days[days.length - split].day : days[0].day,
+    merged: merged.reverse(),
+    cycle_days: 90,
+    flow_days: 84,
+  };
 }
 
 /** Every login the fixtures use for people: none may appear outside a pull request's row or an item's owner. */
