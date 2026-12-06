@@ -259,7 +259,8 @@
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
-/* Inline code inside running text: a step smaller than the words around it. */
+/* Inline code inside running text: the caption size (13px), on the ramp
+   whatever line it sits in; it keeps the line's height. */
 @utility text-code-inline {
-  font-size: 0.9em;
+  font-size: var(--text-xs);
 }

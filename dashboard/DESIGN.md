@@ -36,7 +36,7 @@ Semantic styles, size and weight only (add the color separately):
 | `text-data` | 13 / 18 mono, tabular numbers: ids, shas, durations in tables |
 | `text-numeric` | tabular, lining figures for counts that line up |
 | `text-display` | 32 / 40 semibold, tabular: a headline number |
-| `text-code-inline` | 0.9em: inline code inside running text |
+| `text-code-inline` | 13px: inline code inside running text, keeping the line's height |
 
 "Secondary" text is body size in `text-fg-muted`.
 
@@ -56,6 +56,21 @@ The page rhythm, the same on every page:
 - **12px** from a section's heading to its body;
 - cards pad **16px** (`cardClass`, `p-4`); a list row pads `px-4 py-3`;
 - **8px** between related controls (`gap-2`), **12px** between groups (`gap-3`).
+
+## Lists, rails and groups
+
+The places a page most often drifts:
+
+- **A row's title** is `text-sm font-medium text-fg` (15px), its metadata
+  `text-xs text-fg-muted` (13px). A row title is never `text-base` or larger.
+- **A group header** in a list ("Waiting on you 3") is `<SectionHeading>`:
+  `text-section-title` in sentence case with its count in `text-fg-muted`.
+  No uppercase overlines, no `tracking-wide` headers.
+- **A number in a side rail or a summary row** is `text-lg font-semibold
+  text-numeric` (18px). `text-display` (32px) is only for the one headline
+  number of a stat tile.
+- **Buttons in a row or a card** are `buttonClass(variant, "sm")` (32px);
+  the page's own actions beside its title are `"md"` (36px). One size per row.
 
 ## Radii
 
@@ -125,6 +140,6 @@ its top: `// ui-lint-allow-file raw-hex: other companies' logos keep their color
 3. Put spacing on the scale; let `<PageHeader>`, `<Section>` and `cardClass`
    set the rhythm instead of per-page margins.
 4. Radii: buttons and fields `rounded-md`, cards `rounded-lg`, dialogs `rounded-xl`.
-5. Pages under `src/app/` are listed in `TOKENS_LATER` in
+5. Pages not yet moved are listed in `TOKENS_LATER` in
    `scripts/ui-lint.mjs` until they move; take a page off the list in the same
    change that moves it, and run `npm run lint`.
