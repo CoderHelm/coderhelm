@@ -17,7 +17,7 @@ import { Page, PageHeader } from "@/components/page";
 import { EmptyState } from "@/components/empty-state";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
-import { CheckIcon, ChevronRightIcon, GitHubIcon, LockIcon, MoreIcon, SlidersIcon } from "@/components/icons";
+import { CheckIcon, ChevronRightIcon, GitHubIcon, InfoIcon, LockIcon, MoreIcon, SlidersIcon } from "@/components/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { AtlassianIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
@@ -39,11 +39,14 @@ import {
   type NeedItem,
   type SectionKey,
   type Suggestion,
+  type WaitingItem,
   type Withdrawn,
 } from "@/lib/foryou";
 import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, WaitingRow, WithdrawnRow, WorkCard } from "./parts";
 import { Customize } from "./customize";
+import { AccountsCard, LinkSheet } from "./accounts";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
+import { PlanSheet } from "./plan";
 
 type Local = { state: "reasons" } | { state: "said"; msg: string; undo?: () => void };
 
@@ -64,7 +67,7 @@ export default function ForYouPage() {
   const [laterOpen, setLaterOpen] = useState(false);
   const [sumOpen, setSumOpen] = useState(false);
   const [focus, setFocus] = useState(-1);
-  const [code, setCode] = useState<{ code: string; steps: string[] } | null>(null);
+  const [code, setCode] = useState<{ code: string; expires_at?: string } | null>(null);
   const { toast } = useToast();
   const root = useRef<HTMLDivElement | null>(null);
 
@@ -198,6 +201,41 @@ export default function ForYouPage() {
     }
   };
 
+  // ── Plans and nudges ────────────────────────────────────────────────
+  const [planRun, setPlanRun] = useState<string | null>(null);
+  const onPlanAnswered = (approved: boolean) => {
+    setPlanRun(null);
+    toast(approved ? "Approved. CoderHelm codes from this plan now." : "Sent. CoderHelm plans again and asks for your OK again.");
+    forYouChanged();
+    void load(true);
+  };
+  const nudge = async (w: WaitingItem) => {
+    if (!w.pr) return;
+    const pr = w.pr;
+    try {
+      const r = await foryouApi.nudge(pr.repo, pr.number);
+      toast(r.effect, "success", {
+        action: {
+          label: "Undo",
+          onClick: () => void unnudge(w),
+        },
+      });
+      void load(true);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "The nudge couldn't be sent.", "error");
+    }
+  };
+  const unnudge = async (w: WaitingItem) => {
+    if (!w.pr) return;
+    try {
+      const r = await foryouApi.unnudge(w.pr.repo, w.pr.number);
+      toast(r.effect);
+      void load(true);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "That couldn't be undone.", "error");
+    }
+  };
+
   const onGiven = (keys: string[], planFirst: boolean, message: string) => {
     setGive(null);
     toast(planFirst ? `${message} It writes the plan first and waits for your OK.` : message);
@@ -209,11 +247,15 @@ export default function ForYouPage() {
   const connectJira = async () => {
     try {
       const r = await foryouApi.linkCode();
-      setCode({ code: r.code, steps: r.steps });
+      setCode({ code: r.code, expires_at: r.expires_at });
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "A code couldn't be made.", "error");
     }
   };
+  const onJiraLinked = useCallback((name: string) => {
+    toast(`Jira linked as ${name}. Your sprint shows here now.`);
+    void load(true);
+  }, [toast, load]);
   const unlinkJira = async () => {
     try {
       await foryouApi.unlink();
@@ -241,11 +283,26 @@ export default function ForYouPage() {
   const withdrawn = seenWithdrawn;
   const needs = data?.needs;
   const visible = (i: { key: string }) => !hidden.has(i.key);
-  const reviews = (needs?.reviews ?? []).filter(visible);
+  // Anything idle past STALE_DAYS is probably abandoned: it leaves the top
+  // for a folded group of its own, with Dismiss all.
+  const fresh = (i: NeedItem) => !isStale(i.since);
+  const allReviews = (needs?.reviews ?? []).filter(visible);
+  const allReturned = (needs?.returned ?? []).filter(visible);
+  const allAsks = (needs?.asks ?? []).filter(visible);
+  const reviews = allReviews.filter(fresh);
   const suggestedReviews = (needs?.suggested_reviews ?? []).filter(visible);
-  const returned = (needs?.returned ?? []).filter(visible);
-  const asks = (needs?.asks ?? []).filter(visible);
-  const needCount = reviews.length + returned.length + asks.length;
+  const returned = allReturned.filter(fresh);
+  // Copies of one thing (a template's plans, say) under one row with a count.
+  const asks = groupAlike(allAsks.filter(fresh));
+  const stale = [...allReviews, ...allReturned, ...allAsks].filter((i) => !fresh(i));
+  const needCount = reviews.length + returned.length + asks.reduce((n, a) => n + 1 + a.more.length, 0);
+  const oldestNeed = (() => {
+    const all = [...reviews, ...returned, ...asks.flatMap((a) => [a.item, ...a.more])].filter((i) => i.since);
+    if (!all.length) return data?.stats.waiting_on_you.oldest ?? null;
+    const o = all.reduce((a, b) => (Date.parse(a.since as string) <= Date.parse(b.since as string) ? a : b));
+    return { where: o.where, since: o.since as string };
+  })();
+  const topKey = reviews[0]?.key ?? returned[0]?.key ?? asks[0]?.item.key ?? null;
   const notConnected = !!data && !data.fallback && data.accounts.github.state !== "linked" && data.accounts.jira.state !== "linked";
 
   // Rows in reading order, for j/k.
@@ -296,12 +353,12 @@ export default function ForYouPage() {
     const parts: { tone: string; text: React.ReactNode }[] = [];
     parts.push(
       needCount
-        ? { tone: "bg-warn-solid", text: <><b className="font-semibold text-fg">{needCount}</b> {needCount === 1 ? "thing needs" : "things need"} you</> }
+        ? { tone: "bg-warn-solid", text: <><b className="font-semibold text-fg-strong">{needCount}</b> {needCount === 1 ? "thing needs" : "things need"} you</> }
         : { tone: "bg-good-solid", text: <>Nothing needs you right now</> },
     );
-    if (data.working.length) parts.push({ tone: "bg-info-solid", text: <>CoderHelm is working on <b className="font-semibold text-fg">{data.working.length}</b> of your tickets</> });
+    if (data.working.length) parts.push({ tone: "bg-accent-solid", text: <>CoderHelm is working on <b className="font-semibold text-fg-strong">{data.working.length}</b> of your tickets</> });
     if (data.accounts.jira.state !== "linked" && !data.fallback) parts.push({ tone: "bg-neutral-solid", text: <>Link Jira to see your sprint</> });
-    else if (!needCount && data.waiting.length) parts.push({ tone: "bg-neutral-solid", text: <><b className="font-semibold text-fg">{data.waiting.length}</b> of your PRs wait on others</> });
+    else if (!needCount && data.waiting.length) parts.push({ tone: "bg-neutral-solid", text: <><b className="font-semibold text-fg-strong">{data.waiting.length}</b> of your PRs wait on others</> });
     return parts;
   })();
 
@@ -310,8 +367,8 @@ export default function ForYouPage() {
     if (!s) return;
     const el = document.getElementById(`sg-${s.key.replace(/[^a-zA-Z0-9-]/g, "-")}`);
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
-    el?.classList.add("ring-2", "ring-info-line");
-    window.setTimeout(() => el?.classList.remove("ring-2", "ring-info-line"), 2000);
+    el?.classList.add("ring-2", "ring-accent-line");
+    window.setTimeout(() => el?.classList.remove("ring-2", "ring-accent-line"), 2000);
   };
 
   const renderSuggestion = (target: string) => {
@@ -334,30 +391,62 @@ export default function ForYouPage() {
       .filter((w) => w.kind === kind)
       .map((w) => <WithdrawnRow key={w.key} w={w} onOk={() => setSeenWithdrawn((l) => l.filter((x) => x.key !== w.key))} />);
 
-  const needRow = (item: NeedItem) => (
-    <NeedRow key={item.key} item={item} focused={isFocused(item.key)} onSnooze={() => void mark(item, "snooze")} onDone={() => void mark(item, "done")}>
+  const needRow = (item: NeedItem, extra?: React.ReactNode) => (
+    <NeedRow key={item.key} item={item} primary={item.key === topKey} focused={isFocused(item.key)} onSnooze={() => void mark(item, "snooze")} onDone={() => void mark(item, "done")} onOpenPlan={setPlanRun}>
       {renderSuggestion(item.key)}
+      {extra}
     </NeedRow>
   );
+  const askRow = (a: { item: NeedItem; more: NeedItem[] }) =>
+    needRow(
+      a.item,
+      a.more.length > 0 ? (
+        <details className="mt-2 text-xs text-fg-muted" data-testid="fy-alike">
+          <summary className={`cursor-pointer rounded ${focusRing}`}>
+            {a.more.length} more like it
+          </summary>
+          <ul className="mt-1 space-y-1 pl-4">
+            {a.more.map((m) => (
+              <li key={m.key} className="flex flex-wrap gap-x-2">
+                <span className="text-fg-secondary">{m.where}</span>
+                {m.since && <span>waiting {waited(m.since)}</span>}
+                {m.action && (
+                  <a href={m.action.href} className="underline underline-offset-4">
+                    {m.action.label}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : undefined,
+    );
+  const dismissStale = async () => {
+    const keys = stale.map((i) => i.key);
+    setHidden((h) => new Set([...h, ...keys]));
+    await Promise.allSettled(stale.map((i) => foryouApi.mark({ key: i.key, action: "done", since: i.since ?? null })));
+    toast(`${keys.length} old ${keys.length === 1 ? "item" : "items"} dismissed. Each comes back if it changes.`);
+    forYouChanged();
+  };
 
   const sections: Record<SectionKey, React.ReactNode> = data
     ? {
         needs: (
           <Section key="needs" id="needs" title="Needs you now" count={needCount} lead="Grouped by whose turn it is" tone="needs">
-            {needCount === 0 && suggestedReviews.length === 0 ? (
+            {needCount === 0 && suggestedReviews.length === 0 && stale.length === 0 ? (
               <div className="rounded-lg border border-line bg-surface p-5" data-testid="fy-quiet">
                 <div className="flex gap-3">
                   <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-good-soft text-good">
                     <CheckIcon />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-fg">Nothing is waiting on you</p>
+                    <p className="font-semibold text-fg-strong">Nothing is waiting on you</p>
                     <p className="text-sm text-fg-muted">No review requests, no pull requests sent back, no questions from CoderHelm.</p>
                     <ul className="mt-3 space-y-2 text-sm">
                       {data.stats.waiting_on_others.longest && (
                         <li className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-fg-secondary">
                           <span className="flex-1">
-                            Your oldest PR waiting: <b className="text-fg">{data.stats.waiting_on_others.longest.where}</b> for {waited(data.stats.waiting_on_others.longest.since)}
+                            Your oldest PR waiting: <b className="text-fg-strong">{data.stats.waiting_on_others.longest.where}</b> for {waited(data.stats.waiting_on_others.longest.since)}
                           </span>
                         </li>
                       )}
@@ -386,15 +475,15 @@ export default function ForYouPage() {
                 {(reviews.length > 0 || suggestedReviews.length > 0 || withdrawn.some((w) => w.kind === "review")) && (
                   <>
                     <GroupHead title="Reviews requested of you" count={reviews.length} oldest={reviews[0]?.since} />
-                    {reviews.map(needRow)}
-                    {suggestedReviews.map(needRow)}
+                    {reviews.map((r) => needRow(r))}
+                    {suggestedReviews.map((r) => needRow(r))}
                     {withdrawnFor("review")}
                   </>
                 )}
                 {returned.length > 0 && (
                   <>
                     <GroupHead title="Your PRs returned to you" count={returned.length} oldest={returned[0]?.since} />
-                    {returned.map(needRow)}
+                    {returned.map((r) => needRow(r))}
                   </>
                 )}
                 {asks.length > 0 && (
@@ -405,11 +494,26 @@ export default function ForYouPage() {
                           <Mark className="h-4 w-4" /> CoderHelm asks you
                         </>
                       }
-                      count={asks.length}
-                      oldest={asks[0]?.since}
+                      count={asks.reduce((n, a) => n + 1 + a.more.length, 0)}
+                      oldest={asks[0]?.item.since}
                     />
-                    {asks.map(needRow)}
+                    {asks.map(askRow)}
                   </>
+                )}
+                {stale.length > 0 && (
+                  <details className="border-t border-line" data-testid="fy-stale">
+                    <summary className={`flex cursor-pointer flex-wrap items-center gap-x-2 bg-inset px-4 py-2 text-section-title text-fg ${focusRing}`}>
+                      Old, probably abandoned <span className="font-normal tabular-nums text-fg-muted">{stale.length}</span>
+                      <span className="ml-auto font-normal tracking-normal text-fg-muted">idle over {STALE_DAYS} days</span>
+                    </summary>
+                    <div className="flex items-center justify-between gap-3 px-4 py-2 text-xs text-fg-muted">
+                      <span>Nothing has moved on these for a month or more.</span>
+                      <button type="button" onClick={() => void dismissStale()} className={buttonClass("secondary", "sm")} data-testid="fy-stale-dismiss">
+                        Dismiss all
+                      </button>
+                    </div>
+                    {stale.map((r) => needRow(r))}
+                  </details>
                 )}
               </Card>
             )}
@@ -455,8 +559,12 @@ export default function ForYouPage() {
               )
             ) : data.sprint.state === "not_linked" ? (
               <LinkJira suggestion={data.accounts.jira.suggestion} onConnect={() => void connectJira()} onNo={(id) => void notMe(id)} />
+            ) : data.sprint.state === "unavailable" ? (
+              <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted" data-testid="fy-sprint-problem">
+                {data.sprint.detail} It arrives with the next update.
+              </p>
             ) : (
-              <Problem tone="warning" title={data.sprint.state === "app_old" ? "Your Jira app is older" : data.sprint.state === "unavailable" ? "Not served yet" : "Your sprint couldn't be read"} testId="fy-sprint-problem">
+              <Problem tone="warning" title={data.sprint.state === "app_old" ? "Your Jira app is older" : "Your sprint couldn't be read"} testId="fy-sprint-problem">
                 {data.sprint.detail}
               </Problem>
             )}
@@ -477,18 +585,18 @@ export default function ForYouPage() {
             <Section key="waiting" id="waiting" title="Waiting on others" count={data.waiting.filter(visible).length} lead="Your PRs where someone else has the turn" tone="waiting">
               <Card testId="fy-waiting-list">
                 {data.waiting.filter(visible).map((w) => (
-                  <WaitingRow key={w.key} w={w} />
+                  <WaitingRow key={w.key} w={w} onNudge={(x) => void nudge(x)} onUnnudge={(x) => void unnudge(x)} />
                 ))}
               </Card>
             </Section>
           ) : null,
-        later: (
+        later: data.later.length ? (
           <section key="later" aria-label="Later" data-testid="fy-section-later" className="rounded-lg border border-line bg-surface">
             <button type="button" onClick={() => setLaterOpen((v) => !v)} aria-expanded={laterOpen} aria-controls="fy-later" className={`flex w-full flex-wrap items-center gap-2 rounded-lg px-4 py-3 text-left ${focusRing}`} data-testid="fy-later-toggle">
               <span aria-hidden="true" className={`text-fg-muted transition-transform motion-reduce:transition-none ${laterOpen ? "rotate-90" : ""}`}>
                 <ChevronRightIcon />
               </span>
-              <span className="font-semibold text-fg">Later</span>
+              <span className="font-semibold text-fg-strong">Later</span>
               <span className="text-sm text-fg-muted">{data.later.length}</span>
               <span className="ml-auto text-xs text-fg-muted">Snoozed, not in this sprint, and FYI</span>
             </button>
@@ -500,11 +608,11 @@ export default function ForYouPage() {
                     <span className="text-xs text-fg-muted">{l.later === "snoozed" ? "Snoozed" : l.later === "fyi" ? "FYI" : "Not in this sprint"}</span>
                     <span className="text-fg-muted">{l.where}</span>
                     {l.href ? (
-                      <a href={l.href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-fg hover:underline">
+                      <a href={l.href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-fg-strong hover:underline">
                         {l.title}
                       </a>
                     ) : (
-                      <span className="min-w-0 flex-1 text-fg">{l.title}</span>
+                      <span className="min-w-0 flex-1 text-fg-strong">{l.title}</span>
                     )}
                     {l.snoozed_until && <span className="text-xs text-fg-muted">back {new Date(l.snoozed_until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>}
                     {l.later === "snoozed" && (
@@ -521,7 +629,7 @@ export default function ForYouPage() {
               </ul>
             )}
           </section>
-        ),
+        ) : null,
       }
     : { needs: null, sprint: null, working: null, waiting: null, later: null };
 
@@ -533,7 +641,7 @@ export default function ForYouPage() {
         .map((r) =>
           r === "stats" ? (
             <div key="stats" className="rounded-lg border border-line bg-surface p-4" data-testid="fy-stats">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-fg">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-fg-strong">
                 <LockIcon /> Just for you
               </h2>
               <p className="text-xs text-fg-muted">Only you can see this. Admins can&rsquo;t open it.</p>
@@ -541,11 +649,11 @@ export default function ForYouPage() {
                 <p className="mt-3 text-sm text-fg-secondary">Your private numbers show here once GitHub is connected: what waits on you, what waits on others, and how quickly you review.</p>
               ) : (
                 <dl className="mt-3 divide-y divide-line">
-                  <Stat label="Waiting on you" value={String(needCount)} sub={s?.waiting_on_you.oldest ? `Oldest: ${s.waiting_on_you.oldest.where}, ${waited(s.waiting_on_you.oldest.since)}` : "All clear"} testId="fy-stat-you" />
-                  <Stat label="Your PRs waiting on others" value={String(s?.waiting_on_others.count ?? 0)} sub={s?.waiting_on_others.longest ? `Longest: ${s.waiting_on_others.longest.where}, ${waited(s.waiting_on_others.longest.since)}` : "None"} testId="fy-stat-others" />
+                  <Stat label="Waiting on you" value={needCount ? String(needCount) : null} sub={oldestNeed ? `Oldest: ${oldestNeed.where}, ${waited(oldestNeed.since)}` : needCount ? "" : "All clear"} testId="fy-stat-you" />
+                  <Stat label="Your PRs waiting on others" value={s?.waiting_on_others.count ? String(s.waiting_on_others.count) : null} sub={s?.waiting_on_others.longest ? `Longest: ${s.waiting_on_others.longest.where}, ${waited(s.waiting_on_others.longest.since)}` : ""} testId="fy-stat-others" />
                   <Stat
                     label="Your median review turnaround"
-                    value={s?.review_turnaround ? duration(s.review_turnaround.median_secs) : "None yet"}
+                    value={s?.review_turnaround ? duration(s.review_turnaround.median_secs) : null}
                     sub={s?.review_turnaround ? `From request to your first review, last ${s.review_turnaround.days} days` : "No reviews asked of you in the last 28 days"}
                     testId="fy-stat-turnaround"
                   />
@@ -554,50 +662,7 @@ export default function ForYouPage() {
               <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted">No streaks, commit counts, lines of code or rankings. Nothing here compares you with anyone.</p>
             </div>
           ) : (
-            <div key="accounts" className="rounded-lg border border-line bg-surface p-4" data-testid="fy-accounts">
-              <h2 className="text-sm font-semibold text-fg">Connected accounts</h2>
-              <ul className="mt-2 divide-y divide-line">
-                <li className="flex items-center gap-3 py-2.5">
-                  <span aria-hidden="true" className="text-fg-secondary">
-                    <GitHubIcon />
-                  </span>
-                  <span className="min-w-0 flex-1 text-sm">
-                    <span className="text-fg">GitHub{data.accounts.github.login ? ` · @${data.accounts.github.login}` : " · not linked"}</span>
-                    <br />
-                    <span className="text-xs text-fg-muted">{data.accounts.github.login ? "Linked by your GitHub account" : "Sign in once with GitHub"}</span>
-                  </span>
-                  {data.accounts.github.state === "linked" ? (
-                    <span className="rounded-full border border-good-line px-2 text-xs text-good">On</span>
-                  ) : (
-                    <a href={`${apiBase()}/auth/github?return_to=${encodeURIComponent("/foryou")}`} className={buttonClass("primary", "sm")}>
-                      Connect
-                    </a>
-                  )}
-                </li>
-                <li className="flex flex-wrap items-center gap-3 py-2.5">
-                  <span aria-hidden="true" className="text-fg-secondary">
-                    <AtlassianIcon />
-                  </span>
-                  <span className="min-w-0 flex-1 text-sm">
-                    <span className="text-fg">Jira · {data.accounts.jira.state === "linked" ? data.accounts.jira.name || "linked" : "not linked"}</span>
-                    <br />
-                    <span className="text-xs text-fg-muted">{data.accounts.jira.state === "linked" ? "Linked by your Atlassian account" : data.accounts.jira.state === "not_connected" ? "Your team's Jira isn't connected" : "Link by your Atlassian account"}</span>
-                  </span>
-                  {data.accounts.jira.state === "linked" ? (
-                    <>
-                      <span className="rounded-full border border-good-line px-2 text-xs text-good">On</span>
-                      <button type="button" onClick={() => void unlinkJira()} className={buttonClass("ghost", "sm")} data-testid="fy-unlink">
-                        Unlink
-                      </button>
-                    </>
-                  ) : data.accounts.jira.state === "not_linked" ? (
-                    <button type="button" onClick={() => void connectJira()} className={buttonClass("primary", "sm")} data-testid="fy-connect-jira-rail">
-                      Connect
-                    </button>
-                  ) : null}
-                </li>
-              </ul>
-            </div>
+            <AccountsCard key="accounts" accounts={data.accounts} fallback={!!data.fallback} onLinkJira={() => void connectJira()} onUnlinkJira={() => void unlinkJira()} />
           ),
         )}
     </aside>
@@ -649,13 +714,13 @@ export default function ForYouPage() {
           <div className="mt-2" data-testid="fy-summary">
             <p className="text-sm leading-7 text-fg-secondary">
               <span className="whitespace-nowrap">
-                <Mark className="h-4 w-4 align-[-3px]" /> <span className="font-semibold text-info">Suggested</span>
+                <Mark className="h-4 w-4 align-[-3px]" /> <span className="font-semibold text-accent">Suggested</span>
               </span>
               {summary.kinds.map((k) => (
                 <span key={k.kind} className="whitespace-nowrap">
                   {" "}
                   <span aria-hidden="true">·</span>{" "}
-                  <button type="button" onClick={() => jump(k.kind)} className={`rounded underline decoration-line-emphasis underline-offset-4 hover:decoration-info-solid ${focusRing}`} data-testid="fy-summary-kind" data-kind={k.kind}>
+                  <button type="button" onClick={() => jump(k.kind)} className={`rounded underline decoration-line-emphasis underline-offset-4 hover:decoration-accent ${focusRing}`} data-testid="fy-summary-kind" data-kind={k.kind}>
                     <span className="sm:hidden">{k.kind === "give" ? `${k.count} ${k.count === 1 ? "ticket" : "tickets"}` : `${k.count} ${k.count === 1 ? "review" : "reviews"}`}</span>
                     <span className="max-sm:hidden">{k.text}</span>
                   </button>
@@ -664,16 +729,16 @@ export default function ForYouPage() {
               <span className="whitespace-nowrap">
                 {" "}
                 <span aria-hidden="true">·</span>{" "}
-                <button type="button" onClick={() => setSumOpen((v) => !v)} aria-expanded={sumOpen} className={`rounded underline underline-offset-4 hover:text-fg ${focusRing}`} data-testid="fy-summary-all">
+                <button type="button" onClick={() => setSumOpen((v) => !v)} aria-expanded={sumOpen} className={`rounded underline underline-offset-4 hover:text-fg-strong ${focusRing}`} data-testid="fy-summary-all">
                   {sumOpen ? "Hide" : "See all"}
                 </button>
               </span>
             </p>
             {sumOpen && (
-              <ul className="mt-2 max-w-3xl divide-y divide-line rounded-r-lg border-l-2 border-dashed border-info-line bg-info-soft" data-testid="fy-summary-list">
+              <ul className="mt-2 max-w-3xl divide-y divide-line rounded-r-lg border-l-2 border-dashed border-accent-line bg-accent-soft" data-testid="fy-summary-list">
                 {(data?.suggestions ?? []).slice(0, 3).map((x) => (
                   <li key={x.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-                    <span className="min-w-0 flex-1 basis-56 text-fg">
+                    <span className="min-w-0 flex-1 basis-56 text-fg-strong">
                       {x.text} <span className="text-fg-muted">{x.reason}</span>
                     </span>
                     <button type="button" onClick={() => jump(x.kind)} className={buttonClass("ghost", "sm")}>
@@ -684,7 +749,7 @@ export default function ForYouPage() {
                 {summary.batch && (
                   <li className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm text-fg-muted">
                     <span className="flex-1">Batch, with a preview before anything starts</span>
-                    <button type="button" onClick={() => setGive({ keys: summary.batch!.keys, planFirst: false })} className={`${buttonClass("secondary", "sm")} border-info-line text-info-strong`} data-testid="fy-batch">
+                    <button type="button" onClick={() => setGive({ keys: summary.batch!.keys, planFirst: false })} className={`${buttonClass("secondary", "sm")} border-accent-line text-accent`} data-testid="fy-batch">
                       {summary.batch.text}…
                     </button>
                   </li>
@@ -703,12 +768,15 @@ export default function ForYouPage() {
           </div>
         )}
         {data?.fallback && (
-          <p className="mt-4 text-sm text-fg-muted" data-testid="fy-fallback">
-            This CoderHelm serves an older version: what needs you is listed from the Inbox. Your sprint, CoderHelm&rsquo;s work and your numbers show once it is updated.
+          <p className="mt-3 flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-1.5 text-xs text-fg-muted" data-testid="fy-fallback">
+            <span aria-hidden="true" className="shrink-0 text-fg-muted">
+              <InfoIcon />
+            </span>
+            <span className="min-w-0">This CoderHelm is an older version: what needs you is read from its other pages. Your sprint, CoderHelm&rsquo;s work and your numbers arrive with the next update.</span>
           </p>
         )}
         {data && data.sources.filter((x) => x.read === "failed").length > 0 && (
-          <p className="mt-3 text-sm text-warn-strong" data-testid="fy-sources">
+          <p className="mt-3 text-sm text-warn" data-testid="fy-sources">
             Not everything could be read: {data.sources.filter((x) => x.read === "failed").map((x) => `${x.name} (${x.detail})`).join("; ")}.
           </p>
         )}
@@ -718,7 +786,7 @@ export default function ForYouPage() {
             <div className="min-w-0 space-y-6">
               <ConnectCards github={data.accounts.github.state === "linked"} onJira={() => void connectJira()} />
               <div>
-                <h2 className="mb-2 text-base font-semibold text-fg">After you connect</h2>
+                <h2 className="mb-2 text-base font-semibold text-fg-strong">After you connect</h2>
                 <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-secondary">
                   Needs you now, grouped by whose turn it is · Your sprint, with a CoderHelm fit on each ticket · CoderHelm&rsquo;s live work for you · Your PRs waiting on others
                 </p>
@@ -736,6 +804,7 @@ export default function ForYouPage() {
         )}
       </div>
 
+      <PlanSheet run={planRun} onClose={() => setPlanRun(null)} onAnswered={onPlanAnswered} />
       <GiveSheet target={give} tickets={data?.sprint.tickets ?? []} onClose={() => setGive(null)} onGiven={onGiven} />
       <Customize
         open={customize}
@@ -764,31 +833,18 @@ export default function ForYouPage() {
           ))}
         </dl>
       </Modal>
-      <Modal open={!!code} onOpenChange={(o) => !o && setCode(null)} title="Link your Jira account" description="CoderHelm never links you by email: you prove the account from Jira." testId="fy-link-code">
-        {code && (
-          <div className="space-y-3 text-sm">
-            <p className="rounded-lg border border-line-strong bg-canvas px-3 py-2 text-center text-lg tracking-wide text-fg" data-testid="fy-code">
-              {code.code}
-            </p>
-            <ol className="list-decimal space-y-1 pl-5 text-fg-secondary">
-              {code.steps.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ol>
-            <p className="text-xs text-fg-muted">The code works once, for 15 minutes. This page shows your sprint as soon as it is linked.</p>
-          </div>
-        )}
-      </Modal>
+      <LinkSheet code={code} onClose={() => setCode(null)} onLinked={onJiraLinked} />
     </Page>
   );
 }
 
-function Stat({ label, value, sub, testId }: { label: string; value: string; sub: string; testId: string }) {
+/** One private number. With nothing to count it says so in words, quietly, never a big zero. */
+function Stat({ label, value, sub, testId }: { label: string; value: string | null; sub: string; testId: string }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-3" data-testid={testId}>
       <dt className="min-w-0 flex-1 text-sm text-fg-secondary">{label}</dt>
-      <dd className="shrink-0 whitespace-nowrap text-xl font-semibold text-fg">{value}</dd>
-      <dd className="mt-0.5 basis-full text-xs text-fg-muted">{sub}</dd>
+      {value ? <dd className="shrink-0 whitespace-nowrap text-lg font-semibold text-numeric text-fg-strong">{value}</dd> : <dd className="shrink-0 whitespace-nowrap text-sm text-fg-muted">None</dd>}
+      {sub && <dd className="mt-0.5 basis-full text-xs text-fg-muted">{sub}</dd>}
     </div>
   );
 }
@@ -810,16 +866,21 @@ function Loading() {
 function LinkJira({ suggestion, onConnect, onNo }: { suggestion: ForYou["accounts"]["jira"]["suggestion"]; onConnect: () => void; onNo: (id: string) => void }) {
   return (
     <div className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm" data-testid="fy-link-jira">
-      <p className="flex items-center gap-2 font-semibold text-fg">
+      <p className="flex items-center gap-2 font-semibold text-fg-strong">
         <AtlassianIcon /> Link Jira to see your sprint
       </p>
       <p className="mt-1 text-fg-secondary">CoderHelm finds your tickets by your Atlassian account. It never links you by matching emails, because emails can be hidden or differ between tools.</p>
       {suggestion ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-raised px-3 py-2" data-testid="fy-is-this-you">
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-inset px-3 py-2" data-testid="fy-is-this-you">
           <span className="min-w-0 flex-1">
-            <b className="text-fg">Is this you? {suggestion.name} (Jira)</b>
+            <b className="text-fg-strong">Is this you? {suggestion.name} (Jira)</b>
             <br />
             <span className="text-xs text-fg-muted">{suggestion.why}</span>
+            {suggestion.seen_on && suggestion.seen_on.length > 0 && (
+              <span className="mt-1 block text-xs text-fg-muted" data-testid="fy-seen-on">
+                Seen on {suggestion.seen_on.join(", ")}
+              </span>
+            )}
           </span>
           <button type="button" onClick={onConnect} className={buttonClass("primary", "sm")} data-testid="fy-yes-me">
             Yes, that&rsquo;s me
@@ -840,11 +901,11 @@ function LinkJira({ suggestion, onConnect, onNo }: { suggestion: ForYou["account
 function ConnectCards({ github, onJira }: { github: boolean; onJira: () => void }) {
   return (
     <div className="rounded-lg border border-line bg-surface p-5" data-testid="fy-not-connected">
-      <h2 className="text-lg font-semibold text-fg">Connect your accounts to fill this page</h2>
+      <h2 className="text-lg font-semibold text-fg-strong">Connect your accounts to fill this page</h2>
       <p className="mt-1 max-w-2xl text-sm text-fg-secondary">For you shows the reviews, PRs and sprint tickets that belong to you. CoderHelm needs to know which GitHub and Jira accounts are yours. Only you can see this page.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-line p-4 text-sm">
-          <p className="flex items-center gap-2 font-semibold text-fg">
+          <p className="flex items-center gap-2 font-semibold text-fg-strong">
             <GitHubIcon /> GitHub
           </p>
           <p className="mt-2 text-fg-secondary">Linked by your GitHub account. Sign in once; CoderHelm keeps your GitHub user id and drops the sign-in token.</p>
@@ -858,7 +919,7 @@ function ConnectCards({ github, onJira }: { github: boolean; onJira: () => void 
           )}
         </div>
         <div className="rounded-lg border border-line p-4 text-sm">
-          <p className="flex items-center gap-2 font-semibold text-fg">
+          <p className="flex items-center gap-2 font-semibold text-fg-strong">
             <AtlassianIcon /> Jira
           </p>
           <p className="mt-2 text-fg-secondary">Linked by your Atlassian account, never by email. Emails can be hidden in Atlassian or differ from your work email.</p>
@@ -870,4 +931,29 @@ function ConnectCards({ github, onJira }: { github: boolean; onJira: () => void 
       </div>
     </div>
   );
+}
+
+/** Past this many days without a move, a row is old, probably abandoned. */
+const STALE_DAYS = 30;
+
+function isStale(since: string | null | undefined, now = Date.now()): boolean {
+  const t = since ? Date.parse(since) : NaN;
+  return Number.isFinite(t) && now - t > STALE_DAYS * 86_400_000;
+}
+
+/** Rows that are copies of one thing (same kind and title): the first stands for them, with the rest under it. */
+function groupAlike(items: NeedItem[]): { item: NeedItem; more: NeedItem[] }[] {
+  const out: { item: NeedItem; more: NeedItem[] }[] = [];
+  const byTitle = new Map<string, { item: NeedItem; more: NeedItem[] }>();
+  for (const i of items) {
+    const k = `${i.kind}|${i.title.trim().toLowerCase()}`;
+    const g = byTitle.get(k);
+    if (g) g.more.push(i);
+    else {
+      const n = { item: i, more: [] as NeedItem[] };
+      byTitle.set(k, n);
+      out.push(n);
+    }
+  }
+  return out;
 }

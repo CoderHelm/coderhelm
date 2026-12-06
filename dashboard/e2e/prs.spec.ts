@@ -48,7 +48,9 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
   return db;
 }
 
-const listCalls = (db: Backend) => db.calls.filter((c) => c.startsWith("GET /api/prs?") || c === "GET /api/prs");
+// The list's own reads: not the menu count's "your turn" read (the shell reads
+// it on an older backend without For you).
+const listCalls = (db: Backend) => db.calls.filter((c) => (c.startsWith("GET /api/prs?") || c === "GET /api/prs") && !c.includes("turn=you"));
 
 const SHOTS = process.env.E2E_SHOTS_DIR;
 async function shot(page: Page, name: string) {
@@ -96,8 +98,8 @@ test("pull requests are grouped by whose turn it is, each with what it needs and
   // Unknown is shown, never dropped.
   await expect(page.locator("[data-pr-key='acme/web#199']")).toContainText("Unknown: not synced");
 
-  // The scope trail is the address.
-  await expect(page.getByRole("navigation", { name: "Scope" })).toContainText("All orgs");
+  // The scope is one repo picker, on all repos by default.
+  await expect(page.getByTestId("prs-scope-picker")).toContainText("All repos");
   await expect(page.getByTestId("prs-synced")).toContainText("Synced");
   await shot(page, "prs-desktop-list");
 });
@@ -220,22 +222,17 @@ test("saved views and turn filters go to the server and live in the address", as
   await expect.poll(() => listCalls(db).some((c) => c.includes("turn=coderhelm"))).toBe(true);
 });
 
-test("the scope trail is the address: org, then repo", async ({ page }) => {
+test("the scope picker is the address: a repo, then back to all repos", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/prs?org=acme&repo=acme/web");
-  const scope = page.getByRole("navigation", { name: "Scope" });
-  await expect(scope.locator("[aria-current=page]")).toHaveText("web");
-  await expect.poll(() => listCalls(db).some((c) => c.includes("org=acme") && c.includes("repo=acme%2Fweb"))).toBe(true);
-  // Each step is a switcher: a bordered button that opens its level's choices.
-  const allOrgs = scope.getByRole("button", { name: /^All orgs/ });
-  expect(await allOrgs.evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe("0px");
-  await scope.getByRole("button", { name: /^acme/ }).click();
-  await page.getByRole("menuitem", { name: "All repos in acme" }).click();
+  await page.goto("/prs?repo=acme/web");
+  const picker = page.getByTestId("prs-scope-picker");
+  // One owner: the trigger names the repo alone, without the org.
+  await expect(picker).toHaveText(/Repos: web$/);
+  await expect.poll(() => listCalls(db).some((c) => c.includes("repo=acme%2Fweb"))).toBe(true);
+  await picker.click();
+  await page.getByRole("option", { name: "All repos" }).click();
   await expect(page).not.toHaveURL(/repo=/);
-  await expect(page).toHaveURL(/org=acme/);
-  await allOrgs.click();
-  await page.getByRole("menuitem", { name: "All orgs" }).click();
-  await expect(page).not.toHaveURL(/org=/);
+  await expect(picker).toHaveText(/Repos: All repos$/);
 });
 
 test("the keyboard: j and k move, Enter opens, Esc closes, / searches", async ({ page }) => {
@@ -351,8 +348,8 @@ test("a backend without the endpoint says when it arrives, and stops asking", as
   await page.clock.install();
   const db = await mockApi(page, { list: () => 404 });
   await page.goto("/prs");
-  await expect(page.getByTestId("list-empty")).toContainText("Pull requests arrive with CoderHelm's next update");
-  await expect(page.getByTestId("list-empty").getByRole("link", { name: "Reviewer" })).toHaveAttribute("href", /^\/reviewer\/?$/);
+  await expect(page.getByTestId("prs-not-available")).toContainText("Pull requests is not available on this version yet");
+  await expect(page.getByTestId("prs-not-available").getByRole("link", { name: "Reviewer" })).toHaveAttribute("href", /^\/reviewer\/?$/);
   const n = listCalls(db).length;
   await page.clock.runFor(95_000);
   expect(listCalls(db).length).toBe(n);

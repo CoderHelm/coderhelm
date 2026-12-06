@@ -7,7 +7,7 @@
 import { ANY_CHANGE } from "./capabilities";
 import { KNOWLEDGE_HREF, normalizePath } from "./routes";
 
-export type NavIconKey = "foryou" | "inbox" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
+export type NavIconKey = "foryou" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
 
 export interface NavPage {
   href: string;
@@ -37,8 +37,8 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     // One person's own page: what needs them now (grouped by whose turn it
     // is), their sprint, CoderHelm's work for them, their pull requests
-    // waiting on others (lib/foryou.ts). The Inbox folded into it: /inbox
-    // and its one-screen answers (/inbox/answer, /inbox/pr) are under it.
+    // waiting on others (lib/foryou.ts), with its one-screen answers
+    // (/foryou/answer, /foryou/pr). The old /inbox addresses redirect here.
     // Where a phone opens.
     key: "foryou",
     label: "For you",

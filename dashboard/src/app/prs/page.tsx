@@ -21,11 +21,11 @@ import {
   useWindowedList,
 } from "@/components/list";
 import { ChevronRightIcon } from "@/components/icons";
-import { Menu, type MenuAction } from "@/components/menu";
 import { AvatarGroup, CoderHelmAvatar } from "@/components/support";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
 import { PrDetailPanel } from "./detail";
+import { backfillMonths, NotAvailable, ownersOf, RepoScope, scopeWords, SettingUp, useInstalledRepos } from "./scope";
 import {
   groupByTurn,
   isCoderHelm,
@@ -274,7 +274,19 @@ function PrsPage() {
 
   const filtered = !!(params.turn || params.state || params.person || params.q || params.view || params.stage || params.past);
   const clear = () => setParams({ turn: "", state: "", person: "", q: "", view: "", stage: "", past: "" });
-  const scopeLabel = params.repo || params.org || "every repo";
+  const known = useMemo(() => Object.keys(counts.repo ?? {}), [counts.repo]);
+  const installed = useInstalledRepos(known);
+  const owners = ownersOf(installed.repos);
+  const scopeLabel = scopeWords(params, owners.length > 1);
+  const repoHints = useMemo(
+    () => Object.fromEntries(Object.entries(counts.repo ?? {}).map(([r, n]) => [r, `${n} open`])),
+    [counts.repo],
+  );
+  // Nothing read yet in the whole scope: CoderHelm is still setting the page up.
+  const settingUp =
+    !!page && !filtered && page.total === 0 && rows.length === 0 && (!page.synced_at || !!backfillMonths(page.backfill));
+  // The controls are for a list; with no list they would be a row of zeros.
+  const bare = notServed || settingUp || (!!page && !filtered && page.total === 0 && rows.length === 0);
   const detailOpen = !!open;
   const overlay = detailOpen && !split;
   const problems = (page?.sources ?? []).filter((s) => s.read !== "ok");
@@ -285,7 +297,8 @@ function PrsPage() {
         title="Pull requests"
         lead="Every open pull request in your repos, people's and CoderHelm's: where each one is, who has the next move, and what it needs."
         actions={
-          page?.synced_at || page?.backfill?.length ? (
+          // While setting up, the state below says how far it has read.
+          !settingUp && (page?.synced_at || page?.backfill?.length) ? (
             <div className="flex min-w-0 flex-col items-start gap-1 sm:items-end">
               {page?.synced_at && (
                 <span className="text-xs text-fg-muted" data-testid="prs-synced">
@@ -298,31 +311,39 @@ function PrsPage() {
         }
       />
 
-      <Scope
-        org={params.org}
-        repo={params.repo}
-        orgs={Object.keys(counts.org ?? {})}
-        repos={Object.keys(counts.repo ?? {})}
-        onPick={(org, repo) => setParams({ org, repo, pr: "" })}
-      />
+      {!notServed && (
+        <RepoScope
+          className="mt-4"
+          org={params.org}
+          repo={params.repo}
+          repos={installed.repos}
+          loading={installed.loading}
+          hints={repoHints}
+          onPick={({ org, repo }) => setParams({ org, repo, pr: "" })}
+        />
+      )}
 
-      <SavedViews>
-        <ViewButton label="Everything" count={undefined} on={!params.view} onClick={() => setParams({ view: "" })} />
-        {VIEWS.map((v) => (
-          <ViewButton key={v.view} label={v.label} count={counts.views?.[v.view]} on={params.view === v.view} onClick={() => setParams({ view: v.view, turn: "" })} />
-        ))}
-      </SavedViews>
+      {!bare && (
+        <>
+          <SavedViews>
+            <ViewButton label="Everything" count={undefined} on={!params.view} onClick={() => setParams({ view: "" })} />
+            {VIEWS.map((v) => (
+              <ViewButton key={v.view} label={v.label} count={counts.views?.[v.view]} on={params.view === v.view} onClick={() => setParams({ view: v.view, turn: "" })} />
+            ))}
+          </SavedViews>
 
-      <TurnStrip counts={counts.turn ?? {}} value={params.turn} onPick={(t) => setParams({ turn: params.turn === t ? "" : t, view: "" })} />
+          {page && <TurnStrip counts={counts.turn ?? {}} value={params.turn} onPick={(t) => setParams({ turn: params.turn === t ? "" : t, view: "" })} />}
 
-      <OverviewFilters stage={params.stage} past={params.past} onClear={(k) => setParams({ [k]: "" })} />
+          <OverviewFilters stage={params.stage} past={params.past} onClear={(k) => setParams({ [k]: "" })} />
 
-      <ListToolbar
-        className="mt-4"
-        search={{ value: params.q, onChange: (q) => setParams({ q }, { replace: true }), placeholder: "Search titles, repos, numbers, people", label: "Search pull requests" }}
-        onClear={filtered ? clear : undefined}
-        summary={page ? `Showing ${rows.length} of ${page.total} in ${scopeLabel}` : undefined}
-      />
+          <ListToolbar
+            className="mt-4"
+            search={{ value: params.q, onChange: (q) => setParams({ q }, { replace: true }), placeholder: "Search titles, repos, numbers, people", label: "Search pull requests" }}
+            onClear={filtered ? clear : undefined}
+            summary={page ? `Showing ${rows.length} of ${page.total} in ${scopeLabel}` : undefined}
+          />
+        </>
+      )}
 
       <p role="status" aria-live="polite" className="sr-only" data-testid="prs-announce">
         {announce}
@@ -344,13 +365,15 @@ function PrsPage() {
       <div className={`mt-5 min-w-0 ${detailOpen && split ? "grid grid-cols-[minmax(0,1fr)_minmax(26rem,32rem)] items-start gap-6" : ""}`}>
         <div className="min-w-0">
           {notServed ? (
-            <ListEmpty title="Pull requests arrive with CoderHelm's next update">
-              This install&apos;s CoderHelm doesn&apos;t list pull requests yet. Until it updates, the{" "}
+            <NotAvailable what="Pull requests" testId="prs-not-available">
+              Until then, the{" "}
               <Link href="/reviewer" className={linkButton}>
                 Reviewer
               </Link>{" "}
               shows the pull requests CoderHelm reviewed.
-            </ListEmpty>
+            </NotAvailable>
+          ) : settingUp ? (
+            <SettingUp unit="months" read={backfillMonths(page?.backfill)?.read} total={backfillMonths(page?.backfill)?.total} testId="prs-setting-up" />
           ) : error && !page ? (
             <ListError title="Couldn't read the pull requests" onRetry={() => load()} details={error} />
           ) : loading && !page ? (
@@ -497,86 +520,6 @@ function OverviewFilters({ stage, past, onClear }: { stage: string; past: string
   );
 }
 
-/** The scope as a trail that is also the address: All orgs, then the org, then the repo. Each step is a switcher. */
-function Scope({
-  org,
-  repo,
-  orgs,
-  repos,
-  onPick,
-}: {
-  org: string;
-  repo: string;
-  orgs: string[];
-  repos: string[];
-  onPick: (org: string, repo: string) => void;
-}) {
-  const repoName = repo.split("/")[1];
-  const orgOf = org || repo.split("/")[0] || "";
-  const orgItems: MenuAction[] = [{ label: "All orgs", onSelect: () => onPick("", "") }, ...orgs.map((o) => ({ label: o, onSelect: () => onPick(o, "") }))];
-  const repoItems: MenuAction[] = [
-    { label: `All repos in ${orgOf}`, onSelect: () => onPick(orgOf, "") },
-    ...repos.filter((r) => r.startsWith(`${orgOf}/`)).map((r) => ({ label: r.split("/")[1], onSelect: () => onPick(orgOf, r) })),
-  ];
-  const sep = (
-    <span aria-hidden="true" className="text-fg-muted">
-      <ChevronRightIcon />
-    </span>
-  );
-  return (
-    <nav aria-label="Scope" className="mt-3 min-w-0" data-testid="prs-scope">
-      <ol className="flex min-w-0 flex-wrap items-center gap-1">
-        <li>
-          <ScopeStep label="All orgs" current={!orgOf} menuLabel="Pick an org" items={orgItems} />
-        </li>
-        {orgOf && (
-          <li className="flex min-w-0 items-center gap-1">
-            {sep}
-            <ScopeStep label={orgOf} current={!repoName} menuLabel="Pick a repo" items={repoItems} />
-          </li>
-        )}
-        {orgOf && !repoName && repoItems.length > 1 && (
-          <li className="flex min-w-0 items-center gap-1">
-            {sep}
-            <ScopeStep label="All repos" current={false} menuLabel="Pick a repo" items={repoItems} quiet />
-          </li>
-        )}
-        {repoName && (
-          <li className="flex min-w-0 items-center gap-1">
-            {sep}
-            <ScopeStep label={repoName} current menuLabel="Pick a repo" items={repoItems} />
-          </li>
-        )}
-      </ol>
-    </nav>
-  );
-}
-
-/** One step of the scope trail: a button that opens the choices at that level. */
-function ScopeStep({ label, current, menuLabel, items, quiet = false }: { label: string; current: boolean; menuLabel: string; items: MenuAction[]; quiet?: boolean }) {
-  return (
-    <Menu
-      label={menuLabel}
-      items={items}
-      trigger={
-        <button
-          type="button"
-          aria-current={current ? "page" : undefined}
-          aria-label={`${label}: ${menuLabel.toLowerCase()}`}
-          className={`inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border px-3 text-sm sm:min-h-8 ${
-            current ? "border-line-emphasis bg-control font-medium text-fg-strong" : quiet ? "border-line bg-transparent text-fg-muted hover:text-fg" : "border-line-strong bg-raised text-fg-secondary hover:border-line-emphasis hover:text-fg"
-          } ${focusRing}`}
-        >
-          <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
-          <span aria-hidden="true" className="shrink-0 rotate-90 text-fg-muted">
-            <ChevronRightIcon />
-          </span>
-        </button>
-      }
-    />
-  );
-}
-
 /** The saved views: wrapped on a wide screen, one row that scrolls on a phone, with a fade while more is off the edge. */
 function SavedViews({ children }: { children: React.ReactNode }) {
   const box = useRef<HTMLElement>(null);
@@ -634,6 +577,9 @@ function ViewButton({ label, count, on, onClick }: { label: string; count?: numb
 function TurnStrip({ counts, value, onPick }: { counts: Partial<Record<PrTurn, number>>; value: string; onPick: (t: PrTurn) => void }) {
   return (
     <div role="group" aria-label="Whose turn" className="mt-3 hidden min-w-0 flex-wrap gap-1.5 sm:flex" data-testid="prs-turns">
+      <span className="mr-1 hidden min-h-8 items-center text-xs text-fg-muted xl:inline-flex" aria-hidden="true">
+        Whose turn
+      </span>
       {TURNS.map((t) => {
         const on = value === t.turn;
         return (
@@ -642,15 +588,18 @@ function TurnStrip({ counts, value, onPick }: { counts: Partial<Record<PrTurn, n
             type="button"
             aria-pressed={on}
             onClick={() => onPick(t.turn)}
-            className={`flex min-h-11 flex-auto basis-40 items-center justify-between gap-3 rounded-lg border px-3 text-left text-sm ${
-              on ? "border-fg-secondary bg-control text-fg-strong" : "border-line bg-raised/40 text-fg-secondary hover:border-line-emphasis"
+            className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-left text-xs ${
+              on ? "border-line-emphasis bg-control text-fg-strong" : "border-line bg-raised/40 text-fg-secondary hover:border-line-emphasis hover:text-fg"
             } ${focusRing}`}
           >
-            <span className="flex items-center gap-2 whitespace-nowrap">
-              {t.turn === "coderhelm" ? <CoderHelmAvatar /> : <ShapeIcon shape={t.turn === "done" ? "check" : t.turn === "machines" ? "bars" : "diamond"} tone={t.tone} live={false} />}
+            <span className="flex items-center gap-1.5">
+              {/* The marks are left out where the five would not fit on one line. */}
+              <span className="hidden h-4 w-4 shrink-0 place-items-center xl:grid [&>span]:!h-4 [&>span]:!w-4">
+                {t.turn === "coderhelm" ? <CoderHelmAvatar /> : <ShapeIcon shape={t.turn === "done" ? "check" : t.turn === "machines" ? "bars" : "diamond"} tone={t.tone} live={false} />}
+              </span>
               <span data-testid="prs-turn-label">{t.label}</span>
             </span>
-            <span className="tabular-nums text-fg-muted">{counts[t.turn] ?? 0}</span>
+            <span className={`tabular-nums ${on ? "text-fg" : "text-fg-muted"}`}>{counts[t.turn] ?? 0}</span>
           </button>
         );
       })}
@@ -751,8 +700,13 @@ function TurnGroup({
       count={count}
       tone={info.tone}
       live={turn === "coderhelm"}
-      description={oldest && turn !== "done" ? `Oldest wait ${oldest}` : undefined}
       actions={
+        <>
+          {oldest && turn !== "done" && (
+            <span className="text-xs tabular-nums text-fg-muted" data-testid="prs-oldest-wait">
+              Oldest wait {oldest}
+            </span>
+          )}
         <button
           type="button"
           aria-expanded={!collapsed}
@@ -763,6 +717,7 @@ function TurnGroup({
           {collapsed ? "Show" : "Hide"}
           <span className="sr-only"> {info.label}</span>
         </button>
+        </>
       }
     >
       {!collapsed && (
