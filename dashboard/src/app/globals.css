@@ -29,6 +29,11 @@ html {
   body {
     overflow-wrap: break-word;
   }
+  /* Three weights (DESIGN.md): bold text in prose is semibold too. */
+  b,
+  strong {
+    font-weight: 600;
+  }
   table {
     overflow-wrap: break-word;
   }
