@@ -1,7 +1,8 @@
 "use client";
 
-// Give to CoderHelm: the preview first, then the start. One ticket (with a
-// plan preview: what is known, and that the plan comes first) or several at
+// Give to CoderHelm: the preview first, then the start. One ticket (with the
+// plan its newest run wrote, step by step, or what happens: with "Pause
+// after the plan" the run plans only and waits for an OK) or several at
 // once from the summary line (a checked list). Nothing starts until the
 // person confirms.
 
@@ -14,6 +15,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { foryouApi, type GivePreview, type Ticket } from "@/lib/foryou";
 import { FitBadge, Mark } from "./parts";
+import { StepList } from "./plan";
 
 export type GiveTarget = { keys: string[]; planFirst: boolean };
 
@@ -94,7 +96,7 @@ export function GiveSheet({
           <button type="button" onClick={onClose} className={buttonClass("ghost")}>
             Cancel
           </button>
-          <button type="button" onClick={() => void start()} disabled={busy || (!one && checked.size === 0)} data-testid="fy-give-confirm" className={`${buttonClass("secondary")} gap-1.5 border-info-line text-info-strong`}>
+          <button type="button" onClick={() => void start()} disabled={busy || (!one && checked.size === 0)} data-testid="fy-give-confirm" className={`${buttonClass("secondary")} gap-1.5 border-accent-line text-accent`}>
             <Mark className="h-4 w-4" />
             {busy ? "Giving…" : one ? (planFirst ? "Draft the plan" : "Give to CoderHelm") : "Give the checked tickets"}
           </button>
@@ -122,6 +124,12 @@ export function GiveSheet({
               <p className="mt-1 text-fg-secondary" data-testid="fy-plan-text">
                 {preview.plan.text}
               </p>
+              {preview.plan.available && preview.plan.view && (
+                <div className="mt-2 rounded-lg border border-line bg-surface p-3" data-testid="fy-give-plan">
+                  <StepList plan={preview.plan.view} />
+                  {preview.plan.view.tests.length > 0 && <p className="mt-2 text-xs text-fg-muted">Tests: {preview.plan.view.tests.join("; ")}</p>}
+                </div>
+              )}
               {preview.criteria.length > 0 && (
                 <>
                   <p className="mt-2 text-fg-muted">What the ticket asks for:</p>
@@ -186,7 +194,7 @@ export function GiveSheet({
                       data-testid="fy-batch-check"
                     />
                     <span className="min-w-0">
-                      <span className="text-fg-muted">{k}</span> <span className="text-fg">{t?.title}</span>
+                      <span className="text-fg-muted">{k}</span> <span className="text-fg-strong">{t?.title}</span>
                       <br />
                       <span className="text-xs text-fg-muted">{[t?.points != null ? `${t.points} pt` : "", ...(t?.repos ?? [])].filter(Boolean).join(" · ")}</span>
                     </span>
@@ -197,12 +205,12 @@ export function GiveSheet({
           </fieldset>
         )}
         {target && (
-          <div className="flex gap-3 rounded-lg border border-info-line bg-info-soft p-3">
+          <div className="flex gap-3 rounded-lg border border-accent-line bg-accent-soft p-3">
             <span aria-hidden="true" className="mt-0.5 text-fg-secondary">
               <LockIcon />
             </span>
             <p className="text-fg-secondary">
-              <b className="text-fg">You stay the owner. CoderHelm is the delegate.</b> The ticket stays assigned to you in Jira. CoderHelm opens one pull request on its own branch, and someone other than you approves it. You can stop it at any time.
+              <b className="text-fg-strong">You stay the owner. CoderHelm is the delegate.</b> The ticket stays assigned to you in Jira. CoderHelm opens one pull request on its own branch, and someone other than you approves it. You can stop it at any time.
             </p>
           </div>
         )}

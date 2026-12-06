@@ -56,6 +56,23 @@ test("desktop screenshots: For you and its states", async ({ page }) => {
   await expect(page.getByTestId("fy-customize")).toBeVisible();
   await shot(page, "desktop-customize");
 
+  // The plan a "Draft a plan first" run waits on, as written.
+  await openForYou(page, "busy", DESKTOP, [], { planAsk: true });
+  await page.getByTestId("fy-need").filter({ hasText: "Add an empty state" }).getByTestId("fy-need-action").click();
+  await expect(page.getByTestId("fy-plan-step")).toHaveCount(3);
+  await shot(page, "desktop-plan-sheet");
+  await page.keyboard.press("Escape");
+
+  // A run's steps, and a nudge sent.
+  await openForYou(page, "busy", DESKTOP);
+  const work = page.getByTestId("fy-work").filter({ hasText: "Add a gift-wrap note" });
+  await work.getByTestId("fy-steps-toggle").click();
+  await expect(work.getByTestId("fy-steps-count")).toBeVisible();
+  await work.scrollIntoViewIfNeeded();
+  await shot(page, "desktop-steps");
+  await page.getByTestId("fy-waiting").first().scrollIntoViewIfNeeded();
+  await shot(page, "desktop-waiting-nudge");
+
   for (const st of ["quiet", "partial", "nc"] as const) {
     await openForYou(page, st, DESKTOP);
     await expect(page.getByTestId("fy-status")).toBeVisible();

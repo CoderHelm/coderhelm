@@ -7,27 +7,29 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AlertCircleIcon, CheckIcon, ChevronRightIcon, CircleDotIcon, ClockIcon, HexagonIcon, InfoIcon, PullRequestIcon, RetryIcon, SendIcon, XIcon } from "@/components/icons";
+import { SectionHeading } from "@/components/page";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
+import { PlanSteps } from "./plan";
 import { waited, type DismissReason, type Fit, type NeedItem, type Suggestion, type Ticket, type WaitingItem, type Withdrawn, type Work } from "@/lib/foryou";
 
 /** CoderHelm's own mark beside what it does or suggests. */
 export function Mark({ className = "" }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={`inline-flex h-5 w-5 shrink-0 items-center justify-center text-info ${className}`}>
+    <span aria-hidden="true" className={`inline-flex h-5 w-5 shrink-0 items-center justify-center text-accent ${className}`}>
       <HexagonIcon />
     </span>
   );
 }
 
-const DOT: Record<string, string> = { needs: "bg-warn-solid", working: "bg-info-solid", sprint: "bg-neutral-solid", waiting: "bg-neutral-solid", later: "bg-neutral-solid" };
+const DOT: Record<string, string> = { needs: "bg-warn-solid", working: "bg-accent-solid", sprint: "bg-neutral-solid", waiting: "bg-neutral-solid", later: "bg-neutral-solid" };
 
 export function Section({ id, title, count, lead, children, tone = "sprint", aside }: { id: string; title: string; count?: number; lead?: ReactNode; children: ReactNode; tone?: string; aside?: ReactNode }) {
   return (
     <section aria-labelledby={`h-${id}`} data-section={id} data-testid={`fy-section-${id}`} className="min-w-0">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span aria-hidden="true" className={`h-2 w-2 shrink-0 translate-y-[-1px] rounded-full ${DOT[tone] ?? DOT.sprint}`} />
-        <h2 id={`h-${id}`} className="text-base font-semibold text-fg">
+        <h2 id={`h-${id}`} className="text-base font-semibold text-fg-strong">
           {title}
         </h2>
         {count !== undefined && <span className="text-sm text-fg-muted">{count}</span>}
@@ -49,11 +51,31 @@ export function Card({ children, testId }: { children: ReactNode; testId?: strin
 
 export function GroupHead({ title, count, oldest }: { title: ReactNode; count: number; oldest?: string | null }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-raised px-4 py-2 text-xs font-semibold text-fg-muted">
-      <span className="flex items-center gap-2">{title}</span>
-      <span className="font-normal">{count}</span>
-      {oldest && <span className="ml-auto font-normal normal-case tracking-normal text-fg-muted">oldest {waited(oldest)}</span>}
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b border-line bg-inset px-4 py-2">
+      <SectionHeading level={3} count={count} className="items-center">
+        <span className="flex items-center gap-2">{title}</span>
+      </SectionHeading>
+      {oldest && <span className="ml-auto text-xs text-fg-muted">oldest {waited(oldest)}</span>}
     </div>
+  );
+}
+
+/** Text that may hold `code` (commit ids, commands): the backticks become code, never shown raw. */
+export function Inline({ text }: { text: string }) {
+  const parts = text.split(/`([^`\n]+)`/g);
+  if (parts.length === 1) return <>{text}</>;
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 ? (
+          <code key={i} className="rounded bg-control px-1 py-px font-mono text-code-inline text-fg">
+            {p}
+          </code>
+        ) : (
+          p
+        ),
+      )}
+    </>
   );
 }
 
@@ -62,7 +84,7 @@ function Avatar({ login, named = false }: { login: string | null | undefined; na
   if (!login) return null;
   const letter = login.replace(/^@/, "").charAt(0).toUpperCase();
   return (
-    <span title={`@${login}`} aria-hidden={named || undefined} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-control-hover text-xs font-semibold text-fg">
+    <span title={`@${login}`} aria-hidden={named || undefined} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-control-hover text-xs font-semibold text-fg-strong">
       <span aria-hidden="true">{letter}</span>
       {!named && <span className="sr-only">@{login}</span>}
     </span>
@@ -72,7 +94,7 @@ function Avatar({ login, named = false }: { login: string | null | undefined; na
 const LABEL_TONE: Record<string, string> = {
   reviews: "text-warn",
   returned: "text-warn",
-  asks: "text-info",
+  asks: "text-accent",
   failing: "text-bad",
   not_requested: "text-fg-muted",
 };
@@ -83,12 +105,18 @@ export function NeedRow({
   focused,
   onSnooze,
   onDone,
+  onOpenPlan,
+  primary = false,
   children,
 }: {
   item: NeedItem;
   focused: boolean;
+  /** The one row whose action is the page's primary button (the top of the list). */
+  primary?: boolean;
   onSnooze: () => void;
   onDone: () => void;
+  /** A plan waiting for the person's OK opens here, in the plan sheet. */
+  onOpenPlan?: (run: string) => void;
   children?: ReactNode;
 }) {
   const tone = item.kind === "checks_failing" ? LABEL_TONE.failing : item.kind === "not_requested" ? LABEL_TONE.not_requested : LABEL_TONE[item.group];
@@ -114,33 +142,41 @@ export function NeedRow({
       </div>
       <div className="mt-0.5 flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 lg:flex-nowrap">
         <div className="min-w-0 flex-1 max-lg:basis-full">
-          <div className="text-sm font-medium text-fg">
+          <div className="text-sm font-medium text-fg-strong">
             {item.href ? (
               <a href={item.href} className={`rounded hover:underline ${focusRing}`} {...(item.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
-                {item.title}
+                <Inline text={item.title} />
               </a>
             ) : (
-              item.title
+              <Inline text={item.title} />
             )}
           </div>
-          {item.why && <p className={`mt-0.5 text-sm ${item.suggested ? "text-fg-muted" : tone}`}>{item.why}</p>}
+          {item.why && (
+            <p className={`mt-0.5 text-sm ${item.suggested ? "text-fg-muted" : tone}`}>
+              <Inline text={item.why} />
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {item.by_coderhelm && !item.suggested ? <Mark /> : <Avatar login={item.who} />}
           {item.action &&
-            (external ? (
+            (item.kind === "plan" && item.run_id && onOpenPlan ? (
+              <button type="button" onClick={() => onOpenPlan(item.run_id as string)} data-testid="fy-need-action" data-primary="" className={`${buttonClass(primary ? "primary" : "secondary", "sm")} whitespace-nowrap`}>
+                {item.action.label}
+              </button>
+            ) : external ? (
               <a
                 href={item.action.href}
                 data-testid="fy-need-action"
                 data-primary=""
-                className={`${buttonClass(item.group === "asks" ? "secondary" : "primary", "sm")} whitespace-nowrap`}
+                className={`${buttonClass(primary ? "primary" : "secondary", "sm")} whitespace-nowrap`}
                 target="_blank"
                 rel="noreferrer"
               >
                 {item.action.label}
               </a>
             ) : (
-              <Link href={item.action.href} data-testid="fy-need-action" data-primary="" className={`${buttonClass(item.group === "asks" ? "secondary" : "primary", "sm")} whitespace-nowrap`}>
+              <Link href={item.action.href} data-testid="fy-need-action" data-primary="" className={`${buttonClass(primary ? "primary" : "secondary", "sm")} whitespace-nowrap`}>
                 {item.action.label}
               </Link>
             ))}
@@ -163,7 +199,7 @@ export function NeedRow({
 
 const BAND_TONE: Record<string, string> = {
   good: "border-good-line bg-good-soft text-good",
-  maybe: "border-done-line bg-done-soft text-done-strong",
+  maybe: "border-done-line bg-done-soft text-done",
   not: "border-line-strong bg-hover text-fg-secondary",
 };
 
@@ -179,12 +215,12 @@ export function FitBadge({ ticket, fit }: { ticket: string; fit: Fit }) {
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] p-3" data-testid="fy-fit-why">
-        <p className="mb-2 flex items-center gap-2 font-semibold text-fg">
+        <p className="mb-2 flex items-center gap-2 font-semibold text-fg-strong">
           {fit.label} <span className="text-fg-muted">{ticket}</span>
         </p>
         {fit.why.length > 0 && (
           <>
-            <p className="text-xs font-semibold text-fg-muted">Why</p>
+            <p className="text-section-title text-fg">Why</p>
             <ul className="mb-2 mt-1 space-y-1">
               {fit.why.map((w) => (
                 <li key={w} className="flex gap-2">
@@ -199,7 +235,7 @@ export function FitBadge({ ticket, fit }: { ticket: string; fit: Fit }) {
         )}
         {fit.missing.length > 0 && (
           <>
-            <p className="text-xs font-semibold text-fg-muted">{fit.band === "not" ? "Why not" : "What's missing"}</p>
+            <p className="text-section-title text-fg">{fit.band === "not" ? "Why not" : "What's missing"}</p>
             <ul className="mt-1 space-y-1">
               {fit.missing.map((w) => (
                 <li key={w} className="flex gap-2">
@@ -252,7 +288,7 @@ export function TicketRow({
       <div className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2">
         <span className="w-20 shrink-0 pt-0.5 text-xs text-fg-muted">{t.key}</span>
         <div className="min-w-0 flex-1 basis-56">
-          <div className="text-sm font-medium text-fg">
+          <div className="text-sm font-medium text-fg-strong">
             {t.url ? (
               <a href={t.url} target="_blank" rel="noreferrer" className={`rounded hover:underline ${focusRing}`}>
                 {t.title}
@@ -263,7 +299,7 @@ export function TicketRow({
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
             {d ? (
-              <span className="flex items-center gap-1 text-info">
+              <span className="flex items-center gap-1 text-accent">
                 <StatusDot category="new" /> Delegated to CoderHelm
               </span>
             ) : (
@@ -278,7 +314,7 @@ export function TicketRow({
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           {d ? (
-            <span data-testid="fy-delegated" data-stage={d.stage} className={`flex items-center gap-1.5 text-xs ${d.waiting_on_you ? "text-warn" : d.stage === "not_started" ? "text-bad" : "text-info"}`}>
+            <span data-testid="fy-delegated" data-stage={d.stage} className={`flex items-center gap-1.5 text-xs ${d.waiting_on_you ? "text-warn" : d.stage === "not_started" ? "text-bad" : "text-accent"}`}>
               <Mark />
               {d.waiting_on_you ? "waiting on you" : d.label}
               {d.run_id && (
@@ -293,7 +329,7 @@ export function TicketRow({
           ) : null}
           {t.fit && <FitBadge ticket={t.key} fit={t.fit} />}
           {t.fit?.band === "good" && !d && !suggestionShown && (
-            <button type="button" onClick={onGive} data-testid="fy-give" data-primary="" className={`${buttonClass("secondary", "sm")} gap-1.5 border-info-line text-info-strong`}>
+            <button type="button" onClick={onGive} data-testid="fy-give" data-primary="" className={`${buttonClass("secondary", "sm")} gap-1.5 border-accent-line text-accent`}>
               <Mark className="h-4 w-4" />
               Give to CoderHelm
             </button>
@@ -331,18 +367,18 @@ export function WorkCard({ w, started }: { w: Work; started: string }) {
             <span>{w.repo}</span>
             <span>started {started}</span>
           </div>
-          <div className="text-sm font-medium text-fg">{w.title}</div>
+          <div className="text-sm font-medium text-fg-strong">{w.title}</div>
           <div className="text-xs text-fg-muted">Assigned by you · you stay the owner, CoderHelm is the delegate</div>
         </div>
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${w.waiting_on_you ? "border-warn-line bg-warn-soft text-warn-strong" : "border-info-line bg-info-soft text-info-strong"}`}>
+        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${w.waiting_on_you ? "border-warn-line bg-warn-soft text-warn" : "border-accent-line bg-accent-soft text-accent"}`}>
           {w.stage_label}
         </span>
       </div>
       <ol className="mt-3 grid grid-cols-5 gap-1" aria-label={`Stage: ${w.stage_label}`}>
         {STAGES.map((s, i) => (
           <li key={s.key} className="min-w-0">
-            <span aria-hidden="true" className={`block h-1 rounded ${i < at ? "bg-info-solid" : i === at ? (w.waiting_on_you ? "bg-warn-solid" : "bg-info-solid") : "bg-control"}`} />
-            <span className={`mt-1 block truncate text-xs ${i === at ? (w.waiting_on_you ? "font-medium text-warn" : "font-medium text-info") : "text-fg-muted"}`} aria-current={i === at ? "step" : undefined}>
+            <span aria-hidden="true" className={`block h-1 rounded ${i < at ? "bg-accent-soft" : i === at ? (w.waiting_on_you ? "bg-warn-solid" : "bg-accent-solid") : "bg-control"}`} />
+            <span className={`mt-1 block truncate text-xs ${i === at ? (w.waiting_on_you ? "font-medium text-warn" : "font-medium text-accent") : "text-fg-muted"}`} aria-current={i === at ? "step" : undefined}>
               {s.label}
             </span>
           </li>
@@ -362,44 +398,66 @@ export function WorkCard({ w, started }: { w: Work; started: string }) {
         )}
         {w.plan_first && <span className="text-xs text-fg-muted">Plan first: it waits for your OK before coding</span>}
       </div>
+      {w.stage !== "planning" && <PlanSteps run={w.run_id} />}
     </div>
   );
 }
 
 /** One of your pull requests where someone else has the turn. */
-export function WaitingRow({ w }: { w: WaitingItem }) {
+export function WaitingRow({ w, onNudge, onUnnudge }: { w: WaitingItem; onNudge?: (w: WaitingItem) => void; onUnnudge?: (w: WaitingItem) => void }) {
+  const sent = w.nudge?.sent ?? null;
+  const to = w.nudge ? w.nudge.to : w.next.who;
   return (
     <div data-testid="fy-waiting" data-key={w.key} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
       <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
           <span>{w.where}</span>
           {w.by_coderhelm && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-info-line px-2 text-info-strong">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent-line px-2 text-accent">
               <Mark className="h-4 w-4" /> by CoderHelm for you
             </span>
           )}
         </div>
-        <a href={w.href} target="_blank" rel="noreferrer" className={`mt-0.5 block rounded text-sm font-medium text-fg hover:underline ${focusRing}`}>
+        <a href={w.href} target="_blank" rel="noreferrer" className={`mt-0.5 block rounded text-sm font-medium text-fg-strong hover:underline ${focusRing}`}>
           {w.title}
         </a>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-          <span>Next:</span>
-          {w.next.who ? (
-            <>
-              <Avatar login={w.next.who} named />
-              <span className="text-fg">@{w.next.who}</span>
-            </>
-          ) : (
-            <span className="text-fg">{w.next.turn === "coderhelm" ? "CoderHelm" : w.next.turn === "machines" ? "checks" : "someone"}</span>
-          )}
-          <span>· {w.next.what}</span>
-          {w.since && <span>· {waited(w.since)}</span>}
+        <div className="mt-1 flex min-w-0 items-start gap-2 text-xs text-fg-muted">
+          {w.next.who && <Avatar login={w.next.who} named />}
+          <p className="min-w-0 flex-1 leading-5">
+            Next: <span className="text-fg">{w.next.who ? `@${w.next.who}` : w.next.turn === "coderhelm" ? "CoderHelm" : w.next.turn === "machines" ? "checks" : "someone"}</span>
+            {", "}
+            {w.next.what}
+            {w.since && <span className="whitespace-nowrap">{`, waiting ${waited(w.since)}`}</span>}
+          </p>
         </div>
       </div>
-      {w.next.who && (
-        <a href={w.nudge_href ?? w.href} target="_blank" rel="noreferrer" className={`${buttonClass("ghost", "sm")} gap-1.5`} aria-label={`Nudge @${w.next.who} on ${w.where}`} title="Opens the pull request so you can ping them">
-          <SendIcon /> Nudge
-        </a>
+      {sent ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted" data-testid="fy-nudged">
+          <span>
+            {sent.mine ? "You nudged" : `@${sent.by} nudged`}{" "}
+            <a href={sent.comment_url} target="_blank" rel="noreferrer" className="text-fg underline underline-offset-4">
+              @{sent.to}
+            </a>{" "}
+            {(() => {
+              const ago = waited(new Date(sent.at * 1000).toISOString());
+              return ago === "just now" ? ago : `${ago} ago`;
+            })()}{" "}
+            · one a day
+          </span>
+          {sent.mine && onUnnudge && (
+            <button type="button" onClick={() => onUnnudge(w)} className={buttonClass("ghost", "sm")} data-testid="fy-unnudge">
+              Undo
+            </button>
+          )}
+        </div>
+      ) : (
+        to &&
+        w.pr &&
+        onNudge && (
+          <button type="button" onClick={() => onNudge(w)} className={`${buttonClass("ghost", "sm")} gap-1.5`} aria-label={`Nudge @${to} on ${w.where}`} title={`Comments on the pull request, asking @${to} politely, from you. One a day; you can undo it.`} data-testid="fy-nudge">
+            <SendIcon /> Nudge
+          </button>
+        )
       )}
     </div>
   );
@@ -430,7 +488,7 @@ export function SuggestionBlock({
   onUndo: () => void;
 }) {
   const [why, setWhy] = useState(false);
-  const box = "mt-3 rounded-r-lg border-l-2 border-dashed border-info-line bg-info-soft px-4 py-3";
+  const box = "mt-3 rounded-r-lg border-l-2 border-dashed border-accent-line bg-accent-soft px-4 py-3";
   if (local?.state === "reasons") {
     return (
       <div className={`${box} flex flex-wrap items-center gap-2 text-sm`} role="group" aria-label="Suggestion hidden" data-testid="fy-sug-reasons" data-key={s.key}>
@@ -474,9 +532,9 @@ export function SuggestionBlock({
               <Mark className="h-4 w-4" />
               Suggested
             </span>
-            <span className="font-medium text-fg">{s.text}</span>
+            <span className="font-medium text-fg-strong">{s.text}</span>
           </p>
-          {s.back_because && <p className="mt-0.5 text-xs text-info-strong">{s.back_because}</p>}
+          {s.back_because && <p className="mt-0.5 text-xs text-accent">{s.back_because}</p>}
           <p className="mt-0.5 text-sm text-fg" data-testid="fy-sug-reason">
             {s.reason}
           </p>
@@ -487,7 +545,7 @@ export function SuggestionBlock({
         </button>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={onAccept} data-testid="fy-sug-accept" data-primary="" className={`${buttonClass("secondary", "sm")} border-info-line text-info-strong`}>
+        <button type="button" onClick={onAccept} data-testid="fy-sug-accept" data-primary="" className={`${buttonClass("secondary", "sm")} border-accent-line text-accent`}>
           {s.action}
         </button>
         <button type="button" onClick={() => setWhy((v) => !v)} aria-expanded={why} data-testid="fy-sug-why" className={buttonClass("ghost", "sm")}>
@@ -508,7 +566,7 @@ export function SuggestionBlock({
               ] as const
             ).map(([k, l, h]) => (
               <button key={k} type="button" onClick={() => onSnooze(k)} data-when={k} className={`flex w-full flex-col items-start rounded px-3 py-2 text-left hover:bg-control ${focusRing}`}>
-                <span className="text-sm text-fg">{l}</span>
+                <span className="text-sm text-fg-strong">{l}</span>
                 <span className="text-xs text-fg-muted">{h}</span>
               </button>
             ))}
@@ -516,9 +574,9 @@ export function SuggestionBlock({
         </Popover>
       </div>
       {why && (
-        <div className="mt-3 rounded-lg border border-line-strong bg-raised p-3 text-sm" data-testid="fy-sug-why-panel">
+        <div className="mt-3 rounded-lg border border-line-strong bg-inset p-3 text-sm" data-testid="fy-sug-why-panel">
           <p className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-semibold text-fg">Why CoderHelm suggested this</span>
+            <span className="font-semibold text-fg-strong">Why CoderHelm suggested this</span>
             <span className="text-xs text-fg-muted">as of {new Date(s.as_of).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
           </p>
           <ul className="mt-2 space-y-1">
@@ -571,7 +629,7 @@ export function WithdrawnRow({ w, onOk }: { w: Withdrawn; onOk: () => void }) {
 
 export function SourceProblem({ name, detail }: { name: string; detail: string }) {
   return (
-    <p className="flex items-start gap-2 text-sm text-warn-strong" data-testid="fy-source-problem">
+    <p className="flex items-start gap-2 text-sm text-warn" data-testid="fy-source-problem">
       <span aria-hidden="true" className="mt-0.5">
         <AlertCircleIcon />
       </span>
