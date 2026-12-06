@@ -2718,7 +2718,6 @@ export interface PrsOverview {
       cost_per_merged: number | null;
     };
   };
-  /** One repo's scope adds two time views: open PRs by stage per day (12 weeks), and merged PRs' cycle times. */
   /** From history alone: open PRs per stage per day (12 weeks) and every merged PR's cycle time (90 days). */
   trends?: {
     flow: { day: string; stages: Partial<Record<PrStage, number>>; total: number; unknown: number }[] | null;
@@ -2727,10 +2726,6 @@ export interface PrsOverview {
     merged: { key: string; repo: string; number: number; title: string; merged_at: string; cycle_secs: number; coderhelm: boolean }[];
     cycle_days: number;
     flow_days: number;
-  } | null;
-  repo_view?: {
-    flow: { day: string; stages: Partial<Record<PrStage, number>> }[] | null;
-    merged: { key: string; number: number; title: string; cycle_secs: number; merged_at: string; coderhelm: boolean }[] | null;
   } | null;
   facts: OverviewFact[];
   summary: OverviewSummary;

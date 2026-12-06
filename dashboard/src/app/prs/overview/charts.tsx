@@ -315,7 +315,6 @@ export function AgingChart({
           viewBox={`0 0 ${W} ${H}`}
           className="block max-w-full touch-none select-none"
           data-testid="aging-chart"
-          data-marks={[...present].join(" ")}
           onPointerDown={(e) => {
             if ((e.target as Element).closest("a")) return;
             const { px, py } = toLocal(e);

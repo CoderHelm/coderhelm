@@ -991,6 +991,7 @@ function Balanced({ items, testId }: { items: [string, ReactNode][]; testId: str
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
   const [cols, setCols] = useState<[string[], string[]] | null>(null);
   const keys = items.map(([k]) => k).join(",");
+  const placed = cols ? `${cols[0].join(",")}|${cols[1].join(",")}` : "";
   useEffect(() => {
     const place = () => {
       const h = items.map(([k]) => [k, refs.current[k]?.getBoundingClientRect().height ?? 0] as const);
@@ -1009,13 +1010,20 @@ function Balanced({ items, testId }: { items: [string, ReactNode][]; testId: str
       // Keep the page's reading order inside each column.
       const order = items.map(([k]) => k);
       const byOrder = (x: string, y: string) => order.indexOf(x) - order.indexOf(y);
-      setCols([left.sort(byOrder), right.sort(byOrder)]);
+      const next: [string[], string[]] = [left.sort(byOrder), right.sort(byOrder)];
+      // Only a different placement re-renders, so measuring never loops.
+      if (`${next[0].join(",")}|${next[1].join(",")}` !== placed) setCols(next);
     };
     place();
+    // The boxes move into column wrappers on placement and mount anew:
+    // observe the live ones, again after every placement.
     const ro = new ResizeObserver(() => place());
-    for (const el of Object.values(refs.current)) if (el) ro.observe(el);
+    for (const k of keys.split(",")) {
+      const el = refs.current[k];
+      if (el?.isConnected) ro.observe(el);
+    }
     return () => ro.disconnect();
-  }, [keys]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [keys, placed]); // eslint-disable-line react-hooks/exhaustive-deps
   const node = (k: string) => items.find(([x]) => x === k)?.[1];
   const box = (k: string) => (
     <div key={k} ref={(el) => void (refs.current[k] = el)} className="min-w-0">

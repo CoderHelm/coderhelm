@@ -231,7 +231,7 @@ const COVERAGE: { key: "human" | "ai_only" | "non_owner" | "bypass" | "none"; la
   { key: "human", label: "Human-approved", fill: "bg-good-solid" },
   { key: "ai_only", label: "AI-reviewed only", fill: "bg-info-solid" },
   { key: "non_owner", label: "Non-owner approval", fill: "bg-warn-solid" },
-  { key: "bypass", label: "Bypass or exemption", fill: "bg-severe-soft" },
+  { key: "bypass", label: "Bypass or exemption", fill: "bg-severe-solid" },
   { key: "none", label: "No review", fill: "bg-bad-solid" },
 ];
 

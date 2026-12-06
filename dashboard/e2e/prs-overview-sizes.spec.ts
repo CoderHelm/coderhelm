@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { mockOverview } from "./prs-overview-mock";
 import { sized, type Size } from "./prs-overview-sizes";
 
@@ -10,6 +10,22 @@ import { sized, type Size } from "./prs-overview-sizes";
 // visible until something is hovered or focused, the age chart is never
 // taller than its marks need, and a handful of pull requests is a list, not
 // an empty plot.
+
+/**
+ * The legend items with no drawn mark of their kind: a mark counts only on
+ * a drawn dot or band (never the chart's own element).
+ */
+async function undrawnLegendItems(aging: Locator): Promise<string[]> {
+  const out: string[] = [];
+  const legend = aging.getByTestId("aging-legend");
+  if ((await legend.count()) === 0) return out;
+  for (const item of await legend.locator("[data-mark]").all()) {
+    const mark = (await item.getAttribute("data-mark")) ?? "";
+    const drawn = await aging.locator(`[data-testid="aging-dot"][data-marks~="${mark}"], [data-testid="aging-band"][data-marks~="${mark}"]`).count();
+    if (drawn === 0) out.push(mark);
+  }
+  return out;
+}
 
 const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "overview-sizes");
 const PREFIX = process.env.E2E_SHOTS_PREFIX || `org-polish-${process.env.E2E_SHOTS_TAG || "after"}`;
@@ -53,13 +69,7 @@ for (const size of SIZES) {
           await expect(page.locator('[role="tooltip"]:visible')).toHaveCount(0);
         }
         // The legend names only what is drawn.
-        const legend = aging.getByTestId("aging-legend");
-        if ((await legend.count()) > 0) {
-          for (const item of await legend.locator("[data-mark]").all()) {
-            const mark = await item.getAttribute("data-mark");
-            expect(await aging.locator(`[data-marks~="${mark}"]`).count(), `legend item ${mark} is drawn`).toBeGreaterThan(0);
-          }
-        }
+        expect(await undrawnLegendItems(aging)).toEqual([]);
       }
 
       // A new install: panels with nothing to say are one quiet line, never rows of 0.
@@ -76,6 +86,25 @@ for (const size of SIZES) {
         await expect(page.getByText("Failures and review health")).toHaveCount(0);
       }
 
+      // On a phone a new install lists its open PRs by age, and has no
+      // failures or review folds; on a desktop, no such panels either.
+      if (size === "sparse" && width < 640) {
+        const phoneAge = page.getByTestId("overview-aging-phone");
+        await expect(phoneAge).toBeVisible();
+        await expect(phoneAge.getByTestId("aging-row")).toHaveCount(3);
+        await expect(phoneAge.getByTestId("aging-row").first()).toContainText("2.1d");
+        await expect(page.getByTestId("phone-failures")).toHaveCount(0);
+        await expect(page.getByTestId("phone-review")).toHaveCount(0);
+      }
+      if (width >= 1024) {
+        const panels = page.getByTestId("overview-panels");
+        const merged = size !== "sparse";
+        await expect(panels.getByTestId("panel-failures")).toHaveCount(merged ? 1 : 0);
+        await expect(panels.getByTestId("panel-review")).toHaveCount(merged ? 1 : 0);
+        await expect(panels.getByTestId("panel-stale")).toHaveCount(1);
+        await expect(panels.getByTestId("panel-security")).toHaveCount(1);
+      }
+
       // No sideways scroll at any width.
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(sideways).toBeLessThanOrEqual(1);
@@ -83,3 +112,16 @@ for (const size of SIZES) {
     });
   }
 }
+
+test("the legend check fails when a legend item has no drawn mark", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockOverview(page, () => sized("medium"));
+  await page.goto("/prs/overview?org=acme");
+  const aging = page.getByTestId("overview-aging");
+  await expect(aging.getByTestId("aging-dot").first()).toBeVisible();
+  expect(await undrawnLegendItems(aging)).toEqual([]);
+  // Take every person's mark off the chart: the legend still names it, and
+  // the check says so.
+  await aging.evaluate((el) => el.querySelectorAll('[data-testid="aging-dot"][data-marks~="person"]').forEach((d) => d.remove()));
+  expect(await undrawnLegendItems(aging)).toEqual(["person"]);
+});

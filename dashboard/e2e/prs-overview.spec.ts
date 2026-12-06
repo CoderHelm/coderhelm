@@ -323,3 +323,16 @@ test("a young org's stage split starts where the change log does, labeled, with 
   await expect(page.locator('[data-testid="stage-trend-split"]:visible')).toContainText("stage split from");
   await expect(page.locator('[data-testid="stage-trend-total"]:visible')).toBeAttached();
 });
+
+test("a recorded number with too few events says so, not that history is missing", async ({ page }) => {
+  await open(page, () => {
+    const o = overview("normal");
+    o.strip = o.strip.map((c) => (c.stage === "first_review" ? { ...c, delta: null } : c));
+    o.missing = [...o.missing, { path: "strip.first_review.delta", reason: "few", text: "Too few yet: the change needs 10 or more pull requests in the stage." }];
+    return o;
+  });
+  const cell = page.locator('[data-testid="strip-cell"][data-stage="first_review"]:visible');
+  await expect(cell.getByTestId("not-yet")).toHaveText("Too few to rate yet");
+  await expect(cell.getByTestId("not-yet")).toHaveAttribute("title", /needs 10 or more/);
+  await expect(page.locator('[data-testid="strip-cell"][data-stage="draft"]:visible').getByTestId("not-yet")).toHaveCount(0);
+});
