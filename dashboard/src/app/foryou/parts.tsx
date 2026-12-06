@@ -11,7 +11,7 @@ import { SectionHeading } from "@/components/page";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { PlanSteps } from "./plan";
-import { waited, type DismissReason, type Fit, type NeedItem, type Suggestion, type Ticket, type WaitingItem, type Withdrawn, type Work } from "@/lib/foryou";
+import { waited, type ActOp, type DismissReason, type Fit, type MoreAction, type NeedItem, type Note, type Suggestion, type Ticket, type WaitingItem, type WaitingSummary, type Withdrawn, type Work } from "@/lib/foryou";
 
 /** CoderHelm's own mark beside what it does or suggests. */
 export function Mark({ className = "" }: { className?: string }) {
@@ -92,11 +92,64 @@ function Avatar({ login, named = false }: { login: string | null | undefined; na
 }
 
 const LABEL_TONE: Record<string, string> = {
+  fix: "text-bad",
   reviews: "text-warn",
   returned: "text-warn",
   asks: "text-accent",
   failing: "text-bad",
   not_requested: "text-fg-muted",
+  ready: "text-good",
+};
+
+/** A file path as code; a long one wraps instead of pushing the page sideways. */
+function Path({ p }: { p: string }) {
+  return <code className="rounded bg-control px-1 py-px font-mono text-code-inline text-fg [overflow-wrap:anywhere]">{p}</code>;
+}
+
+/** Up to `max` paths, then how many more. */
+function Paths({ files, max = 3 }: { files: string[]; max?: number }) {
+  const shown = files.slice(0, max);
+  return (
+    <>
+      {shown.map((f, i) => (
+        <span key={f}>
+          {i > 0 && ", "}
+          <Path p={f} />
+        </span>
+      ))}
+      {files.length > max && <span>{` and ${files.length - max} more`}</span>}
+    </>
+  );
+}
+
+/** Muted lines under a row (a flaky failure, say). A note is never a task of its own. */
+export function Notes({ notes }: { notes?: Note[] }) {
+  if (!notes?.length) return null;
+  return (
+    <ul className="mt-2 space-y-1" data-testid="fy-notes">
+      {notes.map((n) => (
+        <li key={n.text} data-testid="fy-note" className="flex min-w-0 items-start gap-1.5 text-xs text-fg-muted">
+          <span aria-hidden="true" className="mt-px shrink-0">
+            <InfoIcon />
+          </span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {n.href ? (
+              <a href={n.href} target="_blank" rel="noreferrer" className={`rounded underline underline-offset-4 hover:text-fg ${focusRing}`}>
+                <Inline text={n.text} />
+              </a>
+            ) : (
+              <Inline text={n.text} />
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const ago = (since: string | null | undefined) => {
+  const w = waited(since);
+  return !w ? "" : w === "just now" ? w : `${w} ago`;
 };
 
 /** One thing waiting on you: what it is, why it is your turn, how long it waited, and its action. */
@@ -106,6 +159,9 @@ export function NeedRow({
   onSnooze,
   onDone,
   onOpenPlan,
+  onAct,
+  acting = null,
+  onGive,
   primary = false,
   children,
 }: {
@@ -117,10 +173,24 @@ export function NeedRow({
   onDone: () => void;
   /** A plan waiting for the person's OK opens here, in the plan sheet. */
   onOpenPlan?: (run: string) => void;
+  /** A secondary op (Ask CoderHelm to fix, Revert, Merge), posted to the act route. */
+  onAct?: (op: ActOp) => void;
+  /** The op in flight on this row, if any. */
+  acting?: ActOp | null;
+  /** A sprint ticket at risk whose primary is Give to CoderHelm opens the Give preview here. */
+  onGive?: () => void;
   children?: ReactNode;
 }) {
-  const tone = item.kind === "checks_failing" ? LABEL_TONE.failing : item.kind === "not_requested" ? LABEL_TONE.not_requested : LABEL_TONE[item.group];
-  const external = item.action?.href.startsWith("http");
+  const tone =
+    item.kind === "checks_failing" ? LABEL_TONE.failing : item.kind === "not_requested" ? LABEL_TONE.not_requested : item.kind === "ready_to_merge" ? LABEL_TONE.ready : LABEL_TONE[item.group];
+  // Someone already started a fix: their fix is the primary, and the row's own action steps down to a secondary.
+  const onIt = item.on_it ?? null;
+  const action = onIt ? { label: "Open their fix", href: onIt.href } : item.action;
+  const more: MoreAction[] = [...(onIt && item.action ? [{ label: item.action.label, href: item.action.href }] : []), ...(item.more ?? [])].filter((m) => m.href || (m.op && onAct));
+  const external = action?.href.startsWith("http");
+  // Revert and Merge ask once more before they post.
+  const [confirm, setConfirm] = useState<ActOp | null>(null);
+  const give = !onIt && item.kind === "sprint_risk" && !!onGive && /give/i.test(item.action?.label ?? "");
   return (
     <div
       data-fy-row=""
@@ -128,12 +198,18 @@ export function NeedRow({
       data-testid="fy-need"
       data-group={item.group}
       data-kind={item.kind}
+      data-on-it={onIt ? "" : undefined}
       tabIndex={-1}
       className={`px-4 py-3 outline-none ${focused ? "bg-hover ring-1 ring-inset ring-line-emphasis" : ""}`}
     >
       <div className="flex flex-wrap items-baseline gap-x-2 text-xs">
         <span className={`font-medium ${tone}`}>{item.label}</span>
         <span className="min-w-0 text-fg-muted [overflow-wrap:anywhere]">{item.where}</span>
+        {item.admin && (
+          <span className="rounded-sm border border-line-strong px-1.5 text-fg-muted" data-testid="fy-admin">
+            Team admin
+          </span>
+        )}
         {item.since && (
           <span className="ml-auto whitespace-nowrap text-fg-muted">
             {item.suggested ? "opened" : "waiting"} <b className="font-semibold text-fg">{waited(item.since)}</b>
@@ -156,28 +232,110 @@ export function NeedRow({
               <Inline text={item.why} />
             </p>
           )}
+          {onIt && (
+            <p className="mt-1 flex min-w-0 items-start gap-1.5 text-xs text-fg-secondary" data-testid="fy-on-it">
+              {onIt.who === "CoderHelm" ? <Mark className="h-4 w-4" /> : <Avatar login={onIt.who} named />}
+              <span className="min-w-0 leading-5 [overflow-wrap:anywhere]">
+                Someone&rsquo;s on it: <span className="font-medium text-fg">{onIt.who}</span>,{" "}
+                <a href={onIt.href} target="_blank" rel="noreferrer" className={`rounded underline underline-offset-4 hover:text-fg ${focusRing}`}>
+                  {onIt.what}
+                </a>
+                {onIt.since && <span className="whitespace-nowrap">, {ago(onIt.since)}</span>}
+              </span>
+            </p>
+          )}
+          {item.changed && (
+            <p className="mt-1 text-xs leading-5 text-fg-muted" data-testid="fy-changed">
+              Changed since you looked: {item.changed.commits} {item.changed.commits === 1 ? "commit" : "commits"}
+              {item.changed.files.length > 0 && (
+                <>
+                  {" in "}
+                  <Paths files={item.changed.files} />
+                </>
+              )}
+              {item.changed.since_review_at && <span className="whitespace-nowrap">, you reviewed {ago(item.changed.since_review_at)}</span>}
+            </p>
+          )}
+          {item.files && item.files.length > 0 && (
+            <p className="mt-1 text-xs leading-5 text-fg-muted" data-testid="fy-files">
+              {item.files.length === 1 ? "File" : "Files"}: <Paths files={item.files} max={4} />
+            </p>
+          )}
+          {more.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="fy-more-actions">
+              {more.map((m) =>
+                m.op && confirm === m.op ? (
+                  <span key={`op:${m.op}`} className="flex flex-wrap items-center gap-2 text-xs text-fg-secondary" data-testid="fy-confirm">
+                    {m.op === "revert" ? "Open a revert pull request? It is never merged for you." : "Merge this pull request now?"}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirm(null);
+                        onAct?.(m.op as ActOp);
+                      }}
+                      data-testid="fy-confirm-yes"
+                      className={`${buttonClass("primary", "sm")} whitespace-nowrap`}
+                    >
+                      {m.op === "revert" ? "Open revert" : "Merge"}
+                    </button>
+                    <button type="button" onClick={() => setConfirm(null)} data-testid="fy-confirm-no" className={`${buttonClass("ghost", "sm")} whitespace-nowrap`}>
+                      Cancel
+                    </button>
+                  </span>
+                ) : m.op ? (
+                  <button
+                    key={`op:${m.op}`}
+                    type="button"
+                    onClick={() => (m.op === "revert" || m.op === "merge" ? setConfirm(m.op) : onAct?.(m.op as ActOp))}
+                    disabled={!!acting}
+                    aria-busy={acting === m.op || undefined}
+                    data-testid="fy-act"
+                    data-op={m.op}
+                    className={`${buttonClass("secondary", "sm")} whitespace-nowrap`}
+                  >
+                    {acting === m.op ? `${m.label}…` : m.label}
+                  </button>
+                ) : (
+                  <a
+                    key={`href:${m.href}`}
+                    href={m.href}
+                    data-testid="fy-more-link"
+                    className={`${buttonClass("secondary", "sm")} whitespace-nowrap`}
+                    {...(m.href?.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                  >
+                    {m.label}
+                  </a>
+                ),
+              )}
+            </div>
+          )}
+          <Notes notes={item.notes} />
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {item.by_coderhelm && !item.suggested ? <Mark /> : <Avatar login={item.who} />}
-          {item.action &&
-            (item.kind === "plan" && item.run_id && onOpenPlan ? (
+          {action &&
+            (give ? (
+              <button type="button" onClick={onGive} data-testid="fy-need-action" data-primary="" className={`${buttonClass(primary ? "primary" : "secondary", "sm")} whitespace-nowrap`}>
+                {action.label}
+              </button>
+            ) : item.kind === "plan" && item.run_id && onOpenPlan ? (
               <button type="button" onClick={() => onOpenPlan(item.run_id as string)} data-testid="fy-need-action" data-primary="" className={`${buttonClass(primary ? "primary" : "secondary", "sm")} whitespace-nowrap`}>
-                {item.action.label}
+                {action.label}
               </button>
             ) : external ? (
               <a
-                href={item.action.href}
+                href={action.href}
                 data-testid="fy-need-action"
                 data-primary=""
                 className={`${buttonClass(primary ? "primary" : "secondary", "sm")} whitespace-nowrap`}
                 target="_blank"
                 rel="noreferrer"
               >
-                {item.action.label}
+                {action.label}
               </a>
             ) : (
-              <Link href={item.action.href} data-testid="fy-need-action" data-primary="" className={`${buttonClass(primary ? "primary" : "secondary", "sm")} whitespace-nowrap`}>
-                {item.action.label}
+              <Link href={action.href} data-testid="fy-need-action" data-primary="" className={`${buttonClass(primary ? "primary" : "secondary", "sm")} whitespace-nowrap`}>
+                {action.label}
               </Link>
             ))}
           {!item.suggested && (
@@ -430,6 +588,7 @@ export function WaitingRow({ w, onNudge, onUnnudge }: { w: WaitingItem; onNudge?
             {w.since && <span className="whitespace-nowrap">{`, waiting ${waited(w.since)}`}</span>}
           </p>
         </div>
+        <Notes notes={w.notes} />
       </div>
       {sent ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted" data-testid="fy-nudged">
@@ -459,6 +618,23 @@ export function WaitingRow({ w, onNudge, onUnnudge }: { w: WaitingItem; onNudge?
           </button>
         )
       )}
+    </div>
+  );
+}
+
+/** A red main that blocks some of your PRs, one line at the top of Waiting on others. */
+export function WaitingSummaryRow({ s }: { s: WaitingSummary }) {
+  return (
+    <div data-testid="fy-waiting-summary" data-key={s.key} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 bg-inset px-4 py-3">
+      <p className="flex min-w-0 flex-1 basis-56 items-start gap-2 text-sm text-fg">
+        <span aria-hidden="true" className="mt-0.5 shrink-0 text-bad">
+          <AlertCircleIcon />
+        </span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{s.text}</span>
+      </p>
+      <Link href={s.href} className={`${buttonClass("ghost", "sm")} whitespace-nowrap`} aria-label={`See your PRs in ${s.repo}`}>
+        See them
+      </Link>
     </div>
   );
 }

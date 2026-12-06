@@ -284,7 +284,7 @@ export const PLAN_097 = {
   },
 };
 
-export async function mockForYou(page: Page, state: ForYouState = "busy", sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; staleAndAlike?: boolean } = {}) {
+export async function mockForYou(page: Page, state: ForYouState = "busy", sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void } = {}) {
   // Plans and security findings waiting on Dana come from their own
   // endpoints; empty unless a test asks for them.
   await mockNeedSources(page, state === "old" ? {} : opts.decisions ? {} : { plans: "empty", security: "empty" });
@@ -317,6 +317,7 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
     });
     body.header.needs += 1;
   }
+  opts.mutate?.(body);
   await page.route((url) => url.hostname === "localhost" && /^\/api\/runs\/[^/]+\/answer$/.test(url.pathname), (route) => {
     const req = route.request();
     sent.push({ method: req.method(), path: new URL(req.url()).pathname, body: req.postData() ?? "" });
@@ -419,7 +420,7 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
   });
 }
 
-export async function openForYou(page: Page, state: ForYouState = "busy", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; staleAndAlike?: boolean } = {}) {
+export async function openForYou(page: Page, state: ForYouState = "busy", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void } = {}) {
   await mockForYou(page, state, sent, opts);
   await hideDevOverlay(page);
   await skipLanding(page);
@@ -430,4 +431,83 @@ export async function openForYou(page: Page, state: ForYouState = "busy", viewpo
 /** For you with nothing waiting, for pages whose own mocks only need the menu's count read answered. */
 export function quietForYou(): ForYou {
   return stateBody("quiet");
+}
+
+type Need = ForYou["needs"]["reviews"][number];
+const need = (n: Partial<Need> & Pick<Need, "key" | "group" | "kind" | "label" | "where" | "title" | "why">): Need => ({ since: ago(60), who: null, action: null, href: null, ...n }) as Need;
+
+/** One item per new signal, the invented bookstore team's. Dana is the viewer. */
+export const SIGNALS = {
+  mainRed: need({
+    key: "main_red:acme/api", group: "fix", kind: "main_red", label: "Main is red", where: "acme/api",
+    title: "main is red in acme/api since 14:10: test (api) failing after #412 (yours)", why: "Your merge of #412 started it. You and the code owners of api/orders see this.",
+    since: ago(95), action: { label: "Open failing check", href: "https://github.com/acme/api/commit/b2c3d4e/checks" },
+    more: [{ label: "Ask CoderHelm to fix", op: "fix" }, { label: "Revert", op: "revert" }],
+  }),
+  deployFailed: need({
+    key: "deploy_failed:acme/web:d41", group: "fix", kind: "deploy_failed", label: "Deploy failed", where: "acme/web",
+    title: "The production deploy after your merge of #488 failed at the migrate step", why: "Your merge of #488 was in this deploy.", since: ago(50),
+    action: { label: "Open the deploy", href: "https://github.com/acme/web/actions/runs/41" },
+  }),
+  securitySla: need({
+    key: "security_sla:acme/billing:7", group: "fix", kind: "security_sla", label: "Security alert past its deadline", where: "acme/billing",
+    title: "Critical alert in jsonwebtoken, open 9 days (deadline was 7)", why: "You own acme/billing.", since: ago(60 * 24 * 2),
+    action: { label: "Open the alert", href: "https://github.com/acme/billing/security/dependabot/7" },
+  }),
+  sprintRisk: need({
+    key: "sprint_risk:BOOK-121", group: "fix", kind: "sprint_risk", label: "Sprint at risk", where: "BOOK-121",
+    title: "Add the gift message to the receipt: the sprint ends in 1 day and no pull request exists", why: "Assigned to you, not started.", since: ago(60 * 20),
+    action: { label: "Open ticket", href: "https://acme.atlassian.net/browse/BOOK-121" },
+  }),
+  checksFailing: need({
+    key: "pr:acme/api#479", group: "returned", kind: "checks_failing", label: "Checks failing", where: "acme/api#479",
+    title: "Return 409 when a cart is already checked out", why: "api-integration failed after your last push.", since: ago(40),
+    action: { label: "Open checks", href: "https://github.com/acme/api/pull/479/checks" }, pr: { repo: "acme/api", number: 479 },
+  }),
+  needsMergeMain: need({
+    key: "pr:acme/web#470", group: "returned", kind: "needs_merge_main", label: "Conflicts with main", where: "acme/web#470",
+    title: "Move the coupon field above the order total", why: "Main changed under your pull request.", since: ago(200),
+    files: ["web/src/cart.tsx", "web/src/coupon.tsx"], action: { label: "Resolve", href: "https://github.com/acme/web/pull/470" }, pr: { repo: "acme/web", number: 470 },
+  }),
+  readyToMerge: need({
+    key: "pr:acme/web#491", group: "returned", kind: "ready_to_merge", label: "Ready to merge", where: "acme/web#491",
+    title: "Show gift card balance on the order page", why: "Approved and green. This repo needs a person to merge.", since: ago(30),
+    action: { label: "Open", href: "https://github.com/acme/web/pull/491" }, more: [{ label: "Merge", op: "merge" }], pr: { repo: "acme/web", number: 491 },
+  }),
+  approvalDismissed: need({
+    key: "pr:acme/billing#215", group: "returned", kind: "approval_dismissed", label: "Approval dismissed", where: "acme/billing#215",
+    title: "Round tax per line instead of per invoice", why: "Your push dismissed @mara's approval. @mara needs to approve again.", since: ago(70),
+    action: { label: "Open", href: "https://github.com/acme/billing/pull/215" }, pr: { repo: "acme/billing", number: 215 },
+  }),
+  reReview: need({
+    key: "pr:acme/web#482", group: "reviews", kind: "re_review", label: "Review again", where: "acme/web#482",
+    title: "Show gift card balance on the order page", why: "@theo pushed after your review.", since: ago(120), who: "theo",
+    changed: { commits: 3, files: ["web/src/cart.tsx", "web/src/balance.tsx"], since_review_at: ago(60 * 26) },
+    action: { label: "Review", href: "/foryou/pr?repo=acme%2Fweb&number=482" }, pr: { repo: "acme/web", number: 482 },
+  }),
+  updateHeld: need({
+    key: "update_held:1.9.0", group: "asks", kind: "update_held", label: "Update held", where: "Your install",
+    title: "CoderHelm 1.9.0 waits for your approval", why: "Admins approve install updates.", since: ago(300), admin: true,
+    action: { label: "Review the update", href: "/settings/updates" },
+  }),
+  mergeBlocked: need({
+    key: "merge_blocked:acme/api#481", group: "asks", kind: "merge_blocked", label: "Merge blocked", where: "acme/api#481",
+    title: "Backfill order totals", why: "Blocked: a required check has not run on the last push.", since: ago(150), admin: true,
+    action: { label: "Open", href: "https://github.com/acme/api/pull/481" }, pr: { repo: "acme/api", number: 481 },
+  }),
+};
+
+export const ON_IT = { who: "CoderHelm", what: "a fix PR is open: acme/api#415", href: "https://github.com/acme/api/pull/415", since: ago(20) };
+
+/** Puts `items` into the page's groups and sets the counts, replacing what the busy page had. */
+export function withSignals(b: ForYou, items: Need[], extra: { waiting_summary?: ForYou["waiting_summary"]; waiting?: ForYou["waiting"]; keep?: boolean } = {}): void {
+  const g = { fix: [] as Need[], reviews: [] as Need[], returned: [] as Need[], asks: [] as Need[] };
+  for (const i of items) g[i.group as keyof typeof g].push(i);
+  b.needs = { fix: g.fix, reviews: g.reviews, suggested_reviews: [], returned: g.returned, asks: g.asks };
+  b.withdrawn = [];
+  b.waiting = extra.waiting ?? [];
+  b.waiting_summary = extra.waiting_summary;
+  const n = items.length;
+  b.header = { needs: n, working: b.working.length, waiting: b.waiting.length };
+  b.stats.waiting_on_you = { count: n, oldest: items[0] ? { where: items[0].where, since: items[0].since ?? ago(60) } : null };
 }
