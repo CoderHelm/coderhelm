@@ -174,7 +174,7 @@ function StalePage() {
     const s = sp.toString();
     return `/reviewer/stale${s ? `?${s}` : ""}`;
   };
-  const count = (n: number | null) => (n === null || n === 0 ? undefined : <span className="tabular-nums text-xs text-zinc-400">{n}</span>);
+  const count = (n: number | null) => (n === null || n === 0 ? undefined : <span className="tabular-nums text-xs text-fg-muted">{n}</span>);
   const loaded = !!activity;
   const tabs = [
     // Each count is the list its tab shows: the search narrows both.
@@ -269,7 +269,7 @@ function StalePage() {
             <p>{LEAD}</p>
             {/* The settings' own line only when they are the page's state (one state, never "Off" under a Preview only header). */}
             {applies && state !== "off" && state === staleState(applies) && (
-              <p className="mt-1 text-zinc-500" data-testid="stale-applies">
+              <p className="mt-1 text-fg-subtle" data-testid="stale-applies">
                 {staleSummary(applies)}
                 {repo && config?.repo ? ` ${shortRepo(repo)} has its own settings.` : ""}
               </p>
@@ -297,7 +297,7 @@ function StalePage() {
         />
       )}
       {!repo && state !== null && teamState === "off" && state !== "off" && view !== "settings" && (
-        <p className="mt-4 text-sm text-zinc-400" data-testid="stale-mixed">
+        <p className="mt-4 text-sm text-fg-muted" data-testid="stale-mixed">
           {otherRepoModes(config?.repo_configs, "off")
             .map((g) => `${STATE_WORD[g.state]} on ${g.repos.length > 3 ? plural(g.repos.length, "repository", "repositories") : g.repos.map(shortRepo).join(", ")}`)
             .join("; ")}
@@ -524,17 +524,17 @@ function OffBanner({
   return (
     <div
       role="status"
-      className="mb-2 mt-4 flex min-w-0 flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+      className="mb-2 mt-4 flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
       data-testid="stale-off"
     >
       <div className="min-w-0 space-y-1">
-        <p className="font-medium text-zinc-100">Stale pull request cleanup is off</p>
-        <p className="text-zinc-400">
+        <p className="font-medium text-fg">Stale pull request cleanup is off</p>
+        <p className="text-fg-muted">
           Nothing is labeled, commented on or closed. The lists below show what carries the stale label now and what it would do once it is turned on.
           {admin ? "" : " Only admins can turn it on."}
         </p>
         {others.map((g) => (
-          <p key={g.state} className="text-zinc-400" data-testid="stale-off-others">
+          <p key={g.state} className="text-fg-muted" data-testid="stale-off-others">
             {STATE_WORD[g.state]} on {g.repos.length > 3 ? plural(g.repos.length, "repository", "repositories") : g.repos.map(shortRepo).join(", ")}, which {g.repos.length === 1 ? "has its" : "have their"} own settings.
           </p>
         ))}

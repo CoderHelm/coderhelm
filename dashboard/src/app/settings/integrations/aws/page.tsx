@@ -374,15 +374,15 @@ function AccountSettings({
   return (
     <article id={`aws-account-${account}`} aria-label={`AWS account ${id}`} className="min-w-0 scroll-mt-20">
       <div className="flex flex-wrap items-start gap-3">
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-orange-400">
+        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-control text-severe">
           <AwsIcon />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="flex flex-wrap items-center gap-2 font-semibold text-zinc-100">
+          <h2 className="flex flex-wrap items-center gap-2 font-semibold text-fg">
             AWS account {id}
             {healthy ? <Chip tone="success">Connected</Chip> : <Chip tone="danger">Cannot use the role</Chip>}
           </h2>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-fg-subtle">
             Last analysis {c.last_analyzed_at ? timeAgo(c.last_analyzed_at) : "not yet. The first one runs within 6 hours."}
             {(c.updated_at || c.created_at) && ` · changed ${timeAgo(c.updated_at || c.created_at || "")}`}
           </p>
@@ -437,7 +437,7 @@ function AccountSettings({
         </div>
       )}
 
-      <div className="mt-3 divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid={`aws-panel-${a?.account ?? id}`}>
+      <div className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid={`aws-panel-${a?.account ?? id}`}>
         <SettingsRow
           label="Role"
           layout="stacked"
@@ -456,11 +456,11 @@ function AccountSettings({
                   aria-invalid={arnOk || !dirty("role_arn") ? undefined : true}
                   className={monoInputClass}
                 />
-                {dirty("role_arn") && !arnOk && <p role="alert" className="mt-1.5 text-sm text-red-300">The role must be named {ROLE_NAME}.</p>}
+                {dirty("role_arn") && !arnOk && <p role="alert" className="mt-1.5 text-sm text-bad">The role must be named {ROLE_NAME}.</p>}
               </div>
             ) : canEdit ? (
               <div className="flex min-w-0 flex-wrap items-center gap-3">
-                <p className="min-w-0 text-sm text-zinc-200" title={c.role_arn}>
+                <p className="min-w-0 text-sm text-fg" title={c.role_arn}>
                   <span className="font-medium [overflow-wrap:anywhere]">{roleName}</span> in account {id}
                 </p>
                 <button type="button" onClick={() => setEditRole(true)} className={buttonClass("secondary", "sm")}>
@@ -468,7 +468,7 @@ function AccountSettings({
                 </button>
               </div>
             ) : (
-              <p id={ids.inputId} className="wrap-anywhere text-sm text-zinc-200">{c.role_arn}</p>
+              <p id={ids.inputId} className="wrap-anywhere text-sm text-fg">{c.role_arn}</p>
             )
           }
         />
@@ -489,10 +489,10 @@ function AccountSettings({
                   className="w-full"
                   options={(COMMON_REGIONS.includes(v.region) || !v.region ? COMMON_REGIONS : [v.region, ...COMMON_REGIONS]).map((r) => ({ value: r, label: r }))}
                 />
-                {!regionOk && <p role="alert" className="mt-1.5 text-sm text-red-300">Choose an AWS region.</p>}
+                {!regionOk && <p role="alert" className="mt-1.5 text-sm text-bad">Choose an AWS region.</p>}
               </div>
             ) : (
-              <p id={ids.inputId} className="text-sm text-zinc-200">{c.region}</p>
+              <p id={ids.inputId} className="text-sm text-fg">{c.region}</p>
             )
           }
         />
@@ -502,7 +502,7 @@ function AccountSettings({
           help={`Which log groups CoderHelm reads. With none chosen it reads every log group in ${v.region || c.region}.`}
           control={(ids) => (
             <div className="flex flex-wrap items-center gap-3">
-              <span id={ids.inputId} className="text-sm text-zinc-200">{groupsText}</span>
+              <span id={ids.inputId} className="text-sm text-fg">{groupsText}</span>
               {canEdit && (
                 <button type="button" aria-expanded={pickGroups} onClick={() => setPickGroups((p) => !p)} className={buttonClass("secondary", "sm")}>
                   {pickGroups ? "Done" : "Choose log groups"}
@@ -522,8 +522,8 @@ function AccountSettings({
               help={
                 <>
                   CloudWatch metrics for ECS, RDS, Lambda, CloudFront, load balancers, SQS and DynamoDB.
-                  {a.metrics.available === false && <span className="block text-amber-300">The role can&apos;t read this yet.</span>}
-                  {a.metrics.available === null && <span className="block text-amber-300">Not checked yet.</span>}
+                  {a.metrics.available === false && <span className="block text-warn">The role can&apos;t read this yet.</span>}
+                  {a.metrics.available === null && <span className="block text-warn">Not checked yet.</span>}
                 </>
               }
               control={(ids) => (
@@ -560,8 +560,8 @@ function AccountSettings({
               help={
                 <>
                   DAGs, DAG runs, task instances, task logs and import errors on MWAA, read as Airflow&apos;s Viewer role.
-                  {a.airflow.available === false && <span className="block text-amber-300">The role can&apos;t read this yet.</span>}
-                  {a.airflow.available === null && <span className="block text-amber-300">Not checked yet.</span>}
+                  {a.airflow.available === false && <span className="block text-warn">The role can&apos;t read this yet.</span>}
+                  {a.airflow.available === null && <span className="block text-warn">Not checked yet.</span>}
                 </>
               }
               control={(ids) => (
@@ -577,12 +577,12 @@ function AccountSettings({
             >
               {a.airflow.available && a.airflow.found.length > 0 && v.airflow && (
                 <fieldset className="min-w-0">
-                  <legend className="text-sm font-medium text-zinc-200">Airflow environments</legend>
-                  <p className="mt-0.5 text-sm text-zinc-400">Found in {a.region}. Agents read the production one unless the work names another.</p>
+                  <legend className="text-sm font-medium text-fg">Airflow environments</legend>
+                  <p className="mt-0.5 text-sm text-fg-muted">Found in {a.region}. Agents read the production one unless the work names another.</p>
                   <ul className="mt-2 space-y-1.5">
                     {a.airflow.found.map((env) => (
                       <li key={env}>
-                        <label className="flex items-center gap-2.5 text-sm text-zinc-200">
+                        <label className="flex items-center gap-2.5 text-sm text-fg">
                           <input
                             type="checkbox"
                             checked={v.environments.includes(env)}
@@ -590,7 +590,7 @@ function AccountSettings({
                             onChange={(e) =>
                               set("environments", a.airflow.found.filter((x) => (x === env ? e.target.checked : v.environments.includes(x))))
                             }
-                            className="h-4 w-4 accent-emerald-500"
+                            className="h-4 w-4 accent-good-solid"
                           />
                           <span className="wrap-anywhere">{env}</span>
                         </label>
@@ -660,24 +660,24 @@ function LogGroupsPicker({ connection, chosen, onChange }: { connection: AwsConn
         </button>
       </div>
       {groups === null ? (
-        <p role="status" className="text-sm text-zinc-500">Listing log groups…</p>
+        <p role="status" className="text-sm text-fg-subtle">Listing log groups…</p>
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-zinc-500">{q ? `No log group matches "${q}".` : "No log groups in this region."}</p>
+        <p className="text-sm text-fg-subtle">{q ? `No log group matches "${q}".` : "No log groups in this region."}</p>
       ) : (
-        <ul className="max-h-80 divide-y divide-zinc-800 overflow-y-auto rounded-lg border border-zinc-800">
+        <ul className="max-h-80 divide-y divide-line overflow-y-auto rounded-lg border border-line">
           {filtered.slice(0, shown).map((g) => (
             <li key={g.name}>
-              <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-zinc-900">
-                <input type="checkbox" checked={chosen.includes(g.name)} onChange={() => toggle(g.name)} className="h-4 w-4 shrink-0 accent-emerald-500" />
+              <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-raised">
+                <input type="checkbox" checked={chosen.includes(g.name)} onChange={() => toggle(g.name)} className="h-4 w-4 shrink-0 accent-good-solid" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-zinc-200">{g.name}</span>
+                  <span className="block truncate text-sm text-fg">{g.name}</span>
                   {g.stored_bytes !== undefined ? (
-                    <span className="block text-xs text-zinc-400">
+                    <span className="block text-xs text-fg-muted">
                       {formatBytes(g.stored_bytes)}
                       {g.retention_days ? ` · kept ${g.retention_days} days` : ""}
                     </span>
                   ) : groups.length > 0 ? (
-                    <span className="block text-xs text-amber-400">No longer in this account</span>
+                    <span className="block text-xs text-warn">No longer in this account</span>
                   ) : null}
                 </span>
               </label>
@@ -698,34 +698,34 @@ function LogGroupsPicker({ connection, chosen, onChange }: { connection: AwsConn
 
 function ScopeCard({ bare = false }: { bare?: boolean }) {
   return (
-    <aside aria-labelledby={bare ? undefined : "scope-heading"} aria-label={bare ? "What CoderHelm can do with it" : undefined} className={`min-w-0 text-sm ${bare ? "" : "rounded-lg border border-zinc-800 bg-zinc-900/50 p-5"}`}>
-      {!bare && <h2 id="scope-heading" className="font-semibold text-zinc-100">What CoderHelm can do with it</h2>}
-      <p className="mt-1 text-zinc-400">
+    <aside aria-labelledby={bare ? undefined : "scope-heading"} aria-label={bare ? "What CoderHelm can do with it" : undefined} className={`min-w-0 text-sm ${bare ? "" : "rounded-lg border border-line bg-surface p-4"}`}>
+      {!bare && <h2 id="scope-heading" className="font-semibold text-fg">What CoderHelm can do with it</h2>}
+      <p className="mt-1 text-fg-muted">
         The role is read only. Its policy allows exactly this, and the External ID means only your team&apos;s CoderHelm can use it.
       </p>
       <ul className="mt-3 flex flex-col gap-2.5">
         {SCOPES.map((s) => (
           <li key={s.title} className="flex gap-2.5">
-            <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+            <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-good-solid" />
             <span>
-              <span className="block text-zinc-200">{s.title}</span>
-              <span className="block text-zinc-400">{s.detail}</span>
+              <span className="block text-fg">{s.title}</span>
+              <span className="block text-fg-muted">{s.detail}</span>
             </span>
           </li>
         ))}
       </ul>
-      <p className="mt-4 font-semibold text-zinc-200">It cannot</p>
-      <ul className="mt-2 flex flex-col gap-1.5 text-zinc-400">
+      <p className="mt-4 font-semibold text-fg">It cannot</p>
+      <ul className="mt-2 flex flex-col gap-1.5 text-fg-muted">
         {CANNOT.map((c) => (
           <li key={c} className="flex gap-2.5">
-            <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-600" />
+            <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-line-emphasis" />
             {c}
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-zinc-400">
+      <p className="mt-4 text-fg-muted">
         Questions? Write to{" "}
-        <a href={`mailto:${securityEmail()}`} className={`${linkButton} text-zinc-300`}>
+        <a href={`mailto:${securityEmail()}`} className={`${linkButton} text-fg-secondary`}>
           {securityEmail()}
         </a>
         .
@@ -789,13 +789,13 @@ function ConnectPanel({ first, onCancel, onConnected }: { first: boolean; onCanc
   };
 
   return (
-    <section aria-labelledby="connect-heading" className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+    <section aria-labelledby="connect-heading" className="rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="connect-heading" className="text-lg font-semibold text-zinc-100">
+          <h2 id="connect-heading" className="text-lg font-semibold text-fg">
             {first ? "Connect your AWS account" : "Connect another AWS account"}
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">About 3 minutes. You need permission to create an IAM role in the account.</p>
+          <p className="mt-1 text-sm text-fg-muted">About 3 minutes. You need permission to create an IAM role in the account.</p>
         </div>
         {onCancel && (
           <button type="button" onClick={onCancel} className={secondaryButton}>
@@ -809,7 +809,7 @@ function ConnectPanel({ first, onCancel, onConnected }: { first: boolean; onCanc
 
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <h3 className="font-semibold text-zinc-100">1. Create the read-only role</h3>
+            <h3 className="font-semibold text-fg">1. Create the read-only role</h3>
             <div className="max-w-full"><Segmented
               label="How to create the role"
               options={[
@@ -820,10 +820,10 @@ function ConnectPanel({ first, onCancel, onConnected }: { first: boolean; onCanc
               onChange={setHow}
             /></div>
             {how === "stack" ? (
-              <div className="flex flex-col gap-3 text-sm text-zinc-400">
+              <div className="flex flex-col gap-3 text-sm text-fg-muted">
                 <p>
-                  Opens the AWS console with a stack that creates the role <code className="text-zinc-200">{ROLE_NAME}</code> and nothing else.
-                  Review it, press Create stack, then copy <span className="text-zinc-200">RoleArn</span> from the stack&apos;s Outputs tab.
+                  Opens the AWS console with a stack that creates the role <code className="text-fg">{ROLE_NAME}</code> and nothing else.
+                  Review it, press Create stack, then copy <span className="text-fg">RoleArn</span> from the stack&apos;s Outputs tab.
                 </p>
                 <div>
                   <a
@@ -855,9 +855,9 @@ function ConnectPanel({ first, onCancel, onConnected }: { first: boolean; onCanc
               {cfn ? (
                 <CodeBlock code={cfn.external_id} title="Your External ID" testId="external-id" />
               ) : (
-                <p className="text-xs text-zinc-400">{cfnError ? "Your External ID couldn't load." : "Loading your External ID…"}</p>
+                <p className="text-xs text-fg-muted">{cfnError ? "Your External ID couldn't load." : "Loading your External ID…"}</p>
               )}
-              <p className="mt-1.5 text-xs text-zinc-400">
+              <p className="mt-1.5 text-xs text-fg-muted">
                 It stops anyone else{cfn?.self_hosted ? " with access to this install's AWS account" : " using CoderHelm"} from assuming your role. The stack fills it in for you.
               </p>
             </div>
@@ -870,7 +870,7 @@ function ConnectPanel({ first, onCancel, onConnected }: { first: boolean; onCanc
               if (arnOk && regionOk && !saving) connect();
             }}
           >
-            <h3 className="font-semibold text-zinc-100">2. Paste its ARN and region</h3>
+            <h3 className="font-semibold text-fg">2. Paste its ARN and region</h3>
             <Field
               id="aws-role-arn"
               label="Role ARN"
@@ -908,8 +908,8 @@ function ConnectPanel({ first, onCancel, onConnected }: { first: boolean; onCanc
               )}
             </Field>
 
-            <h3 className="font-semibold text-zinc-100">3. Check and connect</h3>
-            <p className="-mt-2 text-sm text-zinc-400">CoderHelm tries the role once before it saves anything.</p>
+            <h3 className="font-semibold text-fg">3. Check and connect</h3>
+            <p className="-mt-2 text-sm text-fg-muted">CoderHelm tries the role once before it saves anything.</p>
             {result && !result.ok && (
               <Callout variant="error" title="CoderHelm could not use the role">
                 <p>{result.message}</p>
@@ -959,7 +959,7 @@ function permissionsPolicy(setup: AwsRoleSetup): string {
 function ManualRole({ setup }: { setup: AwsRoleSetup | null }) {
   const { toast } = useToast();
   const [downloading, setDownloading] = useState(false);
-  if (!setup) return <p className="text-sm text-zinc-400">Loading what the role needs…</p>;
+  if (!setup) return <p className="text-sm text-fg-muted">Loading what the role needs…</p>;
   const download = async () => {
     setDownloading(true);
     try {
@@ -977,15 +977,15 @@ function ManualRole({ setup }: { setup: AwsRoleSetup | null }) {
     }
   };
   return (
-    <div className="flex flex-col gap-3 text-sm text-zinc-400" data-testid="aws-manual-role">
+    <div className="flex flex-col gap-3 text-sm text-fg-muted" data-testid="aws-manual-role">
       <ol className="flex list-decimal flex-col gap-2 pl-5">
         <li>
-          Create an IAM role named <code className="text-zinc-200">{ROLE_NAME}</code> with this trust policy. It lets account{" "}
-          <code className="text-zinc-200" data-testid="aws-trusted-account">{setup.account_id}</code>
+          Create an IAM role named <code className="text-fg">{ROLE_NAME}</code> with this trust policy. It lets account{" "}
+          <code className="text-fg" data-testid="aws-trusted-account">{setup.account_id}</code>
           {setup.self_hosted ? " (this install's own AWS account)" : ""} take it on only with your External ID
           {setup.trusted_role_prefix ? (
             <>
-              , and only from its roles named <code className="text-zinc-200">{setup.trusted_role_prefix}*</code>
+              , and only from its roles named <code className="text-fg">{setup.trusted_role_prefix}*</code>
             </>
           ) : null}
           .
@@ -1003,7 +1003,7 @@ function ManualRole({ setup }: { setup: AwsRoleSetup | null }) {
         <button type="button" onClick={download} disabled={downloading} className={secondaryButton}>
           {downloading ? "Downloading…" : "Download the template"}
         </button>
-        <p className="mt-1.5 text-xs text-zinc-400">The CloudFormation template this install uses, with its account filled in. Upload it in CloudFormation instead of the link.</p>
+        <p className="mt-1.5 text-xs text-fg-muted">The CloudFormation template this install uses, with its account filled in. Upload it in CloudFormation instead of the link.</p>
       </div>
     </div>
   );
@@ -1015,8 +1015,8 @@ function ManualRole({ setup }: { setup: AwsRoleSetup | null }) {
 function FindingsMoved() {
   return (
     <Section id="findings" title="Findings" description="Errors CoderHelm finds in these accounts' logs.">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm">
-        <p className="min-w-0 text-zinc-400">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4 text-sm">
+        <p className="min-w-0 text-fg-muted">
           Findings, fix PRs and automatic fixes now live on the Logs page.
         </p>
         <Link href="/logs" className={secondaryButton}>

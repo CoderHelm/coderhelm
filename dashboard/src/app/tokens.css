@@ -93,10 +93,13 @@
 
   --ch-focus: #f4f4f5;
 
-  /* Categorical chart series (blue, orange): checked for color-vision
+  /* Categorical chart series (blue, orange, teal, violet, gold): checked for color-vision
      separation on the dark surface. Text never takes a series color. */
   --ch-chart-1: #3987e5;
   --ch-chart-2: #d95926;
+  --ch-chart-3: #2ba99b;
+  --ch-chart-4: #a77de8;
+  --ch-chart-5: #c9a227;
 
   /* The arrow drawn on a native select (globals.css), in fg-muted. */
   --ch-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a1a1aa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
@@ -165,6 +168,9 @@
 
   --color-chart-1: var(--ch-chart-1);
   --color-chart-2: var(--ch-chart-2);
+  --color-chart-3: var(--ch-chart-3);
+  --color-chart-4: var(--ch-chart-4);
+  --color-chart-5: var(--ch-chart-5);
 
   --shadow-popover: var(--ch-shadow-popover);
   --shadow-dialog: var(--ch-shadow-dialog);

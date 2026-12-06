@@ -72,8 +72,8 @@ export function TeamAgentAsks({ runId, status, traces = [] }: { runId: string; s
   const nextLine = (step: Step, list: AgentAsk[]) => {
     const next = whatNext(step, list, results);
     return next ? (
-      <p className="mt-2 flex gap-1.5 pl-4 text-xs text-zinc-400">
-        <span aria-hidden="true" className="text-zinc-400">↳</span>
+      <p className="mt-2 flex gap-1.5 pl-4 text-xs text-fg-muted">
+        <span aria-hidden="true" className="text-fg-muted">↳</span>
         <span data-testid={`asks-next-${step}`}>{next}</span>
       </p>
     ) : null;
@@ -81,10 +81,10 @@ export function TeamAgentAsks({ runId, status, traces = [] }: { runId: string; s
 
   return (
     <section className="mb-6 min-w-0" aria-labelledby="team-asks-heading" data-testid="team-asks">
-      <h2 id="team-asks-heading" className="text-sm font-medium text-zinc-300">
-        Team agents asked <span className="font-normal text-zinc-500">({asks.length})</span>
+      <h2 id="team-asks-heading" className="text-sm font-medium text-fg-secondary">
+        Team agents asked <span className="font-normal text-fg-subtle">({asks.length})</span>
       </h2>
-      <p className="mt-0.5 mb-3 text-xs text-zinc-400" data-testid="asks-summary">{summaryLine(asks, results)}</p>
+      <p className="mt-0.5 mb-3 text-xs text-fg-muted" data-testid="asks-summary">{summaryLine(asks, results)}</p>
 
       {grouped ? (
         <div className="space-y-5">
@@ -105,12 +105,12 @@ export function TeamAgentAsks({ runId, status, traces = [] }: { runId: string; s
       )}
 
       {framing && (
-        <details className="group mt-2 text-xs text-zinc-400">
-          <summary className="inline-flex min-h-7 cursor-pointer list-none items-center gap-1 rounded hover:text-zinc-300 [&::-webkit-details-marker]:hidden">
+        <details className="group mt-2 text-xs text-fg-muted">
+          <summary className="inline-flex min-h-7 cursor-pointer list-none items-center gap-1 rounded hover:text-fg-secondary [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
             What the reviewing agents were asked
           </summary>
-          <p className="mt-1 max-w-prose whitespace-pre-wrap rounded-md bg-zinc-900/60 px-3 py-2 text-zinc-400">{framing}</p>
+          <p className="mt-1 max-w-prose whitespace-pre-wrap rounded-md bg-surface px-3 py-2 text-fg-muted">{framing}</p>
           <p className="mt-1 max-w-prose">The same for every review step, with the draft given as context.</p>
         </details>
       )}
@@ -175,14 +175,14 @@ function AskDetails({ ask, gaps, review }: { ask: AgentAsk; gaps: Gap[]; review:
           <ol className="space-y-2" aria-label="Gaps">
             {gaps.map((g, i) => (
               <li key={i} className="flex min-w-0 gap-2" data-testid="gap">
-                <span className="w-4 shrink-0 text-right tabular-nums text-zinc-400">{i + 1}.</span>
+                <span className="w-4 shrink-0 text-right tabular-nums text-fg-muted">{i + 1}.</span>
                 <div className="min-w-0 flex-1">
                   {g.file && (
-                    <span className="mb-1 mr-1.5 inline-flex rounded border border-zinc-700 bg-zinc-800/60 px-1.5 py-px font-mono text-xs text-zinc-300" data-testid="gap-file">
+                    <span className="mb-1 mr-1.5 inline-flex rounded border border-line-strong bg-hover px-1.5 py-px font-mono text-xs text-fg-secondary" data-testid="gap-file">
                       {g.file}
                     </span>
                   )}
-                  <span className="text-sm text-zinc-300 [overflow-wrap:anywhere] [&_code]:text-xs [&_p]:mb-0 [&_p]:inline [&_p]:text-sm [&_p]:text-zinc-300">
+                  <span className="text-sm text-fg-secondary [overflow-wrap:anywhere] [&_code]:text-xs [&_p]:mb-0 [&_p]:inline [&_p]:text-sm [&_p]:text-zinc-300">
                     <Markdown>{g.text}</Markdown>
                   </span>
                 </div>
@@ -198,7 +198,7 @@ function AskDetails({ ask, gaps, review }: { ask: AgentAsk; gaps: Gap[]; review:
         </DetailBlock>
       )}
       {(ask.input_tokens > 0 || ask.model) && (
-        <p className="text-zinc-500">
+        <p className="text-fg-subtle">
           {[ask.model, ask.input_tokens + ask.output_tokens > 0 && `${(ask.input_tokens + ask.output_tokens).toLocaleString()} tokens`]
             .filter(Boolean)
             .join(" · ")}

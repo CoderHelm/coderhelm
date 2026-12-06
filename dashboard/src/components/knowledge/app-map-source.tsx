@@ -60,7 +60,7 @@ export function AppMapSourceCard({ source, onChange }: { source: AppMapSource; o
       aria-labelledby="app-map-source-title"
       data-testid="app-map-source"
       data-state={source.state}
-      className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-start"
+      className="flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:items-start"
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-fg-secondary" aria-hidden="true">
         <MapIcon />

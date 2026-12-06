@@ -183,7 +183,7 @@ function EndpointsPage() {
               {data.endpoints.length > 0 && addButton("sm")}
             </div>
             {full && (
-              <p className="mb-3 text-sm text-zinc-400">A team can have {data.max} endpoints. Delete one to add another.</p>
+              <p className="mb-3 text-sm text-fg-muted">A team can have {data.max} endpoints. Delete one to add another.</p>
             )}
             {data.endpoints.length === 0 ? (
               <EmptyState icon={<RepeatIcon />} title="No endpoints yet." action={addButton()}>
@@ -221,10 +221,10 @@ function EndpointsPage() {
 
         {data && (
           <section aria-labelledby="webhooks-how" className={cardClass}>
-            <h2 id="webhooks-how" className="mb-2 text-sm font-semibold text-zinc-100">
+            <h2 id="webhooks-how" className="mb-2 text-sm font-semibold text-fg">
               How delivery works
             </h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-400">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-fg-muted">
               <li>
                 Each event is a <Code>POST</Code> with a JSON body and the Standard Webhooks headers{" "}
                 <Code>webhook-id</Code>, <Code>webhook-timestamp</Code> and <Code>webhook-signature</Code>.
@@ -282,24 +282,24 @@ function EventsPicker({
   const errId = useId();
   return (
     <fieldset aria-describedby={fieldError ? errId : undefined} data-testid="events-picker">
-      <legend className="mb-1.5 text-sm font-semibold text-zinc-100">Events</legend>
-      <label className="flex items-start gap-2.5 text-sm text-zinc-300">
+      <legend className="mb-1.5 text-sm font-semibold text-fg">Events</legend>
+      <label className="flex items-start gap-2.5 text-sm text-fg-secondary">
         <input type="checkbox" className={`mt-0.5 ${focusRing}`} checked={all} onChange={(e) => onChange(e.target.checked ? ["*"] : [])} />
         <span>
-          All events <span className="text-zinc-400">(including types added later)</span>
+          All events <span className="text-fg-muted">(including types added later)</span>
         </span>
       </label>
-      {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
+      {error && <p className="mt-2 text-sm text-bad">{error}</p>}
       {!all && !types && !error && <Skeleton className="mt-3 h-24 w-full" />}
       {!all && types && (
         <div className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
           {groupEvents(types).map((g) => (
             <div key={g.group} className="min-w-0">
-              <p className="mb-1 text-xs font-semibold text-zinc-400">{g.group}</p>
+              <p className="mb-1 text-xs font-semibold text-fg-muted">{g.group}</p>
               <ul className="space-y-1.5">
                 {g.types.map((t) => (
                   <li key={t.type}>
-                    <label className="flex items-start gap-2.5 text-sm text-zinc-300" title={t.description}>
+                    <label className="flex items-start gap-2.5 text-sm text-fg-secondary" title={t.description}>
                       <input
                         type="checkbox"
                         className={`mt-0.5 ${focusRing}`}
@@ -309,7 +309,7 @@ function EventsPicker({
                         }
                       />
                       <span className="min-w-0">
-                        <Code>{t.type}</Code> <span className="text-zinc-400">{t.summary}</span>
+                        <Code>{t.type}</Code> <span className="text-fg-muted">{t.summary}</span>
                       </span>
                     </label>
                   </li>
@@ -320,7 +320,7 @@ function EventsPicker({
         </div>
       )}
       {fieldError && (
-        <p id={errId} className="mt-2 text-sm text-red-300" role="alert">
+        <p id={errId} className="mt-2 text-sm text-bad" role="alert">
           {fieldError}
         </p>
       )}
@@ -383,8 +383,8 @@ function CreateEndpointModal({
     return (
       <Modal open={open} onOpenChange={onOpenChange} title="Endpoint added" wide testId="webhook-created">
         <div className="space-y-4">
-          <p className="text-sm text-zinc-300">
-            Events now go to <span className="wrap-anywhere text-zinc-100">{made.endpoint.url}</span>.
+          <p className="text-sm text-fg-secondary">
+            Events now go to <span className="wrap-anywhere text-fg">{made.endpoint.url}</span>.
           </p>
           <Callout variant="warning" title="Copy the signing secret now">
             <p>
@@ -431,7 +431,7 @@ function CreateEndpointModal({
           {(p) => <input {...p} className={inputClass} value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} />}
         </Field>
         <EventsPicker types={types} error={typesError} value={events} onChange={setEvents} fieldError={errors.events} />
-        <label className="flex items-center gap-2.5 text-sm text-zinc-300">
+        <label className="flex items-center gap-2.5 text-sm text-fg-secondary">
           <input type="checkbox" className={focusRing} checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
           Send events now (turn off to set it up first)
         </label>
@@ -574,8 +574,8 @@ function EndpointPage({ id }: { id: string }) {
             Details
           </h2>
           <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
-            <dt className="text-zinc-400">Events</dt>
-            <dd className="min-w-0 text-zinc-200">
+            <dt className="text-fg-muted">Events</dt>
+            <dd className="min-w-0 text-fg">
               {ep.events.includes("*") ? (
                 "All events"
               ) : (
@@ -586,16 +586,16 @@ function EndpointPage({ id }: { id: string }) {
                 </span>
               )}
             </dd>
-            <dt className="text-zinc-400">Last delivered</dt>
-            <dd className="text-zinc-200">{ep.last_success_at ? formatDate(ep.last_success_at, { time: true }) : "Not yet"}</dd>
-            <dt className="text-zinc-400">Last failure</dt>
-            <dd className="text-zinc-200">{ep.last_failure_at ? formatDate(ep.last_failure_at, { time: true }) : "None"}</dd>
-            <dt className="text-zinc-400">Endpoint id</dt>
+            <dt className="text-fg-muted">Last delivered</dt>
+            <dd className="text-fg">{ep.last_success_at ? formatDate(ep.last_success_at, { time: true }) : "Not yet"}</dd>
+            <dt className="text-fg-muted">Last failure</dt>
+            <dd className="text-fg">{ep.last_failure_at ? formatDate(ep.last_failure_at, { time: true }) : "None"}</dd>
+            <dt className="text-fg-muted">Endpoint id</dt>
             <dd className="min-w-0">
               <Code>{ep.id}</Code>
             </dd>
-            <dt className="text-zinc-400">Added</dt>
-            <dd className="min-w-0 text-zinc-200">
+            <dt className="text-fg-muted">Added</dt>
+            <dd className="min-w-0 text-fg">
               <span className="wrap-anywhere">
                 {formatDate(ep.created_at)} by {ep.created_by || "someone"}
               </span>
@@ -752,7 +752,7 @@ function SecretSection({ ep, onChanged }: { ep: WebhookEndpoint; onChanged: () =
     <section aria-labelledby="ep-secret" data-testid="secret-section">
       <SectionHeading id="ep-secret">Signing secret</SectionHeading>
       <div className={`mt-3 space-y-4 ${cardClass}`}>
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           Your endpoint uses this secret to check each request&apos;s <Code>webhook-signature</Code> header. Revealing it is
           written to the team&apos;s log.
         </p>
@@ -776,7 +776,7 @@ function SecretSection({ ep, onChanged }: { ep: WebhookEndpoint; onChanged: () =
           </div>
         </div>
         {previousLive && !rotated && (
-          <p className="text-sm text-amber-300">
+          <p className="text-sm text-warn">
             The previous secret also signs until {formatDate(ep.previous_secret_expires_at!, { time: true })}.
           </p>
         )}
@@ -797,7 +797,7 @@ function SecretSection({ ep, onChanged }: { ep: WebhookEndpoint; onChanged: () =
         )}
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0">
-            <label htmlFor={`${ids}-overlap`} className="mb-1 block text-sm text-zinc-300">
+            <label htmlFor={`${ids}-overlap`} className="mb-1 block text-sm text-fg-secondary">
               Keep the old secret signing for
             </label>
             <Select
@@ -841,12 +841,12 @@ function AttemptLine({ a }: { a: WebhookDelivery["attempts"][number] }) {
   return (
     <li className="min-w-0 text-sm" data-testid="webhook-attempt">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-zinc-300">{formatDate(a.at, { time: true })}</span>
+        <span className="text-fg-secondary">{formatDate(a.at, { time: true })}</span>
         {a.code ? <Chip tone={codeTone(a.code)}>{`HTTP ${a.code}`}</Chip> : <Chip tone="danger">No answer</Chip>}
-        {a.duration_ms ? <span className="text-xs tabular-nums text-zinc-400">{formatMs(a.duration_ms)}</span> : null}
+        {a.duration_ms ? <span className="text-xs tabular-nums text-fg-muted">{formatMs(a.duration_ms)}</span> : null}
       </span>
       {a.error && (
-        <span className="mt-0.5 block text-red-300">
+        <span className="mt-0.5 block text-bad">
           <span className="wrap-anywhere">{a.error}</span>
         </span>
       )}
@@ -880,7 +880,7 @@ function TestSection({ ep, onSent }: { ep: WebhookEndpoint; onSent: () => void }
           {busy ? "Sending…" : "Send test event"}
         </button>
       </div>
-      <p className="mt-1 text-sm text-zinc-400">
+      <p className="mt-1 text-sm text-fg-muted">
         Sends one <Code>webhook.test</Code> event now, signed like every other event. It is tried once, even when the
         endpoint is off.
       </p>
@@ -904,7 +904,7 @@ function TestSection({ ep, onSent }: { ep: WebhookEndpoint; onSent: () => void }
             )}
             {result.reason_fix && (
               <p>
-                <span className="font-medium text-zinc-100">How to fix: </span>
+                <span className="font-medium text-fg">How to fix: </span>
                 {result.reason_fix}
               </p>
             )}
@@ -956,7 +956,7 @@ function DeliveriesSection({ ep, refreshKey }: { ep: WebhookEndpoint; refreshKey
           Recent deliveries
         </SectionHeading>
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor={`${ids}-status`} className="text-sm text-zinc-400">
+          <label htmlFor={`${ids}-status`} className="text-sm text-fg-muted">
             Show
           </label>
           <Select
@@ -981,7 +981,7 @@ function DeliveriesSection({ ep, refreshKey }: { ep: WebhookEndpoint; refreshKey
         )}
         {!rows && !error && <Skeleton className="h-24 w-full rounded-lg" />}
         {rows && rows.length === 0 && (
-          <p className="text-sm text-zinc-400">No deliveries{status === "all" ? " yet" : " like that"}. Send a test event to see one.</p>
+          <p className="text-sm text-fg-muted">No deliveries{status === "all" ? " yet" : " like that"}. Send a test event to see one.</p>
         )}
         {rows && rows.length > 0 && (
           <List label="Recent deliveries">
@@ -1015,8 +1015,8 @@ function DeliveriesSection({ ep, refreshKey }: { ep: WebhookEndpoint; refreshKey
                   details={
                     <div className="min-w-0 space-y-4">
                       {d.reason_fix && (
-                        <p className="text-sm text-zinc-300">
-                          <span className="font-medium text-zinc-100">How to fix: </span>
+                        <p className="text-sm text-fg-secondary">
+                          <span className="font-medium text-fg">How to fix: </span>
                           {d.reason_fix}
                         </p>
                       )}
@@ -1030,8 +1030,8 @@ function DeliveriesSection({ ep, refreshKey }: { ep: WebhookEndpoint; refreshKey
                           <dl className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-[11rem_1fr]">
                             {Object.entries(d.headers).map(([k, v]) => (
                               <div key={k} className="contents">
-                                <dt className="text-zinc-400">{k}</dt>
-                                <dd className="min-w-0 text-zinc-200">
+                                <dt className="text-fg-muted">{k}</dt>
+                                <dd className="min-w-0 text-fg">
                                   {v === "[redacted]" ? <Chip tone="muted">Hidden</Chip> : <span className="wrap-anywhere">{v}</span>}
                                 </dd>
                               </div>
@@ -1100,7 +1100,7 @@ function ReplaySection({ ep, onQueued }: { ep: WebhookEndpoint; onQueued: () => 
     <section aria-labelledby="ep-replay">
       <SectionHeading id="ep-replay">Replay events</SectionHeading>
       <form onSubmit={submit} className={`mt-3 space-y-4 ${cardClass}`} noValidate>
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           Sends the events of a time range to this endpoint again, oldest first, with their original ids so your endpoint
           can skip ones it already handled. Events are kept 14 days.
         </p>
@@ -1112,11 +1112,11 @@ function ReplaySection({ ep, onQueued }: { ep: WebhookEndpoint; onQueued: () => 
             {(p) => <input {...p} type="datetime-local" className={inputClass} value={until} onChange={(e) => setUntil(e.target.value)} />}
           </Field>
         </div>
-        <label className="flex items-start gap-2.5 text-sm text-zinc-300">
+        <label className="flex items-start gap-2.5 text-sm text-fg-secondary">
           <input type="checkbox" className={`mt-0.5 ${focusRing}`} checked={onlyFailed} onChange={(e) => setOnlyFailed(e.target.checked)} />
           Only events this endpoint didn&apos;t get (failed or never sent)
         </label>
-        {!ep.enabled && <p className="text-sm text-amber-300">Turn the endpoint on before replaying events to it.</p>}
+        {!ep.enabled && <p className="text-sm text-warn">Turn the endpoint on before replaying events to it.</p>}
         {error && (
           <Callout variant="error" title="Not replayed">
             <p>{error}</p>

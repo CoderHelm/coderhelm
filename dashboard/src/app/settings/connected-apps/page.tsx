@@ -87,15 +87,15 @@ export default function ConnectedAppsPage() {
 
         {data && (
           <section aria-labelledby="apps-add" className={cardClass} data-testid="mcp-url">
-            <h2 id="apps-add" className="mb-2 text-sm font-semibold text-zinc-100">
+            <h2 id="apps-add" className="mb-2 text-sm font-semibold text-fg">
               Connect an app
             </h2>
-            <p className="text-sm text-zinc-400">Add CoderHelm to your app as a remote MCP server with this address:</p>
+            <p className="text-sm text-fg-muted">Add CoderHelm to your app as a remote MCP server with this address:</p>
             <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
               <Code>{data.mcp_url}</Code>
               <CopyButton text={data.mcp_url} label="Copy address" />
             </div>
-            <p className="mt-2 text-sm text-zinc-400">
+            <p className="mt-2 text-sm text-fg-muted">
               The app opens CoderHelm in your browser so you can sign in and choose what it may do.{" "}
               <Link href="/connect/" className={linkButton}>
                 Set it up in Claude, ChatGPT, Cursor, VS Code or Windsurf
@@ -153,10 +153,10 @@ export default function ConnectedAppsPage() {
 
         {data && (
           <section aria-labelledby="apps-how" className={cardClass}>
-            <h2 id="apps-how" className="mb-2 text-sm font-semibold text-zinc-100">
+            <h2 id="apps-how" className="mb-2 text-sm font-semibold text-fg">
               How connected apps work
             </h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-400">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-fg-muted">
               <li>An app acts as you, in this team. If your role changes or you leave the team, the app stops working.</li>
               <li>Reading runs and reviews is always included. Starting runs and asking for reviews is a separate choice when you connect.</li>
               <li>Every call an app makes is written to the team&apos;s log of access changes.</li>

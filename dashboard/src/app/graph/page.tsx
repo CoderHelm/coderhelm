@@ -246,7 +246,7 @@ export default function GraphPage() {
       />
 
       {repos && repos.length > 0 && (
-        <p className="text-sm text-zinc-200" data-testid="graph-summary">
+        <p className="text-sm text-fg" data-testid="graph-summary">
           {graphSummary(repos)}
         </p>
       )}
@@ -288,7 +288,7 @@ export default function GraphPage() {
                   summaryTone="danger"
                   chips={<StatusText look={look} />}
                   time={r.indexed ? r.updated_at : null}
-                  className={repo === r.repo ? "bg-zinc-800/40" : ""}
+                  className={repo === r.repo ? "bg-hover" : ""}
                   actions={
                     r.indexed && state !== "off" ? (
                       repo === r.repo ? (
@@ -332,8 +332,8 @@ export default function GraphPage() {
       </ListSection>
 
       {current && (
-        <h2 className="text-sm font-medium text-zinc-300" data-testid="graph-exploring">
-          Exploring <span className="text-zinc-100">{current.repo}</span>
+        <h2 className="text-sm font-medium text-fg-secondary" data-testid="graph-exploring">
+          Exploring <span className="text-fg">{current.repo}</span>
         </h2>
       )}
 
@@ -352,28 +352,28 @@ export default function GraphPage() {
             <StatTile label="Symbols" value={(status.symbols ?? 0).toLocaleString()} note="Functions, classes and types defined" />
             <StatTile label="Names referenced" value={(status.names_referenced ?? 0).toLocaleString()} />
           </StatGrid>
-          <p className="text-sm text-zinc-400" data-testid="graph-indexed">
-            Indexed {status.branch ? <>from <span className="text-zinc-200 [overflow-wrap:anywhere]">{status.branch}</span> </> : null}at commit <code>{status.indexed_sha?.slice(0, 7) || "—"}</code>
+          <p className="text-sm text-fg-muted" data-testid="graph-indexed">
+            Indexed {status.branch ? <>from <span className="text-fg [overflow-wrap:anywhere]">{status.branch}</span> </> : null}at commit <code>{status.indexed_sha?.slice(0, 7) || "—"}</code>
             {updated && !isNaN(updated.getTime()) ? <> · <Time iso={status.updated_at} /></> : null}
           </p>
 
           <div className="grid lg:grid-cols-2 gap-6">
             <div className="min-w-0">
-              <h2 className="text-sm font-medium text-zinc-300 mb-1">Most connected files</h2>
-              <p className="text-xs text-zinc-400 mb-2">Files the rest of the code leans on most. Pick one to explore it.</p>
+              <h2 className="text-sm font-medium text-fg-secondary mb-1">Most connected files</h2>
+              <p className="text-xs text-fg-muted mb-2">Files the rest of the code leans on most. Pick one to explore it.</p>
               {(status.top_files ?? []).length === 0 ? (
-                <p className="text-sm text-zinc-400 border border-zinc-800 rounded-lg p-3">No files ranked yet.</p>
+                <p className="text-sm text-fg-muted border border-line rounded-lg p-3">No files ranked yet.</p>
               ) : (
-                <ul className="border border-zinc-800 rounded-lg divide-y divide-zinc-800 max-h-96 overflow-y-auto">
+                <ul className="border border-line rounded-lg divide-y divide-line max-h-96 overflow-y-auto">
                   {(status.top_files ?? []).slice(0, 25).map((f) => (
                     <li key={f.path}>
                       <button
                         type="button"
                         onClick={() => explore(f.path)}
-                        className={`w-full text-left px-3 py-2 hover:bg-zinc-900 flex items-center justify-between gap-2 ${focusRing}`}
+                        className={`w-full text-left px-3 py-2 hover:bg-raised flex items-center justify-between gap-2 ${focusRing}`}
                       >
-                        <span className="text-sm text-zinc-300 truncate">{f.path}</span>
-                        <span className="text-xs text-zinc-400 shrink-0">
+                        <span className="text-sm text-fg-secondary truncate">{f.path}</span>
+                        <span className="text-xs text-fg-muted shrink-0">
                           {f.defs} definition{f.defs === 1 ? "" : "s"}
                         </span>
                       </button>
@@ -384,7 +384,7 @@ export default function GraphPage() {
             </div>
 
             <div className="min-w-0">
-              <h2 className="text-sm font-medium text-zinc-300 mb-2">Find a symbol</h2>
+              <h2 className="text-sm font-medium text-fg-secondary mb-2">Find a symbol</h2>
               <form
                 className="flex gap-2 mb-2"
                 onSubmit={(e) => {
@@ -406,24 +406,24 @@ export default function GraphPage() {
               </form>
               {searchError && <ErrorBox title="Search failed" message={searchError} onRetry={search} />}
               {result && (
-                <div className="border border-zinc-800 rounded-lg p-3 space-y-3 max-h-80 overflow-y-auto">
+                <div className="border border-line rounded-lg p-3 space-y-3 max-h-80 overflow-y-auto">
                   <div>
-                    <h3 className="text-xs text-zinc-400 mb-1">Definitions ({result.definitions.length})</h3>
+                    <h3 className="text-xs text-fg-muted mb-1">Definitions ({result.definitions.length})</h3>
                     {result.definitions.map((d, i) => (
                       <button
                         type="button"
                         key={i}
                         onClick={() => explore(d.path)}
-                        className={`block w-full text-left text-sm text-zinc-300 hover:text-emerald-400 truncate rounded ${focusRing}`}
+                        className={`block w-full text-left text-sm text-fg-secondary hover:text-good truncate rounded ${focusRing}`}
                       >
-                        <span className="text-emerald-500">{d.name}</span> in {d.path}:{d.line}{" "}
-                        <span className="text-zinc-400">({d.kind})</span>
+                        <span className="text-good">{d.name}</span> in {d.path}:{d.line}{" "}
+                        <span className="text-fg-muted">({d.kind})</span>
                       </button>
                     ))}
-                    {result.definitions.length === 0 && <p className="text-sm text-zinc-400">None found.</p>}
+                    {result.definitions.length === 0 && <p className="text-sm text-fg-muted">None found.</p>}
                   </div>
                   <div>
-                    <h3 className="text-xs text-zinc-400 mb-1">
+                    <h3 className="text-xs text-fg-muted mb-1">
                       Used in ({result.callers.length} file{result.callers.length === 1 ? "" : "s"})
                     </h3>
                     {result.callers.slice(0, 20).map((c) => (
@@ -431,12 +431,12 @@ export default function GraphPage() {
                         type="button"
                         key={c}
                         onClick={() => explore(c)}
-                        className={`block w-full text-left text-sm text-zinc-400 hover:text-emerald-400 truncate rounded ${focusRing}`}
+                        className={`block w-full text-left text-sm text-fg-muted hover:text-good truncate rounded ${focusRing}`}
                       >
                         {c}
                       </button>
                     ))}
-                    {result.callers.length === 0 && <p className="text-sm text-zinc-400">None found.</p>}
+                    {result.callers.length === 0 && <p className="text-sm text-fg-muted">None found.</p>}
                   </div>
                 </div>
               )}
@@ -444,8 +444,8 @@ export default function GraphPage() {
           </div>
 
           <div className="min-w-0">
-            <h2 className="text-sm font-medium text-zinc-300 mb-2">
-              Explorer{hood && <span className="text-zinc-400 font-normal">: {hood.path}</span>}
+            <h2 className="text-sm font-medium text-fg-secondary mb-2">
+              Explorer{hood && <span className="text-fg-muted font-normal">: {hood.path}</span>}
             </h2>
             {hoodError && (
               <div className="mb-2">

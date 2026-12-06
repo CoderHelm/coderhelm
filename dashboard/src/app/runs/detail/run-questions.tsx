@@ -110,26 +110,26 @@ export function RunQuestions({
         {questions.map((q, i) => {
           const boxId = `answer-${run.run_id}-${q.id}`;
           return (
-            <li key={q.id} data-testid="run-question" className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3">
-              <p className="font-medium text-zinc-100 [overflow-wrap:anywhere]">
-                {many && <span className="tabular-nums text-zinc-400">{i + 1}. </span>}
+            <li key={q.id} data-testid="run-question" className="min-w-0 rounded-lg border border-line bg-inset p-3">
+              <p className="font-medium text-fg [overflow-wrap:anywhere]">
+                {many && <span className="tabular-nums text-fg-muted">{i + 1}. </span>}
                 {q.question}
               </p>
-              {q.why && <p className="mt-1 text-zinc-400 [overflow-wrap:anywhere]" data-testid="run-question-why">{q.why}</p>}
+              {q.why && <p className="mt-1 text-fg-muted [overflow-wrap:anywhere]" data-testid="run-question-why">{q.why}</p>}
               {!!q.evidence?.length && (
-                <p className="mt-1 text-sm text-zinc-400 [overflow-wrap:anywhere]" data-testid="run-question-evidence">
+                <p className="mt-1 text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="run-question-evidence">
                   Evidence:{" "}
                   {q.evidence.map((e, j) => (
                     <span key={e}>
                       {j > 0 && ", "}
-                      <code className="rounded bg-zinc-800 px-1 py-0.5 text-xs text-zinc-200">{e}</code>
+                      <code className="rounded bg-control px-1 py-0.5 text-xs text-fg">{e}</code>
                     </span>
                   ))}
                 </p>
               )}
               {canAnswer && (
                 <div className="mt-3">
-                  <label htmlFor={boxId} className="mb-1 block text-sm font-medium text-zinc-200">
+                  <label htmlFor={boxId} className="mb-1 block text-sm font-medium text-fg">
                     {many ? `Your answer to question ${i + 1}` : "Your answer"}
                   </label>
                   {!!q.suggestions?.length && (
@@ -138,7 +138,7 @@ export function RunQuestions({
                       aria-label={q.decision ? "Choices" : "Possible answers CoderHelm found"}
                       role="group"
                     >
-                      <span className="text-xs text-zinc-400">{q.decision ? "Choose:" : "Possible answers:"}</span>
+                      <span className="text-xs text-fg-muted">{q.decision ? "Choose:" : "Possible answers:"}</span>
                       {q.suggestions.map((s) => (
                         <button
                           key={s}
@@ -181,7 +181,7 @@ export function RunQuestions({
         })}
       </ol>
       {error && (
-        <p id={errorId} role="alert" className="text-sm text-red-400">
+        <p id={errorId} role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
@@ -195,7 +195,7 @@ export function RunQuestions({
         {run.questions_url && <TicketLink href={run.questions_url}>See it on the ticket</TicketLink>}
       </div>
       {canAnswer && (
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-fg-muted">
           Your answer is posted on the {where} as a reply from you. Changed the {where} instead? Retry reads it again.
         </p>
       )}
@@ -210,10 +210,10 @@ export function RunAnswered({ run }: { run: RunDetail }) {
     <div className="space-y-3 pt-1" data-testid="run-answered">
       <dl className="space-y-3">
         {answers.map((a) => (
-          <div key={a.question_id} className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3">
-            <dt className="text-zinc-400 [overflow-wrap:anywhere]">{a.question}</dt>
-            <dd className="mt-1 whitespace-pre-wrap text-zinc-100 [overflow-wrap:anywhere]">{a.answer}</dd>
-            <dd className="mt-1 text-xs text-zinc-400">
+          <div key={a.question_id} className="min-w-0 rounded-lg border border-line bg-inset p-3">
+            <dt className="text-fg-muted [overflow-wrap:anywhere]">{a.question}</dt>
+            <dd className="mt-1 whitespace-pre-wrap text-fg [overflow-wrap:anywhere]">{a.answer}</dd>
+            <dd className="mt-1 text-xs text-fg-muted">
               {a.author || "A teammate"}
               {a.answered_at ? <> · <Time iso={a.answered_at} /></> : null}
             </dd>

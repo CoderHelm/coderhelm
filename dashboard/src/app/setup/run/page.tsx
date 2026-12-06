@@ -394,7 +394,7 @@ function StepSkeleton() {
       </p>
       <Skeleton className="h-5 w-56" />
       {[0, 1, 2].map((i) => (
-        <div key={i} className="rounded-lg border border-zinc-800 bg-zinc-900/30 p-4">
+        <div key={i} className="rounded-lg border border-line bg-surface p-4">
           <Skeleton className="h-4 w-40" />
           <Skeleton className="mt-3 h-1.5 w-full rounded-full" />
           <Skeleton className="mt-3 h-3 w-64 max-w-full" />
@@ -504,25 +504,25 @@ function ReposStep({ onStart, busy, problem }: { onStart: (repos: RepoPick, opts
       <ModeRadios value={mode} onChange={setRunMode} />
 
       <fieldset className="min-w-0">
-        <legend className="text-sm font-semibold text-zinc-100">Which repos</legend>
+        <legend className="text-sm font-semibold text-fg">Which repos</legend>
         <div className="mt-3 grid min-w-0 gap-2 lg:grid-cols-3">
           {modes.map((m) => {
             const on = m.value === pick;
             return (
               <label
                 key={m.value}
-                className={`flex min-w-0 gap-3 rounded-lg border px-3.5 py-3 transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-zinc-100 ${
-                  m.disabled ? "cursor-not-allowed border-zinc-800 opacity-60" : on ? "cursor-pointer border-zinc-300 bg-zinc-900" : "cursor-pointer border-zinc-800 bg-zinc-900/30 hover:border-zinc-700"
+                className={`flex min-w-0 gap-3 rounded-lg border px-3 py-3 transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
+                  m.disabled ? "cursor-not-allowed border-line opacity-60" : on ? "cursor-pointer border-fg-secondary bg-raised" : "cursor-pointer border-line bg-surface hover:border-line-strong"
                 }`}
                 data-testid={`pick-${m.value}`}
               >
                 <input type="radio" name="repo-mode" value={m.value} checked={on} disabled={m.disabled} onChange={() => setPick(m.value)} className="sr-only" />
-                <span aria-hidden="true" className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${on ? "border-zinc-100" : "border-zinc-600"}`}>
-                  {on && <span className="h-2 w-2 rounded-full bg-zinc-100" />}
+                <span aria-hidden="true" className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${on ? "border-fg" : "border-line-emphasis"}`}>
+                  {on && <span className="h-2 w-2 rounded-full bg-inverse" />}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-medium text-zinc-100">{m.title}</span>
-                  <span className="block text-sm text-zinc-400">{m.body}</span>
+                  <span className="block text-sm font-medium text-fg">{m.title}</span>
+                  <span className="block text-sm text-fg-muted">{m.body}</span>
                 </span>
               </label>
             );
@@ -531,10 +531,10 @@ function ReposStep({ onStart, busy, problem }: { onStart: (repos: RepoPick, opts
       </fieldset>
 
       {pick === "pick" && (
-        <div className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="repo-picker">
-          <div className="flex flex-wrap items-center gap-3 border-b border-zinc-800 px-3 py-2">
+        <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="repo-picker">
+          <div className="flex flex-wrap items-center gap-3 border-b border-line px-3 py-2">
             <div className="relative min-w-0 flex-1 basis-56">
-              <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">
+              <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle">
                 <SearchIcon />
               </span>
               <input
@@ -543,7 +543,7 @@ function ReposStep({ onStart, busy, problem }: { onStart: (repos: RepoPick, opts
                 placeholder="Filter by name"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className={`${inputClass} pl-9`}
+                className={`${inputClass} pl-8`}
               />
             </div>
             <button
@@ -560,29 +560,29 @@ function ReposStep({ onStart, busy, problem }: { onStart: (repos: RepoPick, opts
               {allVisible ? "Clear these" : q ? `Pick these ${visible.length}` : "Pick all"}
             </button>
           </div>
-          <ul className="max-h-80 divide-y divide-zinc-800/70 overflow-y-auto">
+          <ul className="max-h-80 divide-y divide-line overflow-y-auto">
             {visible.map((r) => (
               <li key={r.repo}>
-                <label className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-zinc-900 has-[:focus-visible]:bg-zinc-900`}>
-                  <input type="checkbox" checked={picked.has(r.repo)} onChange={() => toggle(r.repo)} className={`h-4 w-4 shrink-0 accent-zinc-100 ${focusRing}`} />
-                  <span className="min-w-0 flex-1 truncate text-sm text-zinc-100" title={r.repo}>
+                <label className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-raised has-[:focus-visible]:bg-raised`}>
+                  <input type="checkbox" checked={picked.has(r.repo)} onChange={() => toggle(r.repo)} className={`h-4 w-4 shrink-0 accent-fg ${focusRing}`} />
+                  <span className="min-w-0 flex-1 truncate text-sm text-fg" title={r.repo}>
                     {r.repo}
                   </span>
                   <RepoStatePill state={r.state} />
                 </label>
               </li>
             ))}
-            {visible.length === 0 && <li className="px-3 py-4 text-sm text-zinc-400">No repo matches &ldquo;{query}&rdquo;.</li>}
+            {visible.length === 0 && <li className="px-3 py-4 text-sm text-fg-muted">No repo matches &ldquo;{query}&rdquo;.</li>}
           </ul>
         </div>
       )}
 
       {home.new_recommendations.length > 0 && (
         <label className="flex max-w-prose cursor-pointer items-start gap-3 text-sm">
-          <input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} className={`mt-0.5 h-4 w-4 shrink-0 accent-zinc-100 ${focusRing}`} data-testid="only-new" />
+          <input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} className={`mt-0.5 h-4 w-4 shrink-0 accent-fg ${focusRing}`} data-testid="only-new" />
           <span>
-            <span className="font-medium text-zinc-100">Only what&apos;s new</span>
-            <span className="block text-zinc-400">
+            <span className="font-medium text-fg">Only what&apos;s new</span>
+            <span className="block text-fg-muted">
               Review just the {plural(home.new_recommendations.length, "recommendation")} added since you last set up, and leave the rest as it is.
             </span>
           </span>
@@ -590,13 +590,13 @@ function ReposStep({ onStart, busy, problem }: { onStart: (repos: RepoPick, opts
       )}
 
       {mode === "auto" && (
-        <div className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid="keep-mine">
+        <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="keep-mine">
           <div className="flex items-start justify-between gap-4 px-4 py-3">
             <div className="min-w-0">
-              <p id="keep-mine-label" className="text-sm font-medium text-zinc-100">
+              <p id="keep-mine-label" className="text-sm font-medium text-fg">
                 {keepMine ? "Keep what someone chose" : "Replace mine with recommended"}
               </p>
-              <p id="keep-mine-help" className="mt-0.5 text-sm text-zinc-400">
+              <p id="keep-mine-help" className="mt-0.5 text-sm text-fg-muted">
                 {keepMine
                   ? "A value someone chose for a repo stays, and if the repo argues against it, it's listed first as worth a look. Defaults, values CoderHelm set before, and repos missing from a team list take the recommendation."
                   : "Every setting takes the recommendation, including values someone chose. Undo puts them back."}
@@ -605,37 +605,37 @@ function ReposStep({ onStart, busy, problem }: { onStart: (repos: RepoPick, opts
             <Switch checked={keepMine} onChange={setKeepMine} labelledBy="keep-mine-label" describedBy="keep-mine-help" testId="keep-mine-toggle" />
           </div>
           {!keepMine && (
-            <div className="border-t border-amber-500/20 bg-amber-500/5 px-4 py-2.5 text-sm text-amber-200" role="status" data-testid="replace-warning">
+            <div className="border-t border-warn-line bg-warn-soft px-4 py-2.5 text-sm text-warn-strong" role="status" data-testid="replace-warning">
               Values your team chose on purpose will be replaced without a review. Choose &ldquo;Review each setting&rdquo; to see each one first.
             </div>
           )}
         </div>
       )}
 
-      <div className={`rounded-lg border px-4 py-3 ${estimate?.over_budget ? "border-amber-500/30 bg-amber-500/5" : "border-zinc-800 bg-zinc-900/40"}`} data-testid="cost-note">
-        <p className="flex min-h-7 flex-wrap items-baseline gap-x-2 text-sm text-zinc-200" aria-live="polite" data-testid="estimate">
-          <span className="font-medium text-zinc-50">What it costs.</span>
+      <div className={`rounded-lg border px-4 py-3 ${estimate?.over_budget ? "border-warn-line bg-warn-soft" : "border-line bg-surface"}`} data-testid="cost-note">
+        <p className="flex min-h-7 flex-wrap items-baseline gap-x-2 text-sm text-fg" aria-live="polite" data-testid="estimate">
+          <span className="font-medium text-fg-strong">What it costs.</span>
           {chosen.length === 0 ? (
-            <span className="text-zinc-400">Pick a repo to see the estimate.</span>
+            <span className="text-fg-muted">Pick a repo to see the estimate.</span>
           ) : estimate ? (
             <span>
-              About <span className="font-semibold tabular-nums text-zinc-50">{tokensWords(estimate.estimate_tokens)} tokens</span> for {plural(estimate.repos || chosen.length, "repo")}, from your team&apos;s monthly budget.
+              About <span className="font-semibold tabular-nums text-fg-strong">{tokensWords(estimate.estimate_tokens)} tokens</span> for {plural(estimate.repos || chosen.length, "repo")}, from your team&apos;s monthly budget.
             </span>
           ) : estimateFailed ? (
-            <span className="text-zinc-400">The estimate isn&apos;t available right now; it shows once the run starts.</span>
+            <span className="text-fg-muted">The estimate isn&apos;t available right now; it shows once the run starts.</span>
           ) : (
-            <span className="text-zinc-400">Working it out…</span>
+            <span className="text-fg-muted">Working it out…</span>
           )}
         </p>
         {estimate?.over_budget && (
-          <p className="mt-1 text-sm text-amber-200" data-testid="over-budget">
+          <p className="mt-1 text-sm text-warn-strong" data-testid="over-budget">
             {estimate.reason ?? "That's more than is left of your team's monthly token limit."} Pick fewer repos, or raise the limit in Settings, then Token limit.
           </p>
         )}
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-fg-muted">
           CoderHelm reads each repo&apos;s files, workflows and last 50 merged pull requests, once.
         </p>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-fg-muted">
           {mode === "auto"
             ? "Settings that close or merge pull requests start as previews, and every change can be undone, one at a time or all at once."
             : "Reading changes nothing. You review every recommendation before anything is applied."}
@@ -648,7 +648,7 @@ function ReposStep({ onStart, busy, problem }: { onStart: (repos: RepoPick, opts
         </Callout>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <Link href="/setup" className={buttonClass("ghost")}>
           Cancel
         </Link>
@@ -678,23 +678,23 @@ function AnalyzeStep({ run, estimate }: { run: SetupRun; estimate: number | null
     <div className="min-w-0 space-y-4" data-testid="analyze-step">
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-100">
+          <h2 className="text-sm font-semibold text-fg">
             {run.mode === "auto" && run.state !== "analyzing" ? `Turning on the recommended settings on ${plural(run.repos.length, "repo")}` : `Reading ${plural(run.repos.length, "repo")}`}
           </h2>
-          <p aria-live="polite" className="mt-0.5 text-sm text-zinc-400" data-testid="analyze-progress">
+          <p aria-live="polite" className="mt-0.5 text-sm text-fg-muted" data-testid="analyze-progress">
             {finished} of {run.repos.length} done
           </p>
         </div>
         <dl className="flex gap-6 text-sm" data-testid="tokens">
           {estimate !== null && (
             <div>
-              <dt className="text-xs text-zinc-400">Estimate</dt>
-              <dd className="tabular-nums text-zinc-100">{tokensWords(estimate)} tokens</dd>
+              <dt className="text-xs text-fg-muted">Estimate</dt>
+              <dd className="tabular-nums text-fg">{tokensWords(estimate)} tokens</dd>
             </div>
           )}
           <div>
-            <dt className="text-xs text-zinc-400">Used so far</dt>
-            <dd className="tabular-nums text-zinc-100">{tokensWords(run.tokens_used)} tokens</dd>
+            <dt className="text-xs text-fg-muted">Used so far</dt>
+            <dd className="tabular-nums text-fg">{tokensWords(run.tokens_used)} tokens</dd>
           </div>
         </dl>
       </div>
@@ -703,7 +703,7 @@ function AnalyzeStep({ run, estimate }: { run: SetupRun; estimate: number | null
           <AnalyzeRepo key={r.repo} r={r} stage={stages[i]} />
         ))}
       </ul>
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-fg-muted">
         You can leave this page. The run keeps going, and{" "}
         <Link href="/setup" className={`${linkButton} !text-sm`}>
           Setup
@@ -718,17 +718,17 @@ function AnalyzeRepo({ r, stage }: { r: RunRepo; stage: ReturnType<typeof repoSt
   const pct = stage === "done" || stage === "failed" ? 100 : stage === "queued" ? 0 : Math.round((r.progress ?? 0) * 100);
   const known = stage !== "reading" || r.progress !== null;
   return (
-    <li className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3" data-testid="analyze-repo" data-repo={r.repo} data-stage={stage}>
+    <li className="min-w-0 rounded-lg border border-line bg-surface px-4 py-3" data-testid="analyze-repo" data-repo={r.repo} data-stage={stage}>
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
           {stage === "done" ? (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400 text-emerald-950">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-good-solid text-good">
               <span className="scale-[0.65]">
                 <CheckIcon />
               </span>
             </span>
           ) : stage === "failed" ? (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500/20 text-red-300">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-bad-soft text-bad">
               <span className="scale-[0.6]">
                 <XIcon />
               </span>
@@ -737,16 +737,16 @@ function AnalyzeRepo({ r, stage }: { r: RunRepo; stage: ReturnType<typeof repoSt
             <StatusDot tone={stage === "queued" ? "queued" : "live"} />
           )}
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100" title={r.repo}>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg" title={r.repo}>
           {r.repo}
         </span>
-        <span className="shrink-0 text-xs text-zinc-400">
+        <span className="shrink-0 text-xs text-fg-muted">
           {stage === "done" ? plural(r.items.length, "setting") : stage === "failed" ? "Couldn't read it" : stage === "queued" ? "Waiting" : "Reading"}
         </span>
       </div>
       {/* A fixed-height bar whose fill only grows, so the card never changes height while it reads. */}
       <div
-        className="ml-8 mt-2.5 h-1 overflow-hidden rounded-full bg-zinc-800"
+        className="ml-8 mt-2.5 h-1 overflow-hidden rounded-full bg-control"
         role="progressbar"
         aria-label={`Reading ${shortRepo(r.repo)}`}
         aria-valuemin={0}
@@ -754,27 +754,27 @@ function AnalyzeRepo({ r, stage }: { r: RunRepo; stage: ReturnType<typeof repoSt
         aria-valuenow={known ? pct : undefined}
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none ${stage === "failed" ? "bg-red-400/60" : stage === "done" ? "bg-emerald-400/70" : "bg-sky-400/70"} ${!known ? "w-1/3 animate-pulse" : ""}`}
+          className={`h-full rounded-full transition-[width] duration-700 motion-reduce:transition-none ${stage === "failed" ? "bg-bad-soft" : stage === "done" ? "bg-good-soft" : "bg-info-soft"} ${!known ? "w-1/3 animate-pulse" : ""}`}
           style={known ? { width: `${Math.max(stage === "reading" ? 6 : 0, pct)}%` } : undefined}
         />
       </div>
-      {r.warning && <p className="ml-8 mt-2 text-sm text-amber-300" data-testid="repo-warning">{r.warning}</p>}
+      {r.warning && <p className="ml-8 mt-2 text-sm text-warn" data-testid="repo-warning">{r.warning}</p>}
       {r.error ? (
-        <p className="ml-8 mt-2 text-sm text-red-300 [overflow-wrap:anywhere]">{r.error}</p>
+        <p className="ml-8 mt-2 text-sm text-bad [overflow-wrap:anywhere]">{r.error}</p>
       ) : r.found.length > 0 ? (
         <>
-        <p className="ml-8 mt-2 text-xs text-zinc-400">{stage === "done" ? "Found" : "Found so far"}</p>
-        <ul className="ml-8 mt-1 space-y-0.5 text-sm text-zinc-300" aria-label={`Found in ${shortRepo(r.repo)}`} data-testid="found">
+        <p className="ml-8 mt-2 text-xs text-fg-muted">{stage === "done" ? "Found" : "Found so far"}</p>
+        <ul className="ml-8 mt-1 space-y-0.5 text-sm text-fg-secondary" aria-label={`Found in ${shortRepo(r.repo)}`} data-testid="found">
           {r.found.map((f) => (
             <li key={f} className="flex min-w-0 animate-feed-in items-start gap-2 [overflow-wrap:anywhere]">
-              <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-500" />
+              <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-neutral-solid" />
               <span className="min-w-0">{lower(f)}</span>
             </li>
           ))}
         </ul>
         </>
       ) : (
-        <p className="ml-8 mt-2 text-sm text-zinc-400">{stage === "queued" ? "Starts when a reader is free." : "Looking at the files and workflows…"}</p>
+        <p className="ml-8 mt-2 text-sm text-fg-muted">{stage === "queued" ? "Starts when a reader is free." : "Looking at the files and workflows…"}</p>
       )}
     </li>
   );
@@ -809,7 +809,7 @@ function ApplyStep({ run, onRetry, onUndo, busy, problem }: { run: SetupRun; onR
   return (
     <div className="min-w-0 space-y-4" data-testid="apply-step">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <h2 aria-live="polite" className="text-sm font-semibold text-zinc-100" data-testid="apply-headline">
+        <h2 aria-live="polite" className="text-sm font-semibold text-fg" data-testid="apply-headline">
           {headline}
         </h2>
         {failed.length > 0 && !applying && !undone && (
@@ -821,14 +821,14 @@ function ApplyStep({ run, onRetry, onUndo, busy, problem }: { run: SetupRun; onR
 
       {undone && <UndoneNote run={run} />}
 
-      <ul className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40" aria-label="Results by repo">
+      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" aria-label="Results by repo">
         {repos.map((name) => {
           const res = byRepo.get(name);
           const state = res?.state ?? (applying ? "applying" : "skipped");
           return (
             <li key={name} className="min-w-0 px-4 py-3" data-testid="apply-repo" data-repo={name} data-state={state}>
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-                <span className="min-w-0 flex-1 basis-40 truncate text-sm font-medium text-zinc-100" title={name}>
+                <span className="min-w-0 flex-1 basis-40 truncate text-sm font-medium text-fg" title={name}>
                   {name}
                 </span>
                 <ResultPill state={state} />
@@ -838,11 +838,11 @@ function ApplyStep({ run, onRetry, onUndo, busy, problem }: { run: SetupRun; onR
                   </button>
                 )}
               </div>
-              <div className="mt-1 min-w-0 text-sm text-zinc-400">
+              <div className="mt-1 min-w-0 text-sm text-fg-muted">
                 {state === "applying" ? (
                   "Saving each setting through the same checks its settings page uses…"
                 ) : state === "failed" ? (
-                  <span className="text-red-300 [overflow-wrap:anywhere]">{res?.error ?? "It couldn't be applied."}</span>
+                  <span className="text-bad [overflow-wrap:anywhere]">{res?.error ?? "It couldn't be applied."}</span>
                 ) : state === "skipped" ? (
                   res?.error ?? "Nothing to change here."
                 ) : (

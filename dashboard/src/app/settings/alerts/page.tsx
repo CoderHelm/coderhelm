@@ -483,7 +483,7 @@ function RouteRow({
       summaryTone={!connected ? "waiting" : undefined}
       chips={
         <>
-          <span className="text-xs text-zinc-400">{!connected ? "Account not connected" : r.enabled ? "On" : "Paused"}</span>
+          <span className="text-xs text-fg-muted">{!connected ? "Account not connected" : r.enabled ? "On" : "Paused"}</span>
           {canEdit && (
             <Switch checked={r.enabled} onChange={onToggle} disabled={busy} labelledBy={titleId} />
           )}
@@ -507,17 +507,17 @@ function RouteRow({
             <ol aria-label="Rules, first match wins" className="flex flex-col gap-1.5">
               {r.rules.map((rule, i) => (
                 <li key={rule.id ?? i} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="w-5 shrink-0 text-zinc-500">{i + 1}.</span>
-                  <span className="min-w-0 text-zinc-300">{ruleWhen(rule)}</span>
-                  <span className="text-zinc-400">opens a PR in</span>
-                  <span className="min-w-0 wrap-anywhere text-emerald-300">{rule.repo}</span>
+                  <span className="w-5 shrink-0 text-fg-subtle">{i + 1}.</span>
+                  <span className="min-w-0 text-fg-secondary">{ruleWhen(rule)}</span>
+                  <span className="text-fg-muted">opens a PR in</span>
+                  <span className="min-w-0 wrap-anywhere text-good">{rule.repo}</span>
                 </li>
               ))}
-              <li className="flex flex-wrap items-baseline gap-x-2 text-zinc-500">
+              <li className="flex flex-wrap items-baseline gap-x-2 text-fg-subtle">
                 <span className="w-5 shrink-0" />
                 <span>{r.rules.length ? "Everything else" : "Every alert"}</span>
-                <span className="text-zinc-400">goes to</span>
-                <span className="text-blue-300">{mode === "off" ? "recorded only" : "chat only"}</span>
+                <span className="text-fg-muted">goes to</span>
+                <span className="text-accent">{mode === "off" ? "recorded only" : "chat only"}</span>
               </li>
             </ol>
           </DetailBlock>
@@ -532,7 +532,7 @@ function RouteRow({
             </DetailBlock>
           )}
           {!connected && (
-            <p className="text-amber-300">
+            <p className="text-warn">
               <Link href="/settings/integrations/aws/" className={`${linkButton} !text-xs`}>Connect the AWS account</Link>
             </p>
           )}
@@ -552,7 +552,7 @@ function ruleWhen(rule: AlertRule): string {
   return "Every alert";
 }
 
-const STATE_DOT: Record<string, string> = { ALARM: "bg-red-400", OK: "bg-emerald-400", INSUFFICIENT_DATA: "bg-zinc-500" };
+const STATE_DOT: Record<string, string> = { ALARM: "bg-bad-solid", OK: "bg-good-solid", INSUFFICIENT_DATA: "bg-neutral-solid" };
 const STATE_WORD: Record<string, string> = { ALARM: "In alarm", OK: "OK", INSUFFICIENT_DATA: "No data" };
 
 function RouteAlarms({ route }: { route: AlertRoute }) {
@@ -564,28 +564,28 @@ function RouteAlarms({ route }: { route: AlertRoute }) {
         {open ? "Hide the alarms on this topic" : "Show the alarms on this topic"}
       </button>
       {open && (
-        <div className="mt-2 max-h-72 overflow-y-auto rounded-md border border-zinc-800">
+        <div className="mt-2 max-h-72 overflow-y-auto rounded-md border border-line">
           {error ? (
-            <p className="p-3 text-sm text-amber-300">{error}</p>
+            <p className="p-3 text-sm text-warn">{error}</p>
           ) : alarms === null ? (
-            <p role="status" className="p-3 text-sm text-zinc-500">Loading the alarms…</p>
+            <p role="status" className="p-3 text-sm text-fg-subtle">Loading the alarms…</p>
           ) : alarms.length === 0 ? (
-            <p className="p-3 text-sm text-zinc-500">No alarms publish to this topic.</p>
+            <p className="p-3 text-sm text-fg-subtle">No alarms publish to this topic.</p>
           ) : (
-            <ul className="divide-y divide-zinc-800">
+            <ul className="divide-y divide-line">
               {alarms.map((a) => {
                 const i = ruleForAlarm(route.rules, a.name);
                 return (
                   <li key={a.name} className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
-                    <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[a.state ?? ""] ?? "bg-zinc-600"}`} />
-                    <span className="w-16 shrink-0 text-zinc-500">{STATE_WORD[a.state ?? ""] ?? a.state ?? "Unknown"}</span>
-                    <span className="min-w-0 flex-1 wrap-anywhere text-zinc-300" title={a.description ?? ""}>
+                    <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[a.state ?? ""] ?? "bg-line-emphasis"}`} />
+                    <span className="w-16 shrink-0 text-fg-subtle">{STATE_WORD[a.state ?? ""] ?? a.state ?? "Unknown"}</span>
+                    <span className="min-w-0 flex-1 wrap-anywhere text-fg-secondary" title={a.description ?? ""}>
                       {a.name}
                     </span>
                     {i >= 0 ? (
-                      <span className="shrink-0 text-emerald-300">Rule {i + 1}: PR in {route.rules[i].repo.split("/").pop()}</span>
+                      <span className="shrink-0 text-good">Rule {i + 1}: PR in {route.rules[i].repo.split("/").pop()}</span>
                     ) : (
-                      <span className="shrink-0 text-sky-300">chat only</span>
+                      <span className="shrink-0 text-info">chat only</span>
                     )}
                   </li>
                 );
@@ -909,9 +909,9 @@ function AlertSettings() {
           )}
           {notify && (
             <fieldset className="mt-3" data-testid="team-channel-kinds">
-              <legend className="text-xs text-zinc-400">Also post here (off by default)</legend>
+              <legend className="text-xs text-fg-muted">Also post here (off by default)</legend>
               {EXTRA_KINDS.map((k) => (
-                <label key={k.kind} className="mt-1.5 flex items-start gap-2 text-sm text-zinc-200">
+                <label key={k.kind} className="mt-1.5 flex items-start gap-2 text-sm text-fg">
                   <input
                     type="checkbox"
                     className="mt-0.5"
@@ -920,7 +920,7 @@ function AlertSettings() {
                   />
                   <span>
                     {k.label}
-                    <span className="block text-xs text-zinc-400">{k.help}</span>
+                    <span className="block text-xs text-fg-muted">{k.help}</span>
                   </span>
                 </label>
               ))}
@@ -964,7 +964,7 @@ function AlertSettings() {
           help={`Alert runs stop for the day once they use this many tokens; alerts keep posting to chat. Each rule also starts at most ${budget?.max_runs_per_rule_per_day ?? 5} runs a day. 0 turns alert runs off.`}
           control={(ids) =>
             budgetError ? (
-              <p className="text-sm text-red-400">Could not load the budget.</p>
+              <p className="text-sm text-bad">Could not load the budget.</p>
             ) : (
               <div className="relative">
                 <input
@@ -978,9 +978,9 @@ function AlertSettings() {
                   aria-describedby={[ids.helpId, budget ? "alert-budget-use" : ""].filter(Boolean).join(" ")}
                   className={`${inputClass} pr-24`}
                 />
-                <span aria-hidden="true" className="pointer-events-none absolute right-3 top-2 text-sm text-zinc-400">tokens a day</span>
+                <span aria-hidden="true" className="pointer-events-none absolute right-3 top-2 text-sm text-fg-muted">tokens a day</span>
                 {form.values.budget.trim() && !budgetValid && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-400">Enter a number such as 500k or 2M, up to 100M.</p>
+                  <p role="alert" className="mt-1.5 text-xs text-bad">Enter a number such as 500k or 2M, up to 100M.</p>
                 )}
               </div>
             )
@@ -994,11 +994,11 @@ function AlertSettings() {
                 aria-valuemin={0}
                 aria-valuemax={budget.daily_tokens}
                 aria-valuenow={Math.min(budget.used_24h_tokens, budget.daily_tokens)}
-                className="h-1.5 max-w-sm overflow-hidden rounded-full bg-zinc-800"
+                className="h-1.5 max-w-sm overflow-hidden rounded-full bg-control"
               >
-                <div className={`h-full ${used >= 100 ? "bg-red-400" : used >= 75 ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${used}%` }} />
+                <div className={`h-full ${used >= 100 ? "bg-bad-solid" : used >= 75 ? "bg-warn-solid" : "bg-good-solid"}`} style={{ width: `${used}%` }} />
               </div>
-              <p className="mt-1 text-xs text-zinc-400">
+              <p className="mt-1 text-xs text-fg-muted">
                 {fmtTokens(budget.used_24h_tokens)} of {fmtTokens(budget.daily_tokens)} used in the last 24 hours
                 {budget.open_runs > 0 && `, ${budget.open_runs} run${budget.open_runs > 1 ? "s" : ""} in progress (each counts as ${fmtTokens(budget.open_run_reserve_tokens)})`}
               </p>
@@ -1133,9 +1133,9 @@ function EventsTimeline({
       {!error && events.length === 0 ? (
         <EmptyState title="No alerts received yet.">They appear here as soon as a subscribed topic sends one.</EmptyState>
       ) : shown.length === 0 && !error ? (
-        <p className="text-sm text-zinc-400">No alerts match. Choose All to see every alert.</p>
+        <p className="text-sm text-fg-muted">No alerts match. Choose All to see every alert.</p>
       ) : (
-        <ol aria-label="Recent alerts" className="overflow-hidden rounded-lg border border-zinc-800 divide-y divide-zinc-800">
+        <ol aria-label="Recent alerts" className="overflow-hidden rounded-lg border border-line divide-y divide-line">
           {groupEpisodes(shown).map((g) => {
             const e = g.head;
             const resolves = pairs.get(e.id);
@@ -1144,42 +1144,42 @@ function EventsTimeline({
             const last = g.latest.received_at;
             return (
               <li key={e.id} data-testid={repeats ? "alert-episode" : undefined} className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-start sm:gap-4">
-                <time dateTime={last ?? undefined} className="shrink-0 text-xs text-zinc-400 sm:w-28 sm:pt-0.5" title={last ?? ""}>
+                <time dateTime={last ?? undefined} className="shrink-0 text-xs text-fg-muted sm:w-28 sm:pt-0.5" title={last ?? ""}>
                   {last ? timeAgo(last) : "Unknown time"}
                 </time>
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/alerts/detail?id=${encodeURIComponent(e.id)}`}
                     title={e.title || undefined}
-                    className={`${linkButton} block min-w-0 max-w-full !text-zinc-100`}
+                    className={`${linkButton} block min-w-0 max-w-full !text-fg`}
                   >
                     <span className="line-clamp-2 [overflow-wrap:anywhere]">{e.title || "Alert with no title"}</span>
                   </Link>
-                  <p className="mt-0.5 text-xs text-zinc-400">
+                  <p className="mt-0.5 text-xs text-fg-muted">
                     {topicName(e.topic_arn)}
                     {e.repo ? <> · {e.repo}</> : null}
                   </p>
                   {resolves && (
-                    <p className="mt-1 text-xs text-emerald-300">
+                    <p className="mt-1 text-xs text-good">
                       Resolves{" "}
-                      <Link href={`/alerts/detail?id=${encodeURIComponent(resolves.id)}`} className={`${linkButton} text-xs text-emerald-200`}>
+                      <Link href={`/alerts/detail?id=${encodeURIComponent(resolves.id)}`} className={`${linkButton} text-xs text-good-strong`}>
                         {resolves.title || "the alert"}
                       </Link>
                       {resolves.received_at && e.received_at && ` after ${duration(resolves.received_at, e.received_at)}`}
                     </p>
                   )}
                   {recovery && (
-                    <p className="mt-1 text-xs text-zinc-400">
+                    <p className="mt-1 text-xs text-fg-muted">
                       Recovered{recovery.received_at && e.received_at ? ` ${duration(e.received_at, recovery.received_at)} later` : ""}
                     </p>
                   )}
                   {repeats && (
-                    <details className="mt-1 text-xs text-zinc-400">
+                    <details className="mt-1 text-xs text-fg-muted">
                       <summary className={`cursor-pointer ${focusRing} rounded`}>
                         {repeats}
                         {e.received_at ? `, since ${timeAgo(e.received_at)}` : ""}
                       </summary>
-                      <ol aria-label={`Firings of ${e.title || "this alert"}`} className="mt-1.5 flex flex-col gap-1 border-l border-zinc-800 pl-3">
+                      <ol aria-label={`Firings of ${e.title || "this alert"}`} className="mt-1.5 flex flex-col gap-1 border-l border-line pl-3">
                         {g.members.map((m) => (
                           <li key={m.id} className="flex flex-wrap items-center gap-2">
                             <Link href={`/alerts/detail?id=${encodeURIComponent(m.id)}`} className={`${linkButton} !text-xs`}>
@@ -1241,26 +1241,26 @@ function AlarmPicker({ id, alarms, selected, onChange }: { id: string; alarms: T
   const missing = selected.filter((n) => !alarms.some((a) => a.name === n));
   const toggle = (name: string) => onChange(selected.includes(name) ? selected.filter((n) => n !== name) : [...selected, name]);
   return (
-    <div className="rounded-lg border border-zinc-700 bg-zinc-950">
+    <div className="rounded-lg border border-line-strong bg-canvas">
       <label htmlFor={`${id}-search`} className="sr-only">Search alarms</label>
       <input
         id={`${id}-search`}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={`Search ${alarms.length} alarms`}
-        className="w-full rounded-t-lg border-b border-zinc-800 bg-transparent px-3 py-2 text-sm text-zinc-100 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-zinc-100"
+        className="w-full rounded-t-lg border-b border-line bg-transparent px-3 py-2 text-sm text-fg focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg"
       />
       <ul className="max-h-56 overflow-y-auto py-1">
         {[...missing.map((name) => ({ name, state: "missing" }) as TopicAlarm), ...shown].map((a) => (
           <li key={a.name}>
-            <label className="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-900">
-              <input type="checkbox" checked={selected.includes(a.name)} onChange={() => toggle(a.name)} className="h-4 w-4 shrink-0 accent-emerald-500" />
-              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[a.state ?? ""] ?? "bg-zinc-600"}`} />
+            <label className="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 text-sm text-fg-secondary hover:bg-raised">
+              <input type="checkbox" checked={selected.includes(a.name)} onChange={() => toggle(a.name)} className="h-4 w-4 shrink-0 accent-good-solid" />
+              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[a.state ?? ""] ?? "bg-line-emphasis"}`} />
               <span className="min-w-0 flex-1 truncate text-xs">{a.name}</span>
               {a.state === "missing" ? (
-                <span className="shrink-0 text-xs text-amber-300">not on this topic</span>
+                <span className="shrink-0 text-xs text-warn">not on this topic</span>
               ) : (
-                <span className="shrink-0 text-xs text-zinc-400">{STATE_WORD[a.state ?? ""] ?? ""}</span>
+                <span className="shrink-0 text-xs text-fg-muted">{STATE_WORD[a.state ?? ""] ?? ""}</span>
               )}
             </label>
           </li>
@@ -1352,11 +1352,11 @@ function RuleEditor({
   const missingMatch = by === "alarms" ? rule.alarms.length === 0 : rule.terms.length === 0;
 
   return (
-    <fieldset className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+    <fieldset className="min-w-0 rounded-lg border border-line bg-surface p-4">
       <legend className="sr-only">Rule {index + 1}</legend>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold text-zinc-100">Rule {index + 1}</span>
-        <span className="text-xs text-zinc-400">
+        <span className="font-semibold text-fg">Rule {index + 1}</span>
+        <span className="text-xs text-fg-muted">
           {matches > 0 ? `Takes ${matches} of the recent alerts` : "Takes none of the recent alerts"}
         </span>
         <span className="flex-1" />
@@ -1366,14 +1366,14 @@ function RuleEditor({
         <button type="button" onClick={() => onMove(1)} disabled={index === count - 1} className={buttonClass("secondary", "sm")} aria-label={`Move rule ${index + 1} down`}>
           ↓
         </button>
-        <button type="button" onClick={onRemove} className={`${linkButton} text-red-400`}>
+        <button type="button" onClick={onRemove} className={`${linkButton} text-bad`}>
           Remove rule
         </button>
       </div>
 
       <div className="mt-4 flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-zinc-100">When an alert</span>
+          <span className="text-sm font-semibold text-fg">When an alert</span>
           <div className="max-w-full"><Segmented
             label={`Rule ${index + 1} matches by`}
             options={[
@@ -1424,7 +1424,7 @@ function RuleEditor({
               </Field>
               {messages.length > 0 && (
                 <div>
-                  <p className="text-xs text-zinc-400">Seen on this topic. Press one to add or remove it:</p>
+                  <p className="text-xs text-fg-muted">Seen on this topic. Press one to add or remove it:</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {messages.map((m) => {
                       const on = rule.terms.includes(m);
@@ -1439,7 +1439,7 @@ function RuleEditor({
                             onChange({ ...rule, terms: next });
                           }}
                           className={`rounded-md border px-2 py-0.5 text-xs ${focusRing} ${
-                            on ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-zinc-100"
+                            on ? "border-good-line bg-good-soft text-good" : "border-line-strong bg-raised text-fg-secondary hover:text-fg"
                           }`}
                         >
                           {m}
@@ -1452,12 +1452,12 @@ function RuleEditor({
             </>
           )}
           {missingMatch && (
-            <p className="text-sm text-amber-300">{by === "alarms" ? "Pick at least one alarm." : "Add at least one phrase."}</p>
+            <p className="text-sm text-warn">{by === "alarms" ? "Pick at least one alarm." : "Add at least one phrase."}</p>
           )}
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-repo`} className="text-sm font-semibold text-zinc-100">
+          <label htmlFor={`${id}-repo`} className="text-sm font-semibold text-fg">
             Open a pull request in
           </label>
           {resolution || resolving ? (
@@ -1473,7 +1473,7 @@ function RuleEditor({
           ) : (
             <RepoCombobox id={`${id}-repo`} label="Repository for this rule" repos={repos} selected={rule.repo} onSelect={(name) => onChange({ ...rule, repo: name })} />
           )}
-          {!rule.repo && !resolving && <p className="text-sm text-amber-300">Choose a repository.</p>}
+          {!rule.repo && !resolving && <p className="text-sm text-warn">Choose a repository.</p>}
         </div>
 
         <Field
@@ -1532,43 +1532,43 @@ function RepeatSettings({
   };
   const options = REPEAT_OPTIONS.map((o) => ({ value: o.value, label: o.label }));
   return (
-    <section aria-labelledby="repeat-heading" className="flex flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-      <h2 id="repeat-heading" className="font-semibold text-zinc-100">When an alarm keeps firing</h2>
-      <p className="text-sm text-zinc-400">
+    <section aria-labelledby="repeat-heading" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+      <h2 id="repeat-heading" className="font-semibold text-fg">When an alarm keeps firing</h2>
+      <p className="text-sm text-fg-muted">
         An alarm that flips between OK and ALARM can post over and over. Choose how often it posts while it is still firing. Every firing is
         still recorded on the Alerts page.
       </p>
       <fieldset className="flex flex-col gap-2">
         <legend className="sr-only">How often this route posts an alarm that keeps firing</legend>
         {REPEAT_OPTIONS.map((o) => (
-          <label key={o.value} className="flex items-start gap-3 text-sm text-zinc-300">
+          <label key={o.value} className="flex items-start gap-3 text-sm text-fg-secondary">
             <input
               type="radio"
               name="route-repeat"
               value={o.value}
               checked={value === o.value}
               onChange={() => onChange(o.value, overrides)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-500"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-good-solid"
             />
             <span>
               {o.label}
-              {o.value === "every_time" && <span className="text-zinc-500"> (default)</span>}
-              <span className="block text-zinc-500">{o.help}</span>
+              {o.value === "every_time" && <span className="text-fg-subtle"> (default)</span>}
+              <span className="block text-fg-subtle">{o.help}</span>
             </span>
           </label>
         ))}
       </fieldset>
 
-      <div className="flex flex-col gap-2 border-t border-zinc-800 pt-3">
-        <h3 className="text-sm font-semibold text-zinc-100">Alarms with their own setting</h3>
-        <p className="text-sm text-zinc-400">An alarm listed here uses its own choice instead of the route&apos;s. It applies to CloudWatch alarms, by name.</p>
+      <div className="flex flex-col gap-2 border-t border-line pt-3">
+        <h3 className="text-sm font-semibold text-fg">Alarms with their own setting</h3>
+        <p className="text-sm text-fg-muted">An alarm listed here uses its own choice instead of the route&apos;s. It applies to CloudWatch alarms, by name.</p>
         {names.length > 0 && (
-          <ul aria-label="Alarms with their own setting" className="flex flex-col divide-y divide-zinc-800 rounded-md border border-zinc-800">
+          <ul aria-label="Alarms with their own setting" className="flex flex-col divide-y divide-line rounded-md border border-line">
             {names.map((name) => (
               <li key={name} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
-                <span className="min-w-0 flex-1 wrap-anywhere text-zinc-200">{name}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere text-fg">{name}</span>
                 <Select aria-label={`Repeat setting for ${name}`} value={overrides[name]} onChange={(r) => setOne(name, r)} options={options} size="sm" />
-                <button type="button" onClick={() => removeOne(name)} className={`${linkButton} text-red-400`} aria-label={`Use the route's setting for ${name}`}>
+                <button type="button" onClick={() => removeOne(name)} className={`${linkButton} text-bad`} aria-label={`Use the route's setting for ${name}`}>
                   Remove
                 </button>
               </li>
@@ -1760,13 +1760,13 @@ function RouteEditor({
                 Add a rule
               </button>
             </div>
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-fg-muted">
               {route.rules.length ? "Everything else" : "Every alert"} goes to {mode === "off" ? "recorded only" : "chat only"}.
             </p>
           </section>
 
-          <section aria-labelledby="teams-route-heading" className="flex flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h2 id="teams-route-heading" className="font-semibold text-zinc-100">Chat messages</h2>
+          <section aria-labelledby="teams-route-heading" className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+            <h2 id="teams-route-heading" className="font-semibold text-fg">Chat messages</h2>
             <div className="max-w-full"><Segmented
               label="Where this route posts"
               options={(["team", "custom", "off"] as const)
@@ -1784,22 +1784,22 @@ function RouteEditor({
                 destination={{ destination: "route", topic_arn: topic }}
               />
             ) : (
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-fg-muted">
                 {mode === "team" ? "Uses the team channel set on the Alert routes page." : "This route's alerts won't post to chat."}
                 {notifyOnly && " A route without rules must post somewhere."}
               </p>
             )}
             {mode !== "off" && (
-              <label className="flex items-start gap-3 text-sm text-zinc-300">
+              <label className="flex items-start gap-3 text-sm text-fg-secondary">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-500"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-good-solid"
                   checked={!!route.post_recoveries}
                   onChange={(e) => setRoute({ ...route, post_recoveries: e.target.checked })}
                 />
                 <span>
                   Post recoveries
-                  <span className="block text-zinc-500">
+                  <span className="block text-fg-subtle">
                     One green card, linking the alert, when an alert whose card was posted recovers. Later recoveries stay quiet until the alert
                     fires again. Recoveries always show on the alert&apos;s page.
                   </span>
@@ -1826,7 +1826,7 @@ function RouteEditor({
               <p>{saveError}</p>
             </Callout>
           )}
-          {silent && <p className="text-sm text-amber-300">A route with no rules and no chat messages would do nothing. Add a rule or choose a channel.</p>}
+          {silent && <p className="text-sm text-warn">A route with no rules and no chat messages would do nothing. Add a rule or choose a channel.</p>}
 
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={!canSave} className={primaryButton}>
@@ -1838,35 +1838,35 @@ function RouteEditor({
           </div>
         </div>
 
-        <aside aria-labelledby="preview-heading" className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm lg:sticky lg:top-4">
-          <h2 id="preview-heading" className="font-semibold text-zinc-100">Live preview</h2>
-          <p className="mt-1 text-zinc-400">Recent alerts on this topic and what these rules would do with each. It updates as you edit.</p>
+        <aside aria-labelledby="preview-heading" className="min-w-0 rounded-lg border border-line bg-surface p-4 text-sm lg:sticky lg:top-4">
+          <h2 id="preview-heading" className="font-semibold text-fg">Live preview</h2>
+          <p className="mt-1 text-fg-muted">Recent alerts on this topic and what these rules would do with each. It updates as you edit.</p>
           {!account ? (
-            <p className="mt-3 text-zinc-500">Enter the topic ARN to see its recent alerts.</p>
+            <p className="mt-3 text-fg-subtle">Enter the topic ARN to see its recent alerts.</p>
           ) : preview.length === 0 ? (
-            <p className="mt-3 text-zinc-500">No recent alerts on this topic yet.</p>
+            <p className="mt-3 text-fg-subtle">No recent alerts on this topic yet.</p>
           ) : (
-            <ul aria-live="polite" className="mt-3 flex flex-col divide-y divide-zinc-800">
+            <ul aria-live="polite" className="mt-3 flex flex-col divide-y divide-line">
               {preview.map(({ event: e, rule }) => (
                 <li key={e.id} className="flex flex-col gap-1 py-2">
-                  <span className="text-zinc-200">{e.title || "Untitled alert"}</span>
+                  <span className="text-fg">{e.title || "Untitled alert"}</span>
                   <span className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="text-zinc-500">{e.received_at ? timeAgo(e.received_at) : ""}</span>
+                    <span className="text-fg-subtle">{e.received_at ? timeAgo(e.received_at) : ""}</span>
                     {rule === -2 ? (
-                      <span className="text-zinc-400">Recovery or state change: no run</span>
+                      <span className="text-fg-muted">Recovery or state change: no run</span>
                     ) : rule >= 0 ? (
-                      <span className="text-emerald-300">
+                      <span className="text-good">
                         Rule {rule + 1}: PR in {route.rules[rule].repo || "a repository"}
                       </span>
                     ) : (
-                      <span className="text-sky-300">{mode === "off" ? "Recorded only" : "Chat only"}</span>
+                      <span className="text-info">{mode === "off" ? "Recorded only" : "Chat only"}</span>
                     )}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-3 text-xs text-zinc-400">
+          <p className="mt-3 text-xs text-fg-muted">
             The preview checks phrases against each alert&apos;s title. When an alert arrives, its full text is checked too.
           </p>
         </aside>

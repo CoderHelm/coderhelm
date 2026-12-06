@@ -597,7 +597,7 @@ function IncidentRow({
       title={d.headline || members[0]?.title || "Incident"}
       titleText={d.headline}
       meta={[
-        <span key="g" className="font-medium text-zinc-300">
+        <span key="g" className="font-medium text-fg-secondary">
           {inc.log_groups.map(serviceName).join(", ")}
         </span>,
         `${plural(inc.members.length, "finding")}, one cause`,
@@ -632,24 +632,24 @@ function IncidentDetail({ inc }: { inc: LogIncident }) {
   return (
     <div data-testid="incident-detail">
       <DetailBlock title="What happened">
-        <p className="text-zinc-300">{d.summary}</p>
+        <p className="text-fg-secondary">{d.summary}</p>
       </DetailBlock>
       {inc.action && (
         <DetailBlock title="What CoderHelm did">
-          <p className="text-zinc-300" data-testid="incident-action">{inc.action}</p>
+          <p className="text-fg-secondary" data-testid="incident-action">{inc.action}</p>
         </DetailBlock>
       )}
       <DetailBlock title="Fix belongs in">
-        <p className="text-zinc-300">{PLACE_WORDS[d.place]}</p>
+        <p className="text-fg-secondary">{PLACE_WORDS[d.place]}</p>
         {d.fix && (
-          <p className="mt-1 text-zinc-400">
+          <p className="mt-1 text-fg-muted">
             {d.fix.change} <Code>{d.fix.path}</Code> in {d.fix.repo}
           </p>
         )}
       </DetailBlock>
       {!!d.steps.length && (
         <DetailBlock title="Also needed">
-          <ul className="list-disc space-y-0.5 pl-5 text-zinc-300">
+          <ul className="list-disc space-y-0.5 pl-5 text-fg-secondary">
             {d.steps.map((s) => (
               <li key={s} className="break-words">{s}</li>
             ))}
@@ -658,7 +658,7 @@ function IncidentDetail({ inc }: { inc: LogIncident }) {
       )}
       {!!d.facts.length && (
         <DetailBlock title="What CoderHelm checked">
-          <ul className="list-disc space-y-0.5 pl-5 text-zinc-400">
+          <ul className="list-disc space-y-0.5 pl-5 text-fg-muted">
             {d.facts.map((s) => (
               <li key={s} className="break-words">{s}</li>
             ))}
@@ -667,7 +667,7 @@ function IncidentDetail({ inc }: { inc: LogIncident }) {
       )}
       {!!d.permissions.length && (
         <DetailBlock title="Would check more with">
-          <p className="text-zinc-400">
+          <p className="text-fg-muted">
             {d.permissions.map((p, i) => (
               <span key={p}>
                 {i > 0 && ", "}
@@ -683,11 +683,11 @@ function IncidentDetail({ inc }: { inc: LogIncident }) {
         </DetailBlock>
       )}
       <DetailBlock title="Findings">
-        <ul className="space-y-0.5 text-zinc-300">
+        <ul className="space-y-0.5 text-fg-secondary">
           {inc.members.map((m) => (
             <li key={m.rec_id} className="break-words">
               {m.title}
-              {m.rec_id === inc.lead ? <span className="text-zinc-400"> (the fix starts here)</span> : null}
+              {m.rec_id === inc.lead ? <span className="text-fg-muted"> (the fix starts here)</span> : null}
             </li>
           ))}
         </ul>
@@ -702,15 +702,15 @@ function IncidentPanel({ inc, onClose }: { inc: LogIncident; onClose: () => void
   return (
     <section
       aria-labelledby="incident-heading"
-      className="mb-4 min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 sm:p-5"
+      className="mb-4 min-w-0 rounded-lg border border-line bg-surface p-4 sm:p-5"
       data-testid="incident-panel"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-fg-muted">
             Incident · {plural(inc.members.length, "finding")}, one cause
           </p>
-          <h2 id="incident-heading" className="mt-1 break-words text-base font-semibold text-zinc-100">
+          <h2 id="incident-heading" className="mt-1 break-words text-base font-semibold text-fg">
             {d.headline}
           </h2>
         </div>
@@ -736,7 +736,7 @@ function fixLink(f: LogFinding) {
         href={fix.pr_url}
         target="_blank"
         rel="noreferrer"
-        className={`inline-flex items-center gap-1 rounded text-xs font-medium text-zinc-200 underline underline-offset-2 hover:text-white ${focusRing}`}
+        className={`inline-flex items-center gap-1 rounded text-xs font-medium text-fg underline underline-offset-2 hover:text-fg-strong ${focusRing}`}
       >
         PR #{fix.pr_number}
         <span className="sr-only"> (opens in a new tab)</span>
@@ -745,7 +745,7 @@ function fixLink(f: LogFinding) {
   }
   if (fix.run_id) {
     return (
-      <Link href={`/runs/detail?id=${encodeURIComponent(fix.run_id)}`} className={`rounded text-xs font-medium text-zinc-200 underline underline-offset-2 hover:text-white ${focusRing}`}>
+      <Link href={`/runs/detail?id=${encodeURIComponent(fix.run_id)}`} className={`rounded text-xs font-medium text-fg underline underline-offset-2 hover:text-fg-strong ${focusRing}`}>
         Run
       </Link>
     );
@@ -838,7 +838,7 @@ function FindingRow({
       titleText={f.title}
       quiet={f.status === "ignored" || (f.status === "fixed" && !!f.resolved_at)}
       meta={[
-        <span key="g" title={f.log_group} className="font-medium text-zinc-300">
+        <span key="g" title={f.log_group} className="font-medium text-fg-secondary">
           {serviceName(f.log_group)}
         </span>,
         typeof f.error_count === "number" && f.error_count > 0 ? `${plural(f.error_count, "line")} in the last analysis` : null,
@@ -868,14 +868,14 @@ function FindingRow({
           {link}
           {autofix && wouldAutofix(f, autofix) &&
             (autofix.enabled ? (
-              <span className="text-xs text-sky-300" data-testid="autofix-hint" data-state="on">
+              <span className="text-xs text-info" data-testid="autofix-hint" data-state="on">
                 Would get a fix PR automatically
               </span>
             ) : (
               <button
                 type="button"
                 onClick={onAutofixSettings}
-                className={`rounded text-xs font-medium text-sky-300 underline underline-offset-2 hover:text-sky-200 ${focusRing}`}
+                className={`rounded text-xs font-medium text-info underline underline-offset-2 hover:text-info-strong ${focusRing}`}
                 data-testid="autofix-hint"
                 data-state="off"
               >
@@ -957,7 +957,7 @@ function FindingDetail({
     <>
       {stopped && a && (
         <DetailBlock title="Stopped">
-          <ul className="list-disc space-y-0.5 pl-5 text-zinc-300" data-testid="finding-stopped">
+          <ul className="list-disc space-y-0.5 pl-5 text-fg-secondary" data-testid="finding-stopped">
             <li>The last matching line was {formatDate(f.last_seen, { time: true })}.</li>
             <li>
               {plural(a.quiet_checks, "log check")} in a row since found none
@@ -983,43 +983,43 @@ function FindingDetail({
       )}
       {cantTell && (
         <DetailBlock title="Still happening?">
-          <p className="text-zinc-300" data-testid="finding-cant-tell">{cantTell}</p>
+          <p className="text-fg-secondary" data-testid="finding-cant-tell">{cantTell}</p>
         </DetailBlock>
       )}
       {ask && ask.candidates.length > 0 && (
         <DetailBlock title="Which repo">
-          <p className="text-zinc-300">{ask.reason} Choose one and the fix starts there.</p>
+          <p className="text-fg-secondary">{ask.reason} Choose one and the fix starts there.</p>
           <ul className="mt-2 space-y-1.5" data-testid="repo-ask">
             {ask.candidates.map((c) => (
               <li key={c.repo} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <button type="button" onClick={() => onFixIn(c.repo)} disabled={!!busy} className={rowActionClass} aria-label={`Fix in ${c.repo}`}>
                   Fix in {c.repo}
                 </button>
-                <span className="min-w-0 break-words text-xs text-zinc-400">{c.reason}</span>
+                <span className="min-w-0 break-words text-xs text-fg-muted">{c.reason}</span>
               </li>
             ))}
           </ul>
         </DetailBlock>
       )}
       <DetailBlock title="What's wrong">
-        <p className="text-zinc-300">{f.summary}</p>
+        <p className="text-fg-secondary">{f.summary}</p>
       </DetailBlock>
       {inc && (inc.members.length > 1 || inc.diagnosis.place !== "code") && (
         <DetailBlock title="Cause">
-          <p className="text-zinc-300" data-testid="finding-cause">{inc.diagnosis.summary}</p>
-          {inc.action && <p className="mt-1 text-zinc-400">{inc.action}</p>}
+          <p className="text-fg-secondary" data-testid="finding-cause">{inc.diagnosis.summary}</p>
+          {inc.action && <p className="mt-1 text-fg-muted">{inc.action}</p>}
         </DetailBlock>
       )}
       {f.repo_learned && f.repo && (
         <DetailBlock title="Repo">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="finding-learned">
             <Chip tone="info" title={f.repo_learned.reason}>Learned</Chip>
-            <span className="text-zinc-300">{f.repo}</span>
+            <span className="text-fg-secondary">{f.repo}</span>
             <button type="button" onClick={onRepoSettings} className={`${linkButton} !text-xs`}>
               Change
             </button>
           </div>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-fg-muted">
             CoderHelm saved this repo for {f.log_group} on {formatDate(f.repo_learned.at)}: {f.repo_learned.reason}
           </p>
         </DetailBlock>
@@ -1041,7 +1041,7 @@ function FindingDetail({
           )}
         </div>
         {!!f.log_streams?.length && (
-          <ul className="mt-2 space-y-0.5 text-xs text-zinc-400" aria-label="Log streams with matching lines">
+          <ul className="mt-2 space-y-0.5 text-xs text-fg-muted" aria-label="Log streams with matching lines">
             {f.log_streams.map((s) => (
               <li key={s.log_stream} className="min-w-0 break-words">
                 <Code>{s.log_stream}</Code> {plural(s.lines, "line")}
@@ -1052,7 +1052,7 @@ function FindingDetail({
       </DetailBlock>
       {!!f.also_in?.length && (
         <DetailBlock title="Same error in other log groups">
-          <ul className="space-y-0.5 text-xs text-zinc-400">
+          <ul className="space-y-0.5 text-xs text-fg-muted">
             {f.also_in.map((g) => (
               <li key={g.log_group} className="min-w-0 break-words">
                 <Code>{g.log_group}</Code> {plural(g.lines, "line")}
@@ -1063,12 +1063,12 @@ function FindingDetail({
       )}
       {quietWords(f) && (
         <DetailBlock title="Quiet">
-          <p className="text-zinc-300" data-testid="finding-quiet">{quietWords(f)}</p>
+          <p className="text-fg-secondary" data-testid="finding-quiet">{quietWords(f)}</p>
         </DetailBlock>
       )}
       {f.suggested_action && (
         <DetailBlock title="Recommendation">
-          <p className="text-zinc-300">{f.suggested_action}</p>
+          <p className="text-fg-secondary">{f.suggested_action}</p>
         </DetailBlock>
       )}
       {f.suspected_location && (
@@ -1125,11 +1125,11 @@ function Samples({ id }: { id: string }) {
   return (
     <DetailBlock title="Sample log lines">
       {!state ? (
-        <p role="status" className="text-zinc-500">
+        <p role="status" className="text-fg-subtle">
           Reading recent lines…
         </p>
       ) : state.lines.length === 0 ? (
-        <p className="text-zinc-500">{state.error ?? "No matching lines in the last 24 hours."}</p>
+        <p className="text-fg-subtle">{state.error ?? "No matching lines in the last 24 hours."}</p>
       ) : (
         <>
           <CodeBlock
@@ -1139,7 +1139,7 @@ function Samples({ id }: { id: string }) {
             wrap
             maxHeightClass="max-h-56"
           />
-          <p className="mt-1 text-xs text-zinc-400">Secrets, emails and card numbers are hidden. These lines are read live and not stored.</p>
+          <p className="mt-1 text-xs text-fg-muted">Secrets, emails and card numbers are hidden. These lines are read live and not stored.</p>
         </>
       )}
     </DetailBlock>
@@ -1215,12 +1215,12 @@ function CreateFixForm({
 
   return (
     <form id="create-fix-form" onSubmit={submit} className="flex flex-col gap-4">
-      <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-sm">
-        <p className="font-medium text-zinc-100">{finding.title}</p>
-        <p className="mt-0.5 text-xs text-zinc-400"><Code>{finding.log_group}</Code></p>
+      <div className="min-w-0 rounded-lg border border-line bg-canvas p-3 text-sm">
+        <p className="font-medium text-fg">{finding.title}</p>
+        <p className="mt-0.5 text-xs text-fg-muted"><Code>{finding.log_group}</Code></p>
       </div>
       <div className="min-w-0">
-        <label htmlFor="fix-repo" className="mb-1 block text-sm font-medium text-zinc-300">
+        <label htmlFor="fix-repo" className="mb-1 block text-sm font-medium text-fg-secondary">
           Repository
         </label>
         <ResolvedRepo
@@ -1234,7 +1234,7 @@ function CreateFixForm({
         />
       </div>
       {showRemember && (
-        <label className="flex min-w-0 items-start gap-2 text-sm text-zinc-300">
+        <label className="flex min-w-0 items-start gap-2 text-sm text-fg-secondary">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-1" />
           <span className="min-w-0 break-words">Always use this repo for {finding.log_group}</span>
         </label>
@@ -1310,18 +1310,18 @@ function AutofixCard({
   );
 
   if (a.enabled) {
-    const dot = <span aria-hidden="true" className="hidden text-zinc-400 sm:inline">·</span>;
+    const dot = <span aria-hidden="true" className="hidden text-fg-muted sm:inline">·</span>;
     return (
       <section
         aria-label="Automatic fix PRs"
-        className="mt-6 flex min-w-0 flex-col items-start gap-x-2 gap-y-1 rounded-lg border border-emerald-900/70 sm:flex-row sm:flex-wrap sm:items-center bg-emerald-950/20 px-4 py-2.5 text-sm text-zinc-200"
+        className="mt-6 flex min-w-0 flex-col items-start gap-x-2 gap-y-1 rounded-lg border border-good-line sm:flex-row sm:flex-wrap sm:items-center bg-good-soft px-4 py-2.5 text-sm text-fg"
         data-testid="autofix-card"
         data-state="on"
       >
         <span className="inline-flex min-w-0 items-center gap-2">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-good-solid" />
           <span>
-            <span className="font-medium text-emerald-200">On:</span> {findingsWord(a.min_severity)} get a fix PR automatically
+            <span className="font-medium text-good-strong">On:</span> {findingsWord(a.min_severity)} get a fix PR automatically
           </span>
         </span>
         {dot}
@@ -1332,7 +1332,7 @@ function AutofixCard({
         {where ? (
           <span className="min-w-0">posted to {where}</span>
         ) : (
-          <span className="min-w-0 text-amber-200">
+          <span className="min-w-0 text-warn-strong">
             not posted anywhere (
             <Link href="/settings/alerts/#alert-settings" className={`${linkButton} !text-sm`}>
               set up an alerts channel
@@ -1349,14 +1349,14 @@ function AutofixCard({
   return (
     <section
       aria-labelledby="autofix-card-heading"
-      className="mt-6 min-w-0 rounded-lg border border-sky-900/70 bg-sky-950/20 p-4 sm:p-5"
+      className="mt-6 min-w-0 rounded-lg border border-info-line bg-info-soft p-4 sm:p-5"
       data-testid="autofix-card"
       data-state="off"
     >
-      <h2 id="autofix-card-heading" className="text-base font-semibold text-zinc-100">
+      <h2 id="autofix-card-heading" className="text-base font-semibold text-fg">
         Automatic fix PRs are off.
       </h2>
-      <p className="mt-1 max-w-prose text-sm text-zinc-300">
+      <p className="mt-1 max-w-prose text-sm text-fg-secondary">
         Turn them on and CoderHelm opens a fix pull request for {everyFindingWord(a.min_severity)}, up to {a.daily_cap} a day
         {where ? `, and posts it to ${where}${p?.mode === "team" ? ", where production alerts post" : ""}` : ""}. Nothing merges without a person&apos;s approval.
       </p>
@@ -1375,7 +1375,7 @@ function AutofixCard({
           </>
         ) : (
           <>
-            <p className="text-sm text-zinc-400">Only an admin or the owner can turn them on.</p>
+            <p className="text-sm text-fg-muted">Only an admin or the owner can turn them on.</p>
             {settings("See the settings", `${linkButton} !text-sm`)}
           </>
         )}
@@ -1457,13 +1457,13 @@ function AutofixPanel({
 
   const disabled = !canEdit;
   return (
-    <section id="autofix-panel" aria-labelledby="autofix-heading" className="mt-6 min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 sm:p-5" data-testid="autofix-panel">
+    <section id="autofix-panel" aria-labelledby="autofix-heading" className="mt-6 min-w-0 rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="autofix-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="autofix-heading" className="text-base font-semibold text-zinc-100">
+          <h2 id="autofix-heading" className="text-base font-semibold text-fg">
             Automatic fix PRs
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-zinc-400">
+          <p className="mt-1 max-w-prose text-sm text-fg-muted">
             After each analysis, CoderHelm can start a fix run for new findings and open a PR for review. Each run says
             it started automatically. Nothing merges without a person&apos;s approval.
           </p>
@@ -1474,12 +1474,12 @@ function AutofixPanel({
       </div>
 
       {!canEdit && (
-        <p className="mt-3 text-sm text-zinc-500">Only an admin or the owner can change these settings.</p>
+        <p className="mt-3 text-sm text-fg-subtle">Only an admin or the owner can change these settings.</p>
       )}
 
       {/* The main control, read as one sentence. */}
-      <div className="mt-4 min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/60 p-4" data-testid="autofix-main">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-200">
+      <div className="mt-4 min-w-0 rounded-lg border border-line bg-inset p-4" data-testid="autofix-main">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg">
           <label className="flex items-center gap-2 font-medium">
             <input
               type="checkbox"
@@ -1514,14 +1514,14 @@ function AutofixPanel({
             <span>a day</span>
           </span>
         </div>
-        <p className="mt-3 text-sm font-medium text-zinc-100" data-testid="autofix-state" aria-live="polite">
+        <p className="mt-3 text-sm font-medium text-fg" data-testid="autofix-state" aria-live="polite">
           {autofixSentence({ ...a, daily_cap: capOk ? a.daily_cap : initial.daily_cap }, postsTo)}
-          {dirty && <span className="font-normal text-zinc-400"> Not saved yet.</span>}
+          {dirty && <span className="font-normal text-fg-muted"> Not saved yet.</span>}
         </p>
         <div className="mt-1">
           <PostsTo p={postsTo} />
         </div>
-        <p id="autofix-cap-help" className="mt-2 text-xs text-zinc-400">
+        <p id="autofix-cap-help" className="mt-2 text-xs text-fg-muted">
           Only findings first seen after it is turned on. {runsToday > 0 ? `${plural(runsToday, "fix PR run")} started today (UTC). ` : ""}
           Never more than one open run or PR for the same error. Runs count toward the team&apos;s token limit.
         </p>
@@ -1529,7 +1529,7 @@ function AutofixPanel({
 
       <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-2">
         <div className="min-w-0">
-          <p className="mb-1 text-sm font-medium text-zinc-300">Which log groups</p>
+          <p className="mb-1 text-sm font-medium text-fg-secondary">Which log groups</p>
           <div className="max-w-full overflow-x-auto">
             <Segmented
               label="Which log groups"
@@ -1545,7 +1545,7 @@ function AutofixPanel({
         </div>
 
         <div>
-          <label className="flex items-center gap-2 text-sm font-medium text-zinc-300">
+          <label className="flex items-center gap-2 text-sm font-medium text-fg-secondary">
             <input
               type="checkbox"
               checked={!!a.quiet_hours}
@@ -1555,7 +1555,7 @@ function AutofixPanel({
             Quiet hours
           </label>
           {a.quiet_hours && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-400">
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-fg-muted">
               <Select
                 aria-label="Quiet hours start"
                 value={String(a.quiet_hours.start_hour)}
@@ -1571,29 +1571,29 @@ function AutofixPanel({
                 onChange={(v) => set({ quiet_hours: { ...a.quiet_hours!, end_hour: Number(v) } })}
                 options={HOUR_OPTIONS}
               />
-              <p className="w-full text-xs text-zinc-400">Findings that arrive then start when the quiet hours end.</p>
+              <p className="w-full text-xs text-fg-muted">Findings that arrive then start when the quiet hours end.</p>
             </div>
           )}
         </div>
       </div>
 
       <div className="mt-6 min-w-0">
-        <h3 className="text-sm font-medium text-zinc-300">Log groups</h3>
-        <p className="mt-0.5 text-xs text-zinc-400">
+        <h3 className="text-sm font-medium text-fg-secondary">Log groups</h3>
+        <p className="mt-0.5 text-xs text-fg-muted">
           The repo each log group&apos;s code lives in ({mapped} of {rows.length} saved). For a group without one, CoderHelm works the
           repo out from AWS and your code. When the evidence is clear it fixes there and saves the repo here as learned, so it
           never asks again; it asks you once only when the evidence is split.
         </p>
         {rows.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">Log groups appear here once the analyzer finds something in them.</p>
+          <p className="mt-2 text-sm text-fg-subtle">Log groups appear here once the analyzer finds something in them.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800">
+          <ul className="mt-2 divide-y divide-line overflow-hidden rounded-lg border border-line">
             {rows.map((r) => (
               <li key={r.log_group} className="grid min-w-0 gap-2 px-3 py-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_auto_auto] md:items-center" data-testid={`group-${r.log_group}`}>
                 <span className="min-w-0 text-xs"><Code>{r.log_group}</Code></span>
                 <div className="min-w-0">
                   {disabled ? (
-                    <span className="text-xs text-zinc-400">{r.repo || "No repo"}</span>
+                    <span className="text-xs text-fg-muted">{r.repo || "No repo"}</span>
                   ) : (
                     <RepoCombobox
                       repos={repos}
@@ -1605,7 +1605,7 @@ function AutofixPanel({
                     />
                   )}
                   {r.learned && r.repo && (
-                    <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400" data-testid={`learned-${r.log_group}`}>
+                    <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted" data-testid={`learned-${r.log_group}`}>
                       <Chip tone="info">Learned</Chip>
                       <span className="min-w-0 break-words">{r.learned.reason} Choose another repo to change it.</span>
                     </p>
@@ -1650,7 +1650,7 @@ function AutofixPanel({
           <button type="button" onClick={save} disabled={!dirty || !capOk || saving} className={primaryButton} data-testid="autofix-save">
             {saving ? "Saving…" : "Save"}
           </button>
-          {!capOk && <p className="text-xs text-red-300">Choose between 1 and 20 fix PRs a day.</p>}
+          {!capOk && <p className="text-xs text-bad">Choose between 1 and 20 fix PRs a day.</p>}
         </div>
       )}
 

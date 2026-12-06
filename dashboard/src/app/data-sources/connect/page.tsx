@@ -159,7 +159,7 @@ function ConnectDataSourcePage() {
       </Callout>
     );
   } else if (sources === null) {
-    body = <p role="status" className="text-sm text-zinc-500">Loading…</p>;
+    body = <p role="status" className="text-sm text-fg-subtle">Loading…</p>;
   } else if (!source) {
     body = (
       <Callout variant="error" title="We couldn't find that source">
@@ -233,7 +233,7 @@ function StepErrorText({ error }: { error: DataSourceStepError }) {
   return (
     <>
       <span className="font-semibold">{stepLabel(error.step)}: </span>
-      {error.message} <span className="text-zinc-200">{error.fix}</span>
+      {error.message} <span className="text-fg">{error.fix}</span>
     </>
   );
 }
@@ -349,7 +349,7 @@ function AddressStep({ initialUrl, onContinue }: { initialUrl: string; onContinu
           />
         )}
       </Field>
-      {probe.state === "checking" && <p role="status" className="text-sm text-zinc-400">Checking the address…</p>}
+      {probe.state === "checking" && <p role="status" className="text-sm text-fg-muted">Checking the address…</p>}
       {probe.state === "ok" && <Callout variant="success"><p>Found a GraphQL API at that address.</p></Callout>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={!url.trim() || probe.state === "checking"} className={primaryButton}>
@@ -468,8 +468,8 @@ function KeyStep({ url, onConnected }: { url: string; onConnected: (source: Data
         else if (phase === "idle" && key.trim()) runCheck(key);
       }}
     >
-      <p className="text-sm text-zinc-400 wrap-anywhere">
-        For <span className="font-mono text-xs text-zinc-200">{url}</span>
+      <p className="text-sm text-fg-muted wrap-anywhere">
+        For <span className="font-mono text-xs text-fg">{url}</span>
       </p>
       <Field
         id="api-key"
@@ -489,7 +489,7 @@ function KeyStep({ url, onConnected }: { url: string; onConnected: (source: Data
       </Field>
 
       {items && (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <CheckList items={items} label="Checks for this key" />
         </div>
       )}
@@ -596,15 +596,15 @@ function ChooseStep({ source, onSaved }: { source: DataSource; onSaved: (saved: 
   return (
     <div className="flex flex-col gap-6">
       {!source.setup_complete && (
-        <p className="text-sm text-zinc-400 max-w-prose">
+        <p className="text-sm text-fg-muted max-w-prose">
           {source.name} is connected but off. It stays off until you turn it on at the last step.
         </p>
       )}
 
       <section aria-labelledby="repos-heading" className="flex flex-col gap-3">
         <div>
-          <h2 id="repos-heading" className="text-sm font-semibold text-zinc-100">Which repositories may use {source.name}?</h2>
-          <p className="mt-1 text-sm text-zinc-400 max-w-prose">Work in other repositories won&apos;t look anything up here.</p>
+          <h2 id="repos-heading" className="text-sm font-semibold text-fg">Which repositories may use {source.name}?</h2>
+          <p className="mt-1 text-sm text-fg-muted max-w-prose">Work in other repositories won&apos;t look anything up here.</p>
         </div>
         <div>
           <Segmented
@@ -615,12 +615,12 @@ function ChooseStep({ source, onSaved }: { source: DataSource; onSaved: (saved: 
           />
         </div>
         {repoMode === "some" && (
-          <fieldset className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+          <fieldset className="rounded-lg border border-line bg-surface p-4">
             <legend className="sr-only">Repositories that may use this source</legend>
             {repos === null ? (
-              <p role="status" className="text-sm text-zinc-500">Loading repositories…</p>
+              <p role="status" className="text-sm text-fg-subtle">Loading repositories…</p>
             ) : repoNames.length === 0 ? (
-              <p className="text-sm text-zinc-400">
+              <p className="text-sm text-fg-muted">
                 {reposError
                   ? `We couldn't load your repositories (${reposError}). Choose All repositories for now, or reload the page.`
                   : "No repositories are connected yet. Choose All repositories for now."}
@@ -629,12 +629,12 @@ function ChooseStep({ source, onSaved }: { source: DataSource; onSaved: (saved: 
               <ul className="grid gap-1 sm:grid-cols-2">
                 {repoNames.map((name) => (
                   <li key={name}>
-                    <label className="flex min-h-8 cursor-pointer items-center gap-2.5 rounded px-1 text-sm text-zinc-200 hover:bg-zinc-800/50">
+                    <label className="flex min-h-8 cursor-pointer items-center gap-2.5 rounded px-1 text-sm text-fg hover:bg-hover">
                       <input
                         type="checkbox"
                         checked={picked.includes(name)}
                         onChange={(e) => setPicked((prev) => (e.target.checked ? [...prev, name] : prev.filter((p) => p !== name)))}
-                        className={`h-4 w-4 shrink-0 accent-white ${focusRing}`}
+                        className={`h-4 w-4 shrink-0 accent-fg ${focusRing}`}
                       />
                       <span className="wrap-anywhere">{name}</span>
                     </label>
@@ -643,7 +643,7 @@ function ChooseStep({ source, onSaved }: { source: DataSource; onSaved: (saved: 
               </ul>
             )}
             {noneChosen && repoNames.length > 0 && (
-              <p role="alert" className="mt-3 text-sm text-red-400">
+              <p role="alert" className="mt-3 text-sm text-bad">
                 Pick at least one repository, or choose All repositories.
               </p>
             )}
@@ -653,8 +653,8 @@ function ChooseStep({ source, onSaved }: { source: DataSource; onSaved: (saved: 
 
       <section aria-labelledby="hidden-heading" className="flex flex-col gap-3">
         <div>
-          <h2 id="hidden-heading" className="text-sm font-semibold text-zinc-100">What CoderHelm can&apos;t see</h2>
-          <p className="mt-1 text-sm text-zinc-400 max-w-prose">
+          <h2 id="hidden-heading" className="text-sm font-semibold text-fg">What CoderHelm can&apos;t see</h2>
+          <p className="mt-1 text-sm text-fg-muted max-w-prose">
             {source.kind === "database"
               ? "Columns with these names are hidden wherever they appear: a lookup that asks for one, or filters or sorts by one, is refused."
               : source.kind === "logs"
@@ -748,8 +748,8 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
     }
   };
 
-  const panel = "rounded-lg border border-zinc-800 bg-zinc-900/50 p-5";
-  const panelTitle = "text-xs font-semibold uppercase tracking-wider text-zinc-400";
+  const panel = "rounded-lg border border-line bg-surface p-4";
+  const panelTitle = "text-xs font-semibold uppercase tracking-wide text-fg-muted";
   const queryLabel = kind === "database" ? "One SQL SELECT" : kind === "logs" ? "A Logs Insights search" : "A GraphQL read query";
   const placeholder =
     kind === "database"
@@ -763,17 +763,17 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-zinc-400 max-w-prose">
+      <p className="text-sm text-fg-muted max-w-prose">
         This runs a real {lookupWord} on {source.name} with the access you just set up, so you can see exactly what
         CoderHelm sees before you turn it on.
       </p>
 
       <div>
-        <h2 className="text-sm font-semibold text-zinc-100">Pick a {lookupWord}</h2>
+        <h2 className="text-sm font-semibold text-fg">Pick a {lookupWord}</h2>
         {samples === null ? (
-          <p role="status" className="mt-2 text-sm text-zinc-500">Loading examples…</p>
+          <p role="status" className="mt-2 text-sm text-fg-subtle">Loading examples…</p>
         ) : samples.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-400">
+          <p className="mt-2 text-sm text-fg-muted">
             {samplesError
               ? `We couldn't load examples (${samplesError}). You can still write your own below.`
               : `There are no examples for this ${warehouse ? "warehouse" : kind === "database" ? "database" : kind === "logs" ? "source" : "API"}. Write your own below.`}
@@ -788,8 +788,8 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
                 onClick={() => pickSample(s)}
                 className={`min-h-8 rounded-full border px-3 py-1 text-left text-sm ${
                   query === s.query
-                    ? "border-zinc-100 bg-zinc-100 text-zinc-900 font-medium"
-                    : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-400"
+                    ? "border-fg bg-inverse text-fg-inverse font-medium"
+                    : "border-line-strong bg-raised text-fg-secondary hover:border-fg-muted"
                 } ${focusRing}`}
               >
                 {s.label}
@@ -802,7 +802,7 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
       {kind === "logs" && (
         <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <div className="min-w-56 flex-1">
-            <label htmlFor="try-group" className="block mb-1.5 text-sm font-semibold text-zinc-100">Log group</label>
+            <label htmlFor="try-group" className="block mb-1.5 text-sm font-semibold text-fg">Log group</label>
             {exactGroups.length > 0 ? (
               <Select
                 id="try-group"
@@ -812,13 +812,13 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
                 options={exactGroups.map((g) => ({ value: g, label: g }))}
               />
             ) : (
-              <p className="text-sm text-amber-200">
+              <p className="text-sm text-warn-strong">
                 This source only names groups by prefix. Choose exact log groups on the data sources page to try a search here.
               </p>
             )}
           </div>
           <div>
-            <p className="mb-1.5 text-sm font-semibold text-zinc-100">Time</p>
+            <p className="mb-1.5 text-sm font-semibold text-fg">Time</p>
             <Segmented label="Time to search" options={[...TRY_RANGES]} value={range} onChange={setRange} />
           </div>
         </div>
@@ -826,7 +826,7 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
 
       {warehouse && databases.length > 0 && (
         <div className="max-w-sm">
-          <label htmlFor="try-database" className="block mb-1.5 text-sm font-semibold text-zinc-100">Database</label>
+          <label htmlFor="try-database" className="block mb-1.5 text-sm font-semibold text-fg">Database</label>
           <Select
             id="try-database"
             value={database}
@@ -838,7 +838,7 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
       )}
 
       <Disclosure summary="Write your own" defaultOpen={kind !== "api" || (samples !== null && samples.length === 0)}>
-        <label htmlFor="try-query" className="text-sm font-semibold text-zinc-100">{queryLabel}</label>
+        <label htmlFor="try-query" className="text-sm font-semibold text-fg">{queryLabel}</label>
         <textarea
           id="try-query"
           value={query}
@@ -876,7 +876,7 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
                 className="mt-2"
               />
               {kind === "logs" && result.fields.length > 0 && (
-                <p className="mt-2 text-xs text-zinc-400">In {result.fields.join(", ")}</p>
+                <p className="mt-2 text-xs text-fg-muted">In {result.fields.join(", ")}</p>
               )}
             </section>
             <section aria-labelledby="back-heading" className={panel}>
@@ -891,7 +891,7 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
                 <div className="mt-2">
                   <Callout variant="error" title={`${stepLabel(result.error.step, kind)} failed`}>
                     <p>{result.error.message}</p>
-                    <p><span className="font-semibold text-zinc-100">What to do: </span>{result.error.fix}</p>
+                    <p><span className="font-semibold text-fg">What to do: </span>{result.error.fix}</p>
                   </Callout>
                 </div>
               ) : !result.ok ? (
@@ -903,7 +903,7 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
               ) : (
                 <>
                   <CodeBlock code={prettyJson(result.result ?? "")} lang="json" label="What came back" maxHeightClass="max-h-96" className="mt-2" />
-                  <p className="mt-2 text-xs text-zinc-400">
+                  <p className="mt-2 text-xs text-fg-muted">
                     {result.note && (
                       <span>
                         {result.note}
@@ -911,7 +911,7 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
                       </span>
                     )}
                     {result.hidden_count > 0 && (
-                      <span className="text-amber-300">
+                      <span className="text-warn">
                         {result.hidden_count} {kind === "api" ? noun.one : "value"}{result.hidden_count === 1 ? "" : "s"} hidden
                         <span aria-hidden="true"> · </span>
                       </span>
@@ -921,7 +921,7 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
                 </>
               )}
             </section>
-            <p className="text-sm text-zinc-400">Nothing was changed. This {lookupWord} is in your activity log.</p>
+            <p className="text-sm text-fg-muted">Nothing was changed. This {lookupWord} is in your activity log.</p>
           </>
         )}
       </div>
@@ -986,9 +986,9 @@ function ReviewStep({ source, onTurnedOn }: { source: DataSource; onTurnedOn: (s
       v: (
         <>
           <span>{source.name}</span>
-          {where && <span className="block wrap-anywhere font-mono text-xs text-zinc-400">{where}</span>}
+          {where && <span className="block wrap-anywhere font-mono text-xs text-fg-muted">{where}</span>}
           {kind === "logs" && source.aws?.log_groups.length ? (
-            <span className="block wrap-anywhere font-mono text-xs text-zinc-400">{source.aws.log_groups.join(", ")}</span>
+            <span className="block wrap-anywhere font-mono text-xs text-fg-muted">{source.aws.log_groups.join(", ")}</span>
           ) : null}
         </>
       ),
@@ -1001,7 +1001,7 @@ function ReviewStep({ source, onTurnedOn }: { source: DataSource; onTurnedOn: (s
           <li>
             {kind === "logs" ? "Search these logs" : "Look things up"} while it plans, writes code and reviews
             {source.repos.length === 0 ? " in any repository" : ` in ${source.repos.length === 1 ? "one repository" : `${source.repos.length} repositories`}`}
-            {source.repos.length > 0 && <span className="block wrap-anywhere text-xs text-zinc-400">{source.repos.join(", ")}</span>}
+            {source.repos.length > 0 && <span className="block wrap-anywhere text-xs text-fg-muted">{source.repos.join(", ")}</span>}
           </li>
           <li>Quote what it found, with the {kind === "logs" ? "search" : "lookup"} it ran</li>
         </ul>
@@ -1018,7 +1018,7 @@ function ReviewStep({ source, onTurnedOn }: { source: DataSource; onTurnedOn: (s
               ? `No ${noun.many} are hidden`
               : `See ${source.hidden_fields.length === 1 ? `the hidden ${noun.one}` : `the ${source.hidden_fields.length} hidden ${noun.many}`}`}
             {source.hidden_fields.length > 0 && (
-              <span className="block font-mono text-xs text-zinc-400">{source.hidden_fields.join(", ")}</span>
+              <span className="block font-mono text-xs text-fg-muted">{source.hidden_fields.join(", ")}</span>
             )}
           </li>
           <li>Use a source that is paused or needs attention</li>
@@ -1044,11 +1044,11 @@ function ReviewStep({ source, onTurnedOn }: { source: DataSource; onTurnedOn: (s
 
   return (
     <div className="flex flex-col gap-5">
-      <dl className="rounded-lg border border-zinc-800 bg-zinc-900/50 divide-y divide-zinc-800">
+      <dl className="rounded-lg border border-line bg-surface divide-y divide-line">
         {rows.map((row) => (
-          <div key={row.k} className="grid gap-x-4 gap-y-1 px-5 py-3.5 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
-            <dt className="text-sm text-zinc-400">{row.k}</dt>
-            <dd className="min-w-0 text-sm text-zinc-100">{row.v}</dd>
+          <div key={row.k} className="grid gap-x-4 gap-y-1 px-5 py-3 sm:grid-cols-[150px_minmax(0,1fr)_auto]">
+            <dt className="text-sm text-fg-muted">{row.k}</dt>
+            <dd className="min-w-0 text-sm text-fg">{row.v}</dd>
             {row.change ? (
               <dd>
                 <Link href={row.change.href} aria-label={row.change.label} className={linkButton}>Change</Link>

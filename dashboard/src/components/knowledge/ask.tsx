@@ -131,7 +131,7 @@ export function Ask({
 
   if (!ready) {
     return (
-      <p className="rounded-xl border border-line bg-surface px-5 py-6 text-sm text-fg-muted" data-testid="ask-waiting">
+      <p className="rounded-lg border border-line bg-surface px-5 py-6 text-sm text-fg-muted" data-testid="ask-waiting">
         Ask opens once the first page is searchable.
       </p>
     );
@@ -141,7 +141,7 @@ export function Ask({
   const cited = citedLabels(answer?.citations ?? [], numberOf);
   const sameQuestion = !!answer && !!found && answer.question === found.question;
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-surface p-4" data-testid="ask">
+    <div className="min-w-0 rounded-lg border border-line bg-surface p-4" data-testid="ask">
       <form
         className="flex min-w-0 flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {

@@ -20,9 +20,9 @@ import { formatDate } from "@/components/list/time";
 import { Code } from "@/components/settings";
 
 const SEVERITY: Record<InfraFinding["severity"], { label: string; tone: "error" | "warning" | "neutral"; icon: React.ReactNode; color: string }> = {
-  error: { label: "Issue", tone: "error", icon: <AlertCircleIcon />, color: "text-red-400" },
-  warning: { label: "Warning", tone: "warning", icon: <WarningIcon />, color: "text-amber-400" },
-  info: { label: "Note", tone: "neutral", icon: <InfoIcon />, color: "text-zinc-400" },
+  error: { label: "Issue", tone: "error", icon: <AlertCircleIcon />, color: "text-bad" },
+  warning: { label: "Warning", tone: "warning", icon: <WarningIcon />, color: "text-warn" },
+  info: { label: "Note", tone: "neutral", icon: <InfoIcon />, color: "text-fg-muted" },
 };
 
 const SEVERITY_GROUPS: { sev: InfraFinding["severity"]; title: string }[] = [
@@ -53,13 +53,13 @@ function FindingCard({ finding, repo }: { finding: InfraFinding; repo: string | 
       <span className={`mt-0.5 shrink-0 ${sev.color}`} aria-hidden="true">{sev.icon}</span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 text-sm font-semibold text-zinc-100">{finding.title}</span>
+          <span className="min-w-0 text-sm font-semibold text-fg">{finding.title}</span>
           <StatusPill tone={sev.tone}>{sev.label}</StatusPill>
           <StatusPill>{CATEGORY_LABELS[finding.category] ?? finding.category}</StatusPill>
         </div>
-        <p className="mt-1 max-w-prose text-sm leading-relaxed text-zinc-300">{finding.detail}</p>
+        <p className="mt-1 max-w-prose text-sm leading-relaxed text-fg-secondary">{finding.detail}</p>
         {finding.file && (
-          <p className="mt-1.5 text-sm text-zinc-400">
+          <p className="mt-1.5 text-sm text-fg-muted">
             <Code>{finding.file}</Code>
           </p>
         )}
@@ -100,8 +100,8 @@ function AnalysisView({
   canScan: boolean;
 }) {
   const whichFiles = (
-    <details className="group mx-auto mt-3 max-w-prose text-left text-sm text-zinc-400">
-      <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded text-zinc-300 hover:text-zinc-100 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+    <details className="group mx-auto mt-3 max-w-prose text-left text-sm text-fg-muted">
+      <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded text-fg-secondary hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
         Which files?
       </summary>
       <p className="mt-1">AWS CDK stacks, Terraform (.tf) files and Serverless Framework (serverless.yml) files on each repository&apos;s default branch.</p>
@@ -166,7 +166,7 @@ function AnalysisView({
     }
     return (
       <div role="status" className="space-y-3">
-        <p className="text-sm text-zinc-300">Scanning your infrastructure... This takes about 30 seconds.</p>
+        <p className="text-sm text-fg-secondary">Scanning your infrastructure... This takes about 30 seconds.</p>
         <ListSkeleton rows={3} label="Scanning" />
         {showRetry && (
           <button type="button" onClick={onRefresh} disabled={refreshing} className={secondaryButton}>
@@ -203,7 +203,7 @@ function AnalysisView({
         {errorCount > 0 && <StatusPill tone="error">{errorCount} issue{errorCount !== 1 ? "s" : ""}</StatusPill>}
         {warnCount > 0 && <StatusPill tone="warning">{warnCount} warning{warnCount !== 1 ? "s" : ""}</StatusPill>}
         {(analysis.cached_at || (analysis.scanned_repos && analysis.scanned_repos.length > 0)) && (
-          <span className="text-sm text-zinc-400" data-testid="scan-summary">
+          <span className="text-sm text-fg-muted" data-testid="scan-summary">
             {analysis.cached_at ? <>Last scanned <Time iso={analysis.cached_at} mode="date" /></> : "Scanned"}
             {analysis.scanned_repos && analysis.scanned_repos.length > 0 && (
               <>
@@ -381,7 +381,7 @@ function InfraReview() {
         ) : null}
       </div>
       {repos !== null && repos.length === 0 && (
-        <p className="mt-4 text-sm text-zinc-400">
+        <p className="mt-4 text-sm text-fg-muted">
           No repos are turned on yet.{" "}
           <Link href="/settings/repos" className={linkButton}>Turn on a repo</Link> to review its infrastructure on its own.
         </p>

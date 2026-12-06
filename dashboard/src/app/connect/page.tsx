@@ -129,10 +129,10 @@ export default function ConnectPage() {
       {data && (
         <>
           <section aria-labelledby="connect-address" className={`mt-6 ${cardClass}`} data-testid="connect-address">
-            <h2 id="connect-address" className="mb-2 text-sm font-semibold text-zinc-100">
+            <h2 id="connect-address" className="mb-2 text-sm font-semibold text-fg">
               Your team&apos;s address
             </h2>
-            <p className="text-sm text-zinc-400">Every tool connects to this one address. It opens CoderHelm in your browser so you can sign in.</p>
+            <p className="text-sm text-fg-muted">Every tool connects to this one address. It opens CoderHelm in your browser so you can sign in.</p>
             <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
               <Code>{data.mcp_url}</Code>
               <CopyButton text={data.mcp_url} label="Copy address" />
@@ -148,15 +148,15 @@ export default function ConnectPage() {
 
           <Section id="connect-ask" title="What you can ask" description="Once connected, ask in plain words. The tool looks it up in CoderHelm and links to where each answer came from.">
             {offered.filter((r) => r.examples.length > 0).length === 0 ? (
-              <p className="text-sm text-zinc-400">This server doesn&apos;t offer anything to read yet.</p>
+              <p className="text-sm text-fg-muted">This server doesn&apos;t offer anything to read yet.</p>
             ) : (
               <ul className="grid gap-3 md:grid-cols-2" aria-label="Example questions">
                 {offered
                   .filter((r) => r.examples.length > 0)
                   .map((r) => (
                     <li key={r.key} className={cardClass} data-testid="ask-group">
-                      <h3 className="text-sm font-medium text-zinc-100">{r.title}</h3>
-                      <ul className="mt-2 space-y-1.5 text-sm text-zinc-300">
+                      <h3 className="text-sm font-medium text-fg">{r.title}</h3>
+                      <ul className="mt-2 space-y-1.5 text-sm text-fg-secondary">
                         {r.examples.map((q) => (
                           <li key={q}>&ldquo;{q}&rdquo;</li>
                         ))}
@@ -293,7 +293,7 @@ function TeamConnections({ connections }: { connections: Connection[] }) {
             ))}
           </List>
         )}
-        <p className="mt-3 text-sm text-zinc-400">
+        <p className="mt-3 text-sm text-fg-muted">
           Remove anyone&apos;s tool under{" "}
           <Link href="/settings/connected-apps/" className={linkButton}>
             Settings, Connected AI apps
@@ -312,16 +312,16 @@ function TeamConnections({ connections }: { connections: Connection[] }) {
 // ── Each tool's setup ───────────────────────────────────────────────
 
 function Steps({ children }: { children: ReactNode }) {
-  return <ol className="list-decimal space-y-1.5 pl-5 text-sm text-zinc-300">{children}</ol>;
+  return <ol className="list-decimal space-y-1.5 pl-5 text-sm text-fg-secondary">{children}</ol>;
 }
 
 function Sub({ children }: { children: ReactNode }) {
-  return <h3 className="mb-2 text-sm font-medium text-zinc-100">{children}</h3>;
+  return <h3 className="mb-2 text-sm font-medium text-fg">{children}</h3>;
 }
 
 function Docs({ tool, name }: { tool: keyof typeof TOOL_DOCS; name: string }) {
   return (
-    <p className="mt-4 text-sm text-zinc-400">
+    <p className="mt-4 text-sm text-fg-muted">
       <a href={TOOL_DOCS[tool]} target="_blank" rel="noreferrer" className={linkButton}>
         {name}&apos;s own guide
       </a>
@@ -335,7 +335,7 @@ function ToolSetup({ tool, url }: { tool: ToolKey; url: string }) {
     case "claude":
       return (
         <div className="space-y-5">
-          <p className="text-sm text-zinc-400">claude.ai, Claude Desktop and the Claude mobile apps share connectors: add it once and it works in all of them.</p>
+          <p className="text-sm text-fg-muted">claude.ai, Claude Desktop and the Claude mobile apps share connectors: add it once and it works in all of them.</p>
           <div>
             <Sub>Free, Pro and Max</Sub>
             <Steps>
@@ -344,7 +344,7 @@ function ToolSetup({ tool, url }: { tool: ToolKey; url: string }) {
               <li>Name it CoderHelm, paste the address and press Add. {copy}</li>
               <li>Press Connect and sign in to CoderHelm.</li>
             </Steps>
-            <p className="mt-2 text-sm text-zinc-400">Free plans can add one custom connector.</p>
+            <p className="mt-2 text-sm text-fg-muted">Free plans can add one custom connector.</p>
           </div>
           <div>
             <Sub>Team and Enterprise</Sub>
@@ -362,13 +362,13 @@ function ToolSetup({ tool, url }: { tool: ToolKey; url: string }) {
           <div>
             <Sub>Run this once</Sub>
             <CodeBlock code={claudeCodeCommand(url)} lang="bash" testId="snippet-claude-code" />
-            <p className="mt-2 text-sm text-zinc-400">
+            <p className="mt-2 text-sm text-fg-muted">
               Then run <Code>/mcp</Code> in Claude Code, choose <Code>coderhelm</Code> and sign in.
             </p>
           </div>
           <div>
             <Sub>Or share it with a repository</Sub>
-            <p className="mb-2 text-sm text-zinc-400">Commit this file at the repository&apos;s root, so everyone who opens it in Claude Code gets CoderHelm.</p>
+            <p className="mb-2 text-sm text-fg-muted">Commit this file at the repository&apos;s root, so everyone who opens it in Claude Code gets CoderHelm.</p>
             <CodeBlock code={claudeCodeProjectFile(url)} lang="json" filename=".mcp.json" testId="snippet-claude-code-file" />
           </div>
           <Docs tool="claude-code" name="Claude Code" />
@@ -400,11 +400,11 @@ function ToolSetup({ tool, url }: { tool: ToolKey; url: string }) {
             <a href={cursorInstallLink(url)} className={primaryButton} data-testid="add-to-cursor">
               Add to Cursor
             </a>
-            <p className="mt-2 text-sm text-zinc-400">Cursor opens and asks to install. Then sign in to CoderHelm when it asks.</p>
+            <p className="mt-2 text-sm text-fg-muted">Cursor opens and asks to install. Then sign in to CoderHelm when it asks.</p>
           </div>
           <div>
             <Sub>Or add it by hand</Sub>
-            <p className="mb-2 text-sm text-zinc-400">
+            <p className="mb-2 text-sm text-fg-muted">
               Add this to <Code>~/.cursor/mcp.json</Code> for every project, or <Code>.cursor/mcp.json</Code> in one repository.
             </p>
             <CodeBlock code={cursorFile(url)} lang="json" filename="mcp.json" testId="snippet-cursor" />
@@ -420,7 +420,7 @@ function ToolSetup({ tool, url }: { tool: ToolKey; url: string }) {
             <a href={vscodeInstallLink(url)} className={primaryButton} data-testid="add-to-vscode">
               Add to VS Code
             </a>
-            <p className="mt-2 text-sm text-zinc-400">VS Code shows the server to check, then installs it. Sign in to CoderHelm when it asks.</p>
+            <p className="mt-2 text-sm text-fg-muted">VS Code shows the server to check, then installs it. Sign in to CoderHelm when it asks.</p>
           </div>
           <div>
             <Sub>Or from a terminal</Sub>
@@ -428,7 +428,7 @@ function ToolSetup({ tool, url }: { tool: ToolKey; url: string }) {
           </div>
           <div>
             <Sub>Or in a file</Sub>
-            <p className="mb-2 text-sm text-zinc-400">
+            <p className="mb-2 text-sm text-fg-muted">
               Add this to <Code>~/.copilot/mcp-config.json</Code> for yourself, or <Code>.mcp.json</Code> at a workspace&apos;s root to share it.
             </p>
             <CodeBlock code={vscodeFile(url)} lang="json" filename="mcp-config.json" testId="snippet-vscode" />
@@ -444,7 +444,7 @@ function ToolSetup({ tool, url }: { tool: ToolKey; url: string }) {
         <div className="space-y-5">
           <div>
             <Sub>Add it to Cascade</Sub>
-            <p className="mb-2 text-sm text-zinc-400">
+            <p className="mb-2 text-sm text-fg-muted">
               In Cascade, open the MCP config file (<Code>~/.config/devin/mcp_config.json</Code> on macOS and Linux, <Code>%AppData%\devin\mcp_config.json</Code>{" "}
               on Windows) and add this. Then sign in to CoderHelm when it asks.
             </p>
@@ -455,9 +455,9 @@ function ToolSetup({ tool, url }: { tool: ToolKey; url: string }) {
       );
     case "other":
       return (
-        <div className="space-y-3 text-sm text-zinc-300">
+        <div className="space-y-3 text-sm text-fg-secondary">
           <p>Any tool that adds a remote MCP server over HTTP with sign-in (OAuth) works. Give it the address and sign in when it asks. {copy}</p>
-          <p className="text-zinc-400">Tools that only run local MCP servers can&apos;t connect to an address.</p>
+          <p className="text-fg-muted">Tools that only run local MCP servers can&apos;t connect to an address.</p>
         </div>
       );
   }

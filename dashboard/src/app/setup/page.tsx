@@ -154,7 +154,7 @@ export default function SetupPage() {
           )}
           {fresh.length > 0 && <NewPanel items={fresh} admin={admin} onDismiss={dismiss} />}
           {dismissProblem && (
-            <p role="alert" className="mt-2 text-sm text-red-300" data-testid="dismiss-problem">
+            <p role="alert" className="mt-2 text-sm text-bad" data-testid="dismiss-problem">
               {dismissProblem}
             </p>
           )}
@@ -194,9 +194,9 @@ function HomeSkeleton() {
         Loading Setup…
       </p>
       <Skeleton className="h-4 w-40" />
-      <div aria-hidden="true" className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30">
+      <div aria-hidden="true" className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
         {[64, 48, 56, 40].map((w, i) => (
-          <div key={i} className="flex items-center gap-4 px-4 py-3.5">
+          <div key={i} className="flex items-center gap-4 px-4 py-3">
             <Skeleton className="h-3.5" style={{ width: `${w * 2}px` }} />
             <Skeleton className="ml-auto h-5 w-20 rounded-full" />
             <Skeleton className="hidden h-3 w-16 sm:block" />
@@ -241,12 +241,12 @@ function OpenRun({ run }: { run: RunSummary }) {
 function NewPanel({ items, admin, onDismiss }: { items: NewRecommendation[]; admin: boolean; onDismiss: (n: NewRecommendation) => void }) {
   const shown = items.slice(0, 5);
   return (
-    <section aria-labelledby="new-recs-heading" className="mt-6 min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid="new-recommendations">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zinc-800 px-4 py-2.5">
-        <h2 id="new-recs-heading" className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-violet-400" />
+    <section aria-labelledby="new-recs-heading" className="mt-6 min-w-0 rounded-lg border border-line bg-surface" data-testid="new-recommendations">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-2.5">
+        <h2 id="new-recs-heading" className="flex items-center gap-2 text-sm font-semibold text-fg">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-done-solid" />
           New recommendations
-          <span className="font-normal tabular-nums text-zinc-400">{items.length}</span>
+          <span className="font-normal tabular-nums text-fg-muted">{items.length}</span>
         </h2>
         {admin && (
           <Link href="/setup/run?repos=all&only_new=1" className={`${linkButton} !text-sm`} data-testid="review-new">
@@ -254,12 +254,12 @@ function NewPanel({ items, admin, onDismiss }: { items: NewRecommendation[]; adm
           </Link>
         )}
       </div>
-      <ul className="divide-y divide-zinc-800/70">
+      <ul className="divide-y divide-line">
         {shown.map((n) => (
           <li key={dismissKey(n)} className="flex min-w-0 items-center gap-3 py-1.5 pl-4 pr-1.5" data-testid="new-rec" data-id={n.setting_id}>
             <p className="min-w-0 flex-1 text-sm">
-              <span className="text-zinc-100">{n.title}</span>
-              <span className="text-zinc-400">
+              <span className="text-fg">{n.title}</span>
+              <span className="text-fg-muted">
                 {" "}
                 · {featureLabel(n.feature)}
                 {n.since ? <span> · <span className="whitespace-nowrap">new in</span> <span className="wrap-anywhere">{n.since}</span></span> : null}
@@ -269,7 +269,7 @@ function NewPanel({ items, admin, onDismiss }: { items: NewRecommendation[]; adm
             <button
               type="button"
               onClick={() => onDismiss(n)}
-              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
               aria-label={`Dismiss ${n.title}`}
               title="Dismiss for the whole team."
               data-testid="dismiss-rec"
@@ -282,7 +282,7 @@ function NewPanel({ items, admin, onDismiss }: { items: NewRecommendation[]; adm
           </li>
         ))}
       </ul>
-      {items.length > shown.length && <p className="border-t border-zinc-800/70 px-4 py-2 text-xs text-zinc-400">and {items.length - shown.length} more</p>}
+      {items.length > shown.length && <p className="border-t border-line px-4 py-2 text-xs text-fg-muted">and {items.length - shown.length} more</p>}
     </section>
   );
 }
@@ -321,11 +321,11 @@ function RowAction({ r }: { r: SetupRepo }) {
 function FeaturesCell({ r, compact = false }: { r: SetupRepo; compact?: boolean }) {
   const why = r.summary?.includes(": ") ? r.summary.slice(r.summary.indexOf(": ") + 2) : "";
   return (
-    <span className={`block min-w-0 text-zinc-300 ${compact ? "max-w-[11rem]" : ""}`} title={r.summary} data-testid="features-cell">
+    <span className={`block min-w-0 text-fg-secondary ${compact ? "max-w-[11rem]" : ""}`} title={r.summary} data-testid="features-cell">
       {r.counts ? <CountsLine counts={r.counts} compact={compact} /> : <span className="tabular-nums">{r.features_total ? `${r.features_on} of ${r.features_total}` : r.features_on}</span>}
-      {r.custom_count > 0 && <span className="text-zinc-400"> · {plural(r.custom_count, "changed by hand", "changed by hand")}</span>}
+      {r.custom_count > 0 && <span className="text-fg-muted"> · {plural(r.custom_count, "changed by hand", "changed by hand")}</span>}
       {why && (
-        <span className="mt-0.5 block truncate text-xs text-zinc-400" data-testid="features-why">
+        <span className="mt-0.5 block truncate text-xs text-fg-muted" data-testid="features-why">
           {why}
         </span>
       )}
@@ -341,7 +341,7 @@ function ExpandButton({ r, open, controls, onToggle }: { r: SetupRepo; open: boo
       aria-expanded={open}
       aria-controls={controls}
       onClick={onToggle}
-      className={`-ml-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+      className={`-ml-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
       data-testid="repo-expand"
     >
       <span aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
@@ -396,11 +396,11 @@ function ReposSection({ repos, admin }: { repos: SetupRepo[]; admin: boolean }) 
           <StatusToggles label="Show repos" value={filter} onChange={onChange} options={options} />
         </div>
       )}
-      <div className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="setup-repos">
+      <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="setup-repos">
         <div className="hidden overflow-x-auto lg:block">
           <table aria-label="Repos" className="w-full table-auto text-sm">
             <thead>
-              <tr className="border-b border-zinc-800 text-left text-xs text-zinc-400">
+              <tr className="border-b border-line text-left text-xs text-fg-muted">
                 <th scope="col" className="w-full px-4 py-2.5 font-medium">Repo</th>
                 <th scope="col" className="whitespace-nowrap px-4 py-2.5 font-medium">State</th>
                 <th scope="col" className="whitespace-nowrap px-4 py-2.5 font-medium">Features</th>
@@ -409,25 +409,25 @@ function ReposSection({ repos, admin }: { repos: SetupRepo[]; admin: boolean }) 
                 <th scope="col" className="px-4 py-2.5 font-medium"><span className="sr-only">Action</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800">
+            <tbody className="divide-y divide-line">
               {rows.map((r) => {
                 const isOpen = open.has(r.repo);
                 const fid = featuresId("t", r.repo);
                 return (
                   <Fragment key={r.repo}>
-                  <tr className={`align-middle ${isOpen ? "bg-zinc-900/60" : ""}`} data-testid="setup-repo-row" data-repo={r.repo}>
+                  <tr className={`align-middle ${isOpen ? "bg-surface" : ""}`} data-testid="setup-repo-row" data-repo={r.repo}>
                     <td className="min-w-36 max-w-0 px-4 py-3">
                       <div className="flex min-w-0 items-center gap-2">
                         <ExpandButton r={r} open={isOpen} controls={fid} onToggle={() => toggle(r.repo)} />
                         <div className="min-w-0">
-                          <span className="block truncate font-medium text-zinc-100" title={r.repo}>{shortRepo(r.repo)}</span>
-                          <span className="block truncate text-xs text-zinc-400" title={r.repo}>{r.repo}</span>
-                          <span className="block truncate text-xs text-zinc-400 2xl:hidden" data-testid="repo-last-setup">
+                          <span className="block truncate font-medium text-fg" title={r.repo}>{shortRepo(r.repo)}</span>
+                          <span className="block truncate text-xs text-fg-muted" title={r.repo}>{r.repo}</span>
+                          <span className="block truncate text-xs text-fg-muted 2xl:hidden" data-testid="repo-last-setup">
                             {r.last_run_at ? <>Set up <Time iso={r.last_run_at} mode="date" /></> : "Never set up"}
                           </span>
                         </div>
                       </div>
-                      {r.state === "failed" && r.error && <span className="mt-1 block whitespace-normal pl-8 text-xs text-red-300" data-testid="repo-error">{r.error}</span>}
+                      {r.state === "failed" && r.error && <span className="mt-1 block whitespace-normal pl-8 text-xs text-bad" data-testid="repo-error">{r.error}</span>}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <RepoStatePill state={r.state} />
@@ -435,7 +435,7 @@ function ReposSection({ repos, admin }: { repos: SetupRepo[]; admin: boolean }) 
                     <td className="px-4 py-3">
                       <FeaturesCell r={r} compact />
                     </td>
-                    <td className="hidden whitespace-nowrap px-4 py-3 text-zinc-400 2xl:table-cell">{r.last_run_at ? <Time iso={r.last_run_at} mode="date" /> : "Never"}</td>
+                    <td className="hidden whitespace-nowrap px-4 py-3 text-fg-muted 2xl:table-cell">{r.last_run_at ? <Time iso={r.last_run_at} mode="date" /> : "Never"}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
                       {admin && <RowAction r={r} />}
                     </td>
@@ -457,7 +457,7 @@ function ReposSection({ repos, admin }: { repos: SetupRepo[]; admin: boolean }) 
           </table>
         </div>
         {/* Below `lg:` one card per repo, so nothing hides off the right edge. */}
-        <ul aria-label="Repos" className="divide-y divide-zinc-800 lg:hidden">
+        <ul aria-label="Repos" className="divide-y divide-line lg:hidden">
           {rows.map((r) => {
             const isOpen = open.has(r.repo);
             const fid = featuresId("c", r.repo);
@@ -468,9 +468,9 @@ function ReposSection({ repos, admin }: { repos: SetupRepo[]; admin: boolean }) 
                   <div className="flex min-w-0 items-start gap-2">
                   <ExpandButton r={r} open={isOpen} controls={fid} onToggle={() => toggle(r.repo)} />
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-zinc-100" title={r.repo}>{shortRepo(r.repo)}</p>
-                    <p className="truncate text-xs text-zinc-400">{r.repo}</p>
-                    {r.state === "failed" && r.error && <p className="mt-1 text-xs text-red-300" data-testid="repo-error">{r.error}</p>}
+                    <p className="truncate font-medium text-fg" title={r.repo}>{shortRepo(r.repo)}</p>
+                    <p className="truncate text-xs text-fg-muted">{r.repo}</p>
+                    {r.state === "failed" && r.error && <p className="mt-1 text-xs text-bad" data-testid="repo-error">{r.error}</p>}
                   </div>
                   </div>
                   <RepoStatePill state={r.state} />
@@ -478,7 +478,7 @@ function ReposSection({ repos, admin }: { repos: SetupRepo[]; admin: boolean }) 
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
                   <span className="min-w-0">
                     <FeaturesCell r={r} />
-                    <span className="text-zinc-400"> · {r.last_run_at ? <Time iso={r.last_run_at} mode="date" /> : "never set up"}</span>
+                    <span className="text-fg-muted"> · {r.last_run_at ? <Time iso={r.last_run_at} mode="date" /> : "never set up"}</span>
                   </span>
                   {admin && <RowAction r={r} />}
                 </div>
@@ -488,7 +488,7 @@ function ReposSection({ repos, admin }: { repos: SetupRepo[]; admin: boolean }) 
             );
           })}
         </ul>
-        {rows.length === 0 && <p className="px-4 py-6 text-center text-sm text-zinc-400">No repo is {REPO_STATE_LOOK[filter as RepoState]?.label.toLowerCase()} right now.</p>}
+        {rows.length === 0 && <p className="px-4 py-6 text-center text-sm text-fg-muted">No repo is {REPO_STATE_LOOK[filter as RepoState]?.label.toLowerCase()} right now.</p>}
       </div>
     </Section>
   );
@@ -498,28 +498,28 @@ function HistorySection({ runs, failed }: { runs: RunSummary[] | null; failed: b
   return (
     <Section title="Runs" id="runs" description="Each run is saved to the audit log, and each can be undone from its page.">
       {failed ? (
-        <p className="text-sm text-zinc-400">The run history couldn&apos;t be loaded. Reload the page to try again.</p>
+        <p className="text-sm text-fg-muted">The run history couldn&apos;t be loaded. Reload the page to try again.</p>
       ) : !runs ? (
         <div aria-hidden="true" className="space-y-2">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />
         </div>
       ) : runs.length === 0 ? (
-        <p className="rounded-lg border border-zinc-800 bg-zinc-900/30 px-4 py-4 text-sm text-zinc-400" data-testid="runs-empty">
+        <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted" data-testid="runs-empty">
           No runs yet. Your first one shows here with what it changed.
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="setup-runs">
+        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="setup-runs">
           {runs.slice(0, 10).map((r) => (
             <li key={r.run_id}>
               <Link
                 href={`/setup/run?id=${encodeURIComponent(r.run_id)}`}
-                className={`flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-zinc-900 ${focusRing} focus-visible:outline-offset-[-2px]`}
+                className={`flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-raised ${focusRing} focus-visible:outline-offset-[-2px]`}
                 data-testid="setup-run"
               >
-                <span className="min-w-0 flex-1 text-zinc-100">
+                <span className="min-w-0 flex-1 text-fg">
                   <Time iso={r.created_at} mode="date" />
-                  <span className="text-zinc-400">
+                  <span className="text-fg-muted">
                     {r.by ? ` by ${r.by}` : ""}
                     {typeof r.repo_count === "number" ? ` · ${plural(r.repo_count, "repo")}` : ""}
                     {typeof r.changed === "number" ? ` · ${plural(r.changed, "setting")} changed` : ""}

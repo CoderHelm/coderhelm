@@ -114,11 +114,11 @@ export function History({ kbId, sources, version }: { kbId: string; sources: Pag
       {runs === null && !error ? (
         <div className="h-24 animate-pulse rounded-xl bg-surface motion-reduce:animate-none" role="status" aria-label="Loading" />
       ) : runs && runs.length === 0 ? (
-        <p className="rounded-xl border border-line bg-surface px-5 py-6 text-sm text-fg-muted" data-testid="history-empty">
+        <p className="rounded-lg border border-line bg-surface px-5 py-6 text-sm text-fg-muted" data-testid="history-empty">
           No syncs yet. Each sync is listed here for {kept} days.
         </p>
       ) : (
-        <div className="min-w-0 overflow-x-auto rounded-xl border border-line bg-surface" data-testid="history-scroll">
+        <div className="min-w-0 overflow-x-auto rounded-lg border border-line bg-surface" data-testid="history-scroll">
           <table className="w-full text-sm" data-testid="history-table">
             <thead className="hidden whitespace-nowrap border-b border-line text-left text-xs text-fg-muted sm:table-header-group">
               <tr>

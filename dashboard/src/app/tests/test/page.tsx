@@ -124,23 +124,23 @@ function TestDetail() {
         lead={STATE_HELP[test.state]}
       />
       <dl className="mt-4 grid max-w-3xl grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm" data-testid="test-facts">
-        <dt className="text-zinc-400">File</dt>
-        <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">{test.file}</dd>
-        <dt className="text-zinc-400">Repository</dt>
-        <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
+        <dt className="text-fg-muted">File</dt>
+        <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">{test.file}</dd>
+        <dt className="text-fg-muted">Repository</dt>
+        <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">
           {test.repo}
-          {test.framework && <span className="text-zinc-400"> · {capitalize(test.framework)}</span>}
+          {test.framework && <span className="text-fg-muted"> · {capitalize(test.framework)}</span>}
         </dd>
         {test.owner && (
           <>
-            <dt className="text-zinc-400">Owner</dt>
-            <dd className="min-w-0 text-zinc-200">{test.owner}</dd>
+            <dt className="text-fg-muted">Owner</dt>
+            <dd className="min-w-0 text-fg">{test.owner}</dd>
           </>
         )}
         {test.last_seen && (
           <>
-            <dt className="text-zinc-400">Last run</dt>
-            <dd className="text-zinc-200"><Time iso={test.last_seen} /></dd>
+            <dt className="text-fg-muted">Last run</dt>
+            <dd className="text-fg"><Time iso={test.last_seen} /></dd>
           </>
         )}
       </dl>
@@ -180,7 +180,7 @@ function TestDetail() {
         <div className="mt-6" data-testid="test-released">
           <Callout variant="success" title="Left quarantine by itself" live={false}>
             <p>
-              {test.release.reason} <span className="text-zinc-400"><Time iso={test.release.at} /></span>
+              {test.release.reason} <span className="text-fg-muted"><Time iso={test.release.at} /></span>
             </p>
           </Callout>
         </div>
@@ -189,7 +189,7 @@ function TestDetail() {
       {test.quarantine && (
         <section aria-labelledby="standing-heading" className="mt-6" data-testid="test-standing">
           <SectionHeading id="standing-heading">In quarantine</SectionHeading>
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3">
+          <div className="rounded-lg border border-line bg-surface px-4 py-3">
             <Standing test={test} />
             {/* Progress shows here even before the first pass, so the way out is always stated. */}
             {test.quarantine.state !== "fix_merged" && test.quarantine.progress.passes === 0 && (
@@ -198,7 +198,7 @@ function TestDetail() {
               </div>
             )}
             {budget && test.quarantine.hold === "eligible" && (
-              <p className="mt-2 text-xs text-zinc-400" data-testid="auto-fix-budget">
+              <p className="mt-2 text-xs text-fg-muted" data-testid="auto-fix-budget">
                 {budgetLine(budget, false)}{" "}
                 {isAdmin && <Link href="/tests?view=settings#auto-fixes" className={linkButton}>{budget.on ? "Change the weekly limit" : "Turn them on in Settings"}</Link>}
               </p>
@@ -220,16 +220,16 @@ function TestDetail() {
           {cause.out_of_date ? (
             <Callout variant="warning" title={`Earlier diagnosis, now out of date: ${CAUSE_LABEL[cause.label]}`} live={false}>
               <p className="whitespace-pre-wrap">{cause.out_of_date}</p>
-              <p className="mt-2 text-zinc-400">
-                What it said: <span className="line-through decoration-zinc-600">{cause.evidence}</span>
+              <p className="mt-2 text-fg-muted">
+                What it said: <span className="line-through decoration-line-emphasis">{cause.evidence}</span>
               </p>
-              <p className="mt-2 text-zinc-400">CoderHelm works the cause out again if the test fails again.</p>
+              <p className="mt-2 text-fg-muted">CoderHelm works the cause out again if the test fails again.</p>
             </Callout>
           ) : (
             <Callout variant="neutral" title={`Likely cause: ${CAUSE_LABEL[cause.label]}`} live={false}>
               <p className="whitespace-pre-wrap">{cause.evidence}</p>
-              {cause.depends_on && <p className="mt-2"><span className="text-zinc-400">Depends on:</span> {cause.depends_on}</p>}
-              {cause.independent && <p className="mt-1"><span className="text-zinc-400">Making it independent:</span> {cause.independent}</p>}
+              {cause.depends_on && <p className="mt-2"><span className="text-fg-muted">Depends on:</span> {cause.depends_on}</p>}
+              {cause.independent && <p className="mt-1"><span className="text-fg-muted">Making it independent:</span> {cause.independent}</p>}
             </Callout>
           )}
         </div>
@@ -286,17 +286,17 @@ function TestDetail() {
                 {busy === "quarantine" ? "Quarantining…" : "Quarantine"}
               </button>
             ) : null}
-            <label className="flex items-center gap-2.5 text-sm text-zinc-300">
+            <label className="flex items-center gap-2.5 text-sm text-fg-secondary">
               <Switch label="Never quarantine this test" checked={test.never_quarantine} onChange={pin} disabled={busy !== ""} />
               Never quarantine
             </label>
           </div>
-          <p className="mt-2 max-w-prose text-sm text-zinc-400">
+          <p className="mt-2 max-w-prose text-sm text-fg-muted">
             A quarantined test keeps running and is still recorded, but its failures don&apos;t block pull requests.
             {test.quarantine ? " It leaves quarantine by itself once it has proven healthy; releasing it by hand is there when you know better." : ""}
           </p>
           {test.state === "broken" && (
-            <p className="mt-2 max-w-prose text-sm text-zinc-400">
+            <p className="mt-2 max-w-prose text-sm text-fg-muted">
               Broken tests can&apos;t be quarantined: they fail because something is really wrong, and hiding that would let it ship.
             </p>
           )}
@@ -322,19 +322,19 @@ function TestDetail() {
         ) : (
           <ol aria-label="State changes" className="space-y-2">
             {events.map((ev, i) => (
-              <li key={`${ev.at}-${i}`} className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-4 py-3 text-sm">
+              <li key={`${ev.at}-${i}`} className="rounded-lg border border-line bg-surface px-4 py-3 text-sm">
                 {/* A note on a test whose state stayed the same is its own headline. */}
                 {ev.from === ev.to ? (
-                  <p className="text-zinc-100 [overflow-wrap:anywhere]">{ev.reason}</p>
+                  <p className="text-fg [overflow-wrap:anywhere]">{ev.reason}</p>
                 ) : (
                   <>
-                    <p className="text-zinc-100">
+                    <p className="text-fg">
                       Changed from {STATE_LABEL[ev.from] ?? ev.from} to {STATE_LABEL[ev.to] ?? ev.to}
                     </p>
-                    <p className="mt-0.5 text-zinc-400 [overflow-wrap:anywhere]">{ev.reason}</p>
+                    <p className="mt-0.5 text-fg-muted [overflow-wrap:anywhere]">{ev.reason}</p>
                   </>
                 )}
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-xs text-fg-muted">
                   {ev.actor} · <Time iso={ev.at} />
                 </p>
               </li>
@@ -350,10 +350,10 @@ function TestDetail() {
 function HistoryStrip({ history }: { history: TestHistoryRun[] }) {
   const runs = [...history].reverse();
   const color: Record<TestHistoryRun["outcome"], string> = {
-    passed: "bg-emerald-500/80",
-    failed: "bg-red-500/80",
-    flaky: "bg-amber-400/90",
-    skipped: "bg-zinc-700",
+    passed: "bg-good-soft",
+    failed: "bg-bad-soft",
+    flaky: "bg-warn-soft",
+    skipped: "bg-control-hover",
   };
   const counts = runs.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.outcome]: (acc[r.outcome] ?? 0) + 1 }), {});
   const label = `Last ${runs.length} runs, oldest first: ${Object.entries(counts).map(([k, n]) => `${n} ${OUTCOME_LABEL[k as TestHistoryRun["outcome"]].toLowerCase()}`).join(", ")}`;
@@ -364,11 +364,11 @@ function HistoryStrip({ history }: { history: TestHistoryRun[] }) {
           <span key={r.run_key} title={`${OUTCOME_LABEL[r.outcome]} · ${r.branch} · ${formatDate(r.at, { time: true })}`} className={`h-5 w-2.5 rounded-sm ${color[r.outcome]}`} />
         ))}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400" aria-hidden="true">
-        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-500/80" />Passed</li>
-        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-amber-400/90" />Passed on retry</li>
-        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-red-500/80" />Failed</li>
-        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-zinc-700" />Skipped</li>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted" aria-hidden="true">
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-good-soft" />Passed</li>
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-warn-soft" />Passed on retry</li>
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-bad-soft" />Failed</li>
+        <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-control-hover" />Skipped</li>
       </ul>
     </div>
   );
@@ -380,7 +380,7 @@ function HistoryList({ history, repo }: { history: TestHistoryRun[]; repo: strin
   const shown = all ? history : history.slice(0, 10);
   return (
     <>
-      <ul aria-label="Recent runs of this test" className="mt-3 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/50">
+      <ul aria-label="Recent runs of this test" className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
         {shown.map((h) => (
           <HistoryRow key={h.run_key} run={h} repo={repo} />
         ))}
@@ -402,14 +402,14 @@ function HistoryRow({ run, repo }: { run: TestHistoryRun; repo: string }) {
   return (
     <li className="px-4 py-2.5 sm:px-5" data-testid="history-row">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
           <StatusPill tone={OUTCOME_TONE[run.outcome]}>{OUTCOME_LABEL[run.outcome]}</StatusPill>
           <AttemptSquares attempts={run.attempts} />
-          <Link href={runHref(run.run_key)} className={`text-zinc-300 underline underline-offset-2 hover:text-zinc-100 rounded [overflow-wrap:anywhere] ${focusRing}`}>
+          <Link href={runHref(run.run_key)} className={`text-fg-secondary underline underline-offset-2 hover:text-fg rounded [overflow-wrap:anywhere] ${focusRing}`}>
             {run.branch}
           </Link>
           {run.pr ? (
-            <a href={githubPrUrl(repo, run.pr)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-zinc-200">PR #{run.pr}</a>
+            <a href={githubPrUrl(repo, run.pr)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">PR #{run.pr}</a>
           ) : null}
           <span className="sr-only">commit {shortSha(run.sha)}</span>
           <Time iso={run.at} />
@@ -419,7 +419,7 @@ function HistoryRow({ run, repo }: { run: TestHistoryRun; repo: string }) {
             type="button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
-            className={`inline-flex min-h-7 items-center gap-1 rounded-md px-1.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 ${focusRing}`}
+            className={`inline-flex min-h-7 items-center gap-1 rounded-md px-1.5 text-xs text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
           >
             {err ? "Error" : "Details"}
             <span aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
@@ -429,7 +429,7 @@ function HistoryRow({ run, repo }: { run: TestHistoryRun; repo: string }) {
         )}
       </div>
       {open && (
-        <div className="mt-2 border-l border-zinc-800 pl-3">
+        <div className="mt-2 border-l border-line pl-3">
           {err && <ErrorSummary message={err} />}
           <p className="mt-2 text-xs">
             <ArtifactLinks attempts={run.attempts} />

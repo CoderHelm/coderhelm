@@ -124,7 +124,7 @@ function ItemPage() {
           </a>
         }
       />
-      <div className="mt-6 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40">
+      <div className="mt-6 overflow-hidden rounded-lg border border-line bg-surface">
         <SettingsRow
           label={`Use this ${kindWord}`}
           help="Turning it off doesn't change the file in your repo."
@@ -139,20 +139,20 @@ function ItemPage() {
         />
       </div>
       <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]" data-testid="skill-facts">
-        <dt className="text-zinc-400">From</dt>
-        <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
+        <dt className="text-fg-muted">From</dt>
+        <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">
           {item.repo} · {item.path}
-          {repo?.synced_at && <span className="text-zinc-400"> · synced {ago(repo.synced_at)}</span>}
+          {repo?.synced_at && <span className="text-fg-muted"> · synced {ago(repo.synced_at)}</span>}
         </dd>
-        <dt className="text-zinc-400">Read</dt>
-        <dd className="text-zinc-200">
+        <dt className="text-fg-muted">Read</dt>
+        <dd className="text-fg">
           {item.uses > 0 ? `${item.uses} time${item.uses === 1 ? "" : "s"}, last by the ${item.last_used_by} ${ago(item.last_used_at)}` : "Not read yet"}
         </dd>
         {item.files.length > 0 && (
           <>
-            <dt className="text-zinc-400">Files with it</dt>
+            <dt className="text-fg-muted">Files with it</dt>
             <dd className="min-w-0">
-              <ul className="space-y-0.5 text-zinc-200">
+              <ul className="space-y-0.5 text-fg">
                 {item.files.map((f) => (
                   <li key={f} className="[overflow-wrap:anywhere]">{f}</li>
                 ))}

@@ -190,17 +190,17 @@ function ApiKeysPage() {
 
         {past.length > 0 && (
           <details className="group" data-testid="past-keys">
-            <summary className={`inline-flex cursor-pointer list-none items-center gap-2 rounded text-sm font-semibold text-zinc-100 [&::-webkit-details-marker]:hidden ${focusRing}`}>
-              <span aria-hidden="true" className="text-zinc-400 transition-transform group-open:rotate-90 motion-reduce:transition-none">
+            <summary className={`inline-flex cursor-pointer list-none items-center gap-2 rounded text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
+              <span aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-90 motion-reduce:transition-none">
                 <ChevronRightIcon />
               </span>
-              Revoked and expired <span className="font-normal tabular-nums text-zinc-400">{past.length}</span>
+              Revoked and expired <span className="font-normal tabular-nums text-fg-muted">{past.length}</span>
             </summary>
-            <ul className="mt-3 divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800" aria-label="Revoked and expired keys">
+            <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line" aria-label="Revoked and expired keys">
               {past.map((k) => (
                 <li key={k.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm" data-testid="api-key">
-                  <span className="min-w-0 text-zinc-300 [overflow-wrap:anywhere]">{k.name}</span>
-                  <span className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                  <span className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]">{k.name}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
                     <StatusText look={{ label: k.status === "revoked" ? "Revoked" : "Expired", tone: k.status === "revoked" ? "danger" : "waiting" }} />
                     <span>
                       {k.status === "revoked"
@@ -218,10 +218,10 @@ function ApiKeysPage() {
 
         {data && (
           <section aria-labelledby="keys-how" className={cardClass}>
-            <h2 id="keys-how" className="mb-2 text-sm font-semibold text-zinc-100">
+            <h2 id="keys-how" className="mb-2 text-sm font-semibold text-fg">
               How keys work
             </h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-400">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-fg-muted">
               <li>
                 Send the key as <Code>Authorization: Bearer chk_...</Code> to <Code>{apiOrigin()}</Code>.
               </li>
@@ -275,7 +275,7 @@ function KeyRow({ apiKey: k, scopeLabels, onRevoke }: { apiKey: ApiKey; scopeLab
         </span>,
         ...(k.two_factor_review
           ? [
-              <span key="review" className="text-amber-300" data-testid="key-review">
+              <span key="review" className="text-warn" data-testid="key-review">
                 {reviewText(k.two_factor_review)}
               </span>,
             ]
@@ -412,14 +412,14 @@ function CreateKeyModal({
         </Field>
 
         <fieldset>
-          <legend className="mb-1.5 text-sm font-semibold text-zinc-100">Scopes</legend>
+          <legend className="mb-1.5 text-sm font-semibold text-fg">Scopes</legend>
           <ul className="space-y-2">
             {list.scopes.map((s) => {
               const checked = s.always || scopes.includes(s.key);
               const disabled = s.always || !s.allowed;
               return (
                 <li key={s.key}>
-                  <label className={`flex items-start gap-2.5 text-sm ${disabled && !s.always ? "text-zinc-500" : "text-zinc-300"}`}>
+                  <label className={`flex items-start gap-2.5 text-sm ${disabled && !s.always ? "text-fg-subtle" : "text-fg-secondary"}`}>
                     <input
                       type="checkbox"
                       className={`mt-0.5 ${focusRing}`}
@@ -431,7 +431,7 @@ function CreateKeyModal({
                     />
                     <span className="min-w-0">
                       <Code>{s.key}</Code> {s.label}
-                      {s.always && <span className="text-zinc-500"> (every key has this)</span>}
+                      {s.always && <span className="text-fg-subtle"> (every key has this)</span>}
                       {!s.allowed && !s.always && <span> (your role doesn&apos;t include this)</span>}
                     </span>
                   </label>
@@ -465,7 +465,7 @@ function CreateKeyModal({
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}

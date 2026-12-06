@@ -108,9 +108,9 @@ export default function SelfHostAdminPage() {
       <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="selfhost-tiles">
         {tiles.map((t) => (
           <li key={t.label} className={`${cardClass} p-4`}>
-            <p className="text-xs font-medium text-zinc-400">{t.label}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-50">{t.value}</p>
-            <p className="mt-1 text-xs text-zinc-400">{t.note}</p>
+            <p className="text-xs font-medium text-fg-muted">{t.label}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-fg-strong">{t.value}</p>
+            <p className="mt-1 text-xs text-fg-muted">{t.note}</p>
           </li>
         ))}
       </ul>
@@ -121,9 +121,9 @@ export default function SelfHostAdminPage() {
 
       <Section title="Installs" description="Open one for its numbers and audit log.">
         {data.rows.length === 0 ? (
-          <p className="text-sm text-zinc-400">No self-hosted install has registered yet.</p>
+          <p className="text-sm text-fg-muted">No self-hosted install has registered yet.</p>
         ) : (
-          <ul className="min-w-0 divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800" data-testid="selfhost-rows">
+          <ul className="min-w-0 divide-y divide-line overflow-hidden rounded-lg border border-line" data-testid="selfhost-rows">
             {data.rows.map((r) => (
               <InstallRow key={r.install_id} row={r} open={open === r.install_id} onToggle={() => setOpen(open === r.install_id ? null : r.install_id)} onChanged={load} />
             ))}
@@ -140,18 +140,18 @@ function Trend({ days }: { days: SelfHostTrendDay[] }) {
   const maxM = Math.max(1, ...days.map((d) => d.emails));
   return (
     <div className={`${cardClass} p-4`} data-testid="selfhost-trend">
-      <div className="mb-3 flex flex-wrap gap-4 text-xs text-zinc-400">
-        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm bg-sky-500" />Relay events</span>
-        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" />Emails</span>
+      <div className="mb-3 flex flex-wrap gap-4 text-xs text-fg-muted">
+        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm bg-info-solid" />Relay events</span>
+        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm bg-good-solid" />Emails</span>
       </div>
       <ol className="grid grid-cols-7 items-end gap-2" aria-label="Relay events and emails per day">
         {days.map((d) => (
           <li key={d.day} className="min-w-0 text-center" aria-label={`${d.day}: ${d.events} events, ${d.emails} emails`}>
             <div className="flex h-24 items-end justify-center gap-1" aria-hidden="true">
-              <div className="w-2.5 rounded-t bg-sky-500 sm:w-4" style={{ height: `${Math.max(2, (d.events / maxE) * 96)}px` }} />
-              <div className="w-2.5 rounded-t bg-emerald-500 sm:w-4" style={{ height: `${Math.max(2, (d.emails / maxM) * 96)}px` }} />
+              <div className="w-2.5 rounded-t bg-info-solid sm:w-4" style={{ height: `${Math.max(2, (d.events / maxE) * 96)}px` }} />
+              <div className="w-2.5 rounded-t bg-good-solid sm:w-4" style={{ height: `${Math.max(2, (d.emails / maxM) * 96)}px` }} />
             </div>
-            <p className="mt-1 text-xs tabular-nums text-zinc-400">
+            <p className="mt-1 text-xs tabular-nums text-fg-muted">
               <span className="sm:hidden">{d.day.slice(8)}</span>
               <span className="hidden sm:inline">{d.day.slice(5)}</span>
             </p>
@@ -166,21 +166,21 @@ function InstallRow({ row, open, onToggle, onChanged }: { row: SelfHostRow; open
   const address = row.hostname ?? row.cloudfront;
   return (
     <li className="min-w-0" data-testid={`selfhost-row-${row.install_id}`}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 flex-col gap-2 px-4 py-3 text-left hover:bg-zinc-900/60 sm:flex-row sm:items-center sm:justify-between">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 flex-col gap-2 px-4 py-3 text-left hover:bg-surface sm:flex-row sm:items-center sm:justify-between">
         <span className="min-w-0">
-          <span className="block truncate text-sm font-medium text-zinc-100">{row.name ?? "Unnamed install"}</span>
-          <span className="block truncate text-xs text-zinc-400">{address}</span>
+          <span className="block truncate text-sm font-medium text-fg">{row.name ?? "Unnamed install"}</span>
+          <span className="block truncate text-xs text-fg-muted">{address}</span>
           <span className="mt-1 flex flex-wrap gap-1">
             {row.parts.length === 0 ? (
-              <span className="text-xs text-zinc-400">No hosted parts on</span>
+              <span className="text-xs text-fg-muted">No hosted parts on</span>
             ) : (
               row.parts.map((p) => (
-                <span key={p} className="rounded border border-zinc-700 px-1.5 py-0.5 text-xs text-zinc-300">{PART_LABEL[p] ?? p}</span>
+                <span key={p} className="rounded border border-line-strong px-1.5 py-0.5 text-xs text-fg-secondary">{PART_LABEL[p] ?? p}</span>
               ))
             )}
           </span>
         </span>
-        <span className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400">
+        <span className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
           <span>{row.version || "version unknown"}</span>
           <span>Registered {formatDate(row.registered_at)}</span>
           <span>Seen {row.last_seen ? formatDate(row.last_seen) : "never"}</span>
@@ -242,12 +242,12 @@ function InstallDetail({ row, onChanged }: { row: SelfHostRow; onChanged: () => 
   ];
 
   return (
-    <div className="min-w-0 space-y-4 border-t border-zinc-800 bg-zinc-950/40 px-4 py-4" data-testid="selfhost-detail">
+    <div className="min-w-0 space-y-4 border-t border-line bg-inset px-4 py-4" data-testid="selfhost-detail">
       <dl className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
         {stats.map(([k, v]) => (
           <div key={k} className="flex min-w-0 justify-between gap-3 text-sm">
-            <dt className="text-zinc-400">{k}</dt>
-            <dd className="shrink-0 tabular-nums text-zinc-100">{v}</dd>
+            <dt className="text-fg-muted">{k}</dt>
+            <dd className="shrink-0 tabular-nums text-fg">{v}</dd>
           </div>
         ))}
       </dl>
@@ -262,17 +262,17 @@ function InstallDetail({ row, onChanged }: { row: SelfHostRow; onChanged: () => 
         )}
       </div>
       <div>
-        <h3 className="text-sm font-semibold text-zinc-100">Audit log</h3>
-        {failed && <p className="mt-2 text-sm text-zinc-400">Couldn&apos;t load the audit log.</p>}
+        <h3 className="text-sm font-semibold text-fg">Audit log</h3>
+        {failed && <p className="mt-2 text-sm text-fg-muted">Couldn&apos;t load the audit log.</p>}
         {!detail && !failed && <Skeleton className="mt-2 h-16 w-full" />}
-        {detail && detail.audit.length === 0 && <p className="mt-2 text-sm text-zinc-400">Nothing recorded yet.</p>}
+        {detail && detail.audit.length === 0 && <p className="mt-2 text-sm text-fg-muted">Nothing recorded yet.</p>}
         {detail && detail.audit.length > 0 && (
           <ol className="mt-2 min-w-0 space-y-1" data-testid="selfhost-audit">
             {detail.audit.map((a, i) => (
               <li key={`${a.at}-${i}`} className="flex min-w-0 flex-col gap-0.5 text-xs sm:flex-row sm:gap-3">
-                <span className="shrink-0 tabular-nums text-zinc-500">{formatDate(a.at)}</span>
-                <span className="shrink-0 font-medium text-zinc-200">{a.action.replace(/_/g, " ")}</span>
-                <span className="min-w-0 wrap-anywhere text-zinc-400">{a.detail}</span>
+                <span className="shrink-0 tabular-nums text-fg-subtle">{formatDate(a.at)}</span>
+                <span className="shrink-0 font-medium text-fg">{a.action.replace(/_/g, " ")}</span>
+                <span className="min-w-0 wrap-anywhere text-fg-muted">{a.detail}</span>
               </li>
             ))}
           </ol>

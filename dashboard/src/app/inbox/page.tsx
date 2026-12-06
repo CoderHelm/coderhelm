@@ -28,12 +28,12 @@ const KIND_LABEL: Record<InboxKind, string> = {
 };
 
 const KIND_TONE: Record<InboxKind, string> = {
-  question: "border-amber-400/40 bg-amber-400/10 text-amber-200",
-  approval: "border-amber-400/40 bg-amber-400/10 text-amber-200",
-  plan: "border-sky-400/40 bg-sky-400/10 text-sky-200",
-  handoff: "border-amber-400/40 bg-amber-400/10 text-amber-200",
-  pr: "border-violet-400/40 bg-violet-400/10 text-violet-200",
-  security: "border-red-400/40 bg-red-400/10 text-red-200",
+  question: "border-warn-line bg-warn-soft text-warn-strong",
+  approval: "border-warn-line bg-warn-soft text-warn-strong",
+  plan: "border-info-line bg-info-soft text-info-strong",
+  handoff: "border-warn-line bg-warn-soft text-warn-strong",
+  pr: "border-done-line bg-done-soft text-done-strong",
+  security: "border-bad-line bg-bad-soft text-bad-strong",
 };
 
 /** How far a finger moves left before a release snoozes the row. */
@@ -103,7 +103,7 @@ export default function InboxPage() {
         }
       />
 
-      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-400" data-testid="inbox-status">
+      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted" data-testid="inbox-status">
         {data?.working != null && (
           <span>
             {data.working === 0 ? "CoderHelm has nothing running." : data.working === 1 ? "CoderHelm is working on 1 run." : `CoderHelm is working on ${data.working} runs.`}{" "}
@@ -123,7 +123,7 @@ export default function InboxPage() {
         {loading && !data ? (
           <div role="status" aria-label="Loading what needs you" data-testid="inbox-loading" className="space-y-2">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+              <div key={i} className="rounded-lg border border-line bg-surface p-4">
                 <Skeleton className="mb-2 h-4 w-24" />
                 <Skeleton className="mb-2 h-5 w-full" />
                 <Skeleton className="h-4 w-40" />
@@ -171,7 +171,7 @@ export default function InboxPage() {
               </ul>
             )}
             {sources.some((s) => s.read === "old" && s.name === "Pull requests") && anyRead && (
-              <p className="mt-3 text-sm text-zinc-400" data-testid="inbox-old-prs">
+              <p className="mt-3 text-sm text-fg-muted" data-testid="inbox-old-prs">
                 Pull requests waiting on your review show here once this install is updated.
               </p>
             )}
@@ -268,10 +268,10 @@ function InboxItem({
       data-testid="inbox-row"
       data-kind={row.kind}
       aria-labelledby={titleId}
-      className="relative min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/60"
+      className="relative min-w-0 overflow-hidden rounded-lg border border-line bg-surface"
     >
       {dx < 0 && (
-        <span aria-hidden="true" className="absolute inset-y-0 right-0 flex items-center px-4 text-sm font-medium text-zinc-300">
+        <span aria-hidden="true" className="absolute inset-y-0 right-0 flex items-center px-4 text-sm font-medium text-fg-secondary">
           Snooze
         </span>
       )}
@@ -281,19 +281,19 @@ function InboxItem({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         style={dx ? { transform: `translateX(${dx}px)` } : undefined}
-        className="relative touch-pan-y bg-zinc-900 p-3 motion-safe:transition-transform"
+        className="relative touch-pan-y bg-raised p-3 motion-safe:transition-transform"
       >
         <Link href={row.href} prefetch={false} className={`block min-w-0 rounded-md ${focusRing}`} data-testid="inbox-row-open">
           <span className="flex flex-wrap items-center gap-2 text-xs">
             <span className={`rounded-full border px-2 py-0.5 font-medium ${KIND_TONE[row.kind]}`}>{KIND_LABEL[row.kind]}</span>
-            {row.since && <Time iso={row.since} className="text-zinc-400" />}
+            {row.since && <Time iso={row.since} className="text-fg-muted" />}
           </span>
-          <span id={titleId} className="mt-1.5 block text-base text-zinc-50 [overflow-wrap:anywhere]">
+          <span id={titleId} className="mt-1.5 block text-base text-fg-strong [overflow-wrap:anywhere]">
             <span className="font-semibold">{row.verb}:</span> {row.ask}
           </span>
-          <span className="mt-1 block text-sm text-zinc-400 [overflow-wrap:anywhere]">{row.where}</span>
+          <span className="mt-1 block text-sm text-fg-muted [overflow-wrap:anywhere]">{row.where}</span>
           {fixing && (
-            <span className="mt-1 block text-sm text-sky-300" role="status">
+            <span className="mt-1 block text-sm text-info" role="status">
               CoderHelm is fixing it.
             </span>
           )}

@@ -19,6 +19,7 @@ import { TwoFactorSetup } from "@/components/two-factor-setup";
 import { ReplaceAuthenticator } from "@/components/replace-authenticator";
 import { isSelfHosted } from "@/lib/runtime-config";
 import type { MyTwoFactor } from "@/lib/api";
+import { QR_DARK, QR_LIGHT } from "@/lib/tokens";
 
 /** The one name for it on this page and in Settings. */
 const TWO_STEP = "Two step sign in";
@@ -175,7 +176,7 @@ export default function SecurityPage() {
       setMfaSecret(result.secret);
       setMfaSession(result.session);
       try {
-        const url = await QRCode.toDataURL(result.qr_uri, { width: 200, margin: 2, color: { dark: "#ffffff", light: "#00000000" } });
+        const url = await QRCode.toDataURL(result.qr_uri, { width: 200, margin: 2, color: { dark: QR_DARK, light: QR_LIGHT } });
         setMfaQrDataUrl(url);
       } catch {
         /* No QR code: the secret below can be typed in instead. */
@@ -262,7 +263,7 @@ export default function SecurityPage() {
                         type="text"
                         inputMode="numeric"
                         autoComplete="one-time-code"
-                        controlClassName="!w-40 text-center text-lg tracking-widest"
+                        controlClassName="!w-40 text-center text-lg tracking-wide"
                         value={offCode}
                         onChange={(e) => setOffCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                       />
@@ -282,11 +283,11 @@ export default function SecurityPage() {
           <SettingsSection id="sign-in" title="Sign in">
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 px-4 py-4">
               <div className="min-w-0 flex-1 basis-60">
-                <p className="text-sm font-medium text-zinc-100">
+                <p className="text-sm font-medium text-fg">
                   Signed in with {provider.name}
-                  {login ? <span className="font-normal text-zinc-400"> as {login}</span> : null}
+                  {login ? <span className="font-normal text-fg-muted"> as {login}</span> : null}
                 </p>
-                <p className="mt-0.5 text-sm text-zinc-400">
+                <p className="mt-0.5 text-sm text-fg-muted">
                   Your password and {provider.name}&apos;s own {TWO_STEP.toLowerCase()} are managed in your {provider.name} account.
                 </p>
               </div>
@@ -310,14 +311,14 @@ export default function SecurityPage() {
               >
                 <div className="space-y-4 px-4 py-4">
                   {mine.set_up === "cognito" && (
-                    <p className="text-sm text-zinc-300" data-testid="code-on-password-account">
+                    <p className="text-sm text-fg-secondary" data-testid="code-on-password-account">
                       Your two-factor code is on your password account. Sign in with your email and password, then enter the code from your authenticator app.
                     </p>
                   )}
                   {mine.set_up !== "cognito" && (
                     <p className="flex items-center gap-2 text-sm" data-testid="app-two-step-status">
                       <StatusDot tone={mine.set_up === "app" ? "success" : "muted"} />
-                      <span className={mine.set_up === "app" ? "text-zinc-200" : "text-zinc-400"}>
+                      <span className={mine.set_up === "app" ? "text-fg" : "text-fg-muted"}>
                         {mine.set_up === "app" ? "Two-factor sign-in is on" : "Two-factor sign-in is off"}
                       </span>
                     </p>
@@ -342,7 +343,7 @@ export default function SecurityPage() {
                     <ReplaceAuthenticator needsPassword={false} onDone={replaced} onCancel={() => setReplacing(false)} />
                   )}
                   {mine.set_up === "app" && !replacing && mustKeep && (
-                    <p className="text-sm text-zinc-400" data-testid="keep-or-replace">{keepOrReplace}</p>
+                    <p className="text-sm text-fg-muted" data-testid="keep-or-replace">{keepOrReplace}</p>
                   )}
                   {mine.set_up === "app" && !replacing && appStep !== "off" && (
                     <div className="flex flex-wrap gap-2">
@@ -407,7 +408,7 @@ export default function SecurityPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
-            {passwordError && <p role="alert" className="text-sm text-red-400">{passwordError}</p>}
+            {passwordError && <p role="alert" className="text-sm text-bad">{passwordError}</p>}
             <button
               type="submit"
               disabled={changingPassword || !currentPassword || !newPassword || !confirmPassword}
@@ -428,7 +429,7 @@ export default function SecurityPage() {
           <div className="space-y-4 px-4 py-4">
             <p className="flex items-center gap-2 text-sm" data-testid="two-step-status">
               <StatusDot tone={stepOn ? "success" : "muted"} />
-              <span className={stepOn ? "text-zinc-200" : "text-zinc-400"}>{stepOn ? `${TWO_STEP} is on` : `${TWO_STEP} is off`}</span>
+              <span className={stepOn ? "text-fg" : "text-fg-muted"}>{stepOn ? `${TWO_STEP} is on` : `${TWO_STEP} is off`}</span>
             </p>
 
             {mfaStep === "idle" && stepOn && replacing && (
@@ -446,7 +447,7 @@ export default function SecurityPage() {
             )}
 
             {mfaStep === "idle" && stepOn && !replacing && mustKeep && (
-              <p className="text-sm text-zinc-400" data-testid="keep-or-replace">{keepOrReplace}</p>
+              <p className="text-sm text-fg-muted" data-testid="keep-or-replace">{keepOrReplace}</p>
             )}
 
             {mfaStep === "idle" && appCode && !replacing && !mustKeep && appStep !== "off" && (
@@ -492,18 +493,18 @@ export default function SecurityPage() {
 
             {mfaStep === "setup" && (
               <div className="space-y-4">
-                <p className="text-sm text-zinc-400">
+                <p className="text-sm text-fg-muted">
                   Scan this code with your authenticator app (Google Authenticator, Authy, 1Password or another).
                 </p>
                 {mfaQrDataUrl && (
-                  <div className="inline-block rounded-lg border border-zinc-800 bg-zinc-900 p-3">
+                  <div className="inline-block rounded-lg border border-line bg-raised p-3">
                     <img src={mfaQrDataUrl} alt="Code to scan with your authenticator app" width={180} height={180} className="block" />
                   </div>
                 )}
                 <div>
-                  <p className="mb-1.5 text-xs text-zinc-400">Or type this setup key into the app:</p>
+                  <p className="mb-1.5 text-xs text-fg-muted">Or type this setup key into the app:</p>
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <Code className="select-all tracking-wider">{mfaSecret}</Code>
+                    <Code className="select-all tracking-wide">{mfaSecret}</Code>
                     <CopyButton text={mfaSecret} />
                   </div>
                 </div>
@@ -530,7 +531,7 @@ export default function SecurityPage() {
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   placeholder="000000"
-                  controlClassName="!w-40 text-center text-lg tracking-widest"
+                  controlClassName="!w-40 text-center text-lg tracking-wide"
                   value={mfaCode}
                   onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 />

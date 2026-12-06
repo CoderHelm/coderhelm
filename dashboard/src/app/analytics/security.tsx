@@ -13,6 +13,7 @@ import { ChartSkeleton } from "@/components/skeleton";
 import { Problem } from "@/components/problem";
 import { ChartCard, ChartTip, SERIES, Table, axis, shortDay } from "@/components/charts";
 import { TIERS, securityApi, shortTokens, type SecurityInsights } from "@/lib/security";
+import { CHART } from "@/lib/tokens";
 
 function hours(h: number | null): string {
   if (h == null) return "—";
@@ -61,7 +62,7 @@ export function SecuritySection({ days }: { days: number }) {
       description={
         <>
           Advisories found and fixed, the fix pull requests, and what Security spent. Each finding is on the{" "}
-          <Link href="/security" className="underline underline-offset-4 hover:text-zinc-200">
+          <Link href="/security" className="underline underline-offset-4 hover:text-fg">
             Security page
           </Link>
           .
@@ -69,7 +70,7 @@ export function SecuritySection({ days }: { days: number }) {
       }
     >
       {!data.enabled && t.opened === 0 ? (
-        <p className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400" data-testid="security-insights-off">
+        <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted" data-testid="security-insights-off">
           Security fixes are off, so there is nothing to show yet.
         </p>
       ) : (
@@ -98,11 +99,11 @@ export function SecuritySection({ days }: { days: number }) {
               <div className="h-56" role="img" aria-label="Bar chart of security findings opened and fixed per day">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={rows} barGap={2} barCategoryGap="20%">
-                    <CartesianGrid vertical={false} stroke="#27272a" />
+                    <CartesianGrid vertical={false} stroke={CHART.grid} />
                     <XAxis dataKey="day" tickFormatter={shortDay} {...axis} minTickGap={24} />
                     <YAxis allowDecimals={false} width={32} {...axis} />
-                    <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip />} />
-                    <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} iconType="circle" iconSize={8} />
+                    <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip />} />
+                    <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} iconType="circle" iconSize={8} />
                     <Bar dataKey="opened" name="Opened" fill={SERIES.first} radius={[4, 4, 0, 0]} maxBarSize={18} />
                     <Bar dataKey="fixed" name="Fixed" fill={SERIES.second} radius={[4, 4, 0, 0]} maxBarSize={18} />
                   </BarChart>
@@ -116,11 +117,11 @@ export function SecuritySection({ days }: { days: number }) {
               <div className="h-56" role="img" aria-label="Bar chart of security fix pull requests opened and merged per day">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={rows} barGap={2} barCategoryGap="20%">
-                    <CartesianGrid vertical={false} stroke="#27272a" />
+                    <CartesianGrid vertical={false} stroke={CHART.grid} />
                     <XAxis dataKey="day" tickFormatter={shortDay} {...axis} minTickGap={24} />
                     <YAxis allowDecimals={false} width={28} {...axis} />
-                    <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip />} />
-                    <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} iconType="circle" iconSize={8} />
+                    <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip />} />
+                    <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} iconType="circle" iconSize={8} />
                     <Bar dataKey="prs_opened" name="Opened" fill={SERIES.first} radius={[4, 4, 0, 0]} maxBarSize={18} />
                     <Bar dataKey="prs_merged" name="Merged" fill={SERIES.second} radius={[4, 4, 0, 0]} maxBarSize={18} />
                   </BarChart>
@@ -132,15 +133,15 @@ export function SecuritySection({ days }: { days: number }) {
               table={<Table label="Security tokens per day" head={["Day", "Tokens"]} rows={rows.map((r) => [shortDay(r.day), shortTokens(r.tokens)])} empty="No days." />}
             >
               {rows.every((r) => !r.tokens) ? (
-                <div className="flex h-56 items-center justify-center text-sm text-zinc-400">No security checks used the model in this period.</div>
+                <div className="flex h-56 items-center justify-center text-sm text-fg-muted">No security checks used the model in this period.</div>
               ) : (
                 <div className="h-56" role="img" aria-label="Bar chart of security check tokens per day">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={rows} barCategoryGap="20%">
-                      <CartesianGrid vertical={false} stroke="#27272a" />
+                      <CartesianGrid vertical={false} stroke={CHART.grid} />
                       <XAxis dataKey="day" tickFormatter={shortDay} {...axis} minTickGap={24} />
                       <YAxis width={44} tickFormatter={(v: number) => shortTokens(v)} {...axis} />
-                      <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip format={(v) => `${shortTokens(v)} tokens`} />} />
+                      <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip format={(v) => `${shortTokens(v)} tokens`} />} />
                       <Bar dataKey="tokens" name="Tokens" fill={SERIES.first} radius={[4, 4, 0, 0]} maxBarSize={18} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -154,10 +155,10 @@ export function SecuritySection({ days }: { days: number }) {
               <div className="h-56" role="img" aria-label="Bar chart of the median hours to fix per tier">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={TIERS.map((x) => ({ tier: x, hours: data.median_hours_to_fix[x].median_hours ?? 0 }))} barCategoryGap="30%">
-                    <CartesianGrid vertical={false} stroke="#27272a" />
+                    <CartesianGrid vertical={false} stroke={CHART.grid} />
                     <XAxis dataKey="tier" {...axis} />
                     <YAxis width={36} tickFormatter={(v: number) => hours(v)} {...axis} />
-                    <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip labelFormat={(l) => l} format={(v) => hours(v)} />} />
+                    <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip labelFormat={(l) => l} format={(v) => hours(v)} />} />
                     <Bar dataKey="hours" name="Median" fill={SERIES.first} radius={[4, 4, 0, 0]} maxBarSize={36} />
                   </BarChart>
                 </ResponsiveContainer>

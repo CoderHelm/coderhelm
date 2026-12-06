@@ -84,9 +84,9 @@ function Answer() {
         ) : (
           <>
             {(tried.length > 0 || run.waiting_on?.detail) && (
-              <section aria-labelledby="tried" className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-sm">
-                <h2 id="tried" className="font-semibold text-zinc-100">What CoderHelm did so far</h2>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-zinc-300">
+              <section aria-labelledby="tried" className="rounded-lg border border-line bg-surface p-3 text-sm">
+                <h2 id="tried" className="font-semibold text-fg">What CoderHelm did so far</h2>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-fg-secondary">
                   {(tried.length ? tried : [run.waiting_on!.detail]).map((t) => (
                     <li key={t} className="[overflow-wrap:anywhere]">{t}</li>
                   ))}

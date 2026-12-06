@@ -93,7 +93,7 @@ export function LiveResources() {
           <>
             <MissingReads accounts={data.accounts} />
             <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-zinc-400" data-testid="resources-summary">
+              <p className="text-sm text-fg-muted" data-testid="resources-summary">
                 {data.resources.length} resource{data.resources.length === 1 ? "" : "s"}, {withFindings} with something to fix.{" "}
                 <Link href="/security/infrastructure" className={linkButton}>
                   See the findings
@@ -160,22 +160,22 @@ function ResourceRow({ r }: { r: InfraResource }) {
                 .filter(([k, v]) => typeof v === "string" && v && k !== "ami")
                 .map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="text-zinc-400">{k.replace(/_/g, " ")}</dt>
-                    <dd className="min-w-0 text-zinc-300 [overflow-wrap:anywhere]">{k === "oldest_task_started" ? <Time iso={v as string} /> : (v as string)}</dd>
+                    <dt className="text-fg-muted">{k.replace(/_/g, " ")}</dt>
+                    <dd className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]">{k === "oldest_task_started" ? <Time iso={v as string} /> : (v as string)}</dd>
                   </div>
                 ))}
             </dl>
           </DetailBlock>
           <DetailBlock title="Where it's defined">
-            {whereHref ? <OutLink href={whereHref}>{where}</OutLink> : <span className="text-zinc-300">{where || "Not found in your connected repos yet"}</span>}
+            {whereHref ? <OutLink href={whereHref}>{where}</OutLink> : <span className="text-fg-secondary">{where || "Not found in your connected repos yet"}</span>}
           </DetailBlock>
           {r.pending.length > 0 && (
             <DetailBlock title="Pending in AWS">
               <ul className="space-y-1">
                 {r.pending.map((p) => (
-                  <li key={`${p.kind}-${p.name}`} className="text-sm text-zinc-300">
+                  <li key={`${p.kind}-${p.name}`} className="text-sm text-fg-secondary">
                     <Code>{p.name}</Code> {p.description}
-                    {p.apply_by && <span className="text-zinc-400"> (apply by {dayWords(p.apply_by)})</span>}
+                    {p.apply_by && <span className="text-fg-muted"> (apply by {dayWords(p.apply_by)})</span>}
                   </li>
                 ))}
               </ul>

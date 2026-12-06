@@ -47,9 +47,9 @@ export function TierPill({ tier, provisional }: { tier: Tier; provisional?: bool
         <span className="sr-only">{words}</span>
         <span
           aria-hidden="true"
-          className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-zinc-700 bg-transparent px-2 py-0.5 text-xs font-medium text-zinc-300"
+          className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-line-strong bg-transparent px-2 py-0.5 text-xs font-medium text-fg-secondary"
         >
-          <svg viewBox="0 0 16 16" className="h-3 w-3 shrink-0 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+          <svg viewBox="0 0 16 16" className="h-3 w-3 shrink-0 text-fg-muted" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             <circle cx="8" cy="8" r="6.2" />
             <path d="M8 4.6V8l2.3 1.5" />
           </svg>
@@ -89,12 +89,12 @@ export function VerdictPill({
         title={reason || look.hover}
         data-testid="verdict-pill"
         data-verdict={verdict}
-        className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-zinc-400"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-fg-muted"
       >
         {pending ? (
-          <span aria-hidden="true" className="h-3 w-3 animate-spin rounded-full border border-zinc-600 border-t-zinc-300 motion-reduce:animate-none" />
+          <span aria-hidden="true" className="h-3 w-3 animate-spin rounded-full border border-line-emphasis border-t-fg-secondary motion-reduce:animate-none" />
         ) : (
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-zinc-500" />
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-line-emphasis" />
         )}
         {look.label}
       </span>
@@ -111,7 +111,7 @@ export function VerdictPill({
       className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5"
     >
       <Chip tone={look.tone}>{label}</Chip>
-      {count && <span className="whitespace-nowrap text-xs text-zinc-400"> · {count}</span>}
+      {count && <span className="whitespace-nowrap text-xs text-fg-muted"> · {count}</span>}
     </span>
   );
 }
@@ -127,12 +127,12 @@ export function FixState({ f, config }: { f: Finding; config?: SecurityConfig | 
         <a href={f.pr.url} target="_blank" rel="noreferrer" className={`${linkButton} !text-xs`}>
           PR #{f.pr.number}
         </a>
-        {state && <span className={`text-xs ${f.pr.ci === "failing" && f.pr.state === "open" ? TONES.waiting.text : "text-zinc-400"}`}>{state}</span>}
+        {state && <span className={`text-xs ${f.pr.ci === "failing" && f.pr.state === "open" ? TONES.waiting.text : "text-fg-muted"}`}>{state}</span>}
       </span>
     );
   }
   return (
-    <span className="text-xs text-zinc-400" data-testid="fix-state">
+    <span className="text-xs text-fg-muted" data-testid="fix-state">
       {nextStep(f, config)}
     </span>
   );
@@ -155,13 +155,13 @@ function nextStep(f: Finding, config?: SecurityConfig | null): string {
 
 /** The deadline as a date and the time to it; coloured only when overdue or under a day. */
 export function DueDate({ due, active = true, now }: { due: string; active?: boolean; now?: number }) {
-  if (!active) return <span className="text-zinc-500">—</span>;
+  if (!active) return <span className="text-fg-subtle">—</span>;
   const d = dueDate(due, now);
-  if (!d) return <span className="text-zinc-500">—</span>;
-  const tone = d.overdue ? TONES.danger.text : d.soon ? TONES.attention.text : "text-zinc-400";
+  if (!d) return <span className="text-fg-subtle">—</span>;
+  const tone = d.overdue ? TONES.danger.text : d.soon ? TONES.attention.text : "text-fg-muted";
   return (
     <span className="inline-flex flex-col items-end whitespace-nowrap leading-tight" title={new Date(due).toLocaleString()} data-testid="due">
-      <span className="tabular-nums text-zinc-200">{d.date}</span>
+      <span className="tabular-nums text-fg">{d.date}</span>
       <span className={`text-xs tabular-nums ${tone}`}>{d.text}</span>
     </span>
   );
@@ -169,11 +169,11 @@ export function DueDate({ due, active = true, now }: { due: string; active?: boo
 
 /** The time left before the deadline, red once it has passed. */
 export function DueText({ f, now }: { f: Pick<Finding, "due_at" | "status">; now?: number }) {
-  if (!isActive(f)) return <span className="text-zinc-500">—</span>;
+  if (!isActive(f)) return <span className="text-fg-subtle">—</span>;
   const d = dueIn(f.due_at, now);
-  if (!d) return <span className="text-zinc-500">—</span>;
+  if (!d) return <span className="text-fg-subtle">—</span>;
   return (
-    <span className={`tabular-nums ${d.overdue ? TONES.danger.text : "text-zinc-200"}`} title={new Date(f.due_at).toLocaleString()} data-testid="due">
+    <span className={`tabular-nums ${d.overdue ? TONES.danger.text : "text-fg"}`} title={new Date(f.due_at).toLocaleString()} data-testid="due">
       {d.text}
     </span>
   );

@@ -155,7 +155,7 @@ export const ChatComposer = forwardRef<
             const list = Array.from(e.dataTransfer.files ?? []);
             if (list.length) onAttach(list);
           }}
-          className={`relative min-w-0 rounded-2xl border bg-zinc-900 transition-colors motion-reduce:transition-none focus-within:border-zinc-600 ${dragging ? "border-emerald-500/60 bg-emerald-500/5" : "border-zinc-800"} ${large ? "shadow-xl shadow-black/30" : "shadow-lg shadow-black/20"}`}
+          className={`relative min-w-0 rounded-xl border bg-raised transition-colors motion-reduce:transition-none focus-within:border-line-emphasis ${dragging ? "border-good-line bg-good-soft" : "border-line"} ${large ? "shadow-xl shadow-black/30" : "shadow-lg shadow-black/20"}`}
         >
           {(mentions.length > 0 || files.length > 0) && (
             <ul className="flex flex-wrap gap-1.5 px-3 pt-3" aria-label="Pointed at and attached">
@@ -163,9 +163,9 @@ export const ChatComposer = forwardRef<
                 <li
                   key={`${m.kind}:${m.id}`}
                   data-testid="mention-chip"
-                  className="inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-zinc-800 pl-2 pr-0.5 text-xs text-zinc-200"
+                  className="inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-control pl-2 pr-0.5 text-xs text-fg"
                 >
-                  <span aria-hidden="true" className="shrink-0 text-zinc-400 [&_svg]:h-3.5 [&_svg]:w-3.5">
+                  <span aria-hidden="true" className="shrink-0 text-fg-muted [&_svg]:h-3.5 [&_svg]:w-3.5">
                     <MentionIcon kind={m.kind} />
                   </span>
                   <span className="min-w-0 truncate">{label(m)}</span>
@@ -174,7 +174,7 @@ export const ChatComposer = forwardRef<
                     aria-label={`Stop pointing at ${label(m)}`}
                     title="Remove"
                     onClick={() => onMentionsChange(mentions.filter((x) => !(x.kind === m.kind && x.id === m.id)))}
-                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-700 hover:text-zinc-100 [&_svg]:h-3 [&_svg]:w-3 ${focusRing}`}
+                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-control-hover hover:text-fg [&_svg]:h-3 [&_svg]:w-3 ${focusRing}`}
                   >
                     <XIcon />
                   </button>
@@ -186,20 +186,20 @@ export const ChatComposer = forwardRef<
                   data-testid="attachment-chip"
                   data-status={f.status}
                   title={f.error}
-                  className={`inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-lg border pl-2 pr-0.5 text-xs ${f.status === "failed" ? "border-red-500/40 text-red-300" : "border-zinc-700 bg-zinc-800/60 text-zinc-200"}`}
+                  className={`inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-lg border pl-2 pr-0.5 text-xs ${f.status === "failed" ? "border-bad-line text-bad" : "border-line-strong bg-hover text-fg"}`}
                 >
-                  <span aria-hidden="true" className="shrink-0 text-zinc-500 [&_svg]:h-3.5 [&_svg]:w-3.5">
+                  <span aria-hidden="true" className="shrink-0 text-fg-subtle [&_svg]:h-3.5 [&_svg]:w-3.5">
                     <PaperclipIcon />
                   </span>
                   <span className="min-w-0 truncate">{f.name}</span>
-                  <span className="shrink-0 text-zinc-500">
+                  <span className="shrink-0 text-fg-subtle">
                     {f.status === "uploading" ? `${Math.round(f.progress * 100)}%` : f.status === "failed" ? "Failed" : "Ready"}
                   </span>
                   <button
                     type="button"
                     aria-label={`Remove ${f.name}`}
                     onClick={() => onRemoveFile(f.key)}
-                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-700 hover:text-zinc-100 [&_svg]:h-3 [&_svg]:w-3 ${focusRing}`}
+                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-control-hover hover:text-fg [&_svg]:h-3 [&_svg]:w-3 ${focusRing}`}
                   >
                     <XIcon />
                   </button>
@@ -253,7 +253,7 @@ export const ChatComposer = forwardRef<
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? "mention-menu" : undefined}
             placeholder={placeholder}
-            className={`block w-full resize-none bg-transparent px-4 text-base leading-relaxed text-zinc-100 placeholder-zinc-500 focus:outline-none sm:text-[0.95rem] ${large ? "pt-4 pb-2" : "pt-3 pb-1.5"}`}
+            className={`block w-full resize-none bg-transparent px-4 text-base leading-relaxed text-fg placeholder-fg-subtle focus:outline-none sm:text-lg ${large ? "pt-4 pb-2" : "pt-3 pb-1.5"}`}
           />
           <div className="flex min-w-0 items-center gap-1 px-2.5 pb-2.5">
             {onAttach && (
@@ -278,7 +278,7 @@ export const ChatComposer = forwardRef<
                   disabled={busy || !roomForFiles}
                   aria-label="Attach a file"
                   title={roomForFiles ? "Attach a file (or drop it here)" : `Up to ${maxFiles} files per question`}
-                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40 ${focusRing}`}
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-control hover:text-fg disabled:opacity-40 ${focusRing}`}
                 >
                   <PaperclipIcon />
                 </button>
@@ -294,7 +294,7 @@ export const ChatComposer = forwardRef<
                 aria-label="Point at a repository or knowledge"
                 title="Point at a repository or knowledge (or type @)"
                 data-testid="mention-button"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[0.95rem] font-medium text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg font-medium text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
               >
                 @
               </button>
@@ -307,7 +307,7 @@ export const ChatComposer = forwardRef<
                 aria-label="Stop"
                 title="Stop (Esc)"
                 data-testid="stop-button"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-900 hover:bg-white ${focusRing}`}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-inverse text-fg-inverse hover:bg-inverse ${focusRing}`}
               >
                 <SquareIcon />
               </button>
@@ -319,14 +319,14 @@ export const ChatComposer = forwardRef<
                 aria-label="Send"
                 title={blocked ?? "Send (Enter)"}
                 data-testid="send-button"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-900 hover:bg-white disabled:bg-zinc-800 disabled:text-zinc-500 ${focusRing}`}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-inverse text-fg-inverse hover:bg-inverse disabled:bg-control disabled:text-fg-subtle ${focusRing}`}
               >
                 <SendIcon />
               </button>
             )}
           </div>
           {failed.length > 0 && (
-            <p className="border-t border-zinc-800 px-4 py-2 text-xs text-red-300" role="alert">
+            <p className="border-t border-line px-4 py-2 text-xs text-bad" role="alert">
               {failed.map((f) => f.error).join(" ")}
             </p>
           )}
@@ -341,9 +341,9 @@ export const ChatComposer = forwardRef<
         className="w-[min(22rem,calc(100vw-2rem))] p-1"
       >
         <div id="mention-menu" role="listbox" aria-label="Point the question at" data-testid="mention-menu">
-          <p className="px-2.5 pb-1 pt-1.5 text-[0.7rem] font-medium text-zinc-500">Point the question at</p>
+          <p className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-fg-subtle">Point the question at</p>
           {matches.length === 0 ? (
-            <p className="px-2.5 py-2 text-xs text-zinc-500">Nothing left to point at.</p>
+            <p className="px-2.5 py-2 text-xs text-fg-subtle">Nothing left to point at.</p>
           ) : (
             matches.map((o, i) => (
               <button
@@ -355,13 +355,13 @@ export const ChatComposer = forwardRef<
                 onMouseEnter={() => setActive(i)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(o)}
-                className={`flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left ${i === active ? "bg-zinc-800 text-zinc-50" : "text-zinc-300"}`}
+                className={`flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left ${i === active ? "bg-control text-fg-strong" : "text-fg-secondary"}`}
               >
-                <span aria-hidden="true" className="shrink-0 text-zinc-500 [&_svg]:h-3.5 [&_svg]:w-3.5">
+                <span aria-hidden="true" className="shrink-0 text-fg-subtle [&_svg]:h-3.5 [&_svg]:w-3.5">
                   <MentionIcon kind={o.kind} />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm">{o.label}</span>
-                {o.sub && <span className="shrink-0 text-xs text-zinc-500">{o.sub}</span>}
+                {o.sub && <span className="shrink-0 text-xs text-fg-subtle">{o.sub}</span>}
               </button>
             ))
           )}

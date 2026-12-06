@@ -135,7 +135,7 @@ function JiraPage() {
         title="Jira"
         lead={
           <>
-            Add the <code className="text-zinc-200">{TRIGGER_LABEL}</code> label to a Jira ticket and assign it: CoderHelm picks the repository,
+            Add the <code className="text-fg">{TRIGGER_LABEL}</code> label to a Jira ticket and assign it: CoderHelm picks the repository,
             opens a pull request and keeps the ticket in step.
           </>
         }
@@ -223,12 +223,12 @@ function JiraPage() {
 
           {(check.secret_configured || appLinked || config.projects.length > 0) && (
             <Section id="remove" title="Disconnect or remove">
-              <div className="divide-y divide-red-500/20 overflow-hidden rounded-lg border border-red-500/30">
+              <div className="divide-y divide-bad-line overflow-hidden rounded-lg border border-bad-line">
                 {appLinked && canEdit && (
                   <div className="flex flex-wrap items-center justify-between gap-4 p-4">
                     <div className="min-w-0 max-w-prose text-sm">
-                      <p className="font-medium text-zinc-100">Disconnect the Jira app</p>
-                      <p className="mt-0.5 text-zinc-400">Tickets stop starting runs through the app. Your project choices and history are kept, so reconnecting picks up where you left off.</p>
+                      <p className="font-medium text-fg">Disconnect the Jira app</p>
+                      <p className="mt-0.5 text-fg-muted">Tickets stop starting runs through the app. Your project choices and history are kept, so reconnecting picks up where you left off.</p>
                     </div>
                     <button type="button" onClick={unlink} disabled={unlinking} className={buttonClass("danger")}>
                       {unlinking ? "Disconnecting…" : "Disconnect the app"}
@@ -237,8 +237,8 @@ function JiraPage() {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-4 p-4">
                   <div className="min-w-0 max-w-prose text-sm">
-                    <p className="font-medium text-zinc-100">Remove everything</p>
-                    <p className="mt-0.5 text-zinc-400">
+                    <p className="font-medium text-fg">Remove everything</p>
+                    <p className="mt-0.5 text-fg-muted">
                       Deletes every Jira setting, the webhook credentials and the event history.
                       {!canDisconnect && " Only the team owner can do this."}
                     </p>
@@ -260,12 +260,12 @@ function JiraPage() {
 
 function RelatedLink({ href, title, children }: { href: string; title: string; children: ReactNode }) {
   return (
-    <Link href={href} className={`group flex items-start gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 hover:border-zinc-600 ${focusRing}`}>
+    <Link href={href} className={`group flex items-start gap-3 rounded-lg border border-line bg-surface p-4 hover:border-line-emphasis ${focusRing}`}>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-zinc-100">{title}</span>
-        <span className="mt-1 block text-sm text-zinc-400">{children}</span>
+        <span className="block font-semibold text-fg">{title}</span>
+        <span className="mt-1 block text-sm text-fg-muted">{children}</span>
       </span>
-      <span aria-hidden="true" className="mt-0.5 shrink-0 text-zinc-500 group-hover:text-zinc-200">
+      <span aria-hidden="true" className="mt-0.5 shrink-0 text-fg-subtle group-hover:text-fg">
         <ChevronRightIcon />
       </span>
     </Link>
@@ -277,8 +277,8 @@ function RelatedLink({ href, title, children }: { href: string; title: string; c
 function StatusRow({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
     <li className="flex items-start gap-2.5 text-sm">
-      <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${ok ? "bg-emerald-400" : "bg-zinc-600"}`} />
-      <span className={ok ? "text-zinc-200" : "text-zinc-400"}>
+      <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${ok ? "bg-good-solid" : "bg-line-emphasis"}`} />
+      <span className={ok ? "text-fg" : "text-fg-muted"}>
         <span className="sr-only">{ok ? "Done: " : "Not yet: "}</span>
         {children}
       </span>
@@ -327,16 +327,16 @@ function StatusCard({
   };
 
   return (
-    <section aria-labelledby="status-heading" className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+    <section aria-labelledby="status-heading" className="rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-start gap-3">
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-sky-400">
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-control text-info">
           <AtlassianIcon />
         </span>
         <div className="min-w-0 flex-1 basis-48">
-          <h2 id="status-heading" className="font-semibold text-zinc-100 [overflow-wrap:anywhere]">
+          <h2 id="status-heading" className="font-semibold text-fg [overflow-wrap:anywhere]">
             {connected ? (site ? site : "Jira") : "Jira is not connected"}
           </h2>
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-fg-muted">
             {appLinked ? "Through the CoderHelm Jira app" : webhookOn ? "Through a Jira webhook" : "Follow the setup below to connect."}
           </p>
         </div>
@@ -382,7 +382,7 @@ function StatusCard({
       )}
 
       {appLinked && (
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-zinc-800 pt-4">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
           <button type="button" onClick={runTest} disabled={testing} className={secondaryButton}>
             {testing ? "Checking…" : "Check the connection"}
           </button>
@@ -401,11 +401,11 @@ function StatusCard({
 
 function HowItWorks() {
   return (
-    <aside aria-labelledby="how-heading" className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-5 text-sm">
-      <h2 id="how-heading" className="font-semibold text-zinc-100">What starts a run</h2>
-      <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-zinc-400">
+    <aside aria-labelledby="how-heading" className="min-w-0 rounded-lg border border-line bg-surface p-4 text-sm">
+      <h2 id="how-heading" className="font-semibold text-fg">What starts a run</h2>
+      <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-fg-muted">
         <li>
-          A ticket in a turned on project gets the <code className="text-zinc-200">{TRIGGER_LABEL}</code> label. The label is fixed.
+          A ticket in a turned on project gets the <code className="text-fg">{TRIGGER_LABEL}</code> label. The label is fixed.
         </li>
         <li>Someone assigns the ticket.</li>
         <li>CoderHelm picks the repository (or uses the one set for the project), works on a branch and opens a pull request.</li>
@@ -465,8 +465,8 @@ function SetupGuide({
         onChange={setPicked}
       /></div>
       {how === "app" && ownCopy ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-5 text-sm text-zinc-400" data-testid="jira-own-app">
-          <h3 className="font-semibold text-zinc-100">Deploy your own copy of the Jira app</h3>
+        <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted" data-testid="jira-own-app">
+          <h3 className="font-semibold text-fg">Deploy your own copy of the Jira app</h3>
           <p>
             CoderHelm&apos;s published Jira app sends events to CoderHelm&apos;s hosted service, not to this install. To get the settings page inside Jira and
             Confluence publishing, an install admin deploys the app from the <Code>coderhelm-jira</Code> folder pointed at this install, then installs it on
@@ -487,11 +487,11 @@ function SetupGuide({
           </p>
         </div>
       ) : how === "app" ? (
-        <div className="grid gap-6 rounded-lg border border-zinc-800 bg-zinc-900/50 p-5 md:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="grid gap-6 rounded-lg border border-line bg-surface p-4 md:grid-cols-[220px_minmax(0,1fr)]">
           <Stepper steps={APP_STEPS} current={installed ? "configure" : "install"} label="Jira app steps" />
-          <div className="flex min-w-0 flex-col gap-6 text-sm text-zinc-400">
+          <div className="flex min-w-0 flex-col gap-6 text-sm text-fg-muted">
             <div className="flex flex-col gap-2">
-              <h3 className="font-semibold text-zinc-100">1. Install the Jira app</h3>
+              <h3 className="font-semibold text-fg">1. Install the Jira app</h3>
               <p>You need to be a Jira admin. The install page opens in a new tab.</p>
               <div>
                 <a href={INSTALL_URL} target="_blank" rel="noopener noreferrer" onClick={() => setInstalled(true)} className={`${primaryButton} gap-2`}>
@@ -502,9 +502,9 @@ function SetupGuide({
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              <h3 className="font-semibold text-zinc-100">2. Paste your Team ID and secret</h3>
+              <h3 className="font-semibold text-fg">2. Paste your Team ID and secret</h3>
               <p>
-                In Jira, open <span className="text-zinc-200">Apps, Manage your apps, CoderHelm</span>, paste both values and press Save. CoderHelm
+                In Jira, open <span className="text-fg">Apps, Manage your apps, CoderHelm</span>, paste both values and press Save. CoderHelm
                 registers itself; this page then shows the app as linked.
               </p>
               {relayed && (
@@ -519,16 +519,16 @@ function SetupGuide({
               </p>
             </div>
             <div className="flex flex-col gap-2">
-              <h3 className="font-semibold text-zinc-100">3. Label and assign a ticket</h3>
+              <h3 className="font-semibold text-fg">3. Label and assign a ticket</h3>
               <p>
-                Add the <code className="text-zinc-200">{TRIGGER_LABEL}</code> label to a ticket and assign it. A run appears on the Runs page within a
+                Add the <code className="text-fg">{TRIGGER_LABEL}</code> label to a ticket and assign it. A run appears on the Runs page within a
                 minute.
               </p>
             </div>
           </div>
         </div>
       ) : (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <WebhookPanel check={check} onChanged={onChanged} revealedSecret={revealedSecret} setRevealedSecret={setRevealedSecret} />
         </div>
       )}
@@ -539,8 +539,8 @@ function SetupGuide({
 function CopyRow({ label, value, secret }: { label: string; value: string; secret?: boolean }) {
   const [shown, setShown] = useState(!secret);
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-3">
-      <p className="text-xs text-zinc-400">{label}</p>
+    <div className="rounded-lg border border-line bg-canvas p-3">
+      <p className="text-xs text-fg-muted">{label}</p>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <Code className="min-w-0 flex-1">{shown ? value : "•".repeat(24)}</Code>
         {secret && (
@@ -617,7 +617,7 @@ function WebhookPanel({
   };
 
   return (
-    <div className="flex flex-col gap-4 text-sm text-zinc-400">
+    <div className="flex flex-col gap-4 text-sm text-fg-muted">
       {check.webhook_url ? (
         <>
           <CopyRow label="Webhook address" value={check.webhook_url} />
@@ -633,7 +633,7 @@ function WebhookPanel({
           )}
           <Disclosure summary="How to add it in Jira">
             <ol className="flex list-decimal flex-col gap-1.5 pl-5">
-              <li>Open <span className="text-zinc-200">your-site.atlassian.net/plugins/servlet/webhooks</span> and create a webhook.</li>
+              <li>Open <span className="text-fg">your-site.atlassian.net/plugins/servlet/webhooks</span> and create a webhook.</li>
               <li>Paste the webhook address, and the secret in the secret field.</li>
               <li>Under events, choose Issue, updated. Save.</li>
               <li>Jira signs each request with the secret, so CoderHelm can tell it came from your site.</li>
@@ -786,7 +786,7 @@ function ProjectsSection({ config, setConfig }: { config: JiraConfig; setConfig:
               <input id="project-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${projects.length} projects`} className={`${inputClass} sm:max-w-sm`} />
             </>
           )}
-          <div className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid="jira-projects">
+          <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="jira-projects">
             {shown.map((p) => (
               <SettingsRow
                 key={p.key}
@@ -812,7 +812,7 @@ function ProjectsSection({ config, setConfig }: { config: JiraConfig; setConfig:
               </SettingsRow>
             ))}
           </div>
-          {shown.length === 0 && <p className="text-sm text-zinc-500">No project matches &ldquo;{q}&rdquo;.</p>}
+          {shown.length === 0 && <p className="text-sm text-fg-subtle">No project matches &ldquo;{q}&rdquo;.</p>}
         </div>
       )}
 
@@ -893,16 +893,16 @@ function EventsList() {
   }
   return (
     <div className="flex flex-col gap-2">
-      {total > events.length && <p className="text-sm text-zinc-400">Showing {events.length} of {total}</p>}
-      <ul className="overflow-hidden rounded-lg border border-zinc-800 divide-y divide-zinc-800">
+      {total > events.length && <p className="text-sm text-fg-muted">Showing {events.length} of {total}</p>}
+      <ul className="overflow-hidden rounded-lg border border-line divide-y divide-line">
         {events.map((e) => {
           const st = EVENT_STATUS[e.status] ?? { tone: "neutral" as const, label: e.status.replace(/[_-]+/g, " ") };
           return (
             <li key={e.event_id} className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
-              <span className="shrink-0 text-xs font-medium text-zinc-300 sm:w-24">{e.ticket_key || "No ticket"}</span>
+              <span className="shrink-0 text-xs font-medium text-fg-secondary sm:w-24">{e.ticket_key || "No ticket"}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm text-zinc-100">{e.title || "Untitled ticket"}</span>
-                <span className="block text-xs text-zinc-400">
+                <span className="block text-sm text-fg">{e.title || "Untitled ticket"}</span>
+                <span className="block text-xs text-fg-muted">
                   {e.repo || "No repository"} · <time dateTime={e.created_at}>{timeAgo(e.created_at)}</time>
                 </span>
               </span>

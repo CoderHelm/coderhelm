@@ -126,11 +126,11 @@ function blockers(v: PrView): string[] {
 }
 
 const VERDICT: Record<string, { words: string; tone: string }> = {
-  APPROVE: { words: "Approved", tone: "text-emerald-300" },
-  approve: { words: "Approved", tone: "text-emerald-300" },
-  REQUEST_CHANGES: { words: "Changes requested", tone: "text-red-300" },
-  request_changes: { words: "Changes requested", tone: "text-red-300" },
-  comment: { words: "Commented", tone: "text-zinc-200" },
+  APPROVE: { words: "Approved", tone: "text-good" },
+  approve: { words: "Approved", tone: "text-good" },
+  REQUEST_CHANGES: { words: "Changes requested", tone: "text-bad" },
+  request_changes: { words: "Changes requested", tone: "text-bad" },
+  comment: { words: "Commented", tone: "text-fg" },
 };
 
 export default function PrDecisionPage() {
@@ -202,17 +202,17 @@ function PrDecision() {
         // Room at the bottom for the action bar, above the phone's own bar.
         <div className="mt-4 space-y-4 pb-24 md:pb-0">
           <Block title="What it does" testId="pr-summary">
-            <p className="text-zinc-200 [overflow-wrap:anywhere]">{view.summary ?? view.title}</p>
-            {view.next && <p className="mt-1 text-zinc-400 [overflow-wrap:anywhere]">{view.next}</p>}
-            {view.author && <p className="mt-1 text-sm text-zinc-400">By {view.author}{view.base ? `, into ${view.base}` : ""}</p>}
+            <p className="text-fg [overflow-wrap:anywhere]">{view.summary ?? view.title}</p>
+            {view.next && <p className="mt-1 text-fg-muted [overflow-wrap:anywhere]">{view.next}</p>}
+            {view.author && <p className="mt-1 text-sm text-fg-muted">By {view.author}{view.base ? `, into ${view.base}` : ""}</p>}
           </Block>
 
           <Block title="Checks" testId="pr-checks">
             {view.checks ? (
               <>
-                <p className={view.checks.failed ? "text-red-300" : view.checks.running ? "text-amber-200" : "text-emerald-300"}>
+                <p className={view.checks.failed ? "text-bad" : view.checks.running ? "text-warn-strong" : "text-good"}>
                   {view.checks.failed ? `${view.checks.failed} failing` : view.checks.running ? `${view.checks.running} running` : "All passing"}
-                  <span className="text-zinc-400">
+                  <span className="text-fg-muted">
                     {" "}
                     · {view.checks.passed} passed
                   </span>
@@ -220,8 +220,8 @@ function PrDecision() {
                 {failing.length > 0 && (
                   <ul className="mt-2 space-y-1">
                     {failing.map((c) => (
-                      <li key={c.name} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-3 py-2">
-                        <span className="min-w-0 text-zinc-100 [overflow-wrap:anywhere]">{c.name}</span>
+                      <li key={c.name} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-bad-line bg-bad-soft px-3 py-2">
+                        <span className="min-w-0 text-fg [overflow-wrap:anywhere]">{c.name}</span>
                         {c.url && (
                           <a href={c.url} target="_blank" rel="noopener noreferrer" className={linkButton}>
                             Log<span className="sr-only"> for {c.name} (opens in a new tab)</span>
@@ -236,16 +236,16 @@ function PrDecision() {
                     Fix with CoderHelm
                   </button>
                 )}
-                {fixing && <p role="status" className="mt-2 text-sky-300">CoderHelm is fixing it.</p>}
+                {fixing && <p role="status" className="mt-2 text-info">CoderHelm is fixing it.</p>}
               </>
             ) : (
-              <p className="text-zinc-400">No checks reported yet.</p>
+              <p className="text-fg-muted">No checks reported yet.</p>
             )}
           </Block>
 
           <Block title="CoderHelm's review" testId="pr-verdict">
             {view.verdict ? (
-              <p className={VERDICT[view.verdict]?.tone ?? "text-zinc-200"}>
+              <p className={VERDICT[view.verdict]?.tone ?? "text-fg"}>
                 {VERDICT[view.verdict]?.words ?? view.verdict}
                 {view.reviewHref && (
                   <>
@@ -257,10 +257,10 @@ function PrDecision() {
                 )}
               </p>
             ) : (
-              <p className="text-zinc-400">Not reviewed yet.</p>
+              <p className="text-fg-muted">Not reviewed yet.</p>
             )}
             {view.approvals && view.approvals.need > 0 && (
-              <p className="mt-1 text-zinc-300">
+              <p className="mt-1 text-fg-secondary">
                 {view.approvals.have} of {view.approvals.need} {view.approvals.need === 1 ? "approval" : "approvals"} from people
               </p>
             )}
@@ -268,8 +268,8 @@ function PrDecision() {
 
           <Block title="The changes" testId="pr-diff">
             {view.size && (
-              <p className="text-zinc-300">
-                <span className="text-emerald-300">{view.size.additions} added</span>, <span className="text-red-300">{view.size.deletions} removed</span>
+              <p className="text-fg-secondary">
+                <span className="text-good">{view.size.additions} added</span>, <span className="text-bad">{view.size.deletions} removed</span>
               </p>
             )}
             {view.url ? (
@@ -279,14 +279,14 @@ function PrDecision() {
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ) : (
-              <p className="text-zinc-400">The diff is on GitHub.</p>
+              <p className="text-fg-muted">The diff is on GitHub.</p>
             )}
           </Block>
 
           {/* The decision: at the bottom of the screen on a phone, in the page from md up. */}
           <div
             data-testid="pr-actions"
-            className="fixed inset-x-0 bottom-[var(--bottom-bar)] z-30 flex gap-2 border-t border-zinc-800 bg-zinc-950/95 px-4 py-3 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0"
+            className="fixed inset-x-0 bottom-[var(--bottom-bar)] z-30 flex gap-2 border-t border-line bg-inset px-4 py-3 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0"
           >
             {view.url ? (
               <a href={`${view.url}/files`} target="_blank" rel="noopener noreferrer" className={`${buttonClass("secondary")} flex-1 md:flex-none`}>
@@ -318,8 +318,8 @@ function PrDecision() {
 
 function Block({ title, testId, children }: { title: string; testId: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} data-testid={testId} className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-sm">
-      <h2 className="mb-1 text-sm font-semibold text-zinc-100">{title}</h2>
+    <section aria-label={title} data-testid={testId} className="rounded-lg border border-line bg-surface p-3 text-sm">
+      <h2 className="mb-1 text-sm font-semibold text-fg">{title}</h2>
       {children}
     </section>
   );
@@ -391,10 +391,10 @@ function MergeSheet({ open, onOpenChange, view, blocks, onFix }: { open: boolean
         </>
       }
     >
-      <div className="space-y-3 text-sm text-zinc-300">
+      <div className="space-y-3 text-sm text-fg-secondary">
         {blocked ? (
           <div data-testid="merge-blocked">
-            <p className="font-medium text-zinc-100">Not ready to merge:</p>
+            <p className="font-medium text-fg">Not ready to merge:</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               {blocks.map((b) => (
                 <li key={b}>{b}</li>
@@ -402,11 +402,11 @@ function MergeSheet({ open, onOpenChange, view, blocks, onFix }: { open: boolean
             </ul>
           </div>
         ) : (
-          <p className="text-emerald-300" data-testid="merge-ready">
+          <p className="text-good" data-testid="merge-ready">
             Checks pass and nothing blocks it.
           </p>
         )}
-        <p className="text-zinc-400">
+        <p className="text-fg-muted">
           {rearm && !blocked
             ? "Its auto-merge was stopped. Re-arming checks every condition again, then CoderHelm merges it."
             : "GitHub merges it with this repository's default merge method. Merging can't be undone from here."}

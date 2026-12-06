@@ -71,15 +71,15 @@ function useLogParams() {
 
 function StepIcon({ step }: { step: LogStep }) {
   const box = "inline-flex h-5 w-4 shrink-0 items-center justify-center scale-90";
-  if (step.status === "error" || (step.tool === "run_checks" && step.status === "soft_fail")) return <span aria-hidden="true" className={`${box} text-red-300`}><XIcon /></span>;
-  if (step.status === "soft_fail") return <span aria-hidden="true" className={`${box} text-amber-300`}><WarningIcon /></span>;
-  if (step.status === "refused") return <span aria-hidden="true" className={`${box} text-amber-300`}><LockIcon /></span>;
-  if (step.tool === "run_checks") return <span aria-hidden="true" className={`${box} text-emerald-400`}><CheckIcon /></span>;
-  if (step.category === "change") return <span aria-hidden="true" className={`${box} text-sky-300`}><PenIcon /></span>;
-  if (step.tool === "github_history") return <span aria-hidden="true" className={`${box} text-zinc-400`}><GitBranchIcon /></span>;
-  if (step.tool.startsWith("search") || step.tool === "check_url") return <span aria-hidden="true" className={`${box} text-zinc-400`}><SearchIcon /></span>;
-  if (step.category === "read") return <span aria-hidden="true" className={`${box} text-zinc-400`}><EyeIcon /></span>;
-  return <span aria-hidden="true" className={`${box} text-zinc-400`}><CodeIcon /></span>;
+  if (step.status === "error" || (step.tool === "run_checks" && step.status === "soft_fail")) return <span aria-hidden="true" className={`${box} text-bad`}><XIcon /></span>;
+  if (step.status === "soft_fail") return <span aria-hidden="true" className={`${box} text-warn`}><WarningIcon /></span>;
+  if (step.status === "refused") return <span aria-hidden="true" className={`${box} text-warn`}><LockIcon /></span>;
+  if (step.tool === "run_checks") return <span aria-hidden="true" className={`${box} text-good`}><CheckIcon /></span>;
+  if (step.category === "change") return <span aria-hidden="true" className={`${box} text-info`}><PenIcon /></span>;
+  if (step.tool === "github_history") return <span aria-hidden="true" className={`${box} text-fg-muted`}><GitBranchIcon /></span>;
+  if (step.tool.startsWith("search") || step.tool === "check_url") return <span aria-hidden="true" className={`${box} text-fg-muted`}><SearchIcon /></span>;
+  if (step.category === "read") return <span aria-hidden="true" className={`${box} text-fg-muted`}><EyeIcon /></span>;
+  return <span aria-hidden="true" className={`${box} text-fg-muted`}><CodeIcon /></span>;
 }
 
 const STATUS_WORD: Record<LogStep["status"], string> = {
@@ -92,22 +92,22 @@ const STATUS_WORD: Record<LogStep["status"], string> = {
 
 /** The step as a sentence: verb, target (a path drawn as one), outcome, retry. */
 function Sentence({ step, q }: { step: LogStep; q: string }) {
-  const tone = step.status === "error" || (step.tool === "run_checks" && step.status === "soft_fail") ? "text-red-200" : isProblem(step) ? "text-amber-100" : "text-zinc-200";
+  const tone = step.status === "error" || (step.tool === "run_checks" && step.status === "soft_fail") ? "text-bad-strong" : isProblem(step) ? "text-warn-strong" : "text-fg";
   const lead = step.status === "refused" ? "Not allowed: " : step.status === "soft_fail" && step.category === "change" ? "Didn't apply: " : "";
   return (
     <span className={`min-w-0 text-sm leading-5 ${tone}`}>
       {lead && <span className="font-medium">{lead}</span>}
       <Mark text={step.verb} q={q} />{" "}
       {step.targetIsPath ? <PathTarget target={step.target} /> : <span className="[overflow-wrap:anywhere]"><Mark text={step.target} q={q} /></span>}
-      {step.repeats ? <span className="ml-1.5 whitespace-nowrap rounded-full border border-zinc-700 px-1.5 text-xs text-zinc-300" data-testid="log-step-repeats">{step.repeats + 1} times, nothing changed between</span> : null}
-      {step.attempt && step.attempt > 1 && <span className="ml-1.5 whitespace-nowrap rounded-full border border-zinc-700 px-1.5 text-xs text-zinc-300">{step.attempt === 2 ? "2nd try" : step.attempt === 3 ? "3rd try" : `${step.attempt}th try`}</span>}
+      {step.repeats ? <span className="ml-1.5 whitespace-nowrap rounded-full border border-line-strong px-1.5 text-xs text-fg-secondary" data-testid="log-step-repeats">{step.repeats + 1} times, nothing changed between</span> : null}
+      {step.attempt && step.attempt > 1 && <span className="ml-1.5 whitespace-nowrap rounded-full border border-line-strong px-1.5 text-xs text-fg-secondary">{step.attempt === 2 ? "2nd try" : step.attempt === 3 ? "3rd try" : `${step.attempt}th try`}</span>}
       {step.summary && (
-        <span className={isProblem(step) ? "text-zinc-300" : "text-zinc-400"}>
+        <span className={isProblem(step) ? "text-fg-secondary" : "text-fg-muted"}>
           {" · "}
           <Mark text={step.summary} q={q} />
         </span>
       )}
-      {step.recoveredBy && <span className="text-zinc-400" data-testid="log-step-recovered"> · worked on a later try</span>}
+      {step.recoveredBy && <span className="text-fg-muted" data-testid="log-step-recovered"> · worked on a later try</span>}
       <span className="sr-only"> ({STATUS_WORD[step.status]})</span>
     </span>
   );
@@ -119,7 +119,7 @@ function PathTarget({ target }: { target: string }) {
   return (
     <>
       <FilePath path={m?.[1] ?? target} className="text-sm" />
-      {m?.[2] && <span className="text-zinc-400">{m[2]}</span>}
+      {m?.[2] && <span className="text-fg-muted">{m[2]}</span>}
     </>
   );
 }
@@ -132,7 +132,7 @@ function Mark({ text, q }: { text: string; q: string }) {
   return (
     <>
       {text.slice(0, i)}
-      <mark className="rounded-sm bg-amber-400/30 text-inherit">{text.slice(i, i + q.length)}</mark>
+      <mark className="rounded-sm bg-warn-soft text-inherit">{text.slice(i, i + q.length)}</mark>
       {text.slice(i + q.length)}
     </>
   );
@@ -174,8 +174,8 @@ function Fields({ value }: { value: Record<string, unknown> }) {
     <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
       {entries.map(([k, v]) => (
         <div key={k} className="contents">
-          <dt className="text-zinc-400">{k.replace(/_/g, " ")}</dt>
-          <dd className="min-w-0 whitespace-pre-wrap text-zinc-200 [overflow-wrap:anywhere]">{valueWords(v).slice(0, 600)}</dd>
+          <dt className="text-fg-muted">{k.replace(/_/g, " ")}</dt>
+          <dd className="min-w-0 whitespace-pre-wrap text-fg [overflow-wrap:anywhere]">{valueWords(v).slice(0, 600)}</dd>
         </div>
       ))}
     </dl>
@@ -193,9 +193,9 @@ function missingResult(step: LogStep): string {
 function ShellCommand({ step }: { step: LogStep }) {
   const command = String(step.input.command ?? step.input.cmd ?? "").trim();
   if (step.tool !== "bash") return null;
-  if (!command) return <p className="text-xs text-zinc-400">No command was sent with this call.</p>;
+  if (!command) return <p className="text-xs text-fg-muted">No command was sent with this call.</p>;
   return (
-    <pre data-testid="log-step-command" className="whitespace-pre-wrap rounded bg-zinc-900 px-2 py-1 font-mono text-xs text-zinc-200 [overflow-wrap:anywhere]">{command}</pre>
+    <pre data-testid="log-step-command" className="whitespace-pre-wrap rounded bg-raised px-2 py-1 font-mono text-xs text-fg [overflow-wrap:anywhere]">{command}</pre>
   );
 }
 
@@ -206,7 +206,7 @@ function PlainDetail({ step }: { step: LogStep }) {
     return (
       <div className="space-y-2">
         <ShellCommand step={step} />
-        <p className="whitespace-pre-wrap text-sm text-zinc-300 [overflow-wrap:anywhere]">{text || missingResult(step)}</p>
+        <p className="whitespace-pre-wrap text-sm text-fg-secondary [overflow-wrap:anywhere]">{text || missingResult(step)}</p>
         {step.tool === "edit_file" && <EditDiff step={step} />}
       </div>
     );
@@ -217,7 +217,7 @@ function PlainDetail({ step }: { step: LogStep }) {
       return text ? <LongText text={text} lang={langFromPath(path)} filename={path} /> : <NoResult step={step} />;
     case "search_code": {
       const hits = searchHits(text);
-      if (!hits.length) return <p className="text-sm text-zinc-400">No matches.</p>;
+      if (!hits.length) return <p className="text-sm text-fg-muted">No matches.</p>;
       return (
         <ul className="space-y-2">
           {hits.slice(0, 20).map((h) => (
@@ -226,7 +226,7 @@ function PlainDetail({ step }: { step: LogStep }) {
               {h.lines.length > 0 && <CodeBlock code={h.lines.map((l) => l.trim()).join("\n")} lang={langFromPath(h.path)} className="mt-1" />}
             </li>
           ))}
-          {hits.length > 20 && <li className="text-xs text-zinc-400">And {hits.length - 20} more files. The structured view has them all.</li>}
+          {hits.length > 20 && <li className="text-xs text-fg-muted">And {hits.length - 20} more files. The structured view has them all.</li>}
         </ul>
       );
     }
@@ -243,14 +243,14 @@ function PlainDetail({ step }: { step: LogStep }) {
             <ul className="space-y-0.5 text-sm" aria-label="Checks">
               {lines.map((l) => (
                 <li key={l.label} className="flex items-center gap-2">
-                  <span aria-hidden="true" className={`inline-flex scale-90 ${l.passed ? "text-emerald-400" : l.passed === false ? "text-red-300" : "text-zinc-400"}`}>{l.passed ? <CheckIcon /> : l.passed === false ? <XIcon /> : <InfoIcon />}</span>
-                  <span className="text-zinc-200">{l.label}</span>
-                  <span className="text-xs text-zinc-400">{l.passed ? "passed" : l.passed === false ? `failed${l.detail ? ` ${l.detail}` : ""}` : "no result"}</span>
+                  <span aria-hidden="true" className={`inline-flex scale-90 ${l.passed ? "text-good" : l.passed === false ? "text-bad" : "text-fg-muted"}`}>{l.passed ? <CheckIcon /> : l.passed === false ? <XIcon /> : <InfoIcon />}</span>
+                  <span className="text-fg">{l.label}</span>
+                  <span className="text-xs text-fg-muted">{l.passed ? "passed" : l.passed === false ? `failed${l.detail ? ` ${l.detail}` : ""}` : "no result"}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="whitespace-pre-wrap text-sm text-zinc-300 [overflow-wrap:anywhere]">{text || missingResult(step)}</p>
+            <p className="whitespace-pre-wrap text-sm text-fg-secondary [overflow-wrap:anywhere]">{text || missingResult(step)}</p>
           )}
           {out && <LongText text={out} wrap />}
         </div>
@@ -274,7 +274,7 @@ function PlainDetail({ step }: { step: LogStep }) {
   }
 }
 
-const NoResult = ({ step }: { step?: LogStep }) => <p className="text-sm text-zinc-400">{step ? missingResult(step) : "The tool returned nothing."}</p>;
+const NoResult = ({ step }: { step?: LogStep }) => <p className="text-sm text-fg-muted">{step ? missingResult(step) : "The tool returned nothing."}</p>;
 
 /** An edit's changes as a small diff, from its own input. */
 function EditDiff({ step }: { step: LogStep }) {
@@ -291,39 +291,39 @@ function StructuredDetail({ step }: { step: LogStep }) {
   return (
     <div className="space-y-3">
       <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-        <dt className="text-zinc-400">Tool</dt>
-        <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
+        <dt className="text-fg-muted">Tool</dt>
+        <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">
           {step.tool}
-          {step.calledAs ? <span className="text-zinc-400"> (called as {step.calledAs})</span> : null}
+          {step.calledAs ? <span className="text-fg-muted"> (called as {step.calledAs})</span> : null}
         </dd>
-        <dt className="text-zinc-400">Outcome</dt>
-        <dd className="text-zinc-200">
+        <dt className="text-fg-muted">Outcome</dt>
+        <dd className="text-fg">
           {STATUS_WORD[step.status]}
           {step.summary ? `: ${step.summary}` : ""}
         </dd>
         {step.startedAt && (
           <>
-            <dt className="text-zinc-400">Started</dt>
-            <dd className="text-zinc-200">{formatDate(step.startedAt, { time: true })}</dd>
+            <dt className="text-fg-muted">Started</dt>
+            <dd className="text-fg">{formatDate(step.startedAt, { time: true })}</dd>
           </>
         )}
         {step.durationMs !== undefined && (
           <>
-            <dt className="text-zinc-400">Took</dt>
-            <dd className="text-zinc-200">{formatMs(step.durationMs)}</dd>
+            <dt className="text-fg-muted">Took</dt>
+            <dd className="text-fg">{formatMs(step.durationMs)}</dd>
           </>
         )}
-        <dt className="text-zinc-400">Step id</dt>
-        <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">{step.id}</dd>
+        <dt className="text-fg-muted">Step id</dt>
+        <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">{step.id}</dd>
       </dl>
       {Object.keys(step.input).length > 0 && (
         <div className="space-y-1">
-          <p className="text-xs font-medium text-zinc-300">Input</p>
+          <p className="text-xs font-medium text-fg-secondary">Input</p>
           <Fields value={step.input} />
         </div>
       )}
       <div className="space-y-1">
-        <p className="text-xs font-medium text-zinc-300">Result{step.truncated ? " (cut at 100 KB when it was stored)" : ""}</p>
+        <p className="text-xs font-medium text-fg-secondary">Result{step.truncated ? " (cut at 100 KB when it was stored)" : ""}</p>
         {step.result !== null ? <LongText text={step.result} wrap /> : <NoResult step={step} />}
       </div>
     </div>
@@ -355,7 +355,7 @@ function StepLinks({ step, diffUrl }: { step: LogStep; diffUrl?: string }) {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <CopyButton text={() => stepUrl(step.id)} label="Copy link to this step" variant="link" className="text-xs" />
       {diffUrl && step.category === "change" && step.status === "ok" && (
-        <a href={diffUrl} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 rounded text-xs text-sky-300 hover:text-sky-200 ${focusRing}`}>
+        <a href={diffUrl} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 rounded text-xs text-info hover:text-info-strong ${focusRing}`}>
           View in diff
           <span aria-hidden="true" className="inline-flex scale-75"><ExternalLinkIcon /></span>
           <span className="sr-only"> (the pull request&apos;s files, opens in a new tab)</span>
@@ -388,8 +388,8 @@ function Bar({ step, span }: { step: LogStep; span: { start: number; end: number
   const left = ((s - span.start) / total) * 100;
   const width = Math.max(0.8, (step.durationMs / total) * 100);
   return (
-    <span className="relative hidden h-2 w-32 shrink-0 self-center overflow-hidden rounded-sm bg-zinc-800/70 sm:block" aria-hidden="true" title={`${clock(step.startedAt)} · ${formatMs(step.durationMs)}`}>
-      <span className={`absolute inset-y-0 rounded-sm ${isProblem(step) ? "bg-amber-400/80" : step.category === "check" ? "bg-emerald-400/70" : "bg-sky-400/60"}`} style={{ left: `${Math.min(99, left)}%`, width: `${Math.min(100 - Math.min(99, left), width)}%` }} />
+    <span className="relative hidden h-2 w-32 shrink-0 self-center overflow-hidden rounded-sm bg-hover sm:block" aria-hidden="true" title={`${clock(step.startedAt)} · ${formatMs(step.durationMs)}`}>
+      <span className={`absolute inset-y-0 rounded-sm ${isProblem(step) ? "bg-warn-soft" : step.category === "check" ? "bg-good-soft" : "bg-info-soft"}`} style={{ left: `${Math.min(99, left)}%`, width: `${Math.min(100 - Math.min(99, left), width)}%` }} />
     </span>
   );
 }
@@ -399,7 +399,7 @@ function Duration({ step, phone }: { step: LogStep; phone: boolean }) {
   const long = step.durationMs >= 10_000;
   if (phone && !long) return null;
   return (
-    <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${long ? "text-zinc-200" : "text-zinc-400"}`} title={step.startedAt ? `Started ${formatDate(step.startedAt, { time: true })}` : undefined}>
+    <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${long ? "text-fg" : "text-fg-muted"}`} title={step.startedAt ? `Started ${formatDate(step.startedAt, { time: true })}` : undefined}>
       {formatMs(step.durationMs)}
     </span>
   );
@@ -415,7 +415,7 @@ function StepRow({ step, ctx, nested = false }: { step: LogStep; ctx: RowCtx; ne
       data-testid="log-step"
       data-status={step.status}
       data-tool={step.tool}
-      className={`min-w-0 scroll-mt-24 rounded-md ${nested ? "" : "-mx-2 px-2"} ${focused ? "bg-sky-500/10 ring-1 ring-sky-500/40" : ""}`}
+      className={`min-w-0 scroll-mt-24 rounded-md ${nested ? "" : "-mx-2 px-2"} ${focused ? "bg-info-soft ring-1 ring-info-line" : ""}`}
     >
       <div className="flex min-w-0 items-start gap-2 py-0.5">
         <button
@@ -424,7 +424,7 @@ function StepRow({ step, ctx, nested = false }: { step: LogStep; ctx: RowCtx; ne
           aria-expanded={ctx.phone ? undefined : open}
           aria-haspopup={ctx.phone ? "dialog" : undefined}
           onClick={(e) => (ctx.phone ? ctx.openSheet(step, e.currentTarget) : ctx.toggle(step.id))}
-          className={`flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded text-left hover:bg-zinc-800/40 ${focusRing}`}
+          className={`flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded text-left hover:bg-hover ${focusRing}`}
         >
           <StepIcon step={step} />
           <Sentence step={step} q={ctx.q} />
@@ -433,7 +433,7 @@ function StepRow({ step, ctx, nested = false }: { step: LogStep; ctx: RowCtx; ne
         <Duration step={step} phone={ctx.phone} />
       </div>
       {open && !ctx.phone && (
-        <div className="mb-2 ml-6 mt-1 min-w-0 rounded-md border border-zinc-800 bg-zinc-950/40 p-3">
+        <div className="mb-2 ml-6 mt-1 min-w-0 rounded-md border border-line bg-inset p-3">
           <StepDetail step={step} view={ctx.view} diffUrl={ctx.diffUrl} />
         </div>
       )}
@@ -447,20 +447,20 @@ function GroupRow({ group, ctx }: { group: LogGroup; ctx: RowCtx }) {
   return (
     <li className="-mx-2 min-w-0 px-2" data-testid="log-group">
       <div className="flex min-w-0 items-start gap-2 py-0.5">
-        <button type="button" aria-expanded={open} onClick={() => ctx.toggle(group.id)} className={`flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded text-left hover:bg-zinc-800/40 ${focusRing}`}>
-          <span aria-hidden="true" className={`inline-flex h-5 w-4 shrink-0 items-center justify-center text-zinc-400 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+        <button type="button" aria-expanded={open} onClick={() => ctx.toggle(group.id)} className={`flex min-w-0 flex-1 cursor-pointer items-start gap-2 rounded text-left hover:bg-hover ${focusRing}`}>
+          <span aria-hidden="true" className={`inline-flex h-5 w-4 shrink-0 items-center justify-center text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
             <ChevronRightIcon />
           </span>
-          <span className="min-w-0 text-sm leading-5 text-zinc-200">
+          <span className="min-w-0 text-sm leading-5 text-fg">
             {group.title}
-            <span className="text-zinc-400 [overflow-wrap:anywhere]"> · {group.names}</span>
+            <span className="text-fg-muted [overflow-wrap:anywhere]"> · {group.names}</span>
           </span>
         </button>
         {/* Calls in one group ran one after another, so their times add up. */}
-        {total >= 1000 && !ctx.phone && <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-zinc-400">{formatMs(total)} in all</span>}
+        {total >= 1000 && !ctx.phone && <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-fg-muted">{formatMs(total)} in all</span>}
       </div>
       {open && (
-        <ul className="mb-1 ml-2 border-l border-zinc-800 pl-4" aria-label={group.title}>
+        <ul className="mb-1 ml-2 border-l border-line pl-4" aria-label={group.title}>
           {group.steps.map((s) => (
             <StepRow key={s.id} step={s} ctx={ctx} nested />
           ))}
@@ -472,7 +472,7 @@ function GroupRow({ group, ctx }: { group: LogGroup; ctx: RowCtx }) {
 
 function NoteRow({ text, raw, at }: { text: string; raw: string; at?: string }) {
   return (
-    <li className="flex min-w-0 items-start gap-2 py-0.5 text-xs leading-5 text-zinc-400" data-testid="log-note" title={raw}>
+    <li className="flex min-w-0 items-start gap-2 py-0.5 text-xs leading-5 text-fg-muted" data-testid="log-note" title={raw}>
       <span aria-hidden="true" className="inline-flex h-5 w-4 shrink-0 scale-75 items-center justify-center"><InfoIcon /></span>
       <span className="min-w-0 italic [overflow-wrap:anywhere]">{text}</span>
       {at && <span className="ml-auto shrink-0 whitespace-nowrap">{clock(at)}</span>}
@@ -485,9 +485,9 @@ function Prose({ text }: { text: string }) {
   const long = text.length > 220 || text.split("\n").length > 2;
   return (
     <div className="min-w-0">
-      <p className={`whitespace-pre-wrap text-sm leading-6 text-zinc-300 [overflow-wrap:anywhere] ${long && !more ? "line-clamp-2" : ""}`}>{text}</p>
+      <p className={`whitespace-pre-wrap text-sm leading-6 text-fg-secondary [overflow-wrap:anywhere] ${long && !more ? "line-clamp-2" : ""}`}>{text}</p>
       {long && (
-        <button type="button" onClick={() => setMore((m) => !m)} className={`rounded text-xs text-zinc-400 underline underline-offset-2 hover:text-zinc-200 ${focusRing}`}>
+        <button type="button" onClick={() => setMore((m) => !m)} className={`rounded text-xs text-fg-muted underline underline-offset-2 hover:text-fg ${focusRing}`}>
           {more ? "Less" : "More"}
         </button>
       )}
@@ -498,11 +498,11 @@ function Prose({ text }: { text: string }) {
 function Thinking({ parts }: { parts: string[] }) {
   return (
     <details className="group/think">
-      <summary className={`flex w-fit cursor-pointer list-none items-center gap-1 rounded text-xs text-zinc-400 hover:text-zinc-200 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+      <summary className={`flex w-fit cursor-pointer list-none items-center gap-1 rounded text-xs text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
         <span aria-hidden="true" className="inline-flex scale-75 transition-transform group-open/think:rotate-90 motion-reduce:transition-none"><ChevronRightIcon /></span>
         Thought it through
       </summary>
-      <div className="mt-1 space-y-2 border-l border-zinc-800 pl-3 text-xs leading-5 text-zinc-400">
+      <div className="mt-1 space-y-2 border-l border-line pl-3 text-xs leading-5 text-fg-muted">
         {parts.map((p, i) => (
           <p key={i} className="whitespace-pre-wrap [overflow-wrap:anywhere]">{p}</p>
         ))}
@@ -524,13 +524,13 @@ function SectionView({ section, ctx, limit, long }: { section: LogSection; ctx: 
       style={long ? { contentVisibility: "auto", containIntrinsicSize: "auto 160px" } : undefined}
     >
       {section.divider && (
-        <div className="flex items-center gap-3 pt-2 text-xs font-medium text-zinc-400" role="separator" aria-label={section.divider}>
-          <span className="h-px flex-1 bg-zinc-800" />
+        <div className="flex items-center gap-3 pt-2 text-xs font-medium text-fg-muted" role="separator" aria-label={section.divider}>
+          <span className="h-px flex-1 bg-control" />
           {section.divider}
-          <span className="h-px flex-1 bg-zinc-800" />
+          <span className="h-px flex-1 bg-control" />
         </div>
       )}
-      {section.heading && <h4 className="pt-2 text-sm font-semibold text-zinc-100 [overflow-wrap:anywhere]"><Mark text={section.heading} q={ctx.q} /></h4>}
+      {section.heading && <h4 className="pt-2 text-sm font-semibold text-fg [overflow-wrap:anywhere]"><Mark text={section.heading} q={ctx.q} /></h4>}
       {section.prose && <Prose text={section.prose} />}
       {section.thinking.length > 0 && <Thinking parts={section.thinking} />}
       {items.length > 0 && (
@@ -599,21 +599,21 @@ function PassView({ pass, shown, open, onToggle, ctx, onProblem, limit, onMore, 
   const problems = pass.problems.map((id) => pass.steps.find((s) => s.id === id)!).filter(Boolean);
   const ctxHere = { ...ctx, span };
   return (
-    <section className="min-w-0 border-t border-zinc-800 first:border-t-0" aria-labelledby={headingId} data-testid="log-pass" data-pass={pass.pass}>
+    <section className="min-w-0 border-t border-line first:border-t-0" aria-labelledby={headingId} data-testid="log-pass" data-pass={pass.pass}>
       <div className="flex min-w-0 items-start gap-3 px-4 py-3">
         <h3 id={headingId} className="min-w-0 flex-1">
           <button type="button" aria-expanded={open} onClick={onToggle} className={`flex w-full min-w-0 items-start gap-2 rounded text-left ${focusRing}`}>
-            <span aria-hidden="true" className={`inline-flex h-5 shrink-0 items-center text-zinc-400 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}><ChevronRightIcon /></span>
+            <span aria-hidden="true" className={`inline-flex h-5 shrink-0 items-center text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}><ChevronRightIcon /></span>
             <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <span className="text-sm font-semibold text-zinc-100">{pass.label}</span>
-              {pass.live && <span aria-hidden="true" className="h-2 w-2 shrink-0 animate-pulse self-center rounded-full bg-sky-400 motion-reduce:animate-none" />}
-              <span className="whitespace-nowrap text-xs text-zinc-400">{plural(pass.steps.length, "step")}</span>
-              {meta.length > 0 && <span className="text-xs tabular-nums text-zinc-400" data-testid="log-pass-meta">{meta.join(" · ")}</span>}
+              <span className="text-sm font-semibold text-fg">{pass.label}</span>
+              {pass.live && <span aria-hidden="true" className="h-2 w-2 shrink-0 animate-pulse self-center rounded-full bg-info-solid motion-reduce:animate-none" />}
+              <span className="whitespace-nowrap text-xs text-fg-muted">{plural(pass.steps.length, "step")}</span>
+              {meta.length > 0 && <span className="text-xs tabular-nums text-fg-muted" data-testid="log-pass-meta">{meta.join(" · ")}</span>}
             </span>
           </button>
         </h3>
         {problems.length > 0 && (
-          <button type="button" onClick={onProblem} className={`shrink-0 whitespace-nowrap rounded-full border px-2 text-xs leading-5 ${failed ? "border-amber-500/40 text-amber-200 hover:bg-amber-500/10" : "border-zinc-700 text-zinc-300 hover:bg-zinc-800"} ${focusRing}`} title="Go to the next problem">
+          <button type="button" onClick={onProblem} className={`shrink-0 whitespace-nowrap rounded-full border px-2 text-xs leading-5 ${failed ? "border-warn-line text-warn-strong hover:bg-warn-soft" : "border-line-strong text-fg-secondary hover:bg-control"} ${focusRing}`} title="Go to the next problem">
             {plural(problems.length, "problem")}
           </button>
         )}
@@ -621,26 +621,26 @@ function PassView({ pass, shown, open, onToggle, ctx, onProblem, limit, onMore, 
       {open && (
         <div className="min-w-0 space-y-3 px-4 pb-4">
           {problems.length > 0 && !filtered && (
-            <div className={`rounded-md border px-3 py-2 ${failed ? "border-amber-500/25 bg-amber-500/5" : "border-zinc-800 bg-zinc-900/60"}`} data-testid="log-problems" data-tone={failed ? "warning" : "neutral"}>
-              <p className={`text-xs font-medium ${failed ? "text-amber-200" : "text-zinc-200"}`}>
+            <div className={`rounded-md border px-3 py-2 ${failed ? "border-warn-line bg-warn-soft" : "border-line bg-surface"}`} data-testid="log-problems" data-tone={failed ? "warning" : "neutral"}>
+              <p className={`text-xs font-medium ${failed ? "text-warn-strong" : "text-fg"}`}>
                 {problems.length === 1 ? "1 thing didn't work" : `${problems.length} things didn't work`}
-                {pass.recovered.length > 0 && <span className="font-normal text-zinc-400"> · {pass.recovered.length === 1 ? "1 more worked on a later try" : `${pass.recovered.length} more worked on a later try`}</span>}
+                {pass.recovered.length > 0 && <span className="font-normal text-fg-muted"> · {pass.recovered.length === 1 ? "1 more worked on a later try" : `${pass.recovered.length} more worked on a later try`}</span>}
               </p>
               <ul className="mt-1 space-y-0.5">
                 {problems.map((s) => (
                   <li key={s.id} className="flex min-w-0 items-start gap-2">
                     <StepIcon step={s} />
-                    <a href={`#step-${s.id}`} onClick={(e) => { e.preventDefault(); ctx.toggle(s.id, true); document.getElementById(`step-${s.id}`)?.scrollIntoView({ block: "center" }); }} className={`min-w-0 rounded text-sm text-zinc-200 underline-offset-2 hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
+                    <a href={`#step-${s.id}`} onClick={(e) => { e.preventDefault(); ctx.toggle(s.id, true); document.getElementById(`step-${s.id}`)?.scrollIntoView({ block: "center" }); }} className={`min-w-0 rounded text-sm text-fg underline-offset-2 hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
                       {s.status === "refused" ? "Not allowed: " : ""}
                       {s.verb} {s.target}
-                      {s.summary ? <span className="text-zinc-400"> · {s.summary}</span> : null}
+                      {s.summary ? <span className="text-fg-muted"> · {s.summary}</span> : null}
                     </a>
                   </li>
                 ))}
               </ul>
             </div>
           )}
-          {sections.length === 0 && <p className="text-sm text-zinc-400">{filtered ? "Nothing here matches." : "No steps were recorded."}</p>}
+          {sections.length === 0 && <p className="text-sm text-fg-muted">{filtered ? "Nothing here matches." : "No steps were recorded."}</p>}
           {sections.map(({ s, n }) => (
             <SectionView key={s.id} section={s} ctx={ctxHere} limit={n} long={pass.steps.length > ROW_BUDGET} />
           ))}
@@ -650,15 +650,15 @@ function PassView({ pass, shown, open, onToggle, ctx, onProblem, limit, onMore, 
             </button>
           )}
           {!filtered && pass.final && (
-            <div className="rounded-md border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-sm" data-testid="log-final">
-              <p className="whitespace-pre-wrap text-zinc-200 [overflow-wrap:anywhere]">
-                <span className="font-medium text-zinc-100">Finished: </span>
+            <div className="rounded-md border border-line bg-surface px-3 py-2 text-sm" data-testid="log-final">
+              <p className="whitespace-pre-wrap text-fg [overflow-wrap:anywhere]">
+                <span className="font-medium text-fg">Finished: </span>
                 {pass.final.text.split(/\n\s*\n/)[0] || "No closing words."}
               </p>
-              {pass.final.cutOff && <p className="mt-1 text-xs text-amber-200">The answer was cut off at the length limit.</p>}
+              {pass.final.cutOff && <p className="mt-1 text-xs text-warn-strong">The answer was cut off at the length limit.</p>}
             </div>
           )}
-          {!filtered && pass.endNote && <p className="text-xs text-amber-200">{pass.endNote}</p>}
+          {!filtered && pass.endNote && <p className="text-xs text-warn-strong">{pass.endNote}</p>}
         </div>
       )}
     </section>
@@ -836,12 +836,12 @@ export function AgentLogPanel({ log, traces, runId, diffUrl, live, failed = fals
   ];
 
   if (model.passes.length === 0) {
-    return <p className="p-4 text-sm text-zinc-400">No agent log yet. It starts once CoderHelm runs its first tool.</p>;
+    return <p className="p-4 text-sm text-fg-muted">No agent log yet. It starts once CoderHelm runs its first tool.</p>;
   }
 
   return (
     <div className="min-w-0" data-testid="agent-log-panel">
-      <div className="space-y-2 border-b border-zinc-800 bg-zinc-900/60 px-4 py-3">
+      <div className="space-y-2 border-b border-line bg-surface px-4 py-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <div role="group" aria-label="Show steps" className="-mx-1 flex min-w-0 max-w-full gap-1 overflow-x-auto px-1 sm:flex-wrap">
             {chips.map((c) => (
@@ -851,7 +851,7 @@ export function AgentLogPanel({ log, traces, runId, diffUrl, live, failed = fals
                 aria-pressed={filter === c.value}
                 onClick={() => set({ log_filter: c.value === "all" ? null : c.value })}
                 className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors motion-reduce:transition-none ${focusRing} ${
-                  filter === c.value ? "border-zinc-200 bg-zinc-100 text-zinc-900" : c.value === "problems" && (c.n ?? 0) > 0 ? "border-amber-500/40 text-amber-200 hover:bg-amber-500/10" : "border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                  filter === c.value ? "border-fg bg-inverse text-fg-inverse" : c.value === "problems" && (c.n ?? 0) > 0 ? "border-warn-line text-warn-strong hover:bg-warn-soft" : "border-line-strong text-fg-secondary hover:bg-control"
                 }`}
               >
                 {c.label}
@@ -872,7 +872,7 @@ export function AgentLogPanel({ log, traces, runId, diffUrl, live, failed = fals
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-56">
-            <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 inline-flex -translate-y-1/2 scale-90 text-zinc-400"><SearchIcon /></span>
+            <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 inline-flex -translate-y-1/2 scale-90 text-fg-muted"><SearchIcon /></span>
             <input
               ref={search}
               type="search"
@@ -892,7 +892,7 @@ export function AgentLogPanel({ log, traces, runId, diffUrl, live, failed = fals
             />
           </div>
           {q && (
-            <div className="flex items-center gap-1 text-xs text-zinc-400">
+            <div className="flex items-center gap-1 text-xs text-fg-muted">
               <span aria-live="polite" className="whitespace-nowrap tabular-nums" data-testid="log-search-count">
                 {matches.length ? `${hit + 1} of ${matches.length}` : "No matches"}
               </span>
@@ -915,14 +915,14 @@ export function AgentLogPanel({ log, traces, runId, diffUrl, live, failed = fals
           </button>
         </div>
         {filtered && (
-          <p className="flex flex-wrap items-center gap-x-3 text-xs text-zinc-400" data-testid="log-filter-count">
+          <p className="flex flex-wrap items-center gap-x-3 text-xs text-fg-muted" data-testid="log-filter-count">
             {matches.length} of {plural(model.stepCount, "step")}
-            <button type="button" onClick={() => { setDraft(""); set({ log_filter: null, log_file: null, log_q: null }); }} className={`rounded text-zinc-300 underline underline-offset-2 hover:text-zinc-100 ${focusRing}`}>
+            <button type="button" onClick={() => { setDraft(""); set({ log_filter: null, log_file: null, log_q: null }); }} className={`rounded text-fg-secondary underline underline-offset-2 hover:text-fg ${focusRing}`}>
               Clear
             </button>
           </p>
         )}
-        {model.truncated && <p className="text-xs text-amber-200">This run reported more live steps than the page could read. The stored log below has every step of each finished part.</p>}
+        {model.truncated && <p className="text-xs text-warn-strong">This run reported more live steps than the page could read. The stored log below has every step of each finished part.</p>}
       </div>
       <div>
         {shown.map(({ pass, view: v }) =>
@@ -942,7 +942,7 @@ export function AgentLogPanel({ log, traces, runId, diffUrl, live, failed = fals
             />
           ),
         )}
-        {filtered && matches.length === 0 && <p className="px-4 py-6 text-sm text-zinc-400">No step matches. Clear the filters to see every step.</p>}
+        {filtered && matches.length === 0 && <p className="px-4 py-6 text-sm text-fg-muted">No step matches. Clear the filters to see every step.</p>}
       </div>
       <div ref={end} aria-hidden="true" />
       {live && fresh > 0 && (
@@ -973,17 +973,17 @@ export function BuildDigest({ log, traces, href, live }: { log: AgentLog; traces
   const lines = [d.headings.length ? d.headings.join(" · ") : null, d.changed, d.checks].filter(Boolean) as string[];
   if (!lines.length && !(live && d.now)) return null;
   return (
-    <div className="min-w-0 space-y-0.5 border-l border-zinc-800 pl-4 text-xs leading-5 text-zinc-400" data-testid="build-digest">
+    <div className="min-w-0 space-y-0.5 border-l border-line pl-4 text-xs leading-5 text-fg-muted" data-testid="build-digest">
       {live && d.now && (
-        <p className="text-zinc-200 [overflow-wrap:anywhere]">
-          <span className="text-zinc-400">Now: </span>
+        <p className="text-fg [overflow-wrap:anywhere]">
+          <span className="text-fg-muted">Now: </span>
           {d.now}
         </p>
       )}
       {lines.map((l) => (
         <p key={l} className="[overflow-wrap:anywhere]">{l}</p>
       ))}
-      <a href={href(d.anchor)} className={`inline-flex items-center gap-0.5 rounded text-sky-300 hover:text-sky-200 ${focusRing}`}>
+      <a href={href(d.anchor)} className={`inline-flex items-center gap-0.5 rounded text-info hover:text-info-strong ${focusRing}`}>
         Open the agent log
         <span aria-hidden="true" className="inline-flex scale-75"><ChevronRightIcon /></span>
       </a>

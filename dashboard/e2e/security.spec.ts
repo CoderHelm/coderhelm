@@ -691,7 +691,7 @@ test.describe("Security", () => {
     await expect(row).toContainText("On");
     await expect(row.getByTestId("recovered")).toContainText("Fixed itself at");
     await expect(row.getByTestId("source-reason")).toHaveCount(0);
-    await expect(row.locator(".text-red-300")).toHaveCount(0);
+    await expect(row.locator(".text-bad")).toHaveCount(0);
     for (const w of [1280, 390]) {
       await page.setViewportSize({ width: w, height: 900 });
       await row.evaluate((e) => e.scrollIntoView({ block: "center" }));

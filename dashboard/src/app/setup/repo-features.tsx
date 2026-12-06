@@ -34,7 +34,7 @@ export function CountsLine({ counts, compact = false }: { counts: FeatureCounts;
   return (
     <>
       <span className={`tabular-nums ${compact ? "" : "whitespace-nowrap"}`}>{countsWords(counts)}</span>
-      {counts.not_used > 0 && !compact && <span className="text-zinc-400"> of the {counts.total} that fit</span>}
+      {counts.not_used > 0 && !compact && <span className="text-fg-muted"> of the {counts.total} that fit</span>}
     </>
   );
 }
@@ -76,10 +76,10 @@ export function RepoFeatures({ repo, admin, id }: { repo: string; admin: boolean
   );
 
   return (
-    <div id={id} className="min-w-0 border-t border-zinc-800 bg-zinc-950/40 px-4 py-4" data-testid="repo-features" data-repo={repo} aria-busy={!view && !error}>
+    <div id={id} className="min-w-0 border-t border-line bg-inset px-4 py-4" data-testid="repo-features" data-repo={repo} aria-busy={!view && !error}>
       {error ? (
         <div className="flex flex-wrap items-center gap-3 text-sm" role="alert">
-          <span className="text-red-300">The features couldn&apos;t be loaded. {error}</span>
+          <span className="text-bad">The features couldn&apos;t be loaded. {error}</span>
           <button type="button" onClick={() => setAttempt((n) => n + 1)} className={buttonClass("secondary", "sm")}>
             Try again
           </button>
@@ -90,7 +90,7 @@ export function RepoFeatures({ repo, admin, id }: { repo: string; admin: boolean
             Loading the features of {repo}…
           </p>
           <Skeleton className="h-4 w-64" />
-          <div aria-hidden="true" className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800">
+          <div aria-hidden="true" className="divide-y divide-line overflow-hidden rounded-lg border border-line">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="flex items-center gap-3 px-4 py-3">
                 <Skeleton className="h-3.5 w-32" />
@@ -112,14 +112,14 @@ function FeatureList({ view, admin, pending, onSwitchOn }: { view: RepoView; adm
   return (
     <div className="min-w-0 space-y-4">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-zinc-100" data-testid="features-header">
+        <p className="text-sm font-medium text-fg" data-testid="features-header">
           {c.on} on{c.previews ? `, ${plural(c.previews, "preview")}` : ""}
           {c.off ? `, ${c.off} off` : ""}
-          <span className="font-normal text-zinc-400">
+          <span className="font-normal text-fg-muted">
             {c.not_used ? ` of the ${c.total} that fit this repo; ${c.not_used} not used here` : ` of ${c.total}`}
           </span>
         </p>
-        <p className="mt-0.5 text-xs text-zinc-400">
+        <p className="mt-0.5 text-xs text-fg-muted">
           {view.run_at ? (
             <>
               Reasons from the Setup run of <Time iso={view.run_at} mode="date" />.{" "}
@@ -139,11 +139,11 @@ function FeatureList({ view, admin, pending, onSwitchOn }: { view: RepoView; adm
         if (!list.length) return null;
         return (
           <section key={g.state} aria-label={`${g.title}: ${list.length}`} className="min-w-0" data-testid="feature-group" data-state={g.state}>
-            <h4 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+            <h4 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">
               {g.title} <span className="font-normal tabular-nums">{list.length}</span>
             </h4>
-            {g.hint && <p className="mt-0.5 text-xs text-zinc-400">{g.hint}</p>}
-            <ul className="mt-2 divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40">
+            {g.hint && <p className="mt-0.5 text-xs text-fg-muted">{g.hint}</p>}
+            <ul className="mt-2 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
               {list.map((f) => (
                 <FeatureRow key={f.feature} f={f} admin={admin} pending={pending === f.feature} onSwitchOn={onSwitchOn} teamCount={view.team_repo_count} />
               ))}
@@ -153,9 +153,9 @@ function FeatureList({ view, admin, pending, onSwitchOn }: { view: RepoView; adm
       })}
       {always.length > 0 && (
         <section aria-label="Always on" className="min-w-0" data-testid="feature-group" data-state="always">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Always in use</h4>
-          <p className="mt-0.5 text-xs text-zinc-400">Not counted: they have no switch.</p>
-          <ul className="mt-2 divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Always in use</h4>
+          <p className="mt-0.5 text-xs text-fg-muted">Not counted: they have no switch.</p>
+          <ul className="mt-2 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {always.map((f) => (
               <FeatureRow key={f.feature} f={f} admin={admin} pending={false} onSwitchOn={onSwitchOn} teamCount={view.team_repo_count} />
             ))}
@@ -177,7 +177,7 @@ function FeatureRow({ f, admin, pending, onSwitchOn, teamCount }: { f: RepoFeatu
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium text-zinc-100">{f.title}</span>
+            <span className="text-sm font-medium text-fg">{f.title}</span>
             <span data-testid="feature-state" data-state={f.state} className="inline-flex">
               <Chip tone={look.tone}>{f.feature === "agent_file" ? "On, refreshes by itself" : look.label}</Chip>
             </span>
@@ -191,20 +191,20 @@ function FeatureRow({ f, admin, pending, onSwitchOn, teamCount }: { f: RepoFeatu
                 <Chip tone="info" title="Someone chose differently from what Setup recommends. Setup leaves it alone unless you choose otherwise.">Yours</Chip>
               </span>
             )}
-            {allTeam && <span className="text-xs text-zinc-400">{scopeWords("team", teamCount)}</span>}
+            {allTeam && <span className="text-xs text-fg-muted">{scopeWords("team", teamCount)}</span>}
           </div>
-          {f.value_text && f.state !== "off" && f.state !== "not_used" && <p className="mt-0.5 text-sm text-zinc-300 [overflow-wrap:anywhere]" data-testid="feature-value">{f.value_text}</p>}
-          <p className="mt-0.5 max-w-prose text-sm text-zinc-400 [overflow-wrap:anywhere]" data-testid="feature-why">
+          {f.value_text && f.state !== "off" && f.state !== "not_used" && <p className="mt-0.5 text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="feature-value">{f.value_text}</p>}
+          <p className="mt-0.5 max-w-prose text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="feature-why">
             {f.why}
           </p>
-          {f.needs && !f.why.includes(f.needs) && <p className="mt-0.5 text-xs text-amber-300">needs {f.needs}</p>}
+          {f.needs && !f.why.includes(f.needs) && <p className="mt-0.5 text-xs text-warn">needs {f.needs}</p>}
           {hasDetail && (
             <button
               type="button"
               aria-expanded={open}
               aria-controls={detailId}
               onClick={() => setOpen((o) => !o)}
-              className={`mt-1 inline-flex items-center gap-1 rounded text-xs text-zinc-400 hover:text-zinc-200 ${focusRing}`}
+              className={`mt-1 inline-flex items-center gap-1 rounded text-xs text-fg-muted hover:text-fg ${focusRing}`}
               data-testid="feature-detail-toggle"
             >
               <span aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
@@ -213,17 +213,17 @@ function FeatureRow({ f, admin, pending, onSwitchOn, teamCount }: { f: RepoFeatu
               {f.settings.length > 1 ? `${plural(f.settings.length, "setting")}${f.evidence.length ? " and the evidence" : ""}` : "The evidence"}
             </button>
           )}
-          <div id={detailId} hidden={!open} className="mt-2 min-w-0 space-y-2 border-l-2 border-zinc-800 pl-3">
+          <div id={detailId} hidden={!open} className="mt-2 min-w-0 space-y-2 border-l-2 border-line pl-3">
             {f.settings.length > 1 && (
               <dl className="min-w-0 space-y-1 text-sm" data-testid="feature-settings">
                 {f.settings.map((s) => (
                   <div key={s.setting_id} className="flex min-w-0 flex-wrap gap-x-2">
-                    <dt className="text-zinc-400">{s.title}</dt>
-                    <dd className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
+                    <dt className="text-fg-muted">{s.title}</dt>
+                    <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">
                       {s.value_text}
-                      {s.recommended_text !== undefined && <span className="text-zinc-400"> · recommended: {s.recommended_text}</span>}
-                      {s.custom && <span className="text-zinc-400"> · changed by hand</span>}
-                      {s.scope === "team" && !allTeam && <span className="text-zinc-400"> · team-wide</span>}
+                      {s.recommended_text !== undefined && <span className="text-fg-muted"> · recommended: {s.recommended_text}</span>}
+                      {s.custom && <span className="text-fg-muted"> · changed by hand</span>}
+                      {s.scope === "team" && !allTeam && <span className="text-fg-muted"> · team-wide</span>}
                     </dd>
                   </div>
                 ))}

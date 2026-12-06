@@ -58,7 +58,7 @@ function Toggle({ on, onChange, children, testId }: { on: boolean; onChange: (v:
 
 function Credit({ version }: { version?: string }) {
   return (
-    <p className="text-sm text-zinc-400" data-testid="app-map-credit">
+    <p className="text-sm text-fg-muted" data-testid="app-map-credit">
       Map viewer and extractor from the open-source{" "}
       <a className={linkButton} href="https://github.com/haydenschmitty/floorplan" target="_blank" rel="noreferrer">
         Floorplan
@@ -294,7 +294,7 @@ function AppMap() {
               </Problem>
             )}
             {loading === "map" && (
-              <p role="status" className="text-sm text-zinc-400" data-testid="app-map-loading">
+              <p role="status" className="text-sm text-fg-muted" data-testid="app-map-loading">
                 Loading the new map…
               </p>
             )}
@@ -309,7 +309,7 @@ function AppMap() {
               <Toggle on={health} onChange={setHealth} testId="app-map-health-toggle">
                 Health
               </Toggle>
-              <span className="text-sm text-zinc-400">CoderHelm&apos;s runs and findings, shown on the parts they concern.</span>
+              <span className="text-sm text-fg-muted">CoderHelm&apos;s runs and findings, shown on the parts they concern.</span>
             </div>
             <AskBox question={question} setQuestion={setQuestion} />
           </>
@@ -324,7 +324,7 @@ function AppMap() {
 function Loading({ what }: { what: string }) {
   return (
     <div className="mt-4 space-y-3" data-testid="app-map-loading">
-      <p role="status" className="text-sm text-zinc-400">
+      <p role="status" className="text-sm text-fg-muted">
         {what}
       </p>
       <Skeleton className="h-96 w-full" />
@@ -345,9 +345,9 @@ function MapTitle({ graph, context }: { graph: NonNullable<AppMapResponse["graph
   if (!name) return null;
   return (
     <div className="min-w-0" data-testid="app-map-title">
-      <p className="text-xs uppercase tracking-wide text-zinc-400">{kind}</p>
-      <h2 className="mt-0.5 text-lg font-semibold text-zinc-100 [overflow-wrap:anywhere]">{name}</h2>
-      {desc && <p className="mt-1 max-w-3xl text-sm text-zinc-400 [overflow-wrap:anywhere]">{desc}</p>}
+      <p className="text-xs uppercase tracking-wide text-fg-muted">{kind}</p>
+      <h2 className="mt-0.5 text-lg font-semibold text-fg [overflow-wrap:anywhere]">{name}</h2>
+      {desc && <p className="mt-1 max-w-3xl text-sm text-fg-muted [overflow-wrap:anywhere]">{desc}</p>}
     </div>
   );
 }
@@ -357,7 +357,7 @@ function FocusNote({ graph, focus }: { graph: NonNullable<AppMapResponse["graph"
   const nodes = Array.isArray(graph.nodes) ? (graph.nodes as { id?: string; label?: string }[]) : [];
   const names = focus.map((id) => nodes.find((n) => n.id === id)?.label || id);
   return (
-    <p className="text-sm text-zinc-400" data-testid="app-map-focus">
+    <p className="text-sm text-fg-muted" data-testid="app-map-focus">
       Opened on {names.join(", ")}, from a chat answer.
     </p>
   );
@@ -369,7 +369,7 @@ function FlowNote({ graph, flow }: { graph: NonNullable<AppMapResponse["graph"]>
   // A journey kept back (below the ship gate) is never shown.
   const found = flows.find((f) => f && f.id === flow && f.hidden !== true && f.visible !== false);
   return (
-    <p className="text-sm text-zinc-400" data-testid="app-map-flow">
+    <p className="text-sm text-fg-muted" data-testid="app-map-flow">
       {found && typeof found.title === "string" ? `Opened on the journey ${found.title}, from a chat answer.` : "The journey from that answer is not on this map any more."}
     </p>
   );
@@ -441,7 +441,7 @@ function AskBox({ question, setQuestion }: { question: string; setQuestion: (q: 
           {busy ? "Asking" : "Ask"}
         </button>
       </form>
-      <p className="text-sm text-zinc-400">Chat answers from the map and the code, and keeps the question with your chats.</p>
+      <p className="text-sm text-fg-muted">Chat answers from the map and the code, and keeps the question with your chats.</p>
       {asked?.error && (
         <Callout variant="error" title="No answer this time">
           {asked.error}

@@ -146,8 +146,8 @@ function PluginPage() {
 
       {pend && (
         <Section id="pending" title={pend.kind === "install" ? "Install waiting for approval" : "Update waiting for approval"}>
-          <div className={`${cardClass} border-amber-500/30`} data-testid="pending-card">
-            <p className="text-sm text-zinc-300">
+          <div className={`${cardClass} border-warn-line`} data-testid="pending-card">
+            <p className="text-sm text-fg-secondary">
               {pend.kind === "install" ? (
                 <>
                   {pend.requested_by} asked to install version {pend.version}.
@@ -160,7 +160,7 @@ function PluginPage() {
               )}
             </p>
             {pend.widened.length > 0 && (
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-amber-200" data-testid="widened">
+              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-warn-strong" data-testid="widened">
                 {pend.widened.map((w) => (
                   <li key={w}>{w}</li>
                 ))}
@@ -168,12 +168,12 @@ function PluginPage() {
             )}
             {(pend.diff.added.length > 0 || pend.diff.removed.length > 0 || pend.diff.changed.length > 0) && (
               <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3" data-testid="pending-diff">
-                <DiffList title="Added" tone="text-emerald-300" items={pend.diff.added} sign="+" />
-                <DiffList title="Removed" tone="text-red-300" items={pend.diff.removed} sign="−" />
-                <DiffList title="Changed" tone="text-zinc-300" items={pend.diff.changed} sign="~" />
+                <DiffList title="Added" tone="text-good" items={pend.diff.added} sign="+" />
+                <DiffList title="Removed" tone="text-bad" items={pend.diff.removed} sign="−" />
+                <DiffList title="Changed" tone="text-fg-secondary" items={pend.diff.changed} sign="~" />
               </div>
             )}
-            <p className="mt-2 text-xs text-zinc-400">
+            <p className="mt-2 text-xs text-fg-muted">
               From commit {pend.sha.slice(0, 12)}, asked by {pend.requested_by}.
             </p>
             {p.can_approve_pending === false && p.why_not && (
@@ -205,36 +205,36 @@ function PluginPage() {
       <Section id="can-do" title="What it can do">
         <div className="grid gap-4 lg:grid-cols-3">
           <div className={cardClass}>
-            <h3 className="text-sm font-semibold text-zinc-100">Tools</h3>
+            <h3 className="text-sm font-semibold text-fg">Tools</h3>
             {p.tools.length === 0 ? (
-              <p className="mt-2 text-sm text-zinc-500">None. It only writes drafts.</p>
+              <p className="mt-2 text-sm text-fg-subtle">None. It only writes drafts.</p>
             ) : (
               <ul className="mt-2 space-y-2" data-testid="plugin-tools">
                 {p.tools.map((t) => (
                   <li key={t.name} className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                     <Code>{t.name}</Code>
                     <RiskChip risk={t.risk} />
-                    {t.ref && <span className="text-xs text-zinc-400">through {t.ref}</span>}
-                    {t.allow && t.allow.length > 0 && <span className="text-xs text-zinc-400">only {t.allow.join(", ")}</span>}
+                    {t.ref && <span className="text-xs text-fg-muted">through {t.ref}</span>}
+                    {t.allow && t.allow.length > 0 && <span className="text-xs text-fg-muted">only {t.allow.join(", ")}</span>}
                   </li>
                 ))}
               </ul>
             )}
           </div>
           <div className={cardClass}>
-            <h3 className="text-sm font-semibold text-zinc-100">Starts on</h3>
-            <ul className="mt-2 space-y-1 text-sm text-zinc-300" data-testid="plugin-triggers">
+            <h3 className="text-sm font-semibold text-fg">Starts on</h3>
+            <ul className="mt-2 space-y-1 text-sm text-fg-secondary" data-testid="plugin-triggers">
               {p.triggers.map((t, i) => (
                 <li key={i}>
                   {TRIGGER_LABEL[t.on] ?? t.on}
-                  {t.cron && <span className="text-zinc-500"> ({t.cron})</span>}
+                  {t.cron && <span className="text-fg-subtle"> ({t.cron})</span>}
                 </li>
               ))}
             </ul>
           </div>
           <div className={cardClass}>
-            <h3 className="text-sm font-semibold text-zinc-100">Makes</h3>
-            <ul className="mt-2 space-y-1 text-sm text-zinc-300" data-testid="plugin-outputs">
+            <h3 className="text-sm font-semibold text-fg">Makes</h3>
+            <ul className="mt-2 space-y-1 text-sm text-fg-secondary" data-testid="plugin-outputs">
               {p.outputs.map((o, i) => (
                 <li key={i}>
                   {o.type === "draft" ? `Drafts: ${(o.kinds ?? []).join(", ") || "any kind"}` : `Publishes through ${o.via ?? "a tool"} after ${o.approval?.min ?? 1} approval${(o.approval?.min ?? 1) === 1 ? "" : "s"}`}
@@ -329,7 +329,7 @@ function DiffList({ title, items, tone, sign }: { title: string; items: string[]
   if (items.length === 0) return null;
   return (
     <div className="min-w-0">
-      <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">{title}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{title}</p>
       <ul className={`mt-1 space-y-0.5 ${tone}`}>
         {items.map((i) => (
           <li key={i} className="min-w-0">
@@ -383,12 +383,12 @@ function BriefForm({ plugin, onStarted }: { plugin: InstalledPlugin; onStarted: 
         {Object.entries(form).map(([key, kind]) =>
           kind === "list" ? (
             <fieldset key={key}>
-              <legend className="mb-1.5 text-sm font-semibold capitalize text-zinc-100">{key}</legend>
+              <legend className="mb-1.5 text-sm font-semibold capitalize text-fg">{key}</legend>
               <div className="flex flex-wrap gap-3">
                 {(trig.channels ?? []).map((c) => {
                   const picked = Array.isArray(values[key]) && (values[key] as string[]).includes(c);
                   return (
-                    <label key={c} className="inline-flex items-center gap-2 text-sm text-zinc-300">
+                    <label key={c} className="inline-flex items-center gap-2 text-sm text-fg-secondary">
                       <input
                         type="checkbox"
                         checked={picked}
@@ -459,13 +459,13 @@ function UpdateOptions({ plugin, busy, act }: { plugin: InstalledPlugin; busy: s
           onChange={(on) => act("auto", () => pluginsApi.setOptions(plugin.id, { auto_update: on }), on ? "Updates on" : "Updates off")}
         />
         {pinned && (
-          <p className="text-sm text-amber-300" data-testid="pinned-note">
+          <p className="text-sm text-warn" data-testid="pinned-note">
             Pinned to commit {plugin.track.value.slice(0, 12)}: no updates until you follow a branch or tag again.
           </p>
         )}
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <p className="mb-1.5 text-sm font-semibold text-zinc-100">Follow</p>
+            <p className="mb-1.5 text-sm font-semibold text-fg">Follow</p>
             <Segmented
               label="Follow a branch, a tag or one commit"
               value={kind}
@@ -596,13 +596,13 @@ function LimitForm({ plugin, canEdit, act }: { plugin: InstalledPlugin; canEdit:
   return (
     <Section id="limit" title="Monthly token limit" description="Counts toward your team's limits too. When either is reached, the plugin stops starting runs until next month.">
       <div className={`${cardClass} flex flex-col gap-3`} data-testid="limit-card">
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-fg-secondary">
           {formatTokens(plugin.used_tokens)} used this month
           {plugin.monthly_tokens ? ` of ${formatTokens(plugin.monthly_tokens)}` : ", no limit of its own"}
         </p>
         {plugin.monthly_tokens > 0 && (
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800" role="meter" aria-label="Tokens used this month" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-            <div className={`h-full ${pct >= 100 ? "bg-red-400" : pct >= 80 ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${pct}%` }} />
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-control" role="meter" aria-label="Tokens used this month" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+            <div className={`h-full ${pct >= 100 ? "bg-bad-solid" : pct >= 80 ? "bg-warn-solid" : "bg-good-solid"}`} style={{ width: `${pct}%` }} />
           </div>
         )}
         {canEdit && (

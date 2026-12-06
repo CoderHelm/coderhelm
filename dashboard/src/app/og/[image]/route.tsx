@@ -1,3 +1,5 @@
+// ui-lint-allow-file raw-hex: the link preview image is drawn by next/og outside the page, with no stylesheet.
+// ui-lint-allow-file type-ramp: the same image is 1200 by 630 pixels, with its own sizes.
 // The link preview pictures (lib/link-preview.ts): one 1200x630 PNG per
 // top-level page, made at build time into out/og/<section>.png and served
 // from the dashboard's own origin. Each shows the mark, the section's name

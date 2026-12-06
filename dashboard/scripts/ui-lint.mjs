@@ -474,12 +474,11 @@ for (const file of walk(SRC)) {
 
 const TOKEN_FILES = new Set(["src/app/tokens.css", "src/lib/tokens.ts"]);
 /**
- * Files the token rules skip for now. Pages under src/app/ move onto the
- * tokens in their own pull request; until then only the shared components,
- * the shell and lib/ are held to them. Pages another pull request is
- * rebuilding right now adopt the rules when it lands.
+ * Files the token rules skip for now: pages another pull request is
+ * rebuilding right now (Pull requests, For you). They adopt the rules when
+ * it lands; take a path off this list in the change that moves it.
  */
-const TOKENS_LATER = [/^src\/app\/(?!layout\.tsx$|not-found\.tsx$|globals\.css$|tokens\.css$)/];
+const TOKENS_LATER = [/^src\/app\/prs\//, /^src\/app\/foryou\//];
 const tokensLater = (rel) => TOKENS_LATER.some((re) => re.test(rel));
 const SPACE_STEPS = new Set(["0", "px", "0.5", "1", "1.5", "2", "2.5", "3", "4", "5", "6", "8", "10", "12", "16", "20", "24", "auto", "full"]);
 const SPACE = /^-?(p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)-(.+)$/;

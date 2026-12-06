@@ -394,7 +394,7 @@ test("this period is compared with the one before, each thing counted once", asy
   await expect(row("Plain comments").locator("td").nth(2)).toHaveText("↓ −61%");
   // Colour follows the direction, and the arrow says it without colour.
   await expect(row("Runs (including reruns)").locator("td").nth(2).locator("span")).toHaveClass(/text-rose-400/);
-  await expect(row("Tickets worked on").locator("td").nth(2).locator("span")).toHaveClass(/text-emerald-400/);
+  await expect(row("Tickets worked on").locator("td").nth(2).locator("span")).toHaveClass(/text-good\b/);
   // Who asked was not recorded before: no fake jump from zero.
   await expect(row("People who asked").locator("td").nth(2)).toHaveText("Not comparable");
   const notes = page.getByTestId("compare-notes");

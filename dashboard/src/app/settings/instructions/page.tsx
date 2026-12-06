@@ -109,7 +109,7 @@ function InstructionsPage() {
       <ScopeBar label="Whose instructions" scope={scope} onScope={text.setScope} repos={repos} repo={repo} onRepo={text.setRepo} />
 
       <div className="max-w-3xl space-y-4">
-        <p className="text-sm text-zinc-400" data-testid="instructions-scope-note">
+        <p className="text-sm text-fg-muted" data-testid="instructions-scope-note">
           {isRepo
             ? `Added after the instructions for every repository, only in ${repo || "this repository"}.`
             : "Followed in every repository. A repository's own instructions are added after these."}
@@ -124,10 +124,10 @@ function InstructionsPage() {
               Nothing has changed. The editor stays hidden until the saved instructions load, so they can&apos;t be overwritten.
             </Problem>
           ) : generating ? (
-            <div role="status" className="flex flex-col items-center justify-center rounded-lg border border-zinc-800 py-12 text-center">
-              <div aria-hidden="true" className="mb-3 h-6 w-6 animate-spin rounded-full border-2 border-zinc-600 border-t-zinc-300 motion-reduce:animate-none" />
-              <p className="text-sm text-zinc-300">Reading this repository…</p>
-              <p className="mt-1 text-sm text-zinc-400">CoderHelm is learning its structure and conventions.</p>
+            <div role="status" className="flex flex-col items-center justify-center rounded-lg border border-line py-12 text-center">
+              <div aria-hidden="true" className="mb-3 h-6 w-6 animate-spin rounded-full border-2 border-line-emphasis border-t-fg-secondary motion-reduce:animate-none" />
+              <p className="text-sm text-fg-secondary">Reading this repository…</p>
+              <p className="mt-1 text-sm text-fg-muted">CoderHelm is learning its structure and conventions.</p>
             </div>
           ) : (
             <>
@@ -158,7 +158,7 @@ function InstructionsPage() {
               </Field>
               {generated.content && (
                 <SettingsDisclosure summary={isRepo ? "What CoderHelm learned about this repository" : "What CoderHelm learned about your team"}>
-                  <p className="text-sm text-zinc-400">
+                  <p className="text-sm text-fg-muted">
                     Written by CoderHelm and given to agents with your instructions. You can&apos;t edit it here.
                     {isRepo && " CoderHelm writes it again by itself after changes to the files it is read from, such as package.json, CI workflows, the README and review guidelines."}
                   </p>
@@ -177,7 +177,7 @@ function InstructionsPage() {
                       {generated.out_of_date_reasons?.length ? ` after ${joinWords(generated.out_of_date_reasons)}` : ""}. Writing it again replaces those edits.
                     </Problem>
                   )}
-                  <div className="max-h-96 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+                  <div className="max-h-96 overflow-y-auto rounded-lg border border-line bg-surface p-4">
                     <Markdown>{generated.content}</Markdown>
                   </div>
                 </SettingsDisclosure>
@@ -222,7 +222,7 @@ function AgentFileUpdated({ file }: { file: AgentFile }) {
   const line = updatedLine(file);
   if (!line) return null;
   return (
-    <p className="text-sm text-zinc-400" data-testid="agent-file-updated">
+    <p className="text-sm text-fg-muted" data-testid="agent-file-updated">
       {line}
     </p>
   );

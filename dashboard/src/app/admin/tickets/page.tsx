@@ -318,7 +318,7 @@ function AdminTicket({ id }: { id: string }) {
             <PanelSection title="Status">
               <div className="grid grid-cols-2 gap-3 @min-[860px]:grid-cols-1">
                 <div className="text-sm">
-                  <label htmlFor="ticket-status-select" className="mb-1.5 block font-medium text-zinc-300">Status</label>
+                  <label htmlFor="ticket-status-select" className="mb-1.5 block font-medium text-fg-secondary">Status</label>
                   <Select
                     id="ticket-status-select"
                     value={t.status}
@@ -334,7 +334,7 @@ function AdminTicket({ id }: { id: string }) {
                   />
                 </div>
                 <div className="text-sm">
-                  <label htmlFor="ticket-priority-select" className="mb-1.5 block font-medium text-zinc-300">Priority</label>
+                  <label htmlFor="ticket-priority-select" className="mb-1.5 block font-medium text-fg-secondary">Priority</label>
                   <Select
                     id="ticket-priority-select"
                     value={t.priority}
@@ -356,7 +356,7 @@ function AdminTicket({ id }: { id: string }) {
             <PanelSection title="Support view" testId="admin-support-view">
               {accessUntil ? (
                 <>
-                  <p className="mb-3 text-xs text-zinc-400">
+                  <p className="mb-3 text-xs text-fg-muted">
                     The team lets support look, read only, until {new Date(accessUntil).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} ({timeLeft(accessUntil)}).
                     The team sees every page you read.
                   </p>
@@ -365,7 +365,7 @@ function AdminTicket({ id }: { id: string }) {
                   </button>
                 </>
               ) : (
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-fg-muted">
                   Off. Ask the team to choose &quot;Let support look at this&quot; on the ticket, or turn it on in Settings, under Support access.
                 </p>
               )}

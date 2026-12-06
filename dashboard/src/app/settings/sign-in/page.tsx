@@ -31,8 +31,8 @@ export default function SignInSettingsGuarded() {
 function SummaryRow({ title, testId, children, link }: { title: string; testId: string; children: ReactNode; link: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3" data-testid={testId}>
-      <p className="w-40 shrink-0 text-sm font-medium text-zinc-100">{title}</p>
-      <p className="min-w-0 flex-1 basis-64 text-sm text-zinc-400 [overflow-wrap:anywhere]">{children}</p>
+      <p className="w-40 shrink-0 text-sm font-medium text-fg">{title}</p>
+      <p className="min-w-0 flex-1 basis-64 text-sm text-fg-muted [overflow-wrap:anywhere]">{children}</p>
       <span className="shrink-0 text-sm">{link}</span>
     </div>
   );
@@ -169,13 +169,13 @@ function SignInSettingsPage() {
       <div className="max-w-3xl space-y-8">
         <SettingsSection id="summary" title="At a glance">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-testid="two-factor-summary">
-            <p className="w-40 shrink-0 text-sm font-medium text-zinc-100">Two-factor sign-in</p>
+            <p className="w-40 shrink-0 text-sm font-medium text-fg">Two-factor sign-in</p>
             <div className="min-w-0 flex-1 basis-64 text-sm">
-              <p id="require-2fa-label" className="text-zinc-300">
+              <p id="require-2fa-label" className="text-fg-secondary">
                 <span className="sr-only">Require two-factor sign-in{selfHosted ? "" : " for this team"}. </span>
                 {twoFactorWords}
               </p>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-zinc-400">
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-fg-muted">
                 <StatusDot tone={without === 0 ? "success" : required ? "attention" : "muted"} />
                 <span data-testid="without-2fa">
                   {without === 0
@@ -187,7 +187,7 @@ function SignInSettingsPage() {
                 </Link>
               </p>
               {!required && !canTurnOn && (
-                <p className="mt-1 text-amber-300" data-testid="set-up-yours-first">
+                <p className="mt-1 text-warn" data-testid="set-up-yours-first">
                   Set it up for yourself first in{" "}
                   <Link href="/settings/security" className={linkButton}>
                     Settings, Security
@@ -211,11 +211,11 @@ function SignInSettingsPage() {
               const linked = people.filter((p) => (o.provider === "okta" ? p.okta_linked : p.microsoft_linked)).length;
               return (
                 <div key={o.provider} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3" data-testid={`provider-${o.provider}`}>
-                  <p className="flex w-40 shrink-0 items-center gap-2 text-sm font-medium text-zinc-100">
+                  <p className="flex w-40 shrink-0 items-center gap-2 text-sm font-medium text-fg">
                     {o.provider === "okta" ? <OktaMark className="h-4 w-4" /> : <MicrosoftMark className="h-4 w-4" />}
                     {o.name}
                   </p>
-                  <p className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-2 text-sm text-zinc-400">
+                  <p className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-2 text-sm text-fg-muted">
                     <StatusDot tone={st.tone} />
                     <span data-testid={`provider-state-${o.provider}`}>{st.words}</span>
                     {st.on && (
@@ -223,7 +223,7 @@ function SignInSettingsPage() {
                         · {linked} of {people.length} linked
                       </span>
                     )}
-                    {data.require_sso === o.provider && <span className="text-emerald-300">· Required</span>}
+                    {data.require_sso === o.provider && <span className="text-good">· Required</span>}
                   </p>
                   <Link
                     href={`${providerPage(o.provider)}${st.available && o.set_up ? "" : "#setup"}`}

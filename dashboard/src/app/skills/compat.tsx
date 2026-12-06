@@ -55,29 +55,29 @@ export const STEP_STATUS: Record<RequirementStatus, { label: string; means: stri
   available: {
     label: "Runs as written",
     means: "CoderHelm has exactly what this step uses.",
-    dot: "border-emerald-500/50 bg-emerald-500/15 text-emerald-300",
-    text: "text-emerald-300",
+    dot: "border-good-line bg-good-soft text-good",
+    text: "text-good",
     icon: <CheckSmall />,
   },
   translated: {
     label: "Translated",
     means: "CoderHelm does this with its own tool, named below.",
-    dot: "border-blue-500/50 bg-blue-500/15 text-blue-300",
-    text: "text-blue-300",
+    dot: "border-accent-line bg-accent-soft text-accent",
+    text: "text-accent",
     icon: <SwapIcon />,
   },
   missing: {
     label: "Needs a tool",
     means: "Nothing connected to CoderHelm does this yet.",
-    dot: "border-amber-500/50 bg-amber-500/15 text-amber-300",
-    text: "text-amber-300",
+    dot: "border-warn-line bg-warn-soft text-warn",
+    text: "text-warn",
     icon: <PlugIcon />,
   },
   blocked: {
     label: "Write blocked",
     means: "It writes to an outside system, and no connected tool can.",
-    dot: "border-red-500/50 bg-red-500/15 text-red-300",
-    text: "text-red-300",
+    dot: "border-bad-line bg-bad-soft text-bad",
+    text: "text-bad",
     icon: <LockIcon />,
   },
 };
@@ -204,38 +204,38 @@ export function CompatOverview({
   const checked = counts.ready + counts.translated + counts.needs_tools;
   const waiting = counts.unchecked + counts.stale + counts.failed + counts.partial;
   const tiles: { key: Badge; label: string; n: number; tone: string }[] = [
-    { key: "ready", label: "Ready", n: counts.ready, tone: "bg-emerald-400" },
-    { key: "translated", label: "Translated", n: counts.translated, tone: "bg-blue-400" },
-    { key: "needs_tools", label: "Need tools", n: counts.needs_tools, tone: "bg-amber-400" },
+    { key: "ready", label: "Ready", n: counts.ready, tone: "bg-good-solid" },
+    { key: "translated", label: "Translated", n: counts.translated, tone: "bg-accent-solid" },
+    { key: "needs_tools", label: "Need tools", n: counts.needs_tools, tone: "bg-warn-solid" },
   ];
   const total = Math.max(1, items.length);
   return (
     <details
       open={overviewOpen || !!filter}
       onToggle={(e) => setOverviewOpen(e.currentTarget.open)}
-      className="group mt-6 min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/40"
+      className="group mt-6 min-w-0 rounded-lg border border-line bg-surface"
       data-testid="compat-overview"
       aria-labelledby="compat-overview-heading"
     >
       {/* One line until opened: what needs a look, and a way to review it. */}
       <summary className={`flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-4 py-2.5 [&::-webkit-details-marker]:hidden ${focusRing}`}>
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-          <h2 id="compat-overview-heading" className="text-sm font-semibold text-zinc-100">
+          <h2 id="compat-overview-heading" className="text-sm font-semibold text-fg">
             How CoderHelm runs your skills
           </h2>
-          <span className="text-sm text-zinc-400">
+          <span className="text-sm text-fg-muted">
             {counts.needs_tools > 0 ? `${counts.needs_tools} need a tool you haven't connected` : `${checked} of ${items.length} checked`}
           </span>
         </span>
-        <span className="text-sm text-zinc-300 underline underline-offset-4 group-open:hidden">Review</span>
-        <span className="hidden text-sm text-zinc-300 underline underline-offset-4 group-open:inline">Hide</span>
+        <span className="text-sm text-fg-secondary underline underline-offset-4 group-open:hidden">Review</span>
+        <span className="hidden text-sm text-fg-secondary underline underline-offset-4 group-open:inline">Hide</span>
       </summary>
-      <div className="border-t border-zinc-800 px-4 pb-4 pt-3">
-      <p className="text-xs text-zinc-400">
+      <div className="border-t border-line px-4 pb-4 pt-3">
+      <p className="text-xs text-fg-muted">
         {checked} of {items.length} checked against what your team has connected
         {waiting > 0 && <> · {waiting} waiting for a check</>}
       </p>
-      <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
+      <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-control" aria-hidden="true">
         {tiles.map((t) => (t.n > 0 ? <span key={t.key} className={t.tone} style={{ width: `${(t.n / total) * 100}%` }} /> : null))}
       </div>
       <div role="group" aria-label="Show items" className="mt-3 flex flex-wrap gap-2">
@@ -246,7 +246,7 @@ export function CompatOverview({
             aria-pressed={filter === t.key}
             onClick={() => onFilter(filter === t.key ? "" : t.key)}
             className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-1.5 text-sm ${
-              filter === t.key ? "border-zinc-400 bg-zinc-800 text-zinc-100" : "border-zinc-800 text-zinc-300 hover:border-zinc-600"
+              filter === t.key ? "border-fg-muted bg-control text-fg" : "border-line text-fg-secondary hover:border-line-emphasis"
             } ${focusRing}`}
           >
             <span aria-hidden="true" className={`h-2 w-2 rounded-full ${t.tone}`} />
@@ -255,8 +255,8 @@ export function CompatOverview({
         ))}
       </div>
       {needs.length > 0 && (
-        <div className="mt-4 border-t border-zinc-800 pt-4">
-          <p className="text-xs font-medium text-zinc-400">Most needed</p>
+        <div className="mt-4 border-t border-line pt-4">
+          <p className="text-xs font-medium text-fg-muted">Most needed</p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {needs.slice(0, 6).map((n) => {
               const key = `need:${n.name.toLowerCase()}`;
@@ -267,11 +267,11 @@ export function CompatOverview({
                     aria-pressed={filter === key}
                     onClick={() => onFilter(filter === key ? "" : key)}
                     className={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-left text-xs ${
-                      filter === key ? "border-amber-400/60 bg-amber-500/15 text-amber-100" : "border-amber-500/30 bg-amber-500/5 text-amber-200 hover:bg-amber-500/10"
+                      filter === key ? "border-warn-line bg-warn-soft text-warn-strong" : "border-warn-line bg-warn-soft text-warn-strong hover:bg-warn-soft"
                     } ${focusRing}`}
                   >
                     <span className="min-w-0 font-medium wrap-anywhere">{n.name}</span>
-                    <span className="shrink-0 whitespace-nowrap text-amber-200/70">
+                    <span className="shrink-0 whitespace-nowrap text-warn-strong/70">
                       needed by {n.items} item{n.items === 1 ? "" : "s"}
                     </span>
                   </button>
@@ -282,21 +282,21 @@ export function CompatOverview({
         </div>
       )}
       {local.length > 0 && (
-        <details className="mt-4 border-t border-zinc-800 pt-4" data-testid="compat-local">
-          <summary className={`cursor-pointer text-xs font-medium text-zinc-400 hover:text-zinc-300 rounded ${focusRing}`}>
+        <details className="mt-4 border-t border-line pt-4" data-testid="compat-local">
+          <summary className={`cursor-pointer text-xs font-medium text-fg-muted hover:text-fg-secondary rounded ${focusRing}`}>
             Assumes a local machine ({local.length})
           </summary>
-          <p className="mt-2 text-xs text-zinc-400">Nothing to connect: these only exist on a person&apos;s own computer. What CoderHelm does instead:</p>
+          <p className="mt-2 text-xs text-fg-muted">Nothing to connect: these only exist on a person&apos;s own computer. What CoderHelm does instead:</p>
           <ul className="mt-2 space-y-1.5">
             {local.map((n) => (
-              <li key={n.name} className="text-sm text-zinc-300">
+              <li key={n.name} className="text-sm text-fg-secondary">
                 <span className="inline-flex flex-wrap items-center gap-2">
                   <span className="font-medium">{n.name}</span>
                   <ListChip tone="muted">
                     {n.items} item{n.items === 1 ? "" : "s"}
                   </ListChip>
                 </span>
-                {n.instead && <span className="block text-xs text-zinc-400">{n.instead}</span>}
+                {n.instead && <span className="block text-xs text-fg-muted">{n.instead}</span>}
               </li>
             ))}
           </ul>
@@ -364,10 +364,10 @@ export function CompatSection({
     <section aria-labelledby="compat-heading" className="min-w-0" data-testid="compat-section">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="compat-heading" className="text-sm font-semibold text-zinc-100">
+          <h2 id="compat-heading" className="text-sm font-semibold text-fg">
             How CoderHelm runs this
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-zinc-400">
+          <p className="mt-1 max-w-prose text-sm text-fg-muted">
             CoderHelm read every step and checked each tool and command it relies on against what your team has connected.
             {agentNote && " For an agent, that is the read-only tools its own file lists: those are all it gets when asked."}
           </p>
@@ -379,14 +379,14 @@ export function CompatSection({
         )}
       </div>
 
-      <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-800 p-5">
+      <div className="min-w-0 rounded-lg border border-line bg-surface">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line p-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <CompatBadge item={item} />
-              {c?.summary && badge !== "unchecked" && <p className="min-w-0 text-sm text-zinc-200 wrap-anywhere" data-testid="compat-summary">{c.summary}</p>}
+              {c?.summary && badge !== "unchecked" && <p className="min-w-0 text-sm text-fg wrap-anywhere" data-testid="compat-summary">{c.summary}</p>}
             </div>
-            <p className="mt-1.5 text-xs text-zinc-400">
+            <p className="mt-1.5 text-xs text-fg-muted">
               {!c
                 ? "CoderHelm checks each item after it syncs, or when an admin asks."
                 : badge === "stale"
@@ -399,7 +399,7 @@ export function CompatSection({
         </div>
 
         {(c?.notes?.length ?? 0) > 0 && badge !== "stale" && (
-          <ul className="border-b border-zinc-800 px-5 py-3 text-xs text-zinc-400 wrap-anywhere" data-testid="compat-notes">
+          <ul className="border-b border-line px-5 py-3 text-xs text-fg-muted wrap-anywhere" data-testid="compat-notes">
             {c!.notes!.map((n) => (
               <li key={n}>{n}</li>
             ))}
@@ -411,7 +411,7 @@ export function CompatSection({
         {steps.length > 0 ? (
           <StepList steps={steps} />
         ) : c && badge !== "failed" && badge !== "partial" ? (
-          <p className="p-5 text-sm text-zinc-400">No steps were found in this item.</p>
+          <p className="p-5 text-sm text-fg-muted">No steps were found in this item.</p>
         ) : null}
       </div>
 
@@ -427,9 +427,9 @@ export function CompatSection({
 /** What to connect, like a setup checklist: each with its fix and a link. */
 function NeedsList({ needs }: { needs: CompatNeed[] }) {
   return (
-    <div className="border-b border-zinc-800 p-5" data-testid="compat-needs">
-      <h3 className="text-xs font-medium text-zinc-400">To run every step</h3>
-      <ul className="mt-2 divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+    <div className="border-b border-line p-5" data-testid="compat-needs">
+      <h3 className="text-xs font-medium text-fg-muted">To run every step</h3>
+      <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
         {needs.map((n) => {
           const link = linkFor(n);
           const s = STEP_STATUS[n.status === "blocked" ? "blocked" : "missing"];
@@ -439,15 +439,15 @@ function NeedsList({ needs }: { needs: CompatNeed[] }) {
                 {s.icon}
               </span>
               <div className="min-w-0 flex-1 basis-48">
-                <p className="text-sm text-zinc-100">
+                <p className="text-sm text-fg">
                   <span className="font-medium">{n.name}</span>
-                  <span className="text-zinc-500">
+                  <span className="text-fg-subtle">
                     {" "}
                     · {n.status === "blocked" ? "a write" : "needed"} in {n.steps} step{n.steps === 1 ? "" : "s"}
                   </span>
                 </p>
-                {n.fix && <p className="mt-0.5 text-sm text-zinc-400">{n.fix}</p>}
-                {n.local && n.instead && <p className="mt-0.5 text-xs text-zinc-400">Assumes a local machine. Instead: {n.instead}</p>}
+                {n.fix && <p className="mt-0.5 text-sm text-fg-muted">{n.fix}</p>}
+                {n.local && n.instead && <p className="mt-0.5 text-xs text-fg-muted">Assumes a local machine. Instead: {n.instead}</p>}
               </div>
               {link && (
                 <Link href={link.href} className={`${secondaryButton} min-h-8 px-3 py-1 text-xs`}>
@@ -481,20 +481,20 @@ function StepList({ steps }: { steps: CompatStep[] }) {
         </ol>
       )}
       {skipped.length > 0 && (
-        <details className={`group ${runs.length > 0 ? "mt-4 border-t border-zinc-800 pt-3" : ""}`} data-testid="compat-not-needed">
-          <summary className={`flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-xs text-zinc-400 hover:text-zinc-300 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+        <details className={`group ${runs.length > 0 ? "mt-4 border-t border-line pt-3" : ""}`} data-testid="compat-not-needed">
+          <summary className={`flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded text-xs text-fg-muted hover:text-fg-secondary [&::-webkit-details-marker]:hidden ${focusRing}`}>
             <span aria-hidden="true" className="transition-transform group-open:rotate-90 motion-reduce:transition-none">
               <ChevronRightIcon />
             </span>
             Not needed on CoderHelm ({skipped.length})
           </summary>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-fg-muted">
             These only set up a person&apos;s own computer. CoderHelm already works through your GitHub installation and keeps files with the run.
           </p>
           <ul className="mt-2 space-y-1">
             {skipped.map(({ s, i }) => (
-              <li key={`${i}-${s.title}`} className="text-sm text-zinc-400 [overflow-wrap:anywhere]" data-testid="compat-step-not-needed">
-                <span className="mr-1.5 tabular-nums text-zinc-500">{i + 1}.</span>
+              <li key={`${i}-${s.title}`} className="text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="compat-step-not-needed">
+                <span className="mr-1.5 tabular-nums text-fg-subtle">{i + 1}.</span>
                 {s.title}
               </li>
             ))}
@@ -516,21 +516,21 @@ function StepRow({ step, index, last }: { step: CompatStep; index: number; last:
   const id = `step-${index}-details`;
   return (
     <li className="relative flex gap-3 pb-5 last:pb-0" data-testid="compat-step" data-status={status}>
-      {!last && <span aria-hidden="true" className="absolute left-[15px] top-8 bottom-0 w-px bg-zinc-800" />}
+      {!last && <span aria-hidden="true" className="absolute left-[15px] top-8 bottom-0 w-px bg-control" />}
       <span aria-hidden="true" className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${s.dot}`}>
         {s.icon}
       </span>
       <div className="min-w-0 flex-1 pt-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p className="min-w-0 text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]">
-            <span className="mr-1.5 tabular-nums text-zinc-500">{index + 1}.</span>
+          <p className="min-w-0 text-sm font-medium text-fg [overflow-wrap:anywhere]">
+            <span className="mr-1.5 tabular-nums text-fg-subtle">{index + 1}.</span>
             {step.title}
           </p>
           <span className={`text-xs font-medium ${s.text}`} title={s.means}>
             {s.label}
           </span>
         </div>
-        {step.does && <p className="mt-0.5 text-sm text-zinc-400">{step.does}</p>}
+        {step.does && <p className="mt-0.5 text-sm text-fg-muted">{step.does}</p>}
         {reqs.length > 0 && (
           <>
             <button
@@ -538,7 +538,7 @@ function StepRow({ step, index, last }: { step: CompatStep; index: number; last:
               aria-expanded={open}
               aria-controls={id}
               onClick={() => setOpen(!open)}
-              className={`mt-1.5 inline-flex min-h-7 items-center gap-1 rounded text-xs text-zinc-400 hover:text-zinc-200 ${focusRing}`}
+              className={`mt-1.5 inline-flex min-h-7 items-center gap-1 rounded text-xs text-fg-muted hover:text-fg ${focusRing}`}
             >
               <span aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
                 <ChevronRightIcon />
@@ -546,13 +546,13 @@ function StepRow({ step, index, last }: { step: CompatStep; index: number; last:
               {open ? "Hide" : "Show"} what it relies on ({reqs.length})
             </button>
             {open && (
-              <div id={id} className="mt-2 overflow-hidden rounded-lg border border-zinc-800">
-                <div className="hidden grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] gap-2 border-b border-zinc-800 bg-zinc-950/40 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400 sm:grid">
+              <div id={id} className="mt-2 overflow-hidden rounded-lg border border-line">
+                <div className="hidden grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] gap-2 border-b border-line bg-inset px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-fg-muted sm:grid">
                   <span>The skill asks for</span>
                   <span />
                   <span>CoderHelm uses</span>
                 </div>
-                <ul className="divide-y divide-zinc-800">
+                <ul className="divide-y divide-line">
                   {reqs.map((r, i) => (
                     <RequirementRow key={`${i}-${r.asks}`} r={r} />
                   ))}
@@ -569,10 +569,10 @@ function StepRow({ step, index, last }: { step: CompatStep; index: number; last:
 function Chip({ children, tone = "zinc" }: { children: ReactNode; tone?: "zinc" | "sky" | "emerald" }) {
   const cls =
     tone === "sky"
-      ? "border-blue-500/30 bg-blue-500/10 text-blue-200"
+      ? "border-accent-line bg-accent-soft text-accent-strong"
       : tone === "emerald"
-        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-        : "border-zinc-700 bg-zinc-950 text-zinc-300";
+        ? "border-good-line bg-good-soft text-good-strong"
+        : "border-line-strong bg-canvas text-fg-secondary";
   return <span className={`inline-flex max-w-full items-center rounded-md border px-1.5 py-0.5 font-mono text-xs [overflow-wrap:anywhere] ${cls}`}>{children}</span>;
 }
 
@@ -586,10 +586,10 @@ function RequirementRow({ r }: { r: Requirement }) {
       <div className="min-w-0">
         <span className="sr-only">The skill asks for: </span>
         <Chip>{r.asks}</Chip>
-        <span className="ml-1.5 text-xs text-zinc-400">{KIND_WORD[r.kind] ?? r.kind}</span>
-        {r.write === "outside" && <span className="ml-1.5 text-xs text-red-300">writes outside</span>}
+        <span className="ml-1.5 text-xs text-fg-muted">{KIND_WORD[r.kind] ?? r.kind}</span>
+        {r.write === "outside" && <span className="ml-1.5 text-xs text-bad">writes outside</span>}
       </div>
-      <span aria-hidden="true" className="hidden pt-0.5 text-xs text-zinc-400 sm:block">
+      <span aria-hidden="true" className="hidden pt-0.5 text-xs text-fg-muted sm:block">
         uses
       </span>
       <div className="min-w-0">
@@ -610,8 +610,8 @@ function RequirementRow({ r }: { r: Requirement }) {
             <p className={`text-xs font-medium ${s.text}`}>
               {r.status === "blocked" ? "Can't write there" : link ? "Not connected in CoderHelm" : r.instead ? "Assumes a local machine" : "Not available in CoderHelm"}
             </p>
-            {r.fix && <p className="mt-0.5 text-xs text-zinc-400">{r.fix}</p>}
-            {r.instead && <p className="mt-0.5 text-xs text-zinc-400">Instead: {r.instead}</p>}
+            {r.fix && <p className="mt-0.5 text-xs text-fg-muted">{r.fix}</p>}
+            {r.instead && <p className="mt-0.5 text-xs text-fg-muted">Instead: {r.instead}</p>}
             {link && (
               <Link href={link.href} className={`${linkButton} mt-0.5 text-xs`}>
                 {link.text.replace(/^(Connect|Add credentials)/, (m) => (m === "Connect" ? `Connect ${r.needs || "it"}` : `Add ${r.needs || "its"} credentials`))}
@@ -640,18 +640,18 @@ function VersionChoice({
 }) {
   const on = !!item.use_translated;
   return (
-    <div className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-5" data-testid="compat-version">
+    <div className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line bg-surface p-4" data-testid="compat-version">
       <div className="min-w-0 flex-1 basis-64">
-        <p className="text-sm font-medium text-zinc-100">Use the translated version</p>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="text-sm font-medium text-fg">Use the translated version</p>
+        <p className="mt-1 text-sm text-fg-muted">
           Agents read the version rewritten for CoderHelm&apos;s own tools, with every gap marked so a run reports it instead of skipping
           it. The repository file doesn&apos;t change, and the original stays here.
         </p>
         {on && !usable && (
-          <p className="mt-1 text-xs text-amber-300">The text changed since the translation, so agents read the original until the next check.</p>
+          <p className="mt-1 text-xs text-warn">The text changed since the translation, so agents read the original until the next check.</p>
         )}
         {item.translated_by && (
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-fg-muted">
             Last switched {on ? "on" : "off"} by {item.translated_by} {item.translated_at ? ago(item.translated_at) : ""}.
           </p>
         )}
@@ -659,7 +659,7 @@ function VersionChoice({
       {canManage ? (
         <ToolSwitch on={on} label={`Give agents the translated version of ${item.name}`} busy={busy} onToggle={() => onChange(!on)} />
       ) : (
-        <span className="text-sm text-zinc-300">{on ? "On" : "Off"}</span>
+        <span className="text-sm text-fg-secondary">{on ? "On" : "Off"}</span>
       )}
     </div>
   );
@@ -683,18 +683,18 @@ function TextViews({ original, translated }: { original: string; translated: str
   return (
     <div className="mt-6 min-w-0" data-testid="compat-text">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-zinc-100">The text</h3>
+        <h3 className="text-sm font-semibold text-fg">The text</h3>
         {translated && <Segmented label="Which text" options={options} value={view} onChange={setView} />}
       </div>
       {/* A wide table scrolls inside its own box instead of running past the card. */}
-      <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-5 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto">
+      <div className="min-w-0 rounded-lg border border-line bg-surface p-4 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto">
         {view === "original" && <Markdown>{text || "_This file has no text after its settings._"}</Markdown>}
         {view === "translated" && <Markdown>{translated}</Markdown>}
         {view === "changes" && (
           <>
-            <p className="mb-2 text-xs text-zinc-400">
-              {changed} line{changed === 1 ? "" : "s"} changed. <span className="text-red-300">Removed lines</span> are from the original,{" "}
-              <span className="text-emerald-300">added lines</span> from the translation.
+            <p className="mb-2 text-xs text-fg-muted">
+              {changed} line{changed === 1 ? "" : "s"} changed. <span className="text-bad">Removed lines</span> are from the original,{" "}
+              <span className="text-good">added lines</span> from the translation.
             </p>
             <CodeBlock
               code={diff.map((d) => `${d.kind === "added" ? "+" : d.kind === "removed" ? "-" : " "}${d.text}`).join("\n")}

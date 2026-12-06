@@ -21,6 +21,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GraphNeighborhood } from "@/lib/api";
 import { focusRing } from "@/components/ui";
+import { TOKENS } from "@/lib/tokens";
 
 export type NodeKind = "center" | "import" | "importer" | "symbol";
 export type Filterable = Exclude<NodeKind, "center">;
@@ -45,10 +46,10 @@ interface Shown extends Pt {
 
 /** One look per kind, used by the nodes and the legend alike. */
 export const KIND: Record<NodeKind, { fill: string; dot: string; label: string }> = {
-  center: { fill: "#34d399", dot: "bg-emerald-400", label: "selected file" },
-  import: { fill: "#a78bfa", dot: "bg-violet-400", label: "files it imports" },
-  importer: { fill: "#60a5fa", dot: "bg-blue-400", label: "files that use it" },
-  symbol: { fill: "#fbbf24", dot: "bg-amber-400", label: "its symbols" },
+  center: { fill: TOKENS["good-solid"], dot: "bg-good-solid", label: "selected file" },
+  import: { fill: TOKENS["done-solid"], dot: "bg-done-solid", label: "files it imports" },
+  importer: { fill: TOKENS["accent-solid"], dot: "bg-accent-solid", label: "files that use it" },
+  symbol: { fill: TOKENS["warn-solid"], dot: "bg-warn-solid", label: "its symbols" },
 };
 
 const RADIUS: Record<NodeKind, number> = { center: 8, import: 5.5, importer: 5.5, symbol: 4 };
@@ -394,7 +395,7 @@ export function GraphExplorer({
   const ids = [...shown.keys()];
 
   return (
-    <div ref={box} className="relative w-full rounded-lg border border-zinc-800 bg-zinc-950 overflow-hidden" style={{ height }}>
+    <div ref={box} className="relative w-full rounded-lg border border-line bg-canvas overflow-hidden" style={{ height }}>
       {width > 0 && (
         <svg
           width={width}
@@ -423,7 +424,7 @@ export function GraphExplorer({
                   y1={s.y}
                   x2={t.x}
                   y2={t.y}
-                  stroke={lit ? "#a1a1aa" : "#52525b"}
+                  stroke={lit ? TOKENS["fg-muted"] : TOKENS["line-emphasis"]}
                   strokeWidth={1}
                   style={{ opacity: base * Math.min(s.o, t.o) }}
                   className="transition-opacity duration-150 ease-out motion-reduce:transition-none"
@@ -471,14 +472,14 @@ export function GraphExplorer({
                   : {})}
               >
                 <circle r={RADIUS[n.kind] + 3} fill="transparent" stroke="transparent" strokeWidth={2} />
-                <circle r={RADIUS[n.kind]} fill={KIND[n.kind].fill} stroke="#09090b" strokeWidth={1.5} />
+                <circle r={RADIUS[n.kind]} fill={KIND[n.kind].fill} stroke={TOKENS.canvas} strokeWidth={1.5} />
                 <text
                   y={RADIUS[n.kind] + 3 + FONT_PX}
                   textAnchor="middle"
                   fontSize={FONT_PX}
                   fontWeight={n.kind === "center" ? 500 : 400}
-                  fill={n.kind === "center" ? "#f4f4f5" : "#a1a1aa"}
-                  stroke="#09090b"
+                  fill={n.kind === "center" ? TOKENS.fg : TOKENS["fg-muted"]}
+                  stroke={TOKENS.canvas}
                   strokeWidth={3}
                   strokeLinejoin="round"
                   style={{ paintOrder: "stroke", opacity: showLabel ? 1 : 0, pointerEvents: showLabel ? undefined : "none" }}
@@ -505,7 +506,7 @@ export function GraphLegend({
   onToggle: (kind: Filterable) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-2 mt-2 text-xs text-zinc-400" role="group" aria-label="Show in the explorer">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-2 mt-2 text-xs text-fg-muted" role="group" aria-label="Show in the explorer">
       <span className="inline-flex items-center gap-1.5 px-2 py-0.5">
         <span aria-hidden="true" className={`size-2 rounded-full ${KIND.center.dot}`} />
         {KIND.center.label}
@@ -519,7 +520,7 @@ export function GraphLegend({
             aria-pressed={on}
             onClick={() => onToggle(k)}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 transition-colors duration-150 motion-reduce:transition-none ${focusRing} ${
-              on ? "border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-zinc-100" : "border-zinc-800 text-zinc-500 hover:text-zinc-300"
+              on ? "border-line-strong bg-raised text-fg-secondary hover:text-fg" : "border-line text-fg-subtle hover:text-fg-secondary"
             }`}
           >
             <span aria-hidden="true" className={`size-2 rounded-full ${KIND[k].dot} ${on ? "" : "opacity-30"}`} />
@@ -527,7 +528,7 @@ export function GraphLegend({
           </button>
         );
       })}
-      <span className="text-zinc-500 px-2">Pick a file node to move to it.</span>
+      <span className="text-fg-subtle px-2">Pick a file node to move to it.</span>
     </div>
   );
 }

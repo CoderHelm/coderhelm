@@ -110,7 +110,7 @@ test("Run page: a ticket from a behind site gets one quiet line about its commen
   await expect(line).toContainText("Comments on this ticket may be incomplete: its Jira site runs an older CoderHelm app (version 6.8.0, latest 6.11.0)");
   await expect(line.getByRole("link", { name: "Update the app" })).toHaveAttribute("href", BEHIND.install_url);
   // Quiet: a plain line, not a warning box.
-  await expect(line).toHaveClass(/text-zinc-400/);
+  await expect(line).toHaveClass(/text-fg-muted/);
 });
 
 test("Run page: no line when the site is current", async ({ page }) => {

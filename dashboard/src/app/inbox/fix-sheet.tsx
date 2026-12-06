@@ -79,13 +79,13 @@ export function FixSheet({
         </>
       }
     >
-      <div className="space-y-3 text-sm text-zinc-300">
+      <div className="space-y-3 text-sm text-fg-secondary">
         {checks.length > 0 ? (
           <>
             <p>{checks.length === 1 ? "This check fails:" : `These ${checks.length} checks fail:`}</p>
             <ul className="space-y-1" data-testid="fix-checks">
               {checks.map((c) => (
-                <li key={c} className="rounded-md border border-red-500/30 bg-red-500/5 px-3 py-2 text-zinc-100 [overflow-wrap:anywhere]">
+                <li key={c} className="rounded-md border border-bad-line bg-bad-soft px-3 py-2 text-fg [overflow-wrap:anywhere]">
                   {c}
                 </li>
               ))}
@@ -94,9 +94,9 @@ export function FixSheet({
         ) : (
           <p>A check fails on this pull request.</p>
         )}
-        <p className="text-zinc-400">CoderHelm picks its run up again on the same pull request, reads why each check failed and pushes a fix.</p>
+        <p className="text-fg-muted">CoderHelm picks its run up again on the same pull request, reads why each check failed and pushes a fix.</p>
         {error && (
-          <p role="alert" className="text-red-400">
+          <p role="alert" className="text-bad">
             {error}
           </p>
         )}

@@ -28,6 +28,7 @@ import { SaveBar } from "@/components/settings";
 import { useCan } from "@/hooks/use-can";
 import { cardClass, Page, PageHeader, Section } from "@/components/page";
 import { buttonClass, focusRing, inputClass, smallSecondaryButton } from "@/components/ui";
+import { CHART, TOKENS } from "@/lib/tokens";
 
 // What CoderHelm learned from how its work was received (comments acted on
 // or dismissed, ratings, merges, reverts, CI), and every change in its
@@ -35,7 +36,7 @@ import { buttonClass, focusRing, inputClass, smallSecondaryButton } from "@/comp
 
 // Categorical slots for the dark chart surface (the first two match
 // Analytics). Text never takes a series color.
-const SERIES = ["#3987e5", "#d95926", "#2ba99b", "#a77de8", "#c9a227"];
+const SERIES = [TOKENS["chart-1"], TOKENS["chart-2"], TOKENS["chart-3"], TOKENS["chart-4"], TOKENS["chart-5"]];
 const MAX_SERIES = 4;
 
 const DAYS = [
@@ -91,7 +92,7 @@ function Table({ head, rows, empty, label }: { head: string[]; rows: ReactNode[]
       columns={columns}
       rows={rows}
       rowKey={(_, i) => String(i)}
-      empty={<p className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400">{empty}</p>}
+      empty={<p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">{empty}</p>}
     />
   );
   // A wide table keeps a minimum width from sm: up and scrolls inside its own
@@ -108,20 +109,20 @@ function Table({ head, rows, empty, label }: { head: string[]; rows: ReactNode[]
 function ChartTip({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-950/95 px-3 py-2 shadow-xl">
-      <p className="mb-1 text-xs text-zinc-400">{label ? shortDay(label) : ""}</p>
+    <div className="rounded-lg border border-line bg-inset px-3 py-2 shadow-xl">
+      <p className="mb-1 text-xs text-fg-muted">{label ? shortDay(label) : ""}</p>
       {payload.map((p) => (
         <div key={p.name} className="flex items-center gap-2 text-xs">
           <span className="h-2 w-2 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-          <span className="text-zinc-400">{p.name}</span>
-          <span className="ml-auto pl-3 font-medium tabular-nums text-zinc-100">{signed(p.value)}</span>
+          <span className="text-fg-muted">{p.name}</span>
+          <span className="ml-auto pl-3 font-medium tabular-nums text-fg">{signed(p.value)}</span>
         </div>
       ))}
     </div>
   );
 }
 
-const axis = { stroke: "transparent", tick: { fill: "#71717a", fontSize: 11 }, tickLine: false, axisLine: false };
+const axis = { stroke: "transparent", tick: { fill: CHART.tick, fontSize: CHART.fontSize }, tickLine: false, axisLine: false };
 
 /** Average reward per day for each agent or repository (the busiest few; the rest as "Other"). */
 function trendSeries(trend: Learning["trend"], by: "agent" | "repo") {
@@ -160,7 +161,7 @@ function TrendCard({ data }: { data: Learning }) {
   return (
     <div className={cardClass}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium text-zinc-200">Average reward per day</h3>
+        <h3 className="text-sm font-medium text-fg">Average reward per day</h3>
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
             label="Show reward by"
@@ -175,14 +176,14 @@ function TrendCard({ data }: { data: Learning }) {
             type="button"
             onClick={() => setShowTable((v) => !v)}
             aria-label={`${showTable ? "Show chart" : "Show table"}: Average reward per day`}
-            className={`rounded text-xs text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline ${focusRing}`}
+            className={`rounded text-xs text-fg-muted underline-offset-2 hover:text-fg hover:underline ${focusRing}`}
           >
             {showTable ? "Show chart" : "Show table"}
           </button>
         </div>
       </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-zinc-400">No outcomes in this period.</p>
+        <p className="text-sm text-fg-muted">No outcomes in this period.</p>
       ) : showTable ? (
         <div className="max-h-64 overflow-auto">
           <Table
@@ -196,11 +197,11 @@ function TrendCard({ data }: { data: Learning }) {
         <div className="h-[260px]" data-testid="reward-chart">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={rows}>
-              <CartesianGrid vertical={false} stroke="#27272a" />
+              <CartesianGrid vertical={false} stroke={CHART.grid} />
               <XAxis dataKey="date" tickFormatter={shortDay} {...axis} minTickGap={24} />
               <YAxis domain={[-1, 1]} tickFormatter={(v: number) => signed(v)} {...axis} width={44} />
-              <Tooltip cursor={{ stroke: "#3f3f46" }} content={<ChartTip />} />
-              <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} />
+              <Tooltip cursor={{ stroke: CHART.cursorLine }} content={<ChartTip />} />
+              <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} />
               {names.map((n, i) => (
                 <Line key={n} type="monotone" dataKey={n} name={n} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
               ))}
@@ -208,7 +209,7 @@ function TrendCard({ data }: { data: Learning }) {
           </ResponsiveContainer>
         </div>
       )}
-      <p className="mt-3 text-xs text-zinc-400">
+      <p className="mt-3 text-xs text-fg-muted">
         Each outcome scores between −1 and +1 by the weights below; the line is the average for the day. Volume never raises it: more comments do not mean more reward.
       </p>
     </div>
@@ -230,8 +231,8 @@ function CategoryName({ c }: { c: LearningCategory }) {
           <StatusPill tone="success">Always kept</StatusPill>
         </span>
       )}
-      <span className="block text-xs text-zinc-400">{c.repo}</span>
-      {c.reason && <span className="block text-xs text-zinc-400">{c.reason}</span>}
+      <span className="block text-xs text-fg-muted">{c.repo}</span>
+      {c.reason && <span className="block text-xs text-fg-muted">{c.reason}</span>}
     </div>
   );
 }
@@ -320,14 +321,14 @@ function ChangeItem({
     <li className={cardClass} data-testid={`change-${change.id}`}>
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-64">
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-fg-muted">
             {KIND_LABEL[change.kind] ?? change.kind} · {change.repo || "All repositories"} · {when(change.at)}
           </p>
-          <p className="mt-1 text-sm font-medium text-zinc-100">{changeSentence(change).now}</p>
-          <p className="mt-0.5 text-xs text-zinc-400">{changeSentence(change).before}</p>
-          <p className="mt-1 text-sm text-zinc-400">{change.reason}</p>
+          <p className="mt-1 text-sm font-medium text-fg">{changeSentence(change).now}</p>
+          <p className="mt-0.5 text-xs text-fg-muted">{changeSentence(change).before}</p>
+          <p className="mt-1 text-sm text-fg-muted">{change.reason}</p>
           {change.reverted && (
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-fg-muted">
               Turned off{change.reverted_by ? ` by ${change.reverted_by}` : ""}{change.reverted_at ? ` on ${when(change.reverted_at)}` : ""}.
             </p>
           )}
@@ -350,10 +351,10 @@ function ChangeItem({
           <Disclosure summary={`Evidence (${plural(change.evidence.length, "outcome")})`}>
             <ul className="space-y-1.5">
               {change.evidence.map((e, i) => (
-                <li key={i} className="min-w-0 text-xs text-zinc-400">
-                  <span className="text-zinc-300">{labels[e.kind] ?? e.kind.replace(/_/g, " ")}</span>
+                <li key={i} className="min-w-0 text-xs text-fg-muted">
+                  <span className="text-fg-secondary">{labels[e.kind] ?? e.kind.replace(/_/g, " ")}</span>
                   {e.pr ? ` · PR #${e.pr}` : ""} · {when(e.at)}
-                  {e.detail && <span className="block text-zinc-400">{e.detail}</span>}
+                  {e.detail && <span className="block text-fg-muted">{e.detail}</span>}
                 </li>
               ))}
             </ul>
@@ -371,8 +372,8 @@ function BanditCard({ b, canManage, busy, minSamples, onPin }: { b: LearningBand
     <div className={cardClass} data-testid={`bandit-${b.agent}`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-medium text-zinc-200">{agentLabel(b.agent)}</h3>
-          <p className="text-xs text-zinc-400">
+          <h3 className="text-sm font-medium text-fg">{agentLabel(b.agent)}</h3>
+          <p className="text-xs text-fg-muted">
             {b.pinned
               ? `Pinned to ${b.arms.find((a) => a.key === b.pinned)?.label ?? b.pinned}: no trying others.`
               : `Tries other variants on at most ${pct(b.exploration_cap)} of its work; a variant needs ${plural(minSamples, "outcome")} before it can win.`}
@@ -445,9 +446,9 @@ function Weights({
       <details
         open={open}
         onToggle={(e) => onOpenChange(e.currentTarget.open)}
-        className="group rounded-lg border border-zinc-800 text-sm text-zinc-400"
+        className="group rounded-lg border border-line text-sm text-fg-muted"
       >
-        <summary className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 text-zinc-300 hover:text-zinc-100 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+        <summary className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 text-fg-secondary hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
           <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none">
             <ChevronRightIcon />
           </span>
@@ -455,7 +456,7 @@ function Weights({
         </summary>
         <div className="flex flex-col gap-3 px-4 pb-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-prose text-sm text-zinc-400">
+        <p className="max-w-prose text-sm text-fg-muted">
           What counts as good or bad: each signal&apos;s weight, between −3 and 3. Reverts, dismissed comments and fixes that broke CI count against; the number of comments never counts for anything.
         </p>
         {canManage && (
@@ -677,9 +678,9 @@ export default function LearningPage() {
               ) : undefined
             }
           >
-            {!repo && data.changes.length > 0 && <p className="mb-3 text-sm text-zinc-400">To undo every change for one repository at once, pick it in the repository filter at the top.</p>}
+            {!repo && data.changes.length > 0 && <p className="mb-3 text-sm text-fg-muted">To undo every change for one repository at once, pick it in the repository filter at the top.</p>}
             {data.changes.length === 0 ? (
-              <p className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400">
+              <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">
                 No changes yet. Nothing changes until a repository has {plural(data.min_samples, "outcome")} pointing the same way.
               </p>
             ) : (
@@ -718,7 +719,7 @@ export default function LearningPage() {
             description="Where an agent has more than one way to work, it mostly uses the one with the best outcomes and sometimes tries the others. Pin one to stop the trying."
           >
             {data.bandit.length === 0 ? (
-              <p className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400">No agent has variants to choose between.</p>
+              <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">No agent has variants to choose between.</p>
             ) : (
               <div className="space-y-4">
                 {data.bandit.map((b) => (

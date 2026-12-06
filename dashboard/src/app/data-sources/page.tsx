@@ -173,7 +173,7 @@ function DataSourcesPage() {
             Let CoderHelm check facts against your real systems. Connect a source and it can look things up while it plans, writes code and reviews, like
             whether a field really exists or a setting is live.
             {anyOn && (
-              <span className="mt-2 flex items-center gap-1.5 text-emerald-300" data-testid="fact-checking-on">
+              <span className="mt-2 flex items-center gap-1.5 text-good" data-testid="fact-checking-on">
                 <StatusDot tone="success" /> Fact-checking is on.
               </span>
             )}
@@ -204,18 +204,18 @@ function DataSourcesPage() {
           role="region"
           aria-labelledby="add-source-heading"
           onKeyDown={(e) => { if (e.key === "Escape") closeAdd(); }}
-          className="mt-6 rounded-lg border border-zinc-700 bg-zinc-900 p-4 sm:p-5"
+          className="mt-6 rounded-lg border border-line-strong bg-raised p-4 sm:p-5"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="add-source-heading" className="font-semibold text-zinc-100">What do you want to connect?</h2>
-              <p className="mt-0.5 text-sm text-zinc-400">Each one takes a few minutes and ends with a check that CoderHelm can only read.</p>
+              <h2 id="add-source-heading" className="font-semibold text-fg">What do you want to connect?</h2>
+              <p className="mt-0.5 text-sm text-fg-muted">Each one takes a few minutes and ends with a check that CoderHelm can only read.</p>
             </div>
             <button
               type="button"
               onClick={closeAdd}
               aria-label="Close"
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-control hover:text-fg ${focusRing}`}
             >
               <XIcon />
             </button>
@@ -224,11 +224,11 @@ function DataSourcesPage() {
         </div>
       )}
 
-      <div className="mt-6 flex gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm">
-        <span aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-400"><ShieldCheckIcon /></span>
+      <div className="mt-6 flex gap-3 rounded-lg border border-good-line bg-good-soft px-4 py-3 text-sm">
+        <span aria-hidden="true" className="mt-0.5 shrink-0 text-good"><ShieldCheckIcon /></span>
         <div className="min-w-0">
-          <p className="font-semibold text-zinc-100">Read only, always</p>
-          <p className="mt-0.5 text-zinc-400">
+          <p className="font-semibold text-fg">Read only, always</p>
+          <p className="mt-0.5 text-fg-muted">
             CoderHelm can only read. Before a source is turned on it checks that writes are impossible, every lookup that would change data
             is refused, the fields you name stay hidden, and every lookup is logged.
           </p>
@@ -290,10 +290,10 @@ function DataSourcesPage() {
 
           {groups.length === 0 && <ListEmpty title="No source matches." onClear={clear} />}
 
-          <div className="flex flex-col gap-7">
+          <div className="flex flex-col gap-6">
             {groups.map((g) => (
               <ListSection key={g.id} level={3} id={`group-${g.id}`} title={g.title} count={g.list.length}>
-                <ul className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30">
+                <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                   {g.list.map((s) => (
                     <li key={s.id}>
                       <SourceRow
@@ -314,9 +314,9 @@ function DataSourcesPage() {
 
       {sources !== null && list.length === 0 && !loadError && (
         <Section id="add" title="Add a source">
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6">
-            <p className="font-semibold text-zinc-100">No data sources yet</p>
-            <p className="mt-1 max-w-prose text-sm text-zinc-400">
+          <div className="rounded-lg border border-line bg-surface p-4 sm:p-6">
+            <p className="font-semibold text-fg">No data sources yet</p>
+            <p className="mt-1 max-w-prose text-sm text-fg-muted">
               Connect the systems your code reads from. Each one takes a few minutes and ends with a check that CoderHelm can only read.
             </p>
             <div className="mt-5"><KindPicker /></div>
@@ -329,7 +329,7 @@ function DataSourcesPage() {
 
       {sources !== null && showProgress && <ProgressList sources={list} events={events} />}
 
-      <p className="mt-6 text-sm text-zinc-400" data-testid="integrations-pointer">
+      <p className="mt-6 text-sm text-fg-muted" data-testid="integrations-pointer">
         Other tools, like New Relic, Confluence, CloudWatch metrics, Airflow and MCP servers, are connected in{" "}
         <Link href="/settings/integrations" className={linkButton}>
           Settings, then Integrations
@@ -349,9 +349,9 @@ function DataSourcesPage() {
         </button>
       </p>
       {storeOpen && (
-        <div id="what-we-store" className="mt-3 grid gap-6 rounded-lg border border-zinc-800 bg-zinc-900/50 p-5 text-sm text-zinc-300 md:grid-cols-2">
+        <div id="what-we-store" className="mt-3 grid gap-6 rounded-lg border border-line bg-surface p-4 text-sm text-fg-secondary md:grid-cols-2">
           <div>
-            <h2 className="font-semibold text-zinc-100">What we store</h2>
+            <h2 className="font-semibold text-fg">What we store</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>For an API: its address, and the key, encrypted. The key is never shown again, not even to you.</li>
               <li>For logs and databases: the name of the read-only role in your AWS account, and which log groups or database it may read. No passwords: the database password stays in your account.</li>
@@ -361,7 +361,7 @@ function DataSourcesPage() {
             <p className="mt-2">We do not store your data. What a lookup returns is used for that review and not kept.</p>
           </div>
           <div>
-            <h2 className="font-semibold text-zinc-100">How to turn it off</h2>
+            <h2 className="font-semibold text-fg">How to turn it off</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>Pause a source with its switch. Nothing is looked up while it is paused.</li>
               <li>Remove the source. For an API we delete the saved key.</li>
@@ -380,7 +380,7 @@ function SourceIcon({ children, small = false }: { children: ReactNode; small?: 
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-100 ${small ? "h-8 w-8" : "h-10 w-10"}`}
+      className={`flex shrink-0 items-center justify-center rounded-lg bg-control text-fg ${small ? "h-8 w-8" : "h-10 w-10"}`}
     >
       {children}
     </span>
@@ -404,8 +404,8 @@ function hiddenSummary(names: string[]): string {
 /** Whether the last check passed: a colored dot and the word, so color is never the only signal. */
 function HealthDot({ ok }: { ok: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-medium ${ok ? "text-emerald-400" : "text-red-400"}`}>
-      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${ok ? "bg-emerald-400" : "bg-red-400"}`} />
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-medium ${ok ? "text-good" : "text-bad"}`}>
+      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${ok ? "bg-good-solid" : "bg-bad-solid"}`} />
       {ok ? "Ready" : "Needs attention"}
     </span>
   );
@@ -414,8 +414,8 @@ function HealthDot({ ok }: { ok: boolean }) {
 function SourceFact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-zinc-400">{label}</dt>
-      <dd className="mt-0.5 text-sm text-zinc-200">{children}</dd>
+      <dt className="text-xs text-fg-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm text-fg">{children}</dd>
     </div>
   );
 }
@@ -675,59 +675,59 @@ function SourceRow({
   const tone: Tone = source.status === "error" ? "danger" : unfinished ? "waiting" : source.enabled ? "success" : "muted";
 
   return (
-    <article ref={rowRef} aria-label={source.name} className={open_ ? "bg-zinc-900" : ""}>
+    <article ref={rowRef} aria-label={source.name} className={open_ ? "bg-raised" : ""}>
       <div className={`flex items-start gap-x-3 gap-y-2 px-4 py-3 sm:items-center ${unfinished ? "flex-wrap" : ""}`}>
         <button
           type="button"
           aria-expanded={open_}
           aria-controls={detailsId}
           onClick={() => setOpen((v) => !v)}
-          className={`-mx-1 flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-1 py-1 text-left hover:bg-zinc-800/40 ${
+          className={`-mx-1 flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-1 py-1 text-left hover:bg-hover ${
             unfinished ? "basis-72" : "basis-0"
           } ${focusRing}`}
         >
-          <StatusDot tone={tone} className="mt-[7px] self-start" />
+          <StatusDot tone={tone} className="mt-1.5 self-start" />
           <span className="flex min-w-0 flex-1 basis-40 flex-col">
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap">
               <span
                 title={open_ ? undefined : source.name}
-                className={`min-w-0 text-sm font-medium text-zinc-100 ${open_ ? "" : "[overflow-wrap:anywhere] sm:truncate"}`}
+                className={`min-w-0 text-sm font-medium text-fg ${open_ ? "" : "[overflow-wrap:anywhere] sm:truncate"}`}
               >
                 {source.name}
               </span>
-              <span className="shrink-0 rounded border border-zinc-700 px-1.5 py-px text-xs font-medium text-zinc-400">{engineLabel(source)}</span>
+              <span className="shrink-0 rounded border border-line-strong px-1.5 py-px text-xs font-medium text-fg-muted">{engineLabel(source)}</span>
             </span>
             <span
               title={open_ ? undefined : whereLabel(source)}
-              className={`mt-0.5 text-xs text-zinc-400 ${open_ ? "wrap-anywhere" : "truncate"}`}
+              className={`mt-0.5 text-xs text-fg-muted ${open_ ? "wrap-anywhere" : "truncate"}`}
             >
               {whereLabel(source)}
             </span>
           </span>
           <span className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1 pl-5 text-xs sm:basis-auto sm:pl-0 sm:justify-end">
             {unfinished ? (
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-amber-400">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-400" />
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-warn">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-warn-solid" />
                 Paused — finish setup
               </span>
             ) : (
               <HealthDot ok={source.status === "ready"} />
             )}
             {failures > 0 && (
-              <span className="whitespace-nowrap text-amber-300">
+              <span className="whitespace-nowrap text-warn">
                 {failures}{week!.more ? "+" : ""} failed this week
               </span>
             )}
             {/* Only when there was one; the empty slot keeps the column aligned on wide screens. */}
-            <span className={`whitespace-nowrap text-zinc-400 sm:w-32 sm:text-right ${week?.last ? "" : "hidden sm:inline-block"}`}>
+            <span className={`whitespace-nowrap text-fg-muted sm:w-32 sm:text-right ${week?.last ? "" : "hidden sm:inline-block"}`}>
               {week?.last && (
                 <>
-                  <span className="text-zinc-400">Last lookup </span>
+                  <span className="text-fg-muted">Last lookup </span>
                   <span title={new Date(week.last).toLocaleString()}>{shortAgo(week.last)}</span>
                 </>
               )}
             </span>
-            <span aria-hidden="true" className="inline-flex items-center gap-1 text-zinc-400">
+            <span aria-hidden="true" className="inline-flex items-center gap-1 text-fg-muted">
               Details
               <span className={`transition-transform motion-reduce:transition-none ${open_ ? "rotate-90" : ""}`}>
                 <ChevronRightIcon />
@@ -748,7 +748,7 @@ function SourceRow({
         ) : (
           <div className="mt-1.5 flex shrink-0 items-center gap-2 sm:mt-0">
             <Switch checked={source.enabled} label={`Let CoderHelm use ${source.name}`} disabled={busy === "toggle"} onChange={toggle} />
-            <span aria-hidden="true" className="hidden whitespace-nowrap text-sm text-zinc-300 sm:inline sm:min-w-14">
+            <span aria-hidden="true" className="hidden whitespace-nowrap text-sm text-fg-secondary sm:inline sm:min-w-14">
               {busy === "toggle" ? "Saving…" : !source.enabled ? "Paused" : source.status === "error" ? "Paused until fixed" : "On"}
             </span>
           </div>
@@ -773,7 +773,7 @@ function SourceRow({
 
       {!open_ && actionError}
 
-      <div id={detailsId} hidden={!open_} className="border-t border-zinc-800 px-4 py-4 sm:pl-9">
+      <div id={detailsId} hidden={!open_} className="border-t border-line px-4 py-4 sm:pl-8">
         {open_ && (
           <>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -791,7 +791,7 @@ function SourceRow({
                 {stats === null ? (
                   "Unknown"
                 ) : failures > 0 ? (
-                  <Link href={`/data-sources/activity?source=${encodeURIComponent(source.id)}&outcome=problems&range=7d`} className={`${linkButton} text-amber-300`}>
+                  <Link href={`/data-sources/activity?source=${encodeURIComponent(source.id)}&outcome=problems&range=7d`} className={`${linkButton} text-warn`}>
                     {failures}{week!.more ? "+" : ""} {failures === 1 ? "lookup" : "lookups"}
                   </Link>
                 ) : (
@@ -863,7 +863,7 @@ function SourceRow({
                 type="button"
                 onClick={remove}
                 disabled={busy === "remove"}
-                className={`inline-flex items-center justify-center min-h-9 px-4 py-2 rounded-lg border border-red-500/30 bg-red-500/10 text-sm font-medium text-red-400 hover:bg-red-500/20 disabled:opacity-50 sm:ml-auto ${focusRing}`}
+                className={`inline-flex items-center justify-center min-h-9 px-4 py-2 rounded-lg border border-bad-line bg-bad-soft text-sm font-medium text-bad hover:bg-bad-soft disabled:opacity-50 sm:ml-auto ${focusRing}`}
               >
                 {busy === "remove" ? "Removing…" : "Remove"}
               </button>
@@ -871,7 +871,7 @@ function SourceRow({
 
             {actionError}
             {panel === "test" && checks && (
-              <div className="mt-4 flex flex-col gap-3 border-t border-zinc-800 pt-4">
+              <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
                 <CheckList items={checks} label={`Checks for ${source.name}`} />
                 {testOk === true && <Callout variant="success"><p>All checks passed. CoderHelm can read from this source and cannot change it.</p></Callout>}
                 {testOk === false && (
@@ -888,7 +888,7 @@ function SourceRow({
 
             {panel === "key" && (
               <form
-                className="mt-4 flex flex-col gap-3 border-t border-zinc-800 pt-4"
+                className="mt-4 flex flex-col gap-3 border-t border-line pt-4"
                 onSubmit={(e) => { e.preventDefault(); if (newKey.trim() && busy !== "key") saveKey(); }}
               >
                 <Field
@@ -913,7 +913,7 @@ function SourceRow({
 
             {panel === "guide" && (
               <form
-                className="mt-4 flex flex-col gap-3 border-t border-zinc-800 pt-4"
+                className="mt-4 flex flex-col gap-3 border-t border-line pt-4"
                 onSubmit={(e) => { e.preventDefault(); if (busy !== "guide") saveGuide(); }}
               >
                 <Field
@@ -945,7 +945,7 @@ function SourceRow({
 
             {panel === "settings" && isReader && (
               <form
-                className="mt-4 flex flex-col gap-3 border-t border-zinc-800 pt-4"
+                className="mt-4 flex flex-col gap-3 border-t border-line pt-4"
                 onSubmit={(e) => { e.preventDefault(); if (busy !== "settings") saveSettings(); }}
               >
                 <Field id={`url-${source.id}`} label={source.kind === "rest" ? "API address" : "Cluster address"}>
@@ -970,7 +970,7 @@ function SourceRow({
                     </Field>
                   </>
                 )}
-                {settingsError && <p role="alert" className="text-sm text-red-400">{settingsError}</p>}
+                {settingsError && <p role="alert" className="text-sm text-bad">{settingsError}</p>}
                 <div className="flex flex-wrap gap-2">
                   <button type="submit" disabled={busy === "settings"} className={primaryButton}>
                     {busy === "settings" ? "Checking…" : "Check and save"}
@@ -981,8 +981,8 @@ function SourceRow({
             )}
 
             {panel === "hidden" && (
-              <div className="mt-4 flex flex-col gap-3 border-t border-zinc-800 pt-4">
-                <p className="text-sm text-zinc-400">
+              <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
+                <p className="text-sm text-fg-muted">
                   {noun.many[0].toUpperCase() + noun.many.slice(1)} with these names are hidden from CoderHelm wherever they appear.
                 </p>
                 <HiddenFieldsEditor value={hidden} onChange={setHidden} idPrefix={`hub-${source.id}`} noun={noun.one as "field" | "column"} />
@@ -1007,15 +1007,15 @@ function SourceRow({
               </div>
             )}
             {panel === "groups" && (
-              <div className="mt-4 flex flex-col gap-3 border-t border-zinc-800 pt-4">
-                <p className="text-sm text-zinc-400">CoderHelm can search only the log groups chosen here.</p>
+              <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
+                <p className="text-sm text-fg-muted">CoderHelm can search only the log groups chosen here.</p>
                 {groupsError && <Callout variant="warning" title="We couldn't list every log group"><p>{groupsError} You can still remove groups below.</p></Callout>}
                 {available === null ? (
-                  <p role="status" className="text-sm text-zinc-500">Loading your log groups…</p>
+                  <p role="status" className="text-sm text-fg-subtle">Loading your log groups…</p>
                 ) : (
                   <LogGroupPicker groups={available} value={groups} onChange={setGroups} />
                 )}
-                {groups.length === 0 && <p role="alert" className="text-sm text-red-400">Keep at least one log group, or remove the source.</p>}
+                {groups.length === 0 && <p role="alert" className="text-sm text-bad">Keep at least one log group, or remove the source.</p>}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={saveGroups} disabled={!groupsDirty || groups.length === 0 || busy === "groups"} className={primaryButton}>
                     {busy === "groups" ? "Saving…" : "Save"}
@@ -1086,20 +1086,20 @@ function ProgressList({ sources, events }: { sources: DataSource[]; events: Data
   return (
     <section aria-labelledby="progress-heading" className="mt-10">
       <h2 id="progress-heading" className="sr-only">Setup progress</h2>
-      <ol className="rounded-lg border border-zinc-800 bg-zinc-900/50 divide-y divide-zinc-800">
+      <ol className="rounded-lg border border-line bg-surface divide-y divide-line">
         {rows.map((row, i) => (
           <li
             key={row.title}
             aria-current={i === now ? "step" : undefined}
-            className="flex flex-wrap items-center gap-3 px-5 py-3.5"
+            className="flex flex-wrap items-center gap-3 px-5 py-3"
           >
             <StepDot state={done[i] ? "done" : i === now ? "current" : "upcoming"} number={i + 1} />
             <div className="min-w-44 flex-1">
-              <p className="text-sm font-semibold text-zinc-100">
+              <p className="text-sm font-semibold text-fg">
                 {row.title}
                 <span className="sr-only">{done[i] ? " (done)" : i === now ? " (next)" : ""}</span>
               </p>
-              <p className="text-sm text-zinc-400">{row.text}</p>
+              <p className="text-sm text-fg-muted">{row.text}</p>
             </div>
             {row.action}
           </li>

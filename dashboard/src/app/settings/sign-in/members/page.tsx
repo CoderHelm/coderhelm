@@ -140,7 +140,7 @@ function SignInMembers() {
           <>
             {selfHosted && data.is_org !== false && <WhoMayJoin data={data} setData={setData} />}
             {required && counts[`unlinked-${required}`] > 0 && (
-              <p className="max-w-prose text-sm text-zinc-300" data-testid="claim-intro">
+              <p className="max-w-prose text-sm text-fg-secondary" data-testid="claim-intro">
                 {PROVIDER_NAME[required]} is required, so the {counts[`unlinked-${required}`] === 1 ? "person" : `${counts[`unlinked-${required}`]} people`} not linked to it
                 can&apos;t sign in. CoderHelm never links anyone by email: give each of them a one-time link. It is good for 72 hours, works only
                 through {PROVIDER_NAME[required]} with exactly their own email, and the owners are emailed when one is made and when it is used.
@@ -170,7 +170,7 @@ function SignInMembers() {
                       title={
                         <span data-testid="member-name">
                           {name}
-                          {p.is_self && <span className="font-normal text-zinc-400"> (you)</span>}
+                          {p.is_self && <span className="font-normal text-fg-muted"> (you)</span>}
                         </span>
                       }
                       titleText={name}
@@ -194,7 +194,7 @@ function SignInMembers() {
                       actions={
                         lockedOut ? (
                           claim ? (
-                            <span className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-400" data-testid="claim-sent">
+                            <span className="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted" data-testid="claim-sent">
                               Link good until {claim.expires_at ? new Date(claim.expires_at).toLocaleString() : "soon"}
                               <button type="button" onClick={() => revokeClaim(p.user_id)} className={`${linkButton} !text-xs`} data-testid="revoke-claim">
                                 Revoke
@@ -234,7 +234,7 @@ function SignInMembers() {
             </button>
           }
         >
-          <input readOnly value={claimUrl.url} aria-label="One-time link" onFocus={(e) => e.target.select()} className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100" data-testid="claim-url" />
+          <input readOnly value={claimUrl.url} aria-label="One-time link" onFocus={(e) => e.target.select()} className="w-full rounded-md border border-line-strong bg-raised px-3 py-2 text-sm text-fg" data-testid="claim-url" />
         </Modal>
       )}
 

@@ -55,10 +55,10 @@ function ProviderPageInner({ provider }: { provider: SsoProvider }) {
         ) : !data ? (
           <Skeleton className="h-6 w-64" />
         ) : data.is_org === false ? (
-          <p className="text-sm text-zinc-400">Single sign-on is set up from the organization&apos;s own team.</p>
+          <p className="text-sm text-fg-muted">Single sign-on is set up from the organization&apos;s own team.</p>
         ) : (
           <>
-            <p className="text-sm text-zinc-400" data-testid={`linked-count-${provider}`}>
+            <p className="text-sm text-fg-muted" data-testid={`linked-count-${provider}`}>
               {linked} of {people.length} {people.length === 1 ? "member has" : "members have"} linked {lead.title}.{" "}
               <Link href={`${SIGN_IN_PAGES.members}?provider=${provider}`} className={linkButton}>
                 See who in Members

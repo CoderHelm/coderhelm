@@ -323,14 +323,14 @@ function ReleasesPage() {
               <div
                 key={`waiting:${w.repo}`}
                 data-testid="pending-release"
-                className="flex min-w-0 flex-col items-start gap-x-3 gap-y-2 rounded-lg border border-sky-500/25 bg-sky-500/5 px-4 py-2.5 sm:flex-row sm:items-center"
+                className="flex min-w-0 flex-col items-start gap-x-3 gap-y-2 rounded-lg border border-info-line bg-info-soft px-4 py-2.5 sm:flex-row sm:items-center"
               >
-                <p className="flex min-w-0 flex-1 items-baseline gap-2 text-sm text-zinc-300" aria-live="polite">
-                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 -translate-y-0.5 rounded-full bg-sky-400 animate-pulse motion-reduce:animate-none" />
+                <p className="flex min-w-0 flex-1 items-baseline gap-2 text-sm text-fg-secondary" aria-live="polite">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 -translate-y-0.5 rounded-full bg-info-solid animate-pulse motion-reduce:animate-none" />
                   <span className="min-w-0">
-                  {showRepoInBanner && <span className="font-medium text-zinc-100">{shortName(w.repo)}: </span>}
+                  {showRepoInBanner && <span className="font-medium text-fg">{shortName(w.repo)}: </span>}
                   {plural(w.merges, "merge")} waiting
-                  <span className="text-zinc-400">
+                  <span className="text-fg-muted">
                     {" · "}
                     {left > 0 ? `next release from ${w.base_branch || "the default branch"} in ${countdown(left)}` : "releasing…"}
                   </span>
@@ -449,10 +449,10 @@ function WriteNotesForm({
         placeholder="Tag, e.g. v2.3.0"
         value={tag}
         onChange={(e) => setTag(e.target.value.trim())}
-        className={`${inputClass} font-mono ${tagInvalid ? "border-red-500/60" : ""}`}
+        className={`${inputClass} font-mono ${tagInvalid ? "border-bad-line" : ""}`}
       />
       {tagInvalid && (
-        <p id="release-tag-error" role="alert" className="text-xs text-red-400">
+        <p id="release-tag-error" role="alert" className="text-xs text-bad">
           A tag can use letters, numbers and . _ - + / only.
         </p>
       )}
@@ -577,10 +577,10 @@ const DEST_ICONS: Record<Dest["key"], () => ReactNode> = {
 };
 
 const DEST_TONES: Record<DestTone, string> = {
-  done: "text-emerald-400",
-  failed: "text-red-400",
-  pending: "text-amber-400",
-  off: "text-zinc-400",
+  done: "text-good",
+  failed: "text-bad",
+  pending: "text-warn",
+  off: "text-fg-muted",
 };
 
 /** One small icon per destination; the color and tooltip carry its state. */
@@ -595,7 +595,7 @@ function DestIcon({ dest }: { dest: Dest }) {
     >
       <span aria-hidden="true">{DEST_ICONS[dest.key]()}</span>
       {dest.tone === "failed" && (
-        <span aria-hidden="true" className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-red-500 ring-2 ring-zinc-900" />
+        <span aria-hidden="true" className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-bad-solid ring-2 ring-line" />
       )}
       <span className="sr-only">{label}.</span>
     </span>
@@ -639,10 +639,10 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
       href={href}
       target="_blank"
       rel="noreferrer"
-      className={`inline-flex items-center gap-1 rounded text-sm text-zinc-300 underline-offset-4 hover:text-zinc-100 hover:underline [&_svg]:h-3 [&_svg]:w-3 ${focusRing}`}
+      className={`inline-flex items-center gap-1 rounded text-sm text-fg-secondary underline-offset-4 hover:text-fg hover:underline [&_svg]:h-3 [&_svg]:w-3 ${focusRing}`}
     >
       {children}
-      <span aria-hidden="true" className="text-zinc-500"><ExternalLinkIcon /></span>
+      <span aria-hidden="true" className="text-fg-subtle"><ExternalLinkIcon /></span>
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   );
@@ -689,7 +689,7 @@ function ReleaseRow({
       }
       titleText={`${r.repo} ${r.tag}`}
       meta={[showRepo ? shortName(r.repo) : null, r.pr_count > 0 ? plural(r.pr_count, "PR") : null]}
-      summary={r.headline || <span className="italic text-zinc-400">No summary written yet</span>}
+      summary={r.headline || <span className="italic text-fg-muted">No summary written yet</span>}
       summaryTone="neutral"
       chips={<PublishedPill dests={dests} />}
       time={r.updated_at}
@@ -719,7 +719,7 @@ function ReleaseRow({
                       href={`https://github.com/${r.repo}/pull/${n}`}
                       target="_blank"
                       rel="noreferrer"
-                      className={`rounded text-sm text-zinc-300 hover:text-zinc-100 hover:underline ${focusRing}`}
+                      className={`rounded text-sm text-fg-secondary hover:text-fg hover:underline ${focusRing}`}
                     >
                       #{n}
                       <span className="sr-only"> (opens in a new tab)</span>
@@ -738,8 +738,8 @@ function ReleaseRow({
                     {DEST_ICONS[d.key]()}
                   </span>
                   <span className="min-w-0">
-                    <span className="text-zinc-300">{d.name}</span>
-                    <span className={d.tone === "failed" ? "text-red-400" : "text-zinc-500"}>: {d.state}</span>
+                    <span className="text-fg-secondary">{d.name}</span>
+                    <span className={d.tone === "failed" ? "text-bad" : "text-fg-subtle"}>: {d.state}</span>
                   </span>
                 </li>
               ))}
@@ -747,7 +747,7 @@ function ReleaseRow({
           </DetailBlock>
 
           {r.unclear && (
-            <div className="whitespace-pre-line rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+            <div className="whitespace-pre-line rounded-md border border-warn-line bg-warn-soft p-3 text-xs text-warn">
               Listed as written (not enough in the PR or ticket to describe them):{"\n"}
               {r.unclear}
             </div>
@@ -755,7 +755,7 @@ function ReleaseRow({
 
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-zinc-300">
+              <p className="text-xs font-medium text-fg-secondary">
                 {both ? "Notes" : notesView === "summary" ? "Team summary (Confluence and email)" : "GitHub release notes"}
               </p>
               {both && (
@@ -770,7 +770,7 @@ function ReleaseRow({
                 />
               )}
             </div>
-            <div className="min-w-0 overflow-x-auto rounded-md border border-zinc-800 bg-zinc-950 p-3 text-sm text-zinc-300">
+            <div className="min-w-0 overflow-x-auto rounded-md border border-line bg-canvas p-3 text-sm text-fg-secondary">
               <Markdown>{notes || "_Not written yet._"}</Markdown>
             </div>
           </div>
@@ -803,7 +803,7 @@ function ReleaseRow({
       }
     >
       {failed && (
-        <p className="mt-1 line-clamp-1 text-xs text-red-400">
+        <p className="mt-1 line-clamp-1 text-xs text-bad">
           {failed.name} failed{r.failed_at ? ` ${timeAgo(r.failed_at)}` : ""}. Open for details.
         </p>
       )}

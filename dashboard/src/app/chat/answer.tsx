@@ -54,7 +54,7 @@ import {
 // The mini map's frame, loaded only when an answer has a map.
 const AnswerMapFrame = dynamic(() => import("./answer-map"), {
   ssr: false,
-  loading: () => <div className="h-[min(360px,55dvh)] w-full rounded-lg border border-zinc-800 bg-zinc-950" />,
+  loading: () => <div className="h-[min(360px,55dvh)] w-full rounded-lg border border-line bg-canvas" />,
 });
 
 // One answer, the way the best answer pages read:
@@ -119,7 +119,7 @@ export function AnswerMap({ map }: { map: ChatMap }) {
   return (
     <section className="mt-4 space-y-2" aria-label="The parts this answer involves" data-testid="answer-map">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           From the app map: {map.parts.length === 1 ? "1 part" : `${map.parts.length} parts`}
         </p>
         <Link href={href} className={`${linkButton} inline-flex items-center gap-1 text-sm`} data-testid="answer-map-open">
@@ -198,18 +198,18 @@ function SourceCard({ doc }: { doc: SourceDoc }) {
   const code = isCode(doc);
   return (
     <div className="w-[min(24rem,calc(100vw-2rem))] p-3" data-testid="source-card">
-      <div className="flex min-w-0 items-center gap-2 text-xs text-zinc-500">
+      <div className="flex min-w-0 items-center gap-2 text-xs text-fg-subtle">
         <span aria-hidden="true" className="shrink-0 [&_svg]:h-3.5 [&_svg]:w-3.5">
           <SourceIcon kind={c.kind} />
         </span>
         <span className="min-w-0 truncate">{whereOf(doc)}</span>
       </div>
-      <p className="mt-1.5 text-sm font-medium leading-snug text-zinc-100 wrap-anywhere">{c.title}</p>
+      <p className="mt-1.5 text-sm font-medium leading-snug text-fg wrap-anywhere">{c.title}</p>
       {c.passage &&
         (code ? (
-          <CodeBlock code={excerpt(doc, 6)} lang={langOf(c.title)} maxHeightClass="max-h-36" className="mt-2 text-[0.72rem]" />
+          <CodeBlock code={excerpt(doc, 6)} lang={langOf(c.title)} maxHeightClass="max-h-36" className="mt-2 text-xs" />
         ) : (
-          <p className="mt-2 line-clamp-5 whitespace-pre-line border-l-2 border-zinc-700 pl-2.5 text-xs leading-relaxed text-zinc-400">{excerpt(doc, 6)}</p>
+          <p className="mt-2 line-clamp-5 whitespace-pre-line border-l-2 border-line-strong pl-2.5 text-xs leading-relaxed text-fg-muted">{excerpt(doc, 6)}</p>
         ))}
       {c.authoritative && (
         <p className="mt-2">
@@ -218,12 +218,12 @@ function SourceCard({ doc }: { doc: SourceDoc }) {
       )}
       {open &&
         (open.external ? (
-          <a href={open.href} target="_blank" rel="noopener noreferrer" className={`mt-2.5 inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-zinc-100 [&_svg]:h-3 [&_svg]:w-3 ${focusRing} rounded`} data-testid="source-open">
+          <a href={open.href} target="_blank" rel="noopener noreferrer" className={`mt-2.5 inline-flex items-center gap-1.5 text-xs text-fg-secondary hover:text-fg [&_svg]:h-3 [&_svg]:w-3 ${focusRing} rounded`} data-testid="source-open">
             {open.label}
             <ExternalLinkIcon />
           </a>
         ) : (
-          <Link href={open.href} className={`mt-2.5 inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-zinc-100 ${focusRing} rounded`} data-testid="source-open">
+          <Link href={open.href} className={`mt-2.5 inline-flex items-center gap-1.5 text-xs text-fg-secondary hover:text-fg ${focusRing} rounded`} data-testid="source-open">
             {open.label}
           </Link>
         ))}
@@ -255,7 +255,7 @@ function CiteMarker({ doc }: { doc: SourceDoc }) {
           onClick={() => setOpen((o) => !o)}
           onMouseEnter={() => fine() && hover(true)}
           onMouseLeave={() => fine() && hover(false)}
-          className={`relative -top-[0.35em] mx-[0.1em] inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-[0.3rem] px-1 align-baseline text-[0.66rem] font-semibold tabular-nums leading-none transition-colors motion-reduce:transition-none ${open ? "bg-zinc-200 text-zinc-900" : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100"} ${focusRing}`}
+          className={`relative -top-[0.35em] mx-0.5 inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-[0.3rem] px-1 align-baseline text-xs font-semibold tabular-nums leading-none transition-colors motion-reduce:transition-none ${open ? "bg-inverse text-fg-inverse" : "bg-control text-fg-secondary hover:bg-control-hover hover:text-fg"} ${focusRing}`}
         >
           {doc.n}
         </button>
@@ -283,7 +283,7 @@ export function SourceList({ docs, onOpen }: { docs: SourceDoc[]; onOpen: (d: So
   const shown = all ? docs : docs.slice(0, SHOWN_SOURCES);
   return (
     <div className="mt-6" data-testid="source-list">
-      <p className="mb-1.5 text-xs font-medium text-zinc-500">Sources</p>
+      <p className="mb-1.5 text-xs font-medium text-fg-subtle">Sources</p>
       <ol className="-mx-2 flex flex-col" aria-label="Sources">
         {shown.map((d) => {
           const c = d.parts[0];
@@ -293,15 +293,15 @@ export function SourceList({ docs, onOpen }: { docs: SourceDoc[]; onOpen: (d: So
                 type="button"
                 onClick={() => onOpen(d)}
                 data-testid="source"
-                className={`group flex w-full min-w-0 items-baseline gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-zinc-900 ${focusRing}`}
+                className={`group flex w-full min-w-0 items-baseline gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-raised ${focusRing}`}
               >
-                <span className="w-4 shrink-0 text-right text-xs tabular-nums text-zinc-500">{d.n}</span>
-                <span aria-hidden="true" className="relative top-[2px] shrink-0 text-zinc-500 [&_svg]:h-3.5 [&_svg]:w-3.5">
+                <span className="w-4 shrink-0 text-right text-xs tabular-nums text-fg-subtle">{d.n}</span>
+                <span aria-hidden="true" className="relative top-[2px] shrink-0 text-fg-subtle [&_svg]:h-3.5 [&_svg]:w-3.5">
                   <SourceIcon kind={c.kind} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-zinc-200 wrap-anywhere group-hover:text-zinc-50">{c.title}</span>
-                  <span className="block truncate text-xs text-zinc-500">{whereOf(d)}</span>
+                  <span className="block text-sm text-fg wrap-anywhere group-hover:text-fg-strong">{c.title}</span>
+                  <span className="block truncate text-xs text-fg-subtle">{whereOf(d)}</span>
                 </span>
               </button>
             </li>
@@ -328,11 +328,11 @@ export function SourceDialog({ doc, onClose }: { doc: SourceDoc | null; onClose:
           {doc.parts[0].authoritative && <Chip tone="success">Source of truth</Chip>}
           {doc.parts.map((p) => (
             <div key={p.id}>
-              {code && p.code?.start_line ? <p className="mb-1 text-xs text-zinc-500">{p.code.end_line && p.code.end_line > p.code.start_line ? `Lines ${p.code.start_line}-${p.code.end_line}` : `Line ${p.code.start_line}`}</p> : null}
+              {code && p.code?.start_line ? <p className="mb-1 text-xs text-fg-subtle">{p.code.end_line && p.code.end_line > p.code.start_line ? `Lines ${p.code.start_line}-${p.code.end_line}` : `Line ${p.code.start_line}`}</p> : null}
               {code ? (
                 <CodeBlock code={p.passage} lang={langOf(p.title)} filename={p.code?.path} maxHeightClass="max-h-[45vh]" />
               ) : (
-                <blockquote className="max-h-[45vh] overflow-y-auto whitespace-pre-wrap rounded-lg border-l-2 border-emerald-500/60 bg-zinc-950 px-4 py-3 text-sm leading-relaxed text-zinc-300 wrap-anywhere">{p.passage}</blockquote>
+                <blockquote className="max-h-[45vh] overflow-y-auto whitespace-pre-wrap rounded-lg border-l-2 border-good-line bg-canvas px-4 py-3 text-sm leading-relaxed text-fg-secondary wrap-anywhere">{p.passage}</blockquote>
               )}
             </div>
           ))}
@@ -406,13 +406,13 @@ function StepItem({ s }: { s: StepRow }) {
       <span
         aria-hidden="true"
         className={`relative top-[-1px] h-1.5 w-1.5 shrink-0 rounded-full ${
-          failed ? "border border-zinc-600" : s.status === "running" ? "animate-pulse bg-sky-400 motion-reduce:animate-none" : "bg-zinc-600"
+          failed ? "border border-line-emphasis" : s.status === "running" ? "animate-pulse bg-info-solid motion-reduce:animate-none" : "bg-line-emphasis"
         }`}
       />
       <span className="min-w-0 wrap-anywhere">
-        <span className={s.status === "running" ? "text-zinc-200" : failed ? "text-zinc-500" : "text-zinc-400"}>{s.label}</span>
-        {s.times > 1 ? <span className="tabular-nums text-zinc-600"> ×{s.times}</span> : null}
-        {outcome ? <span className="text-zinc-600"> · {outcome}</span> : null}
+        <span className={s.status === "running" ? "text-fg" : failed ? "text-fg-subtle" : "text-fg-muted"}>{s.label}</span>
+        {s.times > 1 ? <span className="tabular-nums text-fg-disabled"> ×{s.times}</span> : null}
+        {outcome ? <span className="text-fg-disabled"> · {outcome}</span> : null}
       </span>
     </li>
   );
@@ -473,7 +473,7 @@ export function ActivityLine({ steps, streaming, hasText = false, startedAt }: {
         onClick={() => setChosen(!open)}
         aria-expanded={open}
         data-testid="activity-toggle"
-        className={`group inline-flex max-w-full min-w-0 items-center gap-2 rounded-md py-0.5 text-left text-[0.8rem] text-zinc-500 hover:text-zinc-300 ${focusRing}`}
+        className={`group inline-flex max-w-full min-w-0 items-center gap-2 rounded-md py-0.5 text-left text-sm text-fg-subtle hover:text-fg-secondary ${focusRing}`}
       >
         <span aria-hidden="true" className="shrink-0 [&_svg]:h-3.5 [&_svg]:w-3.5">
           {streaming ? <LoaderIcon className="animate-spin motion-reduce:animate-none" /> : <CheckIcon />}
@@ -482,21 +482,21 @@ export function ActivityLine({ steps, streaming, hasText = false, startedAt }: {
           {label}
         </span>
         {gone && (
-          <span className="min-w-0 shrink truncate text-zinc-600" data-testid="activity-unavailable">
+          <span className="min-w-0 shrink truncate text-fg-disabled" data-testid="activity-unavailable">
             · {gone}
           </span>
         )}
         {streaming && elapsed > 0 && (
-          <span className="shrink-0 tabular-nums text-zinc-600" data-testid="activity-elapsed">
+          <span className="shrink-0 tabular-nums text-fg-disabled" data-testid="activity-elapsed">
             {elapsed}s
           </span>
         )}
         <ChevronDownIcon className={`h-3 w-3 shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="ml-[0.4rem] mt-1.5 border-l border-zinc-800 pl-4 text-[0.8rem] text-zinc-500" data-testid="activity-steps">
+        <div className="ml-2 mt-1.5 border-l border-line pl-4 text-sm text-fg-subtle" data-testid="activity-steps">
           {hidden > 0 && (
-            <button type="button" onClick={() => setAll(true)} className={`mb-1 rounded text-zinc-600 hover:text-zinc-300 ${focusRing}`} data-testid="earlier-steps">
+            <button type="button" onClick={() => setAll(true)} className={`mb-1 rounded text-fg-disabled hover:text-fg-secondary ${focusRing}`} data-testid="earlier-steps">
               {hidden} earlier {hidden === 1 ? "step" : "steps"}
             </button>
           )}
@@ -504,7 +504,7 @@ export function ActivityLine({ steps, streaming, hasText = false, startedAt }: {
             <div className="flex flex-col gap-2">
               {groups.map((g) => (
                 <div key={g.label} className="min-w-0" data-testid="step-group">
-                  <p className="mb-0.5 text-[0.7rem] font-medium uppercase tracking-wide text-zinc-600">{g.label}</p>
+                  <p className="mb-0.5 text-xs font-medium uppercase tracking-wide text-fg-disabled">{g.label}</p>
                   <ol className="flex flex-col gap-1" aria-label={g.label}>
                     {rowsOf(g.steps).map((s) => (
                       <StepItem key={s.id} s={s} />
@@ -526,7 +526,7 @@ export function ActivityLine({ steps, streaming, hasText = false, startedAt }: {
   );
 }
 
-const actionButton = `inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 aria-pressed:text-zinc-100 [&_svg]:h-[15px] [&_svg]:w-[15px] ${focusRing}`;
+const actionButton = `inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-control hover:text-fg aria-pressed:text-fg [&_svg]:h-[15px] [&_svg]:w-[15px] ${focusRing}`;
 
 /** The sources a text cites, in the order it first mentions them. */
 function citedSoFar(text: string, known: Citation[]): Citation[] {
@@ -605,9 +605,9 @@ export function AnswerView({
     content = null;
   } else if (!grounded && !streaming) {
     content = (
-      <div className="rounded-xl border border-zinc-800/80 px-4 py-3" data-testid="no-source-answer">
-        <p className="text-sm font-medium text-zinc-200">Nothing found</p>
-        <p className="mt-1 text-sm leading-relaxed text-zinc-400">{text}</p>
+      <div className="rounded-xl border border-line px-4 py-3" data-testid="no-source-answer">
+        <p className="text-sm font-medium text-fg">Nothing found</p>
+        <p className="mt-1 text-sm leading-relaxed text-fg-muted">{text}</p>
       </div>
     );
   } else {

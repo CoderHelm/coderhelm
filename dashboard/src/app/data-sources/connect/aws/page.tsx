@@ -110,7 +110,7 @@ function ConnectAwsPage() {
           <p>{setupError} Nothing was changed. Reload the page to try again.</p>
         </Callout>
       ) : setup === null ? (
-        <p role="status" className="text-sm text-zinc-500">Preparing your setup…</p>
+        <p role="status" className="text-sm text-fg-subtle">Preparing your setup…</p>
       ) : (
         <AccessStep goal={goal} setup={setup} onConnected={onConnected} />
       )}
@@ -167,7 +167,7 @@ function AccessStep({
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="max-w-prose text-sm text-zinc-400">
+      <p className="max-w-prose text-sm text-fg-muted">
         {goal === "logs"
           ? "CoderHelm needs permission to search your logs in AWS. It gets a role that can only read, and only CoderHelm can use it."
           : "CoderHelm needs permission to read a PostgreSQL database or a Redshift warehouse in AWS. It gets a role and a database user that can only read, and only CoderHelm can use them."}
@@ -219,9 +219,9 @@ function AccessStep({
               )}
             </Instruction>
             <Instruction n={4} title="Copy the last line it prints">
-              <p>It starts with <span className="font-mono text-xs text-zinc-200">coderhelm:</span>. Paste it here.</p>
+              <p>It starts with <span className="font-mono text-xs text-fg">coderhelm:</span>. Paste it here.</p>
               <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); submitCode(); }}>
-                <label htmlFor="aws-code" className="text-sm font-semibold text-zinc-100">The line from CloudShell</label>
+                <label htmlFor="aws-code" className="text-sm font-semibold text-fg">The line from CloudShell</label>
                 <input
                   id="aws-code"
                   type="text"
@@ -247,7 +247,7 @@ function AccessStep({
                   className={`${inputClass} font-mono text-xs`}
                 />
                 {line && !looksRight && (
-                  <p id="aws-code-error" role="alert" className="text-sm text-red-400">
+                  <p id="aws-code-error" role="alert" className="text-sm text-bad">
                     That isn&apos;t the line from the script. Copy the whole last line, starting with coderhelm:
                   </p>
                 )}
@@ -293,7 +293,7 @@ function AccessStep({
       )}
 
       {items && (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <CheckList items={items} label="Checks for this connection" />
         </div>
       )}
@@ -305,11 +305,11 @@ function AccessStep({
 function Instruction({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-600 text-xs text-zinc-300">
+      <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-emphasis text-xs text-fg-secondary">
         {n}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm text-zinc-400">
-        <h2 className="text-sm font-semibold text-zinc-100">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm text-fg-muted">
+        <h2 className="text-sm font-semibold text-fg">
           <span className="sr-only">Step {n}: </span>{title}
         </h2>
         {children}
@@ -328,10 +328,10 @@ function ExistingConnectionCard({
   onUse: () => void;
 }) {
   return (
-    <section aria-label={`AWS account ${connection.account}`} className="rounded-lg border border-zinc-700 bg-zinc-900/50 p-5">
-      <h2 className="font-semibold text-zinc-100">Use the connection you already have</h2>
-      <p className="mt-1 text-sm text-zinc-400">
-        AWS account <span className="font-mono text-xs text-zinc-200">{connection.account}</span>, {connection.region}. You set this up for
+    <section aria-label={`AWS account ${connection.account}`} className="rounded-lg border border-line-strong bg-surface p-5">
+      <h2 className="font-semibold text-fg">Use the connection you already have</h2>
+      <p className="mt-1 text-sm text-fg-muted">
+        AWS account <span className="font-mono text-xs text-fg">{connection.account}</span>, {connection.region}. You set this up for
         log alerts. It can only read logs, so there&apos;s nothing to run.
       </p>
       <div className="mt-4">
@@ -375,9 +375,9 @@ function PickLogs({ connected, onConnected }: { connected: Connected; onConnecte
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="max-w-prose text-sm text-zinc-400">
+      <p className="max-w-prose text-sm text-fg-muted">
         CoderHelm can search only the log groups you choose here, in AWS account{" "}
-        <span className="font-mono text-xs text-zinc-200">{connected.result.account}</span>. Pick the ones for the services it works on.
+        <span className="font-mono text-xs text-fg">{connected.result.account}</span>. Pick the ones for the services it works on.
         You can change this later.
       </p>
       <LogGroupPicker groups={groups} value={chosen} onChange={setChosen} />
@@ -499,22 +499,22 @@ function ConnectDbTarget({
   const headingId = `target-${target.engine}`;
   return (
     <section aria-labelledby={showTitle ? headingId : undefined} className="flex flex-col gap-5">
-      {showTitle && <h2 id={headingId} className="text-sm font-semibold text-zinc-100">{target.title}</h2>}
-      <dl className="rounded-lg border border-zinc-800 bg-zinc-900/50 divide-y divide-zinc-800">
+      {showTitle && <h2 id={headingId} className="text-sm font-semibold text-fg">{target.title}</h2>}
+      <dl className="rounded-lg border border-line bg-surface divide-y divide-line">
         {target.rows.map(([k, v]) => (
-          <div key={k} className="grid gap-x-4 gap-y-1 px-5 py-3.5 sm:grid-cols-[150px_minmax(0,1fr)]">
-            <dt className="text-sm text-zinc-400">{k}</dt>
-            <dd className="min-w-0 wrap-anywhere font-mono text-xs text-zinc-100">{v}</dd>
+          <div key={k} className="grid gap-x-4 gap-y-1 px-5 py-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+            <dt className="text-sm text-fg-muted">{k}</dt>
+            <dd className="min-w-0 wrap-anywhere font-mono text-xs text-fg">{v}</dd>
           </div>
         ))}
       </dl>
-      <p className="max-w-prose text-sm text-zinc-400">
+      <p className="max-w-prose text-sm text-fg-muted">
         {warehouse
           ? "Before connecting, CoderHelm signs in as the new user in every shared database and proves it can't change any table. If it could, nothing is saved."
           : "Before connecting, CoderHelm signs in as the new user and proves it can't change any table. If it could, nothing is saved."}
       </p>
       {items && (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <CheckList items={items} label={`Checks for this ${noun}`} />
         </div>
       )}

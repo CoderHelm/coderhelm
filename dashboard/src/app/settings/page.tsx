@@ -45,8 +45,8 @@ export default function SettingsPage() {
             <>
               <p>Everything CoderHelm does for your team, and the settings that are just yours.</p>
               {roleLabel && (
-                <p className="mt-2 text-sm text-zinc-400">
-                  Your role: <span className="font-medium text-zinc-200">{roleLabel}</span>.
+                <p className="mt-2 text-sm text-fg-muted">
+                  Your role: <span className="font-medium text-fg">{roleLabel}</span>.
                   {anyReadOnly && " Pages marked View only show the current setup; ask someone with a higher role to change them."}
                 </p>
               )}
@@ -77,7 +77,7 @@ export default function SettingsPage() {
           <SectionHeading id="settings-attention" className="mb-3">
             Needs attention
           </SectionHeading>
-          <ul className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-amber-900/60 bg-amber-950/10">
+          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-warn-line bg-warn-soft">
             {attention.map(({ item, s }) => (
               <li key={item.href}>
                 <SettingsRow item={item} readOnly={!can(me, item.edit)} status={s} />
@@ -93,7 +93,7 @@ export default function SettingsPage() {
             <SectionHeading id={`settings-group-${group.id}`} className="mb-2">
               {group.label}
             </SectionHeading>
-            <ul className="divide-y divide-zinc-800/80 overflow-hidden rounded-lg border border-zinc-800">
+            <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
               {group.items.map((item) => (
                 <li key={item.href} className="min-w-0">
                   <SettingsRow item={item} readOnly={!can(me, item.edit)} status={item.status ? status[item.status] : undefined} />
@@ -114,21 +114,21 @@ function SettingsRow({ item, readOnly, status }: { item: SettingsItem; readOnly:
   return (
     <Link
       href={item.href}
-      className={`group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-900/70 motion-reduce:transition-none ${focusRing}`}
+      className={`group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface motion-reduce:transition-none ${focusRing}`}
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-900 text-zinc-400" aria-hidden="true">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-raised text-fg-muted" aria-hidden="true">
         {item.icon}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2">
-          <span className="text-sm font-medium text-zinc-100">{item.title}</span>
+          <span className="text-sm font-medium text-fg">{item.title}</span>
           {readOnly && (
             <span title={`Only ${whoCan(builtInRoleFor(item.edit))}, or a role that includes it, can change this`}>
               <StatusPill>View only</StatusPill>
             </span>
           )}
         </span>
-        <span className="block text-sm text-zinc-400">{item.description}</span>
+        <span className="block text-sm text-fg-muted">{item.description}</span>
         {status && (
           <span className="mt-1.5 flex sm:hidden">
             <span title={status.title} className="min-w-0 max-w-full"><StatusPill tone={status.tone}>{status.text}</StatusPill></span>
@@ -138,7 +138,7 @@ function SettingsRow({ item, readOnly, status }: { item: SettingsItem; readOnly:
       {status && (
         <span title={status.title} className="hidden max-w-[45%] shrink-0 sm:flex"><StatusPill tone={status.tone}>{status.text}</StatusPill></span>
       )}
-      <span className="shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-200 motion-reduce:transition-none" aria-hidden="true">
+      <span className="shrink-0 text-fg-muted transition-colors group-hover:text-fg motion-reduce:transition-none" aria-hidden="true">
         <ChevronRightIcon />
       </span>
     </Link>
@@ -155,13 +155,13 @@ function MoveToSelfHost() {
       <SectionHeading id="move-to-selfhost" className="mb-3">
         Hosting
       </SectionHeading>
-      <div className="flex items-start gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-4 lg:max-w-[calc(50%-0.375rem)]">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300" aria-hidden="true">
+      <div className="flex items-start gap-3 rounded-lg border border-line bg-surface p-4 lg:max-w-[calc(50%-0.375rem)]">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-fg-secondary" aria-hidden="true">
           <CloudIcon />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-zinc-100">Move to your own AWS account</p>
-          <p className="mt-0.5 text-sm text-zinc-400">Run CoderHelm in your own AWS account. We&apos;ll help you plan the move and bring your settings and data over.</p>
+          <p className="text-sm font-medium text-fg">Move to your own AWS account</p>
+          <p className="mt-0.5 text-sm text-fg-muted">Run CoderHelm in your own AWS account. We&apos;ll help you plan the move and bring your settings and data over.</p>
           <Link href="/support?new=1&type=selfhost" className={`${secondaryButton} mt-3`}>
             Talk to us about moving
           </Link>

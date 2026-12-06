@@ -47,7 +47,7 @@ export const Composer = forwardRef<
             type="button"
             onClick={onStop}
             title="Stop (Esc)"
-            className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-zinc-700 px-3 text-sm font-medium text-zinc-200 hover:bg-zinc-600 ${focusRing}`}
+            className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-control-hover px-3 text-sm font-medium text-fg hover:bg-line-emphasis ${focusRing}`}
           >
             <SquareIcon />
             Stop
@@ -57,7 +57,7 @@ export const Composer = forwardRef<
             type="button"
             onClick={onSend}
             disabled={!value.trim()}
-            className={`inline-flex min-h-9 shrink-0 items-center rounded-lg bg-white px-4 text-sm font-medium text-zinc-900 hover:bg-zinc-200 disabled:opacity-40 ${focusRing}`}
+            className={`inline-flex min-h-9 shrink-0 items-center rounded-lg bg-inverse px-4 text-sm font-medium text-fg-inverse hover:bg-inverse-hover disabled:opacity-40 ${focusRing}`}
           >
             {sendLabel}
           </button>

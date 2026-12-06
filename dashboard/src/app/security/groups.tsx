@@ -328,7 +328,7 @@ export function GroupsList({
       <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-72 text-xs leading-5">
           {g && status === "open" && (
-            <p className="text-zinc-300" data-testid="group-count">
+            <p className="text-fg-secondary" data-testid="group-count">
               {g.open} fix{g.open === 1 ? "" : "es"} for {c.open} advisor
               {c.open === 1 ? "y" : "ies"}
             </p>
@@ -337,7 +337,7 @@ export function GroupsList({
         </div>
         {admin && !loading && fixable.length > 0 && (
           <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Quick select, from the fixes that can be selected now" data-testid="quick-select">
-            <span className="text-xs text-zinc-400" aria-hidden="true">
+            <span className="text-xs text-fg-muted" aria-hidden="true">
               Select
             </span>
             <button
@@ -347,7 +347,7 @@ export function GroupsList({
               title={`Selects the ${fixable.length} shown that can be selected now`}
               data-testid="select-fixable"
             >
-              All fixable <span className="tabular-nums text-zinc-400">{fixable.length}</span>
+              All fixable <span className="tabular-nums text-fg-muted">{fixable.length}</span>
             </button>
             <button
               type="button"
@@ -357,7 +357,7 @@ export function GroupsList({
               title={`Selects the ${urgent.length} P0 and P1 fix${urgent.length === 1 ? "" : "es"} that can be selected now`}
               data-testid="select-urgent"
             >
-              P0 and P1 <span className="tabular-nums text-zinc-400">{urgent.length}</span>
+              P0 and P1 <span className="tabular-nums text-fg-muted">{urgent.length}</span>
             </button>
             {repo || fixableRepos.length === 1 ? (
               <button
@@ -366,7 +366,7 @@ export function GroupsList({
                 onClick={() => selectOnly(repoRows(repo || fixableRepos[0]))}
                 data-testid="select-repo"
               >
-                This repo <span className="tabular-nums text-zinc-400">{repoRows(repo || fixableRepos[0]).length}</span>
+                This repo <span className="tabular-nums text-fg-muted">{repoRows(repo || fixableRepos[0]).length}</span>
               </button>
             ) : (
               <Select
@@ -447,8 +447,8 @@ function SelectableLine({ rows, fixable }: { rows: FindingGroup[]; fixable: numb
     noFix > 0 ? `${noFix} with no fixed version yet` : null,
   ].filter(Boolean);
   return (
-    <p className="text-zinc-400" data-testid="selectable-count">
-      <span className="text-zinc-200">
+    <p className="text-fg-muted" data-testid="selectable-count">
+      <span className="text-fg">
         {fixable} of {rows.length} shown can be selected now
       </span>
       {parts.length > 0 && `; ${parts.join(", ")}`}
@@ -579,13 +579,13 @@ function BulkBar({
           onRestore={onRestore}
         />
       )}
-        <div className="min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 text-sm shadow-lg">
+        <div className="min-w-0 rounded-xl border border-line-strong bg-raised text-sm shadow-lg">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
             <div className="min-w-0 flex-1 basis-64">
-              <p className="font-medium text-zinc-100 [overflow-wrap:anywhere]" aria-live="polite" data-testid="bulk-summary">
+              <p className="font-medium text-fg [overflow-wrap:anywhere]" aria-live="polite" data-testid="bulk-summary">
                 {summary}
               </p>
-              <p className="mt-0.5 hidden text-xs text-zinc-400 md:block">
+              <p className="mt-0.5 hidden text-xs text-fg-muted md:block">
                 <kbd className="font-sans">x</kbd> selects a row · shift-click selects a range · <kbd className="font-sans">Esc</kbd> clears
               </p>
             </div>
@@ -599,7 +599,7 @@ function BulkBar({
                 </button>
                 <button
                   type="button"
-                  className={`inline-flex min-h-9 items-center justify-center rounded-r-lg border-l border-zinc-300 bg-white px-2 text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-60 motion-reduce:transition-none ${focusRing}`}
+                  className={`inline-flex min-h-9 items-center justify-center rounded-r-lg border-l border-fg-secondary bg-inverse px-2 text-fg-inverse transition-colors hover:bg-inverse-hover disabled:opacity-60 motion-reduce:transition-none ${focusRing}`}
                   onClick={() => setMenu((m) => !m)}
                   disabled={preparing}
                   aria-haspopup="menu"
@@ -614,19 +614,19 @@ function BulkBar({
                 {menu && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-zinc-700 bg-zinc-900 py-1 shadow-2xl"
+                    className="absolute right-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-line-strong bg-raised py-1 shadow-2xl"
                     data-testid="bulk-menu"
                   >
                     <button
                       type="button"
                       role="menuitem"
                       autoFocus
-                      className={`block w-full px-3 py-2 text-left text-sm text-zinc-100 hover:bg-zinc-800 ${focusRing}`}
+                      className={`block w-full px-3 py-2 text-left text-sm text-fg hover:bg-control ${focusRing}`}
                       onClick={() => go("per_package")}
                       data-testid="bulk-per-package"
                     >
                       One PR per package
-                      <span className="block text-xs text-zinc-400">
+                      <span className="block text-xs text-fg-muted">
                         {perPackage === null ? "A pull request for each package" : `${perPackage} pull request${perPackage === 1 ? "" : "s"}`}, for people who want them split
                       </span>
                     </button>
@@ -636,7 +636,7 @@ function BulkBar({
             </div>
           </div>
           {(offer !== null || (everything && less === 0)) && (
-            <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-zinc-800 bg-zinc-800/40 px-4 py-2 text-center text-sm text-zinc-300" data-testid="select-all-matching">
+            <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-line bg-hover px-4 py-2 text-center text-sm text-fg-secondary" data-testid="select-all-matching">
               {everything ? (
                 <span>All {fixes(count)} that match{filtered ? " the filters" : ""} are selected.</span>
               ) : (
@@ -650,8 +650,8 @@ function BulkBar({
             </div>
           )}
           {error && (
-            <div className="border-t border-zinc-800 px-4 py-3">
-              <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-100 [overflow-wrap:anywhere]" data-testid="bulk-error">
+            <div className="border-t border-line px-4 py-3">
+              <div role="alert" className="rounded-lg border border-bad-line bg-bad-soft px-3 py-2 text-sm text-bad-strong [overflow-wrap:anywhere]" data-testid="bulk-error">
                 <span className="font-medium">The selection couldn&apos;t be sent.</span> {error}
               </div>
             </div>
@@ -679,28 +679,28 @@ function PackageCell({ g, showRepo = false }: { g: FindingGroup; showRepo?: bool
       <p className="truncate" title={label}>
         <Link
           href={detailHref(lead?.finding_id ?? g.finding_ids[0])}
-          className="font-mono text-sm font-medium text-zinc-100 underline-offset-4 hover:underline"
+          className="font-mono text-sm font-medium text-fg underline-offset-4 hover:underline"
         >
           {g.package} {g.version}
         </Link>
-        <span className="text-sm text-zinc-400" data-testid="fix-words">
+        <span className="text-sm text-fg-muted" data-testid="fix-words">
           , {fixWords(g)}
         </span>
       </p>
-      <p className="mt-0.5 truncate text-sm text-zinc-300" title={lead?.title}>
+      <p className="mt-0.5 truncate text-sm text-fg-secondary" title={lead?.title}>
         {lead?.title || lead?.primary || "Advisory with no title"}
       </p>
-      <p className="mt-0.5 truncate text-xs text-zinc-400" title={showRepo ? `${g.repo} · ${facts}` : facts}>
+      <p className="mt-0.5 truncate text-xs text-fg-muted" title={showRepo ? `${g.repo} · ${facts}` : facts}>
         {showRepo && (
           <>
-            <span className="text-zinc-300" data-testid="repo-cell">
+            <span className="text-fg-secondary" data-testid="repo-cell">
               {repoName(g.repo)}
             </span>
             {facts && " · "}
           </>
         )}
         <span className="font-mono">{facts}</span>
-        {g.malware && <span className="ml-1 text-red-300">· malicious package</span>}
+        {g.malware && <span className="ml-1 text-bad">· malicious package</span>}
       </p>
     </div>
   );
@@ -725,13 +725,13 @@ function FixCell({ g }: { g: FindingGroup }) {
         <a href={g.pr.url} target="_blank" rel="noreferrer" className={`${linkButton} !text-xs`}>
           PR #{g.pr.number}
         </a>
-        {state && <span className="text-xs text-zinc-400">{state}</span>}
+        {state && <span className="text-xs text-fg-muted">{state}</span>}
       </span>
     );
   }
   if (g.waiting) {
     return (
-      <span className="text-xs text-amber-300" data-testid="fix-state" title={g.waiting}>
+      <span className="text-xs text-warn" data-testid="fix-state" title={g.waiting}>
         {g.waiting}
       </span>
     );
@@ -750,10 +750,10 @@ function FixCell({ g }: { g: FindingGroup }) {
             ? "Lockfile update"
             : `Upgrade to ${g.fixed_version}`;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-400" data-testid="fix-state" title={nextBuildWords(g) ?? undefined}>
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted" data-testid="fix-state" title={nextBuildWords(g) ?? undefined}>
       {words}
       {g.status !== "fixing" && g.next_build && (
-        <span className="text-zinc-500" data-testid="fix-next-build">
+        <span className="text-fg-subtle" data-testid="fix-next-build">
           {g.fixed_version ? `rebuild, or pin ${g.fixed_version}` : "rebuild and redeploy"}
         </span>
       )}
@@ -774,11 +774,11 @@ function NoneSelectable({ rows }: { rows: FindingGroup[] }) {
     <div
       id="pick-none"
       role="status"
-      className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-zinc-800 bg-zinc-800/40 px-4 py-2.5 text-sm"
+      className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line bg-hover px-4 py-2.5 text-sm"
       data-testid="pick-none"
     >
-      <span className="font-medium text-zinc-100">{none.words}.</span>
-      <span className="text-zinc-300">{none.next}</span>
+      <span className="font-medium text-fg">{none.words}.</span>
+      <span className="text-fg-secondary">{none.next}</span>
       {none.link &&
         (none.link.external ? (
           <a href={none.link.href} target="_blank" rel="noreferrer" className={`${linkButton} !text-sm`} data-testid="pick-none-link">
@@ -800,10 +800,10 @@ function AdvisoryList({ g }: { g: FindingGroup }) {
         <li key={a.finding_id} className="flex min-w-0 items-start gap-2">
           <TierPill tier={a.tier} />
           <div className="min-w-0">
-            <Link href={detailHref(a.finding_id)} className="text-zinc-200 underline-offset-4 hover:underline [overflow-wrap:anywhere]">
+            <Link href={detailHref(a.finding_id)} className="text-fg underline-offset-4 hover:underline [overflow-wrap:anywhere]">
               {a.title || a.primary}
             </Link>
-            <p className="font-mono text-xs text-zinc-400 [overflow-wrap:anywhere]">
+            <p className="font-mono text-xs text-fg-muted [overflow-wrap:anywhere]">
               {[...new Set([a.primary, ...a.ids])].join(" · ")}
               {a.next_build ? ` · fixed on next build (${a.next_build})` : a.fixed_version ? ` · fixed in ${a.fixed_version}` : " · no fix yet"}
             </p>
@@ -822,7 +822,7 @@ function Expander({ g, open, onToggle }: { g: FindingGroup; open: boolean; onTog
       onClick={onToggle}
       aria-expanded={open}
       aria-label={`${open ? "Hide" : "Show"} the ${n} advisor${n === 1 ? "y" : "ies"} for ${g.package} ${g.version}`}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded text-xs text-zinc-400 hover:text-zinc-200 ${focusRing}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded text-xs text-fg-muted hover:text-fg ${focusRing}`}
       data-testid="expand"
     >
       <span aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
@@ -857,7 +857,7 @@ function PickBox({ g, pick, nested = false }: { g: FindingGroup; pick: Pick; nes
         role="img"
         aria-label={`${g.package} ${g.version}: ${why}`}
         title={why}
-        className="inline-flex h-4 w-4 items-center justify-center text-zinc-500"
+        className="inline-flex h-4 w-4 items-center justify-center text-fg-subtle"
         data-testid="pick-held"
       >
         <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
@@ -870,7 +870,7 @@ function PickBox({ g, pick, nested = false }: { g: FindingGroup; pick: Pick; nes
   return (
     <input
       type="checkbox"
-      className="h-4 w-4 accent-zinc-200"
+      className="h-4 w-4 accent-fg"
       checked={pick.isOn(g)}
       onClick={(e) => {
         e.preventDefault();
@@ -910,7 +910,7 @@ function AllBox({
     <input
       ref={ref}
       type="checkbox"
-      className="h-4 w-4 shrink-0 accent-zinc-200"
+      className="h-4 w-4 shrink-0 accent-fg"
       checked={all}
       disabled={disabled}
       onChange={onChange}
@@ -982,11 +982,11 @@ function GroupToggle({ n, open, onToggle, pr, controls }: { n: number; open: boo
       className={`-ml-1 flex min-w-0 items-start gap-1 rounded px-1 text-left text-sm ${focusRing}`}
       data-testid="pr-group-toggle"
     >
-      <span aria-hidden="true" className={`mt-0.5 shrink-0 text-zinc-400 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+      <span aria-hidden="true" className={`mt-0.5 shrink-0 text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
         <ChevronRightIcon />
       </span>
       <span className="min-w-0">
-        <span className="font-medium text-zinc-100">{n} fixes</span> <span className="text-zinc-400">in one open pull request</span>
+        <span className="font-medium text-fg">{n} fixes</span> <span className="text-fg-muted">in one open pull request</span>
       </span>
     </button>
   );
@@ -1013,7 +1013,7 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
   const row = (g: FindingGroup, nested = false) => (
     <Fragment key={g.key}>
       <tr
-        className={`align-top ${pick?.isOn(g) ? "bg-zinc-800/40" : nested ? "bg-zinc-950/30" : ""}`}
+        className={`align-top ${pick?.isOn(g) ? "bg-hover" : nested ? "bg-inset" : ""}`}
         data-testid="finding-row"
         data-key={g.key}
         data-nested={nested ? "true" : undefined}
@@ -1021,11 +1021,11 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
         onFocus={pick ? () => pick.setActive(g.key) : undefined}
       >
         {pick && (
-          <td className={`py-3 pl-4 ${nested ? "border-l-2 border-zinc-700" : ""}`}>
+          <td className={`py-3 pl-4 ${nested ? "border-l-2 border-line-strong" : ""}`}>
             <PickBox g={g} pick={pick} nested={nested} />
           </td>
         )}
-        <td className={`px-3 py-3 ${nested && !pick ? "border-l-2 border-zinc-700" : ""}`}>
+        <td className={`px-3 py-3 ${nested && !pick ? "border-l-2 border-line-strong" : ""}`}>
           <TierPill tier={g.tier} provisional={g.tier_provisional} />
         </td>
         <td className="min-w-0 px-3 py-3">
@@ -1043,9 +1043,9 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
         </td>
       </tr>
       {open[g.key] && (
-        <tr data-testid="group-detail" className={nested ? "bg-zinc-950/30" : ""}>
-          {pick && <td className={nested ? "border-l-2 border-zinc-700" : ""} />}
-          <td className={nested && !pick ? "border-l-2 border-zinc-700" : ""} />
+        <tr data-testid="group-detail" className={nested ? "bg-inset" : ""}>
+          {pick && <td className={nested ? "border-l-2 border-line-strong" : ""} />}
+          <td className={nested && !pick ? "border-l-2 border-line-strong" : ""} />
           <td colSpan={head.length - 1} className="px-3 pb-4">
             <AdvisoryList g={g} />
           </td>
@@ -1057,7 +1057,7 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
   const card = (g: FindingGroup, nested = false) => (
     <li
       key={g.key}
-      className={`min-w-0 space-y-2 py-3 ${nested ? "pl-3 pr-0" : "px-4"} ${pick?.isOn(g) ? "bg-zinc-800/40" : ""}`}
+      className={`min-w-0 space-y-2 py-3 ${nested ? "pl-3 pr-0" : "px-4"} ${pick?.isOn(g) ? "bg-hover" : ""}`}
       data-testid="finding-card"
       data-key={g.key}
       data-nested={nested ? "true" : undefined}
@@ -1074,7 +1074,7 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <VerdictPill verdict={g.verdict} scope={g.scope} reason={g.evidence?.summary} lines={g.evidence?.lines.length} />
         {showRepo && (
-          <span className="max-w-[10rem] truncate text-zinc-400" title={g.repo}>
+          <span className="max-w-[10rem] truncate text-fg-muted" title={g.repo}>
             {repoName(g.repo)}
           </span>
         )}
@@ -1095,7 +1095,7 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
   );
 
   return (
-    <div className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="findings">
+    <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="findings">
       {none && <NoneSelectable rows={rows} />}
       {/* The table from `xl:` (1280 and up, with the side menu open): below that the columns can't all fit, and cards take over. */}
       <div className="hidden xl:block">
@@ -1109,7 +1109,7 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
             <col className="w-[8.5rem]" />
           </colgroup>
           <thead>
-            <tr className="border-b border-zinc-800 text-left text-xs text-zinc-400">
+            <tr className="border-b border-line text-left text-xs text-fg-muted">
               {pick && (
                 <th scope="col" className="py-2.5 pl-4">
                   <AllBox
@@ -1133,7 +1133,7 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
           {blocks.map((b) => {
             if (b.row) {
               return (
-                <tbody key={b.row.key} className="border-t border-zinc-800 first-of-type:border-t-0">
+                <tbody key={b.row.key} className="border-t border-line first-of-type:border-t-0">
                   {row(b.row)}
                 </tbody>
               );
@@ -1143,16 +1143,16 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
             const pr = members[0].pr!;
             const isOpen = isGroupOpen(key);
             return (
-              <tbody key={key} id={domId(key)} className="border-t border-zinc-800 first-of-type:border-t-0" data-testid="pr-group" data-pr={pr.number}>
-                <tr className="bg-zinc-800/30 align-top">
+              <tbody key={key} id={domId(key)} className="border-t border-line first-of-type:border-t-0" data-testid="pr-group" data-pr={pr.number}>
+                <tr className="bg-hover align-top">
                   {pick && <td className="py-3 pl-4" />}
                   <td className="px-3 py-3">
                     <TierPill tier={f.worst.tier} provisional={f.worst.tier_provisional} />
                   </td>
                   <td className="min-w-0 px-3 py-3">
                     <GroupToggle n={members.length} open={isOpen} onToggle={() => toggleGroup(key)} pr={pr.number} controls={domId(key)} />
-                    <p className="mt-0.5 truncate pl-5 text-xs text-zinc-400" title={f.names.join(", ")} data-testid="pr-group-names">
-                      {showRepo && <span className="text-zinc-300">{repoName(members[0].repo)} · </span>}
+                    <p className="mt-0.5 truncate pl-5 text-xs text-fg-muted" title={f.names.join(", ")} data-testid="pr-group-names">
+                      {showRepo && <span className="text-fg-secondary">{repoName(members[0].repo)} · </span>}
                       {f.shown} · {f.advisories} advisor{f.advisories === 1 ? "y" : "ies"}
                     </p>
                   </td>
@@ -1170,12 +1170,12 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
       </div>
       {/* Below `xl:` one card per fix, so nothing hides off the right edge; the header checkbox is a row of its own. */}
       {pick && !none && (
-        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-zinc-800 px-4 py-2 text-sm text-zinc-300 xl:hidden">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-line px-4 py-2 text-sm text-fg-secondary xl:hidden">
           <AllBox all={allOn} some={someOn} disabled={selectable.length === 0} onChange={() => pick.all(!allOn)} testId="pick-all-cards" />
           Select all {selectable.length} on this page
         </label>
       )}
-      <ul aria-label="Findings" className="divide-y divide-zinc-800 xl:hidden">
+      <ul aria-label="Findings" className="divide-y divide-line xl:hidden">
         {blocks.map((b) => {
           if (b.row) return card(b.row);
           const { key, rows: members } = b.pr;
@@ -1183,12 +1183,12 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
           const isOpen = isGroupOpen(key);
           const cardId = `${domId(key)}-cards`;
           return (
-            <li key={key} className="min-w-0 bg-zinc-800/20 px-4 py-3" data-testid="pr-group-card" data-pr={members[0].pr!.number}>
+            <li key={key} className="min-w-0 bg-hover px-4 py-3" data-testid="pr-group-card" data-pr={members[0].pr!.number}>
               <div className="flex min-w-0 items-start gap-2">
                 <TierPill tier={f.worst.tier} provisional={f.worst.tier_provisional} />
                 <div className="min-w-0 flex-1">
                   <GroupToggle n={members.length} open={isOpen} onToggle={() => toggleGroup(key)} pr={members[0].pr!.number} controls={cardId} />
-                  <p className="mt-0.5 pl-5 text-xs text-zinc-400 [overflow-wrap:anywhere]" data-testid="pr-group-names">
+                  <p className="mt-0.5 pl-5 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="pr-group-names">
                     {f.shown} · {f.advisories} advisor{f.advisories === 1 ? "y" : "ies"}
                   </p>
                 </div>
@@ -1196,7 +1196,7 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <FixCell g={members[0]} />
                 {showRepo && (
-                  <span className="max-w-[10rem] truncate text-zinc-400" title={members[0].repo}>
+                  <span className="max-w-[10rem] truncate text-fg-muted" title={members[0].repo}>
                     {repoName(members[0].repo)}
                   </span>
                 )}
@@ -1207,7 +1207,7 @@ function GroupsTable({ rows, showRepo, pick }: { rows: FindingGroup[]; showRepo:
                 )}
               </div>
               {isOpen && (
-                <ul id={cardId} aria-label={`Fixes in pull request #${members[0].pr!.number}`} className="mt-3 divide-y divide-zinc-800 border-l-2 border-zinc-700">
+                <ul id={cardId} aria-label={`Fixes in pull request #${members[0].pr!.number}`} className="mt-3 divide-y divide-line border-l-2 border-line-strong">
                   {members.map((g) => card(g, true))}
                 </ul>
               )}

@@ -27,7 +27,7 @@ export const JIRA_LINK_BLOCKED: Record<string, string> = {
   expired: "That link expired or was already used. Start it again from the install.",
 };
 
-const box = "min-w-0 rounded-lg border border-line bg-surface px-4 py-4";
+const box = "min-w-0 rounded-lg border border-line bg-surface p-4";
 
 /**
  * What the install guide's Jira step put in this page's address:

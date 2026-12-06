@@ -259,10 +259,10 @@ export function FixRequest({
       {undo && (
         <div
           role="status"
-          className="flex min-w-0 items-center gap-3 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 shadow-lg"
+          className="flex min-w-0 items-center gap-3 rounded-lg border border-line-strong bg-control px-3 py-2 text-sm text-fg shadow-lg"
           data-testid="fix-undo"
         >
-          <span aria-hidden="true" className="shrink-0 text-emerald-400">
+          <span aria-hidden="true" className="shrink-0 text-good">
             <CheckIcon />
           </span>
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -272,7 +272,7 @@ export function FixRequest({
             ref={undoButton}
             type="button"
             onClick={restore}
-            className={`-my-1 shrink-0 rounded-md px-2 py-1 text-sm font-semibold text-zinc-100 underline underline-offset-4 hover:bg-zinc-700 ${focusRing}`}
+            className={`-my-1 shrink-0 rounded-md px-2 py-1 text-sm font-semibold text-fg underline underline-offset-4 hover:bg-control-hover ${focusRing}`}
             data-testid="fix-undo-button"
           >
             Undo
@@ -281,15 +281,15 @@ export function FixRequest({
       )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {sending ? (
-          <div className="flex min-w-0 items-center gap-2 text-sm text-zinc-300" role="status" data-testid="fix-progress">
+          <div className="flex min-w-0 items-center gap-2 text-sm text-fg-secondary" role="status" data-testid="fix-progress">
             <span
               aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-zinc-600 border-t-zinc-200 motion-reduce:animate-none"
+              className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-line-emphasis border-t-fg motion-reduce:animate-none"
             />
             Starting {runs === 1 ? "the fix run" : `${runs} fix runs`}…
           </div>
         ) : runs > 0 ? (
-          <p className={`min-w-0 text-xs ${over > 0 || tokensOver ? "text-amber-300" : "text-zinc-400"}`} data-testid="fix-limit-line">
+          <p className={`min-w-0 text-xs ${over > 0 || tokensOver ? "text-warn" : "text-fg-muted"}`} data-testid="fix-limit-line">
             Uses {startingNow} of the {plural(left, "fix run")} left today
             {over > 0 && (raise ? " · the limit is raised for this request" : ` · ${over} wait${over === 1 ? "s" : ""} for tomorrow`)}
           </p>
@@ -322,7 +322,7 @@ export function FixRequest({
     >
       <div className="space-y-5 text-sm">
         {runs === 0 && (
-          <p className="text-zinc-400" data-testid="fix-empty">
+          <p className="text-fg-muted" data-testid="fix-empty">
             Nothing selected can get a pull request now. The notes below say why.
           </p>
         )}
@@ -330,7 +330,7 @@ export function FixRequest({
           <section aria-label="Pull requests">
             {runs > 1 && (
               <div className="mb-2 flex items-center justify-between gap-3">
-                <h3 className="text-xs font-medium uppercase tracking-wide text-zinc-400">{plural(runs, "pull request")}</h3>
+                <h3 className="text-xs font-medium uppercase tracking-wide text-fg-muted">{plural(runs, "pull request")}</h3>
                 <button type="button" className={`${linkButton} !text-xs`} onClick={() => setAll(!allOpen)} data-testid="fix-expand-all">
                   {allOpen ? "Collapse all" : "Expand all"}
                 </button>
@@ -397,11 +397,11 @@ export function FixRequest({
           </section>
         )}
         {runs > 0 && (
-          <section aria-labelledby="fix-limits-heading" className="rounded-lg border border-zinc-800 px-3 py-3">
-            <h3 id="fix-limits-heading" className="text-xs font-medium uppercase tracking-wide text-zinc-400">
+          <section aria-labelledby="fix-limits-heading" className="rounded-lg border border-line px-3 py-3">
+            <h3 id="fix-limits-heading" className="text-xs font-medium uppercase tracking-wide text-fg-muted">
               Today&apos;s limits
             </h3>
-            <p className={`mt-1.5 ${over > 0 || tokensOver ? "text-amber-300" : "text-zinc-300"}`} data-testid="fix-budget">
+            <p className={`mt-1.5 ${over > 0 || tokensOver ? "text-warn" : "text-fg-secondary"}`} data-testid="fix-budget">
               Uses {startingNow} of today&apos;s {plan.runs_limit} fix runs ({plan.runs_today} used so far)
               {tokensLimit > 0 && ` · estimated ${shortTokens(estimate)} of ${shortTokens(tokensLimit)} tokens (${shortTokens(tokensToday)} used today)`}.
               {over > 0 && ` ${over} wait${over === 1 ? "s" : ""} for tomorrow unless you raise today's limit.`}
@@ -409,10 +409,10 @@ export function FixRequest({
               {tokensOver && " It may pass today's token limit; a run past it waits for tomorrow."} Runs start now, even in preview mode.
             </p>
             {over > 0 && (
-              <label className="mt-2 flex items-start gap-2 text-zinc-200">
+              <label className="mt-2 flex items-start gap-2 text-fg">
                 <input
                   type="checkbox"
-                  className="mt-1 h-4 w-4 accent-zinc-200"
+                  className="mt-1 h-4 w-4 accent-fg"
                   checked={raise}
                   onChange={(e) => setRaise(e.target.checked)}
                   data-testid="raise-limit"
@@ -444,9 +444,9 @@ function listSome(names: string[], n = 4): string {
 function PlanSkeleton() {
   return (
     <div aria-busy="true" className="space-y-3" data-testid="fix-loading">
-      <p className="text-sm text-zinc-400">Working out the pull requests…</p>
+      <p className="text-sm text-fg-muted">Working out the pull requests…</p>
       {[0, 1].map((i) => (
-        <div key={i} className="h-16 animate-pulse rounded-lg border border-zinc-800 bg-zinc-800/30 motion-reduce:animate-none" />
+        <div key={i} className="h-16 animate-pulse rounded-lg border border-line bg-hover motion-reduce:animate-none" />
       ))}
     </div>
   );
@@ -455,22 +455,22 @@ function PlanSkeleton() {
 /** An error in the review, in the flow of the panel: never laid over anything. */
 function InlineAlert({ title, testId, children }: { title: string; testId: string; children: React.ReactNode }) {
   return (
-    <div role="alert" className="flex min-w-0 gap-2.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm" data-testid={testId}>
-      <span aria-hidden="true" className="mt-0.5 shrink-0 text-red-300">
+    <div role="alert" className="flex min-w-0 gap-2.5 rounded-lg border border-bad-line bg-bad-soft px-3 py-2.5 text-sm" data-testid={testId}>
+      <span aria-hidden="true" className="mt-0.5 shrink-0 text-bad">
         <AlertCircleIcon />
       </span>
       <div className="min-w-0">
-        <p className="font-medium text-red-100">{title}</p>
-        <p className="mt-0.5 text-zinc-200 [overflow-wrap:anywhere]">{children}</p>
+        <p className="font-medium text-bad-strong">{title}</p>
+        <p className="mt-0.5 text-fg [overflow-wrap:anywhere]">{children}</p>
       </div>
     </div>
   );
 }
 
 const NOTE_TONE = {
-  amber: "border-amber-500/30 bg-amber-500/10 text-amber-100",
-  sky: "border-sky-500/30 bg-sky-500/10 text-sky-100",
-  zinc: "border-zinc-700 bg-zinc-800/50 text-zinc-300",
+  amber: "border-warn-line bg-warn-soft text-warn-strong",
+  sky: "border-info-line bg-info-soft text-info-strong",
+  zinc: "border-line-strong bg-hover text-fg-secondary",
 } as const;
 
 function Note({ tone, testId, children }: { tone: keyof typeof NOTE_TONE; testId: string; children: React.ReactNode }) {
@@ -575,21 +575,21 @@ function UnitSection({
     .filter(Boolean)
     .join(" · ");
   return (
-    <li className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40" data-testid="fix-unit" data-repo={u.repo} data-open={open}>
+    <li className="min-w-0 rounded-lg border border-line bg-inset" data-testid="fix-unit" data-repo={u.repo} data-open={open}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={bodyId}
-        className={`flex w-full min-w-0 items-start gap-2.5 rounded-lg px-3 py-2.5 text-left hover:bg-zinc-800/40 ${focusRing}`}
+        className={`flex w-full min-w-0 items-start gap-2.5 rounded-lg px-3 py-2.5 text-left hover:bg-hover ${focusRing}`}
         data-testid="fix-unit-toggle"
       >
-        <span aria-hidden="true" className={`mt-0.5 shrink-0 text-zinc-400 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+        <span aria-hidden="true" className={`mt-0.5 shrink-0 text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
           <ChevronRightIcon />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="min-w-0 font-medium text-zinc-100 [overflow-wrap:anywhere]" data-testid="fix-repo">
+            <span className="min-w-0 font-medium text-fg [overflow-wrap:anywhere]" data-testid="fix-repo">
               {repoName(u.repo)}
             </span>
             {when && (
@@ -598,53 +598,53 @@ function UnitSection({
               </span>
             )}
           </span>
-          <span className="mt-0.5 block text-xs text-zinc-400" data-testid="fix-unit-facts">
+          <span className="mt-0.5 block text-xs text-fg-muted" data-testid="fix-unit-facts">
             {facts}
           </span>
         </span>
       </button>
       {open && (
-        <div id={bodyId} className="border-t border-zinc-800">
+        <div id={bodyId} className="border-t border-line">
           <div className="space-y-2 px-3 py-3">
             {u.waits && (
-              <p className="text-xs text-amber-200/90 [overflow-wrap:anywhere]" data-testid="fix-waits">
+              <p className="text-xs text-warn-strong/90 [overflow-wrap:anywhere]" data-testid="fix-waits">
                 {u.waits}
               </p>
             )}
             <div className="min-w-0">
-              <p className="text-sm font-medium leading-snug text-zinc-100 [overflow-wrap:anywhere]" data-testid="fix-title">
+              <p className="text-sm font-medium leading-snug text-fg [overflow-wrap:anywhere]" data-testid="fix-title">
                 {u.title}
               </p>
               {u.branch && (
-                <p className="mt-0.5 text-xs text-zinc-400 [overflow-wrap:anywhere]">
-                  Branch <span className="font-mono text-zinc-300" data-testid="fix-branch">{u.branch}</span>
+                <p className="mt-0.5 text-xs text-fg-muted [overflow-wrap:anywhere]">
+                  Branch <span className="font-mono text-fg-secondary" data-testid="fix-branch">{u.branch}</span>
                 </p>
               )}
             </div>
             {(u.labels?.length ?? 0) > 0 && (
               <ul className="flex min-w-0 flex-wrap gap-1" aria-label="Labels">
                 {u.labels?.map((l) => (
-                  <li key={l} className="rounded-full border border-zinc-700 bg-zinc-800/40 px-1.5 py-px text-xs text-zinc-300" data-testid="fix-label">
+                  <li key={l} className="rounded-full border border-line-strong bg-hover px-1.5 py-px text-xs text-fg-secondary" data-testid="fix-label">
                     {l}
                   </li>
                 ))}
               </ul>
             )}
             {bumps.length > 0 && (
-              <p className="text-xs text-zinc-400" data-testid="fix-reachability">
+              <p className="text-xs text-fg-muted" data-testid="fix-reachability">
                 Reachability: {reachabilityWords(bumps)}
               </p>
             )}
           </div>
           {byTier(bumps).map((g) => (
-            <div key={g.tier ?? "none"} className="border-t border-zinc-800/80" data-testid="fix-tier" data-tier={g.tier ?? ""}>
-              <p className="flex items-center gap-2 bg-zinc-900/60 px-3 py-1.5 text-xs text-zinc-400">
-                {g.tier ? <TierPill tier={g.tier} /> : <span className="font-medium text-zinc-300">No tier</span>}
+            <div key={g.tier ?? "none"} className="border-t border-line" data-testid="fix-tier" data-tier={g.tier ?? ""}>
+              <p className="flex items-center gap-2 bg-surface px-3 py-1.5 text-xs text-fg-muted">
+                {g.tier ? <TierPill tier={g.tier} /> : <span className="font-medium text-fg-secondary">No tier</span>}
                 <span data-testid="fix-tier-count">
                   {g.bumps.length} package{g.bumps.length === 1 ? "" : "s"}
                 </span>
               </p>
-              <ul className="divide-y divide-zinc-800/80" data-testid="fix-bumps">
+              <ul className="divide-y divide-line" data-testid="fix-bumps">
                 {g.bumps.map((b) => (
                   <BumpRow key={b.package} b={b} onRemove={onRemove} disabled={disabled} />
                 ))}
@@ -664,9 +664,9 @@ function BumpRow({ b, onRemove, disabled }: { b: PlanBump; onRemove: (b: PlanBum
   return (
     <li className="flex min-w-0 items-start gap-3 px-3 py-2.5" data-testid="fix-bump" data-package={b.package}>
       <div className="min-w-0 flex-1">
-        <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-zinc-100">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-fg">
           <span className="font-mono font-medium [overflow-wrap:anywhere]">{b.package}</span>
-          <span className="text-zinc-400">
+          <span className="text-fg-muted">
             {b.from} to {b.to}
           </span>
           {b.major && (
@@ -677,7 +677,7 @@ function BumpRow({ b, onRemove, disabled }: { b: PlanBump; onRemove: (b: PlanBum
         </p>
         <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <VerdictPill verdict={b.verdict} />
-          <span className="min-w-0 text-xs text-zinc-400 [overflow-wrap:anywhere]" data-testid="fix-advisories" title={ids.join(", ")}>
+          <span className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="fix-advisories" title={ids.join(", ")}>
             {n} advisor{n === 1 ? "y" : "ies"}
             {shown.length > 0 && `: ${shown.join(", ")}`}
             {ids.length > shown.length && ` +${ids.length - shown.length}`}
@@ -686,7 +686,7 @@ function BumpRow({ b, onRemove, disabled }: { b: PlanBump; onRemove: (b: PlanBum
       </div>
       <button
         type="button"
-        className={`-mr-1 inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40 ${focusRing}`}
+        className={`-mr-1 inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-fg-muted hover:bg-control hover:text-fg disabled:opacity-40 ${focusRing}`}
         onClick={() => onRemove(b)}
         disabled={disabled}
         aria-label={`Remove ${b.package} from this request`}
@@ -710,7 +710,7 @@ function FixResults({ r, plan }: { r: FixResult; plan: FixPlan | null }) {
         {r.started.map((s) => (
           <li
             key={s.ticket}
-            className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-zinc-200 [overflow-wrap:anywhere]"
+            className="rounded-md border border-good-line bg-good-soft px-3 py-2 text-fg [overflow-wrap:anywhere]"
             data-testid="fix-started"
           >
             <span className="font-mono">{s.package}</span> in {repoName(s.repo)}:{" "}
@@ -731,12 +731,12 @@ function FixResults({ r, plan }: { r: FixResult; plan: FixPlan | null }) {
           </li>
         ))}
         {r.queued.map((q) => (
-          <li key={q.ticket} className="rounded-md border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-amber-200 [overflow-wrap:anywhere]" data-testid="fix-queued">
+          <li key={q.ticket} className="rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-warn-strong [overflow-wrap:anywhere]" data-testid="fix-queued">
             <span className="font-mono">{q.package}</span> in {repoName(q.repo)}: {q.reason}
           </li>
         ))}
         {r.skipped.map((s) => (
-          <li key={s.finding_id} className="px-1 text-zinc-400" data-testid="fix-skip">
+          <li key={s.finding_id} className="px-1 text-fg-muted" data-testid="fix-skip">
             Skipped: {s.reason}
             {s.pr_url && (
               <>
