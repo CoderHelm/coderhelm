@@ -86,15 +86,15 @@ export function Customize({
     >
       <div className="space-y-5">
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Sections</h3>
+          <h3 className="mb-2 text-section-title text-fg">Sections</h3>
           <Rows list={layout.order} labels={SECTIONS} layout={layout} group="sections" onChange={(order, hidden) => onChange({ ...layout, order, hidden })} />
         </div>
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Right side</h3>
+          <h3 className="mb-2 text-section-title text-fg">Right side</h3>
           <Rows list={layout.rail} labels={RAIL} layout={layout} group="rail" onChange={(rail, hidden) => onChange({ ...layout, rail, hidden })} />
         </div>
         <fieldset>
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Open CoderHelm on</legend>
+          <legend className="mb-2 text-section-title text-fg">Open CoderHelm on</legend>
           <div className="flex flex-wrap gap-2">
             {LANDINGS.map((l) => {
               const on = (layout.landing || "") === l.key;
@@ -110,7 +110,7 @@ export function Customize({
         </fieldset>
         {muted.length > 0 && (
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Suggestions you turned off</h3>
+            <h3 className="mb-2 text-section-title text-fg">Suggestions you turned off</h3>
             <ul className="space-y-2">
               {muted.map((k) => (
                 <li key={k} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm text-fg">

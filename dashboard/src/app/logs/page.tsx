@@ -707,7 +707,7 @@ function IncidentPanel({ inc, onClose }: { inc: LogIncident; onClose: () => void
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+          <p className="text-xs font-medium text-fg-muted">
             Incident · {plural(inc.members.length, "finding")}, one cause
           </p>
           <h2 id="incident-heading" className="mt-1 break-words text-base font-semibold text-fg">

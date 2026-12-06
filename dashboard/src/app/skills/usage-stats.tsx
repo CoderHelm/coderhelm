@@ -93,7 +93,7 @@ export function UsageStats({ stats }: { stats: SkillStats }) {
   const readerPeak = Math.max(1, ...stats.by_reader.map((r) => r.reads + r.asks));
   return (
     <section aria-labelledby="usage-heading" className="mt-8">
-      <h2 id="usage-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-muted">
+      <h2 id="usage-heading" className="mb-3 text-section-title text-fg">
         Use in the last {stats.days_covered} days
       </h2>
       {nothing ? (

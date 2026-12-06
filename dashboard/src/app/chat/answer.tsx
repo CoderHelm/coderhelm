@@ -504,7 +504,7 @@ export function ActivityLine({ steps, streaming, hasText = false, startedAt }: {
             <div className="flex flex-col gap-2">
               {groups.map((g) => (
                 <div key={g.label} className="min-w-0" data-testid="step-group">
-                  <p className="mb-0.5 text-xs font-medium uppercase tracking-wide text-fg-disabled">{g.label}</p>
+                  <p className="mb-0.5 text-xs font-medium text-fg-disabled">{g.label}</p>
                   <ol className="flex flex-col gap-1" aria-label={g.label}>
                     {rowsOf(g.steps).map((s) => (
                       <StepItem key={s.id} s={s} />

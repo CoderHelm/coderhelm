@@ -749,7 +749,7 @@ function TryStep({ source, onContinue }: { source: DataSource; onContinue: () =>
   };
 
   const panel = "rounded-lg border border-line bg-surface p-4";
-  const panelTitle = "text-xs font-semibold uppercase tracking-wide text-fg-muted";
+  const panelTitle = "text-xs font-semibold text-fg-muted";
   const queryLabel = kind === "database" ? "One SQL SELECT" : kind === "logs" ? "A Logs Insights search" : "A GraphQL read query";
   const placeholder =
     kind === "database"

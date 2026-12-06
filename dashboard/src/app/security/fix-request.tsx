@@ -330,7 +330,7 @@ export function FixRequest({
           <section aria-label="Pull requests">
             {runs > 1 && (
               <div className="mb-2 flex items-center justify-between gap-3">
-                <h3 className="text-xs font-medium uppercase tracking-wide text-fg-muted">{plural(runs, "pull request")}</h3>
+                <h3 className="text-section-title text-fg">{plural(runs, "pull request")}</h3>
                 <button type="button" className={`${linkButton} !text-xs`} onClick={() => setAll(!allOpen)} data-testid="fix-expand-all">
                   {allOpen ? "Collapse all" : "Expand all"}
                 </button>
@@ -398,7 +398,7 @@ export function FixRequest({
         )}
         {runs > 0 && (
           <section aria-labelledby="fix-limits-heading" className="rounded-lg border border-line px-3 py-3">
-            <h3 id="fix-limits-heading" className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+            <h3 id="fix-limits-heading" className="text-section-title text-fg">
               Today&apos;s limits
             </h3>
             <p className={`mt-1.5 ${over > 0 || tokensOver ? "text-warn" : "text-fg-secondary"}`} data-testid="fix-budget">

@@ -547,7 +547,7 @@ function StepRow({ step, index, last }: { step: CompatStep; index: number; last:
             </button>
             {open && (
               <div id={id} className="mt-2 overflow-hidden rounded-lg border border-line">
-                <div className="hidden grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] gap-2 border-b border-line bg-inset px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-fg-muted sm:grid">
+                <div className="hidden grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] gap-2 border-b border-line bg-inset px-3 py-1.5 text-xs font-medium text-fg-muted sm:grid">
                   <span>The skill asks for</span>
                   <span />
                   <span>CoderHelm uses</span>

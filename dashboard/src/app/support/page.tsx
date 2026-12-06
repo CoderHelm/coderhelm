@@ -430,7 +430,7 @@ function NewTicket() {
           data-testid="ticket-attached"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 id="attached-heading" className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+            <h2 id="attached-heading" className="text-section-title text-fg">
               {isSelfHosted() ? "Sent to CoderHelm support" : "Sent with your ticket"}
             </h2>
             <span className="text-fg-muted">Never your code, diffs or settings.</span>

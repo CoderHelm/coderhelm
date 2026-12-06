@@ -345,7 +345,7 @@ function MapTitle({ graph, context }: { graph: NonNullable<AppMapResponse["graph
   if (!name) return null;
   return (
     <div className="min-w-0" data-testid="app-map-title">
-      <p className="text-xs uppercase tracking-wide text-fg-muted">{kind}</p>
+      <p className="text-xs text-fg-muted">{kind}</p>
       <h2 className="mt-0.5 text-lg font-semibold text-fg [overflow-wrap:anywhere]">{name}</h2>
       {desc && <p className="mt-1 max-w-3xl text-sm text-fg-muted [overflow-wrap:anywhere]">{desc}</p>}
     </div>

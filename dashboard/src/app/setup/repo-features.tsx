@@ -139,7 +139,7 @@ function FeatureList({ view, admin, pending, onSwitchOn }: { view: RepoView; adm
         if (!list.length) return null;
         return (
           <section key={g.state} aria-label={`${g.title}: ${list.length}`} className="min-w-0" data-testid="feature-group" data-state={g.state}>
-            <h4 className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">
+            <h4 className="flex items-baseline gap-2 text-section-title text-fg">
               {g.title} <span className="font-normal tabular-nums">{list.length}</span>
             </h4>
             {g.hint && <p className="mt-0.5 text-xs text-fg-muted">{g.hint}</p>}
@@ -153,7 +153,7 @@ function FeatureList({ view, admin, pending, onSwitchOn }: { view: RepoView; adm
       })}
       {always.length > 0 && (
         <section aria-label="Always on" className="min-w-0" data-testid="feature-group" data-state="always">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Always in use</h4>
+          <h4 className="text-section-title text-fg">Always in use</h4>
           <p className="mt-0.5 text-xs text-fg-muted">Not counted: they have no switch.</p>
           <ul className="mt-2 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {always.map((f) => (

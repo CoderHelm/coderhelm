@@ -329,7 +329,7 @@ function DiffList({ title, items, tone, sign }: { title: string; items: string[]
   if (items.length === 0) return null;
   return (
     <div className="min-w-0">
-      <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">{title}</p>
+      <p className="text-xs font-semibold text-fg-muted">{title}</p>
       <ul className={`mt-1 space-y-0.5 ${tone}`}>
         {items.map((i) => (
           <li key={i} className="min-w-0">

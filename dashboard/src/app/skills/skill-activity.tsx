@@ -196,7 +196,7 @@ export function SkillActivity({
   return (
     <section aria-labelledby="skill-activity-heading" className="mt-6" id="skill-activity">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="skill-activity-heading" className="text-xs font-semibold uppercase tracking-wide text-fg-muted">
+        <h2 id="skill-activity-heading" className="text-section-title text-fg">
           {heading}
         </h2>
         <p className="text-xs text-fg-muted" aria-live="polite">
@@ -287,7 +287,7 @@ export function SkillActivity({
         <div className="space-y-4">
           {days.map((d) => (
             <div key={d.label}>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">{d.label}</h3>
+              <h3 className="mb-2 text-section-title text-fg">{d.label}</h3>
               <List>
                 {d.list.map((e) => (
                   <ActivityRow key={e.id || e.cursor} e={e} showItem={!item} />
