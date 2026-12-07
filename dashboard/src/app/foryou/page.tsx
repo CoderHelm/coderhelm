@@ -43,7 +43,7 @@ import {
   type WaitingItem,
   type Withdrawn,
 } from "@/lib/foryou";
-import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, WaitingRow, WaitingSummaryRow, WithdrawnRow, WorkCard } from "./parts";
+import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, UnownedLine, WaitingRow, WaitingSummaryRow, WithdrawnRow, WorkCard } from "./parts";
 import { Customize } from "./customize";
 import { AccountsCard, LinkSheet } from "./accounts";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
@@ -849,7 +849,10 @@ export default function ForYouPage() {
         ) : (
           data && (
             <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
-              <div className="min-w-0 space-y-8">{order.map((k) => sections[k])}</div>
+              <div className="min-w-0 space-y-8">
+                {order.map((k) => sections[k])}
+                {data.unowned && data.unowned.count > 0 && <UnownedLine u={data.unowned} />}
+              </div>
               {rail}
             </div>
           )

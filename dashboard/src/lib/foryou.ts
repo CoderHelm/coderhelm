@@ -269,6 +269,26 @@ export const LANDINGS: { key: Layout["landing"]; label: string }[] = [
   { key: "prs", label: "Pull requests" },
 ];
 
+export interface UnownedItem {
+  key: string;
+  title: string;
+  where: string;
+  reason: string;
+  since: string;
+  href: string;
+}
+
+/** `text` cut at the last whole word within `max` characters, with an ellipsis; whole when it fits. */
+export function cutAtWord(text: string, max: number): { head: string; cut: boolean } {
+  const t = text.trim();
+  if (t.length <= max) return { head: t, cut: false };
+  const at = t.slice(0, max);
+  const inWord = !/\s/.test(t.charAt(max));
+  const space = at.search(/\s\S*$/);
+  const head = inWord && space > 0 ? at.slice(0, space) : at;
+  return { head: `${head.replace(/[\s,;:(-]+$/, "")}…`, cut: true };
+}
+
 export interface ForYou {
   viewer: { name: string; github: string | null };
   header: { needs: number; working: number; waiting: number };
@@ -279,6 +299,8 @@ export interface ForYou {
   /** Red mains blocking your PRs, shown at the top of Waiting on others (an older backend sends none). */
   waiting_summary?: WaitingSummary[];
   later: LaterItem[];
+  /** Runs nobody owns, for an admin only (an older backend sends none). */
+  unowned?: { count: number; items: UnownedItem[] };
   stats: {
     waiting_on_you: { count: number; oldest: { where: string; since: string } | null };
     waiting_on_others: { count: number; longest: { where: string; since: string } | null };
