@@ -304,12 +304,12 @@ test("quiet: nothing needs you, with what you might do instead", async ({ page }
   await axe(page, "quiet");
 });
 
-test("GitHub on, Jira not: link Jira by a code, never by email; Is this you? only suggests", async ({ page }) => {
+test("GitHub on, Jira not: link Jira by a code, or by the match you can change; Is this you? only suggests", async ({ page }) => {
   const sent: Sent[] = [];
   await openForYou(page, "partial", DESKTOP, sent);
   await expect(page.getByTestId("fy-status")).toContainText("Link Jira to see your sprint");
   const link = page.getByTestId("fy-link-jira");
-  await expect(link).toContainText("It never links you by matching emails");
+  await expect(link).toContainText("you can change it. A code from Jira is the strongest proof");
   await expect(link.getByTestId("fy-is-this-you")).toContainText("Is this you? Dana Ortiz (Jira)");
   await expect(link.getByTestId("fy-seen-on")).toHaveText("Seen on BOOK-112, BOOK-115");
   await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Not linked");
