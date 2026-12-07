@@ -11,7 +11,7 @@ import { SectionHeading } from "@/components/page";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { PlanSteps } from "./plan";
-import { waited, type ActOp, type DismissReason, type Fit, type MoreAction, type NeedItem, type Note, type Suggestion, type Ticket, type WaitingItem, type WaitingSummary, type Withdrawn, type Work } from "@/lib/foryou";
+import { cutAtWord, waited, type ActOp, type DismissReason, type Fit, type MoreAction, type NeedItem, type Note, type Suggestion, type Ticket, type WaitingItem, type WaitingSummary, type UnownedItem, type Withdrawn, type Work } from "@/lib/foryou";
 
 /** CoderHelm's own mark beside what it does or suggests. */
 export function Mark({ className = "" }: { className?: string }) {
@@ -61,6 +61,23 @@ export function GroupHead({ title, count, oldest }: { title: ReactNode; count: n
 }
 
 /** Text that may hold `code` (commit ids, commands): the backticks become code, never shown raw. */
+const WHY_CUT = 240;
+
+/** A reason cut at a word, with a More link for the rest. */
+export function Clamped({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const { head, cut } = cutAtWord(text, WHY_CUT);
+  if (!cut) return <Inline text={text} />;
+  return (
+    <>
+      <Inline text={open ? text : head} />{" "}
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`rounded text-accent underline underline-offset-4 ${focusRing}`} data-testid="fy-more-text">
+        {open ? "Less" : "More"}
+      </button>
+    </>
+  );
+}
+
 export function Inline({ text }: { text: string }) {
   const parts = text.split(/`([^`\n]+)`/g);
   if (parts.length === 1) return <>{text}</>;
@@ -229,7 +246,7 @@ export function NeedRow({
           </div>
           {item.why && (
             <p className={`mt-0.5 text-sm ${item.suggested ? "text-fg-muted" : tone}`}>
-              <Inline text={item.why} />
+              <Clamped text={item.why} />
             </p>
           )}
           {onIt && (
@@ -813,5 +830,35 @@ export function SourceProblem({ name, detail }: { name: string; detail: string }
         {name} couldn&rsquo;t be read: {detail}
       </span>
     </p>
+  );
+}
+
+/** Runs nobody owns, for an admin: collapsed, each with the reason no one was asked. */
+export function UnownedLine({ u }: { u: { count: number; items: UnownedItem[] } }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section aria-label="Unowned" data-testid="fy-unowned" className="rounded-lg border border-line bg-surface">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="fy-unowned-list" className={`flex w-full flex-wrap items-center gap-2 rounded-lg px-4 py-3 text-left ${focusRing}`} data-testid="fy-unowned-toggle">
+        <span aria-hidden="true" className={`text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+          <ChevronRightIcon />
+        </span>
+        <span className="font-semibold text-fg-strong">Unowned ({u.count})</span>
+        <span className="ml-auto text-xs text-fg-muted">Runs waiting that nobody started and no ticket owner claims. Only admins see this.</span>
+      </button>
+      {open && (
+        <ul id="fy-unowned-list" className="divide-y divide-line border-t border-line">
+          {u.items.map((i) => (
+            <li key={i.key} data-testid="fy-unowned-item" className="px-4 py-2.5 text-sm">
+              <a href={i.href} className={`rounded font-medium text-fg-strong hover:underline ${focusRing}`}>
+                {i.title}
+              </a>
+              <p className="text-xs text-fg-muted">
+                {i.where} · {i.reason}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
