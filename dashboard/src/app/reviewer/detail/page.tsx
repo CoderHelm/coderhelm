@@ -529,7 +529,7 @@ function Rating({ review, onSaved }: { review: Review; onSaved: () => void }) {
         </div>
         {total > 0 && (
           <span className="text-sm text-fg-muted" data-testid="rating-counts">
-            {review.thumbs_up} said yes · {review.thumbs_down} said no
+            {review.thumbs_up} said yes, {review.thumbs_down} said no
           </span>
         )}
         {rated ? (

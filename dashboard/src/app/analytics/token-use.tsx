@@ -120,7 +120,7 @@ export function TokenTiles({ tu, span, vs }: { tu: AnalyticsTokenUse; span: stri
         label="Tokens used"
         value={tokens(total.tokens)}
         delta={{ text: tu.comparable ? delta(total.tokens, tu.previous?.tokens ?? null, "count", vs) : notCompared(tu.not_comparable, tu), tone: "flat" }}
-        note={`${tu.basis === "metered" ? "Every model call: runs, reviews, chat and the rest" : "Runs started in the period only"} · ${share(total.cache_read_tokens, total.tokens)} were cache reads`}
+        note={`${tu.basis === "metered" ? "Every model call: runs, reviews, chat and the rest" : "Runs started in the period only"}. ${share(total.cache_read_tokens, total.tokens)} were cache reads.`}
       />
     </>
   );
