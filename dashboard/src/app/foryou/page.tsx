@@ -47,7 +47,7 @@ import {
 } from "@/lib/foryou";
 import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, WaitingRow, WaitingSummaryRow, WithdrawnRow, WorkCard } from "./parts";
 import { Customize } from "./customize";
-import { AccountsCard, LinkSheet } from "./accounts";
+import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
 import { PlanSheet } from "./plan";
 
@@ -301,6 +301,23 @@ export default function ForYouPage() {
     try {
       await foryouApi.unlink();
       toast("Jira unlinked. Your sprint no longer shows here.");
+      void load(true);
+    } catch {
+      toast("That couldn't be saved.", "error");
+    }
+  };
+  const [changeOpen, setChangeOpen] = useState(false);
+  const jiraPicked = (name: string) => {
+    setChangeOpen(false);
+    toast(`Jira linked as ${name}. Your sprint shows here now.`);
+    forYouChanged();
+    void load(true);
+  };
+  const notMeMatch = async (id: string) => {
+    try {
+      await foryouApi.notMe(id);
+      toast("Removed. CoderHelm won't match you to that Jira user again.");
+      forYouChanged();
       void load(true);
     } catch {
       toast("That couldn't be saved.", "error");
@@ -732,7 +749,7 @@ export default function ForYouPage() {
               <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted">No streaks, commit counts, lines of code or rankings. Nothing here compares you with anyone.</p>
             </div>
           ) : (
-            <AccountsCard key="accounts" accounts={data.accounts} fallback={!!data.fallback} onLinkJira={() => void connectJira()} onUnlinkJira={() => void unlinkJira()} />
+            <AccountsCard key="accounts" accounts={data.accounts} fallback={!!data.fallback} onLinkJira={() => void connectJira()} onUnlinkJira={() => void unlinkJira()} onChangeJira={() => setChangeOpen(true)} onNotMe={(id) => void notMeMatch(id)} />
           ),
         )}
     </aside>
@@ -882,6 +899,7 @@ export default function ForYouPage() {
         )}
       </div>
 
+      <ChangeJiraSheet open={changeOpen} onClose={() => setChangeOpen(false)} onPicked={jiraPicked} onUseCode={() => { setChangeOpen(false); void connectJira(); }} />
       <PlanSheet run={planRun} onClose={() => setPlanRun(null)} onAnswered={onPlanAnswered} />
       <GiveSheet target={give} tickets={data?.sprint.tickets ?? []} onClose={() => setGive(null)} onGiven={onGiven} />
       <Customize
@@ -947,7 +965,7 @@ function LinkJira({ suggestion, onConnect, onNo }: { suggestion: ForYou["account
       <p className="flex items-center gap-2 font-semibold text-fg-strong">
         <AtlassianIcon /> Link Jira to see your sprint
       </p>
-      <p className="mt-1 text-fg-secondary">CoderHelm finds your tickets by your Atlassian account. It never links you by matching emails, because emails can be hidden or differ between tools.</p>
+      <p className="mt-1 text-fg-secondary">CoderHelm finds your tickets by your Atlassian account. It matches you by your email, or by your name when only one Jira person has it, and you can change it. A code from Jira is the strongest proof.</p>
       {suggestion ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-inset px-3 py-2" data-testid="fy-is-this-you">
           <span className="min-w-0 flex-1">
