@@ -9,9 +9,9 @@
 import { useEffect, useState } from "react";
 import { AtlassianIcon, CheckIcon, GitHubIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
-import { buttonClass } from "@/components/ui";
+import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { apiBase } from "@/lib/runtime-config";
-import { githubLinkHref, loadForYou, type ForYou } from "@/lib/foryou";
+import { foryouApi, githubLinkHref, loadForYou, type ForYou, type JiraUserHit } from "@/lib/foryou";
 
 type Accounts = ForYou["accounts"];
 
@@ -33,12 +33,14 @@ function Row({ icon, name, hint, action, testId }: { icon: React.ReactNode; name
 }
 
 /** The card. `fallback`: an older backend that serves no link routes, so no button that would fail. */
-export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira }: { accounts: Accounts; fallback: boolean; onLinkJira: () => void; onUnlinkJira: () => void }) {
+export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira, onChangeJira, onNotMe }: { accounts: Accounts; fallback: boolean; onLinkJira: () => void; onUnlinkJira: () => void; onChangeJira: () => void; onNotMe: (accountId: string) => void }) {
   const gh = accounts.github;
   const jira = accounts.jira;
   const ghLinked = gh.state === "linked" && !!gh.login;
+  // One plain status: "Linked as X", "Matched as X by email" (a match CoderHelm made, to change or refuse), or "Not linked".
+  const matched = jira.state === "linked" && (jira.method === "email" || jira.method === "name");
   const jiraHint =
-    jira.state === "linked" ? `Linked as ${jira.name || "your Atlassian account"}` : fallback ? "Arrives with the next update" : jira.state === "not_connected" ? "Your team's Jira isn't connected" : "Not linked";
+    matched ? `Matched as ${jira.name || "your Atlassian account"} by ${jira.method}` : jira.state === "linked" ? `Linked as ${jira.name || "your Atlassian account"}` : fallback ? "Arrives with the next update" : jira.state === "not_connected" ? "Your team's Jira isn't connected" : "Not linked";
   return (
     <div className="rounded-lg border border-line bg-surface px-4 pb-2 pt-4" data-testid="fy-accounts">
       <h2 className="text-sm font-semibold text-fg-strong">Connected accounts</h2>
@@ -62,10 +64,24 @@ export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira }: {
           hint={jiraHint}
           testId="fy-acct-jira"
           action={
-            jira.state === "linked" ? (
-              <button type="button" onClick={onUnlinkJira} className={buttonClass("ghost", "sm")} data-testid="fy-unlink">
-                Unlink
-              </button>
+            matched ? (
+              <span className="flex shrink-0 gap-1">
+                <button type="button" onClick={onChangeJira} className={buttonClass("secondary", "sm")} data-testid="fy-change-jira">
+                  Change
+                </button>
+                <button type="button" onClick={() => jira.account_id && onNotMe(jira.account_id)} className={buttonClass("ghost", "sm")} data-testid="fy-match-not-me">
+                  Not me
+                </button>
+              </span>
+            ) : jira.state === "linked" ? (
+              <span className="flex shrink-0 gap-1">
+                <button type="button" onClick={onChangeJira} className={buttonClass("secondary", "sm")} data-testid="fy-change-jira">
+                  Change
+                </button>
+                <button type="button" onClick={onUnlinkJira} className={buttonClass("ghost", "sm")} data-testid="fy-unlink">
+                  Unlink
+                </button>
+              </span>
             ) : jira.state === "not_linked" && !fallback ? (
               <button type="button" onClick={onLinkJira} className={buttonClass("secondary", "sm")} data-testid="fy-connect-jira-rail">
                 Link
@@ -120,7 +136,7 @@ export function LinkSheet({ code, onClose, onLinked }: { code: { code: string; e
     }
   };
   return (
-    <Modal open={!!code} onOpenChange={(o) => !o && onClose()} title="Link your Jira account" description="Three steps in Jira. CoderHelm never links you by matching emails." testId="fy-link-code">
+    <Modal open={!!code} onOpenChange={(o) => !o && onClose()} title="Link your Jira account" description="Three steps in Jira. A link made this way is the strongest proof and always replaces a match." testId="fy-link-code">
       {code && (
         <div className="space-y-4 text-sm">
           <ol className="space-y-3">
@@ -167,6 +183,92 @@ export function LinkSheet({ code, onClose, onLinked }: { code: { code: string; e
           <p className="text-xs text-fg-muted">This only tells CoderHelm which Jira person is you. Your admin&rsquo;s Jira connection, and what CoderHelm can read, don&rsquo;t change.</p>
         </div>
       )}
+    </Modal>
+  );
+}
+
+
+/** Change: search the site's Jira users and pick the right person, or link with a code from Jira. */
+export function ChangeJiraSheet({ open, onClose, onPicked, onUseCode }: { open: boolean; onClose: () => void; onPicked: (name: string) => void; onUseCode: () => void }) {
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<JiraUserHit[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) {
+      setQ("");
+      setHits(null);
+      setError(null);
+    }
+  }, [open]);
+  useEffect(() => {
+    const words = q.trim();
+    if (words.length < 2) {
+      setHits(null);
+      return;
+    }
+    let live = true;
+    const t = window.setTimeout(() => {
+      foryouApi.jiraSearch(words).then(
+        (r) => live && (setHits(r.users), setError(null)),
+        () => live && setError("The search couldn't run. Try again."),
+      );
+    }, 250);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [q]);
+  const pick = async (u: JiraUserHit) => {
+    try {
+      await foryouApi.jiraPick(u.account_id);
+      onPicked(u.name);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "That couldn't be saved.");
+    }
+  };
+  return (
+    <Modal open={open} onOpenChange={(o) => !o && onClose()} title="Which Jira person is you?" description="Search your Jira site's people by name or email. Your pick replaces any match." testId="fy-change-sheet">
+      <div className="space-y-4 text-sm">
+        <label className="block">
+          <span className="text-fg-secondary">Name or email</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputClass} mt-1`} autoComplete="off" data-testid="fy-change-search" />
+        </label>
+        {error && (
+          <p role="alert" className="text-warn" data-testid="fy-change-error">
+            {error}
+          </p>
+        )}
+        {hits && hits.length === 0 && (
+          <p className="text-fg-muted" data-testid="fy-change-none">
+            No one on your Jira site matches. People show here once CoderHelm has seen them on a ticket.
+          </p>
+        )}
+        {hits && hits.length > 0 && (
+          <ul className="divide-y divide-line rounded-lg border border-line" data-testid="fy-change-results">
+            {hits.map((u) => (
+              <li key={u.account_id} className="flex items-center gap-3 px-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-fg-strong">{u.name}</span>
+                  {u.email_hint && <span className="block truncate text-xs text-fg-muted">{u.email_hint}</span>}
+                </span>
+                {u.current ? (
+                  <span className="text-xs text-fg-muted">Current</span>
+                ) : (
+                  <button type="button" onClick={() => void pick(u)} className={buttonClass("secondary", "sm")} data-testid="fy-change-pick">
+                    This is me
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="border-t border-line pt-3">
+          <p className="text-fg-secondary">Or link with a one-time code from a Jira issue. It is the strongest proof.</p>
+          <button type="button" onClick={onUseCode} className={`${buttonClass("secondary", "sm")} mt-2 ${focusRing}`} data-testid="fy-change-code">
+            Get a code
+          </button>
+        </div>
+      </div>
     </Modal>
   );
 }
