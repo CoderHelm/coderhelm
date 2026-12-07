@@ -339,7 +339,7 @@ test("not connected: both accounts to connect, and what the page will show", asy
   await expect(page.getByTestId("fy-synced")).toHaveText("Not synced");
   const nc = page.getByTestId("fy-not-connected");
   await expect(nc).toContainText("Connect your accounts to fill this page");
-  await expect(nc.getByTestId("fy-connect-github")).toHaveAttribute("href", /\/auth\/github\?return_to=%2Fforyou$/);
+  await expect(nc.getByTestId("fy-connect-github")).toHaveAttribute("href", /\/auth\/github\?purpose=user_link&return_to=%2Fforyou(%2F)?$/);
   await expect(nc.getByTestId("fy-connect-jira")).toBeVisible();
   await expect(page.getByTestId("fy-stats")).toContainText("Your private numbers show here once GitHub is connected");
   await axe(page, "not connected");

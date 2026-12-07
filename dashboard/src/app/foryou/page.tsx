@@ -30,6 +30,8 @@ import {
   duration,
   forYouChanged,
   foryouApi,
+  githubLinkHref,
+  githubLinkWords,
   loadForYou,
   rememberLanding,
   waited,
@@ -90,6 +92,19 @@ export default function ForYouPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Back from GitHub (`?github_link=<what happened>`): say it, and drop the
+  // word from the address so a reload doesn't say it again.
+  const [linkNote, setLinkNote] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const word = q.get("github_link");
+    if (!word) return;
+    setLinkNote(githubLinkWords(word));
+    q.delete("github_link");
+    const rest = q.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+  }, []);
 
   // Live: read again every few seconds while the page is visible, faster
   // while a ticket is starting.
@@ -336,6 +351,9 @@ export default function ForYouPage() {
   const waitingSummary = data?.waiting_summary ?? [];
   const topKey = fix[0]?.key ?? reviews[0]?.key ?? returned[0]?.key ?? asks[0]?.item.key ?? null;
   const notConnected = !!data && !data.fallback && data.accounts.github.state !== "linked" && data.accounts.jira.state !== "linked";
+  // One of the two still unlinked (a Jira the team hasn't connected can't be linked):
+  // the page leads with what each unlocks.
+  const askFirst = !!data && !data.fallback && !notConnected && (data.accounts.github.state !== "linked" || data.accounts.jira.state === "not_linked");
 
   // Rows in reading order, for j/k.
   const order = layout.order.filter((s) => !layout.hidden.includes(s));
@@ -833,10 +851,15 @@ export default function ForYouPage() {
           </p>
         )}
 
+        {linkNote && (
+          <p role={linkNote.ok ? "status" : "alert"} className={`mt-4 text-sm ${linkNote.ok ? "text-good" : "text-warn"}`} data-testid="fy-link-note" data-ok={linkNote.ok ? "1" : "0"}>
+            {linkNote.text}
+          </p>
+        )}
         {data && notConnected ? (
           <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0 space-y-6">
-              <ConnectCards github={data.accounts.github.state === "linked"} onJira={() => void connectJira()} />
+              <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state === "linked"} onJira={() => void connectJira()} />
               <div>
                 <h2 className="mb-2 text-base font-semibold text-fg-strong">After you connect</h2>
                 <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-secondary">
@@ -849,7 +872,10 @@ export default function ForYouPage() {
         ) : (
           data && (
             <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
-              <div className="min-w-0 space-y-8">{order.map((k) => sections[k])}</div>
+              <div className="min-w-0 space-y-8">
+                {askFirst && <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state !== "not_linked"} onJira={() => void connectJira()} />}
+                {order.map((k) => sections[k])}
+              </div>
               {rail}
             </div>
           )
@@ -950,36 +976,38 @@ function LinkJira({ suggestion, onConnect, onNo }: { suggestion: ForYou["account
   );
 }
 
-function ConnectCards({ github, onJira }: { github: boolean; onJira: () => void }) {
+/** Asks first: what each missing account unlocks, one click to start the real flow. */
+function ConnectCards({ github, jira, onJira }: { github: boolean; jira: boolean; onJira: () => void }) {
+  const both = !github && !jira;
   return (
     <div className="rounded-lg border border-line bg-surface p-5" data-testid="fy-not-connected">
-      <h2 className="text-lg font-semibold text-fg-strong">Connect your accounts to fill this page</h2>
-      <p className="mt-1 max-w-2xl text-sm text-fg-secondary">For you shows the reviews, PRs and sprint tickets that belong to you. CoderHelm needs to know which GitHub and Jira accounts are yours. Only you can see this page.</p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-line p-4 text-sm">
-          <p className="flex items-center gap-2 font-semibold text-fg-strong">
-            <GitHubIcon /> GitHub
-          </p>
-          <p className="mt-2 text-fg-secondary">Linked by your GitHub account. Sign in once; CoderHelm keeps your GitHub user id and drops the sign-in token.</p>
-          <p className="mt-2 text-fg-muted">Brings in: reviews requested of you, your PRs, failing checks.</p>
-          {github ? (
-            <p className="mt-3 text-good">Connected</p>
-          ) : (
-            <a href={`${apiBase()}/auth/github?return_to=${encodeURIComponent("/foryou")}`} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-github">
+      <h2 className="text-lg font-semibold text-fg-strong">{both ? "Connect your accounts to fill this page" : !github ? "Connect GitHub to fill the rest of this page" : "Connect Jira to see your sprint"}</h2>
+      <p className="mt-1 max-w-2xl text-sm text-fg-secondary">For you shows the reviews, PRs and sprint tickets that belong to you. CoderHelm needs to know which accounts are yours. Only you can see this page. Only links you: your team&rsquo;s GitHub and Jira connections don&rsquo;t change.</p>
+      <div className={`mt-4 grid gap-3 ${both ? "sm:grid-cols-2" : ""}`}>
+        {!github && (
+          <div className="rounded-lg border border-line p-4 text-sm" data-testid="fy-ask-github">
+            <p className="flex items-center gap-2 font-semibold text-fg-strong">
+              <GitHubIcon /> GitHub
+            </p>
+            <p className="mt-2 text-fg-secondary">Sign in to GitHub once. CoderHelm keeps your GitHub user id and login and drops the sign-in token.</p>
+            <p className="mt-2 text-fg-muted">Unlocks: reviews requested of you, your PRs, failing checks, your review numbers.</p>
+            <a href={githubLinkHref(apiBase())} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-github">
               Connect GitHub
             </a>
-          )}
-        </div>
-        <div className="rounded-lg border border-line p-4 text-sm">
-          <p className="flex items-center gap-2 font-semibold text-fg-strong">
-            <AtlassianIcon /> Jira
-          </p>
-          <p className="mt-2 text-fg-secondary">Linked by your Atlassian account, never by email. Emails can be hidden in Atlassian or differ from your work email.</p>
-          <p className="mt-2 text-fg-muted">Brings in: your open sprint, and lets you give tickets to CoderHelm.</p>
-          <button type="button" onClick={onJira} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-jira">
-            Connect Jira
-          </button>
-        </div>
+          </div>
+        )}
+        {!jira && (
+          <div className="rounded-lg border border-line p-4 text-sm" data-testid="fy-ask-jira">
+            <p className="flex items-center gap-2 font-semibold text-fg-strong">
+              <AtlassianIcon /> Jira
+            </p>
+            <p className="mt-2 text-fg-secondary">Linked by your Atlassian account, with a one-time code from a Jira issue.</p>
+            <p className="mt-2 text-fg-muted">Unlocks: your open sprint, and giving tickets to CoderHelm.</p>
+            <button type="button" onClick={onJira} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-jira">
+              Connect Jira
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
