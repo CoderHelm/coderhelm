@@ -94,6 +94,27 @@ test("every open pull request: the overview, the list and the phone, each linked
   expect(await s.innerText()).not.toMatch(/\bInbox\b/);
 });
 
+test("the Pull requests pictures keep their own height, and fade only where the page goes on", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const pics = page.locator("#pull-requests picture");
+  await expect(pics).toHaveCount(5);
+  const info = await pics.evaluateAll((els) =>
+    els.map((el) => {
+      const img = el.querySelector("img")!;
+      const mask = getComputedStyle(el.parentElement!).maskImage || getComputedStyle(el.parentElement!).webkitMaskImage || "none";
+      return { alt: img.alt.slice(0, 20), fades: mask.includes("gradient"), attr: Number(img.getAttribute("height")) / Number(img.getAttribute("width")), shown: img.getBoundingClientRect().height / img.getBoundingClientRect().width };
+    }),
+  );
+  // For you and the two phone screens end on a whole card, so they do not fade;
+  // the overview and the list go on below their frame, so they do.
+  expect(info.map((i) => i.fades)).toEqual([false, true, true, false, false]);
+  for (const i of info) {
+    // Shown at the size the file has, never cropped to a fixed shape.
+    expect(Math.abs(i.shown - i.attr), i.alt).toBeLessThan(0.02);
+  }
+});
+
 test("every section shares one container width", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

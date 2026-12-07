@@ -14,8 +14,11 @@ out.mkdir(parents=True, exist_ok=True)
 SIDEBAR = 504  # px at 2x: the dashboard's left menu
 
 # site name: (raw file, crop) where crop is None for the full window,
-# "main" for the content area beside the menu, at 16:10, or "phone" for a
-# whole phone screen, kept at its own width (750 at 2x).
+# "main" for the content area beside the menu, at 16:10, "phone" for a
+# whole phone screen, kept at its own width (750 at 2x), or "app" for a
+# picture the spec already framed (the top bar and the page from the menu's
+# edge down to the end of a whole row, card or group): it keeps its own
+# height and every edge, so nothing of the page is cut into.
 JOBS = {
     "hero": ("run.png", None),
     "hero-main": ("run.png", "main"),  # the hero on phones, without the menu
@@ -25,9 +28,9 @@ JOBS = {
     "release": ("release.png", "main"),
     "chat": ("chat.png", ("main", 270)),
     "app-map": ("app-map.png", None),
-    "prs": ("prs.png", "main"),
-    "prs-overview": ("prs-overview.png", "main"),
-    "foryou": ("foryou.png", "main"),
+    "prs": ("prs.png", "app"),
+    "prs-overview": ("prs-overview.png", "app"),
+    "foryou": ("foryou.png", "app"),
     "phone-prs": ("phone-prs.png", "phone"),
     "phone-merge": ("phone-merge.png", "phone"),
 }
@@ -47,7 +50,7 @@ for name, (src, crop) in JOBS.items():
         im.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(out / f"{name}.png", optimize=True)
         print(f"{name}: width {im.width} height {im.height}")
         continue
-    if crop:
+    if crop and crop != "app":
         top = crop[1] if isinstance(crop, tuple) else 0
         w = im.width - SIDEBAR
         h = min(im.height - top, round(w * 10 / 16))

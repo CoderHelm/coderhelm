@@ -1,11 +1,12 @@
 import Link from "next/link";
-import type { Block, Section } from "@/content/types";
+import type { Block, Section, ShotId } from "@/content/types";
 import { SITE, pageBySlug } from "@/content/site";
 import { pageMetadata } from "@/lib/seo";
 import { Shell } from "@/components/PageView";
 import { Inline } from "@/components/Md";
 import { PullRequestView } from "@/components/PullRequest";
 import { ProductShot } from "@/components/ProductShot";
+import { SHOTS } from "@/content/shots";
 
 const page = pageBySlug("")!;
 
@@ -34,6 +35,21 @@ const wrap = "mx-auto max-w-6xl px-4 sm:px-6";
 
 // A screenshot set in a quiet window frame.
 const frame = "overflow-hidden rounded-xl border border-line bg-panel shadow-[0_1px_2px_rgba(24,24,27,0.04),0_24px_48px_-24px_rgba(24,24,27,0.18)]";
+
+// A picture in the frame. One whose page goes on below it fades out over its
+// last 48px into the frame, so the edge reads as intended and not as a cut.
+// The fade is a mask on the picture (not a painted gradient), so the frame's
+// own color shows through at the bottom.
+const fadeOut = "[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]";
+function ShotFrame({ id, sizes, className = "" }: { id: ShotId; sizes: string; className?: string }) {
+  return (
+    <div className={`${frame} ${className}`}>
+      <div className={SHOTS[id].fade ? fadeOut : undefined}>
+        <ProductShot id={id} sizes={sizes} />
+      </div>
+    </div>
+  );
+}
 
 const primary = "inline-flex items-center rounded-md bg-text-primary px-5 py-2.5 text-[15px] font-medium text-surface transition-opacity hover:opacity-85";
 const quiet = "inline-flex items-center text-[15px] font-medium text-text-primary underline decoration-text-muted/50 underline-offset-[6px] hover:decoration-text-primary";
@@ -102,9 +118,7 @@ function Platform() {
           {parts.map((p) => (
             <li key={p.title} className="flex min-w-0 flex-col">
               {p.shot && (
-                <div className={frame}>
-                  <ProductShot id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
-                </div>
+                <ShotFrame id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
               )}
               <PartTitle title={p.title} href={p.href} />
               <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
@@ -151,9 +165,7 @@ function PullRequests() {
         {lead && (
           <div className="mt-12 grid items-center gap-8 md:grid-cols-[1.6fr_1fr] lg:gap-12">
             {lead.shot && (
-              <div className={frame}>
-                <ProductShot id={lead.shot} sizes="(min-width: 1152px) 640px, (min-width: 768px) 55vw, calc(100vw - 2rem)" />
-              </div>
+              <ShotFrame id={lead.shot} sizes="(min-width: 1152px) 640px, (min-width: 768px) 55vw, calc(100vw - 2rem)" />
             )}
             <div className="max-w-md">
               <PartTitle title={lead.title} href={lead.href} />
@@ -163,13 +175,11 @@ function PullRequests() {
             </div>
           </div>
         )}
-        <ul className="mt-14 grid gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
+        <ul className="mt-14 grid items-start gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
           {wide.map((p) => (
             <li key={p.title} className="flex min-w-0 flex-col">
               {p.shot && (
-                <div className={frame}>
-                  <ProductShot id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
-                </div>
+                <ShotFrame id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
               )}
               <PartTitle title={p.title} href={p.href} />
               <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
@@ -186,13 +196,11 @@ function PullRequests() {
                 <Inline text={phone.text} />
               </p>
             </div>
-            <div className="grid max-w-[34rem] grid-cols-2 gap-4 sm:gap-6 md:order-1">
+            <div className="grid max-w-[34rem] grid-cols-2 items-start gap-4 sm:gap-6 md:order-1">
               {[phone.shot, phone.also].map(
                 (id) =>
                   id && (
-                    <div key={id} className={`${frame} rounded-[1.25rem]`}>
-                      <ProductShot id={id} sizes="(min-width: 768px) 260px, calc(50vw - 1.5rem)" />
-                    </div>
+                    <ShotFrame key={id} id={id} className="rounded-[1.25rem]" sizes="(min-width: 768px) 260px, calc(50vw - 1.5rem)" />
                   ),
               )}
             </div>
