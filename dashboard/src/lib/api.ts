@@ -2456,8 +2456,21 @@ export interface OverviewLink {
 /** A metric the backend can't give yet, and why. Nothing is estimated in its place. */
 export interface OverviewMissing {
   path: string;
-  /** `history`: recorded going forward and not reported yet; `few`: too few events to rate; `not_recorded`: not stored yet. */
-  reason: "history" | "not_recorded" | string;
+  /** `history`: recorded going forward and not reported yet; `few`: too few events to rate; `not_recorded`: not stored yet; `unavailable`: GitHub didn't return what it is built from. */
+  reason: "history" | "not_recorded" | "few" | "unavailable" | string;
+  text: string;
+}
+
+/** Data GitHub didn't return, by kind: what is built from it reads "Not available", never zero. */
+export interface OverviewUnavailable {
+  what: "reviews" | "checks" | "rules" | string;
+  label: string;
+  /** Pull requests, and the repos they are in, without it. */
+  prs: number;
+  repos: number;
+  repo_names: string[];
+  /** The GitHub App permission an admin adds, "Pull requests: read". */
+  needs: string;
   text: string;
 }
 
@@ -2525,6 +2538,8 @@ export interface OverviewRepo {
   large_share?: number | null;
   security_past_sla?: { count: number; worst: "critical" | "high" | "medium" | "low" } | null;
   bypasses_unreviewed?: number | null;
+  /** Merged PRs in the window whose reviews GitHub didn't return. */
+  reviews_unavailable?: number;
   /** Short words for what drove the health word: "2 crit past SLA", "main red 3h". */
   flags?: string[];
   health: RepoHealth | string;
@@ -2648,12 +2663,12 @@ export interface PrsOverview {
     concentration: { top_share: number | null; reviewers: number; delta: number | null; where: { repo: string; share: number }[] | null };
     depth: { merged_without_review: number | null; rubber_stamp: number | null; median_size: number | null; median_size_delta: number | null };
     /** Merged PRs in exactly one coverage state, 7 days. */
-    coverage: { merged: number; human: number; ai_only: number; non_owner: number; bypass: number; none: number } | null;
+    coverage: { merged: number; human: number; ai_only: number; non_owner: number; bypass: number; none: number; /** Merged PRs whose reviews GitHub didn't return: in none of the other states. */ unknown?: number } | null;
     first_review_human: OverviewPercentiles | null;
     first_review_any: OverviewPercentiles | null;
     /** Share per size bucket; null under 10 qualifying PRs. */
     rubber_stamp_by_size: { small: number | null; medium: number | null; large: number | null } | null;
-    queue: { under_4h: number; h4_24: number; d1_3: number; over_3d: number } | null;
+    queue: { under_4h: number; h4_24: number; d1_3: number; over_3d: number; unknown?: number } | null;
     single_reviewer_paths: { repo: string; path: string }[] | null;
     funnel: { raised: number; acknowledged: number; changed: number; verified: number; incorrect: number } | null;
   };
@@ -2669,6 +2684,8 @@ export interface PrsOverview {
     drift: { key: string; overlapping: number }[] | null;
     draft_p85_secs: number | null;
     archive_candidates: number | null;
+    /** Idle on the reviewers' side, but their reviews weren't returned: not judged. */
+    unknown?: number;
   };
   failures: {
     ci_first_try: { share: number | null; lo: number | null; hi: number | null; n: number } | null;
@@ -2730,6 +2747,8 @@ export interface PrsOverview {
   facts: OverviewFact[];
   summary: OverviewSummary;
   missing: OverviewMissing[];
+  /** What GitHub didn't return, so the numbers built from it say "Not available". */
+  unavailable?: OverviewUnavailable[];
   sources?: PrSource[];
 }
 

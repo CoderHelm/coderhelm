@@ -3,7 +3,7 @@
 // compact durations, where each number links, and what the backend said it
 // can't give yet. The server computes every number; nothing here derives one.
 
-import type { OverviewLink, OverviewMissing, PrStage, PrsOverview, RepoHealth } from "@/lib/api";
+import type { OverviewLink, OverviewMissing, OverviewUnavailable, PrStage, PrsOverview, RepoHealth } from "@/lib/api";
 import type { Shape, Tone } from "@/components/list/status";
 
 export interface Look {
@@ -137,7 +137,13 @@ export function missingFor(o: PrsOverview | null, path: string): OverviewMissing
 
 /** The short words for a gap: "Not enough history yet", "Not recorded yet" or "Too few to rate yet" (tested in e2e/prs-overview-model.spec.ts). */
 export function gapWords(m: OverviewMissing | undefined): string {
+  if (m?.reason === "unavailable") return "Not available";
   return m?.reason === "not_recorded" ? "Not recorded yet" : m?.reason === "few" ? "Too few to rate yet" : "Not enough history yet";
+}
+
+/** What GitHub didn't return of one kind (`reviews`, `checks`, `rules`), when it didn't. */
+export function unavailableFor(o: PrsOverview | null, what: string): OverviewUnavailable | undefined {
+  return (o?.unavailable ?? []).find((u) => u.what === what);
 }
 
 /** The window in words: "Last 7 days vs the 8 weeks before". */
