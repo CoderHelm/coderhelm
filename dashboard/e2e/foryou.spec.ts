@@ -304,12 +304,12 @@ test("quiet: nothing needs you, with what you might do instead", async ({ page }
   await axe(page, "quiet");
 });
 
-test("GitHub on, Jira not: link Jira by a code, never by email; Is this you? only suggests", async ({ page }) => {
+test("GitHub on, Jira not: link Jira by a code, or by the match you can change; Is this you? only suggests", async ({ page }) => {
   const sent: Sent[] = [];
   await openForYou(page, "partial", DESKTOP, sent);
   await expect(page.getByTestId("fy-status")).toContainText("Link Jira to see your sprint");
   const link = page.getByTestId("fy-link-jira");
-  await expect(link).toContainText("It never links you by matching emails");
+  await expect(link).toContainText("you can change it. A code from Jira is the strongest proof");
   await expect(link.getByTestId("fy-is-this-you")).toContainText("Is this you? Dana Ortiz (Jira)");
   await expect(link.getByTestId("fy-seen-on")).toHaveText("Seen on BOOK-112, BOOK-115");
   await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Not linked");
@@ -339,7 +339,7 @@ test("not connected: both accounts to connect, and what the page will show", asy
   await expect(page.getByTestId("fy-synced")).toHaveText("Not synced");
   const nc = page.getByTestId("fy-not-connected");
   await expect(nc).toContainText("Connect your accounts to fill this page");
-  await expect(nc.getByTestId("fy-connect-github")).toHaveAttribute("href", /\/auth\/github\?return_to=%2Fforyou$/);
+  await expect(nc.getByTestId("fy-connect-github")).toHaveAttribute("href", /\/auth\/github\?purpose=user_link&return_to=%2Fforyou(%2F)?$/);
   await expect(nc.getByTestId("fy-connect-jira")).toBeVisible();
   await expect(page.getByTestId("fy-stats")).toContainText("Your private numbers show here once GitHub is connected");
   await axe(page, "not connected");

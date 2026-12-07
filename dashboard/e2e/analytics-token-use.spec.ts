@@ -153,7 +153,7 @@ test("tokens per merged PR counts only the runs behind merged PRs, and says so",
   await expect(tile).toContainText("▲ 17% vs previous 30 days");
   const total = page.getByTestId("tile-tokens-total");
   await expect(total).toContainText("70.0M");
-  await expect(total).toContainText("Every model call: runs, reviews, chat and the rest · 86% were cache reads");
+  await expect(total).toContainText("Every model call: runs, reviews, chat and the rest. 86% were cache reads");
   await expect(total).toContainText("▲ 25% vs previous 30 days");
   // The overview stays in tokens: money is on the Token use view only.
   await expect(page.getByText("$")).toHaveCount(0);

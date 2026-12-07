@@ -504,21 +504,106 @@ export function AgingList({ overview, scope }: { overview: PrsOverview; scope: S
   );
 }
 
-/** Review requests against reviews done per week, the gap between them shaded. */
+/**
+ * Review requests asked against reviews done, per week: a titled line chart
+ * with a count axis (labelled), a date axis, the gap shaded between the
+ * lines, hover or focus values and a legend that says what each line is.
+ */
 export function QueueFlow({ weeks }: { weeks: { week: string; requests: number; done: number }[] }) {
-  const W = 260;
-  const H = 70;
+  const [wrapRef, W] = useWidth<HTMLDivElement>(320);
+  const [hover, setHover] = useState<number | null>(null);
+  const pad = { l: 30, r: 10, t: 8, b: 22 };
+  const H = 140;
+  const plotH = H - pad.t - pad.b;
   const max = Math.max(1, ...weeks.flatMap((w) => [w.requests, w.done]));
-  const step = weeks.length > 1 ? W / (weeks.length - 1) : W;
-  const yv = (v: number) => H - 4 - (v / max) * (H - 10);
-  const pts = (k: "requests" | "done") => weeks.map((w, i) => `${(i * step).toFixed(1)},${yv(w[k]).toFixed(1)}`);
+  const ticks = countTicks(max);
+  const top = ticks[ticks.length - 1] || max;
+  const xw = (W - pad.l - pad.r) / Math.max(1, weeks.length - 1);
+  const x = (i: number) => pad.l + i * xw;
+  const y = (v: number) => pad.t + plotH - (v / top) * plotH;
+  const pts = (k: "requests" | "done") => weeks.map((w, i) => `${x(i).toFixed(1)},${y(w[k]).toFixed(1)}`);
   const area = `M${pts("requests").join("L")}L${pts("done").reverse().join("L")}Z`;
+  const labels = spaced(weeks.map((w, i) => ({ w, i, at: x(i) })), pad.l, W - pad.r);
+  const pick = (clientX: number) => {
+    const r = wrapRef.current?.getBoundingClientRect();
+    if (!r) return;
+    setHover(Math.min(weeks.length - 1, Math.max(0, Math.round((clientX - r.left - pad.l) / xw))));
+  };
+  const h = hover != null ? weeks[hover] : null;
   return (
-    <svg role="img" aria-label={`Review requests and reviews done per week: ${weeks.map((w) => `${w.requests} asked, ${w.done} done`).join("; ")}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-16 w-full" data-testid="queue-flow">
-      <path d={area} className="fill-warn-solid/15" />
-      <polyline points={pts("requests").join(" ")} fill="none" className="stroke-warn" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <polyline points={pts("done").join(" ")} fill="none" className="stroke-info" strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
-    </svg>
+    <figure className="min-w-0" data-testid="queue-flow-figure">
+      <figcaption className="mb-1 text-xs font-medium text-fg-secondary">Review requests asked and reviews done, per week</figcaption>
+      <div
+        ref={wrapRef}
+        className={`relative min-w-0 rounded outline-none ${focusRing}`}
+        tabIndex={0}
+        role="img"
+        aria-label={`Review requests and reviews done per week: ${weeks.map((w) => `week of ${shortDay(w.week)} ${w.requests} asked, ${w.done} done`).join("; ")}`}
+        onPointerMove={(e) => pick(e.clientX)}
+        onPointerLeave={() => setHover(null)}
+        onFocus={() => setHover(weeks.length - 1)}
+        onBlur={() => setHover(null)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") setHover((v) => Math.max(0, (v ?? weeks.length - 1) - 1));
+          if (e.key === "ArrowRight") setHover((v) => Math.min(weeks.length - 1, (v ?? 0) + 1));
+        }}
+        data-testid="queue-flow"
+      >
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block max-w-full">
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-line/70" />
+              <text x={pad.l - 6} y={y(t) + 3.5} textAnchor="end" className="fill-fg-subtle" fontSize={CHART.fontSize}>
+                {t}
+              </text>
+            </g>
+          ))}
+          <path d={area} className="fill-warn-solid/15" />
+          <polyline points={pts("requests").join(" ")} fill="none" className="stroke-warn" strokeWidth="2" />
+          <polyline points={pts("done").join(" ")} fill="none" className="stroke-info" strokeWidth="2" strokeDasharray="5 3" />
+          {labels.map(({ w, i }) => (
+            <text key={w.week} x={x(i)} y={H - 6} textAnchor="middle" className="fill-fg-subtle" fontSize={CHART.fontSize}>
+              {shortDay(w.week)}
+            </text>
+          ))}
+          {hover != null && (
+            <g>
+              <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + plotH} className="stroke-fg-secondary" />
+              <circle cx={x(hover)} cy={y(weeks[hover].requests)} r="3.5" className="fill-warn-solid" />
+              <circle cx={x(hover)} cy={y(weeks[hover].done)} r="3.5" className="fill-info-solid" />
+            </g>
+          )}
+        </svg>
+        {h && hover != null && (
+          <ChartTip x={x(hover)} y={Math.min(y(h.requests), y(h.done))} width={W} testId="queue-flow-tip">
+            <span className="block font-medium text-fg">Week of {shortDay(h.week)}</span>
+            <span className="flex justify-between gap-3 tabular-nums">
+              <span>Review requests asked</span>
+              <span>{h.requests}</span>
+            </span>
+            <span className="flex justify-between gap-3 tabular-nums">
+              <span>Reviews done</span>
+              <span>{h.done}</span>
+            </span>
+          </ChartTip>
+        )}
+      </div>
+      <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-fg-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <svg aria-hidden="true" width="18" height="4" viewBox="0 0 18 4">
+            <line x1="0" x2="18" y1="2" y2="2" className="stroke-warn" strokeWidth="2" />
+          </svg>
+          Review requests asked
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg aria-hidden="true" width="18" height="4" viewBox="0 0 18 4">
+            <line x1="0" x2="18" y1="2" y2="2" className="stroke-info" strokeWidth="2" strokeDasharray="5 3" />
+          </svg>
+          Reviews done
+        </span>
+        <span>Count per week</span>
+      </p>
+    </figure>
   );
 }
 

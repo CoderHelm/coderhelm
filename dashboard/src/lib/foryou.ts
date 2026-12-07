@@ -285,7 +285,9 @@ export function cutAtWord(text: string, max: number): { head: string; cut: boole
   const at = t.slice(0, max);
   const inWord = !/\s/.test(t.charAt(max));
   const space = at.search(/\s\S*$/);
-  const head = inWord && space > 0 ? at.slice(0, space) : at;
+  let head = inWord && space > 0 ? at.slice(0, space) : at;
+  // A cut inside a code span would leave one raw backtick: take the whole span out.
+  if ((head.match(/`/g) ?? []).length % 2 === 1) head = head.slice(0, head.lastIndexOf("`"));
   return { head: `${head.replace(/[\s,;:(-]+$/, "")}…`, cut: true };
 }
 
@@ -314,6 +316,10 @@ export interface ForYou {
     jira: {
       state: "linked" | "not_linked" | "not_connected";
       name: string | null;
+      /** The Jira account id when linked (an older backend sends none). */
+      account_id?: string | null;
+      /** How it was linked: a code or a pick are the person's own; email and name are matches they can change. */
+      method?: "code" | "manual" | "email" | "name" | null;
       suggestion: { account_id: string; name: string; why: string; /** Tickets the account was seen on (an older backend sends none). */ seen_on?: string[] } | null;
     };
   };
@@ -422,8 +428,18 @@ export const foryouApi = {
   unnudge: (repo: string, number: number) => request<{ undone: boolean; effect: string }>("/api/foryou/nudge", { method: "DELETE", body: JSON.stringify({ repo, number }) }),
   /** A row's secondary op (Ask CoderHelm to fix, Revert, Merge): the server says what it started. */
   act: (key: string, op: ActOp) => request<{ effect: string; href?: string }>("/api/foryou/act", { method: "POST", body: JSON.stringify({ key, op }) }),
+  jiraSearch: (q: string) => request<{ users: JiraUserHit[] }>(`/api/foryou/link/jira/search?q=${encodeURIComponent(q)}`),
+  jiraPick: (accountId: string) => request<{ linked: boolean }>("/api/foryou/link/jira/pick", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
   notMe: (accountId: string) => request<{ ok: boolean }>("/api/foryou/link/jira/not-me", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
 };
+
+/** A Jira user of the site, as Change lists them (the email only as a hint). */
+export interface JiraUserHit {
+  account_id: string;
+  name: string;
+  email_hint: string;
+  current: boolean;
+}
 
 export interface GivePreview {
   key: string;
@@ -539,4 +555,44 @@ export function duration(secs: number): string {
   const h = Math.floor(m / 60);
   const r = m % 60;
   return r ? `${h}h ${r}m` : `${h}h`;
+}
+
+
+// ── Linking your own GitHub account ──────────────────────────────────
+
+/** This page's path and query: where a sign-in started here comes back to. */
+function hereNow(): string {
+  if (typeof window === "undefined") return "/foryou/";
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+/**
+ * Where Link on a GitHub account goes: this install's own GitHub sign-in with
+ * `purpose=user_link`, which links the signed-in person's GitHub account to
+ * their CoderHelm user (and nothing on the team) and returns to `back`, the
+ * page and query the person started from.
+ */
+export function githubLinkHref(base: string, back: string = hereNow()): string {
+  return `${base}/auth/github?purpose=user_link&return_to=${encodeURIComponent(back)}`;
+}
+
+/** What the page shows for the `github_link` word the API puts on the return address. */
+export function githubLinkWords(code: string): { ok: boolean; text: string } {
+  switch (code) {
+    case "linked":
+      return { ok: true, text: "GitHub linked." };
+    case "cancelled":
+      return { ok: false, text: "GitHub wasn't linked: the request was cancelled on GitHub." };
+    case "not_set_up":
+      return {
+        ok: false,
+        text: "This CoderHelm can't sign people in with GitHub yet. An admin needs to finish the GitHub App: the install's user-authorization callback URL is its address followed by /auth/github/callback, set under the app's settings on GitHub (Callback URL), and the app's client id and secret stored for the install. See the self-host guide, GitHub App.",
+      };
+    case "expired":
+      return { ok: false, text: "GitHub wasn't linked: your CoderHelm sign-in had ended or the link took too long. Sign in again and press Link once more." };
+    case "okta_team_only":
+      return { ok: false, text: "GitHub wasn't linked: your team signs in with Okta, which doesn't link other accounts." };
+    default:
+      return { ok: false, text: "GitHub wasn't linked: GitHub or CoderHelm couldn't finish. Try again; if it keeps happening, ask an admin to check the GitHub App." };
+  }
 }
