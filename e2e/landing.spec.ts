@@ -76,20 +76,21 @@ test("each part of the platform has its own screenshot, sized and lazy", async (
 test("every open pull request: the overview, the list and the phone, each linked to its docs", async ({ page }) => {
   await page.goto("/");
   const s = page.locator("#pull-requests");
-  await expect(s.locator("h3")).toHaveText(["Pull requests overview", "Pull requests list", "From your phone"]);
+  await expect(s.locator("h3")).toHaveText(["For you", "Pull requests overview", "Pull requests list", "From your phone"]);
+  await expect(s.getByRole("link", { name: "For you" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/for-you/");
   await expect(s.getByRole("link", { name: "Pull requests overview" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
   await expect(s.getByRole("link", { name: "Pull requests list" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests/");
   await expect(s.getByRole("link", { name: "From your phone" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/phone/");
-  // Two desktop screens and two phone screens, each described and loading.
+  // Three desktop screens and two phone screens, each described and loading.
   const imgs = s.locator("img");
-  await expect(imgs).toHaveCount(4);
+  await expect(imgs).toHaveCount(5);
   for (const img of await imgs.all()) {
     expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(30);
     await expect(img).toHaveAttribute("loading", "lazy");
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
-  // The phone's Inbox is not named on the page.
+  // The retired Inbox is not named on the page.
   expect(await s.innerText()).not.toMatch(/\bInbox\b/);
 });
 
