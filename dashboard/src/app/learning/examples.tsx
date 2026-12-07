@@ -93,8 +93,8 @@ function byUse(a: ExampleView, b: ExampleView) {
   return b.e.uses - a.e.uses || Math.abs(b.e.reward) - Math.abs(a.e.reward) || a.title.localeCompare(b.title);
 }
 
-const tagClass = "inline-flex min-w-0 max-w-full items-center rounded border border-zinc-700 px-1.5 text-xs leading-5 text-zinc-300";
-const metaLink = `relative z-10 rounded text-zinc-300 underline-offset-2 hover:text-zinc-100 hover:underline ${focusRing}`;
+const tagClass = "inline-flex min-w-0 max-w-full items-center rounded border border-line-strong px-1.5 text-xs leading-5 text-fg-secondary";
+const metaLink = `relative z-10 rounded text-fg-secondary underline-offset-2 hover:text-fg hover:underline ${focusRing}`;
 
 function ExampleRow({ v, onOpen }: { v: ExampleView; onOpen: (button: HTMLButtonElement) => void }) {
   const { e } = v;
@@ -114,23 +114,23 @@ function ExampleRow({ v, onOpen }: { v: ExampleView; onOpen: (button: HTMLButton
   return (
     // The title's button covers the whole row (its ::after), so the row is
     // one click target; the PR link sits above it.
-    <li className="relative px-4 py-3 hover:bg-zinc-800/30" data-testid={`example-${e.id}`}>
+    <li className="relative px-4 py-3 hover:bg-hover" data-testid={`example-${e.id}`}>
       <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-4">
         <div className="min-w-0 flex-1">
           <button
             type="button"
             onClick={(ev) => onOpen(ev.currentTarget)}
             title={v.title}
-            className={`block w-full min-w-0 text-left text-sm font-medium text-zinc-100 after:absolute after:inset-0 after:content-[''] ${focusRing}`}
+            className={`block w-full min-w-0 text-left text-sm font-medium text-fg after:absolute after:inset-0 after:content-[''] ${focusRing}`}
           >
             <span className="line-clamp-2 sm:line-clamp-1">{v.title}</span>
           </button>
           {/* One meta line: why it is an example, then its tags and where it came from. */}
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-zinc-400">
-            <span className="min-w-0 basis-full text-zinc-300 lg:basis-auto" data-testid="example-reason">
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-fg-muted">
+            <span className="min-w-0 basis-full text-fg-secondary lg:basis-auto" data-testid="example-reason">
               {v.reason}
             </span>
-            <span aria-hidden="true" className="hidden text-zinc-500 lg:inline">
+            <span aria-hidden="true" className="hidden text-fg-subtle lg:inline">
               ·
             </span>
             <span className={tagClass}>{kindLabel(e.kind)}</span>
@@ -164,8 +164,8 @@ function ExampleRow({ v, onOpen }: { v: ExampleView; onOpen: (button: HTMLButton
 function Fact({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <div className={`min-w-0 ${wide ? "col-span-2" : ""}`}>
-      <dt className="text-xs text-zinc-400">{label}</dt>
-      <dd className="mt-0.5 text-sm text-zinc-200 [overflow-wrap:anywhere]">{children}</dd>
+      <dt className="text-xs text-fg-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm text-fg [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }
@@ -173,21 +173,21 @@ function Fact({ label, children, wide = false }: { label: string; children: Reac
 function UseItem({ u, repo }: { u: LearningExemplarUse; repo: string }) {
   const what =
     u.run_id ? (
-      <Link href={runHref(u.run_id)} className={`rounded text-zinc-200 underline underline-offset-2 hover:text-white ${focusRing}`}>
+      <Link href={runHref(u.run_id)} className={`rounded text-fg underline underline-offset-2 hover:text-fg-strong ${focusRing}`}>
         Coding run {u.run_id.slice(-6)}
       </Link>
     ) : u.pr ? (
-      <a href={prUrl(repo, u.pr)} target="_blank" rel="noreferrer" className={`rounded text-zinc-200 underline underline-offset-2 hover:text-white ${focusRing}`}>
+      <a href={prUrl(repo, u.pr)} target="_blank" rel="noreferrer" className={`rounded text-fg underline underline-offset-2 hover:text-fg-strong ${focusRing}`}>
         Review of #{u.pr}
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
     ) : (
-      <span className="text-zinc-200">{u.agent === "coder" ? "A coding run" : "A review"}</span>
+      <span className="text-fg">{u.agent === "coder" ? "A coding run" : "A review"}</span>
     );
   return (
     <li className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-2 text-sm">
       {what}
-      <Time iso={u.at} className="text-xs text-zinc-400" />
+      <Time iso={u.at} className="text-xs text-fg-muted" />
     </li>
   );
 }
@@ -207,7 +207,7 @@ function ExampleDetail({ v }: { v: ExampleView }) {
         <Fact label="Repository">{e.repo}</Fact>
         <Fact label="Pull request">
           {e.pr ? (
-            <a href={prUrl(e.repo, e.pr)} target="_blank" rel="noreferrer" className={`rounded underline underline-offset-2 hover:text-white ${focusRing}`}>
+            <a href={prUrl(e.repo, e.pr)} target="_blank" rel="noreferrer" className={`rounded underline underline-offset-2 hover:text-fg-strong ${focusRing}`}>
               #{e.pr} on GitHub
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
@@ -222,14 +222,14 @@ function ExampleDetail({ v }: { v: ExampleView }) {
         )}
         {e.run_id && (
           <Fact label="Made by">
-            <Link href={runHref(e.run_id)} className={`rounded underline underline-offset-2 hover:text-white ${focusRing}`}>
+            <Link href={runHref(e.run_id)} className={`rounded underline underline-offset-2 hover:text-fg-strong ${focusRing}`}>
               The run that wrote it
             </Link>
           </Fact>
         )}
         <Fact label="Reward">
           <span className="tabular-nums">{signed(e.reward)}</span>
-          {e.events ? <span className="text-zinc-400"> from {e.events} outcome{e.events === 1 ? "" : "s"}</span> : null}
+          {e.events ? <span className="text-fg-muted"> from {e.events} outcome{e.events === 1 ? "" : "s"}</span> : null}
         </Fact>
         <Fact label="Used">{times(e.uses)}</Fact>
         <Fact label="Last used">{e.last_used_at ? <Time iso={e.last_used_at} /> : e.uses ? "Before this was recorded" : "Never"}</Fact>
@@ -237,30 +237,30 @@ function ExampleDetail({ v }: { v: ExampleView }) {
       </dl>
 
       <section aria-labelledby="example-summary" className="min-w-0">
-        <h3 id="example-summary" className="mb-2 text-sm font-semibold text-zinc-100">
+        <h3 id="example-summary" className="mb-2 text-sm font-semibold text-fg">
           {e.kind === "fix" ? "What the change did" : "What the comment said"}
         </h3>
         {v.summary ? (
-          <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40 p-4" data-testid="example-summary">
+          <div className="min-w-0 rounded-lg border border-line bg-inset p-4" data-testid="example-summary">
             <Markdown>{v.summary}</Markdown>
           </div>
         ) : (
-          <p className="text-sm text-zinc-400">Nothing more than the title.</p>
+          <p className="text-sm text-fg-muted">Nothing more than the title.</p>
         )}
       </section>
 
       <section aria-labelledby="example-uses" className="min-w-0">
-        <h3 id="example-uses" className="mb-1 text-sm font-semibold text-zinc-100">
+        <h3 id="example-uses" className="mb-1 text-sm font-semibold text-fg">
           Recent uses
         </h3>
         {uses.length ? (
-          <ul className="divide-y divide-zinc-800" data-testid="example-uses">
+          <ul className="divide-y divide-line" data-testid="example-uses">
             {uses.map((u, i) => (
               <UseItem key={`${u.at}-${i}`} u={u} repo={e.repo} />
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-fg-muted">
             {e.uses ? "Used before runs were recorded here; new uses will show." : "Not given to an agent yet. It is used when similar work comes up in this repository."}
           </p>
         )}
@@ -337,7 +337,7 @@ export function Examples({ list, loading = false }: { list: LearningExemplar[]; 
                     value={repo}
                     onChange={(v) => reset(() => setRepo(v))}
                     options={[{ value: "", label: "All repositories" }, ...repos.map((r) => ({ value: r, label: r }))]}
-                    className="min-w-0 flex-1 bg-zinc-900 sm:max-w-[14rem] sm:flex-none"
+                    className="min-w-0 flex-1 bg-raised sm:max-w-[14rem] sm:flex-none"
                   />
                 )}
                 <Select
@@ -349,11 +349,11 @@ export function Examples({ list, loading = false }: { list: LearningExemplar[]; 
                     { value: "fix", label: "Code changes" },
                     { value: "finding", label: "Review comments" },
                   ]}
-                  className="min-w-0 flex-1 bg-zinc-900 sm:flex-none"
+                  className="min-w-0 flex-1 bg-raised sm:flex-none"
                 />
               </div>
             </div>
-            <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-3 text-xs text-zinc-400">
+            <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-3 text-xs text-fg-muted">
               {rows.length > 0 && <p role="status">{`Showing ${Math.min(shown, rows.length)} of ${rows.length}, most used first`}</p>}
               {filtering && (
                 <button type="button" onClick={clear} className={`${linkButton} !text-xs`}>
@@ -379,7 +379,7 @@ export function Examples({ list, loading = false }: { list: LearningExemplar[]; 
               )
             ) : (
               <>
-                <ul aria-label={polarity === "good" ? "Examples to follow" : "Examples to avoid"} className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30">
+                <ul aria-label={polarity === "good" ? "Examples to follow" : "Examples to avoid"} className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                   {rows.slice(0, shown).map((v) => (
                     <ExampleRow
                       key={v.e.id}

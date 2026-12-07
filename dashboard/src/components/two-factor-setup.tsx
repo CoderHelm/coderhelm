@@ -6,6 +6,7 @@ import { api, errorStatus } from "@/lib/api";
 import { CopyButton } from "./copy-button";
 import { Code, Field } from "./settings";
 import { buttonClass, fullWidthOnPhone, primaryButton } from "./ui";
+import { QR_DARK, QR_LIGHT } from "@/lib/tokens";
 
 /**
  * Setting up two-factor sign-in with an authenticator app, in three steps:
@@ -34,7 +35,7 @@ export function TwoFactorSetup({
   const showSecret = async (s: string, uri: string) => {
     setSecret(s);
     try {
-      setQr(await QRCode.toDataURL(uri, { width: 200, margin: 2, color: { dark: "#ffffff", light: "#00000000" } }));
+      setQr(await QRCode.toDataURL(uri, { width: 200, margin: 2, color: { dark: QR_DARK, light: QR_LIGHT } }));
     } catch {
       // No picture: the setup key below can be typed in instead.
     }
@@ -100,7 +101,7 @@ export function TwoFactorSetup({
   return (
     <div className="space-y-4" data-testid="two-factor-setup" data-kind={kind} data-step={step}>
       {error && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
@@ -142,19 +143,19 @@ export function TwoFactorSetup({
 
       {step === "scan" && (
         <div className="space-y-4">
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-fg-secondary">
             Scan this with your authenticator app (1Password, Google Authenticator, Authy or another).
           </p>
           {qr && (
-            <div className="inline-block rounded-lg border border-zinc-800 bg-zinc-900 p-3">
+            <div className="inline-block rounded-lg border border-line bg-raised p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={qr} alt="Code to scan with your authenticator app" width={180} height={180} className="block" />
             </div>
           )}
           <div>
-            <p className="mb-1.5 text-sm text-zinc-400">Or type this setup key into the app:</p>
+            <p className="mb-1.5 text-sm text-fg-muted">Or type this setup key into the app:</p>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Code className="select-all [overflow-wrap:anywhere] tracking-wider">{secret}</Code>
+              <Code className="select-all [overflow-wrap:anywhere] tracking-wide">{secret}</Code>
               <CopyButton text={secret} />
             </div>
           </div>
@@ -183,7 +184,7 @@ export function TwoFactorSetup({
             inputMode="numeric"
             autoComplete="one-time-code"
             placeholder="000000"
-            controlClassName="!w-40 text-center text-lg tracking-widest"
+            controlClassName="!w-40 text-center text-lg tracking-wide"
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           />

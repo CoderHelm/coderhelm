@@ -17,7 +17,7 @@ export const PopoverTrigger = RadixPopover.Trigger;
 export const PopoverAnchor = RadixPopover.Anchor;
 
 /** The panel look shared by every popover, menu and picker. */
-export const panelClass = "rounded-lg border border-zinc-700 bg-zinc-900 text-sm text-zinc-200 shadow-xl outline-none";
+export const panelClass = "rounded-lg border border-line-strong bg-raised text-sm text-fg shadow-popover outline-none";
 
 export const PopoverContent = forwardRef<
   ElementRef<typeof RadixPopover.Content>,

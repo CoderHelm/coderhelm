@@ -133,31 +133,31 @@ export function DomainSection() {
         coderhelm={hybrid.status?.available ? { hostname: hybrid.status.name?.hostname ?? null, registered: hybrid.status.registered } : null}
       />
       {check && (
-        <ul className="divide-y divide-zinc-800" aria-label="Domain check">
+        <ul className="divide-y divide-line" aria-label="Domain check">
           <CheckRow check={check} />
         </ul>
       )}
       {hasRecords && d && (
-        <div className="min-w-0 border-t border-zinc-800 px-4 py-4" data-testid="domain-records">
-          <h3 className="text-sm font-medium text-zinc-100">Records to add where your domain&apos;s DNS is hosted</h3>
-          <p className="mt-1 text-sm text-zinc-400">
+        <div className="min-w-0 border-t border-line px-4 py-4" data-testid="domain-records">
+          <h3 className="text-sm font-medium text-fg">Records to add where your domain&apos;s DNS is hosted</h3>
+          <p className="mt-1 text-sm text-fg-muted">
             Type CNAME for both. If your DNS provider adds the domain to the name for you, type only the part before it. CoderHelm never changes your DNS, so add both yourself.
           </p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-400" data-testid="domain-providers">
-            <li><span className="text-zinc-300">Route 53</span>: Hosted zones, your zone, Create record, record type CNAME. Do it for each record.</li>
-            <li><span className="text-zinc-300">Cloudflare</span>: DNS, Records, Add record. Set Proxy status to DNS only.</li>
-            <li><span className="text-zinc-300">Anywhere else</span>: open the DNS settings where your domain&apos;s name servers are run and add a CNAME for each record.</li>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-fg-muted" data-testid="domain-providers">
+            <li><span className="text-fg-secondary">Route 53</span>: Hosted zones, your zone, Create record, record type CNAME. Do it for each record.</li>
+            <li><span className="text-fg-secondary">Cloudflare</span>: DNS, Records, Add record. Set Proxy status to DNS only.</li>
+            <li><span className="text-fg-secondary">Anywhere else</span>: open the DNS settings where your domain&apos;s name servers are run and add a CNAME for each record.</li>
           </ul>
           <ul className="mt-3 space-y-3">
             {d.records.map((r) => (
               <li key={`${r.purpose}-${r.name}`} className="min-w-0" data-testid={`domain-record-${r.purpose}`}>
-                <p className="mb-1 text-sm text-zinc-300">
+                <p className="mb-1 text-sm text-fg-secondary">
                   {r.purpose === "certificate" ? "For the certificate (keep it: AWS renews with it)" : "For the address"}, type {r.type}
                 </p>
-                <dl className="grid min-w-0 gap-2 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-sm sm:grid-cols-[4rem_1fr]">
+                <dl className="grid min-w-0 gap-2 rounded-lg border border-line bg-surface p-3 text-sm sm:grid-cols-[4rem_1fr]">
                   {([["Name", r.name], ["Value", r.value]] as const).map(([k, v]) => (
                     <div key={k} className="contents">
-                      <dt className="text-zinc-400">{k}</dt>
+                      <dt className="text-fg-muted">{k}</dt>
                       <dd className="flex min-w-0 items-start justify-between gap-3">
                         <Code className="min-w-0">{v}</Code>
                         <CopyButton text={v} variant="link" className="shrink-0" />
@@ -170,7 +170,7 @@ export function DomainSection() {
           </ul>
         </div>
       )}
-      <div className="min-w-0 border-t border-zinc-800 px-4 py-4">
+      <div className="min-w-0 border-t border-line px-4 py-4">
         {RETRY.has(code) && d?.hostname && (
           <div className="mb-4">
             <button type="button" className={primaryButton} disabled={!!busy} onClick={() => use(d.hostname!)} data-testid="domain-retry">
@@ -186,7 +186,7 @@ export function DomainSection() {
           }}
         >
           <label className="min-w-0 flex-1">
-            <span className="mb-1 block text-sm font-medium text-zinc-200">{d?.hostname ? "Use another domain" : "Use your own domain"}</span>
+            <span className="mb-1 block text-sm font-medium text-fg">{d?.hostname ? "Use another domain" : "Use your own domain"}</span>
             <input
               className={inputClass}
               value={host}
@@ -203,8 +203,8 @@ export function DomainSection() {
             {busy === "set" ? "Requesting…" : "Use this domain"}
           </button>
         </form>
-        {error && <p role="alert" className="mt-2 text-sm text-red-300" data-testid="domain-error">{error}</p>}
-        <p id="domain-help" className="mt-2 text-sm text-zinc-400">
+        {error && <p role="alert" className="mt-2 text-sm text-bad" data-testid="domain-error">{error}</p>}
+        <p id="domain-help" className="mt-2 text-sm text-fg-muted">
           CoderHelm never changes your DNS: this page shows two records for you to add where your domain&apos;s DNS is hosted, and checks them until they work. CoderHelm keeps working on its current address until the domain is ready.
         </p>
         {(onDomain || d?.state === "failed" || d?.state === "validating") && (
@@ -214,8 +214,8 @@ export function DomainSection() {
             </button>
           </div>
         )}
-        <details className="mt-4 text-sm text-zinc-400">
-          <summary className="cursor-pointer text-zinc-300">How it works</summary>
+        <details className="mt-4 text-sm text-fg-muted">
+          <summary className="cursor-pointer text-fg-secondary">How it works</summary>
           <div className="mt-2 space-y-2">
             <p>The install requests a certificate for the domain from AWS (in us-east-1, where CloudFront takes them). Once AWS sees the first record it issues it, and CoderHelm redeploys with the new address (about 10 minutes; Update history shows it).</p>
             <p>Afterwards, update your GitHub App&apos;s URLs to the new address; Settings, then Setup names each value.</p>
@@ -249,29 +249,29 @@ function AddressChoices({
     window.history.replaceState(null, "", `#${el.id}`);
     el.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
   };
-  const card = "min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3";
+  const card = "min-w-0 rounded-lg border border-line bg-inset p-3";
   return (
-    <div className="min-w-0 border-b border-zinc-800 px-4 py-4" data-testid="address-choices">
+    <div className="min-w-0 border-b border-line px-4 py-4" data-testid="address-choices">
       <ul className={`grid min-w-0 gap-3 ${coderhelm ? "md:grid-cols-3" : "md:grid-cols-2"}`} aria-label="Kinds of address">
         <li className={card} data-choice="aws">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-100">AWS address <Chip tone="success">Always works</Chip></p>
-          <p className="mt-1 text-sm text-zinc-400">{aws ? <Code>{aws}</Code> : "Given by AWS when the install was created."}</p>
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">AWS address <Chip tone="success">Always works</Chip></p>
+          <p className="mt-1 text-sm text-fg-muted">{aws ? <Code>{aws}</Code> : "Given by AWS when the install was created."}</p>
         </li>
         <li className={card} data-choice="own">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-100">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
             Your own domain {own && <Chip tone={own.live ? "success" : "waiting"}>{own.live ? "Live" : "Setting up"}</Chip>}
           </p>
-          <p className="mt-1 text-sm text-zinc-400">{own ? <span className="wrap-anywhere">{own.hostname}</span> : "Such as coderhelm.example.com. Set it up below."}</p>
+          <p className="mt-1 text-sm text-fg-muted">{own ? <span className="wrap-anywhere">{own.hostname}</span> : "Such as coderhelm.example.com. Set it up below."}</p>
         </li>
         {coderhelm && (
           <li className={card} data-choice="coderhelm">
-            <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-100">
+            <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
               A CoderHelm address {coderhelm.hostname && <Chip tone="success">Claimed</Chip>}
             </p>
             {coderhelm.hostname ? (
-              <p className="mt-1 text-sm text-zinc-400"><span className="wrap-anywhere">{coderhelm.hostname}</span></p>
+              <p className="mt-1 text-sm text-fg-muted"><span className="wrap-anywhere">{coderhelm.hostname}</span></p>
             ) : (
-              <p className="mt-1 text-sm text-zinc-400">
+              <p className="mt-1 text-sm text-fg-muted">
                 name.coderhelm.com, with no DNS to set up.{" "}
                 <a href={coderhelm.registered ? "#hybrid-name" : "#hybrid"} onClick={go(coderhelm.registered ? "hybrid-name" : "hybrid")} className={linkButton} data-testid="address-choose-coderhelm">
                   {coderhelm.registered ? "Pick a name" : "Set up hybrid first"}

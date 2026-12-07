@@ -227,7 +227,7 @@ export function CatalogPanel({
     // Why no key works, when none does: with the other ways when there are
     // some, else as a plain line (never a disclosure holding one sentence).
     const noKey = p.key_unavailable ? (
-      <p key="no-key" className="text-sm text-zinc-400" data-testid="key-unavailable">
+      <p key="no-key" className="text-sm text-fg-muted" data-testid="key-unavailable">
         {p.key_unavailable}
       </p>
     ) : null;
@@ -330,7 +330,7 @@ export function CatalogPanel({
       {attention && <Attention item={item}>{fix()}</Attention>}
       {/* A note the facts below don't already say ("No tools are allowed yet, so agents don't get it."). */}
       {item.status === "connected" && item.reason && uses.length < 2 && current !== "ours" && current !== "own" && (
-        <p className="text-sm text-zinc-400" data-testid="integration-reason">
+        <p className="text-sm text-fg-muted" data-testid="integration-reason">
           {item.reason}
         </p>
       )}
@@ -341,7 +341,7 @@ export function CatalogPanel({
       {!runsOn && primary && !brokenWay && (
         <ConnectSection title={connectedSomehow ? "Use it in runs and reviews" : ""}>
           {p.own_app && canEdit && <HybridAppChoice id={p.id} name={p.name} onChanged={() => void onChanged()} />}
-          <p className="text-sm text-zinc-300" data-testid="access">
+          <p className="text-sm text-fg-secondary" data-testid="access">
             {accessOf(p, primary)}
           </p>
           {primary === "ours" && signIn("ours", `Sign in with ${p.name}`)}
@@ -353,7 +353,7 @@ export function CatalogPanel({
         </ConnectSection>
       )}
       {!runsOn && !primary && p.key_unavailable && (
-        <p className="text-sm text-zinc-400" data-testid="key-unavailable">
+        <p className="text-sm text-fg-muted" data-testid="key-unavailable">
           {p.key_unavailable}
         </p>
       )}
@@ -381,7 +381,7 @@ export function CatalogPanel({
       {runsOn && <PanelDetails rows={detailRows(current)} />}
       {runsOn && others(current)}
       {k && canEdit && !k.personal && (
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           <PanelLink href="/knowledge/">Manage {k.label} sources in Knowledge</PanelLink>
         </p>
       )}
@@ -443,7 +443,7 @@ function RemoteKeyForm({ plugin, onChanged }: { plugin: PluginDef; onChanged: ()
         }
       }}
     >
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-fg-muted">
         {plugin.recommended_permissions && <>Use the least access that works: {plugin.recommended_permissions.toLowerCase()}. </>}
         <a href={plugin.docs_url} target="_blank" rel="noreferrer" className={linkButton}>
           Where to get one
@@ -455,7 +455,7 @@ function RemoteKeyForm({ plugin, onChanged }: { plugin: PluginDef; onChanged: ()
         )}
       </Field>
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
@@ -531,15 +531,15 @@ function OwnAppForm({
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="own-app">
       {state?.status === "connected" ? (
-        <p className="text-sm text-zinc-300" data-testid="own-app-status">
+        <p className="text-sm text-fg-secondary" data-testid="own-app-status">
           Signed in{state.connected_by ? ` by ${state.connected_by}` : ""} with your own app. Agents use {plugin.name} with this sign-in.
         </p>
       ) : state?.status_reason ? (
-        <p className="text-sm text-amber-300" data-testid="own-app-status">
+        <p className="text-sm text-warn" data-testid="own-app-status">
           {state.status_reason}
         </p>
       ) : null}
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-400">
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
         <li>
           Create an app at{" "}
           <a href={app.console} target="_blank" rel="noreferrer" className={linkButton}>
@@ -549,13 +549,13 @@ function OwnAppForm({
         </li>
         <li>
           Add this redirect URL:{" "}
-          <code className="wrap-anywhere rounded bg-zinc-800 px-1 py-0.5 text-xs text-zinc-200" data-testid="own-app-redirect">
+          <code className="wrap-anywhere rounded bg-control px-1 py-0.5 text-xs text-fg" data-testid="own-app-redirect">
             {redirect}
           </code>{" "}
           <CopyButton text={redirect} variant="link" />
         </li>
         <li>
-          Give it exactly these scopes: <span className="text-zinc-200">{app.scopes.join(", ")}</span>.
+          Give it exactly these scopes: <span className="text-fg">{app.scopes.join(", ")}</span>.
         </li>
         <li>Publish it as a private app (no review needed), then paste its client id and secret here.</li>
       </ol>
@@ -636,7 +636,7 @@ function KeyFields({ item, quiet = false, onChanged }: { item: Integration; quie
         void save();
       }}
     >
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-fg-muted">
         {d.has_credentials ? "Credentials are saved. Enter new ones to replace them." : "Agents get this server once its credentials are saved."}{" "}
         {p.recommended_permissions && <>Use the least access that works: {p.recommended_permissions.toLowerCase()}.</>}{" "}
         <a href={p.docs_url} target="_blank" rel="noreferrer" className={linkButton}>
@@ -669,7 +669,7 @@ function KeyFields({ item, quiet = false, onChanged }: { item: Integration; quie
         </Field>
       ))}
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}

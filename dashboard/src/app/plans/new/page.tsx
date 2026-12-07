@@ -30,7 +30,7 @@ import type { ApprovalPart, SignInPart, StreamMessage } from "@/lib/stream-types
 // useSearchParams needs a Suspense boundary in a static export.
 export default function NewPlanPage() {
   return (
-    <Suspense fallback={<Page><p className="text-sm text-zinc-500">Loading…</p></Page>}>
+    <Suspense fallback={<Page><p className="text-sm text-fg-subtle">Loading…</p></Page>}>
       <NewPlan />
     </Suspense>
   );
@@ -371,16 +371,16 @@ function NewPlan() {
 
           <JumpToLatest visible={follow.behind} onClick={follow.toLatest} />
 
-          <div className="mx-auto w-full max-w-3xl shrink-0 space-y-2 border-t border-zinc-800/80 pt-3">
+          <div className="mx-auto w-full max-w-3xl shrink-0 space-y-2 border-t border-line pt-3">
             {status === "error" && error && (
-              <div className="flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/5 px-3 py-2 text-sm">
-                <span className="min-w-0 text-zinc-300" role="alert">
+              <div className="flex items-center gap-3 rounded-lg border border-bad-line bg-bad-soft px-3 py-2 text-sm">
+                <span className="min-w-0 text-fg-secondary" role="alert">
                   Couldn&apos;t get a reply: {error}
                 </span>
                 <button
                   type="button"
                   onClick={retry}
-                  className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded text-zinc-300 hover:text-zinc-100 ${focusRing}`}
+                  className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded text-fg-secondary hover:text-fg ${focusRing}`}
                 >
                   <RefreshIcon />
                   Retry
@@ -394,7 +394,7 @@ function NewPlan() {
                     <button
                       type="button"
                       onClick={() => sendText(f)}
-                      className={`rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-400 hover:border-zinc-600 hover:text-zinc-200 ${focusRing}`}
+                      className={`rounded-full border border-line px-3 py-1 text-xs text-fg-muted hover:border-line-emphasis hover:text-fg ${focusRing}`}
                     >
                       {f}
                     </button>
@@ -411,7 +411,7 @@ function NewPlan() {
               busy={isActive}
               placeholder={draft ? "Ask for a change to the plan" : "Reply to CoderHelm"}
             />
-            <p className="px-1 text-xs text-zinc-400">
+            <p className="px-1 text-xs text-fg-muted">
               <span className="hidden sm:inline">Enter to send, Shift+Enter for a new line. </span>Answers are AI-written; check them before you save.
             </p>
           </div>

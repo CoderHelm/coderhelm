@@ -36,7 +36,7 @@ export function LogGroupPicker({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <label htmlFor={searchId} className="block mb-1.5 text-sm font-semibold text-zinc-100">Find a log group</label>
+        <label htmlFor={searchId} className="block mb-1.5 text-sm font-semibold text-fg">Find a log group</label>
         <input
           id={searchId}
           type="search"
@@ -49,7 +49,7 @@ export function LogGroupPicker({
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p aria-live="polite" className="text-zinc-400">
+        <p aria-live="polite" className="text-fg-muted">
           {value.length === 0 ? "None chosen yet." : `${value.length} chosen.`}
           {term && ` ${shown.length} match${shown.length === 1 ? "" : "es"}.`}
         </p>
@@ -67,25 +67,25 @@ export function LogGroupPicker({
           </button>
         )}
       </div>
-      <fieldset className="rounded-lg border border-zinc-800 bg-zinc-900/50">
+      <fieldset className="rounded-lg border border-line bg-surface">
         <legend className="sr-only">Log groups CoderHelm may search</legend>
         {shown.length === 0 ? (
-          <p className="p-4 text-sm text-zinc-400">
+          <p className="p-4 text-sm text-fg-muted">
             {listed.length === 0 ? "This account has no log groups in this region." : "No log group matches that."}
           </p>
         ) : (
-          <ul className="max-h-80 overflow-auto divide-y divide-zinc-800">
+          <ul className="max-h-80 overflow-auto divide-y divide-line">
             {shown.map((g) => (
               <li key={g.name}>
-                <label className="flex min-h-10 cursor-pointer items-center gap-3 px-4 py-2 text-sm hover:bg-zinc-800/50">
+                <label className="flex min-h-10 cursor-pointer items-center gap-3 px-4 py-2 text-sm hover:bg-hover">
                   <input
                     type="checkbox"
                     checked={chosen.has(g.name)}
                     onChange={(e) => toggle(g.name, e.target.checked)}
-                    className={`h-4 w-4 shrink-0 accent-white ${focusRing}`}
+                    className={`h-4 w-4 shrink-0 accent-fg ${focusRing}`}
                   />
-                  <span className="min-w-0 flex-1 wrap-anywhere font-mono text-xs text-zinc-200">{g.name}</span>
-                  <span className="shrink-0 text-xs text-zinc-400">
+                  <span className="min-w-0 flex-1 wrap-anywhere font-mono text-xs text-fg">{g.name}</span>
+                  <span className="shrink-0 text-xs text-fg-muted">
                     {g.stored_mb < 0 ? (g.name.endsWith("*") ? "every group starting with this" : "not found now") : formatSize(g.stored_mb)}
                   </span>
                 </label>

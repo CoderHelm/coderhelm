@@ -51,10 +51,10 @@ export default function AgentPageGuarded() {
 
 /** How long the page waits on a try before it stops checking. */
 const TRY_WAIT_MS = 180_000;
-const sectionHeading = "mb-3 text-sm font-semibold text-zinc-100";
+const sectionHeading = "mb-3 text-sm font-semibold text-fg";
 type AgentTab = "overview" | "asks" | "instructions";
 const TABS: AgentTab[] = ["overview", "asks", "instructions"];
-const card = "rounded-lg border border-zinc-800 bg-zinc-900/50";
+const card = "rounded-lg border border-line bg-surface";
 
 function AgentPage() {
   const params = useSearchParams();
@@ -137,7 +137,7 @@ function AgentPage() {
   if (missing) {
     return (
       <Page>
-        <div className="rounded-lg border border-zinc-800 p-8 text-center text-zinc-500">
+        <div className="rounded-lg border border-line p-8 text-center text-fg-subtle">
           <p className="mb-2 text-lg">Agent not found</p>
           <p className="text-sm">
             It may have been removed from its repository, or the repository was disconnected.{" "}
@@ -179,7 +179,7 @@ function AgentPage() {
         eyebrow="Agent"
         status={<Chip tone={agent.enabled ? "success" : "muted"}>{agent.enabled ? "On" : "Off"}</Chip>}
         lead={
-          <span className="text-sm text-zinc-400 [overflow-wrap:anywhere]">
+          <span className="text-sm text-fg-muted [overflow-wrap:anywhere]">
             From {agent.repo}
             {repo?.synced_at && <> · synced {ago(repo.synced_at)}</>}
             {!canTry && (
@@ -209,7 +209,7 @@ function AgentPage() {
         }
       />
 
-      <div className="mt-6 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40">
+      <div className="mt-6 overflow-hidden rounded-lg border border-line bg-surface">
         <SettingsRow
           label="Let CoderHelm ask this agent"
           layout="toggle"
@@ -260,7 +260,7 @@ function AgentPage() {
             value: "asks",
             label: "Asks",
             href: tabHref("asks"),
-            count: asks && asks.length > 0 ? <span className="text-xs tabular-nums text-zinc-400">{asks.length}</span> : undefined,
+            count: asks && asks.length > 0 ? <span className="text-xs tabular-nums text-fg-muted">{asks.length}</span> : undefined,
             countText: asks && asks.length > 0 ? String(asks.length) : undefined,
           },
           { value: "instructions", label: "Instructions", href: tabHref("instructions") },
@@ -271,19 +271,19 @@ function AgentPage() {
         <div className="mt-6 space-y-8">
           {/* When it's asked: the description is what CoderHelm decides on. */}
           <div className={`${card} p-5`}>
-            <p className="text-xs font-medium text-zinc-400">CoderHelm asks this agent when</p>
+            <p className="text-xs font-medium text-fg-muted">CoderHelm asks this agent when</p>
             {agent.description ? (
-              <p className="mt-1 text-sm text-zinc-200">{agent.description}</p>
+              <p className="mt-1 text-sm text-fg">{agent.description}</p>
             ) : (
-              <p className="mt-1 text-sm text-zinc-400">Its file has no description.</p>
+              <p className="mt-1 text-sm text-fg-muted">Its file has no description.</p>
             )}
             {thinDescription(agent.description) && (
-              <p className="mt-2 text-xs text-amber-300">
+              <p className="mt-2 text-xs text-warn">
                 CoderHelm&apos;s agents pick who to ask from this line alone, so a short or missing one means it&apos;s rarely asked. Say what kind of
                 work it&apos;s for in the file&apos;s <Code>description:</Code>.
               </p>
             )}
-            <p className="mt-3 text-xs text-zinc-400">
+            <p className="mt-3 text-xs text-fg-muted">
               {runAsks.length > 0 || agent.asks > 0 ? (
                 <>
                   Asked {agent.asks || runAsks.length} time{(agent.asks || runAsks.length) === 1 ? "" : "s"}
@@ -307,7 +307,7 @@ function AgentPage() {
             <h2 id="how-heading" className={sectionHeading}>
               When CoderHelm asks it
             </h2>
-            <dl className={`${card} divide-y divide-zinc-800`}>
+            <dl className={`${card} divide-y divide-line`}>
               <Fact term="Who asks it">The planner, coder and reviewer, at most 3 asks in one run.</Fact>
               <Fact term="Tools">
                 <AgentTools tools={agent.agent_tools} toolsSet={settings.toolsSet} />
@@ -315,7 +315,7 @@ function AgentPage() {
               <Fact term="Model">
                 Your team&apos;s {modelFor(settings.model)} model
                 {settings.model && (
-                  <span className="text-zinc-400">
+                  <span className="text-fg-muted">
                     {" "}
                     (the file says <Code>model: {settings.model}</Code>)
                   </span>
@@ -372,13 +372,13 @@ function AgentPage() {
           <div className={`${card} p-5 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto`}>
             <Markdown>{text.trim() || "_This file has no instructions after its settings._"}</Markdown>
             {front && (
-              <details className="mt-3 border-t border-zinc-800 pt-3">
-                <summary className={`cursor-pointer text-xs text-zinc-400 rounded ${focusRing}`}>Technical details (YAML)</summary>
+              <details className="mt-3 border-t border-line pt-3">
+                <summary className={`cursor-pointer text-xs text-fg-muted rounded ${focusRing}`}>Technical details (YAML)</summary>
                 <CodeBlock code={front} lang="yaml" label="File settings" className="mt-2" />
               </details>
             )}
           </div>
-          <p className="mt-2 text-xs text-zinc-400">
+          <p className="mt-2 text-xs text-fg-muted">
             Read from the default branch. To change it, open a pull request to {agent.repo}; CoderHelm reads it again when that merges.
           </p>
         </section>
@@ -403,7 +403,7 @@ function AgentTools({ tools, toolsSet }: { tools?: AgentToolset; toolsSet: boole
     <div className="space-y-2" data-testid="agent-tools">
       {granted.length > 0 ? (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className="text-zinc-200">Read-only, the ones its file lists.</span>
+          <span className="text-fg">Read-only, the ones its file lists.</span>
           <ul className="flex flex-wrap gap-1.5" aria-label="Tools it gets">
             {granted.map((t) => (
               <li key={t}>
@@ -414,17 +414,17 @@ function AgentTools({ tools, toolsSet }: { tools?: AgentToolset; toolsSet: boole
         </div>
       ) : (
         <p>
-          <span className="text-zinc-200">None.</span> It answers from the question and the context it&apos;s sent.
+          <span className="text-fg">None.</span> It answers from the question and the context it&apos;s sent.
         </p>
       )}
       {missing.length > 0 && (
-        <p className="text-zinc-400">
-          <span className="text-zinc-500">Not available here:</span> <span className="text-zinc-300">{missing.join(", ")}</span>.
+        <p className="text-fg-muted">
+          <span className="text-fg-subtle">Not available here:</span> <span className="text-fg-secondary">{missing.join(", ")}</span>.
         </p>
       )}
       {blocked.length > 0 && (
-        <p className="text-zinc-400">
-          <span className="text-zinc-500">Write blocked:</span> <span className="text-zinc-300">{blocked.join(", ")}</span>.
+        <p className="text-fg-muted">
+          <span className="text-fg-subtle">Write blocked:</span> <span className="text-fg-secondary">{blocked.join(", ")}</span>.
         </p>
       )}
       <SettingsMore summary="How its tools work">
@@ -446,8 +446,8 @@ function AgentTools({ tools, toolsSet }: { tools?: AgentToolset; toolsSet: boole
 function Fact({ term, children }: { term: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-1 p-4 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">
-      <dt className="text-xs font-medium text-zinc-400 sm:pt-0.5">{term}</dt>
-      <dd className="min-w-0 text-sm text-zinc-300 wrap-anywhere">{children}</dd>
+      <dt className="text-xs font-medium text-fg-muted sm:pt-0.5">{term}</dt>
+      <dd className="min-w-0 text-sm text-fg-secondary wrap-anywhere">{children}</dd>
     </div>
   );
 }
@@ -532,7 +532,7 @@ function Origin({ origin }: { origin: string }) {
   const m = /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(origin);
   if (!m) return <span className="[overflow-wrap:anywhere]">{origin}</span>;
   return (
-    <a href={`https://github.com/${m[1]}/issues/${m[2]}`} target="_blank" rel="noreferrer" className={`underline underline-offset-2 hover:text-zinc-200 rounded ${focusRing}`}>
+    <a href={`https://github.com/${m[1]}/issues/${m[2]}`} target="_blank" rel="noreferrer" className={`underline underline-offset-2 hover:text-fg rounded ${focusRing}`}>
       {origin}
     </a>
   );
@@ -553,7 +553,7 @@ function AskRow({ ask, currentSha, canAskAgain, onAskAgain }: { ask: AgentAsk; c
       meta={[
         ask.origin && <Origin origin={ask.origin} />,
         ask.run_id && (
-          <Link href={`/runs/detail?id=${encodeURIComponent(ask.run_id)}`} className={`underline underline-offset-2 hover:text-zinc-200 rounded ${focusRing}`}>
+          <Link href={`/runs/detail?id=${encodeURIComponent(ask.run_id)}`} className={`underline underline-offset-2 hover:text-fg rounded ${focusRing}`}>
             View run
           </Link>
         ),
@@ -572,9 +572,9 @@ function AskRow({ ask, currentSha, canAskAgain, onAskAgain }: { ask: AgentAsk; c
         ) : undefined
       }
     >
-      <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-200 [overflow-wrap:anywhere]">{ask.question}</p>
+      <p className="mt-2 whitespace-pre-wrap text-sm text-fg [overflow-wrap:anywhere]">{ask.question}</p>
       {ask.answer && (
-        <div className="mt-2 rounded-md bg-zinc-950 px-3 py-2">
+        <div className="mt-2 rounded-md bg-canvas px-3 py-2">
           <div className={!full && long ? "max-h-40 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_70%,transparent)]" : ""}>
             <Markdown>{ask.answer}</Markdown>
           </div>
@@ -585,13 +585,13 @@ function AskRow({ ask, currentSha, canAskAgain, onAskAgain }: { ask: AgentAsk; c
           )}
         </div>
       )}
-      {!ask.answer && o === OUTCOME.failed && !lost && <p className="mt-1 text-xs text-zinc-400">{o.means}</p>}
-      <p className="mt-2 text-xs text-zinc-400 [overflow-wrap:anywhere]">
+      {!ask.answer && o === OUTCOME.failed && !lost && <p className="mt-1 text-xs text-fg-muted">{o.means}</p>}
+      <p className="mt-2 text-xs text-fg-muted [overflow-wrap:anywhere]">
         {[
           ask.sha && (
             <span key="sha">
               file at {ask.sha.slice(0, 7)}
-              {older && <span className="text-amber-400/80"> (an older version)</span>}
+              {older && <span className="text-warn/80"> (an older version)</span>}
             </span>
           ),
           ask.context_chars > 0 && <span key="ctx">sent {ask.context_chars.toLocaleString()} characters of context, not kept</span>,
@@ -717,18 +717,18 @@ function TryIt({
   return (
     <div>
       {triesLeft !== null && (
-        <p className={`text-xs ${out ? "text-amber-300" : "text-zinc-500"}`}>
+        <p className={`text-xs ${out ? "text-warn" : "text-fg-subtle"}`}>
           {triesLeft} of {triesPerDay} tries left today
         </p>
       )}
-      <p className="mt-1 text-xs text-zinc-400">
+      <p className="mt-1 text-xs text-fg-muted">
         Ask it what CoderHelm&apos;s agents would, with your team&apos;s model.{" "}
         {(agent.agent_tools?.granted.length ?? 0) > 0
           ? "A try has no work to read, so it answers without its tools; asked during work, it reads that work's repository."
           : "It has no tools, here or during work."}
       </p>
       <form id="try-agent-form" onSubmit={submit} className="mt-4">
-        <label className="block text-sm text-zinc-300">
+        <label className="block text-sm text-fg-secondary">
           Question
           <textarea
             ref={questionRef}
@@ -739,8 +739,8 @@ function TryIt({
             placeholder={`What should ${agent.name} look at?`}
           />
         </label>
-        <label className="mt-3 block text-sm text-zinc-300">
-          Context <span className="text-zinc-500">(optional)</span>
+        <label className="mt-3 block text-sm text-fg-secondary">
+          Context <span className="text-fg-subtle">(optional)</span>
           <textarea
             className={`${inputClass} mt-1.5 min-h-20 text-xs`}
             value={context}
@@ -763,16 +763,16 @@ function TryIt({
             {waiting ? `Asking… ${Math.round((now - (startedAt ?? now)) / 1000)} s` : `Ask ${agent.name}`}
           </button>
         </ModalFooter>
-        {out && <p className="mt-2 text-xs text-amber-300">No tries left today. They reset 24 hours after each one.</p>}
+        {out && <p className="mt-2 text-xs text-warn">No tries left today. They reset 24 hours after each one.</p>}
         {showSent && (
           <div className="mt-3">
             <CodeBlock code={sent} lang="markdown" title="What gets sent" wrap maxHeightClass="max-h-72" />
-            <p className="mt-1 text-xs text-zinc-400">About {Math.ceil(sent.length / 4).toLocaleString()} tokens. No tools are sent.</p>
+            <p className="mt-1 text-xs text-fg-muted">About {Math.ceil(sent.length / 4).toLocaleString()} tokens. No tools are sent.</p>
           </div>
         )}
       </form>
       {waiting && (
-        <p role="status" className="mt-4 text-sm text-zinc-400">
+        <p role="status" className="mt-4 text-sm text-fg-muted">
           Waiting for {agent.name}. Most answers take under a minute; it stops at 3.
         </p>
       )}
@@ -780,11 +780,11 @@ function TryIt({
         <div className="mt-4" aria-live="polite">
           {result.outcome === "answered" ? (
             <>
-              <div className="max-h-[60vh] overflow-auto overscroll-contain rounded bg-zinc-950 px-4 py-3" tabIndex={0} data-testid="try-answer">
+              <div className="max-h-[60vh] overflow-auto overscroll-contain rounded bg-canvas px-4 py-3" tabIndex={0} data-testid="try-answer">
                 <Markdown>{result.answer}</Markdown>
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-zinc-400">
+                <span className="text-xs text-fg-muted">
                   {(result.input_tokens + result.output_tokens).toLocaleString()} tokens · {(result.ms / 1000).toFixed(1)} s
                 </span>
                 <span className="flex gap-2">
@@ -798,7 +798,7 @@ function TryIt({
               </div>
             </>
           ) : (
-            <p className="text-sm text-red-300">{result.answer || (result.outcome === "timed_out" ? "It took too long to answer." : "It didn't answer. Try again.")}</p>
+            <p className="text-sm text-bad">{result.answer || (result.outcome === "timed_out" ? "It took too long to answer." : "It didn't answer. Try again.")}</p>
           )}
         </div>
       )}

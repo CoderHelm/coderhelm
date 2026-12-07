@@ -82,7 +82,7 @@ export function InfraPolicySection({ readOnly }: { readOnly: boolean }) {
             <>
               When Inspector is on in your accounts, its findings replace CoderHelm&apos;s own matching for the instances, images and functions it covers, and add
               whether an exploit is known and whether the network reaches it.
-              <span className="mt-1 block text-amber-200" data-testid="inspector-cost">
+              <span className="mt-1 block text-warn-strong" data-testid="inspector-cost">
                 {data?.inspector_cost || "Billed by AWS, not CoderHelm."}
               </span>
             </>
@@ -117,20 +117,20 @@ export function InfraPolicySection({ readOnly }: { readOnly: boolean }) {
                       aria-checked={on}
                       disabled={readOnly || !c || saving}
                       onClick={() => c && !on && save({ ...c, health: o.value })}
-                      className={`flex min-w-0 flex-col items-start justify-start rounded-lg border p-3 text-left disabled:opacity-60 ${on ? "border-zinc-300 bg-zinc-800/70" : "border-zinc-800 hover:border-zinc-600"} ${focusRing}`}
+                      className={`flex min-w-0 flex-col items-start justify-start rounded-lg border p-3 text-left disabled:opacity-60 ${on ? "border-fg-secondary bg-hover" : "border-line hover:border-line-emphasis"} ${focusRing}`}
                       data-testid={`health-${o.value}`}
                     >
-                      <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-100">
+                      <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
                         {o.title}
                         {o.value === "eventbridge" && <Chip tone="success">Any plan</Chip>}
                       </span>
-                      <span className="mt-1 block text-xs text-zinc-400">{o.body}</span>
+                      <span className="mt-1 block text-xs text-fg-muted">{o.body}</span>
                     </button>
                   );
                 })}
               </div>
               {c?.health === "eventbridge" && (
-                <p className="text-sm text-zinc-300" data-testid="health-template">
+                <p className="text-sm text-fg-secondary" data-testid="health-template">
                   <button type="button" onClick={download} className={linkButton} data-testid="health-download">
                     Download the CloudFormation template
                   </button>{" "}

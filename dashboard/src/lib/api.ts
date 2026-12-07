@@ -1500,6 +1500,9 @@ export const api = {
    * CoderHelm's part. Computed facts only; a 404 means this backend doesn't
    * serve it yet.
    */
+  prsSettings: () => request<PrSettings>("/api/prs/settings"),
+  savePrSettings: (body: PrSettings) =>
+    request<PrSettings>("/api/prs/settings", { method: "PUT", body: JSON.stringify(body) }),
   prsOverview: (q: { org?: string; repo?: string; window?: string } = {}) => {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
@@ -2453,7 +2456,7 @@ export interface OverviewLink {
 /** A metric the backend can't give yet, and why. Nothing is estimated in its place. */
 export interface OverviewMissing {
   path: string;
-  /** `history`: the store is younger than the comparison; `not_recorded`: not stored yet. */
+  /** `history`: recorded going forward and not reported yet; `few`: too few events to rate; `not_recorded`: not stored yet. */
   reason: "history" | "not_recorded" | string;
   text: string;
 }
@@ -2687,6 +2690,17 @@ export interface PrsOverview {
     no_human_approval: { total: number; person: number; coderhelm: number; bot: number } | null;
     sensitive_without_owner: number | null;
     dependency: { group: string; merge_rate: number | null; superseded: number | null }[] | null;
+    /** Open security alerts no pull request addresses yet. */
+    alerts?: {
+      open_without_pr: { critical: number; high: number; medium: number; low: number };
+      past_sla_without_pr: number;
+      oldest_secs: number | null;
+      /** `on`, `off`, `no_permission`, `not_accepted` or `unknown`. */
+      dependabot: string;
+      /** CoderHelm doesn't hold the security events permission yet. */
+      code_scanning: "needs_permission" | string;
+      text: string;
+    } | null;
   };
   /** Notable events this week, each kind behind its floor; at most 8 here. */
   events: { at: string; repo: string; kind: string; text: string; link: OverviewLink; severity: number }[] | null;
@@ -2704,15 +2718,30 @@ export interface PrsOverview {
       cost_per_merged: number | null;
     };
   };
-  /** One repo's scope adds two time views: open PRs by stage per day (12 weeks), and merged PRs' cycle times. */
-  repo_view?: {
-    flow: { day: string; stages: Partial<Record<PrStage, number>> }[] | null;
-    merged: { key: string; number: number; title: string; cycle_secs: number; merged_at: string; coderhelm: boolean }[] | null;
+  /** From history alone: open PRs per stage per day (12 weeks) and every merged PR's cycle time (90 days). */
+  trends?: {
+    flow: { day: string; stages: Partial<Record<PrStage, number>>; total: number; unknown: number }[] | null;
+    /** The first day from which every day's stage split is complete; before it, totals only. */
+    split_from: string | null;
+    merged: { key: string; repo: string; number: number; title: string; merged_at: string; cycle_secs: number; coderhelm: boolean; author?: string; author_type?: string }[];
+    cycle_days: number;
+    flow_days: number;
   } | null;
   facts: OverviewFact[];
   summary: OverviewSummary;
   missing: OverviewMissing[];
   sources?: PrSource[];
+}
+
+/** A team's pull request settings: sensitive paths per repository, the
+ * security deadlines, and the opt-in digest and nudges (both off by default). */
+export interface PrSettings {
+  sensitive: Record<string, string[]>;
+  sla: { critical: number; high: number; medium: number; low: number };
+  digest: { enabled: boolean; channel: "slack" | "teams" | "email" | ""; to: string[] };
+  nudges: { enabled: boolean };
+  updated_at?: number;
+  updated_by?: string;
 }
 
 export interface PrChecklistLine {

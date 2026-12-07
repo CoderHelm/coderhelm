@@ -54,9 +54,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             data-testid="toast"
-            className="pointer-events-auto flex max-w-full items-center gap-3 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-100 shadow-lg animate-toast-in"
+            className="pointer-events-auto flex max-w-full items-center gap-3 rounded-lg border border-line-strong bg-raised px-4 py-2.5 text-sm font-medium text-fg shadow-popover animate-toast-in"
           >
-            <span aria-hidden="true" className={t.type === "success" ? "text-emerald-400" : "text-red-400"}>
+            <span aria-hidden="true" className={t.type === "success" ? "text-good" : "text-bad"}>
               {t.type === "success" ? <CheckIcon /> : <AlertCircleIcon />}
             </span>
             <span className="min-w-0">{t.message}</span>
@@ -67,7 +67,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   t.action?.onClick();
                   dismiss(t.id);
                 }}
-                className={`-my-1 shrink-0 rounded-md px-2 py-1 text-sm font-semibold text-zinc-100 underline underline-offset-4 hover:bg-zinc-800 ${focusRing}`}
+                className={`-my-1 shrink-0 rounded-md px-2 py-1 text-sm font-semibold text-fg underline underline-offset-4 hover:bg-control ${focusRing}`}
               >
                 {t.action.label}
               </button>

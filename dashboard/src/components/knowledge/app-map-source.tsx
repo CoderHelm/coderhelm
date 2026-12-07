@@ -60,53 +60,53 @@ export function AppMapSourceCard({ source, onChange }: { source: AppMapSource; o
       aria-labelledby="app-map-source-title"
       data-testid="app-map-source"
       data-state={source.state}
-      className="flex min-w-0 flex-col gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 sm:flex-row sm:items-start"
+      className="flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:items-start"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-300" aria-hidden="true">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-fg-secondary" aria-hidden="true">
         <MapIcon />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 id="app-map-source-title" className="text-base font-semibold text-zinc-100">
+          <h3 id="app-map-source-title" className="text-base font-semibold text-fg">
             App map
           </h3>
           <span className="flex items-center gap-2 text-sm" data-testid="app-map-source-state">
             <StatusDot tone={st.tone} live={running} />
-            <span className={st.tone === "attention" ? "text-orange-300" : "text-zinc-400"}>{words}</span>
+            <span className={st.tone === "attention" ? "text-severe" : "text-fg-muted"}>{words}</span>
           </span>
           {ago && source.state !== "built" && (
-            <span className="text-sm text-zinc-500" data-testid="app-map-source-built">
+            <span className="text-sm text-fg-subtle" data-testid="app-map-source-built">
               Last built {ago}
             </span>
           )}
         </div>
-        <p className="mt-1 text-sm text-zinc-400" data-testid="app-map-source-explain">
+        <p className="mt-1 text-sm text-fg-muted" data-testid="app-map-source-explain">
           {source.explain}
         </p>
         {source.note && (source.state === "failed" || source.last_failed) && (
-          <p className="mt-2 text-sm text-orange-300" data-testid="app-map-source-note">
+          <p className="mt-2 text-sm text-severe" data-testid="app-map-source-note">
             {source.last_failed ? `The last update didn't finish: ${source.note} The map shown is the one before it.` : source.note}
           </p>
         )}
         {cov && (
           <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm" data-testid="app-map-source-coverage">
             <div className="min-w-0">
-              <dt className="text-zinc-500">Screens</dt>
-              <dd className="text-zinc-200 [overflow-wrap:anywhere]">
+              <dt className="text-fg-subtle">Screens</dt>
+              <dd className="text-fg [overflow-wrap:anywhere]">
                 {apps.length ? apps.map(([app, n]) => `${plural(n, "screen")} in ${app}`).join(", ") : "None found"}
               </dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Outside services</dt>
-              <dd className="text-zinc-200">{cov.outside_services.toLocaleString()}</dd>
+              <dt className="text-fg-subtle">Outside services</dt>
+              <dd className="text-fg">{cov.outside_services.toLocaleString()}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Cloud links</dt>
-              <dd className="text-zinc-200">{cov.cloud_links.toLocaleString()}</dd>
+              <dt className="text-fg-subtle">Cloud links</dt>
+              <dd className="text-fg">{cov.cloud_links.toLocaleString()}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Repositories</dt>
-              <dd className="text-zinc-200">{cov.repos.toLocaleString()}</dd>
+              <dt className="text-fg-subtle">Repositories</dt>
+              <dd className="text-fg">{cov.repos.toLocaleString()}</dd>
             </div>
           </dl>
         )}

@@ -3,7 +3,7 @@ title: Pull requests overview
 description: One page for the state of your org's pull requests. It shows where open work waits, for whom, and whether that is usual for your org, with what stalled, what broke, whether review happened and what's past a deadline.
 ---
 
-Open **Pull requests**. The **Overview** tab is the default and the **List** tab holds every pull request by whose turn it is. Pick an org, one repo or all of them, and a window (the last 7, 14 or 28 days). Each window is compared with the 8 weeks before it.
+Open **Pull requests**. The **Overview** tab is the default and the **List** tab holds every pull request by whose turn it is. Pick **All repos** or one repo with the same picker as the list (with more than one owner, also every repo under one owner), and a window (the last 7, 14 or 28 days). Each window is compared with the 8 weeks before it.
 
 The overview counts **every** pull request in your installed repos, whether a person, CoderHelm, Dependabot or another bot wrote it. CoderHelm's pull requests are one slice of the same numbers and appear in their own panel.
 
@@ -129,7 +129,11 @@ Security fixes are measured against your org's deadlines. The defaults are **7 d
 - open fixes by severity, and the oldest past its deadline;
 - bypass merges, and whether anyone reviewed them afterwards;
 - merges with no independent human approval, split by who wrote them;
-- CoderHelm's own exempt merges and its merges without a person's approval.
+- CoderHelm's own exempt merges and its merges without a person's approval;
+- merges that touched a sensitive path without an owner's review;
+- open security alerts that no pull request addresses yet.
+
+Sensitive paths are set per repo in **Pull requests settings**. A repo that names none uses `**/auth/**`, `**/payments/**`, `**/secrets/**`, `**/infra/**` and `**/migrations/**`. For example, `acme/checkout` might list `cart/rounding/**` and `*.pem` instead. Dependabot alerts are counted when CoderHelm can read them. Code scanning alerts need the security events permission, and the panel says so until CoderHelm has it.
 
 CoderHelm reports these about itself, because nothing else would.
 
@@ -152,6 +156,8 @@ Only notable events appear, each behind its own floor, at most eight at a time a
 
 Click a repo to see the same overview for that repo alone. It adds the open pull requests by stage over 12 weeks, and the cycle time of every merged pull request against the same percentile lines.
 
+Both charts share one date range. Drag across either plot to zoom into those dates, or pick **2w**, **30d** or **90d**; **Reset zoom** shows everything again. On a phone, use the range buttons and tap a day or a dot to read it. Hover, tap or focus a day for its count in each stage, or a dot for the pull request's title, repo, author, cycle time and merge date. Click a dot to open that pull request, and a day to list the pull requests open that day (the ones still open now). The keys under the charts hide or show a stage, or people's, CoderHelm's and other bots' merges, and the rolling p50 and p85 lines. Before CoderHelm read each pull request's stage, the chart shows totals only, hatched and labeled with the date the stage split starts. From the keyboard, the arrow keys move between days or dots, Enter opens, plus and minus zoom, and 0 resets.
+
 ![The overview for one repo, acme/checkout](/images/pull-requests-overview/org-repo.png)
 
 ## On a phone
@@ -160,12 +166,11 @@ Click a repo to see the same overview for that repo alone. It adds the open pull
 
 The summary comes first, then the stages as a grid, the pull requests past usual, one line per panel that opens it, and the repos.
 
-## Digest, nudges and alerts
+## Digest and nudges
 
-Everything that reaches people is **off until a team turns it on**, and nothing is sent yet. Turning these on comes in a later release, and this page will say where. When they arrive, this is how they behave:
+Everything that reaches people is **off until a team turns it on** in **Pull requests settings** (open it from the overview's header; changing it needs the agent settings permission).
 
-- **Weekly digest:** sent by Slack or email on Monday morning, to subscribers only. It carries the summary, the three largest changes since last week, the pull requests past p95 by repo, obligation breaches and CoderHelm's line.
+- **Weekly digest:** sent Monday at 13:00 UTC to the team's Slack or Teams channels, or by email to the team members you list (never an address outside the team). It carries the summary, the three largest changes since last week, the pull requests past p95 by repo, obligation breaches and CoderHelm's line.
 - **Nudges:** turned on per team, and sent privately to whoever holds the turn. A pull request is nudged when it crosses its stage's p85, again two and four working days later, then never again. One with activity in the last working day is skipped.
-- **Alerts for leaders:** a breached obligation, main red for longer than usual, a repo whose review queue is growing while its old pull requests are outside their range, or data that stopped updating for more than an hour.
 
 CoderHelm never closes an idle pull request on its own.

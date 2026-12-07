@@ -174,7 +174,7 @@ function ReviewDetailPage() {
 
       {review.action_summary && (
         <section className={`${cardClass} overflow-x-auto`} aria-labelledby="after-review" data-testid="after-review">
-          <h2 id="after-review" className="mb-2 text-sm font-semibold text-zinc-100">What happened after the review</h2>
+          <h2 id="after-review" className="mb-2 text-sm font-semibold text-fg">What happened after the review</h2>
           <Markdown>{review.action_summary}</Markdown>
         </section>
       )}
@@ -293,7 +293,7 @@ function Header({ review, title }: { review: Review; title: string }) {
           </a>
         }
         titleClassName="w-full"
-        lead={title ? <span className="text-zinc-400">{repoRef}</span> : undefined}
+        lead={title ? <span className="text-fg-muted">{repoRef}</span> : undefined}
         actions={
           <>
             <a href={prUrl} target="_blank" rel="noreferrer" className={`${secondaryButton} gap-1.5`}>
@@ -310,11 +310,11 @@ function Header({ review, title }: { review: Review; title: string }) {
         <VerdictPill verdict={review.verdict} />
         <RiskText risk={review.risk} />
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-zinc-400" aria-label="About this review">
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-fg-muted" aria-label="About this review">
         {trigger && <li>{trigger}</li>}
         {sha && (
           <li>
-            <a href={`https://github.com/${review.repo}/commit/${sha}`} target="_blank" rel="noreferrer" title={`Reviewed commit ${sha}`} className={`text-zinc-300 ${externalLink}`}>
+            <a href={`https://github.com/${review.repo}/commit/${sha}`} target="_blank" rel="noreferrer" title={`Reviewed commit ${sha}`} className={`text-fg-secondary ${externalLink}`}>
               Commit {sha.slice(0, 7)}
             </a>
           </li>
@@ -326,11 +326,11 @@ function Header({ review, title }: { review: Review; title: string }) {
         )}
       </ul>
       {review.verdict_reason && (
-        <p className="mt-1.5 max-w-prose text-sm text-zinc-300 [overflow-wrap:anywhere]" data-testid="verdict-reason">
+        <p className="mt-1.5 max-w-prose text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="verdict-reason">
           {review.verdict_reason}
         </p>
       )}
-      {posted && <p className="mt-1.5 max-w-prose text-sm text-zinc-400" data-testid="posted-note">{posted}</p>}
+      {posted && <p className="mt-1.5 max-w-prose text-sm text-fg-muted" data-testid="posted-note">{posted}</p>}
     </div>
   );
 }
@@ -379,21 +379,21 @@ function ReviewBody({ review, gate, latest }: { review: Review; gate: GateDetail
   return (
     <section className={cardClass} aria-labelledby="review-summary">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="review-summary" className="text-sm font-semibold text-zinc-100">Summary</h2>
-        {all.length > 0 && <span className="text-sm text-zinc-400" data-testid="finding-counts">{counts}</span>}
+        <h2 id="review-summary" className="text-sm font-semibold text-fg">Summary</h2>
+        {all.length > 0 && <span className="text-sm text-fg-muted" data-testid="finding-counts">{counts}</span>}
       </div>
       <div className="min-w-0 overflow-x-auto [&_p:last-child]:mb-0">
         <Markdown>{summary || (all.length > 0 ? "_No summary._" : "_The review has no text._")}</Markdown>
       </div>
       {all.length > 0 && (
-        <ol className="mt-3 divide-y divide-zinc-800/70 border-t border-zinc-800" aria-label="Findings at a glance" data-testid="finding-index">
+        <ol className="mt-3 divide-y divide-line border-t border-line" aria-label="Findings at a glance" data-testid="finding-index">
           {all.map((f, i) => (
             <li key={`${f.file}:${f.line}:${i}`} className="min-w-0">
-              <a href={`#${findingId(i)}`} className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 rounded py-1.5 text-sm hover:bg-zinc-800/40 ${focusRing}`}>
+              <a href={`#${findingId(i)}`} className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 rounded py-1.5 text-sm hover:bg-hover ${focusRing}`}>
                 <Chip tone={SEVERITY_TONE[f.severity] ?? "neutral"}>{sentence(f.severity)}</Chip>
-                <span className="min-w-0 flex-1 basis-48 text-zinc-200 [overflow-wrap:anywhere]">{f.title ? <InlineMarkdown>{f.title}</InlineMarkdown> : "Untitled finding"}</span>
+                <span className="min-w-0 flex-1 basis-48 text-fg [overflow-wrap:anywhere]">{f.title ? <InlineMarkdown>{f.title}</InlineMarkdown> : "Untitled finding"}</span>
                 {f.file && (
-                  <span className="min-w-0 font-mono text-xs text-zinc-400 [overflow-wrap:anywhere]">
+                  <span className="min-w-0 font-mono text-xs text-fg-muted [overflow-wrap:anywhere]">
                     {f.file}
                     {f.line > 0 ? `:${f.line}` : ""}
                   </span>
@@ -404,10 +404,10 @@ function ReviewBody({ review, gate, latest }: { review: Review; gate: GateDetail
         </ol>
       )}
       {(now || newer) && (
-        <div className="mt-3 space-y-1 border-t border-zinc-800 pt-3 text-sm text-zinc-300" data-testid="pr-now">
+        <div className="mt-3 space-y-1 border-t border-line pt-3 text-sm text-fg-secondary" data-testid="pr-now">
           {now && (
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-zinc-400">The PR now:</span>
+              <span className="text-fg-muted">The PR now:</span>
               <StatusText look={now} />
             </p>
           )}
@@ -415,7 +415,7 @@ function ReviewBody({ review, gate, latest }: { review: Review; gate: GateDetail
             <p data-testid="newer-review">
               {newer.in_flight ? "CoderHelm is reviewing a newer commit" : "A newer review ran"}
               {newer.head_sha ? <> on <span className="font-mono text-xs">{newer.head_sha.slice(0, 7)}</span></> : null}.{" "}
-              <Link href={sessionHref(newer.id)} className="text-sky-300 underline-offset-2 hover:underline">
+              <Link href={sessionHref(newer.id)} className="text-info underline-offset-2 hover:underline">
                 {newer.in_flight ? "Watch it" : "See it"}
               </Link>
             </p>
@@ -509,7 +509,7 @@ function Rating({ review, onSaved }: { review: Review; onSaved: () => void }) {
             ? value === "up"
               ? TONES.success.chip
               : TONES.danger.chip
-            : "border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 disabled:opacity-50"
+            : "border-line-strong bg-control text-fg-secondary hover:bg-control-hover disabled:opacity-50"
         }`}
       >
         <span aria-hidden="true" className="inline-flex"><Icon /></span>
@@ -522,18 +522,18 @@ function Rating({ review, onSaved }: { review: Review; onSaved: () => void }) {
   return (
     <section className={`${cardClass} py-3`} aria-labelledby="rate-review">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 id="rate-review" className="text-sm font-semibold text-zinc-200">Was this review right?</h2>
+        <h2 id="rate-review" className="text-sm font-semibold text-fg">Was this review right?</h2>
         <div className="flex items-center gap-2" role="group" aria-labelledby="rate-review">
           {answer("up")}
           {answer("down")}
         </div>
         {total > 0 && (
-          <span className="text-sm text-zinc-400" data-testid="rating-counts">
+          <span className="text-sm text-fg-muted" data-testid="rating-counts">
             {review.thumbs_up} said yes · {review.thumbs_down} said no
           </span>
         )}
         {rated ? (
-          <span className="text-sm text-zinc-400 sm:ml-auto" role="status">Thanks, your answer is saved.</span>
+          <span className="text-sm text-fg-muted sm:ml-auto" role="status">Thanks, your answer is saved.</span>
         ) : (
           !noteOpen && (
             <button type="button" onClick={() => setNoteOpen(true)} className={`${linkButton} sm:ml-auto`}>
@@ -545,7 +545,7 @@ function Rating({ review, onSaved }: { review: Review; onSaved: () => void }) {
 
       {noteOpen && (
         <div className="mt-4">
-          <label htmlFor="review-note" className="mb-1.5 block text-sm font-medium text-zinc-200">
+          <label htmlFor="review-note" className="mb-1.5 block text-sm font-medium text-fg">
             {rated ? "Tell the reviewer why (optional)" : "Leave a note so the reviewer learns"}
           </label>
           <MarkdownEditor
@@ -571,16 +571,16 @@ function Rating({ review, onSaved }: { review: Review; onSaved: () => void }) {
         </div>
       )}
 
-      <p className="mt-2 text-xs text-zinc-400">
+      <p className="mt-2 text-xs text-fg-muted">
         CoderHelm also learns from your replies on the PR on its own, so there is no need to repeat them here.
       </p>
 
       {review.rating_comments.length > 0 && (
-        <ul className="mt-4 space-y-3 border-t border-zinc-800 pt-4" aria-label="Notes on this review">
+        <ul className="mt-4 space-y-3 border-t border-line pt-4" aria-label="Notes on this review">
           {review.rating_comments.map((c, i) => (
             <li key={i} className="text-sm">
-              <div className="mb-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">
-                <span className="min-w-0 font-medium text-zinc-200 wrap-anywhere" title={c.by}>{personName(c.by)}</span>
+              <div className="mb-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
+                <span className="min-w-0 font-medium text-fg wrap-anywhere" title={c.by}>{personName(c.by)}</span>
                 {c.rating === "up" && <span className={TONES.success.text}>said it was right</span>}
                 {c.rating === "down" && <span className={TONES.danger.text}>said it was wrong</span>}
                 {c.at && <span>· <Time iso={c.at} /></span>}

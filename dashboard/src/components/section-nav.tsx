@@ -43,8 +43,8 @@ export function SectionNav({ sections, label = "On this page" }: { sections: Nav
   return (
     <nav aria-label={label} className="hidden lg:block">
       <div className="sticky top-8">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{label}</p>
-        <ul className="space-y-0.5 border-l border-zinc-800">
+        <p className="mb-2 text-xs font-semibold text-fg-muted">{label}</p>
+        <ul className="space-y-0.5 border-l border-line">
           {sections.map((s) => {
             const on = s.id === active;
             return (
@@ -54,11 +54,11 @@ export function SectionNav({ sections, label = "On this page" }: { sections: Nav
                   aria-current={on ? "location" : undefined}
                   onClick={() => setActive(s.id)}
                   className={`-ml-px flex items-center justify-between gap-2 border-l py-1 pl-3 pr-1 text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
-                    on ? "border-zinc-100 text-zinc-100" : "border-transparent text-zinc-500 hover:text-zinc-300"
+                    on ? "border-fg text-fg" : "border-transparent text-fg-subtle hover:text-fg-secondary"
                   }`}
                 >
                   <span className="truncate">{s.label}</span>
-                  {s.count !== undefined && <span className="text-xs tabular-nums text-zinc-400">{s.count}</span>}
+                  {s.count !== undefined && <span className="text-xs tabular-nums text-fg-muted">{s.count}</span>}
                 </a>
               </li>
             );

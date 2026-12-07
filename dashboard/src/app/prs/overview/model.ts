@@ -32,12 +32,12 @@ export function stageLook(stage: string): Look {
  * words (its title and the legend's shapes), so no reader needs the colour.
  */
 export const STAGE_FILL: Record<PrStage, string> = {
-  draft: "bg-zinc-600",
-  first_review: "bg-amber-400",
-  in_review: "bg-orange-400",
-  blocked: "bg-red-400",
-  coderhelm_working: "bg-sky-400",
-  approved: "bg-emerald-400",
+  draft: "bg-line-emphasis",
+  first_review: "bg-warn-solid",
+  in_review: "bg-severe-solid",
+  blocked: "bg-bad-solid",
+  coderhelm_working: "bg-info-solid",
+  approved: "bg-good-solid",
 };
 
 /** The ordered health scale, with "quiet" its own grey state. */
@@ -135,9 +135,9 @@ export function missingFor(o: PrsOverview | null, path: string): OverviewMissing
   return (o?.missing ?? []).find((m) => m.path === path || m.path.startsWith(`${path}.`));
 }
 
-/** "Not enough history yet" or "Not recorded yet": the short words for a gap. */
+/** The short words for a gap: "Not enough history yet", "Not recorded yet" or "Too few to rate yet" (tested in e2e/prs-overview-model.spec.ts). */
 export function gapWords(m: OverviewMissing | undefined): string {
-  return m?.reason === "not_recorded" ? "Not recorded yet" : "Not enough history yet";
+  return m?.reason === "not_recorded" ? "Not recorded yet" : m?.reason === "few" ? "Too few to rate yet" : "Not enough history yet";
 }
 
 /** The window in words: "Last 7 days vs the 8 weeks before". */

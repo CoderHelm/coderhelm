@@ -152,11 +152,11 @@ function Emails() {
         </SettingsSection>
 
         <section aria-labelledby="send-heading" className="min-w-0" data-testid="transport">
-          <h2 id="send-heading" className="text-sm font-semibold text-zinc-100">Send email</h2>
-          <p className="mt-1 max-w-prose text-sm text-zinc-400">
+          <h2 id="send-heading" className="text-sm font-semibold text-fg">Send email</h2>
+          <p className="mt-1 max-w-prose text-sm text-fg-muted">
             Applies to every email: invites, approvals, alerts, and the optional ones you turned on. Nothing falls back to the other way if the one you chose fails.
           </p>
-          <div role="radiogroup" aria-labelledby="send-heading" className="mt-3 divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40">
+          <div role="radiogroup" aria-labelledby="send-heading" className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {TRANSPORTS.map((t) => {
               const checked = data.transport === t.value;
               const blocked = t.value === "coderhelm" && !data.relay.available && !checked;
@@ -173,20 +173,20 @@ function Emails() {
                     checked={checked}
                     disabled={blocked || saving !== null}
                     onChange={() => save({ transport: t.value }, "transport")}
-                    className="mt-1 h-4 w-4 shrink-0 accent-sky-500"
+                    className="mt-1 h-4 w-4 shrink-0 accent-info-solid"
                   />
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium text-zinc-100">{t.label}</span>
-                    <span className="mt-0.5 block max-w-prose text-sm text-zinc-400">{t.help}</span>
+                    <span className="block text-sm font-medium text-fg">{t.label}</span>
+                    <span className="mt-0.5 block max-w-prose text-sm text-fg-muted">{t.help}</span>
                     {t.value === "ses" && (
-                      <span className="mt-2 block max-w-prose text-sm text-zinc-400">
-                        {data.ses.from ? <>Sends from <span className="wrap-anywhere text-zinc-200">{data.ses.from}</span>. </> : null}
+                      <span className="mt-2 block max-w-prose text-sm text-fg-muted">
+                        {data.ses.from ? <>Sends from <span className="wrap-anywhere text-fg">{data.ses.from}</span>. </> : null}
                         {data.ses.note}{" "}
                         <Link href="/settings/setup#email" className={linkButton}>Check email setup</Link>
                       </span>
                     )}
                     {t.value === "coderhelm" && (
-                      <span className="mt-2 block max-w-prose text-sm text-zinc-400" data-testid="relay-trust">
+                      <span className="mt-2 block max-w-prose text-sm text-fg-muted" data-testid="relay-trust">
                         {data.relay.trust}
                         {blocked && (
                           <>
@@ -222,9 +222,9 @@ function Emails() {
             </div>
           )}
           {data.transport === "coderhelm" && relayOk && !relayOk.paused && (
-            <p className="mt-3 text-sm text-zinc-400" data-testid="relay-status">
+            <p className="mt-3 text-sm text-fg-muted" data-testid="relay-status">
               <StatusPill tone="success">Working</StatusPill>{" "}
-              Sends as <span className="wrap-anywhere text-zinc-200">{relayOk.display_name}</span>. {relayOk.sent_today} of {relayOk.quota} sent today.
+              Sends as <span className="wrap-anywhere text-fg">{relayOk.display_name}</span>. {relayOk.sent_today} of {relayOk.quota} sent today.
             </p>
           )}
         </section>
@@ -239,10 +239,10 @@ function Emails() {
           {data.essential.map((e) => (
             <div key={e.id} className="min-w-0 px-4 py-4" data-testid={`essential-${e.id}`}>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium text-zinc-100">{e.label}</span>
+                <span className="text-sm font-medium text-fg">{e.label}</span>
                 <StatusPill tone="neutral">Always on</StatusPill>
               </div>
-              <p className="mt-0.5 max-w-prose text-sm text-zinc-400">{e.why}</p>
+              <p className="mt-0.5 max-w-prose text-sm text-fg-muted">{e.why}</p>
             </div>
           ))}
         </SettingsSection>

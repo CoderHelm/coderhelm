@@ -119,7 +119,7 @@ function ConnectReaderPage() {
       title={rest ? "Connect a REST API" : "Connect an OpenSearch cluster"}
       back={{ href: HUB, label: "Data sources" }}
     >
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-fg-muted">
         {rest
           ? "CoderHelm only sends GET requests, and only under the paths you list. What comes back has emails, phone numbers, addresses and keys hidden."
           : "CoderHelm only lists, searches and counts; scripts are refused. Use a user with read-only access to the indexes agents may search."}
@@ -178,7 +178,7 @@ function ConnectReaderPage() {
             />
           )}
         </Field>
-        <label className="flex items-center gap-2 text-sm text-zinc-200">
+        <label className="flex items-center gap-2 text-sm text-fg">
           <input type="checkbox" checked={useNow} onChange={(e) => setUseNow(e.target.checked)} />
           Let agents use it once the check passes
         </label>

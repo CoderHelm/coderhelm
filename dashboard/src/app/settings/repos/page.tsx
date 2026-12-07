@@ -292,7 +292,7 @@ function ReposPage() {
                         </a>
                       )}
                       {repo.enabled && !canManage ? (
-                        repo.role ? <span className="text-xs text-zinc-400">{ROLE_NAMES[repo.role] ?? repo.role}</span> : undefined
+                        repo.role ? <span className="text-xs text-fg-muted">{ROLE_NAMES[repo.role] ?? repo.role}</span> : undefined
                       ) : repo.enabled ? (
                         <Select
                           size="sm"

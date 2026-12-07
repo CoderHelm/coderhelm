@@ -26,9 +26,9 @@
 //                    control's words to a letter a line ("Rout" over "e"); controls keep
 //                    their words whole (globals.css) and the row wraps instead
 //   low-contrast     text people must read that fails WCAG AA on the dark background:
-//                    `text-zinc-600`, `text-zinc-500` at 12px (`text-xs`), and `text-[10px]`/`text-[11px]`.
-//                    Readable text is zinc-400 or lighter; zinc-500 only at 14px and up;
-//                    zinc-600 is for borders and disabled states
+//                    `text-fg-disabled` (zinc-600), `text-fg-subtle` (zinc-500) at 13px (`text-xs`), and `text-[10px]`/`text-[11px]`.
+//                    Readable text is text-fg-muted or lighter; fg-subtle only at 15px and up;
+//                    fg-disabled is for disabled states
 //   dashed-box       `border-dashed`: a hand-drawn placeholder box reads as an unfinished
 //                    wireframe. Nothing-here states are <EmptyState> (components/empty-state.tsx)
 //   button-copy      a local button style: a `const somethingButton = "…"` outside ui.ts, or
@@ -40,12 +40,31 @@
 //                    suggestions for a free-text input <SuggestInput>. A rare case that
 //                    must stay native says why in a comment on the line above:
 //                    `{/* ui-lint-allow native-select: <reason> */}`
+//   type-ramp        a font size, weight or line height off the ramp in src/app/tokens.css:
+//                    `text-[13px]`, `text-[0.8rem]`, `text-4xl` and up, `font-bold`, `font-light`,
+//                    `leading-[1.1]`, `uppercase` labels, or a number for `fontSize` in code. Sizes are text-xs (13px),
+//                    text-sm (15px), text-base (16px), text-lg (18px), text-xl (20px), text-2xl (24px)
+//                    and text-3xl (32px); weights are normal, medium and semibold (DESIGN.md)
+//   spacing-scale    a padding, margin or gap off the 4px scale: an arbitrary length
+//                    (`mt-[7px]`, `pl-[3.75rem]`) or a step outside 0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6,
+//                    8, 10, 12, 16, 20, 24 (`p-3.5`, `gap-7`). A value built from a token or the
+//                    safe area (`pb-[calc(var(--bottom-bar)+1rem)]`, `pt-[env(safe-area-inset-top)]`) is fine
+//   raw-hex          a hex color outside the token files (src/app/tokens.css, src/lib/tokens.ts).
+//                    Classes take semantic colors (`text-fg-muted`, `bg-warn-soft`); code that needs
+//                    a value (charts, QR codes) reads TOKENS from src/lib/tokens.ts
+//   radius-scale     an arbitrary radius (`rounded-[3px]`): radii are rounded-sm, md, lg, xl and full
+//   token-drift      a value in src/lib/tokens.ts that differs from its `--ch-*` twin in tokens.css
+//   Escape hatch for the three rules above, rare and with a reason: a comment on the line or the
+//   line above, `ui-lint-allow <rule>: <reason>`, or for a whole file (a brand's logo colors, a
+//   code highlighting theme) `ui-lint-allow-file <rule>: <reason>` near its top.
 //   arrow-glyph      an arrow character (right, double, heavy or left arrow, or a play triangle) in UI copy. Write the words ("Settings, then
 //                    Team") or use ChevronRightIcon from components/icons.tsx
 // Reports (never fail, counted against the baseline so they can be tightened):
 //   font-mono        `font-mono` outside <Code>, <CodeBlock> and the shared mono input
 //   pre              a hand-rolled <pre> outside <CodeBlock> (a block of code gets its header, Copy and highlighting there)
 //   wide-button      a button that stays full width from `sm:` up
+//   raw-color        a Tailwind palette color class (`text-zinc-400`, `bg-amber-500/10`) where a
+//                    semantic token exists; counted against the baseline, which only goes down
 //
 // A legitimate hit goes in scripts/ui-lint-allow.json with the reason.
 
@@ -260,11 +279,11 @@ for (const file of walk(SRC)) {
       if (!/\b(text|border|bg|rounded|flex|px|py|p|mt|mb|ml|mr|gap|inline|block|font)-/.test(cls)) continue;
       const tokens = cls.split(/\s+/);
       const plain = (t) => !t.includes(":") || /^(sm|md|lg|xl|2xl|group-hover|group-open|hover|focus|focus-visible|open|aria-[a-z]+|data-[a-z-]+|\[[^\]]*\]):/.test(t) === false ? !t.includes(":") : !/^(placeholder|disabled|hover|focus|focus-visible|active|group-hover|peer-[a-z-]+):/.test(t);
-      const textTokens = tokens.filter((t) => /(^|:)text-zinc-(500|600)$/.test(t) && plain(t));
-      if (tokens.some((t) => /(^|:)text-zinc-600$/.test(t) && plain(t))) {
-        report("low-contrast", m.index, "text-zinc-600 is about 2.6:1 on the dark background: readable text is text-zinc-400 or lighter (zinc-600 is for borders and disabled states)");
-      } else if (textTokens.some((t) => /text-zinc-500$/.test(t)) && tokens.includes("text-xs")) {
-        report("low-contrast", m.index, "text-zinc-500 at text-xs is under 4.5:1: use text-zinc-400 for small text");
+      const textTokens = tokens.filter((t) => /(^|:)text-(zinc-500|zinc-600|fg-subtle|fg-disabled)$/.test(t) && plain(t));
+      if (tokens.some((t) => /(^|:)text-(zinc-600|fg-disabled)$/.test(t) && plain(t))) {
+        report("low-contrast", m.index, "text-fg-disabled is about 2.6:1 on the dark background: readable text is text-fg-muted or lighter (fg-disabled is for disabled states)");
+      } else if (textTokens.some((t) => /text-(zinc-500|fg-subtle)$/.test(t)) && tokens.includes("text-xs")) {
+        report("low-contrast", m.index, "text-fg-subtle at text-xs is under 4.5:1: use text-fg-muted for small text");
       }
       if (tokens.some((t) => /(^|:)text-\[(10|11)px\]$/.test(t))) {
         report("low-contrast", m.index, "text smaller than 12px: text-xs is the smallest size");
@@ -448,6 +467,114 @@ for (const file of walk(SRC)) {
   }
 }
 
+
+// ── Design tokens ──────────────────────────────────────────────────
+//
+// One type ramp, one spacing scale, colors only from the token files
+// (DESIGN.md). Errors, with an explicit escape hatch for the rare real case.
+
+const TOKEN_FILES = new Set(["src/app/tokens.css", "src/lib/tokens.ts"]);
+/**
+/**
+ * Files the token rules skip for now: the Pull requests pages, which another
+ * change is rebuilding right now. They adopt the rules when it lands; take a
+ * path off this list in the change that moves it.
+ */
+const TOKENS_LATER = [/^src\/app\/prs\//];
+const tokensLater = (rel) => TOKENS_LATER.some((re) => re.test(rel));
+const SPACE_STEPS = new Set(["0", "px", "0.5", "1", "1.5", "2", "2.5", "3", "4", "5", "6", "8", "10", "12", "16", "20", "24", "auto", "full"]);
+const SPACE = /^-?(px|py|pt|pb|pl|pr|ps|pe|p|mx|my|mt|mb|ml|mr|ms|me|m|gap-x|gap-y|gap|space-x|space-y)-(.+)$/;
+const PALETTE = /^(text|bg|border|border-[xytblr]|divide|ring|outline|fill|stroke|placeholder|decoration|accent|caret)-(zinc|neutral|gray|slate|stone|emerald|green|amber|yellow|red|rose|sky|cyan|blue|indigo|teal|orange|violet|purple|pink|fuchsia|lime)-\d{2,3}(\/\S+)?$/;
+const PALETTE_WB = /^(text|bg|border|divide|ring|outline|fill|stroke|placeholder|decoration)-(white|black)(\/\S+)?$/;
+const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
+
+/** A token's base: the class without its variants (`md:hover:`) and `!`. */
+function baseOf(tok) {
+  let cut = -1;
+  for (let k = 0, depth = 0; k < tok.length; k++) {
+    if (tok[k] === "[") depth++;
+    else if (tok[k] === "]") depth--;
+    else if (tok[k] === ":" && depth === 0) cut = k;
+  }
+  return tok.slice(cut + 1).replace(/^!/, "");
+}
+
+function escaped(lines, lineIdx, rule, fileText) {
+  const re = new RegExp(`ui-lint-allow ${rule}:\\s*\\S`);
+  if (re.test(lines[lineIdx]) || (lineIdx > 0 && re.test(lines[lineIdx - 1]))) return true;
+  return new RegExp(`ui-lint-allow-file ${rule}:\\s*\\S`).test(fileText.split("\n").slice(0, 20).join("\n"));
+}
+
+const rawColors = [];
+function walkCss(dir) {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...walkCss(p));
+    else if (e.name.endsWith(".css")) out.push(p);
+  }
+  return out.sort();
+}
+
+for (const file of [...walk(SRC), ...walkCss(SRC)]) {
+  const rel = path.relative(ROOT, file).split(path.sep).join("/");
+  if (TOKEN_FILES.has(rel) || tokensLater(rel)) continue;
+  const text = fs.readFileSync(file, "utf8");
+  const lines = text.split("\n");
+  const push = (rule, lineIdx, col, message) => {
+    if (escaped(lines, lineIdx, rule, text)) return;
+    errors.push({ rule, file: rel, line: lineIdx + 1, col: col + 1, message });
+  };
+  lines.forEach((line, i) => {
+    const comment = /^\s*(\/\/|\*|\/\*)/.test(line);
+    // Hex colors, in code and CSS (not in comments: "pull request #412").
+    if (!comment) {
+      for (const m of line.matchAll(HEX)) {
+        const h = m[0].slice(1);
+        const digitsOnly = /^\d+$/.test(h);
+        if (digitsOnly && h.length < 6 && !/^0+$/.test(h)) continue; // an issue or PR number
+        push("raw-hex", i, m.index, `raw color ${m[0]}: use a semantic class (text-fg-muted, bg-warn-soft) or TOKENS from src/lib/tokens.ts`);
+      }
+      if (/\bfontSize:\s*["'`]?\d/.test(line)) push("type-ramp", i, line.search(/fontSize/), "a font size written as a number: use a text-* class, or CHART.fontSize from src/lib/tokens.ts in a chart");
+    }
+    if (file.endsWith(".css") || comment) return;
+    for (const m of line.matchAll(/(^|[\s"'`{(])([!\w:\-\[\]\/.%(),+=&>*@]+)(?=$|[\s"'`})])/g)) {
+      const tok = m[2].includes("[") ? m[2] : m[2].replace(/[),.]+$/, "");
+      const base = baseOf(tok);
+      const col = m.index + m[1].length;
+      if (/^text-\[\d*\.?\d+(px|rem|em|pt|%)\]$/.test(base)) push("type-ramp", i, col, `${tok}: an arbitrary font size. Use the ramp: text-xs 13, text-sm 15, text-base 16, text-lg 18, text-xl 20, text-2xl 24, text-3xl 32 (inline code: text-code-inline)`);
+      else if (/^text-([4-9]xl)$/.test(base)) push("type-ramp", i, col, `${tok}: past the ramp; text-3xl (32px) is the largest`);
+      else if (/^font-(thin|extralight|light|bold|extrabold|black)$/.test(base)) push("type-ramp", i, col, `${tok}: three weights only, font-normal, font-medium and font-semibold`);
+      else if (/^rounded(-[trblse]{1,2})?-\[/.test(base)) push("radius-scale", i, col, `${tok}: an arbitrary radius. Use rounded-sm (4), rounded-md (6), rounded-lg (8), rounded-xl (12) or rounded-full`);
+      else if (base === "uppercase") push("type-ramp", i, col, "uppercase: labels and group headers are sentence case (DESIGN.md, Lists); a heading is <SectionHeading> or text-section-title");
+      else if (/^leading-\[\d*\.?\d+(px|rem|em)?\]$/.test(base)) push("type-ramp", i, col, `${tok}: each size has its own line height; use leading-none, leading-tight or leading-relaxed if it must change`);
+      const sp = base.match(SPACE);
+      if (sp) {
+        const v = sp[2].replace(/!$/, "");
+        if (v.startsWith("[")) {
+          if (!/(var\(|env\()/.test(v)) push("spacing-scale", i, col, `${tok}: an arbitrary spacing value. Use a step of the 4px scale (DESIGN.md)`);
+        } else if (/^\d/.test(v) && !SPACE_STEPS.has(v)) {
+          push("spacing-scale", i, col, `${tok}: off the spacing scale (0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24)`);
+        }
+      }
+      if (PALETTE.test(base) || PALETTE_WB.test(base)) rawColors.push({ rule: "raw-color", file: rel, line: i + 1, col: col + 1, message: `${tok}: a palette color; use its semantic token (DESIGN.md, Colors)` });
+    }
+  });
+}
+
+// token-drift: src/lib/tokens.ts mirrors tokens.css.
+{
+  const css = fs.readFileSync(path.join(SRC, "app", "tokens.css"), "utf8");
+  const ts_ = fs.readFileSync(path.join(SRC, "lib", "tokens.ts"), "utf8");
+  const cssVals = Object.fromEntries([...css.matchAll(/--ch-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim().toLowerCase()]));
+  const body = ts_.slice(ts_.indexOf("export const TOKENS"), ts_.indexOf("} as const"));
+  for (const m of body.matchAll(/^\s*"?([\w-]+)"?:\s*"([^"]+)"/gm)) {
+    if (cssVals[m[1]] !== m[2].toLowerCase()) {
+      errors.push({ rule: "token-drift", file: "src/lib/tokens.ts", line: ts_.slice(0, ts_.indexOf("export const TOKENS") + m.index).split("\n").length + 1, col: 1, message: `${m[1]} is ${m[2]} here but ${cssVals[m[1]] ?? "missing"} in src/app/tokens.css (--ch-${m[1]})` });
+    }
+  }
+}
+
 // ── Baselines ──────────────────────────────────────────────────────
 
 const unlabeledByFile = {};
@@ -460,6 +587,7 @@ if (UPDATE) {
     pre: reports.pre.length,
     wideButtons: reports.wideButtons.length,
     unlabeledInputs: Object.fromEntries(Object.entries(unlabeledByFile).sort()),
+    rawColors: rawColors.length,
   };
   fs.writeFileSync(BASELINE_FILE, JSON.stringify(next, null, 2) + "\n");
   console.log(`Baseline written: font-mono ${next.fontMono}, wide buttons ${next.wideButtons}, unlabeled inputs ${reports.unlabeledInputs.length}`);
@@ -486,6 +614,12 @@ for (const e of errors) print(e, "error");
 const monoBase = baseline.fontMono ?? 0;
 const wideBase = baseline.wideButtons ?? 0;
 const preBase = baseline.pre ?? 0;
+const colorBase = baseline.rawColors ?? 0;
+if (rawColors.length > colorBase) {
+  for (const h of rawColors) print(h, "warning");
+  errors.push({ rule: "raw-color", file: "scripts/ui-lint-baseline.json", line: 1, col: 1, message: `${rawColors.length} palette color classes, more than the baseline ${colorBase}: use the semantic tokens (DESIGN.md)` });
+  print(errors[errors.length - 1], "error");
+}
 const unlabeledBase = Object.values(known).reduce((a, b) => a + b, 0);
 if (reports.fontMono.length > monoBase) for (const h of reports.fontMono) print(h, "warning");
 if (reports.pre.length > preBase) for (const h of reports.pre) print(h, "warning");
@@ -495,6 +629,7 @@ else for (const h of reports.wideButtons) console.log(`warn   ${h.file}:${h.line
 console.log("");
 console.log(`font-mono outside <Code>:   ${reports.fontMono.length} (baseline ${monoBase})${reports.fontMono.length < monoBase ? "  lower than the baseline: run --update-baseline" : ""}`);
 console.log(`<pre> outside <CodeBlock>:   ${reports.pre.length} (baseline ${preBase})${reports.pre.length < preBase ? "  lower than the baseline: run --update-baseline" : ""}`);
+console.log(`palette color classes:       ${rawColors.length} (baseline ${colorBase})${rawColors.length < colorBase ? "  lower than the baseline: run --update-baseline" : ""}`);
 console.log(`wide buttons from sm: up:   ${reports.wideButtons.length} (baseline ${wideBase})`);
 console.log(`inputs without a label:     ${reports.unlabeledInputs.length} (baseline ${unlabeledBase})${reports.unlabeledInputs.length < unlabeledBase ? "  lower than the baseline: run --update-baseline" : ""}`);
 console.log(errors.length ? `\n${errors.length} UI lint error${errors.length === 1 ? "" : "s"}.` : "\nUI lint passed.");

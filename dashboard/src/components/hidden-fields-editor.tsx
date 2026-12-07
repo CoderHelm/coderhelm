@@ -68,7 +68,7 @@ export function HiddenFieldsEditor({
   return (
     <div className="flex flex-col gap-3">
       {value.length === 0 ? (
-        <p className="text-sm text-amber-200">
+        <p className="text-sm text-warn-strong">
           {noun === "column"
             ? "Nothing is hidden. CoderHelm can read every column."
             : "Nothing is hidden. The reviewer can see every field the key can read."}
@@ -78,14 +78,14 @@ export function HiddenFieldsEditor({
           {value.map((name) => (
             <li
               key={name}
-              className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 pl-3 pr-1 text-sm text-zinc-200"
+              className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised pl-3 pr-1 text-sm text-fg"
             >
               <span className="font-mono text-xs wrap-anywhere">{name}</span>
               <button
                 type="button"
                 onClick={() => onChange(value.filter((v) => v !== name))}
                 aria-label={`Stop hiding ${name}`}
-                className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 hover:text-zinc-100 ${focusRing}`}
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-fg-subtle hover:text-fg ${focusRing}`}
               >
                 <span aria-hidden="true" className="scale-75"><XIcon /></span>
               </button>
@@ -94,7 +94,7 @@ export function HiddenFieldsEditor({
         </ul>
       )}
       <div>
-        <label htmlFor={inputId} className="block mb-1.5 text-sm font-semibold text-zinc-100">
+        <label htmlFor={inputId} className="block mb-1.5 text-sm font-semibold text-fg">
           Hide another {noun} name
         </label>
         <div className="flex flex-wrap gap-2">
@@ -120,7 +120,7 @@ export function HiddenFieldsEditor({
             Hide it
           </button>
         </div>
-        <p className="mt-2 text-xs text-zinc-400">
+        <p className="mt-2 text-xs text-fg-muted">
           A name hides every {noun} that contains it (<code>salary</code> also hides <code>base_salary</code>). Start with = to hide only an exact name: <code>=ip</code> hides <code>ip</code> but not <code>zip</code>.
           {noun === "column" ? (
             <> To hide a column in one table only, name the table: <code>person.name</code> or <code>public.person.name</code> hides <code>name</code> in that table and leaves other tables&apos; <code>name</code> alone.</>
@@ -128,7 +128,7 @@ export function HiddenFieldsEditor({
             <> <code>Type.field</code> hides that field name everywhere in an API.</>
           )}
         </p>
-        {error && <p id={errorId} role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
+        {error && <p id={errorId} role="alert" className="mt-2 text-sm text-bad">{error}</p>}
       </div>
     </div>
   );

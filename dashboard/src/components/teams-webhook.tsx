@@ -22,7 +22,7 @@ export function validTeamsUrl(url: string): boolean {
 /** How to get a webhook address from Teams, as a short list. */
 export function TeamsHowTo() {
   return (
-    <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-400">
+    <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
       <li>In the Teams channel, open the channel menu and choose Workflows.</li>
       <li>Pick &ldquo;Send webhook alerts to a channel&rdquo;.</li>
       <li>Name it, choose the team and channel, then copy the address it shows.</li>
@@ -51,7 +51,7 @@ export function Switch({
   return (
     <span className="inline-flex items-center gap-2.5">
       <SharedSwitch checked={checked} label={label} disabled={disabled} onChange={onChange} />
-      <span aria-hidden="true" className="text-sm text-zinc-300">
+      <span aria-hidden="true" className="text-sm text-fg-secondary">
         {checked ? onLabel : offLabel}
       </span>
     </span>

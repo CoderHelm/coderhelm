@@ -25,9 +25,9 @@ const CHECK_TONE: Record<string, { tone: Tone; word: string }> = {
 };
 
 const OVERALL: Record<string, { tone: Tone; word: string; box: string }> = {
-  healthy: { tone: "success", word: "Healthy", box: "border-emerald-500/20 bg-emerald-500/5" },
-  degraded: { tone: "warning", word: "Degraded", box: "border-amber-500/20 bg-amber-500/5" },
-  unhealthy: { tone: "error", word: "Unhealthy", box: "border-red-500/20 bg-red-500/5" },
+  healthy: { tone: "success", word: "Healthy", box: "border-good-line bg-good-soft" },
+  degraded: { tone: "warning", word: "Degraded", box: "border-warn-line bg-warn-soft" },
+  unhealthy: { tone: "error", word: "Unhealthy", box: "border-bad-line bg-bad-soft" },
 };
 
 // Descriptions match what the gateway's /api/health actually measures.
@@ -126,8 +126,8 @@ function HealthPage() {
         <>
           <div className={`mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border p-4 ${overall.box}`} data-testid="health-overall">
             <StatusPill tone={overall.tone}>{overall.word}</StatusPill>
-            <p className="min-w-0 flex-1 basis-60 text-sm text-zinc-200">{overallSentence(health.checks)}</p>
-            <span className="text-xs text-zinc-400">
+            <p className="min-w-0 flex-1 basis-60 text-sm text-fg">{overallSentence(health.checks)}</p>
+            <span className="text-xs text-fg-muted">
               Checked at {new Date(health.checked_at).toLocaleTimeString()} · again every {unhealthy ? "5" : "30"} seconds
             </span>
           </div>
@@ -176,15 +176,15 @@ function CheckCard({ check, onRefresh }: { check: HealthCheckItem; onRefresh: ()
     <>
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-zinc-100">{meta.label}</span>
+          <span className="text-sm font-semibold text-fg">{meta.label}</span>
           <StatusPill tone={tone.tone}>{tone.word}</StatusPill>
         </div>
-        {meta.description && <p className="text-xs text-zinc-400 mt-1">{meta.description}</p>}
+        {meta.description && <p className="text-xs text-fg-muted mt-1">{meta.description}</p>}
       </div>
       {/* Under the description on a phone; beside it, in up to 45% of the row, from sm: up. */}
-      <span className="min-w-0 basis-full text-sm tabular-nums text-zinc-400 sm:max-w-[45%] sm:basis-auto sm:text-right">{summary}</span>
+      <span className="min-w-0 basis-full text-sm tabular-nums text-fg-muted sm:max-w-[45%] sm:basis-auto sm:text-right">{summary}</span>
       {needsLook && (
-        <span aria-hidden="true" className="text-sm font-medium text-zinc-100 underline underline-offset-4">
+        <span aria-hidden="true" className="text-sm font-medium text-fg underline underline-offset-4">
           Review
         </span>
       )}
@@ -192,17 +192,17 @@ function CheckCard({ check, onRefresh }: { check: HealthCheckItem; onRefresh: ()
   );
 
   return (
-    <div className="border border-zinc-800 rounded-lg bg-zinc-900/30" data-testid={`check-${check.name}`}>
+    <div className="border border-line rounded-lg bg-surface" data-testid={`check-${check.name}`}>
       {clickable ? (
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-controls={panelId}
-          className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg p-4 text-left hover:bg-zinc-800/30 sm:flex-nowrap ${focusRing}`}
+          className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg p-4 text-left hover:bg-hover sm:flex-nowrap ${focusRing}`}
         >
           {header}
-          <span aria-hidden="true" className={`text-zinc-500 transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}>
+          <span aria-hidden="true" className={`text-fg-subtle transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}>
             <ChevronRightIcon />
           </span>
         </button>
@@ -217,11 +217,11 @@ function CheckCard({ check, onRefresh }: { check: HealthCheckItem; onRefresh: ()
       )}
 
       {expanded && hasItems && !isDlq && (
-        <ul id={panelId} className="border-t border-zinc-800 px-4 py-3 space-y-2">
+        <ul id={panelId} className="border-t border-line px-4 py-3 space-y-2">
           {check.items!.map((item, i) => (
             <li
               key={item.run_id || i}
-              className="flex items-start gap-3 text-sm bg-zinc-950/50 border border-zinc-800 rounded-lg px-4 py-3"
+              className="flex items-start gap-3 text-sm bg-inset border border-line rounded-lg px-4 py-3"
             >
               {item.status && (
                 <StatusPill tone={item.status === "failed" ? "error" : "neutral"}>
@@ -230,15 +230,15 @@ function CheckCard({ check, onRefresh }: { check: HealthCheckItem; onRefresh: ()
               )}
               <div className="flex-1 min-w-0">
                 {item.run_id ? (
-                  <Link href={`/runs/detail?id=${item.run_id}`} className={`block truncate text-zinc-200 underline-offset-2 hover:underline rounded ${focusRing}`}>
+                  <Link href={`/runs/detail?id=${item.run_id}`} className={`block truncate text-fg underline-offset-2 hover:underline rounded ${focusRing}`}>
                     {item.title || `Run ${item.run_id}`}
                   </Link>
                 ) : (
-                  <p className="text-zinc-200 truncate">{item.title || "Untitled run"}</p>
+                  <p className="text-fg truncate">{item.title || "Untitled run"}</p>
                 )}
-                {item.error && <p className="mt-1 text-xs text-zinc-400">{item.error}</p>}
+                {item.error && <p className="mt-1 text-xs text-fg-muted">{item.error}</p>}
                 {item.created_at && (
-                  <p className="text-zinc-400 text-xs mt-1">Started <Time iso={item.created_at} /></p>
+                  <p className="text-fg-muted text-xs mt-1">Started <Time iso={item.created_at} /></p>
                 )}
               </div>
             </li>
@@ -357,7 +357,7 @@ function DlqPanel({ onRefresh }: { onRefresh: () => void }) {
 
   if (loading) {
     return (
-      <div className="border-t border-zinc-800 p-4">
+      <div className="border-t border-line p-4">
         <ListSkeleton rows={2} label="Loading failed messages" />
       </div>
     );
@@ -365,7 +365,7 @@ function DlqPanel({ onRefresh }: { onRefresh: () => void }) {
 
   if (loadError) {
     return (
-      <div className="border-t border-zinc-800 p-4">
+      <div className="border-t border-line p-4">
         <Problem title="Couldn't load failed messages" onRetry={loadMessages} details={loadError}>
           Check your connection and try again.
         </Problem>
@@ -374,10 +374,10 @@ function DlqPanel({ onRefresh }: { onRefresh: () => void }) {
   }
 
   return (
-    <div className="border-t border-zinc-800">
+    <div className="border-t border-line">
       {messages.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-zinc-800">
-          <span className="text-xs text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-line">
+          <span className="text-xs text-fg-muted">
             {messages.length} message{messages.length !== 1 ? "s" : ""} for your team
           </span>
           <div className="flex gap-2">
@@ -392,10 +392,10 @@ function DlqPanel({ onRefresh }: { onRefresh: () => void }) {
       )}
       <div className="px-4 py-3 space-y-2 max-h-96 overflow-y-auto">
         {messages.length === 0 ? (
-          <p className="py-3 text-center text-sm text-zinc-400">No failed messages for your team.</p>
+          <p className="py-3 text-center text-sm text-fg-muted">No failed messages for your team.</p>
         ) : (
           messages.map((msg) => (
-            <div key={msg.message_id} data-testid="dlq-message" className="bg-zinc-950/50 border border-zinc-800 rounded-lg px-4 py-3">
+            <div key={msg.message_id} data-testid="dlq-message" className="bg-inset border border-line rounded-lg px-4 py-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -405,17 +405,17 @@ function DlqPanel({ onRefresh }: { onRefresh: () => void }) {
                       <StatusPill tone="warning">Can&apos;t be retried</StatusPill>
                     )}
                     {msg.sent_at && (
-                      <span className="text-xs text-zinc-400" title={new Date(msg.sent_at).toLocaleString()}>
+                      <span className="text-xs text-fg-muted" title={new Date(msg.sent_at).toLocaleString()}>
                         Sent {ageWords(msg.age_secs)} ago
                       </span>
                     )}
                   </div>
                   {!msg.retryable && (
-                    <p className="text-sm text-amber-300/90 mt-1" data-testid="dlq-problem">
+                    <p className="text-sm text-warn/90 mt-1" data-testid="dlq-problem">
                       Can&apos;t be retried: <DlqProblem problem={msg.problem} />. Delete it; old ones are archived and removed automatically.
                     </p>
                   )}
-                  <p className="mt-1 text-sm text-zinc-200 [overflow-wrap:anywhere]" data-testid="dlq-summary">
+                  <p className="mt-1 text-sm text-fg [overflow-wrap:anywhere]" data-testid="dlq-summary">
                     {messageSummary(msg)}
                   </p>
                   <TechnicalDetails

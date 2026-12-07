@@ -8,8 +8,8 @@ import { agentHref, skillsApi, type UsedItem, type UsedQuery, type WorkUsed } fr
 import type { UsedRef } from "@/lib/stream-types";
 
 const chipClass =
-  "inline-flex max-w-full items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-300";
-const chipLink = `${chipClass} hover:border-zinc-600 hover:text-zinc-100 ${focusRing}`;
+  "inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-raised px-2 py-0.5 text-xs text-fg-secondary";
+const chipLink = `${chipClass} hover:border-line-emphasis hover:text-fg ${focusRing}`;
 
 const itemHref = (i: Pick<UsedItem, "kind" | "repo" | "path">) =>
   i.kind === "agent" ? agentHref(i) : `/skills/item?repo=${encodeURIComponent(i.repo)}&path=${encodeURIComponent(i.path)}`;
@@ -34,7 +34,7 @@ function Group({ label, chips }: { label: string; chips: Chip[] }) {
   const shared = sharedCount(chips);
   return (
     <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-3">
-      <dt className="shrink-0 text-xs text-zinc-400 sm:w-32">
+      <dt className="shrink-0 text-xs text-fg-muted sm:w-32">
         {label}
       </dt>
       <dd className="min-w-0">
@@ -45,11 +45,11 @@ function Group({ label, chips }: { label: string; chips: Chip[] }) {
                 <span className="truncate font-medium">{c.name}</span>
                 {!shared && c.count > 1 && (
                   <>
-                    <span aria-hidden="true" className="shrink-0 text-zinc-500">×{c.count}</span>
+                    <span aria-hidden="true" className="shrink-0 text-fg-subtle">×{c.count}</span>
                     <span className="sr-only">, {timesWord(c.count)}</span>
                   </>
                 )}
-                {c.note && <span className="shrink-0 truncate text-zinc-500">· {c.note}</span>}
+                {c.note && <span className="shrink-0 truncate text-fg-subtle">· {c.note}</span>}
               </>
             );
             return (
@@ -64,7 +64,7 @@ function Group({ label, chips }: { label: string; chips: Chip[] }) {
               </li>
             );
           })}
-          {shared && <li className="self-center text-xs text-zinc-400">each {timesWord(shared)}</li>}
+          {shared && <li className="self-center text-xs text-fg-muted">each {timesWord(shared)}</li>}
         </ul>
       </dd>
     </div>
@@ -119,18 +119,18 @@ export function UsedLine({
     standards.length > 0 && plural(standards.length, "standard", "standards"),
   ].filter(Boolean) as string[];
   return (
-    <section aria-label={title} data-testid="work-used" className={`min-w-0 rounded-lg border border-zinc-800/80 text-sm ${className}`.trim()}>
+    <section aria-label={title} data-testid="work-used" className={`min-w-0 rounded-lg border border-line text-sm ${className}`.trim()}>
       <details className="group">
         <summary
-          className={`flex min-h-9 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-3 py-2 text-xs text-zinc-400 hover:text-zinc-200 [&::-webkit-details-marker]:hidden ${focusRing}`}
+          className={`flex min-h-9 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-3 py-2 text-xs text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}
         >
-          <span aria-hidden="true" className="inline-flex text-zinc-500 transition-transform group-open:rotate-90 motion-reduce:transition-none">
+          <span aria-hidden="true" className="inline-flex text-fg-subtle transition-transform group-open:rotate-90 motion-reduce:transition-none">
             <ChevronRightIcon />
           </span>
-          <span className="font-medium text-zinc-300">{title}</span>
-          <span className="text-zinc-500">{counts.join(" · ")}</span>
+          <span className="font-medium text-fg-secondary">{title}</span>
+          <span className="text-fg-subtle">{counts.join(" · ")}</span>
         </summary>
-        <dl className="space-y-2.5 border-t border-zinc-800/80 px-3 py-3 [overflow-wrap:anywhere]">
+        <dl className="space-y-2.5 border-t border-line px-3 py-3 [overflow-wrap:anywhere]">
           <Group label={skills.length === 1 ? "Skill" : "Skills"} chips={items(skills)} />
           <Group label={agents.length === 1 ? "Agent asked" : "Agents asked"} chips={items(agents)} />
           <Group label={sources.length === 1 ? "Data source" : "Data sources"} chips={sourceChips} />
@@ -188,9 +188,9 @@ export function WorkUsedLine({
   }, [key, refreshKey, live, tries]);
   if (failed && !used && showFailure) {
     return (
-      <p className={`flex flex-wrap items-center gap-x-2 text-xs text-zinc-400 ${className ?? ""}`.trim()} data-testid="work-used-failed">
+      <p className={`flex flex-wrap items-center gap-x-2 text-xs text-fg-muted ${className ?? ""}`.trim()} data-testid="work-used-failed">
         Couldn&apos;t load {title ? title.charAt(0).toLowerCase() + title.slice(1) : "what this used"}.
-        <button type="button" onClick={() => setTries((n) => n + 1)} className={`underline underline-offset-4 hover:text-zinc-200 rounded ${focusRing}`}>
+        <button type="button" onClick={() => setTries((n) => n + 1)} className={`underline underline-offset-4 hover:text-fg rounded ${focusRing}`}>
           Try again
         </button>
       </p>
@@ -217,9 +217,9 @@ export function UsedChips({ used }: { used: UsedRef[] }) {
         <li key={`${u.kind}#${u.label}`} className="min-w-0 max-w-full">
           <Link
             href={u.href}
-            className={`inline-flex max-w-full items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-zinc-100 ${focusRing}`}
+            className={`inline-flex max-w-full items-center gap-1 rounded border border-line-strong bg-control px-2 py-0.5 text-xs text-fg-secondary hover:border-line-emphasis hover:text-fg ${focusRing}`}
           >
-            <span className="shrink-0 text-zinc-500">{CHIP_WORDS[u.kind]}:</span>
+            <span className="shrink-0 text-fg-subtle">{CHIP_WORDS[u.kind]}:</span>
             <span className="truncate font-medium">{u.label}</span>
           </Link>
         </li>

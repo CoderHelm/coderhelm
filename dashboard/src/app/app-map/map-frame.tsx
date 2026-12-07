@@ -232,12 +232,12 @@ export function MapFrame({
   }, [json, graph, tooBig, onAsk, onContext, toggleFull]);
 
   if (tooBig) {
-    return <p className="text-sm text-zinc-400">This map is too large to show here.</p>;
+    return <p className="text-sm text-fg-muted">This map is too large to show here.</p>;
   }
   return (
     <div
       ref={box}
-      className={windowFull ? "fixed inset-0 z-[1000] flex flex-col gap-2 bg-zinc-950 p-2" : browserFull ? "flex h-full w-full flex-col gap-2 bg-zinc-950 p-2" : "min-w-0"}
+      className={windowFull ? "fixed inset-0 z-[1000] flex flex-col gap-2 bg-canvas p-2" : browserFull ? "flex h-full w-full flex-col gap-2 bg-canvas p-2" : "min-w-0"}
       data-testid={testId}
       data-fullscreen={browserFull ? "on" : windowFull ? "window" : "off"}
       role={windowFull ? "dialog" : undefined}
@@ -261,7 +261,7 @@ export function MapFrame({
           </button>
         </div>
       )}
-      {problem && <p className="mb-2 text-sm text-zinc-400">{problem}</p>}
+      {problem && <p className="mb-2 text-sm text-fg-muted">{problem}</p>}
       <iframe
         ref={ref}
         key={json.length + ":" + json.slice(0, 64) + ":" + (focus ?? "") + ":" + (flow ?? "")}
@@ -273,7 +273,7 @@ export function MapFrame({
         allow="fullscreen"
         referrerPolicy="no-referrer"
         loading="lazy"
-        className={`block w-full rounded-lg border border-zinc-800 bg-zinc-950 ${isFull ? "min-h-0 flex-1" : height ? "" : "h-[max(520px,calc(100dvh-140px))] sm:h-[max(640px,calc(100dvh-180px))]"}`}
+        className={`block w-full rounded-lg border border-line bg-canvas ${isFull ? "min-h-0 flex-1" : height ? "" : "h-[max(520px,calc(100dvh-140px))] sm:h-[max(640px,calc(100dvh-180px))]"}`}
         style={height && !isFull ? { height } : undefined}
       />
     </div>

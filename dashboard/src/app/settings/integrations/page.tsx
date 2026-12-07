@@ -75,11 +75,11 @@ const SECTIONS: { id: IntegrationSection; anchor: string; title: string }[] = [
 // The words come from lib/integration-status.ts, so this list, the GitHub
 // page and the Jira page always say the same thing.
 const STATUS: Record<IntegrationStatus, { label: string; dot: string; text: string }> = {
-  connected: { label: INTEGRATION_STATUS.connected.label, dot: "bg-emerald-400", text: "text-zinc-200" },
-  needs_credentials: { label: INTEGRATION_STATUS.needs_credentials.label, dot: "bg-amber-400", text: "text-amber-300" },
-  needs_reconnect: { label: INTEGRATION_STATUS.needs_reconnect.label, dot: "bg-amber-400", text: "text-amber-300" },
-  not_connected: { label: INTEGRATION_STATUS.not_connected.label, dot: "bg-zinc-600", text: "text-zinc-400" },
-  error: { label: INTEGRATION_STATUS.error.label, dot: "bg-red-400", text: "text-red-300" },
+  connected: { label: INTEGRATION_STATUS.connected.label, dot: "bg-good-solid", text: "text-fg" },
+  needs_credentials: { label: INTEGRATION_STATUS.needs_credentials.label, dot: "bg-warn-solid", text: "text-warn" },
+  needs_reconnect: { label: INTEGRATION_STATUS.needs_reconnect.label, dot: "bg-warn-solid", text: "text-warn" },
+  not_connected: { label: INTEGRATION_STATUS.not_connected.label, dot: "bg-line-emphasis", text: "text-fg-muted" },
+  error: { label: INTEGRATION_STATUS.error.label, dot: "bg-bad-solid", text: "text-bad" },
 };
 
 /** "1 needs credentials", "2 need credentials". */
@@ -230,12 +230,12 @@ function IntegrationsPage() {
         }
       />
       {data && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-400">
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
           <p data-testid="integrations-summary">
             {counts.connected} connected
-            {counts.needs_credentials > 0 && <span className="text-amber-300"> · {needs(counts.needs_credentials, "credentials")}</span>}
-            {counts.needs_reconnect > 0 && <span className="text-amber-300"> · {needs(counts.needs_reconnect, "reconnecting")}</span>}
-            {counts.error > 0 && <span className="text-red-300"> · {counts.error} not working</span>}
+            {counts.needs_credentials > 0 && <span className="text-warn"> · {needs(counts.needs_credentials, "credentials")}</span>}
+            {counts.needs_reconnect > 0 && <span className="text-warn"> · {needs(counts.needs_reconnect, "reconnecting")}</span>}
+            {counts.error > 0 && <span className="text-bad"> · {counts.error} not working</span>}
             {!data.canEdit && <span> · Only admins can connect or change integrations.</span>}
           </p>
           {lastCheck && data.canEdit && (
@@ -260,7 +260,7 @@ function IntegrationsPage() {
           {[3, 2].map((n, i) => (
             <div key={i}>
               <Skeleton className="mb-3 h-3 w-32" />
-              <div className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+              <div className="divide-y divide-line rounded-lg border border-line">
                 {Array.from({ length: n }, (_, j) => (
                   <div key={j} className="flex items-center gap-3 px-4 py-3">
                     <Skeleton className="h-8 w-8 rounded-md" />
@@ -305,7 +305,7 @@ function IntegrationsPage() {
               ) : (
               <ul
                 aria-labelledby={`${sec.anchor}-heading`}
-                className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40"
+                className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface"
               >
                 {sorted.map((item) => {
                   const firstAws = item.id.startsWith("aws") && !awsSeen;
@@ -445,10 +445,10 @@ function IntegrationRow({
       <BrandIcon id={item.id} name={item.name} />
       <span className="min-w-0">
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-          <span className="font-medium text-zinc-100 sm:min-w-0 sm:truncate">{item.name}</span>
+          <span className="font-medium text-fg sm:min-w-0 sm:truncate">{item.name}</span>
           <span className="shrink-0 text-xs sm:hidden">{statusText}</span>
         </span>
-        <span id={lineId} data-testid="integration-does" title={item.does} className="block text-sm text-zinc-400 sm:truncate">
+        <span id={lineId} data-testid="integration-does" title={item.does} className="block text-sm text-fg-muted sm:truncate">
           {shortLine(item)}
         </span>
         {/* A phone keeps the action word, under the name, so the narrow row never squeezes it. */}
@@ -460,7 +460,7 @@ function IntegrationRow({
       </span>
       <span data-testid="integration-status" className="hidden text-sm sm:block">
         {statusText}
-        {checked && <span className="block pl-3 text-xs text-zinc-400">Checked {checked}</span>}
+        {checked && <span className="block pl-3 text-xs text-fg-muted">Checked {checked}</span>}
       </span>
       <span className="flex items-center justify-end gap-1 text-sm">
         {action && !open && (
@@ -468,8 +468,8 @@ function IntegrationRow({
             data-testid="integration-action"
             className={
               item.status === "connected" || !canEdit
-                ? "hidden text-zinc-400 group-hover:text-zinc-100 sm:inline"
-                : `${buttonClass("secondary", "sm")} pointer-events-none whitespace-nowrap group-hover:border-zinc-500 max-sm:!hidden`
+                ? "hidden text-fg-muted group-hover:text-fg sm:inline"
+                : `${buttonClass("secondary", "sm")} pointer-events-none whitespace-nowrap group-hover:border-line-emphasis max-sm:!hidden`
             }
           >
             {action}
@@ -478,7 +478,7 @@ function IntegrationRow({
         {opens && (
           <span
             aria-hidden="true"
-            className={`text-zinc-500 transition-transform motion-reduce:transition-none group-hover:text-zinc-200 ${open ? "rotate-90" : ""} ${
+            className={`text-fg-subtle transition-transform motion-reduce:transition-none group-hover:text-fg ${open ? "rotate-90" : ""} ${
               item.status === "connected" || !canEdit || open ? "" : "sm:hidden"
             }`}
           >
@@ -491,7 +491,7 @@ function IntegrationRow({
 
   // The row is one control; its name says what it is and how it's doing.
   const label = `${item.name}, ${st.label}${action ? `. ${action}` : ""}`;
-  const control = `group ${grid} outline-none transition-colors motion-reduce:transition-none hover:bg-zinc-800/40 focus-visible:bg-zinc-800/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-300`;
+  const control = `group ${grid} outline-none transition-colors motion-reduce:transition-none hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fg-secondary`;
 
   return (
     <li id={anchor} tabIndex={-1} className="min-w-0 scroll-mt-4 outline-none" data-testid={`integration-${item.id}`} data-status={item.status}>
@@ -520,10 +520,10 @@ function IntegrationRow({
       {(kind === "jira" || kind === "atlassian") && appUpdateOf(item) && <JiraAppNotice update={appUpdateOf(item)!} />}
 
       {open && (canEdit || personal) && (
-        <div id={panelId} data-testid="integration-panel" className="border-t border-zinc-800 bg-zinc-950/40 px-4 pb-4 pt-3 sm:pl-[3.75rem]">
-          <p className="text-sm text-zinc-400">{item.does}</p>
+        <div id={panelId} data-testid="integration-panel" className="border-t border-line bg-inset px-4 pb-4 pt-3 sm:pl-16">
+          <p className="text-sm text-fg-muted">{item.does}</p>
           {item.reason && (kind === "aws_account" || kind === "chat") && (
-            <p className={`mt-2 text-sm ${item.status === "error" ? "text-red-300" : item.status === "needs_credentials" ? "text-amber-300" : "text-zinc-400"}`}>
+            <p className={`mt-2 text-sm ${item.status === "error" ? "text-bad" : item.status === "needs_credentials" ? "text-warn" : "text-fg-muted"}`}>
               {item.reason}
             </p>
           )}
@@ -575,7 +575,7 @@ function appUpdateOf(item: Integration): JiraAppUpdate | null {
  */
 function JiraAppNotice({ update }: { update: JiraAppUpdate }) {
   return (
-    <div className="border-t border-zinc-800 px-4 pb-3 pt-2 sm:pl-[3.75rem]">
+    <div className="border-t border-line px-4 pb-3 pt-2 sm:pl-16">
       <Callout variant="warning" testId="jira-app-update" live={false}>
         <p>{update.message}</p>
         {(update.install_url || update.manage_url) && (
@@ -730,14 +730,14 @@ function ConnectorPanel({
         </Attention>
       )}
       {item.status === "connected" && item.reason && uses.length < 2 && (
-        <p className="text-sm text-zinc-400" data-testid="integration-reason">
+        <p className="text-sm text-fg-muted" data-testid="integration-reason">
           {item.reason}
         </p>
       )}
       {(saved || k) && <ConnectionFacts item={item} extra={facts} />}
       {(saved || k) && uses.length > 1 && <UsesList uses={uses} canEdit={canEdit} busy={busy} onAction={(u) => void act(u)} />}
       {c.kind === "confluence" && c.write_enabled && (c.write_pages?.length ?? 0) > 0 && (
-        <p className="text-sm text-amber-300">Writes on: may add text to pages {c.write_pages?.join(", ")}.</p>
+        <p className="text-sm text-warn">Writes on: may add text to pages {c.write_pages?.join(", ")}.</p>
       )}
 
       {/* Not connected: what it needs and the one form. */}
@@ -763,7 +763,7 @@ function ConnectorPanel({
         </PanelSection>
       )}
       {k && canEdit && (
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           <PanelLink href="/knowledge/">Manage {k.label} sources in Knowledge</PanelLink>
         </p>
       )}
@@ -831,18 +831,18 @@ function AtlassianPanel({ item, canEdit, onReload, onClose }: { item: Integratio
   return (
     <div className="mt-3 flex min-w-0 flex-col gap-5" data-testid="atlassian-panel">
       {item.status !== "connected" && item.status !== "not_connected" && item.reason && (
-        <p className={`text-sm ${item.status === "error" ? "text-red-300" : "text-amber-300"}`} data-testid="atlassian-reason">
+        <p className={`text-sm ${item.status === "error" ? "text-bad" : "text-warn"}`} data-testid="atlassian-reason">
           {item.reason}
         </p>
       )}
       {item.status === "connected" && item.reason && (
-        <p className="text-sm text-zinc-400" data-testid="atlassian-summary">
+        <p className="text-sm text-fg-muted" data-testid="atlassian-summary">
           {item.reason}
         </p>
       )}
       {canEdit && next && (
         <div className="flex min-w-0 flex-col gap-2" data-testid="atlassian-connect" data-next={next.id}>
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-fg-secondary">
             {item.status === "not_connected"
               ? "Connect signs you in to Atlassian for Confluence first, then for Atlassian's agent tools. Each is one Atlassian consent page."
               : `Next: ${next.name.toLowerCase()}. ${next.what}`}
@@ -862,21 +862,21 @@ function AtlassianPanel({ item, canEdit, onReload, onClose }: { item: Integratio
         {parts.map((p) => {
           const st = p.item ? STATUS[p.item.status] : STATUS.not_connected;
           return (
-            <li key={p.id} className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3" data-testid={`atlassian-part-${p.id}`} data-status={p.item?.status ?? "not_connected"}>
+            <li key={p.id} className="min-w-0 rounded-lg border border-line bg-surface px-4 py-3" data-testid={`atlassian-part-${p.id}`} data-status={p.item?.status ?? "not_connected"}>
               <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h4 className="text-sm font-medium text-zinc-100">{p.name}</h4>
+                <h4 className="text-sm font-medium text-fg">{p.name}</h4>
                 <span className={`inline-flex items-center gap-1.5 text-sm ${st.text}`}>
                   <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${st.dot}`} />
                   {st.label}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-zinc-400">{p.what}</p>
+              <p className="mt-1 text-sm text-fg-muted">{p.what}</p>
               {p.id === "jira" && p.item && (
                 <p className="mt-2 text-sm">
                   <Link href={p.item.manage_href || "/settings/integrations/jira"} className={linkButton}>
                     {p.item.status === "connected" ? "Manage the Jira app" : "Install the Jira app"}
                   </Link>
-                  <span className="text-zinc-400"> · A Jira admin installs it in Jira; its page walks through it.</span>
+                  <span className="text-fg-muted"> · A Jira admin installs it in Jira; its page walks through it.</span>
                 </p>
               )}
               {p.id === "confluence" && p.item && (
@@ -900,7 +900,7 @@ function KnowledgePanel({ item, canEdit, onChanged }: { item: Integration; canEd
     <div className="mt-3 flex min-w-0 flex-col gap-5" data-testid={`knowledge-${item.id}`}>
       {attention && <Attention item={item}>{canEdit && <KnowledgeSignInControl k={k} onChanged={onChanged} />}</Attention>}
       <ConnectionFacts item={item} extra={[{ label: "Used for", value: knowledgeUse(k) }]} />
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-fg-muted">
         <PanelLink href={item.manage_href || "/knowledge/"}>Manage {k.label} sources in Knowledge</PanelLink>
       </p>
       {canEdit && !k.personal && <KnowledgeDisconnect k={k} onChanged={onChanged} />}
@@ -966,7 +966,7 @@ function ChatPanel({ channel, onSaved }: { channel: ChatChannel; onSaved: () => 
       />
       <Switch checked={enabled} onChange={setEnabled} disabled={!loaded} label="Post alerts to the team channel" />
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
@@ -1031,9 +1031,9 @@ function WebsitesCard({ canEdit }: { canEdit: boolean }) {
   };
 
   return (
-    <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4" data-testid="websites-card">
+    <div className="min-w-0 rounded-lg border border-line bg-surface p-4" data-testid="websites-card">
       {loadError ? (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {loadError}{" "}
           <button type="button" onClick={load} className={linkButton}>
             Try again
@@ -1044,11 +1044,11 @@ function WebsitesCard({ canEdit }: { canEdit: boolean }) {
       ) : (
         <>
           {domains.length === 0 ? (
-            <p className="text-sm text-zinc-400">No websites yet, so CoderHelm doesn&apos;t open any pages.</p>
+            <p className="text-sm text-fg-muted">No websites yet, so CoderHelm doesn&apos;t open any pages.</p>
           ) : (
             <ul aria-label="Your websites" className="flex flex-wrap gap-2">
               {domains.map((d) => (
-                <li key={d} className="inline-flex min-w-0 items-center gap-1 rounded-full border border-zinc-700 bg-zinc-950 py-1 pl-3 pr-1 text-sm text-zinc-200">
+                <li key={d} className="inline-flex min-w-0 items-center gap-1 rounded-full border border-line-strong bg-canvas py-1 pl-3 pr-1 text-sm text-fg">
                   <span data-testid="website-name" className="min-w-0 wrap-anywhere">{d}</span>
                   {canEdit ? (
                     <button
@@ -1056,7 +1056,7 @@ function WebsitesCard({ canEdit }: { canEdit: boolean }) {
                       disabled={saving}
                       onClick={() => save(domains.filter((x) => x !== d), `${d} removed`)}
                       aria-label={`Remove ${d}`}
-                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-50 ${focusRing}`}
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-fg-subtle hover:bg-control hover:text-fg disabled:opacity-50 ${focusRing}`}
                     >
                       <span aria-hidden="true">×</span>
                     </button>
@@ -1096,10 +1096,10 @@ function WebsitesCard({ canEdit }: { canEdit: boolean }) {
               </button>
             </form>
           ) : (
-            <p className="mt-3 text-sm text-zinc-500">Only admins can change this list.</p>
+            <p className="mt-3 text-sm text-fg-subtle">Only admins can change this list.</p>
           )}
           {error && (
-            <p role="alert" className="mt-2 text-sm text-red-400">
+            <p role="alert" className="mt-2 text-sm text-bad">
               {error}
             </p>
           )}

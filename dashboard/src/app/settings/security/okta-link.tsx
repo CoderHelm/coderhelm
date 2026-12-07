@@ -106,18 +106,18 @@ export function OktaLinkSection() {
         <p className="flex min-w-0 items-center gap-2 text-sm">
           <OktaMark />
           <StatusDot tone={status.linked ? "success" : "muted"} />
-          <span className="text-zinc-200 [overflow-wrap:anywhere]">
+          <span className="text-fg [overflow-wrap:anywhere]">
             {status.linked ? `Linked to ${host(status.issuer)}` : `Not linked to ${host(status.issuer)}`}
           </span>
         </p>
-        {result?.linked && <p role="status" className="text-sm text-emerald-300">Okta is linked. You can sign in with Okta now.</p>}
+        {result?.linked && <p role="status" className="text-sm text-good">Okta is linked. You can sign in with Okta now.</p>}
         {result && !result.linked && (
-          <p role="alert" className="text-sm text-red-300" data-testid="okta-link-failed">
+          <p role="alert" className="text-sm text-bad" data-testid="okta-link-failed">
             {oktaLinkFailure(result.reason)}
           </p>
         )}
         {status.from_okta ? (
-          <p className="text-sm text-zinc-400">To link or unlink Okta, sign in with your password, Google, GitHub or Microsoft.</p>
+          <p className="text-sm text-fg-muted">To link or unlink Okta, sign in with your password, Google, GitHub or Microsoft.</p>
         ) : status.linked ? (
           <button type="button" onClick={unlink} disabled={busy} className={`${buttonClass("secondary")} ${fullWidthOnPhone}`}>
             Unlink Okta

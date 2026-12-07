@@ -88,7 +88,7 @@ function AuditPage() {
       <PageHeader title="Audit log" lead="Every plugin step in one place: who or what started it, which version ran, each tool and how much it could do, who approved, and what happened." />
       <div className="mt-8 flex flex-wrap items-end gap-3" data-testid="audit-filters">
         <div className="min-w-0">
-          <label htmlFor="audit-plugin" className="mb-1.5 block text-sm font-semibold text-zinc-100">
+          <label htmlFor="audit-plugin" className="mb-1.5 block text-sm font-semibold text-fg">
             Plugin
           </label>
           <Select
@@ -100,7 +100,7 @@ function AuditPage() {
           />
         </div>
         <div className="min-w-0">
-          <label htmlFor="audit-action" className="mb-1.5 block text-sm font-semibold text-zinc-100">
+          <label htmlFor="audit-action" className="mb-1.5 block text-sm font-semibold text-fg">
             What happened
           </label>
           <Select id="audit-action" className="w-full max-w-xs" value={params.action} onChange={(v) => setParams({ action: v })} options={ACTIONS} />

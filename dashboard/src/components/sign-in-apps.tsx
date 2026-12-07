@@ -85,26 +85,26 @@ export function SignInAppsPanel() {
                 summaryTone="muted"
                 details={
                   <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
-                    <dt className="text-zinc-400">Redirect URI</dt>
+                    <dt className="text-fg-muted">Redirect URI</dt>
                     <dd className="min-w-0">
                       <Code className="wrap-anywhere">{a.redirect_uri}</Code>
                     </dd>
-                    <dt className="text-zinc-400">Scopes</dt>
-                    <dd className="min-w-0 text-zinc-300">{a.scopes.length ? a.scopes.map((s) => <Code key={s} className="mr-1 wrap-anywhere">{s}</Code>) : "None (pages are picked on the consent screen)"}</dd>
-                    <dt className="text-zinc-400">Keys in the secret</dt>
-                    <dd className="min-w-0 text-zinc-300">
+                    <dt className="text-fg-muted">Scopes</dt>
+                    <dd className="min-w-0 text-fg-secondary">{a.scopes.length ? a.scopes.map((s) => <Code key={s} className="mr-1 wrap-anywhere">{s}</Code>) : "None (pages are picked on the consent screen)"}</dd>
+                    <dt className="text-fg-muted">Keys in the secret</dt>
+                    <dd className="min-w-0 text-fg-secondary">
                       <Code className="wrap-anywhere">{a.id_key}</Code> and <Code className="wrap-anywhere">{a.secret_key}</Code> in{" "}
                       <Code className="wrap-anywhere">{data.secret_name}</Code>
                     </dd>
-                    <dt className="text-zinc-400">Steps</dt>
+                    <dt className="text-fg-muted">Steps</dt>
                     <dd className="min-w-0">
-                      <a href={STEPS[a.kind] ?? GUIDE} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline-offset-2 hover:underline" data-testid="sign-in-app-steps">
+                      <a href={STEPS[a.kind] ?? GUIDE} target="_blank" rel="noopener noreferrer" className="text-info underline-offset-2 hover:underline" data-testid="sign-in-app-steps">
                         Knowledge sources guide
                       </a>
                     </dd>
-                    <dt className="text-zinc-400">Register at</dt>
+                    <dt className="text-fg-muted">Register at</dt>
                     <dd className="min-w-0">
-                      <a href={a.console} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline-offset-2 hover:underline">
+                      <a href={a.console} target="_blank" rel="noopener noreferrer" className="text-info underline-offset-2 hover:underline">
                         <span className="wrap-anywhere">{a.console}</span>
                       </a>
                     </dd>

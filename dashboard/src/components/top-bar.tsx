@@ -166,7 +166,7 @@ function TopBarFrame({ teamName, canGoBack }: { teamName?: string; canGoBack: bo
   return (
     <div
       data-testid="topbar"
-      className="sticky top-0 z-30 border-b border-zinc-800/60 bg-zinc-950/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-zinc-950/80"
+      className="sticky top-0 z-30 border-b border-line bg-canvas/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-canvas/80"
     >
       <title>{tab ? `${tab} · CoderHelm` : "CoderHelm"}</title>
       <div className="mx-auto box-content flex h-12 max-w-6xl min-w-0 items-center gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-8">
@@ -178,7 +178,7 @@ function TopBarFrame({ teamName, canGoBack }: { teamName?: string; canGoBack: bo
               onClick={goBack}
               aria-label={canGoBack ? "Back" : `Back to ${upLabel ?? "the previous page"}`}
               data-testid="topbar-back"
-              className={`-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 ${focusRing}`}
+              className={`-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-fg-secondary hover:bg-control hover:text-fg ${focusRing}`}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M15 18l-6-6 6-6" />
@@ -197,10 +197,10 @@ function TopBarFrame({ teamName, canGoBack }: { teamName?: string; canGoBack: bo
               <li className="hidden shrink-0 items-center gap-1 md:flex">
                 <Link
                   href="/"
-                  className={`flex items-center gap-1.5 rounded px-1 py-0.5 text-zinc-400 hover:text-zinc-100 ${focusRing}`}
+                  className={`flex items-center gap-1.5 rounded px-1 py-0.5 text-fg-muted hover:text-fg ${focusRing}`}
                   title={`${teamName}: go to runs`}
                 >
-                  <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded bg-gradient-to-br from-blue-500 to-blue-700 text-xs font-bold text-white">
+                  <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded bg-gradient-to-br from-blue-500 to-blue-700 text-xs font-semibold text-fg-strong">
                     {teamName.charAt(0).toUpperCase()}
                   </span>
                   <span className="max-w-40 truncate">{teamName}</span>
@@ -210,7 +210,7 @@ function TopBarFrame({ teamName, canGoBack }: { teamName?: string; canGoBack: bo
             )}
             {ancestors.map((c) => (
               <li key={c.href ?? c.label} className="hidden min-w-0 shrink-0 items-center gap-1 md:flex">
-                <Link href={c.href ?? "/"} title={c.label} className={`block max-w-48 truncate rounded px-1 py-0.5 text-zinc-400 hover:text-zinc-100 ${focusRing}`}>
+                <Link href={c.href ?? "/"} title={c.label} className={`block max-w-48 truncate rounded px-1 py-0.5 text-fg-muted hover:text-fg ${focusRing}`}>
                   {c.label}
                 </Link>
                 <Separator />
@@ -218,11 +218,11 @@ function TopBarFrame({ teamName, canGoBack }: { teamName?: string; canGoBack: bo
             ))}
             <li className="flex min-w-0 flex-1 items-center" data-testid="breadcrumb-current">
               {isHeading ? (
-                <h1 aria-current="page" className="truncate px-1 text-base font-semibold text-zinc-100 md:text-sm" title={current.label}>
+                <h1 aria-current="page" className="truncate px-1 text-base font-semibold text-fg md:text-sm" title={current.label}>
                   {current.label}
                 </h1>
               ) : (
-                <span aria-current="page" className="truncate px-1 font-medium text-zinc-100" title={current.label}>
+                <span aria-current="page" className="truncate px-1 font-medium text-fg" title={current.label}>
                   {current.label}
                 </span>
               )}
@@ -245,7 +245,7 @@ function TopBarFrame({ teamName, canGoBack }: { teamName?: string; canGoBack: bo
 
 function Separator() {
   return (
-    <span aria-hidden="true" className="shrink-0 scale-75 text-zinc-500">
+    <span aria-hidden="true" className="shrink-0 scale-75 text-fg-subtle">
       <ChevronRightIcon />
     </span>
   );
@@ -255,7 +255,7 @@ export function Logo() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" className="h-5 w-5 flex-shrink-0" aria-hidden="true">
       <polygon points="106,416 158,416 226,96 174,96" fill="white" />
-      <polygon points="196,416 248,416 316,96 264,96" fill="#3B82F6" />
+      <polygon points="196,416 248,416 316,96 264,96" className="fill-accent-solid" />
       <polygon points="286,416 338,416 406,96 354,96" fill="white" />
     </svg>
   );

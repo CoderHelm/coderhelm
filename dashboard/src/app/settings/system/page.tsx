@@ -408,7 +408,7 @@ function System() {
                 aria-labelledby={ids.labelId}
                 aria-describedby={ids.helpId}
                 data-testid="update-channel"
-                className="divide-y divide-zinc-800 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40"
+                className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface"
               >
                 {CHANNELS.map((c) => (
                   <label key={c.value} className="flex min-w-0 cursor-pointer gap-3 px-4 py-3" data-testid={`channel-${c.value}`}>
@@ -418,11 +418,11 @@ function System() {
                       value={c.value}
                       checked={v.channel === c.value}
                       onChange={() => setChannel(c.value)}
-                      className="mt-1 h-4 w-4 shrink-0 accent-sky-500"
+                      className="mt-1 h-4 w-4 shrink-0 accent-info-solid"
                     />
                     <span className="min-w-0">
-                      <span className="block text-sm font-medium text-zinc-100">{c.label}</span>
-                      <span className="mt-0.5 block max-w-prose text-sm text-zinc-400">{c.help}</span>
+                      <span className="block text-sm font-medium text-fg">{c.label}</span>
+                      <span className="mt-0.5 block max-w-prose text-sm text-fg-muted">{c.help}</span>
                     </span>
                   </label>
                 ))}
@@ -464,24 +464,24 @@ function System() {
 
         <SettingsSection id="history" title="Update history">
           {history.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-zinc-400">No updates yet.</p>
+            <p className="px-4 py-4 text-sm text-fg-muted">No updates yet.</p>
           ) : (
-            <ul className="divide-y divide-zinc-800" data-testid="update-history">
+            <ul className="divide-y divide-line" data-testid="update-history">
               {history.map((h) => (
                 <li key={h.id ?? `${h.version}-${h.started_at}`} className="flex min-w-0 flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="text-sm text-zinc-100">
+                    <p className="text-sm text-fg">
                       {h.mode === "rollback" ? "Roll back to " : ""}{h.version}
-                      {h.from_version && <span className="text-zinc-400"> from {h.from_version}</span>}
+                      {h.from_version && <span className="text-fg-muted"> from {h.from_version}</span>}
                     </p>
-                    <p className="line-clamp-2 break-words text-xs text-zinc-400" data-testid="history-line">
+                    <p className="line-clamp-2 break-words text-xs text-fg-muted" data-testid="history-line">
                       <Time iso={h.started_at} />
                       {startedBy(h.actor) ? ` · ${startedBy(h.actor)}` : ""}
                       {h.reason ? ` · ${h.reason}` : ""}
                       {h.note ? ` · ${h.note}` : ""}
                     </p>
                     {(h.status === "failed" || h.status === "rolled_back") && (
-                      <p className="mt-1 text-xs text-zinc-300" data-testid="history-next-step">
+                      <p className="mt-1 text-xs text-fg-secondary" data-testid="history-next-step">
                         {h.status === "rolled_back"
                           ? `Back on ${h.from_version ?? "the previous version"}; your data is untouched. Fix what Install health lists, then update to ${h.version} again. Automatic updates skip it until then.`
                           : `CoderHelm may not be fully working. Fix what Install health lists${canRollBack ? ", or roll back below" : ""}.`}{" "}
@@ -502,7 +502,7 @@ function System() {
                 {busy === "rollback" ? "Starting the roll back…" : "Roll back to the previous version"}
               </button>
             ) : null}
-            <p className="text-sm text-zinc-400" data-testid="rollback-note">
+            <p className="text-sm text-fg-muted" data-testid="rollback-note">
               {!canRollBack
                 ? "Nothing to roll back to yet: once an update finishes here, you can go back to the version before it."
                 : busyUpdating
@@ -554,8 +554,8 @@ function sentence(r: string): string {
 /** An indeterminate bar: an update has no reliable percentage. */
 function Working({ label }: { label: string }) {
   return (
-    <div className="mt-2 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-label={label} aria-busy="true">
-      <div className="h-full w-1/3 animate-pulse rounded-full bg-blue-400/70 motion-reduce:animate-none" />
+    <div className="mt-2 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-control" role="progressbar" aria-label={label} aria-busy="true">
+      <div className="h-full w-1/3 animate-pulse rounded-full bg-accent-solid/70 motion-reduce:animate-none" />
     </div>
   );
 }
@@ -619,7 +619,7 @@ function UpdateStatus({
   const beta = withChannel(data.settings).channel === "beta";
   const healthLink = <a href="#health" className={linkButton}>See install health</a>;
   const id = STATE_ID[state.kind];
-  const nextLine = next ? <p className="mt-2 text-zinc-400" data-testid="update-next">{next} is out too; it&apos;s next after this one.</p> : null;
+  const nextLine = next ? <p className="mt-2 text-fg-muted" data-testid="update-next">{next} is out too; it&apos;s next after this one.</p> : null;
 
   switch (state.kind) {
     case "applying":
@@ -685,7 +685,7 @@ function UpdateStatus({
               {waits ? <> Waiting because {waits.replace(/; try again.*$/, "")}.</> : null}
             </p>
           ) : (
-            <p className="text-zinc-400">Then you can update, or it installs by itself in your maintenance window if automatic updates are on.</p>
+            <p className="text-fg-muted">Then you can update, or it installs by itself in your maintenance window if automatic updates are on.</p>
           )}
           <UpdateSteps at="check" />
           <Working label={`Checking ${state.version}`} />
@@ -704,7 +704,7 @@ function UpdateStatus({
             actions={<CheckAgain onChecked={onModelChecked} />}
           >
             <p data-testid="update-check-stalled">{state.note}</p>
-            <p className="text-zinc-400">Nothing was changed: you&apos;re on {on}. The update waits until the release is checked.</p>
+            <p className="text-fg-muted">Nothing was changed: you&apos;re on {on}. The update waits until the release is checked.</p>
           </StatusCard>
         </div>
       );
@@ -756,7 +756,7 @@ function UpdateStatus({
           <p data-testid="update-failed-reason">
             {plain ?? "AWS stopped it with an error; its own message is under Technical details."}
           </p>
-          <p className="text-zinc-400">
+          <p className="text-fg-muted">
             {failure.status === "failed"
               ? onRollback
                 ? "Fix what Install health lists and try again, or roll back to the version before it."
@@ -821,7 +821,7 @@ function UpdateStatus({
           )}
           {l.prerelease && <p>A nightly beta: it reaches Stable after a day with no reported problem. You get these because the channel is Beta (nightly).</p>}
           {data.native?.can_apply ? (
-            <p className="text-zinc-400" data-testid="update-consent">
+            <p className="text-fg-muted" data-testid="update-consent">
               One press prepares and applies it. That includes any change to what CoderHelm&apos;s own roles may do, always inside this install&apos;s permission limit. If it would replace or remove data, it stops and asks you first.
             </p>
           ) : null}
@@ -942,7 +942,7 @@ function ReleaseCheck({ data, onChecked }: { data: SystemVersion; onChecked: (v:
   };
   const primary = !!r && (!r.fetched_at || !!r.error || !!r.behind || r.stale) && !data.latest;
   return (
-    <div data-testid="release-check" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-400">
+    <div data-testid="release-check" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-muted">
       <button type="button" className={buttonClass(primary ? "primary" : "secondary", "sm")} onClick={check} disabled={checking}>
         {checking ? "Checking for updates…" : "Check for updates"}
       </button>
@@ -987,18 +987,18 @@ function VersionDetails({ version, autoUpdates, failure }: { version: SystemVers
         {autoUpdates ? "Automatic updates are on, so releases also install by themselves during your maintenance window." : "Automatic updates are off: nothing changes until an admin updates."}
       </p>
       {facts.length > 0 && (
-        <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3" data-testid="version-facts">
+        <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg border border-line bg-inset p-3" data-testid="version-facts">
           {facts.map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="text-zinc-500">{k}</dt>
-              <dd className="min-w-0 text-zinc-200">{v}</dd>
+              <dt className="text-fg-subtle">{k}</dt>
+              <dd className="min-w-0 text-fg">{v}</dd>
             </div>
           ))}
         </dl>
       )}
       {raw && (
         <div data-testid="update-failed-raw">
-          <p className="mb-1 text-zinc-300">What AWS said when the update to {failure!.version} stopped:</p>
+          <p className="mb-1 text-fg-secondary">What AWS said when the update to {failure!.version} stopped:</p>
           <CodeBlock code={raw} wrap maxHeightClass="max-h-48" label="AWS message" />
         </div>
       )}
@@ -1049,8 +1049,8 @@ function ReleaseNotes({ version, notes, url }: { version: string; notes: string;
   const { text, total } = firstItems(changes, NOTES_SHOWN);
   return (
     <div className="min-w-0 px-4 py-4" data-testid="release-notes">
-      <h3 className="mb-2 text-sm font-medium text-zinc-100">What changed in {version}</h3>
-      <div className="min-w-0 text-sm text-zinc-300">
+      <h3 className="mb-2 text-sm font-medium text-fg">What changed in {version}</h3>
+      <div className="min-w-0 text-sm text-fg-secondary">
         <Markdown>{(all ? changes : text) || "No notes for this release."}</Markdown>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -1083,7 +1083,7 @@ function InstallHealth({ pre, state, blocking, onRecheck }: { pre: SystemPreflig
       {state === "loading" ? "Running checks…" : "Re-run checks"}
     </button>
   );
-  const dot = failing.length ? "bg-red-400" : warning.length ? "bg-amber-400" : "bg-emerald-400";
+  const dot = failing.length ? "bg-bad-solid" : warning.length ? "bg-warn-solid" : "bg-good-solid";
   const headline = failing.length
     ? `${plural(failing.length, "check")} ${failing.length === 1 ? "fails" : "fail"}`
     : warning.length
@@ -1103,11 +1103,11 @@ function InstallHealth({ pre, state, blocking, onRecheck }: { pre: SystemPreflig
       {pre && (
         <div className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-sm font-medium text-zinc-100" data-testid="health-summary">
+            <p className="flex items-center gap-2 text-sm font-medium text-fg" data-testid="health-summary">
               <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
               {headline}
             </p>
-            <p className="mt-0.5 text-sm text-zinc-400">
+            <p className="mt-0.5 text-sm text-fg-muted">
               {failing.some((c) => blocking.has(c.key)) ? `Updates won't start until ${failing.length === 1 ? "it passes" : "they pass"}. ` : ""}
               Checked <Time iso={pre.checked_at} />.
             </p>
@@ -1119,7 +1119,7 @@ function InstallHealth({ pre, state, blocking, onRecheck }: { pre: SystemPreflig
         </div>
       )}
       {pre && failing.length + warning.length > 0 && (
-        <ul className="divide-y divide-zinc-800 border-t border-zinc-800" aria-label="Checks that need a fix or a look" data-testid="health-problems">
+        <ul className="divide-y divide-line border-t border-line" aria-label="Checks that need a fix or a look" data-testid="health-problems">
           {[...failing, ...warning].map((c) => (
             <CheckRow key={c.key} check={c}>
               {blocking.has(c.key) && <p className="mt-2"><Chip tone="danger">Stops updates</Chip></p>}
@@ -1128,10 +1128,10 @@ function InstallHealth({ pre, state, blocking, onRecheck }: { pre: SystemPreflig
         </ul>
       )}
       {pre && optional.length > 0 && (
-        <ul className="space-y-1 border-t border-zinc-800 px-4 py-3 text-sm text-zinc-400" aria-label="Optional, not set up" data-testid="health-optional">
+        <ul className="space-y-1 border-t border-line px-4 py-3 text-sm text-fg-muted" aria-label="Optional, not set up" data-testid="health-optional">
           {optional.map((c) => (
             <li key={c.key} className="min-w-0 break-words">
-              <span className="text-zinc-300">Optional: {c.label}.</span> {c.why ?? c.detail}
+              <span className="text-fg-secondary">Optional: {c.label}.</span> {c.why ?? c.detail}
             </li>
           ))}
         </ul>

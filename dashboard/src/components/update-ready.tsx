@@ -24,7 +24,7 @@ export function UpdateReady() {
     <div
       role="status"
       data-testid="update-ready"
-      className="fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 py-2 pl-4 pr-2 text-sm text-zinc-200 shadow-2xl"
+      className="fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-line-strong bg-raised py-2 pl-4 pr-2 text-sm text-fg shadow-dialog"
     >
       <span className="min-w-0">A new version of CoderHelm is ready.</span>
       <button type="button" data-ch-reload="" className={`${buttonClass("primary", "sm")} shrink-0`}>
@@ -35,7 +35,7 @@ export function UpdateReady() {
         aria-label="Not now"
         title="Not now"
         onClick={() => setHidden(true)}
-        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 [&_svg]:h-4 [&_svg]:w-4 ${focusRing}`}
+        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-control hover:text-fg [&_svg]:h-4 [&_svg]:w-4 ${focusRing}`}
       >
         <XIcon />
       </button>

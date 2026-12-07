@@ -27,7 +27,7 @@ const STATE_WORD: Record<SetupStepState, string> = {
 
 export function SetupChecklist({ items, label }: { items: SetupItem[]; label: string }) {
   return (
-    <ul aria-label={label} className="mt-4 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
+    <ul aria-label={label} className="mt-4 divide-y divide-line border-t border-line">
       {items.map((it) => (
         <SetupChecklistRow key={it.id} item={it} />
       ))}
@@ -41,10 +41,10 @@ function SetupChecklistRow({ item }: { item: SetupItem }) {
     <li data-testid="setup-step" data-step={item.id} data-state={item.state} className="flex items-start gap-3 py-2.5">
       <StepDot state={item.state} />
       <div className="min-w-0 flex-1 text-sm">
-        <p className={done ? "text-zinc-400" : "text-zinc-100"}>
+        <p className={done ? "text-fg-muted" : "text-fg"}>
           <span className="font-medium">{item.label}</span>
           <span className="sr-only">: {STATE_WORD[item.state]}</span>
-          <span className={`ml-2 ${done ? "text-zinc-500" : "text-zinc-400"}`}>{item.detail}</span>
+          <span className={`ml-2 ${done ? "text-fg-subtle" : "text-fg-muted"}`}>{item.detail}</span>
         </p>
         {!done && item.manual && (
           <div className="mt-2">
@@ -60,16 +60,16 @@ function StepDot({ state }: { state: SetupStepState }) {
   const base = "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border";
   if (state === "done")
     return (
-      <span aria-hidden="true" className={`${base} border-emerald-400 bg-emerald-400 text-emerald-950`}>
+      <span aria-hidden="true" className={`${base} border-good-solid bg-good-solid text-fg-inverse`}>
         <span className="scale-[0.65]"><CheckIcon /></span>
       </span>
     );
   if (state === "partial")
     return (
-      <span aria-hidden="true" className={`${base} border-amber-400/60 text-amber-300`}>
+      <span aria-hidden="true" className={`${base} border-warn-line text-warn`}>
         <span className="scale-[0.6]"><WarningIcon /></span>
       </span>
     );
-  if (state === "unsupported") return <span aria-hidden="true" className={`${base} border-zinc-700 bg-zinc-800`} />;
-  return <span aria-hidden="true" className={`${base} border-zinc-600`} />;
+  if (state === "unsupported") return <span aria-hidden="true" className={`${base} border-line-strong bg-control`} />;
+  return <span aria-hidden="true" className={`${base} border-line-emphasis`} />;
 }

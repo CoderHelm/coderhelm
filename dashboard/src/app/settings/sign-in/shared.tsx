@@ -108,11 +108,11 @@ export function MemberLine({ m, you = false }: { m: Named & { avatar_url?: strin
     <span className="flex min-w-0 items-center gap-3" data-testid="member-line">
       <Avatar name={name.replace(/^@/, "")} email={m.email} url={m.avatar_url || undefined} />
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]" data-testid="member-name">
+        <span className="block text-sm font-medium text-fg [overflow-wrap:anywhere]" data-testid="member-name">
           {name}
-          {you && <span className="font-normal text-zinc-400"> (you)</span>}
+          {you && <span className="font-normal text-fg-muted"> (you)</span>}
         </span>
-        {detail && <span className="block text-xs text-zinc-400 [overflow-wrap:anywhere]">{detail}</span>}
+        {detail && <span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{detail}</span>}
       </span>
     </span>
   );

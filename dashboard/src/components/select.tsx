@@ -72,7 +72,7 @@ export function selectOptions<T extends string>(items: readonly SelectItem<T>[])
 /** The trigger's box: the input's border and colours, two sizes. */
 export function selectClass(size: "sm" | "md" = "md"): string {
   const dims = size === "sm" ? "min-h-8 py-1 pl-2.5 pr-2 text-xs" : "min-h-9 py-2 pl-3 pr-2.5 text-sm";
-  return `${dims} inline-flex max-w-full items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 text-left text-zinc-100 hover:border-zinc-500 focus:border-zinc-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:border-zinc-500 transition-colors motion-reduce:transition-none ${focusRing}`;
+  return `${dims} inline-flex max-w-full items-center gap-2 rounded-md border border-line-strong bg-canvas text-left text-fg hover:border-line-emphasis focus:border-line-emphasis focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:border-line-emphasis transition-colors motion-reduce:transition-none ${focusRing}`;
 }
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "defaultValue" | "onChange" | "children" | "type" | "name">;
@@ -96,13 +96,13 @@ const TYPEAHEAD_MS = 600;
 const optionIdOf = (base: string, i: number) => `${base}-opt-${i}`;
 
 const Check = ({ on }: { on: boolean }) => (
-  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={`shrink-0 ${on ? "text-zinc-200" : "invisible"}`}>
+  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={`shrink-0 ${on ? "text-fg" : "invisible"}`}>
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
 
 const Chevron = () => (
-  <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-zinc-400">
+  <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-fg-muted">
     <path d="M6 8l4 4 4-4" />
   </svg>
 );
@@ -128,7 +128,7 @@ function nameOf(el: HTMLButtonElement | null, labelledBy?: string): string {
     .join(" ");
 }
 
-const iconBox = "flex h-4 w-4 shrink-0 items-center justify-center text-zinc-400 [&>svg]:h-4 [&>svg]:w-4";
+const iconBox = "flex h-4 w-4 shrink-0 items-center justify-center text-fg-muted [&>svg]:h-4 [&>svg]:w-4";
 
 export function Select<T extends string>({
   value,
@@ -298,13 +298,13 @@ export function Select<T extends string>({
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => pick(o.value)}
         className={`flex cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm ${phone ? "min-h-11 py-2" : "min-h-8 py-1.5"} ${
-          on ? "bg-zinc-800 text-zinc-100" : "text-zinc-200"
+          on ? "bg-control text-fg" : "text-fg"
         } ${o.disabled ? "cursor-not-allowed opacity-50" : ""}`}
       >
         {hasIcons && <span className={iconBox}>{o.icon}</span>}
         <span className="min-w-0 flex-1">
           <span data-option-label className={`block truncate ${selected ? "font-medium" : ""}`}>{o.label}</span>
-          {o.description && <span className="block text-xs text-zinc-400">{o.description}</span>}
+          {o.description && <span className="block text-xs text-fg-muted">{o.description}</span>}
         </span>
         <Check on={selected} />
       </div>
@@ -335,7 +335,7 @@ export function Select<T extends string>({
         const head = `${base}-g${gi}`;
         return (
           <div key={`g:${item.group}`} role="group" aria-labelledby={head}>
-            <div id={head} role="presentation" className="px-2.5 pb-1 pt-2 text-xs font-medium text-zinc-400">
+            <div id={head} role="presentation" className="px-2.5 pb-1 pt-2 text-xs font-medium text-fg-muted">
               {item.group}
             </div>
             {item.options.map((o) => row(o, n++))}
@@ -370,7 +370,7 @@ export function Select<T extends string>({
         ))}
         <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-2">
           {hasIcons && current?.icon && <span className={iconBox}>{current.icon}</span>}
-          {current ? <span className="min-w-0 truncate">{current.label}</span> : <span className="min-w-0 truncate text-zinc-400">{placeholder}</span>}
+          {current ? <span className="min-w-0 truncate">{current.label}</span> : <span className="min-w-0 truncate text-fg-muted">{placeholder}</span>}
         </span>
       </span>
       <Chevron />
@@ -403,7 +403,7 @@ export function Select<T extends string>({
       {phone && (
         <Dialog.Root open={open} onOpenChange={(v) => show(v)}>
           <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-[79] bg-black/60" />
+            <Dialog.Overlay className="fixed inset-0 z-[79] bg-scrim" />
             <Dialog.Content
               aria-describedby={undefined}
               data-testid="select-sheet"
@@ -415,11 +415,11 @@ export function Select<T extends string>({
                 e.preventDefault();
                 trigger.current?.focus();
               }}
-              className="fixed inset-x-0 bottom-0 z-[80] flex max-h-[85dvh] flex-col rounded-t-xl border-t border-zinc-700 bg-zinc-900 pb-[env(safe-area-inset-bottom)] shadow-2xl"
+              className="fixed inset-x-0 bottom-0 z-[80] flex max-h-[85dvh] flex-col rounded-t-xl border-t border-line-strong bg-raised pb-[env(safe-area-inset-bottom)] shadow-popover"
             >
               <div className="flex shrink-0 items-center justify-between px-4 pb-1 pt-3">
-                <Dialog.Title className="text-sm font-semibold text-zinc-100">{title}</Dialog.Title>
-                <Dialog.Close className={`rounded-md px-2 py-1 text-sm text-zinc-400 hover:text-zinc-100 ${focusRing}`}>Done</Dialog.Close>
+                <Dialog.Title className="text-sm font-semibold text-fg">{title}</Dialog.Title>
+                <Dialog.Close className={`rounded-md px-2 py-1 text-sm text-fg-muted hover:text-fg ${focusRing}`}>Done</Dialog.Close>
               </div>
               {listbox}
             </Dialog.Content>

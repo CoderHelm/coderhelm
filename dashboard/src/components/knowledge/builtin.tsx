@@ -60,7 +60,7 @@ const SHORT_ABOUT: Record<BuiltinKey, string> = {
 function BaseIcon({ k, size = "md" }: { k: BuiltinKey; size?: "sm" | "md" }) {
   const I = ICON[k] ?? BookIcon;
   return (
-    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-800/60 text-zinc-200 ${size === "sm" ? "h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5" : "h-9 w-9"}`}>
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-lg border border-line bg-hover text-fg ${size === "sm" ? "h-6 w-6 [&_svg]:h-3.5 [&_svg]:w-3.5" : "h-9 w-9"}`}>
       <I />
     </span>
   );
@@ -120,7 +120,7 @@ export function BuiltinBases() {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading the built-in bases">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-36 animate-pulse rounded-xl border border-zinc-800 bg-zinc-900/40 motion-reduce:animate-none" />
+          <div key={i} className="h-36 animate-pulse rounded-lg border border-line bg-surface motion-reduce:animate-none" />
         ))}
       </div>
     );
@@ -133,17 +133,17 @@ export function BuiltinBases() {
     <section aria-labelledby="builtin-heading" data-testid="builtin-bases">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 max-w-xl flex-1 basis-80">
-          <h2 id="builtin-heading" className="text-base font-semibold text-zinc-100">
+          <h2 id="builtin-heading" className="text-base font-semibold text-fg">
             Built in
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">Kept up to date with nothing to set up; Chat and AI tools answer from them.</p>
+          <p className="mt-1 text-sm text-fg-muted">Kept up to date with nothing to set up; Chat and AI tools answer from them.</p>
         </div>
         {list.can_manage && <ReadersSetting enabled={list.readers.enabled} onChange={(enabled) => setList((l) => (l ? { ...l, readers: { enabled } } : l))} />}
       </div>
 
       <CrossSearch bases={list.bases} scope={scope} setScope={setScope} inputRef={searchRef} />
 
-      <ul className="mt-2 min-w-0 divide-y divide-zinc-800 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50" aria-label="Built-in bases">
+      <ul className="mt-2 min-w-0 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" aria-label="Built-in bases">
         {list.bases.map((b) => (
           <BaseCard
             key={b.key}
@@ -199,27 +199,27 @@ function ReadersSetting({ enabled, onChange }: { enabled: boolean; onChange: (v:
   };
   return (
     <div className="min-w-0 max-w-full" data-testid="readers-toggle">
-      <div className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
         <Switch checked={enabled} onChange={toggle} labelledBy={labelId} describedBy={helpId} disabled={saving} testId="readers-switch" />
         <div className="min-w-0 flex-1">
-          <p id={labelId} className="text-sm font-medium text-zinc-200">
+          <p id={labelId} className="text-sm font-medium text-fg">
             AI tools as readers
           </p>
-          <p id={helpId} className="text-xs text-zinc-400">
+          <p id={helpId} className="text-xs text-fg-muted">
             No account, not a seat. Read only.
           </p>
         </div>
         <Popover>
-          <PopoverTrigger className={`shrink-0 text-xs text-zinc-300 underline underline-offset-4 hover:text-zinc-100 ${focusRing} rounded`} data-testid="readers-more">
+          <PopoverTrigger className={`shrink-0 text-xs text-fg-secondary underline underline-offset-4 hover:text-fg ${focusRing} rounded`} data-testid="readers-more">
             Learn more
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-72 p-3 text-sm text-zinc-300" data-testid="readers-more-panel">
+          <PopoverContent align="end" className="w-72 p-3 text-sm text-fg-secondary" data-testid="readers-more-panel">
             Someone in your GitHub organization signs in with GitHub when they connect Claude, ChatGPT, Cursor or VS Code. They read only the bases open to readers, and can&apos;t change anything. Turn readers on per base in its panel.
           </PopoverContent>
         </Popover>
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-sm text-red-300">
+        <p role="alert" className="mt-1 text-sm text-bad">
           {error}
         </p>
       )}
@@ -243,7 +243,7 @@ function BaseCard({ b, onOpen }: { b: BuiltinBase; onOpen: (el: HTMLElement) => 
       <StatusPill tone={state.tone}>{state.words}</StatusPill>
     </span>
   ) : (
-    <span className="flex min-w-0 items-center gap-1.5 text-xs text-zinc-400" data-testid="builtin-fresh">
+    <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted" data-testid="builtin-fresh">
       <StatusDot tone={b.live ? "success" : b.stopped_at ? "waiting" : "neutral"} live={false} className="!h-1.5 !w-1.5" />
       <span className="truncate">{fresh}</span>
     </span>
@@ -255,13 +255,13 @@ function BaseCard({ b, onOpen }: { b: BuiltinBase; onOpen: (el: HTMLElement) => 
         onClick={(e) => onOpen(e.currentTarget)}
         aria-haspopup="dialog"
         data-testid="builtin-open"
-        className={`group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 px-4 py-3 text-left transition-colors [grid-template-areas:'base_base'_'stats_stats'_'who_status'] hover:bg-zinc-800/40 motion-reduce:transition-none xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,9rem)_minmax(0,8.5rem)_1rem] xl:items-center xl:gap-x-4 xl:py-1.5 xl:[grid-template-areas:'base_stats_who_status_chevron'] ${focusRing} focus-visible:outline-offset-[-2px]`}
+        className={`group grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 px-4 py-3 text-left transition-colors [grid-template-areas:'base_base'_'stats_stats'_'who_status'] hover:bg-hover motion-reduce:transition-none xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,9rem)_minmax(0,8.5rem)_1rem] xl:items-center xl:gap-x-4 xl:py-1.5 xl:[grid-template-areas:'base_stats_who_status_chevron'] ${focusRing} focus-visible:outline-offset-[-2px]`}
       >
         <span className="flex min-w-0 items-center gap-3 [grid-area:base]">
           <BaseIcon k={b.key} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-zinc-100">{b.name}</span>
-            <span className="block truncate text-xs text-zinc-400">{SHORT_ABOUT[b.key] ?? b.about}</span>
+            <span className="block truncate text-sm font-semibold text-fg">{b.name}</span>
+            <span className="block truncate text-xs text-fg-muted">{SHORT_ABOUT[b.key] ?? b.about}</span>
           </span>
         </span>
 
@@ -270,14 +270,14 @@ function BaseCard({ b, onOpen }: { b: BuiltinBase; onOpen: (el: HTMLElement) => 
             height of the name beside them, so the row doesn't grow. */}
         <span className="flex min-w-0 flex-wrap gap-x-4 [grid-area:stats]" data-testid="builtin-stats">
           {stats.length === 0 ? (
-            <span className="text-sm text-zinc-400">Nothing in it yet</span>
+            <span className="text-sm text-fg-muted">Nothing in it yet</span>
           ) : (
             stats.map((c) => (
               <span key={c.label} className="flex min-w-0 max-w-full items-baseline gap-1" data-testid="builtin-stat" title={`${c.count.toLocaleString()} ${countLabel(c.label, c.count)}`}>
-                <span className="shrink-0 text-sm font-semibold leading-4 tabular-nums text-zinc-50">{shortCount(c.count)}</span>
+                <span className="shrink-0 text-sm font-semibold leading-4 tabular-nums text-fg-strong">{shortCount(c.count)}</span>
                 {/* Never narrower than its longest word, so it wraps between words; a
                     label longer than two lines is clamped, the stat's title has it whole. */}
-                <span className="line-clamp-2 text-xs leading-4 text-zinc-400" data-testid="builtin-stat-label">{countLabel(c.label, c.count)}</span>
+                <span className="line-clamp-2 text-xs leading-4 text-fg-muted" data-testid="builtin-stat-label">{countLabel(c.label, c.count)}</span>
               </span>
             ))
           )}
@@ -296,7 +296,7 @@ function BaseCard({ b, onOpen }: { b: BuiltinBase; onOpen: (el: HTMLElement) => 
         </span>
 
         <span className="flex min-w-0 items-center justify-end self-center [grid-area:status] xl:justify-start">{status}</span>
-        <span aria-hidden="true" className="hidden text-zinc-500 transition-colors [grid-area:chevron] group-hover:text-zinc-200 xl:block">
+        <span aria-hidden="true" className="hidden text-fg-subtle transition-colors [grid-area:chevron] group-hover:text-fg xl:block">
           <ChevronRightIcon />
         </span>
       </button>
@@ -305,7 +305,7 @@ function BaseCard({ b, onOpen }: { b: BuiltinBase; onOpen: (el: HTMLElement) => 
 }
 
 function Chip({ children, tone = "plain", title }: { children: ReactNode; tone?: "plain" | "ai"; title?: string }) {
-  const look = tone === "ai" ? "border-violet-500/30 bg-violet-500/10 text-violet-200" : "border-zinc-700 bg-zinc-800/60 text-zinc-300";
+  const look = tone === "ai" ? "border-done-line bg-done-soft text-done-strong" : "border-line-strong bg-hover text-fg-secondary";
   return (
     <span title={title} className={`inline-flex min-w-0 max-w-full items-center rounded-md border px-1.5 py-0.5 text-xs ${look}`}>
       <span className="truncate">{children}</span>
@@ -393,14 +393,14 @@ function CrossSearch({
           <label htmlFor={id} className="sr-only">
             Search the built-in bases
           </label>
-          <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">
+          <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle">
             <SearchIcon />
           </span>
           <input
             ref={inputRef}
             id={id}
             type="search"
-            className={`${inputClass} pl-9 pr-24`}
+            className={`${inputClass} pl-8 pr-24`}
             placeholder={scope && chosen[0] ? `Search ${chosen[0].name}` : "Search every base"}
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -479,7 +479,7 @@ function FilterChip({
       onClick={onClick}
       data-testid={testId}
       className={`inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 ${
-        pressed ? "border-zinc-200 bg-zinc-100 text-zinc-900" : "border-zinc-700 text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
+        pressed ? "border-fg bg-inverse text-fg-inverse" : "border-line-strong text-fg-secondary hover:border-line-emphasis hover:text-fg"
       } ${focusRing}`}
     >
       {children}
@@ -494,13 +494,13 @@ function GroupedResults({ query, where, groups, skipped, busy, onClear }: { quer
   const total = found.reduce((n, g) => n + (g.found?.results.length ?? 0), 0);
   return (
     <div
-      className={`mt-4 rounded-xl border border-zinc-800 bg-zinc-900/40 transition-opacity motion-reduce:transition-none ${busy ? "opacity-60" : ""}`}
+      className={`mt-4 rounded-lg border border-line bg-surface transition-opacity motion-reduce:transition-none ${busy ? "opacity-60" : ""}`}
       aria-busy={busy}
       data-testid="builtin-grouped"
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-4 py-2.5">
-        <p className="min-w-0 text-sm text-zinc-300" data-testid="builtin-summary">
-          {plural(total, "result")} for <span className="font-medium text-zinc-100 [overflow-wrap:anywhere]">&ldquo;{query}&rdquo;</span> in {where}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+        <p className="min-w-0 text-sm text-fg-secondary" data-testid="builtin-summary">
+          {plural(total, "result")} for <span className="font-medium text-fg [overflow-wrap:anywhere]">&ldquo;{query}&rdquo;</span> in {where}
         </p>
         <button type="button" onClick={onClear} className={buttonClass("ghost", "sm")} data-testid="builtin-clear">
           <span aria-hidden="true" className="mr-1 [&_svg]:h-3 [&_svg]:w-3">
@@ -509,16 +509,16 @@ function GroupedResults({ query, where, groups, skipped, busy, onClear }: { quer
           Clear
         </button>
       </div>
-      <div className="divide-y divide-zinc-800">
+      <div className="divide-y divide-line">
         {groups
           .filter((g) => g.found && (g.found.results.length > 0 || g.found.withheld?.count > 0 || (g.found.not_read ?? []).length > 0))
           .map((g) => (
             <section key={g.key} className="px-4 py-3" data-testid="builtin-group" data-key={g.key} aria-label={g.name}>
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-zinc-100">
+                <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-fg">
                   <BaseIcon k={g.key} size="sm" />
                   {g.name}
-                  <span className="font-normal text-zinc-400">{g.found!.results.length}</span>
+                  <span className="font-normal text-fg-muted">{g.found!.results.length}</span>
                 </h3>
                 {g.found!.results.length > 0 && <ShareControl baseKey={g.key} baseName={g.name} query={query} />}
               </div>
@@ -527,10 +527,10 @@ function GroupedResults({ query, where, groups, skipped, busy, onClear }: { quer
           ))}
       </div>
       {(empty.length > 0 || failed.length > 0 || skipped.length > 0) && (
-        <div className="space-y-1 border-t border-zinc-800 px-4 py-2.5 text-sm text-zinc-400" data-testid="builtin-search-notes">
+        <div className="space-y-1 border-t border-line px-4 py-2.5 text-sm text-fg-muted" data-testid="builtin-search-notes">
           {empty.length > 0 && <p>Nothing matched in {listWords(empty.map((g) => g.name))}.</p>}
           {failed.map((g) => (
-            <p key={g.key} role="alert" className="text-red-300">
+            <p key={g.key} role="alert" className="text-bad">
               {g.name} couldn&apos;t be searched: {g.error}
             </p>
           ))}
@@ -557,7 +557,7 @@ export function Results({ found, hideBase }: { found: Pick<BaseSearch, "results"
   return (
     <div className="mt-2 space-y-2" data-testid="builtin-results">
       {found.results.length === 0 ? (
-        held === 0 && <p className="text-sm text-zinc-400">Nothing matched.</p>
+        held === 0 && <p className="text-sm text-fg-muted">Nothing matched.</p>
       ) : (
         <ul className="space-y-1">
           {found.results.map((r) => (
@@ -566,7 +566,7 @@ export function Results({ found, hideBase }: { found: Pick<BaseSearch, "results"
         </ul>
       )}
       {held > 0 && (
-        <p className="flex items-center gap-1.5 text-sm text-zinc-400" data-testid="builtin-withheld">
+        <p className="flex items-center gap-1.5 text-sm text-fg-muted" data-testid="builtin-withheld">
           <span aria-hidden="true" className="shrink-0 [&_svg]:h-3.5 [&_svg]:w-3.5">
             <LockIcon />
           </span>
@@ -577,7 +577,7 @@ export function Results({ found, hideBase }: { found: Pick<BaseSearch, "results"
         </p>
       )}
       {(found.not_read ?? []).map((n, i) => (
-        <p key={i} className="text-sm text-orange-300">
+        <p key={i} className="text-sm text-severe">
           {n.base} wasn&apos;t read: {n.reason}
         </p>
       ))}
@@ -589,12 +589,12 @@ function ResultRow({ r, hideBase }: { r: BaseResult; hideBase?: boolean }) {
   const when = r.updated_at ? timeAgo(r.updated_at) || r.updated_at : "";
   const meta = [hideBase ? "" : r.base, when ? `updated ${when}` : ""].filter(Boolean).join(", ");
   return (
-    <li className="min-w-0 rounded-lg px-2 py-1.5 -mx-2 hover:bg-zinc-800/40" data-testid="builtin-result">
-      <a href={r.url} target="_blank" rel="noreferrer" className={`text-sm font-medium text-zinc-100 underline-offset-2 hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
+    <li className="min-w-0 rounded-lg px-2 py-1.5 -mx-2 hover:bg-hover" data-testid="builtin-result">
+      <a href={r.url} target="_blank" rel="noreferrer" className={`text-sm font-medium text-fg underline-offset-2 hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
         {r.title}
       </a>
-      {r.snippet && <p className="mt-0.5 line-clamp-2 text-sm text-zinc-400 [overflow-wrap:anywhere]">{r.snippet}</p>}
-      {meta && <p className="mt-0.5 text-xs text-zinc-400">{meta.charAt(0).toUpperCase() + meta.slice(1)}</p>}
+      {r.snippet && <p className="mt-0.5 line-clamp-2 text-sm text-fg-muted [overflow-wrap:anywhere]">{r.snippet}</p>}
+      {meta && <p className="mt-0.5 text-xs text-fg-muted">{meta.charAt(0).toUpperCase() + meta.slice(1)}</p>}
     </li>
   );
 }
@@ -622,7 +622,7 @@ function ShareControl({ baseKey, baseName, query }: { baseKey: BuiltinKey; baseN
         Share
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] space-y-3 p-3" data-testid="builtin-share">
-        <p className="text-sm text-zinc-200">
+        <p className="text-sm text-fg">
           Share this search in {baseName}. Whoever opens the link sees only what they may read themselves.
         </p>
         <Segmented
@@ -644,7 +644,7 @@ function ShareControl({ baseKey, baseName, query }: { baseKey: BuiltinKey; baseN
           )}
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-300">
+          <p role="alert" className="text-sm text-bad">
             {error}
           </p>
         )}
@@ -707,7 +707,7 @@ function PanelBody({ b, canManage, readersOn, onChange, onSearch }: { b: Builtin
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span data-testid="builtin-access">{b.access.open ? <StatusPill tone="success">Open to you</StatusPill> : <StatusPill tone="warning">Not open to you</StatusPill>}</span>
         {b.audience.paused && <StatusPill tone="neutral">Paused</StatusPill>}
-        <span className="flex items-center gap-1.5 text-zinc-400">
+        <span className="flex items-center gap-1.5 text-fg-muted">
           <StatusDot tone={fresh.live ? "success" : b.stopped_at ? "waiting" : b.updated_at ? "neutral" : "muted"} live={false} className="!h-1.5 !w-1.5" />
           {fresh.words}
         </span>
@@ -720,17 +720,17 @@ function PanelBody({ b, canManage, readersOn, onChange, onSearch }: { b: Builtin
       )}
 
       <section aria-labelledby={`holds-${b.key}`}>
-        <h3 id={`holds-${b.key}`} className="mb-2 font-medium text-zinc-200">
+        <h3 id={`holds-${b.key}`} className="mb-2 font-medium text-fg">
           What it holds
         </h3>
         {counts.length === 0 ? (
-          <p className="text-zinc-400">Nothing in it yet.</p>
+          <p className="text-fg-muted">Nothing in it yet.</p>
         ) : (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="builtin-counts" aria-label={countsLine(b.counts)}>
             {counts.map((c) => (
-              <div key={c.label} className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/40 px-3 py-2">
-                <dt className="truncate text-xs text-zinc-400">{countLabel(c.label, c.count)}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-zinc-50">{c.count.toLocaleString()}</dd>
+              <div key={c.label} className="min-w-0 rounded-lg border border-line bg-inset px-3 py-2">
+                <dt className="truncate text-xs text-fg-muted">{countLabel(c.label, c.count)}</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-fg-strong">{c.count.toLocaleString()}</dd>
               </div>
             ))}
           </dl>
@@ -751,27 +751,27 @@ function PanelBody({ b, canManage, readersOn, onChange, onSearch }: { b: Builtin
         </Callout>
       )}
 
-      <section aria-labelledby={`who-${b.key}`} className="border-t border-zinc-800 pt-5">
-        <h3 id={`who-${b.key}`} className="font-medium text-zinc-200">
+      <section aria-labelledby={`who-${b.key}`} className="border-t border-line pt-5">
+        <h3 id={`who-${b.key}`} className="font-medium text-fg">
           Who reads it
         </h3>
         {canManage ? (
           <AudienceEditor b={b} readersOn={readersOn} onSaved={onChange} />
         ) : (
           <div className="mt-2 space-y-2">
-            <p className="text-zinc-300 [overflow-wrap:anywhere]" data-testid="builtin-audience">
+            <p className="text-fg-secondary [overflow-wrap:anywhere]" data-testid="builtin-audience">
               {b.audience.paused ? "Paused: nobody reads it" : b.audience_label}
             </p>
-            <p className="text-zinc-400">{b.audience.readers ? "Readers from AI tools read it too." : "Readers from AI tools don't."}</p>
+            <p className="text-fg-muted">{b.audience.readers ? "Readers from AI tools read it too." : "Readers from AI tools don't."}</p>
           </div>
         )}
       </section>
 
-      <section aria-labelledby={`tools-${b.key}`} className="border-t border-zinc-800 pt-5">
-        <h3 id={`tools-${b.key}`} className="font-medium text-zinc-200">
+      <section aria-labelledby={`tools-${b.key}`} className="border-t border-line pt-5">
+        <h3 id={`tools-${b.key}`} className="font-medium text-fg">
           For AI tools
         </h3>
-        <p className="mt-1 text-zinc-400">
+        <p className="mt-1 text-fg-muted">
           A connected AI tool reads {b.name} with the <Code>{b.scope}</Code> scope, and only what its person may read.
         </p>
       </section>
@@ -821,12 +821,12 @@ function AudienceEditor({ b, readersOn, onSaved }: { b: BuiltinBase; readersOn: 
   };
   return (
     <div className="mt-2 space-y-4" data-testid="audience-editor">
-      <p className="text-zinc-400" data-testid="builtin-audience">
+      <p className="text-fg-muted" data-testid="builtin-audience">
         {b.audience.paused ? "Paused: nobody reads it" : b.audience_label}
       </p>
       <fieldset>
-        <legend className="text-zinc-200">Roles</legend>
-        <p className="text-zinc-400">None picked: everyone whose role opens what it holds.</p>
+        <legend className="text-fg">Roles</legend>
+        <p className="text-fg-muted">None picked: everyone whose role opens what it holds.</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {AUDIENCE_ROLES.map((r) => (
             <RoleChip
@@ -839,33 +839,33 @@ function AudienceEditor({ b, readersOn, onSaved }: { b: BuiltinBase; readersOn: 
         </div>
       </fieldset>
       <div>
-        <label htmlFor={peopleId} className="text-zinc-200">
+        <label htmlFor={peopleId} className="text-fg">
           People, by email
         </label>
         <textarea id={peopleId} rows={2} className={`${inputClass} mt-1`} value={people} onChange={(e) => edit(setPeople)(e.target.value)} placeholder="ada@example.com" />
       </div>
-      <div className="space-y-3 rounded-lg border border-zinc-800 px-3 py-3">
+      <div className="space-y-3 rounded-lg border border-line px-3 py-3">
         <div className="flex items-start gap-3">
           <Switch checked={readers} onChange={edit(setReaders)} labelledBy={readersLabel} testId="audience-readers" />
           <div className="min-w-0">
-            <p id={readersLabel} className="text-zinc-200">
+            <p id={readersLabel} className="text-fg">
               Readers from AI tools
             </p>
-            <p className="text-zinc-400">{readersOn ? "People who connected an AI tool as readers can read it." : "AI tools as readers is off for the team, so this waits until it's on."}</p>
+            <p className="text-fg-muted">{readersOn ? "People who connected an AI tool as readers can read it." : "AI tools as readers is off for the team, so this waits until it's on."}</p>
           </div>
         </div>
         <div className="flex items-start gap-3">
           <Switch checked={paused} onChange={edit(setPaused)} labelledBy={pausedLabel} testId="audience-paused" />
           <div className="min-w-0">
-            <p id={pausedLabel} className="text-zinc-200">
+            <p id={pausedLabel} className="text-fg">
               Paused
             </p>
-            <p className="text-zinc-400">Nobody reads it until it&apos;s turned back on.</p>
+            <p className="text-fg-muted">Nobody reads it until it&apos;s turned back on.</p>
           </div>
         </div>
       </div>
       {error && (
-        <p role="alert" className="text-red-300">
+        <p role="alert" className="text-bad">
           {error}
         </p>
       )}
@@ -879,7 +879,7 @@ function AudienceEditor({ b, readersOn, onSaved }: { b: BuiltinBase; readersOn: 
           </button>
         )}
         {saved && !dirty && (
-          <span role="status" className="text-emerald-300" data-testid="audience-saved">
+          <span role="status" className="text-good" data-testid="audience-saved">
             Saved
           </span>
         )}

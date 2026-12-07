@@ -38,7 +38,7 @@ export function overallStatus(base: Base, sources: PageSource[]): { tone: Tone; 
 
 export function StatusChip({ status }: { status: { tone: Tone; words: string } }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/60 px-2.5 py-0.5 text-xs font-medium text-zinc-200" data-testid="base-status" aria-live="polite">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-fg" data-testid="base-status" aria-live="polite">
       <StatusDot tone={status.tone} />
       {status.words}
     </span>
@@ -47,10 +47,10 @@ export function StatusChip({ status }: { status: { tone: Tone; words: string } }
 
 function Tile({ label, value, children, testId }: { label: string; value: ReactNode; children?: ReactNode; testId: string }) {
   return (
-    <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 sm:p-4" data-testid={testId}>
-      <p className="text-xs font-medium text-zinc-400">{label}</p>
-      <p className="mt-1 truncate text-xl font-semibold tabular-nums text-zinc-50 sm:text-2xl">{value}</p>
-      {children && <div className="mt-1 min-w-0 text-xs text-zinc-400 [overflow-wrap:anywhere]">{children}</div>}
+    <div className="min-w-0 rounded-lg border border-line bg-surface p-3 sm:p-4" data-testid={testId}>
+      <p className="text-xs font-medium text-fg-muted">{label}</p>
+      <p className="mt-1 truncate text-xl font-semibold tabular-nums text-fg-strong sm:text-2xl">{value}</p>
+      {children && <div className="mt-1 min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]">{children}</div>}
     </div>
   );
 }
@@ -73,7 +73,7 @@ function DayBars({ days }: { days: number[] }) {
   return (
     <span className="mt-1 flex h-5 items-end gap-0.5" role="img" aria-label={`Searches per day: ${days.join(", ")}`}>
       {days.map((d, i) => (
-        <span key={i} className="w-1.5 rounded-sm bg-sky-400/70" style={{ height: `${Math.max(8, Math.round((d / max) * 100))}%` }} />
+        <span key={i} className="w-1.5 rounded-sm bg-info-solid/70" style={{ height: `${Math.max(8, Math.round((d / max) * 100))}%` }} />
       ))}
     </span>
   );
@@ -156,7 +156,7 @@ export function RetryButton({ retry, onRetry, primary = false }: { retry?: Retry
 export function RetryResult({ retry }: { retry?: RetryState }) {
   if (retry?.state !== "done") return null;
   return (
-    <p className={`w-full text-xs ${retry.ok ? "text-emerald-300" : "text-orange-200"}`} role="status" data-testid="retry-result" data-ok={retry.ok}>
+    <p className={`w-full text-xs ${retry.ok ? "text-good" : "text-severe-strong"}`} role="status" data-testid="retry-result" data-ok={retry.ok}>
       {retry.words}
     </p>
   );
@@ -190,10 +190,10 @@ export function ProblemsBanner({
   const broken = sources.filter((s) => s.status === "error" || stopped(s));
   if (!broken.length && !failed) return null;
   return (
-    <div className="mt-4 min-w-0 rounded-lg border border-orange-500/30 bg-orange-500/5 p-3 sm:p-4" role="region" aria-label="Problems" data-testid="problems">
-      <p className="text-sm font-semibold text-orange-200">
+    <div className="mt-4 min-w-0 rounded-lg border border-severe-line bg-severe-soft p-3 sm:p-4" role="region" aria-label="Problems" data-testid="problems">
+      <p className="text-sm font-semibold text-severe-strong">
         {broken.length + (failed ? 1 : 0)} {broken.length + (failed ? 1 : 0) === 1 ? "problem" : "problems"}
-        <span className="font-normal text-orange-200/80"> · pages already brought in stay searchable</span>
+        <span className="font-normal text-severe-strong/80"> · pages already brought in stay searchable</span>
       </p>
       <ul className="mt-2 space-y-2">
         {broken.map((s) => {
@@ -201,7 +201,7 @@ export function ProblemsBanner({
           const fix = fixLabel({ ...s, error });
           return (
             <li key={s.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-testid="problem">
-              <span className="inline-flex min-w-0 flex-1 basis-60 items-start gap-2 text-zinc-200">
+              <span className="inline-flex min-w-0 flex-1 basis-60 items-start gap-2 text-fg">
                 <StatusDot tone="attention" className="mt-1.5" />
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   <span className="font-medium">{s.name}</span> ({KIND_LABEL[s.kind]}): {error?.fix || error?.message || "It stopped syncing."}
@@ -228,7 +228,7 @@ export function ProblemsBanner({
         })}
         {failed > 0 && (
           <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-testid="problem">
-            <span className="inline-flex min-w-0 flex-1 basis-60 items-start gap-2 text-zinc-200">
+            <span className="inline-flex min-w-0 flex-1 basis-60 items-start gap-2 text-fg">
               <StatusDot tone="attention" className="mt-1.5" />
               <span>
                 {failed.toLocaleString()} {failed === 1 ? "page" : "pages"} couldn&apos;t be read
@@ -247,11 +247,11 @@ export function ProblemsBanner({
 /** The sections, as links: one row that wraps, sticky under the top bar. */
 export function PageNav({ sections }: { sections: { id: string; label: string }[] }) {
   return (
-    <nav aria-label="On this page" className="mt-5 rounded-lg border border-zinc-800/80 bg-zinc-950/90 px-2 py-1.5 backdrop-blur sm:px-3 lg:sticky lg:top-2 lg:z-10" data-testid="page-nav">
+    <nav aria-label="On this page" className="mt-5 rounded-lg border border-line bg-canvas/90 px-2 py-1.5 backdrop-blur sm:px-3 lg:sticky lg:top-2 lg:z-10" data-testid="page-nav">
       <ul className="flex min-w-0 flex-wrap gap-x-1 gap-y-1">
         {sections.map((s) => (
           <li key={s.id}>
-            <a href={`#${s.id}`} className={`inline-block rounded-md px-2 py-1 text-sm text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100 ${focusRing}`}>
+            <a href={`#${s.id}`} className={`inline-block rounded-md px-2 py-1 text-sm text-fg-muted hover:bg-hover hover:text-fg ${focusRing}`}>
               {s.label}
             </a>
           </li>
@@ -277,22 +277,22 @@ export function Access({
   const agentLabel = (k: string) => limits?.agents.find((a) => a.key === k)?.label ?? k;
   const agents = base.agents.map(agentLabel);
   return (
-    <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/40 p-4" data-testid="access">
-      <dl className="divide-y divide-zinc-800/60 text-sm">
+    <div className="min-w-0 rounded-lg border border-line bg-surface p-4" data-testid="access">
+      <dl className="divide-y divide-line text-sm">
         <div className="grid gap-0.5 py-2 sm:grid-cols-[9rem_1fr] sm:gap-4">
-          <dt className="text-xs font-medium text-zinc-400 sm:pt-0.5">Who reads it</dt>
-          <dd className="text-zinc-300" data-testid="read-line">
+          <dt className="text-xs font-medium text-fg-muted sm:pt-0.5">Who reads it</dt>
+          <dd className="text-fg-secondary" data-testid="read-line">
             {READ_SENTENCE[base.read_role] ?? ""}
             {!!base.readers?.length && <span data-testid="readers-line"> Only {base.readers.map(readerWords).join(", ")}.</span>}
           </dd>
         </div>
         <div className="grid gap-0.5 py-2 sm:grid-cols-[9rem_1fr] sm:gap-4">
-          <dt className="text-xs font-medium text-zinc-400 sm:pt-0.5">Searched by</dt>
-          <dd className="text-zinc-300" data-testid="searched-by">
+          <dt className="text-xs font-medium text-fg-muted sm:pt-0.5">Searched by</dt>
+          <dd className="text-fg-secondary" data-testid="searched-by">
             Chat{agents.length ? `, ${agents.join(", ")}` : ""}
             {base.attach_team ? " and every agent of the team" : ""}
             {base.agent_access_note && (
-              <span className="mt-1 block text-zinc-400" data-testid="agent-access-note">
+              <span className="mt-1 block text-fg-muted" data-testid="agent-access-note">
                 {base.agent_access_note}
               </span>
             )}
@@ -300,13 +300,13 @@ export function Access({
         </div>
         {visibilityNote && (
           <div className="grid gap-0.5 py-2 sm:grid-cols-[9rem_1fr] sm:gap-4">
-            <dt className="text-xs font-medium text-zinc-400 sm:pt-0.5">Who sees pages</dt>
-            <dd className="text-zinc-400">{visibilityNote}</dd>
+            <dt className="text-xs font-medium text-fg-muted sm:pt-0.5">Who sees pages</dt>
+            <dd className="text-fg-muted">{visibilityNote}</dd>
           </div>
         )}
         <div className="grid gap-0.5 py-2 sm:grid-cols-[9rem_1fr] sm:gap-4">
-          <dt className="text-xs font-medium text-zinc-400 sm:pt-0.5">Source of truth</dt>
-          <dd className="text-zinc-300">{base.authoritative ? "Yes: its passages win over others when they disagree." : "No"}</dd>
+          <dt className="text-xs font-medium text-fg-muted sm:pt-0.5">Source of truth</dt>
+          <dd className="text-fg-secondary">{base.authoritative ? "Yes: its passages win over others when they disagree." : "No"}</dd>
         </div>
       </dl>
       {canManage && (

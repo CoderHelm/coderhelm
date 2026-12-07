@@ -8,7 +8,7 @@ import { expect, test, type Locator, type Page, type Route } from "@playwright/t
 // phone it is a bottom sheet. Every API call is answered here.
 
 async function mockApi(page: Page): Promise<string[]> {
-  // "/" stays on Runs: the visit has begun (a phone's first visit opens the Inbox).
+  // "/" stays on Runs: the visit has begun (a phone's first visit opens For you).
   await page.addInitScript(() => {
     try {
       sessionStorage.setItem("ch-landed", "1");

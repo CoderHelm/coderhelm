@@ -182,33 +182,33 @@ export function Content({ kbId, sources, files, canManage, version, wantStatus, 
     return (
       <div className="space-y-2" role="status" aria-label="Loading">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-12 animate-pulse rounded-xl bg-zinc-900/60 motion-reduce:animate-none" />
+          <div key={i} className="h-12 animate-pulse rounded-xl bg-surface motion-reduce:animate-none" />
         ))}
       </div>
     );
   }
   if (top && top.all === 0) {
     return (
-      <p className="rounded-xl border border-zinc-800 bg-zinc-900/30 px-5 py-8 text-center text-sm text-zinc-400" data-testid="items-empty">
+      <p className="rounded-lg border border-line bg-surface px-5 py-8 text-center text-sm text-fg-muted" data-testid="items-empty">
         {sources.length ? "Pages appear here as they come in." : canManage ? "Add an app or upload files to fill it." : "Nothing in it yet."}
       </p>
     );
   }
 
   const chip = (on: boolean) =>
-    `inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors motion-reduce:transition-none ${focusRing} ${on ? "border-zinc-500 bg-zinc-800 text-zinc-100" : "border-zinc-800 text-zinc-400 hover:text-zinc-200"}`;
+    `inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors motion-reduce:transition-none ${focusRing} ${on ? "border-line-emphasis bg-control text-fg" : "border-line text-fg-muted hover:text-fg"}`;
   const stateKeys: ItemState[] = ["searchable", "working", "waiting", "failed", "skipped", "cut_short"];
   return (
     <div className="min-w-0" data-testid="content">
       <div className="flex min-w-0 flex-col gap-3">
         <label className="relative block min-w-0 sm:max-w-md">
           <span className="sr-only">Search pages</span>
-          <svg aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <svg aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>
           <input
-            className={`${inputClass} pl-9`}
+            className={`${inputClass} pl-8`}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={`Search ${(top?.all ?? 0).toLocaleString()} ${top?.all === 1 ? "page" : "pages"}`}
@@ -216,20 +216,20 @@ export function Content({ kbId, sources, files, canManage, version, wantStatus, 
           />
         </label>
         <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Status">
-          <span className="w-16 shrink-0 text-xs text-zinc-400">Status</span>
+          <span className="w-16 shrink-0 text-xs text-fg-muted">Status</span>
           <button type="button" aria-pressed={status === ""} className={chip(status === "")} onClick={() => setStatus("")}>
-            All <span className="text-zinc-500">{allCount.toLocaleString()}</span>
+            All <span className="text-fg-subtle">{allCount.toLocaleString()}</span>
           </button>
           {stateKeys
             .filter((k) => (states[k] ?? 0) > 0 || status === k)
             .map((k) => (
               <button key={k} type="button" aria-pressed={status === k} className={chip(status === k)} onClick={() => setStatus(status === k ? "" : k)} data-testid={`filter-${k}`}>
-                {STATE_WORDS[k]} <span className="text-zinc-500">{(states[k] ?? 0).toLocaleString()}</span>
+                {STATE_WORDS[k]} <span className="text-fg-subtle">{(states[k] ?? 0).toLocaleString()}</span>
               </button>
             ))}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Updated">
-          <span className="w-16 shrink-0 text-xs text-zinc-400">Updated</span>
+          <span className="w-16 shrink-0 text-xs text-fg-muted">Updated</span>
           {(
             [
               ["", "Any time"],
@@ -246,7 +246,7 @@ export function Content({ kbId, sources, files, canManage, version, wantStatus, 
         </div>
         {sources.length + (bySource.some(([s]) => s === "upload") ? 1 : 0) > 1 && (
           <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Source">
-            <span className="w-16 shrink-0 text-xs text-zinc-400">Source</span>
+            <span className="w-16 shrink-0 text-xs text-fg-muted">Source</span>
             <button type="button" aria-pressed={source === ""} className={chip(source === "")} onClick={() => setSource("")}>
               All
             </button>
@@ -260,7 +260,7 @@ export function Content({ kbId, sources, files, canManage, version, wantStatus, 
       </div>
 
       {error && (
-        <p className="mt-4 text-sm text-orange-300" role="alert">
+        <p className="mt-4 text-sm text-severe" role="alert">
           {error}
         </p>
       )}
@@ -279,8 +279,8 @@ export function Content({ kbId, sources, files, canManage, version, wantStatus, 
       )}
 
       {canRetry && (
-        <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-sm" data-testid="retry-bar">
-          <span className="text-zinc-300">{picked.size ? `${picked.size} picked` : "Pick pages to read again"}</span>
+        <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm" data-testid="retry-bar">
+          <span className="text-fg-secondary">{picked.size ? `${picked.size} picked` : "Pick pages to read again"}</span>
           <button type="button" className={buttonClass("primary", "sm")} onClick={retry} disabled={!picked.size || retrying} data-testid="retry-picked">
             {retrying ? "Asking…" : "Read these again"}
           </button>
@@ -288,7 +288,7 @@ export function Content({ kbId, sources, files, canManage, version, wantStatus, 
       )}
 
       {top && top.total === 0 ? (
-        <p className="mt-6 text-sm text-zinc-400" data-testid="items-none">
+        <p className="mt-6 text-sm text-fg-muted" data-testid="items-none">
           {term.trim() ? <>Nothing matches &ldquo;{term.trim()}&rdquo;.</> : "Nothing matches these filters."}
         </p>
       ) : (
@@ -298,13 +298,13 @@ export function Content({ kbId, sources, files, canManage, version, wantStatus, 
             const kind: AddKind = src?.kind ?? "upload";
             const n = groups.reduce((a, g) => a + g.items, 0);
             return (
-              <section key={sid} className="min-w-0 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30" data-testid="tree-source">
-                <h3 className="flex min-w-0 items-center gap-2 border-b border-zinc-800/80 px-4 py-2.5 text-sm font-semibold text-zinc-100">
+              <section key={sid} className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="tree-source">
+                <h3 className="flex min-w-0 items-center gap-2 border-b border-line px-4 py-2.5 text-sm font-semibold text-fg">
                   <SourceLogo kind={kind} size="sm" />
                   <span className="min-w-0 truncate">{src?.name ?? "Uploaded files"}</span>
-                  <span className="shrink-0 font-normal tabular-nums text-zinc-400">{n.toLocaleString()}</span>
+                  <span className="shrink-0 font-normal tabular-nums text-fg-muted">{n.toLocaleString()}</span>
                 </h3>
-                <ul className="divide-y divide-zinc-800/80">
+                <ul className="divide-y divide-line">
                   {groups.map((g) => (
                     <GroupRow
                       key={g.key}
@@ -375,7 +375,7 @@ function GroupRow({
   const body = open && (
     <div className="min-w-0">
       {items === null ? (
-        <p className="px-4 py-3 text-xs text-zinc-400" role="status">
+        <p className="px-4 py-3 text-xs text-fg-muted" role="status">
           Reading…
         </p>
       ) : (
@@ -386,7 +386,7 @@ function GroupRow({
             return (
               <li key={f.id} className="min-w-0">
                 {parent && parent !== before && (
-                  <p className="truncate bg-zinc-950/30 px-4 pb-1 pt-2.5 text-xs font-medium text-zinc-400 sm:pl-10" data-testid="tree-parent" title={parent}>
+                  <p className="truncate bg-inset px-4 pb-1 pt-2.5 text-xs font-medium text-fg-muted sm:pl-10" data-testid="tree-parent" title={parent}>
                     {parent}
                   </p>
                 )}
@@ -408,18 +408,18 @@ function GroupRow({
   if (single) return <li className="min-w-0">{body}</li>;
   return (
     <li className="min-w-0" data-testid="tree-group">
-      <button type="button" onClick={onToggle} aria-expanded={open} className={`flex w-full min-w-0 items-center gap-2 px-4 py-2.5 text-left hover:bg-zinc-800/30 ${focusRing}`}>
-        <svg aria-hidden="true" viewBox="0 0 16 16" className={`h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+      <button type="button" onClick={onToggle} aria-expanded={open} className={`flex w-full min-w-0 items-center gap-2 px-4 py-2.5 text-left hover:bg-hover ${focusRing}`}>
+        <svg aria-hidden="true" viewBox="0 0 16 16" className={`h-3.5 w-3.5 shrink-0 text-fg-subtle transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
           <path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <span className="min-w-0 flex-1 truncate text-sm text-zinc-200">{g.top || "Top level"}</span>
+        <span className="min-w-0 flex-1 truncate text-sm text-fg">{g.top || "Top level"}</span>
         {((g.waiting ?? 0) > 0 || g.failed > 0) && (
           <span className="flex shrink-0 flex-wrap justify-end gap-1">
             {(g.waiting ?? 0) > 0 && <Chip tone="waiting">{`${g.waiting} waiting`}</Chip>}
             {g.failed > 0 && <Chip tone="attention">{`${g.failed} couldn't read`}</Chip>}
           </span>
         )}
-        <span className="shrink-0 text-xs tabular-nums text-zinc-400">
+        <span className="shrink-0 text-xs tabular-nums text-fg-muted">
           {g.items.toLocaleString()}
           <span className="hidden sm:inline">{g.newest ? ` · newest ${dayWords(g.newest)}` : ""}</span>
         </span>
@@ -462,20 +462,20 @@ function ItemRow({
   return (
     <div className="flex min-w-0 items-center gap-3 px-4 py-2.5 sm:pl-10" data-testid="item-row" data-status={f.status} data-state={state}>
       {picking && (state === "failed" || state === "skipped" || state === "waiting") && f.source_id && (
-        <input type="checkbox" className="h-4 w-4 shrink-0 accent-emerald-500" checked={picked} onChange={(e) => onPick(e.target.checked)} aria-label={`Pick ${f.name}`} data-testid="item-pick" />
+        <input type="checkbox" className="h-4 w-4 shrink-0 accent-good-solid" checked={picked} onChange={(e) => onPick(e.target.checked)} aria-label={`Pick ${f.name}`} data-testid="item-pick" />
       )}
       <div className="min-w-0 flex-1">
         {f.url ? (
-          <a href={f.url} target="_blank" rel="noopener noreferrer" className={`block truncate rounded text-sm text-zinc-100 hover:underline hover:underline-offset-4 ${focusRing}`} data-testid="item-link">
+          <a href={f.url} target="_blank" rel="noopener noreferrer" className={`block truncate rounded text-sm text-fg hover:underline hover:underline-offset-4 ${focusRing}`} data-testid="item-link">
             {f.name}
             <span className="sr-only"> (opens in {KIND_LABEL[kind]})</span>
           </a>
         ) : (
-          <span className="block truncate text-sm text-zinc-100">{f.name}</span>
+          <span className="block truncate text-sm text-fg">{f.name}</span>
         )}
-        {meta && <span className="block truncate text-xs text-zinc-400">{meta}</span>}
+        {meta && <span className="block truncate text-xs text-fg-muted">{meta}</span>}
         {why && (
-          <span className={`block text-xs [overflow-wrap:anywhere] ${state === "failed" ? "text-orange-300" : state === "waiting" ? "text-amber-200/90" : "text-zinc-400"}`} title={state === "waiting" ? f.error : undefined} data-testid={state === "waiting" ? "item-retry" : undefined}>
+          <span className={`block text-xs [overflow-wrap:anywhere] ${state === "failed" ? "text-severe" : state === "waiting" ? "text-warn-strong/90" : "text-fg-muted"}`} title={state === "waiting" ? f.error : undefined} data-testid={state === "waiting" ? "item-retry" : undefined}>
             {why}
           </span>
         )}
@@ -518,8 +518,8 @@ function Reasons({
 }) {
   const shown = reasons.slice(0, 8);
   return (
-    <section className="mt-4 min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2.5" aria-label="Not searchable yet" data-testid="reasons">
-      <h3 className="text-xs font-medium text-zinc-400">Not searchable yet</h3>
+    <section className="mt-4 min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5" aria-label="Not searchable yet" data-testid="reasons">
+      <h3 className="text-xs font-medium text-fg-muted">Not searchable yet</h3>
       <ul className="mt-1.5 space-y-1.5">
         {shown.map((r) => {
           const src = sourceById.get(r.source);
@@ -531,19 +531,19 @@ function Reasons({
                 <span className="shrink-0 tabular-nums">
                   <Chip tone={REASON_TONE[r.state]}>{r.items.toLocaleString()}</Chip>
                 </span>
-                <span className="min-w-0 text-zinc-200 [overflow-wrap:anywhere]">
+                <span className="min-w-0 text-fg [overflow-wrap:anywhere]">
                   {reasonWords(r.state, r.reason, label)}
-                  {r.state === "waiting" && <span className="text-zinc-400"> · {nextTryWords(r.next_try_at)}</span>}
-                  {many && src && <span className="text-zinc-500"> · {src.name}</span>}
+                  {r.state === "waiting" && <span className="text-fg-muted"> · {nextTryWords(r.next_try_at)}</span>}
+                  {many && src && <span className="text-fg-subtle"> · {src.name}</span>}
                 </span>
               </span>
-              <button type="button" aria-pressed={on} className={`shrink-0 rounded text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-100 ${focusRing}`} onClick={() => onShow(r.source, r.state)} data-testid="reason-show">
+              <button type="button" aria-pressed={on} className={`shrink-0 rounded text-xs text-fg-muted underline underline-offset-4 hover:text-fg ${focusRing}`} onClick={() => onShow(r.source, r.state)} data-testid="reason-show">
                 {on ? "Shown below" : "Show them"}
               </button>
             </li>
           );
         })}
-        {reasons.length > shown.length && <li className="text-xs text-zinc-400">{`And ${reasons.length - shown.length} more reasons`}</li>}
+        {reasons.length > shown.length && <li className="text-xs text-fg-muted">{`And ${reasons.length - shown.length} more reasons`}</li>}
       </ul>
     </section>
   );

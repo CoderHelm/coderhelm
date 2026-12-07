@@ -95,12 +95,12 @@ function PluginRunPage() {
         <dl className={`${cardClass} grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]`} data-testid="run-inputs">
           {Object.entries(run.inputs).map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="capitalize text-zinc-500">{k}</dt>
-              <dd className="min-w-0 whitespace-pre-wrap text-zinc-200">{Array.isArray(v) ? v.join(", ") : v}</dd>
+              <dt className="capitalize text-fg-subtle">{k}</dt>
+              <dd className="min-w-0 whitespace-pre-wrap text-fg">{Array.isArray(v) ? v.join(", ") : v}</dd>
             </div>
           ))}
-          <dt className="text-zinc-500">Tokens</dt>
-          <dd className="text-zinc-200">{formatTokens(run.tokens)}</dd>
+          <dt className="text-fg-subtle">Tokens</dt>
+          <dd className="text-fg">{formatTokens(run.tokens)}</dd>
         </dl>
       </Section>
 

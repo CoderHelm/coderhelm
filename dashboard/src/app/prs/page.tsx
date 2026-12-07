@@ -21,11 +21,11 @@ import {
   useWindowedList,
 } from "@/components/list";
 import { ChevronRightIcon } from "@/components/icons";
-import { Menu, type MenuAction } from "@/components/menu";
 import { AvatarGroup, CoderHelmAvatar } from "@/components/support";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
 import { PrDetailPanel } from "./detail";
+import { backfillMonths, NotAvailable, ownersOf, RepoScope, scopeWords, SettingUp, useInstalledRepos } from "./scope";
 import {
   groupByTurn,
   isCoderHelm,
@@ -89,7 +89,7 @@ function typing(e: KeyboardEvent): boolean {
 const rowId = (key: string) => `pr-row-${key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 
 function PrsPage() {
-  const [params, setParams] = useListParams({ org: "", repo: "", turn: "", state: "", person: "", q: "", view: "", stage: "", past: "", pr: "" });
+  const [params, setParams] = useListParams({ org: "", repo: "", turn: "", state: "", person: "", q: "", view: "", stage: "", past: "", open_on: "", pr: "" });
   const phone = usePhone();
   const split = useSplit();
   const [page, setPage] = useState<PrsPage | null>(null);
@@ -202,8 +202,17 @@ function PrsPage() {
   // gets the rows narrowed here, from the stage each row carries.
   const rows = useMemo(() => {
     const all = [...(page?.prs ?? []), ...more];
-    return isStage(params.stage) ? all.filter((r) => !r.stage || r.stage === params.stage) : all;
-  }, [page, more, params.stage]);
+    const byStage = isStage(params.stage) ? all.filter((r) => !r.stage || r.stage === params.stage) : all;
+    // A day from the overview's stage chart: the open pull requests that were
+    // already open at the end of that day (opened on or before it).
+    const end = /^\d{4}-\d{2}-\d{2}$/.test(params.open_on) ? Date.parse(`${params.open_on}T23:59:59.999Z`) : NaN;
+    if (Number.isNaN(end)) return byStage;
+    return byStage.filter((r) => {
+      // Open from the day it was created, drafts included (the stage chart counts them).
+      const t = Date.parse(r.created_at ?? r.ready_at ?? "");
+      return Number.isNaN(t) || t <= end;
+    });
+  }, [page, more, params.stage, params.open_on]);
   const groups = useMemo(() => groupByTurn(rows), [rows]);
   const viewer = page?.viewer ?? null;
   const counts = page?.counts ?? {};
@@ -272,9 +281,21 @@ function PrsPage() {
     return () => document.removeEventListener("keydown", onKey);
   }, [order, focusKey, focusRow, openPr, closePr, params.pr, split]);
 
-  const filtered = !!(params.turn || params.state || params.person || params.q || params.view || params.stage || params.past);
-  const clear = () => setParams({ turn: "", state: "", person: "", q: "", view: "", stage: "", past: "" });
-  const scopeLabel = params.repo || params.org || "every repo";
+  const filtered = !!(params.turn || params.state || params.person || params.q || params.view || params.stage || params.past || params.open_on);
+  const clear = () => setParams({ turn: "", state: "", person: "", q: "", view: "", stage: "", past: "", open_on: "" });
+  const known = useMemo(() => Object.keys(counts.repo ?? {}), [counts.repo]);
+  const installed = useInstalledRepos(known);
+  const owners = ownersOf(installed.repos);
+  const scopeLabel = scopeWords(params, owners.length > 1);
+  const repoHints = useMemo(
+    () => Object.fromEntries(Object.entries(counts.repo ?? {}).map(([r, n]) => [r, `${n} open`])),
+    [counts.repo],
+  );
+  // Nothing read yet in the whole scope: CoderHelm is still setting the page up.
+  const settingUp =
+    !!page && !filtered && page.total === 0 && rows.length === 0 && (!page.synced_at || !!backfillMonths(page.backfill));
+  // The controls are for a list; with no list they would be a row of zeros.
+  const bare = notServed || settingUp || (!!page && !filtered && page.total === 0 && rows.length === 0);
   const detailOpen = !!open;
   const overlay = detailOpen && !split;
   const problems = (page?.sources ?? []).filter((s) => s.read !== "ok");
@@ -285,10 +306,11 @@ function PrsPage() {
         title="Pull requests"
         lead="Every open pull request in your repos, people's and CoderHelm's: where each one is, who has the next move, and what it needs."
         actions={
-          page?.synced_at || page?.backfill?.length ? (
+          // While setting up, the state below says how far it has read.
+          !settingUp && (page?.synced_at || page?.backfill?.length) ? (
             <div className="flex min-w-0 flex-col items-start gap-1 sm:items-end">
               {page?.synced_at && (
-                <span className="text-xs text-zinc-400" data-testid="prs-synced">
+                <span className="text-xs text-fg-muted" data-testid="prs-synced">
                   Synced <Time iso={page.synced_at} />
                 </span>
               )}
@@ -298,31 +320,39 @@ function PrsPage() {
         }
       />
 
-      <Scope
-        org={params.org}
-        repo={params.repo}
-        orgs={Object.keys(counts.org ?? {})}
-        repos={Object.keys(counts.repo ?? {})}
-        onPick={(org, repo) => setParams({ org, repo, pr: "" })}
-      />
+      {!notServed && (
+        <RepoScope
+          className="mt-4"
+          org={params.org}
+          repo={params.repo}
+          repos={installed.repos}
+          loading={installed.loading}
+          hints={repoHints}
+          onPick={({ org, repo }) => setParams({ org, repo, pr: "" })}
+        />
+      )}
 
-      <SavedViews>
-        <ViewButton label="Everything" count={undefined} on={!params.view} onClick={() => setParams({ view: "" })} />
-        {VIEWS.map((v) => (
-          <ViewButton key={v.view} label={v.label} count={counts.views?.[v.view]} on={params.view === v.view} onClick={() => setParams({ view: v.view, turn: "" })} />
-        ))}
-      </SavedViews>
+      {!bare && (
+        <>
+          <SavedViews>
+            <ViewButton label="Everything" count={undefined} on={!params.view} onClick={() => setParams({ view: "" })} />
+            {VIEWS.map((v) => (
+              <ViewButton key={v.view} label={v.label} count={counts.views?.[v.view]} on={params.view === v.view} onClick={() => setParams({ view: v.view, turn: "" })} />
+            ))}
+          </SavedViews>
 
-      <TurnStrip counts={counts.turn ?? {}} value={params.turn} onPick={(t) => setParams({ turn: params.turn === t ? "" : t, view: "" })} />
+          {page && <TurnStrip counts={counts.turn ?? {}} value={params.turn} onPick={(t) => setParams({ turn: params.turn === t ? "" : t, view: "" })} />}
 
-      <OverviewFilters stage={params.stage} past={params.past} onClear={(k) => setParams({ [k]: "" })} />
+          <OverviewFilters stage={params.stage} past={params.past} openOn={params.open_on} onClear={(k) => setParams({ [k]: "" })} />
 
-      <ListToolbar
-        className="mt-4"
-        search={{ value: params.q, onChange: (q) => setParams({ q }, { replace: true }), placeholder: "Search titles, repos, numbers, people", label: "Search pull requests" }}
-        onClear={filtered ? clear : undefined}
-        summary={page ? `Showing ${rows.length} of ${page.total} in ${scopeLabel}` : undefined}
-      />
+          <ListToolbar
+            className="mt-4"
+            search={{ value: params.q, onChange: (q) => setParams({ q }, { replace: true }), placeholder: "Search titles, repos, numbers, people", label: "Search pull requests" }}
+            onClear={filtered ? clear : undefined}
+            summary={page ? `Showing ${rows.length} of ${page.total} in ${scopeLabel}` : undefined}
+          />
+        </>
+      )}
 
       <p role="status" aria-live="polite" className="sr-only" data-testid="prs-announce">
         {announce}
@@ -333,7 +363,7 @@ function PrsPage() {
           key={s.name}
           role="status"
           data-testid="prs-source-problem"
-          className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200 [overflow-wrap:anywhere]"
+          className="mt-3 rounded-lg border border-warn-line bg-warn-soft px-3 py-2 text-sm text-warn-strong [overflow-wrap:anywhere]"
         >
           {s.name === "reconcile" ? "GitHub's full list" : "Live updates"}{" "}
           {s.read === "held" ? "is waiting for GitHub's hourly budget" : "couldn't be read"}
@@ -344,13 +374,15 @@ function PrsPage() {
       <div className={`mt-5 min-w-0 ${detailOpen && split ? "grid grid-cols-[minmax(0,1fr)_minmax(26rem,32rem)] items-start gap-6" : ""}`}>
         <div className="min-w-0">
           {notServed ? (
-            <ListEmpty title="Pull requests arrive with CoderHelm's next update">
-              This install&apos;s CoderHelm doesn&apos;t list pull requests yet. Until it updates, the{" "}
+            <NotAvailable what="Pull requests" testId="prs-not-available">
+              Until then, the{" "}
               <Link href="/reviewer" className={linkButton}>
                 Reviewer
               </Link>{" "}
               shows the pull requests CoderHelm reviewed.
-            </ListEmpty>
+            </NotAvailable>
+          ) : settingUp ? (
+            <SettingUp unit="months" read={backfillMonths(page?.backfill)?.read} total={backfillMonths(page?.backfill)?.total} testId="prs-setting-up" />
           ) : error && !page ? (
             <ListError title="Couldn't read the pull requests" onRetry={() => load()} details={error} />
           ) : loading && !page ? (
@@ -425,7 +457,7 @@ function History({ backfill }: { backfill: PrBackfill[] }) {
   if (reading.length === 0) return null;
   const many = reading.length > 1;
   return (
-    <details className="group min-w-0 max-w-sm text-xs text-zinc-400" data-testid="prs-history">
+    <details className="group min-w-0 max-w-sm text-xs text-fg-muted" data-testid="prs-history">
       <summary className={`flex min-h-11 cursor-pointer list-none flex-col items-start rounded sm:min-h-6 sm:items-end [&::-webkit-details-marker]:hidden ${focusRing}`}>
         {reading.map((b) => (
           <span key={b.owner} className="[overflow-wrap:anywhere]" data-testid="prs-history-line">
@@ -439,14 +471,14 @@ function History({ backfill }: { backfill: PrBackfill[] }) {
           </span>
         ))}
       </summary>
-      <ul className="mt-1 space-y-0.5 rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-left" aria-label="Pull requests read into history, per repo">
+      <ul className="mt-1 space-y-0.5 rounded-lg border border-line bg-raised p-2 text-left" aria-label="Pull requests read into history, per repo">
         {reading
           .flatMap((b) => Object.entries(b.repos ?? {}))
           .sort((x, y) => y[1] - x[1])
           .map(([repo, n]) => (
             <li key={repo} className="flex min-w-0 justify-between gap-4">
               <span className="min-w-0 [overflow-wrap:anywhere]">{repo}</span>
-              <span className="tabular-nums text-zinc-300">{n}</span>
+              <span className="tabular-nums text-fg-secondary">{n}</span>
             </li>
           ))}
       </ul>
@@ -468,8 +500,10 @@ function isStage(v: string): v is PrStage {
 }
 
 /** The filters the overview opens the list with, each one clearable. */
-function OverviewFilters({ stage, past, onClear }: { stage: string; past: string; onClear: (k: "stage" | "past") => void }) {
-  const chips: { k: "stage" | "past"; text: string }[] = [];
+function OverviewFilters({ stage, past, openOn, onClear }: { stage: string; past: string; openOn: string; onClear: (k: "stage" | "past" | "open_on") => void }) {
+  const chips: { k: "stage" | "past" | "open_on"; text: string }[] = [];
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(openOn) ? new Date(`${openOn}T00:00:00Z`) : null;
+  if (day && !Number.isNaN(day.getTime())) chips.push({ k: "open_on", text: `Open on ${day.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(/,/g, "")}` });
   if (isStage(stage)) chips.push({ k: "stage", text: `Stage: ${STAGE_WORDS[stage]}` });
   if (past === "p85" || past === "p95") chips.push({ k: "past", text: `Open past the ${past}` });
   if (chips.length === 0) return null;
@@ -484,96 +518,16 @@ function OverviewFilters({ stage, past, onClear }: { stage: string; past: string
           type="button"
           onClick={() => onClear(c.k)}
           aria-label={`Clear filter: ${c.text}`}
-          className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800/60 px-2.5 text-xs text-zinc-200 hover:bg-zinc-800 ${focusRing}`}
+          className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border border-line-strong bg-control/60 px-2.5 text-xs text-fg-secondary hover:bg-control ${focusRing}`}
           data-testid="prs-filter-chip"
         >
           {c.text}
-          <span aria-hidden="true" className="text-zinc-400">
+          <span aria-hidden="true" className="text-fg-muted">
             &times;
           </span>
         </button>
       ))}
     </div>
-  );
-}
-
-/** The scope as a trail that is also the address: All orgs, then the org, then the repo. Each step is a switcher. */
-function Scope({
-  org,
-  repo,
-  orgs,
-  repos,
-  onPick,
-}: {
-  org: string;
-  repo: string;
-  orgs: string[];
-  repos: string[];
-  onPick: (org: string, repo: string) => void;
-}) {
-  const repoName = repo.split("/")[1];
-  const orgOf = org || repo.split("/")[0] || "";
-  const orgItems: MenuAction[] = [{ label: "All orgs", onSelect: () => onPick("", "") }, ...orgs.map((o) => ({ label: o, onSelect: () => onPick(o, "") }))];
-  const repoItems: MenuAction[] = [
-    { label: `All repos in ${orgOf}`, onSelect: () => onPick(orgOf, "") },
-    ...repos.filter((r) => r.startsWith(`${orgOf}/`)).map((r) => ({ label: r.split("/")[1], onSelect: () => onPick(orgOf, r) })),
-  ];
-  const sep = (
-    <span aria-hidden="true" className="text-zinc-500">
-      <ChevronRightIcon />
-    </span>
-  );
-  return (
-    <nav aria-label="Scope" className="mt-3 min-w-0" data-testid="prs-scope">
-      <ol className="flex min-w-0 flex-wrap items-center gap-1">
-        <li>
-          <ScopeStep label="All orgs" current={!orgOf} menuLabel="Pick an org" items={orgItems} />
-        </li>
-        {orgOf && (
-          <li className="flex min-w-0 items-center gap-1">
-            {sep}
-            <ScopeStep label={orgOf} current={!repoName} menuLabel="Pick a repo" items={repoItems} />
-          </li>
-        )}
-        {orgOf && !repoName && repoItems.length > 1 && (
-          <li className="flex min-w-0 items-center gap-1">
-            {sep}
-            <ScopeStep label="All repos" current={false} menuLabel="Pick a repo" items={repoItems} quiet />
-          </li>
-        )}
-        {repoName && (
-          <li className="flex min-w-0 items-center gap-1">
-            {sep}
-            <ScopeStep label={repoName} current menuLabel="Pick a repo" items={repoItems} />
-          </li>
-        )}
-      </ol>
-    </nav>
-  );
-}
-
-/** One step of the scope trail: a button that opens the choices at that level. */
-function ScopeStep({ label, current, menuLabel, items, quiet = false }: { label: string; current: boolean; menuLabel: string; items: MenuAction[]; quiet?: boolean }) {
-  return (
-    <Menu
-      label={menuLabel}
-      items={items}
-      trigger={
-        <button
-          type="button"
-          aria-current={current ? "page" : undefined}
-          aria-label={`${label}: ${menuLabel.toLowerCase()}`}
-          className={`inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border px-3 text-sm sm:min-h-8 ${
-            current ? "border-zinc-600 bg-zinc-800 font-medium text-zinc-50" : quiet ? "border-zinc-800 bg-transparent text-zinc-400 hover:text-zinc-100" : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
-          } ${focusRing}`}
-        >
-          <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
-          <span aria-hidden="true" className="shrink-0 rotate-90 text-zinc-400">
-            <ChevronRightIcon />
-          </span>
-        </button>
-      }
-    />
   );
 }
 
@@ -606,7 +560,7 @@ function SavedViews({ children }: { children: React.ReactNode }) {
       </nav>
       {more.left && <span aria-hidden="true" data-testid="prs-views-fade-left" className={`${fade} left-0 bg-gradient-to-r`} />}
       {more.right && (
-        <span aria-hidden="true" data-testid="prs-views-more" className={`${fade} right-0 flex items-center justify-end bg-gradient-to-l pr-1 text-zinc-300`}>
+        <span aria-hidden="true" data-testid="prs-views-more" className={`${fade} right-0 flex items-center justify-end bg-gradient-to-l pr-1 text-fg-secondary`}>
           <ChevronRightIcon />
         </span>
       )}
@@ -621,11 +575,11 @@ function ViewButton({ label, count, on, onClick }: { label: string; count?: numb
       aria-pressed={on}
       onClick={onClick}
       className={`inline-flex min-h-11 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm sm:min-h-8 ${
-        on ? "border-zinc-100 bg-zinc-100 font-medium text-zinc-900" : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
+        on ? "border-fg bg-inverse font-medium text-fg-inverse" : "border-line-strong bg-raised text-fg-secondary hover:border-line-emphasis hover:text-fg"
       } ${focusRing}`}
     >
       {label}
-      {count !== undefined && <span className={`tabular-nums text-xs ${on ? "text-zinc-700" : "text-zinc-400"}`}>{count}</span>}
+      {count !== undefined && <span className={`tabular-nums text-xs ${on ? "text-fg-inverse/70" : "text-fg-muted"}`}>{count}</span>}
     </button>
   );
 }
@@ -634,6 +588,9 @@ function ViewButton({ label, count, on, onClick }: { label: string; count?: numb
 function TurnStrip({ counts, value, onPick }: { counts: Partial<Record<PrTurn, number>>; value: string; onPick: (t: PrTurn) => void }) {
   return (
     <div role="group" aria-label="Whose turn" className="mt-3 hidden min-w-0 flex-wrap gap-1.5 sm:flex" data-testid="prs-turns">
+      <span className="mr-1 hidden min-h-8 items-center text-xs text-fg-muted xl:inline-flex" aria-hidden="true">
+        Whose turn
+      </span>
       {TURNS.map((t) => {
         const on = value === t.turn;
         return (
@@ -642,15 +599,18 @@ function TurnStrip({ counts, value, onPick }: { counts: Partial<Record<PrTurn, n
             type="button"
             aria-pressed={on}
             onClick={() => onPick(t.turn)}
-            className={`flex min-h-11 flex-auto basis-40 items-center justify-between gap-3 rounded-lg border px-3 text-left text-sm ${
-              on ? "border-zinc-300 bg-zinc-800 text-zinc-50" : "border-zinc-800 bg-zinc-900/40 text-zinc-300 hover:border-zinc-600"
+            className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-left text-xs ${
+              on ? "border-line-emphasis bg-control text-fg-strong" : "border-line bg-raised/40 text-fg-secondary hover:border-line-emphasis hover:text-fg"
             } ${focusRing}`}
           >
-            <span className="flex items-center gap-2 whitespace-nowrap">
-              {t.turn === "coderhelm" ? <CoderHelmAvatar /> : <ShapeIcon shape={t.turn === "done" ? "check" : t.turn === "machines" ? "bars" : "diamond"} tone={t.tone} live={false} />}
+            <span className="flex items-center gap-1.5">
+              {/* The marks are left out where the five would not fit on one line. */}
+              <span className="hidden h-4 w-4 shrink-0 place-items-center xl:grid [&>span]:!h-4 [&>span]:!w-4">
+                {t.turn === "coderhelm" ? <CoderHelmAvatar /> : <ShapeIcon shape={t.turn === "done" ? "check" : t.turn === "machines" ? "bars" : "diamond"} tone={t.tone} live={false} />}
+              </span>
               <span data-testid="prs-turn-label">{t.label}</span>
             </span>
-            <span className="tabular-nums text-zinc-400">{counts[t.turn] ?? 0}</span>
+            <span className={`tabular-nums ${on ? "text-fg" : "text-fg-muted"}`}>{counts[t.turn] ?? 0}</span>
           </button>
         );
       })}
@@ -751,18 +711,24 @@ function TurnGroup({
       count={count}
       tone={info.tone}
       live={turn === "coderhelm"}
-      description={oldest && turn !== "done" ? `Oldest wait ${oldest}` : undefined}
       actions={
+        <>
+          {oldest && turn !== "done" && (
+            <span className="text-xs tabular-nums text-fg-muted" data-testid="prs-oldest-wait">
+              Oldest wait {oldest}
+            </span>
+          )}
         <button
           type="button"
           aria-expanded={!collapsed}
           aria-controls={listId}
           onClick={onToggle}
-          className={`inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 sm:min-h-8 ${focusRing}`}
+          className={`inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs text-fg-muted hover:bg-control hover:text-fg-secondary sm:min-h-8 ${focusRing}`}
         >
           {collapsed ? "Show" : "Hide"}
           <span className="sr-only"> {info.label}</span>
         </button>
+        </>
       }
     >
       {!collapsed && (
@@ -844,7 +810,7 @@ function PrItem({
         onFocus,
         ...({ "data-pr-key": row.key } as Record<string, string>),
       }}
-      className={`outline-none focus-visible:bg-zinc-800/60 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-300 ${open ? "bg-zinc-800/50" : ""}`}
+      className={`outline-none focus-visible:bg-control/60 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg-secondary ${open ? "bg-control/50" : ""}`}
       testId="pr-row"
       data={{ state: String(row.state), turn: String(row.turn) }}
       eyebrow={
@@ -869,7 +835,7 @@ function PrItem({
       meta={[
         helm ? (
           <span key="a" className="inline-flex flex-wrap items-center gap-1">
-            <span className="shrink-0 whitespace-nowrap text-zinc-200">CoderHelm</span>
+            <span className="shrink-0 whitespace-nowrap text-fg-secondary">CoderHelm</span>
             <Chip tone="live" title="CoderHelm is an AI agent">
               AI
             </Chip>
@@ -884,7 +850,7 @@ function PrItem({
           </span>
         ) : null,
         checks ? (
-          <span key="c" className={checks.failed ? "text-red-300" : undefined} title={checks.required_failed?.length ? `Required failing: ${checks.required_failed.join(", ")}` : undefined}>
+          <span key="c" className={checks.failed ? "text-bad" : undefined} title={checks.required_failed?.length ? `Required failing: ${checks.required_failed.join(", ")}` : undefined}>
             {checks.failed ? "✗" : checks.running ? "○" : "✓"} {checks.passed}/{checks.total} checks
           </span>
         ) : null,
@@ -905,7 +871,7 @@ function PrItem({
           </span>
         ) : null,
         ...modifiers.map((m) => (
-          <span key={`m-${m}`} className={m === "stale" ? "text-amber-300" : undefined}>
+          <span key={`m-${m}`} className={m === "stale" ? "text-warn" : undefined}>
             {m === "agent_authored" ? "agent-authored" : m}
           </span>
         )),
@@ -914,10 +880,10 @@ function PrItem({
       chips={
         <>
           <span className="inline-flex items-center gap-1.5 text-xs" data-testid="pr-next">
-            <span className="text-zinc-400">Next</span>
+            <span className="text-fg-muted">Next</span>
             {nextHelm && <CoderHelmAvatar />}
-            <span className="font-medium text-zinc-100">{actor}</span>
-            {wait && <span className="tabular-nums text-zinc-400">{wait}</span>}
+            <span className="font-medium text-fg">{actor}</span>
+            {wait && <span className="tabular-nums text-fg-muted">{wait}</span>}
           </span>
           <AvatarGroup people={people} max={2} label="People on it" />
         </>

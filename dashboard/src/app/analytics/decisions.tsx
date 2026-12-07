@@ -27,7 +27,7 @@ function basis(r: DecisionRate, what: string) {
 }
 
 function where(e: DecisionRate["examples"][number]) {
-  if (e.run_id) return <Link href={`/runs/detail?id=${e.run_id}`} className="text-zinc-100 underline-offset-2 hover:underline">Open run</Link>;
+  if (e.run_id) return <Link href={`/runs/detail?id=${e.run_id}`} className="text-fg underline-offset-2 hover:underline">Open run</Link>;
   if (e.repo && e.pr_number) return `${e.repo} #${e.pr_number}`;
   return "—";
 }
@@ -93,8 +93,8 @@ export function DecisionsSection({ days }: { days: number }) {
         />
       </div>
       {stops.wrong + blocks.wrong > 0 && (
-        <p className="mt-3 text-sm text-zinc-400">
-          <button type="button" onClick={download} disabled={exporting} className="text-zinc-100 underline underline-offset-2 hover:text-white disabled:opacity-60" data-testid="export-decisions">
+        <p className="mt-3 text-sm text-fg-muted">
+          <button type="button" onClick={download} disabled={exporting} className="text-fg underline underline-offset-2 hover:text-fg-strong disabled:opacity-60" data-testid="export-decisions">
             {exporting ? "Exporting…" : "Export them as replay cases"}
           </button>{" "}
           to add to the replay suite (remove names before committing them).

@@ -123,18 +123,18 @@ export function InstallNeededNow({
   );
 
   if (s.denied) {
-    return <p className="text-sm text-zinc-400" data-testid="install-needed-denied">An install admin adds it from this card with the next version update. Nothing is needed in AWS.</p>;
+    return <p className="text-sm text-fg-muted" data-testid="install-needed-denied">An install admin adds it from this card with the next version update. Nothing is needed in AWS.</p>;
   }
   if (!data) {
-    return <p className="text-sm text-zinc-400">Checking for the update that adds it…</p>;
+    return <p className="text-sm text-fg-muted">Checking for the update that adds it…</p>;
   }
 
   if (running) {
     const step = running.status === "review" ? "review" : running.status === "preparing" ? "preparing" : "applying";
     return (
       <div className="flex flex-col gap-3" data-testid="install-needed-running">
-        <p role="status" className="flex items-center gap-2 text-sm text-zinc-300">
-          <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-zinc-700 border-t-zinc-300 motion-reduce:animate-none" />
+        <p role="status" className="flex items-center gap-2 text-sm text-fg-secondary">
+          <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-fg-secondary motion-reduce:animate-none" />
           <span>
             Arrives with the update{running.version ? ` to ${running.version}` : ""} installing now. This card checks again when it finishes.
           </span>
@@ -171,7 +171,7 @@ export function InstallNeededNow({
     };
     return (
       <div className="flex flex-col gap-2" data-testid="install-needed-update">
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-fg-secondary">
           {latest} adds it to this install&apos;s own read role. Nothing is needed in AWS. The update may change what CoderHelm&apos;s own roles may do, always
           inside this install&apos;s permission limit; anything that would replace data asks you first.
         </p>
@@ -181,7 +181,7 @@ export function InstallNeededNow({
           </button>
           {checkAgain}
         </div>
-        {note && <p className="text-sm text-amber-300" role="status">{note}</p>}
+        {note && <p className="text-sm text-warn" role="status">{note}</p>}
       </div>
     );
   }
@@ -191,7 +191,7 @@ export function InstallNeededNow({
   if (problem?.code === "install_boundary") {
     return (
       <div className="flex flex-col gap-2" data-testid="install-needed-boundary">
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-fg-secondary">
           {data.current.version ?? "This version"} grants it, but {problem.message.charAt(0).toLowerCase() + problem.message.slice(1)} {problem.fix}
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -211,7 +211,7 @@ export function InstallNeededNow({
   }
   return (
     <div className="flex flex-col gap-2" data-testid="install-needed-current">
-      <p className="text-sm text-zinc-300">
+      <p className="text-sm text-fg-secondary">
         IAM&apos;s policy simulator says {role ? <Code>{role}</Code> : "this install's read role"} isn&apos;t allowed{" "}
         {missing.map((a, i) => (
           <span key={a}>
@@ -259,23 +259,23 @@ export function OptionalReads({
   if (!groups.length) return null;
   const off = groups.filter((g) => g.missing.length > 0);
   return (
-    <details className="group rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid={`aws-optional-${account}`}>
+    <details className="group rounded-lg border border-line bg-surface" data-testid={`aws-optional-${account}`}>
       <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-3 text-sm marker:hidden">
-        <span className="font-medium text-zinc-100">
+        <span className="font-medium text-fg">
           {off.length ? `Optional, off: ${off.length} read${off.length === 1 ? "" : "s"}` : "Optional reads: all on"}
-          <svg aria-hidden="true" viewBox="0 0 16 16" className="ml-2 inline-block h-3 w-3 text-zinc-500 transition-transform group-open:rotate-90 motion-reduce:transition-none">
+          <svg aria-hidden="true" viewBox="0 0 16 16" className="ml-2 inline-block h-3 w-3 text-fg-subtle transition-transform group-open:rotate-90 motion-reduce:transition-none">
             <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
-        <span className="min-w-0 text-zinc-400 [overflow-wrap:anywhere]">{(off.length ? off : groups).map((g) => g.name).join(", ")}</span>
+        <span className="min-w-0 text-fg-muted [overflow-wrap:anywhere]">{(off.length ? off : groups).map((g) => g.name).join(", ")}</span>
       </summary>
-      <div className="border-t border-zinc-800 px-4 py-3">
-        <p className="text-sm text-zinc-400" data-testid="aws-optional-where">
+      <div className="border-t border-line px-4 py-3">
+        <p className="text-sm text-fg-muted" data-testid="aws-optional-where">
           {install
             ? "This install's own account: CoderHelm switches these on its own stack. You review the read-only permissions first; nothing else changes."
             : `AWS account ${account}: turned on in AWS with the role's one-click stack update, which adds exactly these read-only permissions.`}
         </p>
-        <ul className="mt-3 flex flex-col divide-y divide-zinc-800">
+        <ul className="mt-3 flex flex-col divide-y divide-line">
           {groups.map((g) => (
             <li key={g.key} className="min-w-0 py-3 first:pt-0 last:pb-0" data-testid={`aws-optional-${g.key}`}>
               <OptionalRow g={g} install={install} s={s} canEdit={canEdit} onPressedOutside={onPressedOutside} onDone={onDone} />
@@ -308,8 +308,8 @@ function OptionalRow({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-zinc-100">{g.name}</p>
-          <p className="mt-0.5 text-sm text-zinc-400">{meta?.note ?? g.why}</p>
+          <p className="text-sm font-medium text-fg">{g.name}</p>
+          <p className="mt-0.5 text-sm text-fg-muted">{meta?.note ?? g.why}</p>
         </div>
         {!install && canEdit && g.turn_on_url ? (
           <a
@@ -328,7 +328,7 @@ function OptionalRow({
       </div>
       {install && meta && s ? <InstallSwitch g={g} param={meta.param} s={s} canEdit={canEdit} blocked={blocked} onDone={onDone} /> : null}
       {!install && blocked ? (
-        <p className="text-sm text-amber-300">A permissions boundary on the role blocks these; remove it or add them to it, then check again.</p>
+        <p className="text-sm text-warn">A permissions boundary on the role blocks these; remove it or add them to it, then check again.</p>
       ) : null}
     </div>
   );
@@ -417,8 +417,8 @@ function InstallSwitch({
     const what = adding ? "Turning on" : "Turning off";
     if (live.status === "review") {
       return (
-        <div className="rounded-lg border border-zinc-700 bg-zinc-950/60 p-3" data-testid={`install-switch-review-${param}`}>
-          <p className="text-sm font-medium text-zinc-100">
+        <div className="rounded-lg border border-line-strong bg-inset p-3" data-testid={`install-switch-review-${param}`}>
+          <p className="text-sm font-medium text-fg">
             {adding ? "These read-only permissions will be added to" : "These read-only permissions will be removed from"} this install&apos;s own roles:
           </p>
           <p className="mt-2 flex flex-wrap gap-1.5">
@@ -428,13 +428,13 @@ function InstallSwitch({
               </Code>
             ))}
           </p>
-          <p className="mt-2 text-xs text-zinc-400">
+          <p className="mt-2 text-xs text-fg-muted">
             Only {param} changes, on {live.version ?? "the running release"}. {live.preflight?.length ? "" : "The update role may make every change it needs. "}
             If it fails, AWS puts everything back.
           </p>
           {live.permission_changes?.length ? (
-            <details className="mt-2 text-xs text-zinc-400">
-              <summary className="cursor-pointer text-zinc-300">As CloudFormation lists it</summary>
+            <details className="mt-2 text-xs text-fg-muted">
+              <summary className="cursor-pointer text-fg-secondary">As CloudFormation lists it</summary>
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 {live.permission_changes.map((c) => (
                   <li key={c} className="[overflow-wrap:anywhere]">
@@ -451,15 +451,15 @@ function InstallSwitch({
               </button>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-amber-300">{live.hold || "CoderHelm can't apply this one here: an AWS admin executes it in the AWS console."}</p>
+            <p className="mt-2 text-sm text-warn">{live.hold || "CoderHelm can't apply this one here: an AWS admin executes it in the AWS console."}</p>
           )}
-          {error && <p className="mt-2 text-sm text-red-300" role="alert">{error}</p>}
+          {error && <p className="mt-2 text-sm text-bad" role="alert">{error}</p>}
         </div>
       );
     }
     return (
-      <p role="status" className="flex items-center gap-2 text-sm text-zinc-300" data-testid={`install-switch-progress-${param}`}>
-        <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-zinc-700 border-t-zinc-300 motion-reduce:animate-none" />
+      <p role="status" className="flex items-center gap-2 text-sm text-fg-secondary" data-testid={`install-switch-progress-${param}`}>
+        <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-fg-secondary motion-reduce:animate-none" />
         {live.status === "preparing"
           ? `${what}: AWS is preparing the change, about a minute.`
           : `${what}: AWS is applying the change to this install's own roles, a few minutes. Nothing else changes.`}
@@ -481,13 +481,13 @@ function InstallSwitch({
   ) : null;
 
   if (value === undefined) {
-    return s.denied ? <p className="text-sm text-zinc-400">An install admin switches this from here.</p> : result;
+    return s.denied ? <p className="text-sm text-fg-muted">An install admin switches this from here.</p> : result;
   }
   if (value === null) {
     return (
       <>
         {result}
-        <p className="text-sm text-zinc-400" data-testid={`install-switch-later-${param}`}>
+        <p className="text-sm text-fg-muted" data-testid={`install-switch-later-${param}`}>
           {s.data?.current.version ?? "This version"} doesn&apos;t have this switch yet: it arrives with the next update{s.data?.update_available ? " (Update now, above)" : ""}.
         </p>
       </>
@@ -498,7 +498,7 @@ function InstallSwitch({
     <div className="flex flex-col gap-2">
       {result}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className={`text-sm ${on ? "text-zinc-200" : "text-zinc-400"}`} data-testid={`install-switch-state-${param}`}>
+        <span className={`text-sm ${on ? "text-fg" : "text-fg-muted"}`} data-testid={`install-switch-state-${param}`}>
           {on ? (blocked ? "On, blocked by this install's permission limit" : g.missing.length ? "On, the role doesn't have it yet" : "On") : "Off"}
         </span>
         {canEdit && (
@@ -517,7 +517,7 @@ function InstallSwitch({
         )}
       </div>
       {on && blocked ? (
-        <p className="text-sm text-amber-300" data-testid={`install-switch-blocked-${param}`}>
+        <p className="text-sm text-warn" data-testid={`install-switch-blocked-${param}`}>
           The role&apos;s policy has these, but this install&apos;s permission limit doesn&apos;t allow them yet. An AWS admin applies the install&apos;s access update
           once{s.data?.native?.access?.link ? "" : " (Settings, System, Permissions)"}; no version update can widen the limit.
           {s.data?.native?.access?.link ? (
@@ -530,7 +530,7 @@ function InstallSwitch({
           ) : null}
         </p>
       ) : null}
-      {error && <p className="text-sm text-red-300" role="alert">{error}</p>}
+      {error && <p className="text-sm text-bad" role="alert">{error}</p>}
     </div>
   );
 }

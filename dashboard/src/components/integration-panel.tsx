@@ -29,7 +29,7 @@ export function PanelSection({ title, children, testId }: { title: string; child
   const id = useId();
   return (
     <section aria-labelledby={id} data-testid={testId} className="min-w-0">
-      <h3 id={id} className="text-sm font-semibold text-zinc-100">
+      <h3 id={id} className="text-sm font-semibold text-fg">
         {title}
       </h3>
       <div className="mt-2 flex min-w-0 flex-col gap-3">{children}</div>
@@ -60,8 +60,8 @@ export function ConnectionFacts({ item, extra = [] }: { item: Integration; extra
     <dl data-testid="connection-facts" className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
       {facts.map((f) => (
         <div key={f.label} className="contents">
-          <dt className="text-zinc-400">{f.label}</dt>
-          <dd className="min-w-0 text-zinc-200">{f.value}</dd>
+          <dt className="text-fg-muted">{f.label}</dt>
+          <dd className="min-w-0 text-fg">{f.value}</dd>
         </div>
       ))}
     </dl>
@@ -69,11 +69,11 @@ export function ConnectionFacts({ item, extra = [] }: { item: Integration; extra
 }
 
 const USE_STATE: Record<IntegrationUse["state"], { label: string; dot: string; text: string }> = {
-  on: { label: "On", dot: "bg-emerald-400", text: "text-zinc-200" },
-  attention: { label: "Needs attention", dot: "bg-amber-400", text: "text-amber-300" },
-  ready: { label: "Off", dot: "bg-zinc-600", text: "text-zinc-400" },
-  needs: { label: "Not connected", dot: "bg-zinc-600", text: "text-zinc-400" },
-  off: { label: "Off", dot: "bg-zinc-600", text: "text-zinc-400" },
+  on: { label: "On", dot: "bg-good-solid", text: "text-fg" },
+  attention: { label: "Needs attention", dot: "bg-warn-solid", text: "text-warn" },
+  ready: { label: "Off", dot: "bg-line-emphasis", text: "text-fg-muted" },
+  needs: { label: "Not connected", dot: "bg-line-emphasis", text: "text-fg-muted" },
+  off: { label: "Off", dot: "bg-line-emphasis", text: "text-fg-muted" },
 };
 
 /**
@@ -95,7 +95,7 @@ export function UsesList({
   if (uses.length === 0) return null;
   return (
     <PanelSection title="Used for" testId="integration-uses">
-      <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+      <ul className="divide-y divide-line rounded-lg border border-line">
         {uses.map((u) => {
           const st = USE_STATE[u.state];
           const a = u.action;
@@ -106,14 +106,14 @@ export function UsesList({
             <li key={u.id} data-testid={`use-${u.id}`} data-state={u.state} className="flex min-w-0 flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <div className="min-w-0 text-sm">
                 <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                  <span className="font-medium text-zinc-100">{u.label}</span>
+                  <span className="font-medium text-fg">{u.label}</span>
                   <span className={`inline-flex items-center gap-1.5 ${st.text}`}>
                     <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${st.dot}`} />
                     {st.label}
                   </span>
-                  {u.state === "on" && u.how && <span className="text-zinc-400">with {u.how}</span>}
+                  {u.state === "on" && u.how && <span className="text-fg-muted">with {u.how}</span>}
                 </p>
-                {u.detail && u.state !== "on" && <p className="mt-0.5 text-zinc-400">{u.detail}</p>}
+                {u.detail && u.state !== "on" && <p className="mt-0.5 text-fg-muted">{u.detail}</p>}
               </div>
               {canEdit && own && a.kind === "link" && (
                 <Link href={a.href} className={`${buttonClass("secondary", "sm")} shrink-0 self-start`}>
@@ -205,7 +205,7 @@ export function SignInControl({
           </button>
         )}
       </div>
-      <p id={noteId} role="status" aria-live="polite" className="text-sm text-zinc-400" data-testid={`${testId}-note`}>
+      <p id={noteId} role="status" aria-live="polite" className="text-sm text-fg-muted" data-testid={`${testId}-note`}>
         {state.stage === "waiting"
           ? `Finish signing in in the ${name} tab. This page updates on its own; the sign-in stays open for ${spanWords(seconds)}.`
           : state.stage === "starting"
@@ -240,10 +240,10 @@ export function Way({ title, when, children, testId }: { title: string; when?: R
   const id = useId();
   return (
     <section aria-labelledby={id} data-testid={testId} className="min-w-0">
-      <h4 id={id} className="text-sm font-medium text-zinc-200">
+      <h4 id={id} className="text-sm font-medium text-fg">
         {title}
       </h4>
-      {when && <p className="mt-0.5 text-sm text-zinc-400">{when}</p>}
+      {when && <p className="mt-0.5 text-sm text-fg-muted">{when}</p>}
       <div className="mt-3 flex min-w-0 flex-col gap-3">{children}</div>
     </section>
   );
@@ -259,8 +259,8 @@ export function PanelDetails({ rows }: { rows: Fact[] }) {
         <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 pt-1 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
           {shown.map((f) => (
             <div key={f.label} className="contents">
-              <dt className="text-zinc-400">{f.label}</dt>
-              <dd className="min-w-0 text-zinc-200">{f.value}</dd>
+              <dt className="text-fg-muted">{f.label}</dt>
+              <dd className="min-w-0 text-fg">{f.value}</dd>
             </div>
           ))}
         </dl>
@@ -287,10 +287,10 @@ export function DangerRow({
   testId?: string;
 }) {
   return (
-    <div data-testid={testId} className="flex min-w-0 flex-col gap-3 rounded-lg border border-red-500/20 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div data-testid={testId} className="flex min-w-0 flex-col gap-3 rounded-lg border border-bad-line px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 text-sm">
-        <p className="font-medium text-zinc-100">{title}</p>
-        <p className="mt-0.5 text-zinc-400">{children}</p>
+        <p className="font-medium text-fg">{title}</p>
+        <p className="mt-0.5 text-fg-muted">{children}</p>
       </div>
       <button type="button" onClick={onClick} disabled={busy} className={`${dangerButton} shrink-0 self-start sm:self-auto`}>
         {label}

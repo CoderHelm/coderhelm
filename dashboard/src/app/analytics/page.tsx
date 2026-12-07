@@ -19,6 +19,7 @@ import { DecisionsSection } from "./decisions";
 import { SecuritySection } from "./security";
 import { InfraSecuritySection } from "./infra-security";
 import { TokenTiles, TokenUseSection } from "./token-use";
+import { CHART } from "@/lib/tokens";
 
 const PERIODS: { value: `${AnalyticsPeriod}`; label: string }[] = [
   { value: "7", label: "7 days" },
@@ -108,7 +109,7 @@ function UsageNote({ stats }: { stats: Stats | null }) {
     },
   ].filter((x): x is { key: string; text: string; why: string } => !!x);
   return (
-    <div className="mt-3 text-xs text-zinc-400" data-testid="usage-note">
+    <div className="mt-3 text-xs text-fg-muted" data-testid="usage-note">
       <p>
         Token totals this month include{" "}
         {parts.map((x, i) => (
@@ -243,8 +244,8 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
 
   if (nothing) {
     return (
-      <div className="mt-6 rounded-lg border border-zinc-800 bg-zinc-900/50 p-6 text-sm text-zinc-400">
-        <p className="text-zinc-200">Nothing to show for {span} yet.</p>
+      <div className="mt-6 rounded-lg border border-line bg-surface p-6 text-sm text-fg-muted">
+        <p className="text-fg">Nothing to show for {span} yet.</p>
         <p className="mt-1">Numbers appear here as CoderHelm works on tickets, reviews pull requests and looks things up. Try a longer period, or another repository.</p>
       </div>
     );
@@ -281,11 +282,11 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
           <div className="h-56" role="img" aria-label="Bar chart of pull requests opened and merged per day">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.daily} barGap={2} barCategoryGap="20%">
-                <CartesianGrid vertical={false} stroke="#27272a" />
+                <CartesianGrid vertical={false} stroke={CHART.grid} />
                 <XAxis dataKey="day" tickFormatter={shortDay} {...axis} minTickGap={24} />
                 <YAxis allowDecimals={false} width={28} {...axis} />
-                <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip />} />
-                <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} iconType="circle" iconSize={8} />
+                <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip />} />
+                <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} iconType="circle" iconSize={8} />
                 <Bar dataKey="prs_opened" name="Opened" fill={SERIES.first} radius={[4, 4, 0, 0]} maxBarSize={18} />
                 <Bar dataKey="merged" name="Merged" fill={SERIES.second} radius={[4, 4, 0, 0]} maxBarSize={18} />
               </BarChart>
@@ -297,15 +298,15 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
           table={<Table label="Tokens per day" head={["Day", "Tokens", "Runs"]} rows={data.daily.map((r) => [shortDay(r.day), tokens(r.tokens ?? 0), r.runs])} empty="No days." />}
         >
           {data.daily.every((r) => !r.tokens) ? (
-            <div className="flex h-56 items-center justify-center text-sm text-zinc-400" data-testid="tokens-empty">No AI usage recorded in this period.</div>
+            <div className="flex h-56 items-center justify-center text-sm text-fg-muted" data-testid="tokens-empty">No AI usage recorded in this period.</div>
           ) : (
           <div className="h-56" role="img" aria-label="Bar chart of tokens used per day">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.daily} barCategoryGap="20%">
-                <CartesianGrid vertical={false} stroke="#27272a" />
+                <CartesianGrid vertical={false} stroke={CHART.grid} />
                 <XAxis dataKey="day" tickFormatter={shortDay} {...axis} minTickGap={24} />
                 <YAxis width={44} tickFormatter={(v: number) => tokens(v)} {...axis} />
-                <Tooltip cursor={{ fill: "#27272a66" }} content={<ChartTip format={(v) => `${tokens(v)} tokens`} />} />
+                <Tooltip cursor={{ fill: CHART.cursorFill }} content={<ChartTip format={(v) => `${tokens(v)} tokens`} />} />
                 <Bar dataKey="tokens" name="Tokens" fill={SERIES.first} radius={[4, 4, 0, 0]} maxBarSize={18} />
               </BarChart>
             </ResponsiveContainer>
@@ -322,7 +323,7 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
         (data.comparison ? (
           <Comparison c={data.comparison} period={data.period} previous={data.previous_period} mtd={mtd} />
         ) : (
-          <p className="mt-10 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400">No comparison for this period yet.</p>
+          <p className="mt-10 rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">No comparison for this period yet.</p>
         ))}
 
       {tab === "tokens" && <TokenUseSection tu={data.token_use} span={span} vs={vs} />}
@@ -332,7 +333,7 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
       <Section title="Where it struggles" id="struggles" description="Failed runs grouped by what went wrong, those a person retried included. Open the latest run of a group: its page says what to do next.">
         <FailureTable data={data} span={span} />
         {(data.ci.runs_with_red_ci > 0 || (data.ci.red_on_base_runs ?? 0) > 0) && (
-          <p className="mt-3 text-sm text-zinc-400" data-testid="ci-line">
+          <p className="mt-3 text-sm text-fg-muted" data-testid="ci-line">
             CI went red on {plural(data.ci.runs_with_red_ci, "run")}
             {(data.ci.red_on_base_runs ?? 0) > 0 && <>, plus {plural(data.ci.red_on_base_runs ?? 0, "run")} red only on failures that aren&apos;t the change&apos;s (a check that already fails on the base branch, or a test its fix round showed fails outside the change)</>}
             . CoderHelm tried {plural(data.ci.fix_attempts, "fix", "fixes")}, pushed {plural(data.ci.fix_commits, "change")}, and {count(data.ci.fixed_by_coderhelm)} ended green after its fixes.
@@ -340,7 +341,7 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
         )}
         {data.ci.outcomes && <CiOutcomes ci={data.ci} outcomes={data.ci.outcomes} />}
         {!!((data.ci.ended_wrong?.completed_with_red_ci ?? 0) + (data.ci.ended_wrong?.completed_after_stop ?? 0)) && (
-          <p className="mt-3 text-sm text-red-300" data-testid="ended-wrong" role="status">
+          <p className="mt-3 text-sm text-bad" data-testid="ended-wrong" role="status">
             {(data.ci.ended_wrong?.completed_with_red_ci ?? 0) > 0 && (
               <>
                 {plural(data.ci.ended_wrong?.completed_with_red_ci ?? 0, "run")} ended done with its CI still red
@@ -393,14 +394,14 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
             grow={[1]}
             rows={data.failed_recent.map((r) => [
               <span key={r.run_id} className="block min-w-0">
-                <Link href={`/runs/detail?id=${r.run_id}`} className="text-zinc-100 underline-offset-2 hover:underline">{r.title || `Run ${r.run_id}`}</Link>
-                <span className="block text-xs text-zinc-400">
+                <Link href={`/runs/detail?id=${r.run_id}`} className="text-fg underline-offset-2 hover:underline">{r.title || `Run ${r.run_id}`}</Link>
+                <span className="block text-xs text-fg-muted">
                   {r.repo}
                   {r.stage && <>{" · "}{stepLabel(r.stage)}</>}
                   {r.retried && <>{" · "}retried by a person</>}
                 </span>
               </span>,
-              <span key="reason" className="text-xs text-zinc-300" title={r.reason}>{r.reason}</span>,
+              <span key="reason" className="text-xs text-fg-secondary" title={r.reason}>{r.reason}</span>,
             ])}
             empty={`No failed runs in ${span}.`}
           />
@@ -444,8 +445,8 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
             head={["Pull request", "Time to merge", "People's commits"]}
             rows={data.merged_recent.map((r) => [
               <span key={r.run_id} className="block min-w-0">
-                <Link href={`/runs/detail?id=${r.run_id}`} className="text-zinc-100 underline-offset-2 hover:underline">{r.title || `Run ${r.run_id}`}</Link>
-                <span className="block text-xs text-zinc-400">
+                <Link href={`/runs/detail?id=${r.run_id}`} className="text-fg underline-offset-2 hover:underline">{r.title || `Run ${r.run_id}`}</Link>
+                <span className="block text-xs text-fg-muted">
                   {r.repo}
                   {r.pr_url && (
                     <>
@@ -518,7 +519,7 @@ function change(cur: number, prev: number): { text: string; tone: "up" | "down" 
   return pctChange > 0 ? { text: `↑ +${rounded}%`, tone: "up" } : { text: `↓ −${rounded}%`, tone: "down" };
 }
 
-const TONE = { up: "text-emerald-400", down: "text-rose-400", flat: "text-zinc-400" };
+const TONE = { up: "text-good", down: "text-bad", flat: "text-fg-muted" };
 
 /** How far the count of earlier deploys got: "12 of 40 repositories" once the first pass reports, and when it resumes while it waits out GitHub's hourly limit. */
 function countingProgress(p: AnalyticsComparison["deploys_backfill_progress"]) {
@@ -531,8 +532,8 @@ function countingProgress(p: AnalyticsComparison["deploys_backfill_progress"]) {
 }
 
 function Change({ cur, prev, comparable = true, counting = false, progress = null }: { cur: number; prev: number; comparable?: boolean; counting?: boolean; progress?: string | null }) {
-  if (counting) return <span className="text-zinc-500">{progress ? `Counting earlier deploys: ${progress}` : "Counting earlier deploys…"}</span>;
-  if (!comparable) return <span className="text-zinc-500">Not comparable</span>;
+  if (counting) return <span className="text-fg-subtle">{progress ? `Counting earlier deploys: ${progress}` : "Counting earlier deploys…"}</span>;
+  if (!comparable) return <span className="text-fg-subtle">Not comparable</span>;
   const c = change(cur, prev);
   return <span className={`font-medium ${TONE[c.tone]}`}>{c.text}</span>;
 }
@@ -574,13 +575,13 @@ function CompareTip({ active, payload, rows }: { active?: boolean; payload?: { n
   const row = payload[0].payload;
   const day = (d: string | null) => (d ? shortDay(d) : "—");
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-950/95 px-3 py-2 shadow-xl">
-      <p className="mb-1 text-xs text-zinc-400">Day {row.offset + 1} of {rows.length}</p>
+    <div className="rounded-lg border border-line bg-canvas/95 px-3 py-2 shadow-popover">
+      <p className="mb-1 text-xs text-fg-muted">Day {row.offset + 1} of {rows.length}</p>
       {payload.map((p, i) => (
         <div key={p.name} className="flex items-center gap-2 text-xs">
           <span className="h-2 w-2 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-          <span className="text-zinc-400">{i === 0 ? day(row.day) : day(row.previous_day)}</span>
-          <span className="ml-auto pl-3 font-medium tabular-nums text-zinc-100">{p.value == null ? "—" : count(p.value)}</span>
+          <span className="text-fg-muted">{i === 0 ? day(row.day) : day(row.previous_day)}</span>
+          <span className="ml-auto pl-3 font-medium tabular-nums text-fg">{p.value == null ? "—" : count(p.value)}</span>
         </div>
       ))}
     </div>
@@ -654,10 +655,10 @@ function Comparison({ c, period, previous, mtd }: { c: AnalyticsComparison; peri
       id="compare"
       description={`${cur} against ${prev}${mtd ? ", the same time into the month" : ""}. Each thing is counted once: a ticket with three runs is one ticket, a PR reviewed five times is one PR reviewed and five reviews.`}
     >
-      <div className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900/50">
+      <div className="overflow-x-auto rounded-lg border border-line bg-surface">
         <table className="w-full text-sm" aria-label="Compared with the period before">
           <thead>
-            <tr className="border-b border-zinc-800 text-xs text-zinc-400">
+            <tr className="border-b border-line text-xs text-fg-muted">
               <th scope="col" className="px-3 py-2.5 text-left font-medium sm:px-4">Metric</th>
               <th scope="col" className={`${cell} font-medium`}>{prev}</th>
               <th scope="col" className={`${cell} font-medium`}>{cur}</th>
@@ -665,36 +666,36 @@ function Comparison({ c, period, previous, mtd }: { c: AnalyticsComparison; peri
               {full && <th scope="col" className={`${cell} ${wide} font-medium`}>{fullLabel}</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800">
+          <tbody className="divide-y divide-line">
             {METRICS.map((m) => (
               <tr key={m.key}>
-                <th scope="row" className={`min-w-0 px-3 py-2.5 text-left font-normal sm:px-4 ${m.sub ? "pl-6 text-zinc-400 sm:pl-8" : "text-zinc-100"}`}>
+                <th scope="row" className={`min-w-0 px-3 py-2.5 text-left font-normal sm:px-4 ${m.sub ? "pl-6 text-fg-muted sm:pl-8" : "text-fg"}`}>
                   {m.sub ? "·\u00a0" : ""}
                   {m.label}
                 </th>
-                <td className={`${cell} text-zinc-300`}>
-                  {m.note === "deploys" && deployState === "counting" ? <span className="text-zinc-500">Counting…</span> : withFailed(c.previous, m)}
+                <td className={`${cell} text-fg-secondary`}>
+                  {m.note === "deploys" && deployState === "counting" ? <span className="text-fg-subtle">Counting…</span> : withFailed(c.previous, m)}
                 </td>
-                <td className={`${cell} text-zinc-300`}>
+                <td className={`${cell} text-fg-secondary`}>
                   {withFailed(c.current, m)}
-                  {m.note === "deploys" && deployState === "counting" && <span className="text-zinc-500"> so far</span>}
+                  {m.note === "deploys" && deployState === "counting" && <span className="text-fg-subtle"> so far</span>}
                 </td>
                 <td className={cell}>
                   {m.note === "deploys" && deployState === "counting" ? (
-                    m.sub ? <span className="text-zinc-500">Counting…</span> : <Change cur={0} prev={0} counting progress={progress} />
+                    m.sub ? <span className="text-fg-subtle">Counting…</span> : <Change cur={0} prev={0} counting progress={progress} />
                   ) : (
                     <Change cur={c.current[m.key]} prev={c.previous[m.key]} comparable={(m.note !== "people" || c.people_comparable) && (m.note !== "deploys" || deployState === "known")} />
                   )}
                 </td>
-                {full && <td className={`${cell} ${wide} text-zinc-300`}>{m.note === "deploys" && deployState === "counting" ? "…" : withFailed(full, m)}</td>}
+                {full && <td className={`${cell} ${wide} text-fg-secondary`}>{m.note === "deploys" && deployState === "counting" ? "…" : withFailed(full, m)}</td>}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {full && <p className="mt-2 text-xs text-zinc-400 sm:hidden">{fullLabel} shows on a wider screen.</p>}
+      {full && <p className="mt-2 text-xs text-fg-muted sm:hidden">{fullLabel} shows on a wider screen.</p>}
       {notes.length > 0 && (
-        <ul className="mt-3 space-y-1 text-xs text-zinc-400" data-testid="compare-notes">
+        <ul className="mt-3 space-y-1 text-xs text-fg-muted" data-testid="compare-notes">
           {notes.map((n) => (
             <li key={n}>{n}</li>
           ))}
@@ -716,11 +717,11 @@ function Comparison({ c, period, previous, mtd }: { c: AnalyticsComparison; peri
           <div className="h-56" role="img" aria-label={`Line chart of ${label} so far by day, ${cur} against ${prev}`}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={c.daily}>
-                <CartesianGrid vertical={false} stroke="#27272a" />
+                <CartesianGrid vertical={false} stroke={CHART.grid} />
                 <XAxis dataKey="offset" tickFormatter={(o: number) => `Day ${o + 1}`} {...axis} minTickGap={24} />
                 <YAxis allowDecimals={false} width={32} {...axis} />
-                <Tooltip cursor={{ stroke: "#3f3f46" }} content={<CompareTip rows={c.daily} />} />
-                <Legend wrapperStyle={{ fontSize: 12, color: "#a1a1aa" }} iconType="circle" iconSize={8} />
+                <Tooltip cursor={{ stroke: CHART.cursorLine }} content={<CompareTip rows={c.daily} />} />
+                <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} iconType="circle" iconSize={8} />
                 <Line type="monotone" dataKey={metric} name={cur} stroke={SERIES.first} strokeWidth={2} dot={false} isAnimationActive={false} />
                 <Line type="monotone" dataKey={prevKey} name={prev} stroke={SERIES.second} strokeWidth={2} strokeDasharray="4 3" dot={false} connectNulls={false} isAnimationActive={false} />
               </LineChart>
@@ -750,7 +751,7 @@ function CiOutcomes({ ci, outcomes }: { ci: Analytics["ci"]; outcomes: Analytics
   ];
   return (
     <div className="mt-4">
-      <h3 className="mb-2 text-sm font-medium text-zinc-200">CI outcomes</h3>
+      <h3 className="mb-2 text-sm font-medium text-fg">CI outcomes</h3>
       <Table label="CI outcomes" head={["How red CI ended", "Runs"]} rows={rows} empty="No red CI." />
     </div>
   );
@@ -760,15 +761,15 @@ function CiOutcomes({ ci, outcomes }: { ci: Analytics["ci"]; outcomes: Analytics
 function FailureTable({ data, span }: { data: Analytics; span: string }) {
   const more = data.failures_more;
   const rows: ReactNode[][] = data.failures.map((f) => [
-    <span key="reason" className="block min-w-0 text-zinc-200" title={f.reason}>{f.reason}</span>,
+    <span key="reason" className="block min-w-0 text-fg" title={f.reason}>{f.reason}</span>,
     f.stage ? stepLabel(f.stage) : "—",
     f.count,
     f.retried == null ? "—" : f.retried,
-    <Link key={f.last_run_id} href={`/runs/detail?id=${f.last_run_id}`} className="text-zinc-100 underline-offset-2 hover:underline">Open run</Link>,
+    <Link key={f.last_run_id} href={`/runs/detail?id=${f.last_run_id}`} className="text-fg underline-offset-2 hover:underline">Open run</Link>,
   ]);
   if (more && more.reasons > 0) {
     rows.push([
-      <span key="more" className="text-zinc-400">{`${plural(more.reasons, "other reason")}`}</span>,
+      <span key="more" className="text-fg-muted">{`${plural(more.reasons, "other reason")}`}</span>,
       "—",
       more.runs,
       "—",
@@ -782,18 +783,18 @@ function FailureTable({ data, span }: { data: Analytics; span: string }) {
 function Waiting({ waiting }: { waiting: NonNullable<Analytics["waiting"]> }) {
   const rows: ReactNode[][] = waiting.reasons.map((r) => [
     r.reason === "Nothing recorded" ? (
-      <span key="reason" className="text-amber-300" title="The run stopped for a person without saying what for. Open it, read its last notes, then retry or close it.">
+      <span key="reason" className="text-warn" title="The run stopped for a person without saying what for. Open it, read its last notes, then retry or close it.">
         Nothing recorded: open the run, then retry or close it
       </span>
     ) : (
       r.reason
     ),
     r.count,
-    <Link key={r.last_run_id} href={`/runs/detail?id=${r.last_run_id}`} className="text-zinc-100 underline-offset-2 hover:underline">Open run</Link>,
+    <Link key={r.last_run_id} href={`/runs/detail?id=${r.last_run_id}`} className="text-fg underline-offset-2 hover:underline">Open run</Link>,
   ]);
   return (
     <div className="mt-4" data-testid="waiting">
-      <h3 className="mb-2 text-sm font-medium text-zinc-200">Waiting on a person ({count(waiting.total)})</h3>
+      <h3 className="mb-2 text-sm font-medium text-fg">Waiting on a person ({count(waiting.total)})</h3>
       <Table label="Runs waiting on a person" head={["Waiting for", "Runs", "Latest"]} rows={rows} empty="None." />
     </div>
   );
@@ -804,7 +805,7 @@ function LoopsStopped({ stopped }: { stopped: NonNullable<Analytics["loops_stopp
   const rows: ReactNode[][] = stopped.reasons.map((r) => [r.reason, r.count]);
   return (
     <div className="mt-4">
-      <h3 className="mb-2 text-sm font-medium text-zinc-200">Runs stopped for no progress</h3>
+      <h3 className="mb-2 text-sm font-medium text-fg">Runs stopped for no progress</h3>
       <Table label="Runs stopped for no progress" head={["Why", "Runs"]} rows={rows} empty="None." />
     </div>
   );
@@ -832,8 +833,8 @@ function TimeSaved({ merged, span }: { merged: number; span: string }) {
   const total = useMemo(() => (valid ? (merged * perPr) / 60 : 0), [merged, perPr, valid]);
   return (
     <Section title="Time saved (your estimate)" id="saved" description="CoderHelm doesn't guess how long work would have taken you. Enter your own figure to see an estimate; it's remembered on this device.">
-      <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm">
-        <label htmlFor="minutes-per-pr" className="block text-sm font-medium text-zinc-200">
+      <div className="rounded-lg border border-line bg-surface p-4 text-sm">
+        <label htmlFor="minutes-per-pr" className="block text-sm font-medium text-fg">
           Minutes a person would spend on one pull request
         </label>
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -847,12 +848,12 @@ function TimeSaved({ merged, span }: { merged: number; span: string }) {
             placeholder="e.g. 90"
             className={`${inputClass} !w-32`}
           />
-          <span className="text-zinc-400">minutes</span>
+          <span className="text-fg-muted">minutes</span>
         </div>
         {valid && (
-          <p className="mt-3 text-zinc-100" data-testid="time-saved">
+          <p className="mt-3 text-fg" data-testid="time-saved">
             About <span className="font-semibold">{hours(total)}</span> of work in {span}.
-            <span className="block text-xs text-zinc-400">{count(merged)} merged PRs × {perPr} minutes ÷ 60. An estimate from your number, not a measurement.</span>
+            <span className="block text-xs text-fg-muted">{count(merged)} merged PRs × {perPr} minutes ÷ 60. An estimate from your number, not a measurement.</span>
           </p>
         )}
       </div>
@@ -888,7 +889,7 @@ function DeliveriesCard() {
       id="deliveries"
       description="Events in and messages out in the last 24 hours: GitHub, the relay, Jira, alerts and email."
       actions={
-        <Link href="/settings/deliveries/" className="rounded text-sm text-zinc-300 underline-offset-2 hover:text-zinc-100 hover:underline" data-testid="deliveries-card-link">
+        <Link href="/settings/deliveries/" className="rounded text-sm text-fg-secondary underline-offset-2 hover:text-fg hover:underline" data-testid="deliveries-card-link">
           Open Deliveries
         </Link>
       }

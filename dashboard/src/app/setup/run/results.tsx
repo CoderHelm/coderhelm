@@ -26,13 +26,13 @@ export function AuditUndo({ run, changed, onUndo, busy }: { run: SetupRun; chang
     if (confirm) ref.current?.focus();
   }, [confirm]);
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/30" data-testid="audit-undo">
+    <div className="rounded-lg border border-line bg-surface" data-testid="audit-undo">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <p className="min-w-0 flex-1 basis-64 text-sm text-zinc-300">
-          <span aria-hidden="true" className="mr-1.5 inline-block scale-75 align-[-3px] text-emerald-400">
+        <p className="min-w-0 flex-1 basis-64 text-sm text-fg-secondary">
+          <span aria-hidden="true" className="mr-1.5 inline-block scale-75 align-[-3px] text-good">
             <CheckIcon />
           </span>
-          <span className="text-zinc-100">Saved to the audit log</span> as &ldquo;Setup run {formatDate(run.created_at)}
+          <span className="text-fg">Saved to the audit log</span> as &ldquo;Setup run {formatDate(run.created_at)}
           {run.by ? ` by ${run.by}` : ""}&rdquo;.{" "}
           {pluginsOn && (
             <Link href="/audit" className={`${linkButton} !text-sm`}>
@@ -47,11 +47,11 @@ export function AuditUndo({ run, changed, onUndo, busy }: { run: SetupRun; chang
         )}
       </div>
       {confirm && (
-        <div className="border-t border-zinc-800 px-4 py-3" data-testid="undo-confirm">
-          <h3 ref={ref} tabIndex={-1} className="text-sm font-semibold text-zinc-50 focus:outline-none">
+        <div className="border-t border-line px-4 py-3" data-testid="undo-confirm">
+          <h3 ref={ref} tabIndex={-1} className="text-sm font-semibold text-fg-strong focus:outline-none">
             Undo this run?
           </h3>
-          <p className="mt-0.5 max-w-prose text-sm text-zinc-400">
+          <p className="mt-0.5 max-w-prose text-sm text-fg-muted">
             Every setting it changed goes back to its value from before{changed ? ` (${plural(changed, "setting")})` : ""}. A setting someone has changed since stays as it
             is, and is listed here.
           </p>
@@ -147,16 +147,16 @@ export function AutoResults({
     <div className="min-w-0 space-y-5" data-testid="auto-results">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 aria-live="polite" className="text-base font-semibold text-zinc-50" data-testid="auto-headline">
+          <h2 aria-live="polite" className="text-base font-semibold text-fg-strong" data-testid="auto-headline">
             {undone ? "This run was undone" : failed.length ? `Set up ${done} of ${plural(run.repos.length, "repo")}` : `Set up ${plural(run.repos.length, "repo")}`}
           </h2>
           {!undone && (
-            <p className="mt-0.5 text-sm text-zinc-300" data-testid="auto-totals">
+            <p className="mt-0.5 text-sm text-fg-secondary" data-testid="auto-totals">
               {head.join(", ")}.
             </p>
           )}
           {!undone && kept > 0 && (
-            <p className="mt-0.5 text-sm text-zinc-400" data-testid="auto-kept-line">
+            <p className="mt-0.5 text-sm text-fg-muted" data-testid="auto-kept-line">
               Kept {plural(kept, "setting")} someone chose; use recommended instead from Kept below.
             </p>
           )}
@@ -232,16 +232,16 @@ function TeamCard({ run, team, onUndoItem, onUseRecommended, pending }: { run: S
   const n = run.team?.repoCount ?? 0;
   const keptItems = [...team.worth, ...team.kept];
   return (
-    <section className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid="team-section" aria-labelledby="team-section-title">
+    <section className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="team-section" aria-labelledby="team-section-title">
       <div className="px-4 py-3">
-        <h3 id="team-section-title" className="text-sm font-semibold text-zinc-100">
+        <h3 id="team-section-title" className="text-sm font-semibold text-fg">
           Team-wide settings
         </h3>
-        <p className="mt-0.5 text-sm text-zinc-400">
+        <p className="mt-0.5 text-sm text-fg-muted">
           One value for every repository{n ? ` (all ${plural(n, "repository", "repositories")})` : ""}. A change here changes it for every repository, and has its own Undo.
         </p>
       </div>
-      <div className="divide-y divide-zinc-800 border-t border-zinc-800">
+      <div className="divide-y divide-line border-t border-line">
         {team.changed.length > 0 && (
           <Group title="Turned on for every repository" count={team.changed.length} tone="success" testId="team-changed">
             {team.changed.map(({ repo, item }) => (
@@ -311,21 +311,21 @@ function RepoCard({
   const worthKey = `worth\u0000${repo}`;
   const pairs = (list: PlanItem[]) => list.map((item) => ({ repo, item }));
   return (
-    <li className="min-w-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/40" data-testid="auto-repo" data-repo={repo}>
+    <li className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="auto-repo" data-repo={repo}>
       <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3">
         <span className="mt-1.5">
           <StatusDot tone={failed ? "danger" : undone ? "muted" : "success"} />
         </span>
         <div className="min-w-0 flex-1 basis-56">
-          <p className="truncate text-sm font-semibold text-zinc-100" title={repo}>
+          <p className="truncate text-sm font-semibold text-fg" title={repo}>
             {repo}
           </p>
-          <p className={`mt-0.5 text-sm ${failed ? "text-red-300" : "text-zinc-300"}`} data-testid="auto-summary">
+          <p className={`mt-0.5 text-sm ${failed ? "text-bad" : "text-fg-secondary"}`} data-testid="auto-summary">
             {failed ? (result?.error ?? runRepo.error ?? "It couldn't be set up.") : undone ? "Put back the way it was." : outcomeWords(outcome)}
           </p>
-          {runRepo.warning && <p className="mt-1 text-sm text-amber-300" data-testid="repo-warning">{runRepo.warning}</p>}
+          {runRepo.warning && <p className="mt-1 text-sm text-warn" data-testid="repo-warning">{runRepo.warning}</p>}
           {!failed && someFailed.length > 0 && (
-            <ul className="mt-1 space-y-0.5 text-sm text-red-300" data-testid="setting-failures">
+            <ul className="mt-1 space-y-0.5 text-sm text-bad" data-testid="setting-failures">
               {someFailed.map((f) => (
                 <li key={f.setting_id} className="[overflow-wrap:anywhere]">
                   {runRepo.items.find((i) => i.setting_id === f.setting_id)?.title ?? f.setting_id} wasn&apos;t changed: {f.error}
@@ -336,7 +336,7 @@ function RepoCard({
         </div>
       </div>
       {!failed && !undone && (
-        <div className="divide-y divide-zinc-800 border-t border-zinc-800">
+        <div className="divide-y divide-line border-t border-line">
           {outcome.worth.length > 0 && (
             <Group
               title="Worth a look"
@@ -381,8 +381,8 @@ function RepoCard({
           {outcome.undone.length > 0 && (
             <Group title="Undone" count={outcome.undone.length} tone="muted" testId="group-undone">
               {outcome.undone.map((it) => (
-                <li key={it.setting_id} className="px-4 py-2.5 text-sm text-zinc-400" data-testid="undone-item" data-id={it.setting_id}>
-                  <span className="text-zinc-200">{it.title}</span> is back to <span className="text-zinc-200">{valueWords(it.current.value, it.current.set)}</span>
+                <li key={it.setting_id} className="px-4 py-2.5 text-sm text-fg-muted" data-testid="undone-item" data-id={it.setting_id}>
+                  <span className="text-fg">{it.title}</span> is back to <span className="text-fg">{valueWords(it.current.value, it.current.set)}</span>
                 </li>
               ))}
             </Group>
@@ -420,17 +420,17 @@ function Group({
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen((o) => !o)}
-          className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-4 py-2 text-left text-sm hover:bg-zinc-900 ${focusRing} focus-visible:outline-offset-[-2px]`}
+          className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-4 py-2 text-left text-sm hover:bg-raised ${focusRing} focus-visible:outline-offset-[-2px]`}
         >
-          <span aria-hidden="true" className={`shrink-0 text-zinc-400 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+          <span aria-hidden="true" className={`shrink-0 text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
             <ChevronRightIcon />
           </span>
-          <span className="min-w-0 flex-1 font-medium text-zinc-200">{title}</span>
+          <span className="min-w-0 flex-1 font-medium text-fg">{title}</span>
           <Chip tone={tone}>{String(count)}</Chip>
         </button>
         {action && open && <div className="shrink-0 pr-3">{action}</div>}
       </div>
-      <ul id={id} hidden={!open} className="divide-y divide-zinc-800/70 border-t border-zinc-800/70 bg-zinc-950/30">
+      <ul id={id} hidden={!open} className="divide-y divide-line border-t border-line bg-inset">
         {children}
       </ul>
     </div>
@@ -442,12 +442,12 @@ function ChangeRow({ repo, item, onUndoItem, pending, team = false }: { repo: st
     <li className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3" data-testid="changed-item" data-id={item.setting_id}>
       <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-zinc-100">{item.title}</span>
+          <span className="text-sm font-medium text-fg">{item.title}</span>
           <SourceTag source={item.source} />
           <ScopeTag team={team} />
         </div>
-        <p className="mt-0.5 text-sm text-zinc-400 [overflow-wrap:anywhere]">
-          Was <span className="text-zinc-300">{brief(item.current.value, item.current.set)}</span>, now <span className="text-zinc-100">{brief(item.recommended, true)}</span>
+        <p className="mt-0.5 text-sm text-fg-muted [overflow-wrap:anywhere]">
+          Was <span className="text-fg-secondary">{brief(item.current.value, item.current.set)}</span>, now <span className="text-fg">{brief(item.recommended, true)}</span>
         </p>
         <EvidenceList evidence={item.evidence} className="mt-1" />
       </div>
@@ -463,19 +463,19 @@ function PreviewRow({ repo, item, onSwitchOn, pending }: { repo: string; item: P
     <li className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3" data-testid="preview-item" data-id={item.setting_id}>
       <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-zinc-100">{item.title}</span>
+          <span className="text-sm font-medium text-fg">{item.title}</span>
           <Chip tone="waiting">Preview</Chip>
         </div>
-        <p className="mt-0.5 text-sm text-zinc-400">{item.risk === "acts" && /^auto_merge\./.test(item.setting_id) ? "Off until you switch it on. Here is what it would have done." : "It reports what it would do and changes nothing until you switch it on."}</p>
+        <p className="mt-0.5 text-sm text-fg-muted">{item.risk === "acts" && /^auto_merge\./.test(item.setting_id) ? "Off until you switch it on. Here is what it would have done." : "It reports what it would do and changes nothing until you switch it on."}</p>
         {item.evidence.length > 0 && (
-          <div className="mt-2 rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-amber-200">
+          <div className="mt-2 rounded-md border border-warn-line bg-warn-soft px-3 py-2">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-warn-strong">
               <span aria-hidden="true" className="scale-75">
                 <WarningIcon />
               </span>
               {item.risk === "acts" ? "What it would have done" : "Why it's recommended"}
             </p>
-            <EvidenceList evidence={item.evidence} className="mt-0.5 !text-zinc-200" />
+            <EvidenceList evidence={item.evidence} className="mt-0.5 !text-fg" />
           </div>
         )}
       </div>
@@ -492,7 +492,7 @@ function ScopeTag({ team }: { team: boolean }) {
       data-testid="scope-tag"
       data-scope={team ? "team" : "repo"}
       title={team ? "One value for every repository: changing it changes every repository." : "This repository's own value."}
-      className="inline-flex shrink-0 items-center rounded border border-zinc-700 px-1.5 py-px text-xs leading-4 text-zinc-400"
+      className="inline-flex shrink-0 items-center rounded border border-line-strong px-1.5 py-px text-xs leading-4 text-fg-muted"
     >
       {team ? "Team-wide" : "This repository"}
     </span>
@@ -505,27 +505,27 @@ function KeptRow({ repo, item, onUseRecommended, pending, worth = false, team = 
     <li className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3" data-testid={worth ? "worth-item" : "kept-item"} data-id={item.setting_id}>
       <div className="min-w-0 flex-1 basis-64">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-zinc-100">{item.title}</span>
+          <span className="text-sm font-medium text-fg">{item.title}</span>
           {item.custom && <Chip tone="info">Custom</Chip>}
           <ScopeTag team={team || item.scope === "team"} />
         </div>
-        <p className="mt-0.5 text-sm text-zinc-400 [overflow-wrap:anywhere]">
+        <p className="mt-0.5 text-sm text-fg-muted [overflow-wrap:anywhere]">
           {worth ? "You chose " : "Yours: "}
-          <span className="text-zinc-200">{brief(item.current.value, item.current.set)}</span>
+          <span className="text-fg">{brief(item.current.value, item.current.set)}</span>
           {worth ? ", but this repo says otherwise. " : ". "}
-          Recommended: <span className="text-zinc-200">{brief(item.recommended, true)}</span>.
+          Recommended: <span className="text-fg">{brief(item.recommended, true)}</span>.
         </p>
-        <p className="mt-0.5 text-xs text-zinc-400" data-testid="kept-why">
+        <p className="mt-0.5 text-xs text-fg-muted" data-testid="kept-why">
           {setByWords(item.setBy, date)}.{team || item.scope === "team" ? " It is one value for every repository." : ""}
         </p>
         {worth && item.evidence.length > 0 && (
-          <div className="mt-2 rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2">
-            <EvidenceList evidence={item.evidence} className="!text-zinc-200" />
+          <div className="mt-2 rounded-md border border-warn-line bg-warn-soft px-3 py-2">
+            <EvidenceList evidence={item.evidence} className="!text-fg" />
           </div>
         )}
       </div>
       {item.needs ? (
-        <span className="text-xs text-zinc-400">needs {item.needs}</span>
+        <span className="text-xs text-fg-muted">needs {item.needs}</span>
       ) : (
         <button
           type="button"

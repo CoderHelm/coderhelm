@@ -25,7 +25,7 @@ import {
 export function SessionCard({ id, title, children, testId }: { id: string; title: string; children: ReactNode; testId?: string }) {
   return (
     <section className={cardClass} aria-labelledby={id} data-testid={testId}>
-      <h2 id={id} className="text-sm font-medium text-zinc-100">{title}</h2>
+      <h2 id={id} className="text-sm font-medium text-fg">{title}</h2>
       {children}
     </section>
   );
@@ -33,7 +33,7 @@ export function SessionCard({ id, title, children, testId }: { id: string; title
 
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 ${focusRing}`}>
+    <a href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 text-info hover:text-info-strong ${focusRing}`}>
       {children}
       <span aria-hidden="true" className="inline-flex"><ExternalLinkIcon /></span>
       <span className="sr-only"> (opens in a new tab)</span>
@@ -56,7 +56,7 @@ function Offset({ startedAt, at }: { startedAt: string; at: string }) {
   const label = offsetLabel(startedAt, at, formatDuration);
   if (!label) return null;
   return (
-    <time dateTime={at} title={formatDate(at, { time: true })} className="ml-auto shrink-0 whitespace-nowrap pl-2 text-xs tabular-nums text-zinc-400">
+    <time dateTime={at} title={formatDate(at, { time: true })} className="ml-auto shrink-0 whitespace-nowrap pl-2 text-xs tabular-nums text-fg-muted">
       {label}
     </time>
   );
@@ -65,8 +65,8 @@ function Offset({ startedAt, at }: { startedAt: string; at: string }) {
 /** The icon at the start of a row: the kind's icon, or a pulsing dot while it is the one running now. */
 function RowMark({ running, children }: { running: boolean; children: ReactNode }) {
   return (
-    <span aria-hidden="true" className="inline-flex h-5 w-4 shrink-0 items-center justify-center text-zinc-400">
-      {running ? <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" /> : children}
+    <span aria-hidden="true" className="inline-flex h-5 w-4 shrink-0 items-center justify-center text-fg-muted">
+      {running ? <span className="h-2 w-2 animate-pulse rounded-full bg-info-solid motion-reduce:animate-none" /> : children}
     </span>
   );
 }
@@ -79,7 +79,7 @@ function StepRow({ step, startedAt, running }: { step: SessionStep; startedAt: s
         <RowMark running={running}>
           <CheckIcon />
         </RowMark>
-        <span className="min-w-0 text-zinc-300 [overflow-wrap:anywhere]">
+        <span className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]">
           <InlineMarkdown>{step.text}</InlineMarkdown>
           {running && <span className="sr-only"> (running now)</span>}
         </span>
@@ -87,8 +87,8 @@ function StepRow({ step, startedAt, running }: { step: SessionStep; startedAt: s
       </div>
       {step.detail && (
         <details className="mt-0.5 pl-6 text-sm">
-          <summary className={`w-fit cursor-pointer rounded text-xs text-zinc-400 hover:text-zinc-200 ${focusRing}`}>More</summary>
-          <div className="mt-1 whitespace-pre-wrap rounded border border-zinc-800 bg-zinc-950/60 p-2 font-mono text-xs text-zinc-300 [overflow-wrap:anywhere]">
+          <summary className={`w-fit cursor-pointer rounded text-xs text-fg-muted hover:text-fg ${focusRing}`}>More</summary>
+          <div className="mt-1 whitespace-pre-wrap rounded border border-line bg-inset p-2 font-mono text-xs text-fg-secondary [overflow-wrap:anywhere]">
             {step.detail}
           </div>
         </details>
@@ -111,21 +111,21 @@ function ToolRow({ group, startedAt, running }: { group: ActivityGroup; startedA
           <RowMark running={running}>
             <Icon />
           </RowMark>
-          <span className="min-w-0 text-zinc-300 group-hover/entry:text-zinc-100">{group.title}</span>
-          <span aria-hidden="true" className="inline-flex h-5 shrink-0 items-center text-zinc-500 transition-transform group-open/entry:rotate-90 motion-reduce:transition-none">
+          <span className="min-w-0 text-fg-secondary group-hover/entry:text-fg">{group.title}</span>
+          <span aria-hidden="true" className="inline-flex h-5 shrink-0 items-center text-fg-subtle transition-transform group-open/entry:rotate-90 motion-reduce:transition-none">
             <ChevronRightIcon />
           </span>
-          {failed > 0 && <span className="whitespace-nowrap text-xs leading-5 text-red-300">{failed} failed</span>}
+          {failed > 0 && <span className="whitespace-nowrap text-xs leading-5 text-bad">{failed} failed</span>}
           {running && <span className="sr-only"> (running now)</span>}
           <Offset startedAt={startedAt} at={group.started_at} />
         </summary>
-        <ul className="mt-1 mb-1 ml-2 space-y-0.5 border-l border-zinc-800 pl-4" data-testid="activity-items">
+        <ul className="mt-1 mb-1 ml-2 space-y-0.5 border-l border-line pl-4" data-testid="activity-items">
           {group.items.map((item, i) => (
-            <li key={`${item.at}-${i}`} className="min-w-0 text-xs leading-5 text-zinc-400 [overflow-wrap:anywhere]">
+            <li key={`${item.at}-${i}`} className="min-w-0 text-xs leading-5 text-fg-muted [overflow-wrap:anywhere]">
               {item.detail && group.kind === "lookup" && <span>{item.detail}{item.label ? ": " : ""}</span>}
-              {item.label && <span className="font-mono text-zinc-300">{item.label}</span>}
+              {item.label && <span className="font-mono text-fg-secondary">{item.label}</span>}
               {item.detail && group.kind === "comment" && <span> <InlineMarkdown>{item.detail}</InlineMarkdown></span>}
-              {item.failed && <span className="text-red-300"> (failed)</span>}
+              {item.failed && <span className="text-bad"> (failed)</span>}
             </li>
           ))}
         </ul>
@@ -186,25 +186,25 @@ export function SessionActivity({
   const start = session.started_at;
   const failed = session.status === "failed" || session.status === "stalled";
   return (
-    <section className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50" aria-labelledby="session-activity-title" data-testid="session-activity">
+    <section className="min-w-0 rounded-lg border border-line bg-surface" aria-labelledby="session-activity-title" data-testid="session-activity">
       <details open={defaultOpen} className="group/activity">
         <summary
-          className={`flex min-w-0 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-3 group-open/activity:rounded-b-none group-open/activity:border-b group-open/activity:border-zinc-800 group-open/activity:bg-zinc-900 [&::-webkit-details-marker]:hidden ${focusRing}`}
+          className={`flex min-w-0 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-3 group-open/activity:rounded-b-none group-open/activity:border-b group-open/activity:border-line group-open/activity:bg-raised [&::-webkit-details-marker]:hidden ${focusRing}`}
         >
-          <span aria-hidden="true" className="inline-flex shrink-0 text-zinc-400 transition-transform group-open/activity:rotate-90 motion-reduce:transition-none">
+          <span aria-hidden="true" className="inline-flex shrink-0 text-fg-muted transition-transform group-open/activity:rotate-90 motion-reduce:transition-none">
             <ChevronRightIcon />
           </span>
-          <h2 id="session-activity-title" className="min-w-0 text-sm font-semibold text-zinc-100">
+          <h2 id="session-activity-title" className="min-w-0 text-sm font-semibold text-fg">
             {heading ?? activityHeading(session.status, session.kind)}
           </h2>
           {live ? (
-            <span aria-hidden="true" className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />
+            <span aria-hidden="true" className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-info-solid motion-reduce:animate-none" />
           ) : (
-            <span aria-hidden="true" className={`inline-flex shrink-0 ${failed ? "text-red-300" : "text-emerald-400"}`}>
+            <span aria-hidden="true" className={`inline-flex shrink-0 ${failed ? "text-bad" : "text-good"}`}>
               {failed ? <XIcon /> : <CheckIcon />}
             </span>
           )}
-          <span data-testid="activity-elapsed" className="ml-auto whitespace-nowrap font-mono text-xs tabular-nums text-zinc-400">
+          <span data-testid="activity-elapsed" className="ml-auto whitespace-nowrap font-mono text-xs tabular-nums text-fg-muted">
             {seconds === null ? "" : formatDuration(seconds)}
           </span>
         </summary>
@@ -224,11 +224,11 @@ export function SessionActivity({
                     data-state={running ? "running" : "done"}
                   >
                     <div className="flex min-w-0 items-baseline gap-2">
-                      <h3 className="min-w-0 text-sm font-semibold text-zinc-100 [overflow-wrap:anywhere]"><InlineMarkdown>{b.note.title}</InlineMarkdown></h3>
+                      <h3 className="min-w-0 text-sm font-semibold text-fg [overflow-wrap:anywhere]"><InlineMarkdown>{b.note.title}</InlineMarkdown></h3>
                       {running && <span className="sr-only"> (running now)</span>}
                       <Offset startedAt={start} at={b.note.started_at} />
                     </div>
-                    {b.note.text && <p className="mt-0.5 text-sm leading-relaxed text-zinc-300 [overflow-wrap:anywhere]"><InlineMarkdown>{b.note.text}</InlineMarkdown></p>}
+                    {b.note.text && <p className="mt-0.5 text-sm leading-relaxed text-fg-secondary [overflow-wrap:anywhere]"><InlineMarkdown>{b.note.text}</InlineMarkdown></p>}
                     {b.tools.length > 0 && (
                       <ul className="mt-1.5 space-y-1" aria-label={`What it did for: ${b.note.title}`}>
                         {b.tools.map((t) => (
@@ -241,9 +241,9 @@ export function SessionActivity({
               })}
             </ol>
           ) : (
-            <p className="text-sm text-zinc-400">No steps yet.</p>
+            <p className="text-sm text-fg-muted">No steps yet.</p>
           )}
-          {dropped && <p className="mt-3 text-xs text-zinc-400" data-testid="activity-dropped">{dropped}</p>}
+          {dropped && <p className="mt-3 text-xs text-fg-muted" data-testid="activity-dropped">{dropped}</p>}
         </div>
       </details>
     </section>
@@ -264,9 +264,9 @@ function FilesTable({ files }: { files: OverviewFile[] }) {
       role="table"
       aria-label="Reviewed changes"
       data-testid="overview-files"
-      className="grid min-w-0 grid-cols-1 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30 text-sm sm:grid-cols-[fit-content(40%)_minmax(0,1fr)]"
+      className="grid min-w-0 grid-cols-1 overflow-hidden rounded-lg border border-line bg-surface text-sm sm:grid-cols-[fit-content(40%)_minmax(0,1fr)]"
     >
-      <div role="row" className="col-span-full hidden grid-cols-subgrid border-b border-zinc-800 text-left text-xs text-zinc-400 sm:grid">
+      <div role="row" className="col-span-full hidden grid-cols-subgrid border-b border-line text-left text-xs text-fg-muted sm:grid">
         <span role="columnheader" className="px-4 py-2.5 font-medium">File</span>
         <span role="columnheader" className="px-4 py-2.5 font-medium">Description</span>
       </div>
@@ -274,12 +274,12 @@ function FilesTable({ files }: { files: OverviewFile[] }) {
         <div
           role="row"
           key={f.path}
-          className={`col-span-full grid grid-cols-subgrid gap-y-1 px-4 py-2.5 sm:gap-y-0 sm:px-0 ${i > 0 ? "border-t border-zinc-800" : ""}`}
+          className={`col-span-full grid grid-cols-subgrid gap-y-1 px-4 py-2.5 sm:gap-y-0 sm:px-0 ${i > 0 ? "border-t border-line" : ""}`}
         >
           <span role="cell" className="min-w-0 sm:px-4">
             <FilePath path={f.path} />
           </span>
-          <span role="cell" className="min-w-0 leading-relaxed text-zinc-300 [overflow-wrap:anywhere] sm:px-4">
+          <span role="cell" className="min-w-0 leading-relaxed text-fg-secondary [overflow-wrap:anywhere] sm:px-4">
             <InlineMarkdown>{f.description}</InlineMarkdown>
           </span>
         </div>
@@ -300,16 +300,16 @@ export function SessionOverview({ session, folded = false }: { session: ReviewSe
   const total = o.files_total || files.length;
   if (folded) {
     return (
-      <section className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-900/50" aria-labelledby="session-overview-title" data-testid="session-overview">
+      <section className="min-w-0 rounded-lg border border-line bg-surface" aria-labelledby="session-overview-title" data-testid="session-overview">
         <details className="group/overview">
           <summary className={`flex min-w-0 cursor-pointer list-none flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-lg px-4 py-3 [&::-webkit-details-marker]:hidden ${focusRing}`}>
-            <span aria-hidden="true" className="inline-flex shrink-0 self-center text-zinc-400 transition-transform group-open/overview:rotate-90 motion-reduce:transition-none">
+            <span aria-hidden="true" className="inline-flex shrink-0 self-center text-fg-muted transition-transform group-open/overview:rotate-90 motion-reduce:transition-none">
               <ChevronRightIcon />
             </span>
-            <h2 id="session-overview-title" className="text-sm font-semibold text-zinc-100">What the pull request changes</h2>
-            {total > 0 && <span className="text-sm text-zinc-400">{total === 1 ? "1 file" : `${total} files`}</span>}
+            <h2 id="session-overview-title" className="text-sm font-semibold text-fg">What the pull request changes</h2>
+            {total > 0 && <span className="text-sm text-fg-muted">{total === 1 ? "1 file" : `${total} files`}</span>}
           </summary>
-          <div className="border-t border-zinc-800 px-4 pb-4 pt-1">
+          <div className="border-t border-line px-4 pb-4 pt-1">
             <OverviewBody o={o} />
           </div>
         </details>
@@ -330,11 +330,11 @@ function OverviewBody({ o }: { o: ReviewOverview }) {
   const total = o.files_total || files.length;
   return (
     <>
-      {o.summary && <p className="mt-2 text-sm text-zinc-200 [overflow-wrap:anywhere]"><InlineMarkdown>{o.summary}</InlineMarkdown></p>}
+      {o.summary && <p className="mt-2 text-sm text-fg [overflow-wrap:anywhere]"><InlineMarkdown>{o.summary}</InlineMarkdown></p>}
       {changes.length > 0 && (
         <>
-          <h3 className="mt-4 text-xs font-medium text-zinc-400">Changes</h3>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-zinc-300" data-testid="overview-changes">
+          <h3 className="mt-4 text-xs font-medium text-fg-muted">Changes</h3>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-fg-secondary" data-testid="overview-changes">
             {changes.map((c, i) => (
               <li key={i} className="[overflow-wrap:anywhere]"><InlineMarkdown>{c}</InlineMarkdown></li>
             ))}
@@ -343,8 +343,8 @@ function OverviewBody({ o }: { o: ReviewOverview }) {
       )}
       {files.length > 0 && (
         <>
-          <h3 className="mt-4 text-xs font-medium text-zinc-400">Reviewed changes</h3>
-          <p className="mt-0.5 text-xs text-zinc-400">{total === 1 ? "1 changed file" : `${total} changed files`}</p>
+          <h3 className="mt-4 text-xs font-medium text-fg-muted">Reviewed changes</h3>
+          <p className="mt-0.5 text-xs text-fg-muted">{total === 1 ? "1 changed file" : `${total} changed files`}</p>
           <div className="mt-2">
             {files.length > OVERVIEW_FOLD_AFTER ? (
               <Disclosure summary="Show a summary per file">
@@ -354,7 +354,7 @@ function OverviewBody({ o }: { o: ReviewOverview }) {
               <FilesTable files={files} />
             )}
           </div>
-          {more > 0 && <p className="mt-2 text-xs text-zinc-400">And {more} more {more === 1 ? "file" : "files"}.</p>}
+          {more > 0 && <p className="mt-2 text-xs text-fg-muted">And {more} more {more === 1 ? "file" : "files"}.</p>}
         </>
       )}
     </>

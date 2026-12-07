@@ -13,7 +13,7 @@ export function Redirect({ to, hash = "" }: { to: string; hash?: string }) {
     window.location.replace(`${to}${search}${current || hash}`);
   }, [to, hash]);
   return (
-    <p role="status" className="text-sm text-zinc-500">
+    <p role="status" className="text-sm text-fg-subtle">
       This page moved. Taking you to <a href={to} className="underline underline-offset-4">its new place</a>…
     </p>
   );

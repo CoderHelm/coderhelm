@@ -24,7 +24,7 @@ const PR = {
   waiting_since: iso(300),
 };
 
-export const inboxData: Handler = ({ method, path }) => {
+export const needSourcesData: Handler = ({ method, path }) => {
   if (method !== "GET") return undefined;
   if (path === "/api/prs") return { prs: [PR], total: 1, next: null, counts: { turn: { you: 1 } } };
   if (path === "/api/prs/detail") return { pr: PR, checklist: [], ledger: { open_secs: 0, spans: [], totals: [] }, timeline: [], runs: [] };

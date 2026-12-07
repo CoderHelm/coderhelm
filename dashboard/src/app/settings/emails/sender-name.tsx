@@ -181,7 +181,7 @@ export function SenderName({ transport }: { transport: EmailTransport }) {
                   onChange={(e) => form.set("sender_name", e.target.value)}
                 />
                 {nameProblem && (
-                  <p id={`${ids.inputId}-error`} role="alert" className="mt-1.5 text-sm text-red-300">{nameProblem}</p>
+                  <p id={`${ids.inputId}-error`} role="alert" className="mt-1.5 text-sm text-bad">{nameProblem}</p>
                 )}
               </>
             )}
@@ -205,36 +205,36 @@ export function SenderName({ transport }: { transport: EmailTransport }) {
                   onChange={(e) => form.set("organization", e.target.value)}
                 />
                 {orgProblem && (
-                  <p id={`${ids.inputId}-error`} role="alert" className="mt-1.5 text-sm text-red-300">{orgProblem}</p>
+                  <p id={`${ids.inputId}-error`} role="alert" className="mt-1.5 text-sm text-bad">{orgProblem}</p>
                 )}
               </>
             )}
           />
           <div className="min-w-0 px-4 py-4" data-testid="sender-preview">
-            <p className="text-sm font-medium text-zinc-100">
+            <p className="text-sm font-medium text-fg">
               Preview{relay ? ", through CoderHelm" : ", through your own Amazon SES"}
             </p>
-            <dl className="mt-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm">
-              <dt className="text-zinc-400">From</dt>
-              <dd className="min-w-0 wrap-anywhere text-zinc-100" data-testid="sender-preview-from">
+            <dl className="mt-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-lg border border-line bg-canvas px-3 py-2 text-sm">
+              <dt className="text-fg-muted">From</dt>
+              <dd className="min-w-0 wrap-anywhere text-fg" data-testid="sender-preview-from">
                 {shown.name}
-                {address ? <span className="text-zinc-400"> &lt;{address}&gt;</span> : null}
+                {address ? <span className="text-fg-muted"> &lt;{address}&gt;</span> : null}
               </dd>
-              <dt className="text-zinc-400">Subject</dt>
-              <dd className="min-w-0 wrap-anywhere text-zinc-100" data-testid="sender-preview-subject">
+              <dt className="text-fg-muted">Subject</dt>
+              <dd className="min-w-0 wrap-anywhere text-fg" data-testid="sender-preview-subject">
                 {shown.prefix}
                 {SAMPLE_SUBJECT}
               </dd>
             </dl>
             {relay ? (
-              <p className="mt-2 max-w-prose text-sm text-zinc-400" data-testid="sender-relay-note">
+              <p className="mt-2 max-w-prose text-sm text-fg-muted" data-testid="sender-relay-note">
                 Through CoderHelm the name always ends in &ldquo;{data.suffix}&rdquo;, so people can tell CoderHelm&apos;s mail service sent it for your install. CoderHelm checks the organization name on every email, and one that reads as CoderHelm&apos;s own mail (Support, Billing, Security and similar) is refused.
                 {!form.dirty && !data.relay.organization_used && (data.organization || data.sender_name)
                   ? " The name you set isn't one CoderHelm uses, so your install's address names it."
                   : ""}
               </p>
             ) : (
-              <p className="mt-2 max-w-prose text-sm text-zinc-400">
+              <p className="mt-2 max-w-prose text-sm text-fg-muted">
                 Update notices start their subject like this; other emails keep their usual subjects.
               </p>
             )}

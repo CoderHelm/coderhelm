@@ -167,22 +167,22 @@ export function RequireSso({
             {inUse ? (
               <>
                 <StatusPill tone="success">Required: {inUse.name}</StatusPill>
-                {since && <span className="text-sm text-zinc-400">since {since}</span>}
+                {since && <span className="text-sm text-fg-muted">since {since}</span>}
               </>
             ) : (
               <>
                 <StatusPill tone="neutral">Off</StatusPill>
-                <span className="text-sm text-zinc-400">People sign in any way this CoderHelm offers.</span>
+                <span className="text-sm text-fg-muted">People sign in any way this CoderHelm offers.</span>
               </>
             )}
           </div>
           {inUse && !inUse.is_owner && (
-            <p className="text-sm text-zinc-400" data-testid="require-sso-off-reason">
+            <p className="text-sm text-fg-muted" data-testid="require-sso-off-reason">
               Only the owner can stop requiring it.
             </p>
           )}
           {inUse && (
-            <p className="max-w-prose text-sm text-zinc-400" data-testid="sso-recovery">
+            <p className="max-w-prose text-sm text-fg-muted" data-testid="sso-recovery">
               {recoveryLine(inUse.name, selfHosted)}{" "}
               <a href={SSO_DOCS_URL} target="_blank" rel="noreferrer" className={linkButton}>
                 Learn more
@@ -221,12 +221,12 @@ export function RequireSso({
                     onClick={() => setPicked(o.provider)}
                     data-testid={`sso-choose-${o.provider}`}
                     className={`flex min-h-12 min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors motion-reduce:transition-none ${focusRing} ${
-                      on ? "border-zinc-400 bg-zinc-800/70" : "border-zinc-800 hover:border-zinc-600 hover:bg-zinc-800/40"
+                      on ? "border-fg-muted bg-hover" : "border-line hover:border-line-emphasis hover:bg-hover"
                     }`}
                   >
                     <ProviderMark provider={o.provider} />
-                    <span className="min-w-0 flex-1 text-sm font-medium text-zinc-100">{o.name}</span>
-                    <span className={`flex shrink-0 items-center gap-1.5 text-xs ${left === 0 ? "text-emerald-300" : "text-zinc-400"}`}>
+                    <span className="min-w-0 flex-1 text-sm font-medium text-fg">{o.name}</span>
+                    <span className={`flex shrink-0 items-center gap-1.5 text-xs ${left === 0 ? "text-good" : "text-fg-muted"}`}>
                       <StatusDot tone={left === 0 ? "success" : "muted"} />
                       {left === 0 ? "Ready" : `${left} ${left === 1 ? "step" : "steps"} left`}
                     </span>
@@ -251,7 +251,7 @@ export function RequireSso({
 
       {inUse && (
         <div className="min-w-0 space-y-1 px-4 py-3 text-sm" data-testid={`sso-unlinked-${inUse.provider}`}>
-          <p className="text-zinc-400">
+          <p className="text-fg-muted">
             {inUse.unlinked.length === 0 ? (
               `Everyone has linked ${inUse.name}.`
             ) : (
@@ -264,12 +264,12 @@ export function RequireSso({
             )}
           </p>
           {inUse.keys_unread && (
-            <p className="text-amber-300" data-testid="keys-unread">
+            <p className="text-warn" data-testid="keys-unread">
               CoderHelm couldn&apos;t read the team&apos;s keys, so it can&apos;t say which are suspended. Try again in a minute.
             </p>
           )}
           {!inUse.keys_unread && (inUse.suspended_keys ?? []).length > 0 && (
-            <p className="text-amber-300" data-testid={`suspended-keys-${inUse.provider}`}>
+            <p className="text-warn" data-testid={`suspended-keys-${inUse.provider}`}>
               Suspended now: {(inUse.suspended_keys ?? []).map((k) => k.name).join(", ")}
             </p>
           )}
@@ -333,7 +333,7 @@ function ChosenProvider({
           <Need ok={on} testId={`need-on-${o.provider}`} title={`${o.name} is set up and turned on for ${org}`}>
             {on ? null : (
               <span className="flex flex-wrap items-baseline gap-x-2">
-                {!available && <span className="text-zinc-400">This install has no Microsoft app yet.</span>}
+                {!available && <span className="text-fg-muted">This install has no Microsoft app yet.</span>}
                 <Link href={setupHref} className={linkButton} data-testid={`go-setup-${o.provider}`}>
                   {!available ? "See what it needs" : o.set_up ? `Turn on ${o.name} sign-in` : `Set up ${o.name}`}
                 </Link>
@@ -351,7 +351,7 @@ function ChosenProvider({
           )}
           <Need ok={o.session_from_provider} testId={`need-session-${o.provider}`} title={`You're signed in with ${o.name}, as the account you linked`}>
             {o.session_from_provider ? null : !on ? (
-              <span className="text-zinc-400">Once {o.name} is on, sign in with it so you know it works for you.</span>
+              <span className="text-fg-muted">Once {o.name} is on, sign in with it so you know it works for you.</span>
             ) : o.provider === "okta" && selfEmail ? (
               <form method="post" action={`${apiBase()}/auth/okta`}>
                 <input type="hidden" name="email" value={selfEmail} />
@@ -364,13 +364,13 @@ function ChosenProvider({
                 Sign in with Microsoft
               </a>
             ) : (
-              <span className="text-zinc-400">Sign in with {o.name} so you know it works for you.</span>
+              <span className="text-fg-muted">Sign in with {o.name} so you know it works for you.</span>
             )}
           </Need>
       </Checks>
 
       <div className="space-y-1 text-sm" data-testid={`sso-unlinked-${o.provider}`}>
-        <p className="text-zinc-400" data-testid={`sso-impact-${o.provider}`}>
+        <p className="text-fg-muted" data-testid={`sso-impact-${o.provider}`}>
           {o.unlinked.length === 0 ? `Everyone has linked ${o.name}.` : `${peopleHavent(o.unlinked.length)} linked ${o.name} yet.`}
           {o.keys_unread ? null : keys.length > 0 ? ` ${keys.length} ${keys.length === 1 ? "key" : "keys"} would be suspended.` : null}{" "}
           {o.unlinked.length > 0 && (
@@ -380,7 +380,7 @@ function ChosenProvider({
           )}
         </p>
         {o.keys_unread && (
-          <p className="text-amber-300" data-testid="keys-unread">
+          <p className="text-warn" data-testid="keys-unread">
             CoderHelm couldn&apos;t read the team&apos;s keys, so it can&apos;t say which would be suspended. Try again in a minute.
           </p>
         )}
@@ -398,12 +398,12 @@ function ChosenProvider({
           Require {o.name}
         </button>
         {!ready && (
-          <p id={`require-sso-reason-${o.provider}`} className="text-sm text-zinc-400" data-testid="require-sso-reason">
+          <p id={`require-sso-reason-${o.provider}`} className="text-sm text-fg-muted" data-testid="require-sso-reason">
             {reason || `${o.name} isn't ready yet. Reload the page and try again.`}
           </p>
         )}
       </div>
-      <p className="max-w-prose text-sm text-zinc-400" data-testid={`sso-recovery-${o.provider}`}>
+      <p className="max-w-prose text-sm text-fg-muted" data-testid={`sso-recovery-${o.provider}`}>
         {recoveryLine(o.name, selfHosted)}{" "}
         <a href={SSO_DOCS_URL} target="_blank" rel="noreferrer" className={linkButton}>
           Learn more
@@ -422,8 +422,8 @@ function Checks({ allDone, done, total, provider, name, children }: { allDone: b
   if (allDone) {
     return (
       <details className="group min-w-0 text-sm" data-testid={`sso-checks-${provider}`}>
-        <summary className={`flex cursor-pointer list-none items-center gap-2 rounded text-zinc-200 [&::-webkit-details-marker]:hidden ${focusRing}`}>
-          <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-emerald-950">
+        <summary className={`flex cursor-pointer list-none items-center gap-2 rounded text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
+          <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good-solid text-fg-inverse">
             <span className="scale-75">
               <CheckIcon />
             </span>
@@ -431,8 +431,8 @@ function Checks({ allDone, done, total, provider, name, children }: { allDone: b
           <span data-testid={`sso-checks-summary-${provider}`}>
             Ready: {done} of {total} checks
           </span>
-          <span className="text-zinc-400 group-open:hidden">Show</span>
-          <span className="hidden text-zinc-400 group-open:inline">Hide</span>
+          <span className="text-fg-muted group-open:hidden">Show</span>
+          <span className="hidden text-fg-muted group-open:inline">Hide</span>
         </summary>
         <ol className="mt-3 space-y-3">{children}</ol>
       </details>
@@ -440,7 +440,7 @@ function Checks({ allDone, done, total, provider, name, children }: { allDone: b
   }
   return (
     <div className="min-w-0" data-testid={`sso-checks-${provider}`}>
-      <h3 className="text-sm font-medium text-zinc-200">
+      <h3 className="text-sm font-medium text-fg">
         Before you require {name}: {done} of {total} done
       </h3>
       <ol className="mt-2 space-y-3">{children}</ol>
@@ -453,16 +453,16 @@ function Need({ ok, testId, title, children }: { ok: boolean; testId: string; ti
   return (
     <li className="flex min-w-0 items-start gap-3" data-testid={testId} data-ok={ok ? "yes" : "no"}>
       {ok ? (
-        <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-emerald-950">
+        <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good-solid text-fg-inverse">
           <span className="scale-75">
             <CheckIcon />
           </span>
         </span>
       ) : (
-        <span aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-zinc-600" />
+        <span aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-line-emphasis" />
       )}
       <div className="min-w-0 flex-1 text-sm">
-        <p className={ok ? "text-zinc-400" : "text-zinc-100"}>
+        <p className={ok ? "text-fg-muted" : "text-fg"}>
           <span className="sr-only">{ok ? "Done: " : "To do: "}</span>
           {title}
         </p>
@@ -540,8 +540,8 @@ function Consequence({ title, testId, children }: { title: string; testId: strin
         <StatusDot tone="attention" />
       </span>
       <div className="min-w-0">
-        <p className="font-medium text-zinc-100">{title}</p>
-        <p className="text-zinc-300">{children}</p>
+        <p className="font-medium text-fg">{title}</p>
+        <p className="text-fg-secondary">{children}</p>
       </div>
     </li>
   );

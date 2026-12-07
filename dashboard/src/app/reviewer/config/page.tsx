@@ -474,7 +474,7 @@ function ReviewerConfigPage() {
       value: s.id,
       label: s.title,
       href: tabHref(s.id),
-      count: unsaved ? <span aria-label="unsaved" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" /> : undefined,
+      count: unsaved ? <span aria-label="unsaved" className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn-solid" /> : undefined,
       countText: unsaved ? "unsaved" : undefined,
     };
   });
@@ -498,7 +498,7 @@ function ReviewerConfigPage() {
           onChange={pickScope}
           after={
             allScope ? (
-              orgDirty ? <span aria-label="unsaved" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" /> : null
+              orgDirty ? <span aria-label="unsaved" className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn-solid" /> : null
             ) : repoReady ? (
               <>
                 <StatusText look={state} />
@@ -535,7 +535,7 @@ function ReviewerConfigPage() {
               dirty={orgDirty}
               readOnly={readOnly}
             />
-            <p className="mt-6 max-w-prose text-sm text-zinc-400" data-testid="per-repo-note">
+            <p className="mt-6 max-w-prose text-sm text-fg-muted" data-testid="per-repo-note">
               Reviews, tests, CI labels, auto-merge, tags, release notes and reminders are set per repository: pick one under Settings for. Stale
               pull requests have their own settings on the{" "}
               <Link href="/reviewer/stale?view=settings" className={linkButton}>
@@ -560,19 +560,19 @@ function ReviewerConfigPage() {
               ) : (
                 <>
                   {view === "reviews" && (
-                    <section aria-labelledby="rc-summary" className="mt-6 rounded-lg border border-zinc-800 bg-zinc-900/40 p-4" data-testid="reviewer-summary">
-                      <h2 id="rc-summary" className="min-w-0 wrap-anywhere text-sm font-semibold text-zinc-100">
+                    <section aria-labelledby="rc-summary" className="mt-6 rounded-lg border border-line bg-surface p-4" data-testid="reviewer-summary">
+                      <h2 id="rc-summary" className="min-w-0 wrap-anywhere text-sm font-semibold text-fg">
                         On {repo}
                       </h2>
-                      <ul className="mt-2 space-y-1 text-sm text-zinc-300">
+                      <ul className="mt-2 space-y-1 text-sm text-fg-secondary">
                         {summaryLines(cfg).map((l) => (
                           <li key={l} className="flex gap-2">
-                            <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-500" />
+                            <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-neutral-solid" />
                             <span className="min-w-0">{l}</span>
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-3 border-t border-zinc-800 pt-3 text-sm text-zinc-400" data-testid="standards-also-apply">
+                      <p className="mt-3 border-t border-line pt-3 text-sm text-fg-muted" data-testid="standards-also-apply">
                         The review standards for all repositories also apply here.{" "}
                         <button type="button" onClick={() => pickScope("")} className={`${linkButton} !text-sm`}>
                           Edit them
@@ -866,11 +866,11 @@ function ReviewerConfigPage() {
                   {cfg.health_check && (
                     <div className="min-w-0">
                       <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-medium text-zinc-200">CloudWatch log groups to watch (optional)</p>
+                        <p className="text-sm font-medium text-fg">CloudWatch log groups to watch (optional)</p>
                         <RowMarks {...marks("health_log_groups")} />
                       </div>
                       {logGroups.length === 0 ? (
-                        <p className="text-sm text-zinc-400">
+                        <p className="text-sm text-fg-muted">
                           {loadingLogGroups ? (
                             "Loading log groups…"
                           ) : (
@@ -894,21 +894,21 @@ function ReviewerConfigPage() {
                             const q = logGroupFilter.trim().toLowerCase();
                             const shown = q ? logGroups.filter((lg) => lg.toLowerCase().includes(q)) : logGroups;
                             return (
-                              <div className="max-h-48 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-950">
+                              <div className="max-h-48 overflow-y-auto rounded-lg border border-line bg-canvas">
                                 {shown.length === 0 ? (
-                                  <p className="px-3 py-2 text-sm text-zinc-400">No log groups match “{logGroupFilter}”.</p>
+                                  <p className="px-3 py-2 text-sm text-fg-muted">No log groups match “{logGroupFilter}”.</p>
                                 ) : (
                                   shown.map((lg) => {
                                     const on = cfg.health_log_groups.includes(lg);
                                     const full = !on && cfg.health_log_groups.length >= MAX_LOG_GROUPS;
                                     return (
-                                      <label key={lg} className={`flex min-h-9 items-center gap-3 px-3 py-1.5 text-sm text-zinc-300 ${full ? "opacity-50" : "cursor-pointer hover:bg-zinc-800/50"}`}>
+                                      <label key={lg} className={`flex min-h-9 items-center gap-3 px-3 py-1.5 text-sm text-fg-secondary ${full ? "opacity-50" : "cursor-pointer hover:bg-hover"}`}>
                                         <input
                                           type="checkbox"
                                           checked={on}
                                           disabled={full}
                                           onChange={() => set("health_log_groups", on ? cfg.health_log_groups.filter((g) => g !== lg) : [...cfg.health_log_groups, lg])}
-                                          className="h-4 w-4 shrink-0 accent-white"
+                                          className="h-4 w-4 shrink-0 accent-fg"
                                         />
                                         <span className="min-w-0 wrap-anywhere font-mono text-xs">{lg}</span>
                                       </label>
@@ -919,7 +919,7 @@ function ReviewerConfigPage() {
                             );
                           })()}
                           {cfg.health_log_groups.length > 0 && (
-                            <p className="mt-1.5 text-xs text-zinc-400">
+                            <p className="mt-1.5 text-xs text-fg-muted">
                               {cfg.health_log_groups.length} of {MAX_LOG_GROUPS} chosen
                               {cfg.health_log_groups.length >= MAX_LOG_GROUPS && ". Clear one to pick another."}
                             </p>
@@ -966,7 +966,7 @@ function ReviewerConfigPage() {
                         summary="Publish to Confluence"
                         defaultOpen={isChanged("release_notes_confluence_parent_id", "release_notes_confluence_container", "release_notes_confluence_space") || !!problem}
                       >
-                        <p className="text-sm text-zinc-400">
+                        <p className="text-sm text-fg-muted">
                           Entries go under the parent page, in a &ldquo;{cfg.release_notes_confluence_container || "Changelog"}&rdquo; page with one page per
                           year, newest at the top, through the CoderHelm app in Jira (it needs Confluence access). Leave the parent empty to skip Confluence.
                         </p>
@@ -1016,12 +1016,12 @@ function ReviewerConfigPage() {
                                 placeholder={cfg.release_notes_email_webhook_secret_set ? "Saved. Type to replace" : "None saved"}
                               />
                               {cfg.release_notes_email_webhook_secret_set && (
-                                <label className="flex items-center gap-2 text-sm text-zinc-400">
+                                <label className="flex items-center gap-2 text-sm text-fg-muted">
                                   <input
                                     type="checkbox"
                                     checked={!!cfg.release_notes_email_webhook_secret_clear}
                                     onChange={(e) => set("release_notes_email_webhook_secret_clear", e.target.checked)}
-                                    className="h-4 w-4 accent-white"
+                                    className="h-4 w-4 accent-fg"
                                   />
                                   Remove saved secret
                                 </label>
@@ -1154,14 +1154,14 @@ function StandardsSection({
 }) {
   return (
     <section id="standards" aria-labelledby="standards-heading" className="min-w-0">
-      <h2 id="standards-heading" className="text-sm font-semibold text-zinc-100">All repositories</h2>
-      <p className="mt-1 max-w-prose text-sm text-zinc-400">Shared by all of your repos and saved here, separately from each repo&apos;s own settings.</p>
-      <div className="mt-3 rounded-lg border border-zinc-800 bg-zinc-900/40 p-4">
+      <h2 id="standards-heading" className="text-sm font-semibold text-fg">All repositories</h2>
+      <p className="mt-1 max-w-prose text-sm text-fg-muted">Shared by all of your repos and saved here, separately from each repo&apos;s own settings.</p>
+      <div className="mt-3 rounded-lg border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="org-standards" className="text-sm font-medium text-zinc-100">Review standards for every repo</label>
+          <label htmlFor="org-standards" className="text-sm font-medium text-fg">Review standards for every repo</label>
           <RowMarks unsaved={dirty} />
         </div>
-        <p id="org-standards-help" className="mt-0.5 mb-3 max-w-prose text-sm text-zinc-400">
+        <p id="org-standards-help" className="mt-0.5 mb-3 max-w-prose text-sm text-fg-muted">
           Applied to every repo&apos;s review, on top of each repo&apos;s own focus and its AGENTS.md. Put shared conventions here: error handling,
           auth, naming, security expectations.
         </p>

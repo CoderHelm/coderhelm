@@ -47,7 +47,7 @@ export function InfraReadsHelp({ a, on, live }: { a: AwsAccountAbilities; on: bo
       Reads which AMIs, node groups, databases and caches run here, once a day, so Security can say what you have to fix and what AWS patches for you.
       Describe and list calls only. It never reads Lambda function settings, launch template user data or environment variables.
       {on && missing.length > 0 && (
-        <span className="mt-2 block rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-amber-200" data-testid="infra-reads-missing">
+        <span className="mt-2 block rounded-md border border-warn-line bg-warn-soft px-3 py-2 text-warn-strong" data-testid="infra-reads-missing">
           Infrastructure vulnerabilities needs {missing.length} more read-only permission{missing.length === 1 ? "" : "s"}.{" "}
           {update ? (
             <>

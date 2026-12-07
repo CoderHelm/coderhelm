@@ -32,7 +32,7 @@ import { smallSecondaryButton } from "@/components/ui";
 const count = (v: number) => v.toLocaleString();
 const pct = (v: number | null) => (v === null ? "No data yet" : `${Math.round(v * 100)}%`);
 const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
-const emptyBox = "rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400";
+const emptyBox = "rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted";
 
 /** "2026-11" reads "November 2026". */
 function monthWords(month: string): string {
@@ -235,16 +235,16 @@ function LessonCard({ l }: { l: OutcomeLesson }) {
   return (
     <li className={cardClass} data-testid={`lesson-${l.id}`} data-status={l.status}>
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <p className="min-w-0 flex-1 basis-64 text-sm text-zinc-100 [overflow-wrap:anywhere]">{l.text}</p>
+        <p className="min-w-0 flex-1 basis-64 text-sm text-fg [overflow-wrap:anywhere]">{l.text}</p>
         <StatusPill tone={status.tone}>{status.label}</StatusPill>
       </div>
       {l.check && (
-        <p className="mt-1 text-sm text-zinc-300 [overflow-wrap:anywhere]">
-          <span className="text-zinc-400">How it is checked: </span>
+        <p className="mt-1 text-sm text-fg-secondary [overflow-wrap:anywhere]">
+          <span className="text-fg-muted">How it is checked: </span>
           {l.check}
         </p>
       )}
-      <p className="mt-1 text-xs text-zinc-400 [overflow-wrap:anywhere]">
+      <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">
         {l.repo}
         {l.applies_to ? ` · ${l.applies_to}` : ""} · seen on {plural(l.seen, "pull request")}
         {l.prs.length > 0 ? ` (${l.prs.map((p) => prWords(p, l.repo)).join(", ")})` : ""}
@@ -252,7 +252,7 @@ function LessonCard({ l }: { l: OutcomeLesson }) {
         {l.last_seen_at ? " · last seen " : ""}
         {l.last_seen_at && <Time iso={l.last_seen_at} />}
       </p>
-      <p className="mt-1 text-xs text-zinc-400">
+      <p className="mt-1 text-xs text-fg-muted">
         {status.says}
         {l.guide_ready ? " Seen often enough to be proposed for the guide file." : ""}
         {l.guide_declined ? " The team declined it for the guide file." : ""}
@@ -262,7 +262,7 @@ function LessonCard({ l }: { l: OutcomeLesson }) {
           <Disclosure summary={`Evidence (${plural(l.evidence.length, "line")})${SOURCE[l.source] ? `: ${SOURCE[l.source].toLowerCase()}` : ""}`}>
             <ul className="space-y-1.5">
               {l.evidence.map((e, i) => (
-                <li key={i} className="min-w-0 whitespace-pre-wrap text-xs text-zinc-300 [overflow-wrap:anywhere]">
+                <li key={i} className="min-w-0 whitespace-pre-wrap text-xs text-fg-secondary [overflow-wrap:anywhere]">
                   {e}
                 </li>
               ))}
@@ -324,7 +324,7 @@ function GuidePrSetting({ repo, canManage }: { repo: string; canManage: boolean 
   const cannot = canManage ? undefined : "Only an admin or the owner can change this.";
 
   return (
-    <div className="min-w-0 divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/50" data-testid="guide-setting" aria-busy={busy}>
+    <div className="min-w-0 divide-y divide-line rounded-lg border border-line bg-surface" data-testid="guide-setting" aria-busy={busy}>
       <SettingsRow
         label="Open guide pull requests"
         layout="toggle"
@@ -353,7 +353,7 @@ function GuidePrSetting({ repo, canManage }: { repo: string; canManage: boolean 
           control={() => <Segmented label={`Guide pull requests in ${repo}`} options={[...REPO_CHOICES]} value={choice} onChange={setRepo} disabled={!canManage || busy} />}
         />
       ) : (
-        <p className="px-4 py-3 text-sm text-zinc-400" data-testid="guide-setting-apart">
+        <p className="px-4 py-3 text-sm text-fg-muted" data-testid="guide-setting-apart">
           {apart.length === 0
             ? "Every repository follows this. To set one apart, pick it in the repository filter at the top."
             : `Set apart from the team: ${apart.map(([r, on]) => `${r} (${on ? "on" : "off"})`).join(", ")}. To change one, pick it in the repository filter at the top.`}
@@ -394,9 +394,9 @@ export function OutcomeLessonsSection({ repo, canManage }: { repo: string; canMa
                 const state = GUIDE_STATE[g.state] ?? { label: g.state, tone: "neutral" as const };
                 return (
                   <li key={`${g.repo}#${g.pr}`} className={`${cardClass} flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1`}>
-                    <p className="min-w-0 flex-1 basis-64 text-sm text-zinc-300 [overflow-wrap:anywhere]">
+                    <p className="min-w-0 flex-1 basis-64 text-sm text-fg-secondary [overflow-wrap:anywhere]">
                       Guide pull request{" "}
-                      <a href={g.url} target="_blank" rel="noreferrer" className="text-zinc-100 underline underline-offset-2 hover:text-white">
+                      <a href={g.url} target="_blank" rel="noreferrer" className="text-fg underline underline-offset-2 hover:text-fg-strong">
                         {g.repo} #{g.pr}
                       </a>{" "}
                       proposes {plural(g.lessons, "lesson")} for {g.path || "the guide file"}.
@@ -490,7 +490,7 @@ export function ReviewerAsksSection({ canManage }: { canManage: boolean }) {
             {data.reviewers.map((r) => (
               <li key={r.login} className={cardClass} data-testid={`reviewer-${r.login}`}>
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                  <h3 className="min-w-0 text-sm font-medium text-zinc-100 [overflow-wrap:anywhere]">{r.login}</h3>
+                  <h3 className="min-w-0 text-sm font-medium text-fg [overflow-wrap:anywhere]">{r.login}</h3>
                   {canManage && (
                     <button type="button" className={smallSecondaryButton} disabled={busy} onClick={() => void forget(r.login)}>
                       Forget {r.login}
@@ -499,13 +499,13 @@ export function ReviewerAsksSection({ canManage }: { canManage: boolean }) {
                 </div>
                 <ul className="mt-2 space-y-2">
                   {r.asks.map((a) => (
-                    <li key={a.id} className="min-w-0 border-t border-zinc-800 pt-2 first:border-t-0 first:pt-0" data-testid={`ask-${a.id}`}>
+                    <li key={a.id} className="min-w-0 border-t border-line pt-2 first:border-t-0 first:pt-0" data-testid={`ask-${a.id}`}>
                       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                        <p className="min-w-0 flex-1 basis-48 text-sm text-zinc-200 [overflow-wrap:anywhere]">{a.text}</p>
+                        <p className="min-w-0 flex-1 basis-48 text-sm text-fg [overflow-wrap:anywhere]">{a.text}</p>
                         <StatusPill tone={a.given ? "success" : "neutral"}>{a.given ? "In use" : "Seen once"}</StatusPill>
                       </div>
                       <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                        <p className="min-w-0 text-xs text-zinc-400 [overflow-wrap:anywhere]">
+                        <p className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]">
                           {categoryWords(a.category)} · on {plural(a.seen, "pull request")}
                           {a.prs.length > 0 ? ` (${a.prs.join(", ")})` : ""}
                         </p>

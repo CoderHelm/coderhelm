@@ -2,7 +2,7 @@ import type { Page, Route } from "@playwright/test";
 
 // An invented team for the phone's Inbox: the bookstore's repos (acme/web,
 // acme/api, acme/docs), octocat on the team, one of every kind of decision.
-// `mockInbox(page, opts)` answers the whole API; what isn't here answers 404,
+// `mockNeedSources(page, opts)` answers the whole API; what isn't here answers 404,
 // as an older backend would.
 
 const now = Date.now();
@@ -162,14 +162,14 @@ export const FINDING = {
   updated_at: ago(100),
 };
 
-export interface InboxMock {
+export interface NeedSourcesMock {
   /** Leave out a source, answer it 404 (an older backend), or fail it. */
   runs?: "ok" | "empty" | "old" | "fail";
   approvals?: "ok" | "empty" | "old" | "fail";
   plans?: "ok" | "empty" | "old" | "fail";
   prs?: "ok" | "empty" | "old" | "fail";
   security?: "ok" | "empty" | "old" | "fail";
-  /** Hold every inbox read this long, to see the loading state. */
+  /** Hold every read of these sources this long, to see the loading state. */
   delayMs?: number;
   /** Requests the page sent, for the checks. */
   sent?: { method: string; path: string; body: string }[];
@@ -179,8 +179,8 @@ export interface InboxMock {
 
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
-export async function mockInbox(page: Page, opts: InboxMock = {}) {
-  const o = { runs: "ok", approvals: "ok", plans: "ok", prs: "ok", security: "ok", ...opts } as Required<Omit<InboxMock, "delayMs" | "sent" | "gateStopped">> & InboxMock;
+export async function mockNeedSources(page: Page, opts: NeedSourcesMock = {}) {
+  const o = { runs: "ok", approvals: "ok", plans: "ok", prs: "ok", security: "ok", ...opts } as Required<Omit<NeedSourcesMock, "delayMs" | "sent" | "gateStopped">> & NeedSourcesMock;
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
   await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
     const req = route.request();

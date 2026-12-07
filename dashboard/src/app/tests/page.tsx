@@ -175,11 +175,11 @@ function TestsPage() {
 
 function EmptyState({ off, isAdmin, turningOn, onTurnOn }: { off: boolean; isAdmin: boolean; turningOn: boolean; onTurnOn: () => void }) {
   return (
-    <section aria-labelledby="empty-heading" className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 sm:p-7">
-      <h2 id="empty-heading" className="text-lg font-semibold text-zinc-100">
+    <section aria-labelledby="empty-heading" className="rounded-lg border border-line bg-surface p-4 sm:p-6">
+      <h2 id="empty-heading" className="text-lg font-semibold text-fg">
         {off ? "Turn on E2E tracking" : "Waiting for the first E2E run"}
       </h2>
-      <p className="mt-2 max-w-prose text-sm text-zinc-400">
+      <p className="mt-2 max-w-prose text-sm text-fg-muted">
         {off
           ? "CoderHelm reads the results of every E2E run your CI finishes. It tells flaky tests from broken ones, keeps flaky tests from blocking pull requests, and opens PRs that fix them."
           : "Tracking is on. Runs show up here a few minutes after a workflow that uploads test results finishes. CoderHelm can add that upload step for you."}
@@ -191,13 +191,13 @@ function EmptyState({ off, isAdmin, turningOn, onTurnOn }: { off: boolean; isAdm
               {turningOn ? "Turning on…" : "Turn on E2E tracking"}
             </button>
           ) : (
-            <p className="text-sm text-zinc-300">Ask an admin on your team to turn it on.</p>
+            <p className="text-sm text-fg-secondary">Ask an admin on your team to turn it on.</p>
           )}
         </div>
       )}
       {!off && (
         <div className="mt-6">
-          <h3 className="mb-3 text-sm font-semibold text-zinc-100">Set up each repository</h3>
+          <h3 className="mb-3 text-sm font-semibold text-fg">Set up each repository</h3>
           <CiSetup canEdit={isAdmin} />
         </div>
       )}

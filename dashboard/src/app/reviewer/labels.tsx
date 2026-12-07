@@ -31,9 +31,9 @@ export function VerdictPill({ verdict, risk }: { verdict: string; risk?: string 
 }
 
 const RISK_TEXT: Record<string, string> = {
-  LOW: "text-emerald-300",
-  MEDIUM: "text-amber-300",
-  HIGH: "text-red-300",
+  LOW: "text-good",
+  MEDIUM: "text-warn",
+  HIGH: "text-bad",
 };
 
 /** "High risk", or null when the review has no risk rating. */
@@ -44,8 +44,8 @@ export function riskLabel(risk: string): string | null {
 
 export function RiskText({ risk }: { risk: string }) {
   const label = riskLabel(risk);
-  if (!label) return <span className="text-xs text-zinc-400">No risk rating</span>;
-  return <span className={`text-xs font-medium whitespace-nowrap ${RISK_TEXT[risk] ?? "text-zinc-400"}`}>{label}</span>;
+  if (!label) return <span className="text-xs text-fg-muted">No risk rating</span>;
+  return <span className={`text-xs font-medium whitespace-nowrap ${RISK_TEXT[risk] ?? "text-fg-muted"}`}>{label}</span>;
 }
 
 // What started a review: GitHub pull request actions, a reply to the reviewer,

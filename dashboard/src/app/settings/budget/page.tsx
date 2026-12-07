@@ -190,10 +190,10 @@ function TokenLimitPage() {
                               onChange={(e) => form.set(l.kind, e.target.value)}
                               className={`${inputClass} pr-20`}
                             />
-                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-zinc-400">M tokens</span>
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-fg-muted">M tokens</span>
                           </div>
                           {bad && (
-                            <p id={`${l.id}-error`} role="alert" className="mt-1.5 text-sm text-red-300">
+                            <p id={`${l.id}-error`} role="alert" className="mt-1.5 text-sm text-bad">
                               Enter a number of 0 or more.
                             </p>
                           )}
@@ -225,8 +225,8 @@ function TokenLimitPage() {
                   const max = usageLimits(load.usage).find((u) => u.kind === l.kind)?.max ?? 0;
                   return (
                     <div key={l.kind} data-testid={`limit-${l.kind}`}>
-                      <dt className="text-sm text-zinc-400">{LIMIT_LABELS[l.kind]}</dt>
-                      <dd className="mt-0.5 text-lg font-semibold text-zinc-100">{max > 0 ? `${formatTokens(max)} a month` : "No limit"}</dd>
+                      <dt className="text-sm text-fg-muted">{LIMIT_LABELS[l.kind]}</dt>
+                      <dd className="mt-0.5 text-lg font-semibold text-fg">{max > 0 ? `${formatTokens(max)} a month` : "No limit"}</dd>
                     </div>
                   );
                 })}
@@ -250,23 +250,23 @@ function UsageCard({ usage }: { usage: UsageInfo }) {
   const month = new Date(`${usage.month}-01T00:00:00Z`).toLocaleString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
 
   return (
-    <section aria-labelledby="usage-heading" className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+    <section aria-labelledby="usage-heading" className="rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="usage-heading" className="text-sm font-semibold text-zinc-100">Used in {month}</h2>
+        <h2 id="usage-heading" className="text-sm font-semibold text-fg">Used in {month}</h2>
         {limits.length > 0 && (
           <StatusPill tone={tone}>{tone === "error" ? "Limit reached" : tone === "warning" ? "Near a limit" : "Under the limits"}</StatusPill>
         )}
       </div>
-      <p className="mt-2 text-2xl font-semibold text-zinc-100">
+      <p className="mt-2 text-2xl font-semibold text-fg">
         {formatTokens(used)}
-        <span className="text-sm font-normal text-zinc-400"> {limits.length > 0 ? "tokens in all" : "tokens, no limit set"}</span>
+        <span className="text-sm font-normal text-fg-muted"> {limits.length > 0 ? "tokens in all" : "tokens, no limit set"}</span>
       </p>
       {limits.length > 0 && (
         <div className="mt-3">
           <TokenMeters limits={limits} testId="usage-limits" />
         </div>
       )}
-      <p className="mt-2 text-sm text-zinc-400">
+      <p className="mt-2 text-sm text-fg-muted">
         {usage.total_runs.toLocaleString()} {usage.total_runs === 1 ? "run" : "runs"} this month
       </p>
 
@@ -275,27 +275,27 @@ function UsageCard({ usage }: { usage: UsageInfo }) {
       <dl aria-label="Tokens by kind" className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         {parts.map((p) => (
           <div key={p.label} data-testid="usage-part">
-            <dt className="text-sm text-zinc-400">{p.label}</dt>
-            <dd className="mt-0.5 text-sm font-medium tabular-nums text-zinc-100" data-value={p.value}>
+            <dt className="text-sm text-fg-muted">{p.label}</dt>
+            <dd className="mt-0.5 text-sm font-medium tabular-nums text-fg" data-value={p.value}>
               {formatTokens(p.value)}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-sm text-zinc-400" data-testid="cache-hit-rate">
+      <p className="mt-3 text-sm text-fg-muted" data-testid="cache-hit-rate">
         Cache hit rate {hitRate}%: the share of input read from the cache instead of sent new or written to it.
       </p>
 
       {features.length > 0 && (
-        <div className="mt-4 border-t border-zinc-800 pt-4">
-          <h3 className="text-sm font-medium text-zinc-200">Where the tokens went</h3>
+        <div className="mt-4 border-t border-line pt-4">
+          <h3 className="text-sm font-medium text-fg">Where the tokens went</h3>
           <ul className="mt-2 space-y-1.5" aria-label="Tokens by feature">
             {features.map((f) => (
               <li key={f.feature} className="flex items-center justify-between gap-3 text-sm" title={usageBreakdown(f)}>
-                <span className="text-zinc-300">{FEATURE_LABELS[f.feature] ?? f.feature}</span>
-                <span className="tabular-nums text-zinc-400">
+                <span className="text-fg-secondary">{FEATURE_LABELS[f.feature] ?? f.feature}</span>
+                <span className="tabular-nums text-fg-muted">
                   {formatTokens(f.total_tokens)}
-                  <span className="text-zinc-500"> · {used > 0 ? Math.round((f.total_tokens / used) * 100) : 0}%</span>
+                  <span className="text-fg-subtle"> · {used > 0 ? Math.round((f.total_tokens / used) * 100) : 0}%</span>
                 </span>
               </li>
             ))}

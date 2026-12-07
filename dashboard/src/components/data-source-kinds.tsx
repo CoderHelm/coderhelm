@@ -12,7 +12,7 @@ function SourceIcon({ children, small = false }: { children: ReactNode; small?: 
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-100 ${small ? "h-8 w-8" : "h-10 w-10"}`}
+      className={`flex shrink-0 items-center justify-center rounded-lg bg-control text-fg ${small ? "h-8 w-8" : "h-10 w-10"}`}
     >
       {children}
     </span>
@@ -43,13 +43,13 @@ export function KindPicker({ compact = false }: { compact?: boolean }) {
         <li key={k.href} className="min-w-0">
           <Link
             href={k.href}
-            className={`flex h-full gap-3 rounded-lg border border-zinc-800 bg-zinc-950/40 p-3.5 text-left hover:border-zinc-600 hover:bg-zinc-900 transition-colors motion-reduce:transition-none ${focusRing}`}
+            className={`flex h-full gap-3 rounded-lg border border-line bg-inset p-3 text-left hover:border-line-emphasis hover:bg-raised transition-colors motion-reduce:transition-none ${focusRing}`}
           >
             <SourceIcon small>{k.icon}</SourceIcon>
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm font-semibold text-zinc-100">{k.title}</span>
-              <span className="text-sm text-zinc-400">{k.text}</span>
-              {!compact && <span className="mt-1 text-xs text-zinc-400">{k.time}</span>}
+              <span className="text-sm font-semibold text-fg">{k.title}</span>
+              <span className="text-sm text-fg-muted">{k.text}</span>
+              {!compact && <span className="mt-1 text-xs text-fg-muted">{k.time}</span>}
             </span>
           </Link>
         </li>

@@ -78,10 +78,10 @@ function RuleList({
 
   return (
     <>
-      <ul aria-label={`Rules for ${scope}`} className="divide-y divide-zinc-800">
+      <ul aria-label={`Rules for ${scope}`} className="divide-y divide-line">
         {rules.map((rule, i) => (
           <li key={`${i}-${rule}`} className="flex min-w-0 items-center justify-between gap-4 px-4 py-2.5">
-            <span className="min-w-0 text-sm text-zinc-200 [overflow-wrap:anywhere]">{rule}</span>
+            <span className="min-w-0 text-sm text-fg [overflow-wrap:anywhere]">{rule}</span>
             <button
               type="button"
               onClick={() => onRemove(i)}
@@ -93,16 +93,16 @@ function RuleList({
             </button>
           </li>
         ))}
-        {rules.length === 0 && <li className="px-4 py-3 text-sm text-zinc-400">No rules for {scope} yet.</li>}
+        {rules.length === 0 && <li className="px-4 py-3 text-sm text-fg-muted">No rules for {scope} yet.</li>}
       </ul>
       <form
-        className="border-t border-zinc-800 px-4 py-4"
+        className="border-t border-line px-4 py-4"
         onSubmit={(e) => {
           e.preventDefault();
           add();
         }}
       >
-        <label htmlFor="new-rule" className="text-sm font-medium text-zinc-200">Add a rule</label>
+        <label htmlFor="new-rule" className="text-sm font-medium text-fg">Add a rule</label>
         <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
           <input
             id="new-rule"
@@ -117,7 +117,7 @@ function RuleList({
             {saving ? "Saving…" : "Add rule"}
           </button>
         </div>
-        <p id="new-rule-help" className="mt-1.5 text-sm text-zinc-400">
+        <p id="new-rule-help" className="mt-1.5 text-sm text-fg-muted">
           {duplicate ? "That rule is already on the list." : "One plain sentence. It saves as soon as you add it."}
         </p>
       </form>
@@ -213,10 +213,10 @@ function GuardrailsPage() {
 
       <div className="max-w-3xl space-y-8">
       <SettingsSection id="always-on" title="Always on" description="CoderHelm keeps these on every run. They can't be turned off.">
-        <ul aria-label="Rules CoderHelm always follows" data-testid="built-in-rules" className="divide-y divide-zinc-800">
+        <ul aria-label="Rules CoderHelm always follows" data-testid="built-in-rules" className="divide-y divide-line">
           {BUILT_IN.map((rule) => (
-            <li key={rule} className="flex min-w-0 items-center gap-3 px-4 py-2.5 text-sm text-zinc-300">
-              <span aria-hidden="true" className="shrink-0 text-zinc-400">
+            <li key={rule} className="flex min-w-0 items-center gap-3 px-4 py-2.5 text-sm text-fg-secondary">
+              <span aria-hidden="true" className="shrink-0 text-fg-muted">
                 <LockIcon />
               </span>
               <span className="min-w-0">{rule}</span>
@@ -245,7 +245,7 @@ function GuardrailsPage() {
             onRemove={(i) => saveGlobal(globalRules.filter((_, k) => k !== i), "Rule removed", globalRules)}
           />
         ) : repos.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-zinc-400">No repositories are turned on. Turn one on under Settings, Repositories first.</p>
+          <p className="px-4 py-4 text-sm text-fg-muted">No repositories are turned on. Turn one on under Settings, Repositories first.</p>
         ) : (
           <RuleList
             scope={selectedRepo}

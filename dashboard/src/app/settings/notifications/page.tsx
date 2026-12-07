@@ -99,7 +99,7 @@ export default function NotificationsPage() {
           </SettingsSection>
         )}
 
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           Chat messages for alerts and approvals are set up in{" "}
           <Link href="/settings/alerts" className={linkButton}>
             Alert routes

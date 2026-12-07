@@ -156,8 +156,8 @@ function AdminPage() {
   }
 
   const counts: Record<Tab, ReactNode> = {
-    teams: <span className="tabular-nums text-zinc-500">{fmtInt(teamTotal)}</span>,
-    beta: signups ? <span className="tabular-nums text-zinc-500">{fmtInt(signups.length)}</span> : null,
+    teams: <span className="tabular-nums text-fg-subtle">{fmtInt(teamTotal)}</span>,
+    beta: signups ? <span className="tabular-nums text-fg-subtle">{fmtInt(signups.length)}</span> : null,
   };
 
   return (
@@ -311,9 +311,9 @@ function UsageCheckPanel() {
           <ListSkeleton rows={1} label="Loading the usage check" />
         ) : (
           <>
-            <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/30">
+            <div className="overflow-hidden rounded-lg border border-line bg-surface">
             {check.state === "ran" && (
-              <p className="px-4 py-3 text-sm text-zinc-300">
+              <p className="px-4 py-3 text-sm text-fg-secondary">
                 {ok ? "Recorded usage matches Anthropic's report: " : ""}
                 {plural(check.teams ?? 0, "team")} compared for {check.day || "the last day"}
                 {check.checked_at && (
@@ -326,7 +326,7 @@ function UsageCheckPanel() {
               </p>
             )}
             {problems.length > 0 && (
-              <List label="Usage check problems" className={`rounded-none border-0 bg-transparent ${check.state === "ran" ? "border-t border-zinc-800" : ""}`}>
+              <List label="Usage check problems" className={`rounded-none border-0 bg-transparent ${check.state === "ran" ? "border-t border-line" : ""}`}>
                 {problems.map((x) => (
                   <ListRow key={x.key} testId="usage-problem" data={{ problem: x.key }} status={{ tone: x.tone }} title={x.title} summary={x.summary} summaryTone="muted" />
                 ))}
@@ -372,7 +372,7 @@ function TeamsView({
   return (
     <section aria-labelledby="teams-heading" className="mt-6">
       <h2 id="teams-heading" className="sr-only">Teams</h2>
-      <p className="mb-4 text-sm text-zinc-500">
+      <p className="mb-4 text-sm text-fg-subtle">
         {plural(orgs.length, "organization")} with {plural(teamTotal, "team")}. Teams on the same GitHub installation, Jira site,
         people or company email domain sit under one organization; runs and cost this month are for {month || "this month"}.
       </p>
@@ -434,7 +434,7 @@ function OrgRow({ org, hidden, filter }: { org: AdminOrg; hidden: number; filter
       detailsLabel={plural(org.teams.length, "team")}
       detailsFor={`teams of ${name}`}
       details={
-        <ul aria-label={`Teams of ${name}`} className="divide-y divide-zinc-800/70 -my-1">
+        <ul aria-label={`Teams of ${name}`} className="divide-y divide-line -my-1">
           {org.teams.map((t) => (
             <TeamLine key={t.team_id} team={t} />
           ))}
@@ -448,14 +448,14 @@ function TeamLine({ team: t }: { team: AdminTeam }) {
   return (
     <li className="py-2" data-testid="admin-team" data-team={t.team_id}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-sm text-zinc-100">{teamName(t)}</span>
+        <span className="text-sm text-fg">{teamName(t)}</span>
         {t.link !== "main" && <Chip tone="muted">{LINK_WORDS[t.link]}</Chip>}
         {t.personal && <Chip tone="muted">Personal</Chip>}
         {!t.active && <Chip tone="muted">No activity</Chip>}
         {t.status !== "active" && <Chip tone="waiting">{t.status}</Chip>}
       </div>
-      <p className="mt-0.5 font-mono text-xs text-zinc-400 [overflow-wrap:anywhere]">{t.team_id}</p>
-      <p className="mt-1 flex flex-wrap gap-x-1.5 text-xs text-zinc-400">
+      <p className="mt-0.5 font-mono text-xs text-fg-muted [overflow-wrap:anywhere]">{t.team_id}</p>
+      <p className="mt-1 flex flex-wrap gap-x-1.5 text-xs text-fg-muted">
         <span>{plural(t.members, "member")}{t.invites > 0 ? ` (+${t.invites} invited)` : ""}</span>
         <span aria-hidden="true">·</span>
         <span>{plural(t.repos, "repo")}</span>
@@ -504,9 +504,9 @@ function PluginsFlag({ team }: { team: AdminTeam }) {
     }
   };
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-400" data-testid="team-plugins-flag">
+    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-fg-muted" data-testid="team-plugins-flag">
       <Switch checked={on} disabled={busy} label={`Plugins for ${teamName(team)}`} onLabel="Plugins on" offLabel="Plugins off" onChange={flip} />
-      {error && <span role="alert" className="text-red-400">{error}</span>}
+      {error && <span role="alert" className="text-bad">{error}</span>}
     </div>
   );
 }
@@ -541,7 +541,7 @@ function BetaView({
   return (
     <section aria-labelledby="beta-heading" className="mt-6">
       <h2 id="beta-heading" className="sr-only">Beta sign-ups</h2>
-      <p className="mb-4 text-sm text-zinc-500">
+      <p className="mb-4 text-sm text-fg-subtle">
         Who joined the waitlist before the beta opened, kept read only. Anyone can sign up now; a sign-up reads as joined once their email is on a team.
       </p>
       {error ? (
@@ -630,10 +630,10 @@ function NewTeams({ orgs }: { orgs: AdminOrg[] }) {
   return (
     <section aria-labelledby="new-teams-heading" className={`${cardClass} mt-6 p-4`} data-testid="new-teams">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="new-teams-heading" className="text-sm font-medium text-zinc-200">
+        <h2 id="new-teams-heading" className="text-sm font-medium text-fg">
           New teams, last 14 days
         </h2>
-        <span className="text-xs tabular-nums text-zinc-400">{fmtInt(total)} in all</span>
+        <span className="text-xs tabular-nums text-fg-muted">{fmtInt(total)} in all</span>
       </div>
       <ol className="mt-3 flex h-16 items-end gap-1" aria-label="New teams per day">
         {days.map((d) => (
@@ -643,7 +643,7 @@ function NewTeams({ orgs }: { orgs: AdminOrg[] }) {
             </span>
             <span
               aria-hidden
-              className="block w-full rounded-sm bg-blue-500/70"
+              className="block w-full rounded-sm bg-accent-soft"
               style={{ height: `${Math.max(d.count ? 8 : 2, (d.count / max) * 100)}%`, opacity: d.count ? 1 : 0.25 }}
             />
           </li>

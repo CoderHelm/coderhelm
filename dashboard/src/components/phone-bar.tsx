@@ -15,17 +15,17 @@ export interface PhoneBarItem {
 }
 
 const TONE: Record<NonNullable<PhoneBarItem["count"]>["tone"], string> = {
-  danger: "bg-red-600 text-white",
-  info: "bg-sky-700 text-white",
-  waiting: "bg-amber-400 text-zinc-950",
+  danger: "bg-bad-solid text-fg-strong",
+  info: "bg-info-solid text-fg-strong",
+  waiting: "bg-warn-solid text-fg-inverse",
 };
 
 /**
  * The app's navigation on a phone: four destinations along the bottom of the
- * screen, where a thumb reaches (Inbox, Runs, PRs, Chat), and Menu, which
+ * screen, where a thumb reaches (For you, Runs, PRs, Chat), and Menu, which
  * opens a sheet with a search field and every destination, the team
  * switcher, help and the account (the sidebar, drawn large). Below `md:`
- * only; wider screens keep the sidebar. Only Inbox carries a count; Menu
+ * only; wider screens keep the sidebar. Only For you carries a count; Menu
  * never does.
  *
  * Each item is at least 56px tall and a fifth of the width (64px at 320px),
@@ -53,7 +53,7 @@ export function PhoneBar({
     <nav
       aria-label="Main"
       data-testid="phone-bar"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur supports-[backdrop-filter]:bg-zinc-950/85 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur supports-[backdrop-filter]:bg-canvas/85 md:hidden"
     >
       <ul className="mx-auto flex max-w-xl">
         {items.map((it) => (
@@ -62,7 +62,7 @@ export function PhoneBar({
               href={it.href}
               prefetch={false}
               aria-current={it.current ? "page" : undefined}
-              // The name starts with what is seen ("Inbox 3"), then says what the number is.
+              // The name starts with what is seen ("For you 3"), then says what the number is.
               aria-label={it.count?.n ? `${it.label}, ${it.count.text ?? it.count.n} ${it.count.label}` : undefined}
               data-testid={`phone-bar-${it.key}`}
               className={`${cell} ${it.current ? on : off} ${focusRing}`}
@@ -103,19 +103,19 @@ export function PhoneBar({
 
 const cell =
   "relative flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 pt-1.5 pb-1 text-xs leading-4 tracking-tight transition-colors motion-reduce:transition-none";
-const on = "font-medium text-zinc-50";
-const off = "text-zinc-400 hover:text-zinc-100";
+const on = "font-medium text-fg-strong";
+const off = "text-fg-muted hover:text-fg";
 
 /** The bar above the current item: the place is told by shape, not color alone. */
 function Mark({ current }: { current: boolean }) {
   if (!current) return null;
-  return <span aria-hidden="true" className="absolute inset-x-1/4 top-0 h-0.5 rounded-full bg-blue-400" />;
+  return <span aria-hidden="true" className="absolute inset-x-1/4 top-0 h-0.5 rounded-full bg-accent-solid" />;
 }
 
 /**
  * The count: drawn as a dot with its number at the icon's top right, and said
- * after the item's name ("Inbox, 3 decisions wait on you"). It follows the
- * name in the markup, so what is seen ("Inbox 3") is the start of what is
+ * after the item's name ("For you, 3 things need you"). It follows the
+ * name in the markup, so what is seen ("For you 3") is the start of what is
  * said, in the same order.
  */
 function Count({ count }: { count?: PhoneBarItem["count"] }) {
@@ -126,7 +126,7 @@ function Count({ count }: { count?: PhoneBarItem["count"] }) {
       <span
         aria-hidden="true"
         data-count={count.text ?? count.n}
-        className={`absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full px-1 text-center text-[0.6875rem] font-semibold leading-4 tabular-nums before:content-[attr(data-count)] ${TONE[count.tone]}`}
+        className={`absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full px-1 text-center text-xs font-semibold leading-4 tabular-nums before:content-[attr(data-count)] ${TONE[count.tone]}`}
       />
     </>
   );

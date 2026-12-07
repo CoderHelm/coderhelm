@@ -53,11 +53,11 @@ function runHref(runId: string, output?: string): string {
 function Field({ label, hint, children, htmlFor }: { label: string; hint?: string; children: React.ReactNode; htmlFor: string }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-zinc-200">
+      <label htmlFor={htmlFor} className="block text-sm font-medium text-fg">
         {label}
       </label>
       {children}
-      {hint && <p className="text-xs text-zinc-400">{hint}</p>}
+      {hint && <p className="text-xs text-fg-muted">{hint}</p>}
     </div>
   );
 }
@@ -78,7 +78,7 @@ function ToolsFound({
   if (!d.skill_repo) return null;
   if (reading && !resolution) {
     return (
-      <p className="text-sm text-zinc-400" role="status" data-testid="tools-reading">
+      <p className="text-sm text-fg-muted" role="status" data-testid="tools-reading">
         Finding the skill&apos;s tools: its connected servers, and servers in your repositories it can start in its sandbox.
       </p>
     );
@@ -87,20 +87,20 @@ function ToolsFound({
   return (
     <div className="space-y-2" data-testid="tools-found">
       {resolution.tools.length === 0 ? (
-        <p className="text-sm text-zinc-400">The skill names no tool a connected server offers. It runs with its scripts only.</p>
+        <p className="text-sm text-fg-muted">The skill names no tool a connected server offers. It runs with its scripts only.</p>
       ) : (
-        <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
+        <ul className="divide-y divide-line rounded-lg border border-line">
           {resolution.tools.map((t) => {
             const own = d.tools.find((g) => g.name === t.name);
             const never = t.risk === "consequential";
             return (
               <li key={t.name} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm" data-testid="tool-found">
                 <Code>{t.name}</Code>
-                <span className="text-xs text-zinc-400">{sourceLabel(t.source, resolution.servers)}</span>
+                <span className="text-xs text-fg-muted">{sourceLabel(t.source, resolution.servers)}</span>
                 <StatusPill tone={t.risk === "read" ? "success" : never ? "error" : "warning"}>
                   {t.risk === "read" ? "Reads" : never ? "Never runs" : d.allow_writes ? "Writes" : "Writes: refused"}
                 </StatusPill>
-                <span className="text-xs text-zinc-400">{basisLabel(t)}</span>
+                <span className="text-xs text-fg-muted">{basisLabel(t)}</span>
                 {!never && (
                   <span className="ml-auto">
                     <Select
@@ -122,11 +122,11 @@ function ToolsFound({
         </ul>
       )}
       {resolution.missing.length > 0 && (
-        <p className="text-xs text-amber-300">
+        <p className="text-xs text-warn">
           No connected server offers {resolution.missing.map((m) => `\`${m}\``).join(", ")}. A run that needs one stops with what to connect.
         </p>
       )}
-      {resolution.problems.length > 0 && <p className="text-xs text-zinc-400">Not read: {resolution.problems.join("; ")}</p>}
+      {resolution.problems.length > 0 && <p className="text-xs text-fg-muted">Not read: {resolution.problems.join("; ")}</p>}
     </div>
   );
 }
@@ -229,7 +229,7 @@ function ScheduleForm({
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-zinc-200">Tools the skill calls</legend>
+        <legend className="text-sm font-medium text-fg">Tools the skill calls</legend>
         <ToolsFound
           d={d}
           resolution={resolution}
@@ -239,8 +239,8 @@ function ScheduleForm({
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-zinc-200">AWS reader role</legend>
-        <label className="flex items-center gap-2 text-sm text-zinc-300">
+        <legend className="text-sm font-medium text-fg">AWS reader role</legend>
+        <label className="flex items-center gap-2 text-sm text-fg-secondary">
           <input
             type="checkbox"
             checked={!!d.aws}
@@ -301,11 +301,11 @@ function ScheduleForm({
           />
         </Field>
         <div className="space-y-2 pt-6">
-          <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <label className="flex items-center gap-2 text-sm text-fg-secondary">
             <input type="checkbox" checked={d.notify.issue_on_failure} onChange={(e) => set({ notify: { ...d.notify, issue_on_failure: e.target.checked } })} />
             Open an issue in the skill&apos;s repository when a scheduled run fails
           </label>
-          <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <label className="flex items-center gap-2 text-sm text-fg-secondary">
             <input type="checkbox" checked={d.allow_writes} onChange={(e) => set({ allow_writes: e.target.checked })} />
             Allow tools that change things (off: the run only reads)
           </label>
@@ -352,7 +352,7 @@ function ScheduleForm({
       </Field>
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-bad">
           {error}
         </p>
       )}
@@ -377,23 +377,23 @@ function History({ id }: { id: string }) {
       .then((r) => setRuns(r.runs))
       .catch(() => setRuns([]));
   }, [id]);
-  if (runs === null) return <p className="text-sm text-zinc-400">Loading runs</p>;
-  if (runs.length === 0) return <p className="text-sm text-zinc-400">No runs yet. Press Run now to test it.</p>;
+  if (runs === null) return <p className="text-sm text-fg-muted">Loading runs</p>;
+  if (runs.length === 0) return <p className="text-sm text-fg-muted">No runs yet. Press Run now to test it.</p>;
   return (
-    <ul className="divide-y divide-zinc-800" aria-label="Runs" data-testid="schedule-runs">
+    <ul className="divide-y divide-line" aria-label="Runs" data-testid="schedule-runs">
       {runs.map((r) => (
         <li key={r.run_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
           <StatusPill tone={STATUS_TONE[r.status] ?? "neutral"}>{RUN_STATUS_LABEL[r.status] ?? r.status}</StatusPill>
           <Link className={linkButton} href={runHref(r.run_id)}>
             {new Date(r.started_at).toLocaleString()}
           </Link>
-          <span className="text-zinc-400">{r.trigger === "manual" ? `Run now by ${r.requested_by}` : "On schedule"}</span>
+          <span className="text-fg-muted">{r.trigger === "manual" ? `Run now by ${r.requested_by}` : "On schedule"}</span>
           {r.report && (
             <Link className={linkButton} href={runHref(r.run_id, r.report)}>
               View report
             </Link>
           )}
-          {r.needs_access.length > 0 && <span className="w-full text-xs text-amber-300">Needs access: {r.needs_access.join("; ")}</span>}
+          {r.needs_access.length > 0 && <span className="w-full text-xs text-warn">Needs access: {r.needs_access.join("; ")}</span>}
         </li>
       ))}
     </ul>
@@ -458,10 +458,10 @@ export default function SkillSchedulesPage() {
       />
       <div className="mt-6 space-y-4">
         {editing && <ScheduleForm initial={editing.draft} initialResolution={editing.resolution} options={options} onSave={save} onCancel={() => setEditing(null)} />}
-        {loadError && <p role="alert" className="text-sm text-red-400">{loadError}</p>}
+        {loadError && <p role="alert" className="text-sm text-bad">{loadError}</p>}
         {schedules === null && !loadError && <ListSkeleton rows={3} label="Loading schedules" />}
         {schedules !== null && sorted.length === 0 && !editing && (
-          <p className={`${cardClass} text-sm text-zinc-400`}>
+          <p className={`${cardClass} text-sm text-fg-muted`}>
             No schedules yet. {options.skills.length === 0 ? <>Connect a skill repository on the <Link className={linkButton} href="/skills">Skills</Link> page first.</> : "Make one with New schedule."}
           </p>
         )}
@@ -469,17 +469,17 @@ export default function SkillSchedulesPage() {
           <section key={s.id} className={cardClass} aria-label={s.skill_name} data-testid="schedule">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
-                <h2 className="text-base font-semibold text-zinc-100">{s.skill_name}</h2>
-                <p className="text-sm text-zinc-400">
+                <h2 className="text-base font-semibold text-fg">{s.skill_name}</h2>
+                <p className="text-sm text-fg-muted">
                   <Code>{s.cron}</Code> in {s.timezone}
                   {s.paused ? " · Paused" : s.next_run ? ` · Next: ${s.next_run.label}` : ""}
                 </p>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-fg-muted">
                   {(s.resolution?.tools.length ?? s.tools.length)} tools{s.stdio?.length ? ` (${s.stdio.length} started in its sandbox)` : ""}{s.aws ? ", Athena" : ""} · {s.allow_writes ? "writes allowed" : "read-only"} · ${s.budget.max_usd} and {s.budget.max_minutes} min per run
                   {s.state_dirs.length > 0 ? ` · memory: ${s.state_dirs.join(", ")}` : ""}
                 </p>
                 {s.last_run && (
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-fg-muted">
                     Last run:{" "}
                     <Link className={linkButton} href={runHref(s.last_run.run_id)}>
                       {RUN_STATUS_LABEL[s.last_run.status as SkillRunEntry["status"]] ?? s.last_run.status}

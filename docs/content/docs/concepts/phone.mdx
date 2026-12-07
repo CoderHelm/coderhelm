@@ -1,17 +1,17 @@
 ---
 title: CoderHelm on a phone
-description: The dashboard on a phone opens on your Inbox, the decisions only you can make, and lets you answer, approve, merge or hand a failing check to CoderHelm on one screen.
+description: The dashboard on a phone opens on For you, what waits on you, and lets you answer, approve, merge or hand a failing check to CoderHelm on one screen.
 ---
 
 On a phone, the dashboard is built for the short jobs that get CoderHelm moving again: answering its question, approving or merging a pull request, handing a failing check back to it, and checking how a run is going. Setting things up, editing plans and reading large diffs stay on a bigger screen.
 
-The examples on this page use a made-up team: an online bookstore with the repositories `acme/web`, `acme/api` and `acme/docs`, and a teammate called octocat.
+The examples on this page use a made-up team: an online bookstore with the repositories `acme/web`, `acme/api`, `acme/billing` and `acme/docs`, Dana Ortiz holding the phone, and teammates @mara, @theo, @jun and octocat.
 
 ## The bottom bar
 
 Five places sit along the bottom of the screen, where your thumb reaches:
 
-- **Inbox**: what waits on you. It opens first when you visit the dashboard on a phone, and it carries the only number in the bar: how many decisions wait on you.
+- **For you**: what waits on you. It opens first when you visit the dashboard on a phone (you can choose another first page in **Customize**), and it carries the only number in the bar: how many things need you.
 - **Runs**: CoderHelm's work, running and finished.
 - **PRs**: every open pull request, grouped by whose turn it is.
 - **Chat**: ask CoderHelm about your code and your team's work, or start something.
@@ -19,32 +19,27 @@ Five places sit along the bottom of the screen, where your thumb reaches:
 
 ![The Menu sheet on a phone, searching for "sec"](/images/phone/menu-search.png)
 
-## The Inbox
+## For you
 
-![The Inbox on a phone: a question, an approval, two plans, a hand-off, two pull requests and a security finding](/images/phone/inbox.png)
+![For you on a phone: what needs you now, grouped by whose turn it is, with the suggestion line under the heading](/images/for-you/phone-busy.png)
 
-The Inbox has one row per decision only a person can make. Each row starts with what is asked of you ("Answer", "Approve plan", "Merge", "Fix or dismiss"), says it in plain words, and opens that exact item. Rows are ordered by what is holding work up, and within a kind the one that has waited longest comes first:
+[For you](/getting-started/for-you) is your own page. On a phone it is the same page in one column:
 
-1. **Questions CoderHelm asked.** A run stopped to ask something only a person knows: "Answer: should a gift card pay for shipping too, or only for books?"
-2. **Approvals.** A tool call an agent may not make without a person, such as publishing a package: "Approve: CoderHelm asks to run npm publish --tag next".
-3. **Plans.** A plan with a task stuck on you, then a plan waiting for its first approval: "Approve plan: Move book search to its own service (4 steps)".
-4. **Runs handed to you.** A run that needs a person for its next step, such as a draft pull request that waits for someone to sign off its wording.
-5. **Pull requests where it is your turn.** Ready to merge, waiting on your review, or failing a check that CoderHelm can't settle alone: "Failing: Speed up the book search index. lint fails".
-6. **Security findings that need a decision.** A vulnerable package with no fixed version yet, or an urgent one with no fix under way: "Fix or dismiss: P1 bookshelf-parser 2.1.0".
+1. **Needs you now**, grouped by whose turn it is: reviews requested of you, your pull requests returned to you, and what CoderHelm asks you (its questions, tool calls to approve, plans and security findings waiting on you). Each row names its action ("Review", "Open checks", "Answer"), how long it has waited, and opens that exact item.
+2. **Your sprint**, with a fit for CoderHelm on each ticket and **Give to CoderHelm**.
+3. **CoderHelm is working for you**, **Waiting on others** and **Later**.
 
-A line at the top says how many runs CoderHelm is working on, with a link to Runs, and when the Inbox was last read. **Refresh** reads it again.
+Your private numbers and connected accounts follow at the bottom. A line under the heading counts CoderHelm's suggestions ("Suggested · 2 tickets · 1 review · See all"), and each suggestion sits under the row it acts on.
 
-A row leaves the Inbox once the thing it points at is settled, wherever that happens, on your laptop included. To put one aside for now, press **Snooze** on the row, or swipe it to the left: it comes back by itself after four hours. Snoozing is kept on that phone only. **Snoozed** at the bottom of the list shows what you put aside, with **Bring back**.
+A row leaves the page once the thing it points at is settled, wherever that happens, on your laptop included. To put one aside, press the clock on the row: it comes back tomorrow at 9:00, and **Later** lists it until then. The check marks it done. Both offer **Undo**, and both are kept for you on the server, so your laptop shows the same. **Customize** is in the **•••** menu beside the heading.
 
-When nothing waits on you, the Inbox says so.
-
-![The Inbox when nothing waits on you](/images/phone/inbox-empty.png)
+![For you on a phone before any account is linked](/images/for-you/phone-not-connected.png)
 
 ## Answering CoderHelm's question
 
 ![Answering a question on a phone: the question, why it matters, what CoderHelm did so far, and suggested answers as buttons](/images/phone/answer.png)
 
-Press **Answer** on a question. One screen shows the question and why it matters, the run and pull request it belongs to, and what CoderHelm did so far. CoderHelm's suggested answers are large buttons: press one to fill in the reply, or type your own. **Send answer and continue** posts your answer on the ticket or issue as a reply from you, and the run carries on with it. The screen says **CoderHelm is continuing** and goes back to the Inbox.
+Press **Answer** on a question. One screen shows the question and why it matters, the run and pull request it belongs to, and what CoderHelm did so far. CoderHelm's suggested answers are large buttons: press one to fill in the reply, or type your own. **Send answer and continue** posts your answer on the ticket or issue as a reply from you, and the run carries on with it. The screen says **CoderHelm is continuing** and goes back to For you.
 
 ## Approving and merging
 
@@ -61,7 +56,7 @@ A pull request row opens one screen that leads with what you need to decide, bef
 
 ## Handing a failing check to CoderHelm
 
-When a check fails on one of CoderHelm's pull requests, the row and the pull request screen both offer **Fix with CoderHelm**. A short sheet names the failing checks; pressing **Fix with CoderHelm** in it picks the run up again on the same pull request, and CoderHelm reads why each check failed and pushes a fix. The row then says **CoderHelm is fixing it**. On the merge sheet, a red check offers this hand-off in place of merging.
+When a check fails on one of CoderHelm's pull requests, the pull request screen offers **Fix with CoderHelm**. A short sheet names the failing checks; pressing **Fix with CoderHelm** in it picks the run up again on the same pull request, and CoderHelm reads why each check failed and pushes a fix. The screen then says **CoderHelm is fixing it**. On the merge sheet, a red check offers this hand-off in place of merging.
 
 ## Checking a run
 

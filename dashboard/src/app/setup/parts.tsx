@@ -50,7 +50,7 @@ export function SourceTag({ source }: { source: Source }) {
 export function EvidenceList({ evidence, className = "" }: { evidence: Evidence[]; className?: string }) {
   if (!evidence.length) return null;
   return (
-    <ul className={`min-w-0 space-y-1 text-sm text-zinc-400 ${className}`.trim()} data-testid="evidence">
+    <ul className={`min-w-0 space-y-1 text-sm text-fg-muted ${className}`.trim()} data-testid="evidence">
       {evidence.map((e, i) => (
         <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
           {e.text}
@@ -82,6 +82,6 @@ export function ValueText({ value, set = true, strong = false }: { value: Value;
   const words = valueWords(value, set);
   const quiet = words === "Not set" || words === "Empty" || words === "None";
   return (
-    <span className={`[overflow-wrap:anywhere] ${quiet ? "italic text-zinc-400" : strong ? "font-medium text-zinc-50" : "text-zinc-200"}`}>{words}</span>
+    <span className={`[overflow-wrap:anywhere] ${quiet ? "italic text-fg-muted" : strong ? "font-medium text-fg-strong" : "text-fg"}`}>{words}</span>
   );
 }

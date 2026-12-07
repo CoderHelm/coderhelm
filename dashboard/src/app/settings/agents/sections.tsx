@@ -30,10 +30,10 @@ const DECISION_TONE = { allow: "success", ask: "warning", deny: "error" } as con
 function SectionHead({ id, title, lead }: { id: string; title: string; lead?: string }) {
   return (
     <div className="mb-3">
-      <h2 id={id} className="text-base font-semibold text-zinc-100">
+      <h2 id={id} className="text-base font-semibold text-fg">
         {title}
       </h2>
-      {lead && <p className="mt-1 max-w-prose text-sm text-zinc-400">{lead}</p>}
+      {lead && <p className="mt-1 max-w-prose text-sm text-fg-muted">{lead}</p>}
     </div>
   );
 }
@@ -77,9 +77,9 @@ export function PauseBanner({ view, edit, onChange }: { view: PolicyView; edit: 
 
   if (p) {
     return (
-      <div data-testid="pause-banner" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4" role="status">
-        <p className="text-sm font-semibold text-zinc-50">All agents are paused</p>
-        <p className="mt-1 text-sm text-zinc-200">
+      <div data-testid="pause-banner" className="rounded-lg border border-warn-line bg-warn-soft p-4" role="status">
+        <p className="text-sm font-semibold text-fg-strong">All agents are paused</p>
+        <p className="mt-1 text-sm text-fg">
           {p.reason ? `${p.reason}. ` : ""}Paused by {p.by}
           {p.until ? (
             <>
@@ -104,7 +104,7 @@ export function PauseBanner({ view, edit, onChange }: { view: PolicyView; edit: 
   }
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-zinc-400">All agents are running.</p>
+      <p className="text-sm text-fg-muted">All agents are running.</p>
       {edit && (
         <button type="button" className={buttonClass("danger", "sm")} onClick={() => setOpen(true)} data-testid="pause-open">
           Pause all agents
@@ -120,17 +120,17 @@ export function PauseBanner({ view, edit, onChange }: { view: PolicyView; edit: 
           }}
         >
           <div>
-            <label htmlFor="pause-reason" className="block text-sm font-semibold text-zinc-100">
+            <label htmlFor="pause-reason" className="block text-sm font-semibold text-fg">
               Reason
             </label>
             <input id="pause-reason" className={`${inputClass} mt-1.5`} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Release freeze" />
           </div>
           <div>
-            <p className="mb-1.5 text-sm font-semibold text-zinc-100">For how long</p>
+            <p className="mb-1.5 text-sm font-semibold text-fg">For how long</p>
             <Segmented<PauseFor> label="For how long" options={PAUSE_FOR} value={pick} onChange={setPick} />
             {pick === "custom" && (
               <div className="mt-3">
-                <label htmlFor="pause-until" className="block text-sm text-zinc-300">
+                <label htmlFor="pause-until" className="block text-sm text-fg-secondary">
                   Until
                 </label>
                 <input id="pause-until" type="datetime-local" className={`${inputClass} mt-1.5`} value={until} onChange={(e) => setUntil(e.target.value)} />
@@ -160,23 +160,23 @@ export function AgentSwitches({ view, edit, repos, onChange }: { view: PolicyVie
   return (
     <section aria-labelledby="agents-heading">
       <SectionHead id="agents-heading" title="Agents" lead="Switch an agent off for the whole team or for one repository. An agent that is off doesn't start anything." />
-      <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800" data-testid="agent-switches">
+      <ul className="divide-y divide-line rounded-lg border border-line" data-testid="agent-switches">
         {view.agents.map((a) => (
           <li key={a.key} className="flex flex-wrap items-center gap-3 px-4 py-3" data-testid={`agent-${a.key}`}>
             {/* basis-48: on a narrow screen the buttons wrap below the name instead of squeezing it. */}
             <div className="min-w-0 flex-1 basis-48">
-              <p className="text-sm font-medium text-zinc-100">{a.label}</p>
-              <p className="text-sm text-zinc-400">{a.summary}</p>
+              <p className="text-sm font-medium text-fg">{a.label}</p>
+              <p className="text-sm text-fg-muted">{a.summary}</p>
               {a.repos_off.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {a.repos_off.map((r) => (
-                    <span key={r} className="inline-flex max-w-full items-center gap-1 rounded-full border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300">
+                    <span key={r} className="inline-flex max-w-full items-center gap-1 rounded-full border border-line-strong px-2 py-0.5 text-xs text-fg-secondary">
                       <span className="min-w-0 truncate">Off in {r}</span>
                       {edit && (
                         <button
                           type="button"
                           aria-label={`Turn the ${a.label.toLowerCase()} back on in ${r}`}
-                          className="rounded px-0.5 text-zinc-400 hover:text-zinc-100"
+                          className="rounded px-0.5 text-fg-muted hover:text-fg"
                           onClick={() =>
                             onChange(api.setAgentSwitch(v, a.key, true, r), `${a.label} is on again in ${r}.`, (ver) => api.setAgentSwitch(ver, a.key, false, r))
                           }
@@ -253,21 +253,21 @@ export function AutonomyAndPresets({ view, edit, onChange }: { view: PolicyView;
             onChange(api.saveAgentSettings({ version: v, autonomy: a }), "Autonomy limit saved.", (ver) => api.saveAgentSettings({ version: ver, autonomy: before }));
           }}
         />
-        {current && <p className="mt-2 text-sm text-zinc-400">{current.help}</p>}
+        {current && <p className="mt-2 text-sm text-fg-muted">{current.help}</p>}
       </div>
       <div>
-        <h3 className="text-sm font-semibold text-zinc-100">Presets</h3>
-        <p className="mt-1 max-w-prose text-sm text-zinc-400">A starting point for the team&apos;s rules. A preset replaces only the rules a preset wrote; your own rules and the ones from approvals stay.</p>
+        <h3 className="text-sm font-semibold text-fg">Presets</h3>
+        <p className="mt-1 max-w-prose text-sm text-fg-muted">A starting point for the team&apos;s rules. A preset replaces only the rules a preset wrote; your own rules and the ones from approvals stay.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3" data-testid="presets">
           {PRESETS.map((p) => {
             const on = view.preset === p.value;
             return (
-              <div key={p.value} className={`${cardClass} ${on ? "border-zinc-500" : ""}`}>
+              <div key={p.value} className={`${cardClass} ${on ? "border-line-emphasis" : ""}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-zinc-100">{p.label}</p>
+                  <p className="text-sm font-medium text-fg">{p.label}</p>
                   {on && <StatusPill tone="success">In use</StatusPill>}
                 </div>
-                <p className="mt-1 text-sm text-zinc-400">{p.help}</p>
+                <p className="mt-1 text-sm text-fg-muted">{p.help}</p>
                 {edit && !on && (
                   <button type="button" className={`${buttonClass("secondary", "sm")} mt-3`} onClick={() => onChange(api.applyAgentPreset(v, p.value), `${p.label} preset applied.`)}>
                     Use {p.label.split(" ")[0]}
@@ -321,7 +321,7 @@ export function RulesTable({ view, edit, repos, onChange }: { view: PolicyView; 
           Without a rule, reads run and everything else asks.
         </EmptyState>
       ) : (
-        <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800" data-testid="rules-list">
+        <ul className="divide-y divide-line rounded-lg border border-line" data-testid="rules-list">
           {rules.map((r) => (
             <RuleRow
               key={r.id}
@@ -345,12 +345,12 @@ function RuleRow({ rule, edit, onRemove }: { rule: Rule; edit: boolean; onRemove
     <li className="flex flex-wrap items-start gap-3 px-4 py-3" data-testid="rule-row">
       <StatusPill tone={DECISION_TONE[rule.decision]}>{DECISION_LABELS[rule.decision]}</StatusPill>
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-zinc-100">{ruleWhat(rule)}</p>
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg">{ruleWhat(rule)}</p>
+        <p className="text-sm text-fg-muted">
           {ruleWhere(rule)} · {SOURCE_LABEL[rule.source ?? "manual"]}
           {rule.created_by ? ` · ${rule.created_by}` : ""}
         </p>
-        {rule.note && <p className="mt-1 text-sm text-zinc-400">{rule.note}</p>}
+        {rule.note && <p className="mt-1 text-sm text-fg-muted">{rule.note}</p>}
       </div>
       {edit && (
         <button type="button" className={buttonClass("ghost", "sm")} onClick={onRemove} aria-label={`Remove rule: ${DECISION_LABELS[rule.decision]} ${ruleWhat(rule)}`}>
@@ -429,13 +429,13 @@ function AddRuleDialog({
         <Segmented<Scope> label="Applies to" options={SCOPE_OPTIONS} value={s} onChange={setS} />
         {s !== "team" && (
           <div>
-            <p className="mb-1.5 text-sm font-semibold text-zinc-100">Repository{s === "agent" ? " (optional)" : ""}</p>
+            <p className="mb-1.5 text-sm font-semibold text-fg">Repository{s === "agent" ? " (optional)" : ""}</p>
             <RepoCombobox repos={repos} selected={repo} onSelect={setRepo} label="Repository" className="mb-0" />
           </div>
         )}
         {s === "agent" && (
           <div>
-            <label htmlFor="rule-agent" className="block text-sm font-semibold text-zinc-100">Agent</label>
+            <label htmlFor="rule-agent" className="block text-sm font-semibold text-fg">Agent</label>
             <Select
               id="rule-agent"
               className="mt-1.5 w-full"
@@ -447,7 +447,7 @@ function AddRuleDialog({
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="rule-kind" className="block text-sm font-semibold text-zinc-100">Kind of call</label>
+            <label htmlFor="rule-kind" className="block text-sm font-semibold text-fg">Kind of call</label>
             <Select
               id="rule-kind"
               className="mt-1.5 w-full"
@@ -457,7 +457,7 @@ function AddRuleDialog({
             />
           </div>
           <div>
-            <label htmlFor="rule-risk" className="block text-sm font-semibold text-zinc-100">Risk</label>
+            <label htmlFor="rule-risk" className="block text-sm font-semibold text-fg">Risk</label>
             <Select
               id="rule-risk"
               className="mt-1.5 w-full"
@@ -467,22 +467,22 @@ function AddRuleDialog({
             />
           </div>
           <div>
-            <label htmlFor="rule-server" className="block text-sm font-semibold text-zinc-100">Server or data source</label>
+            <label htmlFor="rule-server" className="block text-sm font-semibold text-fg">Server or data source</label>
             <input id="rule-server" className={`${monoInputClass} mt-1.5`} value={server} onChange={(e) => setServer(e.target.value)} placeholder="linear" />
           </div>
           <div>
-            <label htmlFor="rule-tool" className="block text-sm font-semibold text-zinc-100">Tool name</label>
+            <label htmlFor="rule-tool" className="block text-sm font-semibold text-fg">Tool name</label>
             <input id="rule-tool" className={`${monoInputClass} mt-1.5`} value={tool} onChange={(e) => setTool(e.target.value)} placeholder="create_* or write_file" />
           </div>
         </div>
         {(kind === "command" || kind === "egress") && (
           <div>
-            <label htmlFor="rule-command" className="block text-sm font-semibold text-zinc-100">{kind === "egress" ? "Domain" : "Command"}</label>
+            <label htmlFor="rule-command" className="block text-sm font-semibold text-fg">{kind === "egress" ? "Domain" : "Command"}</label>
             <input id="rule-command" className={`${monoInputClass} mt-1.5`} value={command} onChange={(e) => setCommand(e.target.value)} placeholder={kind === "egress" ? "registry.npmjs.org" : "npm run test*"} />
           </div>
         )}
         <div>
-          <p className="mb-1.5 text-sm font-semibold text-zinc-100">Decision</p>
+          <p className="mb-1.5 text-sm font-semibold text-fg">Decision</p>
           <Segmented<Decision>
             label="Decision"
             options={[
@@ -493,16 +493,16 @@ function AddRuleDialog({
             value={decision}
             onChange={setDecision}
           />
-          {capped && <p className="mt-2 text-sm text-amber-300">This is above the team&apos;s autonomy limit, so it would ask instead. Raise the limit first, or make the rule ask.</p>}
+          {capped && <p className="mt-2 text-sm text-warn">This is above the team&apos;s autonomy limit, so it would ask instead. Raise the limit first, or make the rule ask.</p>}
         </div>
         {s === "team" && (
-          <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <label className="flex items-center gap-2 text-sm text-fg-secondary">
             <input type="checkbox" checked={locked} onChange={(e) => setLocked(e.target.checked)} />
             Lock it: no repository or agent rule can override it
           </label>
         )}
         <div>
-          <label htmlFor="rule-note" className="block text-sm font-semibold text-zinc-100">Note (optional)</label>
+          <label htmlFor="rule-note" className="block text-sm font-semibold text-fg">Note (optional)</label>
           <input id="rule-note" className={`${inputClass} mt-1.5`} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why this rule exists" />
         </div>
         <div className="flex justify-end gap-2">
@@ -543,7 +543,7 @@ export function TestCall({ view, repos }: { view: PolicyView; repos: Repo[] }) {
       <SectionHead id="test-heading" title="Test a call" lead="See what would happen to a call, and which rule decides it." />
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="test-agent" className="block text-sm font-semibold text-zinc-100">Agent</label>
+          <label htmlFor="test-agent" className="block text-sm font-semibold text-fg">Agent</label>
           <Select
             id="test-agent"
             className="mt-1.5 w-full"
@@ -553,7 +553,7 @@ export function TestCall({ view, repos }: { view: PolicyView; repos: Repo[] }) {
           />
         </div>
         <div>
-          <p className="mb-1.5 text-sm font-semibold text-zinc-100">Repository (optional)</p>
+          <p className="mb-1.5 text-sm font-semibold text-fg">Repository (optional)</p>
           <RepoCombobox repos={repos} selected={repo} onSelect={setRepo} label="Repository" className="mb-0" />
         </div>
       </div>
@@ -590,22 +590,22 @@ export function TestCall({ view, repos }: { view: PolicyView; repos: Repo[] }) {
           Test
         </button>
       </form>
-      {error && <p role="alert" className="mt-2 text-sm text-red-300">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
       {result && (
         <div className="mt-4 space-y-2" data-testid="test-result" data-decision={result.verdict.decision}>
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone={DECISION_TONE[result.verdict.decision]}>{DECISION_LABELS[result.verdict.decision]}</StatusPill>
-            {result.risk && <span className="text-xs text-zinc-400">Risk: {RISK_LABELS[result.risk]}</span>}
-            {result.verdict.capped && <span className="text-xs text-amber-300">Held to ask by the autonomy limit</span>}
+            {result.risk && <span className="text-xs text-fg-muted">Risk: {RISK_LABELS[result.risk]}</span>}
+            {result.verdict.capped && <span className="text-xs text-warn">Held to ask by the autonomy limit</span>}
           </div>
-          <p className="text-sm text-zinc-200">Decided by: {decidedByText(result.verdict.decided_by)}</p>
-          <p className="text-xs text-zinc-400">{result.verdict.reason}</p>
+          <p className="text-sm text-fg">Decided by: {decidedByText(result.verdict.decided_by)}</p>
+          <p className="text-xs text-fg-muted">{result.verdict.reason}</p>
           {result.considered.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-xs text-zinc-400 hover:text-zinc-200">Every rule looked at ({result.considered.length})</summary>
+              <summary className="cursor-pointer text-xs text-fg-muted hover:text-fg">Every rule looked at ({result.considered.length})</summary>
               <ul className="mt-2 space-y-1">
                 {result.considered.map((c) => (
-                  <li key={c.id} className={`text-xs ${c.matched ? "text-zinc-200" : "text-zinc-400"}`}>
+                  <li key={c.id} className={`text-xs ${c.matched ? "text-fg" : "text-fg-muted"}`}>
                     {c.label}: {c.note}
                   </li>
                 ))}
@@ -679,24 +679,24 @@ export function SandboxSettings({ view, edit, repos, onChange }: { view: PolicyV
         lead="The build and test commands each repository may run without asking, and where the sandbox may connect. Commands found in a repository are suggestions until an admin accepts them."
       />
       <div className={cardClass}>
-        <h3 className="text-sm font-semibold text-zinc-100">Command allowlist</h3>
+        <h3 className="text-sm font-semibold text-fg">Command allowlist</h3>
         <div className="mt-3 max-w-md">
           <RepoCombobox repos={repos} selected={repo} onSelect={setRepo} label="Repository" />
         </div>
         {repo ? (
           <>
-            <label htmlFor="sandbox-commands" className="block text-sm text-zinc-300">
+            <label htmlFor="sandbox-commands" className="block text-sm text-fg-secondary">
               One command per line. End with * to allow its arguments (npm run test*).
             </label>
             <textarea id="sandbox-commands" rows={4} className={`${monoInputClass} mt-1.5`} value={form.values.commands} disabled={!edit} onChange={(e) => form.set("commands", e.target.value)} />
             {suggestions.length > 0 && (
               <div className="mt-4" data-testid="command-suggestions">
-                <p className="text-sm font-medium text-zinc-200">Suggested from the repository</p>
+                <p className="text-sm font-medium text-fg">Suggested from the repository</p>
                 <ul className="mt-2 space-y-2">
                   {suggestions.map((s) => (
                     <li key={s.command} className="flex flex-wrap items-center gap-2">
-                      <code className="min-w-0 rounded bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-200">{s.command}</code>
-                      <span className="text-xs text-zinc-400">from {s.origin}</span>
+                      <code className="min-w-0 rounded bg-control px-1.5 py-0.5 text-xs text-fg">{s.command}</code>
+                      <span className="text-xs text-fg-muted">from {s.origin}</span>
                       {edit && (
                         <>
                           <button type="button" className={buttonClass("secondary", "sm")} onClick={() => onChange(api.decideCommandSuggestion(v, repo, s.command, true), "Command allowed.")}>
@@ -714,15 +714,15 @@ export function SandboxSettings({ view, edit, repos, onChange }: { view: PolicyV
             )}
           </>
         ) : (
-          <p className="text-sm text-zinc-400">Pick a repository to see its commands.</p>
+          <p className="text-sm text-fg-muted">Pick a repository to see its commands.</p>
         )}
       </div>
 
       <div className={cardClass}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 id="network-heading" className="text-sm font-semibold text-zinc-100">Network</h3>
+          <h3 id="network-heading" className="text-sm font-semibold text-fg">Network</h3>
           <div className="flex items-center gap-2">
-            <span id="limit-egress-label" className="text-sm text-zinc-300">Limit the sandbox to these domains</span>
+            <span id="limit-egress-label" className="text-sm text-fg-secondary">Limit the sandbox to these domains</span>
             <Switch
               checked={sb.limit_egress}
               labelledBy="limit-egress-label"
@@ -744,7 +744,7 @@ export function SandboxSettings({ view, edit, repos, onChange }: { view: PolicyV
             </Callout>
           </div>
         )}
-        <label htmlFor="sandbox-egress" className="mt-3 block text-sm text-zinc-300">
+        <label htmlFor="sandbox-egress" className="mt-3 block text-sm text-fg-secondary">
           One domain per line. A domain covers its subdomains.
         </label>
         <textarea id="sandbox-egress" rows={6} className={`${monoInputClass} mt-1.5`} value={form.values.egress} disabled={!edit} onChange={(e) => form.set("egress", e.target.value)} />
@@ -756,10 +756,10 @@ export function SandboxSettings({ view, edit, repos, onChange }: { view: PolicyV
       </div>
 
       <div className={cardClass}>
-        <label htmlFor="ask-timeout" className="text-sm font-semibold text-zinc-100">
+        <label htmlFor="ask-timeout" className="text-sm font-semibold text-fg">
           Approval timeout (minutes)
         </label>
-        <p className="mt-1 text-sm text-zinc-400">How long a run waits for an answer before it stops cleanly with a note. A run never waits longer than it has left.</p>
+        <p className="mt-1 text-sm text-fg-muted">How long a run waits for an answer before it stops cleanly with a note. A run never waits longer than it has left.</p>
         <input
           id="ask-timeout"
           type="number"
@@ -785,7 +785,7 @@ function EventTool({ tool, label }: { tool: string; label?: string }) {
   return (
     <>
       <span className="font-medium">{label}</span>{" "}
-      <code className="text-xs text-zinc-400" data-testid="agent-log-tool-id">{tool}</code>:{" "}
+      <code className="text-xs text-fg-muted" data-testid="agent-log-tool-id">{tool}</code>:{" "}
     </>
   );
 }
@@ -799,17 +799,17 @@ export function RecentDecisions({ reload }: { reload: number }) {
     <section aria-labelledby="log-heading">
       <SectionHead id="log-heading" title="Recent decisions" lead="Every ask, deny, approval and change, with the rule that decided it." />
       {events === null ? null : events.length === 0 ? (
-        <p className="text-sm text-zinc-400">Nothing yet. Asks, denials, approvals and changes show here as they happen.</p>
+        <p className="text-sm text-fg-muted">Nothing yet. Asks, denials, approvals and changes show here as they happen.</p>
       ) : (
-        <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800" data-testid="agent-log">
+        <ul className="divide-y divide-line rounded-lg border border-line" data-testid="agent-log">
           {events.map((e) => (
             <li key={e.id} className="px-4 py-2.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
                 <Time iso={e.at} />
                 <span className="min-w-0 wrap-anywhere">{actorLabel(e.actor)}</span>
                 {e.policy?.decision && <StatusPill tone={DECISION_TONE[e.policy.decision as Decision] ?? "neutral"}>{e.policy.decision}</StatusPill>}
               </div>
-              <p className="mt-1 text-sm text-zinc-200">
+              <p className="mt-1 text-sm text-fg">
                 {e.tool && <EventTool tool={e.tool} label={e.policy?.tool_label} />}
                 {e.detail || e.action}
               </p>

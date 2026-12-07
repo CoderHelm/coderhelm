@@ -1,3 +1,4 @@
+// ui-lint-allow-file raw-hex: other companies' logos keep their own brand colors.
 // Brand marks for the integrations list, one colour each so they sit quietly
 // in a dense list. Paths are from Simple Icons 13.21.0 (CC0 1.0,
 // https://simpleicons.org), bundled here rather than fetched. Brands without a
@@ -74,7 +75,7 @@ export function BrandIcon({ id, name }: { id: string; name: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-raised text-fg-secondary"
     >
       {color ? (
         <svg width="16" height="16" viewBox={color.viewBox} dangerouslySetInnerHTML={{ __html: color.body }} />
