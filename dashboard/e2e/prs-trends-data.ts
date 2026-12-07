@@ -18,7 +18,6 @@ function seeded(seed: number): () => number {
   };
 }
 
-const PEOPLE = ["octocat", "mona", "hubot-fan", "ada", "grace", "linus-t", "margaret", "alan"];
 const REPOS = ["acme/bookstore", "acme/web", "acme/api", "acme/payments", "acme/infra"];
 const TITLES = ["Fix the cart total rounding", "Add a search box to the catalog", "Bump the image library", "Retry the checkout webhook", "Speed up the order list", "Clean up the old feature flags", "Show the shipping date on the receipt", "Split the inventory job"];
 
@@ -78,8 +77,7 @@ export function ownerOverview(now = Date.now()): PrsOverview {
       merged_at: new Date(at).toISOString(),
       cycle_secs: cycle,
       coderhelm: type === "coderhelm",
-      author: type === "coderhelm" ? "coderhelm[bot]" : type === "bot" ? "dependabot[bot]" : PEOPLE[k % PEOPLE.length],
-      author_type: type,
+      author_type: type === "bot" ? "other_bot" : type,
     });
   }
   merged.sort((a, b) => Date.parse(b.merged_at) - Date.parse(a.merged_at));

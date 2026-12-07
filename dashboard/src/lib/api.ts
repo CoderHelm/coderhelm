@@ -2723,7 +2723,7 @@ export interface PrsOverview {
     flow: { day: string; stages: Partial<Record<PrStage, number>>; total: number; unknown: number }[] | null;
     /** The first day from which every day's stage split is complete; before it, totals only. */
     split_from: string | null;
-    merged: { key: string; repo: string; number: number; title: string; merged_at: string; cycle_secs: number; coderhelm: boolean; author?: string; author_type?: string }[];
+    merged: { key: string; repo: string; number: number; title: string; merged_at: string; cycle_secs: number; coderhelm: boolean; author_type?: "person" | "coderhelm" | "other_bot" | "bot" }[];
     cycle_days: number;
     flow_days: number;
   } | null;
