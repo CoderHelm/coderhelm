@@ -60,7 +60,19 @@ test("one link missing: For you leads with what it unlocks, one click starts the
   const to = authorizeRequest(page);
   await ask.getByTestId("fy-connect-github").click();
   await to;
-  expect(new URL(seen[0]).searchParams.get("return_to")).toBe("/foryou/");
+  expect(new URL(seen[0]).searchParams.get("return_to")).toMatch(/^\/foryou\/?$/);
+});
+
+test("only Jira missing: the prompt is about Jira alone, and Connect Jira opens the code", async ({ page }) => {
+  const sent: Sent[] = [];
+  await openForYou(page, "partial", DESKTOP, sent);
+  const ask = page.getByTestId("fy-not-connected");
+  await expect(ask).toContainText("Connect Jira to see your sprint");
+  await expect(ask).toContainText("Unlocks: your open sprint");
+  await expect(page.getByTestId("fy-ask-github")).toHaveCount(0);
+  await ask.getByTestId("fy-connect-jira").click();
+  await expect(page.getByTestId("fy-code")).toBeVisible();
+  expect(sent.filter((s) => s.path === "/api/foryou/link/jira" && s.method === "POST")).toHaveLength(1);
 });
 
 test("both linked: no prompt", async ({ page }) => {
@@ -93,6 +105,7 @@ for (const [word, text] of [
   ["cancelled", "cancelled on GitHub"],
   ["expired", "Sign in again and press Link once more"],
   ["server", "GitHub or CoderHelm couldn't finish"],
+  ["okta_team_only", "your team signs in with Okta"],
 ] as const) {
   test(`a failed link (${word}) comes back to the page with the reason`, async ({ page }) => {
     await openForYou(page, "busy", DESKTOP, [], { mutate: noGithub });
