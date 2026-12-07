@@ -9,7 +9,7 @@ export function ProductShot({ id, sizes, priority = false, className = "" }: { i
   const s = SHOTS[id];
   const img = s.desktop;
   const base = img.src.replace(/\.png$/, "");
-  const set = (ext: string) => `${base}-1280.${ext} 1280w, ${base}-2400.${ext} ${s.large ?? 2400}w`;
+  const set = (ext: string) => (s.only ? `${base}-${s.only}.${ext} ${s.only}w` : `${base}-1280.${ext} 1280w, ${base}-2400.${ext} ${s.large ?? 2400}w`);
   // Phones get a crop without the dashboard's menu, so the words stay readable.
   const phoneBase = s.phone?.src.replace(/\.png$/, "");
   const phoneSet = (ext: string) => `${phoneBase}-1280.${ext} 1280w`;
