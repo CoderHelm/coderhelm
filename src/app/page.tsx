@@ -133,13 +133,13 @@ function PartTitle({ title, href }: { title: string; href?: string }) {
   );
 }
 
-// Every open pull request: the overview and the list as two screens, then the
+// Every open pull request: For you as the lead row, the overview and the list as two screens, then the
 // phone as its own row, its words beside two phone screens.
 function PullRequests() {
   const s = section("pull-requests");
   const intro = first(s, "p");
   const parts = first(s, "cards").items;
-  const wide = parts.filter((p) => !p.also);
+  const [lead, ...wide] = parts.filter((p) => !p.also);
   const phone = parts.find((p) => p.also);
   return (
     <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
@@ -148,7 +148,22 @@ function PullRequests() {
         <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-text-secondary">
           <Inline text={intro.text} />
         </p>
-        <ul className="mt-12 grid gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
+        {lead && (
+          <div className="mt-12 grid items-center gap-8 md:grid-cols-[1.6fr_1fr] lg:gap-12">
+            {lead.shot && (
+              <div className={frame}>
+                <ProductShot id={lead.shot} sizes="(min-width: 1152px) 640px, (min-width: 768px) 55vw, calc(100vw - 2rem)" />
+              </div>
+            )}
+            <div className="max-w-md">
+              <PartTitle title={lead.title} href={lead.href} />
+              <p className="mt-2 text-[16px] leading-relaxed text-text-secondary">
+                <Inline text={lead.text} />
+              </p>
+            </div>
+          </div>
+        )}
+        <ul className="mt-14 grid gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
           {wide.map((p) => (
             <li key={p.title} className="flex min-w-0 flex-col">
               {p.shot && (

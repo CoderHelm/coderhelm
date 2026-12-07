@@ -27,6 +27,7 @@ JOBS = {
     "app-map": ("app-map.png", None),
     "prs": ("prs.png", "main"),
     "prs-overview": ("prs-overview.png", "main"),
+    "foryou": ("foryou.png", "main"),
     "phone-prs": ("phone-prs.png", "phone"),
     "phone-merge": ("phone-merge.png", "phone"),
 }

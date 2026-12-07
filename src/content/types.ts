@@ -40,6 +40,7 @@ export type ShotId =
   | "homeAppMap"
   | "homePrs"
   | "homePrsOverview"
+  | "homeForYou"
   // Phone screens, kept at their own width (750 at 2x) with no crop.
   | "homePhonePrs"
   | "homePhoneMerge";
