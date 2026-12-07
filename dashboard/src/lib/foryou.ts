@@ -518,3 +518,43 @@ export function duration(secs: number): string {
   const r = m % 60;
   return r ? `${h}h ${r}m` : `${h}h`;
 }
+
+
+// ── Linking your own GitHub account ──────────────────────────────────
+
+/** This page's path and query: where a sign-in started here comes back to. */
+function hereNow(): string {
+  if (typeof window === "undefined") return "/foryou/";
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+/**
+ * Where Link on a GitHub account goes: this install's own GitHub sign-in with
+ * `purpose=user_link`, which links the signed-in person's GitHub account to
+ * their CoderHelm user (and nothing on the team) and returns to `back`, the
+ * page and query the person started from.
+ */
+export function githubLinkHref(base: string, back: string = hereNow()): string {
+  return `${base}/auth/github?purpose=user_link&return_to=${encodeURIComponent(back)}`;
+}
+
+/** What the page shows for the `github_link` word the API puts on the return address. */
+export function githubLinkWords(code: string): { ok: boolean; text: string } {
+  switch (code) {
+    case "linked":
+      return { ok: true, text: "GitHub linked." };
+    case "cancelled":
+      return { ok: false, text: "GitHub wasn't linked: the request was cancelled on GitHub." };
+    case "not_set_up":
+      return {
+        ok: false,
+        text: "This CoderHelm can't sign people in with GitHub yet. An admin needs to finish the GitHub App: the install's user-authorization callback URL is its address followed by /auth/github/callback, set under the app's settings on GitHub (Callback URL), and the app's client id and secret stored for the install. See the self-host guide, GitHub App.",
+      };
+    case "expired":
+      return { ok: false, text: "GitHub wasn't linked: your CoderHelm sign-in had ended or the link took too long. Sign in again and press Link once more." };
+    case "okta_team_only":
+      return { ok: false, text: "GitHub wasn't linked: your team signs in with Okta, which doesn't link other accounts." };
+    default:
+      return { ok: false, text: "GitHub wasn't linked: GitHub or CoderHelm couldn't finish. Try again; if it keeps happening, ask an admin to check the GitHub App." };
+  }
+}
