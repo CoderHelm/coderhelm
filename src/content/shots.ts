@@ -14,11 +14,14 @@ type Img = { src: string; width: number; height: number };
 // larger one `large` pixels wide. Cropped ones leave out the dashboard's menu.
 // `only` is a picture made at one width alone (`<name>-<only>.{avif,webp}`),
 // as the phone screens are.
-type Shot = { alt: string; desktop: Img; phone?: Img; large?: number; only?: number };
+type Shot = { alt: string; desktop: Img; phone?: Img; large?: number; only?: number; fade?: boolean };
 
-const phoneScreen = (name: string, alt: string): Shot => ({ alt, only: 750, desktop: { src: `/shots/home/${name}.png`, width: 750, height: 1624 } });
+const phoneScreen = (name: string, alt: string, height: number): Shot => ({ alt, only: 750, desktop: { src: `/shots/home/${name}.png`, width: 750, height } });
 
-const home = (name: string, alt: string, large = 2056): Shot => ({ alt, large, desktop: { src: `/shots/home/${name}.png`, width: 1280, height: 800 } });
+// Pictures of the Pull requests section end on a whole row, card or group
+// (dashboard/e2e/landing-shots-prs.spec.ts), at their own height. `fade` marks
+// one whose page goes on below it: the frame fades it out over its last rows.
+const home = (name: string, alt: string, large = 2056, height = 800, fade = false): Shot => ({ alt, large, fade, desktop: { src: `/shots/home/${name}.png`, width: 1280, height } });
 
 export const SHOTS: Record<ShotId, Shot> = {
   chat: {
@@ -62,10 +65,10 @@ export const SHOTS: Record<ShotId, Shot> = {
   homeAlert: home("alert", "A checkout 5xx incident in acme/api on the Logs page: its cause, a payments timeout lowered to 2 seconds, the checks CoderHelm ran, and fix pull request #482 waiting for a person's review."),
   homeRelease: home("release", "The Releases page with acme/api v3.8.0 open: published to GitHub, Confluence and email, and its release notes listing five pull requests."),
   homeChat: home("chat", "CoderHelm Chat answering how checkout talks to the payments service in four numbered steps, each citing a file, above the list of cited source files from acme/web and acme/api."),
-  homePrs: home("prs", "The Pull requests list for team Acme with the All repos picker, grouped by whose turn it is: two waiting on you, each with one sentence on what it needs, and acme/web #212 open beside the list, where CoderHelm is fixing a failing lint check, above its path to merge."),
-  homePrsOverview: home("prs-overview", "The Pull requests overview for team Acme with the All repos picker: Healthy, 38 merged in the usual range and a shorter median time to merge, tiles for stale, failures and reviewed, and three pull requests that need attention, each with an owner and an age."),
-  homeForYou: home("foryou", "The For you page for a person on team Acme: a red main in acme/api that their merge caused, with CoderHelm's fix pull request already open, two reviews asked of them, and a panel of numbers only they can see."),
-  homePhonePrs: phoneScreen("phone-prs", "The Pull requests list on a phone, grouped by whose turn it is, above the bottom bar of For you, Runs, PRs, Chat and Menu."),
-  homePhoneMerge: phoneScreen("phone-merge", "Merging acme/web #812 from a phone: a sheet that says the checks pass and nothing blocks it, with Merge on GitHub."),
+  homePrs: home("prs", "The Pull requests list for team Acme with the All repos picker, grouped by whose turn it is: two waiting on you, each with one sentence on what it needs, and acme/web #212 open beside the list, where CoderHelm is fixing a failing lint check, above its path to merge.", 2056, 1124, true),
+  homePrsOverview: home("prs-overview", "The Pull requests overview for team Acme with the All repos picker: Healthy, 38 merged in the usual range and a shorter median time to merge, tiles for stale, failures and reviewed, and three pull requests that need attention, each with an owner and an age.", 2056, 1001, true),
+  homeForYou: home("foryou", "The For you page for a person on team Acme: a red main in acme/api that their merge caused, with CoderHelm's fix pull request already open, two reviews asked of them, and a panel of numbers only they can see.", 2056, 1196, false),
+  homePhonePrs: phoneScreen("phone-prs", "The Pull requests list on a phone, grouped by whose turn it is, above the bottom bar of For you, Runs, PRs, Chat and Menu.", 1558),
+  homePhoneMerge: phoneScreen("phone-merge", "Merging acme/web #812 from a phone: a sheet that says the checks pass and nothing blocks it, with Merge on GitHub.", 1576),
   homeAppMap: home("app-map", "The App map of an online store: the website, API, payments service, background jobs, data stores and outside services as cards joined by lines, with its journeys and screens listed beside them.", 2400),
 };

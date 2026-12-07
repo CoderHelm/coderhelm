@@ -104,16 +104,40 @@ export async function prepare(page: Page) {
  * Saves `<name>-dark.png`, then `<name>.png` in the site's light colors.
  * `target` crops to one element; without it the viewport is taken. The page
  * must not scroll sideways.
+ *
+ * `endAt` takes the app's own frame instead: the top bar and the page from
+ * the menu's edge to the right edge (so the page's own left gutter stays),
+ * down to `endAt` page pixels. Pick a boundary that ends a whole row, card
+ * or group, never one that cuts through text.
  */
-export async function capture(page: Page, name: string, target?: Locator) {
+export async function capture(page: Page, name: string, target?: Locator, endAt?: number) {
   fs.mkdirSync(SHOTS_DIR!, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide, `${name} scrolls sideways`).toBeLessThanOrEqual(1);
-  const shot = (file: string) => (target ? target.screenshot({ path: file, animations: "disabled" }) : page.screenshot({ path: file, animations: "disabled" }));
+  let clip: { x: number; y: number; width: number; height: number } | undefined;
+  if (endAt !== undefined) {
+    const main = await page.locator("main").first().boundingBox();
+    const vw = page.viewportSize()!.width;
+    clip = { x: Math.round(main!.x), y: 0, width: vw - Math.round(main!.x), height: Math.round(endAt) };
+  }
+  const shot = (file: string) =>
+    target
+      ? target.screenshot({ path: file, animations: "disabled" })
+      : page.screenshot({ path: file, animations: "disabled", ...(clip ? { clip, fullPage: true } : {}) });
   await shot(path.join(SHOTS_DIR!, `${name}-dark.png`));
   await mirrorColors(page);
   await page.waitForTimeout(200);
   await shot(path.join(SHOTS_DIR!, `${name}.png`));
+}
+
+/** The page's top, in page pixels, of the first element that matches. */
+export async function topOf(loc: Locator): Promise<number> {
+  return loc.first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+}
+
+/** The page's bottom, in page pixels, of the first element that matches. */
+export async function bottomOf(loc: Locator): Promise<number> {
+  return loc.first().evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
 }

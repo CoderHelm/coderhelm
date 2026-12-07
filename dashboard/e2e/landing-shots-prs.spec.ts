@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import type { ForYou } from "../src/lib/foryou";
-import { capture, prepare, SHOTS_DIR } from "./landing-shots-kit";
+import { bottomOf, capture, prepare, SHOTS_DIR, topOf } from "./landing-shots-kit";
 import { mockOverview } from "./prs-overview-mock";
 import { ON_IT, openForYou, SIGNALS } from "./foryou-data";
 import { hideDevOverlay, mockNeedSources, skipLanding } from "./needs-data";
@@ -14,45 +14,72 @@ test.skip(!SHOTS_DIR, "LANDING_SHOTS_DIR not set");
 test.beforeEach(({ page }) => prepare(page));
 
 // The busy For you page with a red main the viewer caused, above the reviews.
-const withRedMain = (b: ForYou) => {
+// The page's closing groups are left out so the picture ends on a whole card:
+// the first screen is what needs the person, from the top.
+const forYouTop = (b: ForYou) => {
   b.needs.fix = [{ ...SIGNALS.mainRed, on_it: ON_IT } as never];
-  b.header = { ...b.header, needs: b.header.needs + 1 };
+  b.needs.asks = [];
+  b.withdrawn = [];
+  const n = b.needs.fix.length + b.needs.reviews.length + b.needs.returned.length;
+  b.header = { ...b.header, needs: n };
+  b.stats.waiting_on_you = { count: n, oldest: b.stats.waiting_on_you.oldest };
 };
 
+// Every picture ends on a whole row, card or group (never through a line of
+// text) and keeps the page's own left gutter: capture() takes the page from
+// the menu's edge, so nothing of the app is cut into.
 test.describe("desktop", () => {
-  test.use({ deviceScaleFactor: 2, viewport: { width: 1280, height: 800 } });
+  test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 2400 } });
 
-  // Wide enough for the list and the open pull request side by side.
+  // Wide enough for the list and the open pull request side by side. It ends
+  // under the "CoderHelm working" group, where the open pull request's Path to
+  // merge and Wait ledger have ended too, just above its Timeline.
   test("prs: grouped by whose turn it is, one open beside the list", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
     await mockOverview(page, "normal");
     await page.goto("/prs?pr=acme%2Fweb%23212");
     await expect(page.getByTestId("pr-row").first()).toBeVisible();
     await expect(page.getByRole("region", { name: "Path to merge" })).toBeVisible();
-    await capture(page, "prs");
+    const group = await bottomOf(page.getByTestId("pr-row").nth(2));
+    const timeline = await topOf(page.getByRole("heading", { name: "Timeline", exact: true }));
+    await capture(page, "prs", undefined, Math.max(group, timeline - 16) + 14);
   });
 
-  // The busy fixture: Needs a fix, reviews, CoderHelm's questions, the sprint.
+  // The busy fixture: Needs a fix, reviews, CoderHelm's questions, and on the
+  // right the private numbers and the connected accounts, all whole.
   test("foryou: what needs you, the sprint and the private numbers", async ({ page }) => {
-    await openForYou(page, "busy", { width: 1440, height: 900 }, [], { mutate: withRedMain });
+    await openForYou(page, "busy", { width: 1440, height: 2400 }, [], { mutate: forYouTop });
     await expect(page.getByTestId("fy-need").first()).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
-    await capture(page, "foryou");
+    const left = await bottomOf(page.getByTestId("fy-need").last());
+    const rail = await bottomOf(page.getByTestId("fy-accounts"));
+    await capture(page, "foryou", undefined, Math.max(left, rail) + 16);
   });
 
+  // The summary card (verdict, tiles, what needs attention, what changed) and
+  // the open pull requests under it, ending above the next section.
   test("prs-overview: the written summary of the org's pull requests", async ({ page }) => {
     await mockOverview(page, "normal");
     await page.goto("/prs/overview");
     await expect(page.getByTestId("overview-summary")).toBeVisible();
-    // The page title and the summary, under the tabs.
-    await page.getByRole("heading", { level: 1 }).scrollIntoViewIfNeeded();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await capture(page, "prs-overview");
+    // Down through "Open now", ending just above the Repos table.
+    const end = await topOf(page.getByRole("heading", { name: "Repos", exact: true }));
+    await capture(page, "prs-overview", undefined, end - 18);
   });
 });
 
 test.describe("phone", () => {
   test.use({ deviceScaleFactor: 2, viewport: { width: 375, height: 812 } });
+
+  // The bottom bar sits on the viewport's bottom edge, so the viewport is made
+  // as tall as the page down to a group's end plus the bar: the last thing
+  // above the bar is a whole group, not half a row.
+  async function endOnGroup(page: import("@playwright/test").Page, headings: Locator, min: number) {
+    const bar = (await page.getByTestId("phone-bar").boundingBox())!.height;
+    const tops = await headings.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top + window.scrollY));
+    const end = tops.find((t) => t - 20 >= min);
+    await page.setViewportSize({ width: 375, height: Math.round((end ? end - 20 : min) + bar) });
+    await page.waitForTimeout(300);
+  }
 
   test("phone-prs: the Pull requests list above the bottom bar", async ({ page }) => {
     await mockOverview(page, "normal");
@@ -60,16 +87,14 @@ test.describe("phone", () => {
     await page.goto("/prs");
     await expect(page.getByTestId("pr-row").first()).toBeVisible();
     await expect(page.getByTestId("phone-bar")).toBeVisible();
+    // The filter chips scroll sideways on a phone, so one is always half shown.
+    await page.addStyleTag({ content: "[data-testid=prs-views]{display:none!important}" });
+    await endOnGroup(page, page.locator("main h2").filter({ hasText: /^(CoderHelm working|A person|Machines|Done)/ }), 620);
     await capture(page, "phone-prs");
   });
 
-  test("phone-foryou: For you above the bottom bar", async ({ page }) => {
-    await openForYou(page, "busy", { width: 375, height: 812 }, [], { mutate: withRedMain });
-    await expect(page.getByTestId("fy-need").first()).toBeVisible();
-    await expect(page.getByTestId("phone-bar")).toBeVisible();
-    await capture(page, "phone-foryou");
-  });
-
+  // The merge sheet rises over the pull request. The viewport is trimmed so the
+  // page behind ends on the Checks card instead of half a card.
   test("phone-merge: merging a pull request from the phone", async ({ page }) => {
     await mockNeedSources(page);
     await hideDevOverlay(page);
@@ -77,7 +102,15 @@ test.describe("phone", () => {
     await page.goto("/foryou/pr?repo=acme%2Fweb&number=812&run=run_m1");
     await expect(page.getByTestId("pr-verdict")).toContainText("Approved");
     await page.getByTestId("pr-actions").getByRole("button", { name: "Merge" }).click();
-    await expect(page.getByRole("dialog", { name: "Merge #812?" })).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: "Merge #812?" });
+    await expect(dialog).toBeVisible();
+    const checks = await bottomOf(page.getByText("All passing"));
+    const top = (await dialog.boundingBox())!.y;
+    const cut = top - (checks + 24 + 8);
+    if (cut > 0) {
+      await page.setViewportSize({ width: 375, height: 812 - Math.round(cut) });
+      await page.waitForTimeout(300);
+    }
     await capture(page, "phone-merge");
   });
 });
