@@ -28,10 +28,29 @@ const ZINC: Record<string, string> = {
   "50": "#18181b",
 };
 
+// The design tokens (src/app/tokens.css) in the site's light colors: ink on
+// paper, with the status colors deep enough to read on it.
+const LIGHT_TOKENS: Record<string, string> = {
+  canvas: "#ffffff", surface: "rgb(247 246 242 / 0.7)", raised: "#f7f6f2", inset: "rgb(247 246 242 / 0.6)",
+  control: "#ece9e1", "control-hover": "#e0ddd3", hover: "rgb(230 228 221 / 0.6)", scrim: "rgb(0 0 0 / 0.35)",
+  inverse: "#18181b", "inverse-hover": "#2f2f34",
+  line: "#e6e4dd", "line-strong": "#d3d1c9", "line-emphasis": "#a2a19b",
+  "fg-strong": "#18181b", fg: "#202024", "fg-secondary": "#2f2f34", "fg-muted": "#5b5b63", "fg-subtle": "#73737b", "fg-disabled": "#a2a19b", "fg-inverse": "#ffffff", "neutral-solid": "#73737b",
+  good: "#047857", "good-strong": "#065f46", "good-solid": "#10b981", "good-soft": "rgb(16 185 129 / 0.1)", "good-line": "rgb(16 185 129 / 0.35)",
+  warn: "#92400e", "warn-strong": "#78350f", "warn-solid": "#d97706", "warn-soft": "rgb(245 158 11 / 0.12)", "warn-line": "rgb(217 119 6 / 0.35)",
+  bad: "#b91c1c", "bad-strong": "#991b1b", "bad-solid": "#ef4444", "bad-soft": "rgb(239 68 68 / 0.08)", "bad-line": "rgb(239 68 68 / 0.35)",
+  info: "#0369a1", "info-strong": "#075985", "info-solid": "#0ea5e9", "info-soft": "rgb(14 165 233 / 0.1)", "info-line": "rgb(14 165 233 / 0.35)",
+  severe: "#c2410c", "severe-strong": "#9a3412", "severe-solid": "#f97316", "severe-soft": "rgb(249 115 22 / 0.1)", "severe-line": "rgb(249 115 22 / 0.35)",
+  done: "#6d28d9", "done-strong": "#5b21b6", "done-solid": "#8b5cf6", "done-soft": "rgb(139 92 246 / 0.1)", "done-line": "rgb(139 92 246 / 0.35)",
+  accent: "#1d4ed8", "accent-strong": "#1e40af", "accent-solid": "#3b82f6", "accent-emphasis": "#2563eb", "accent-soft": "rgb(59 130 246 / 0.1)", "accent-line": "rgb(59 130 246 / 0.4)",
+  focus: "#18181b",
+};
+
 /** Mirrors every Tailwind color variable on the page: dark shades become light ones and back. */
 async function mirrorColors(page: Page) {
-  await page.evaluate((zinc) => {
+  await page.evaluate(([zinc, tokens]) => {
     const root = document.documentElement;
+    for (const [name, value] of Object.entries(tokens)) root.style.setProperty(`--ch-${name}`, value);
     const vars = new Map<string, string>();
     const visit = (rules: CSSRuleList) => {
       for (const r of Array.from(rules)) {
@@ -66,7 +85,7 @@ async function mirrorColors(page: Page) {
     for (const el of Array.from(document.querySelectorAll('svg [fill="white"]'))) el.setAttribute("fill", "#18181b");
     root.style.colorScheme = "light";
     root.classList.remove("dark");
-  }, ZINC);
+  }, [ZINC, LIGHT_TOKENS] as const);
 }
 
 /** Before the page loads: the system font in place of the test font, no dev overlays. */
