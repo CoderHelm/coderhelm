@@ -13,8 +13,9 @@ out.mkdir(parents=True, exist_ok=True)
 
 SIDEBAR = 504  # px at 2x: the dashboard's left menu
 
-# site name: (raw file, crop) where crop is None for the full window, or
-# "main" for the content area beside the menu, at 16:10.
+# site name: (raw file, crop) where crop is None for the full window,
+# "main" for the content area beside the menu, at 16:10, or "phone" for a
+# whole phone screen, kept at its own width (750 at 2x).
 JOBS = {
     "hero": ("run.png", None),
     "hero-main": ("run.png", "main"),  # the hero on phones, without the menu
@@ -24,6 +25,11 @@ JOBS = {
     "release": ("release.png", "main"),
     "chat": ("chat.png", ("main", 270)),
     "app-map": ("app-map.png", None),
+    "prs": ("prs.png", "main"),
+    "prs-overview": ("prs-overview.png", "main"),
+    "foryou": ("foryou.png", "main"),
+    "phone-prs": ("phone-prs.png", "phone"),
+    "phone-merge": ("phone-merge.png", "phone"),
 }
 
 only = set(sys.argv[3:])
@@ -35,6 +41,12 @@ for name, (src, crop) in JOBS.items():
         print(f"{name}: missing {src}")
         continue
     im = Image.open(p).convert("RGB")
+    if crop == "phone":
+        im.save(out / f"{name}-{im.width}.webp", "WEBP", quality=82, method=6)
+        im.save(out / f"{name}-{im.width}.avif", "AVIF", quality=60, speed=4)
+        im.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(out / f"{name}.png", optimize=True)
+        print(f"{name}: width {im.width} height {im.height}")
+        continue
     if crop:
         top = crop[1] if isinstance(crop, tuple) else 0
         w = im.width - SIDEBAR
