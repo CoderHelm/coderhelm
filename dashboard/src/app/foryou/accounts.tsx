@@ -11,7 +11,7 @@ import { AtlassianIcon, CheckIcon, GitHubIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
 import { buttonClass } from "@/components/ui";
 import { apiBase } from "@/lib/runtime-config";
-import { loadForYou, type ForYou } from "@/lib/foryou";
+import { githubLinkHref, loadForYou, type ForYou } from "@/lib/foryou";
 
 type Accounts = ForYou["accounts"];
 
@@ -50,7 +50,7 @@ export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira }: {
           testId="fy-acct-github"
           action={
             ghLinked ? undefined : (
-              <a href={`${apiBase()}/auth/github?return_to=${encodeURIComponent("/foryou")}`} className={buttonClass("secondary", "sm")} data-testid="fy-link-github">
+              <a href={githubLinkHref(apiBase())} className={buttonClass("secondary", "sm")} data-testid="fy-link-github">
                 Link
               </a>
             )
@@ -74,6 +74,9 @@ export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira }: {
           }
         />
       </ul>
+      <p className="border-t border-line py-2 text-xs text-fg-muted" data-testid="fy-accounts-scope">
+        Only links you. Your team&rsquo;s GitHub and Jira connections don&rsquo;t change.
+      </p>
     </div>
   );
 }
