@@ -116,6 +116,8 @@ test("hovering a day and a dot read their details; a dot click opens the pull re
   await expect(ctip).toBeVisible();
   await expect(ctip).toContainText("acme/");
   await expect(ctip).toContainText("merged");
+  // The kind of author, never a name.
+  await expect(ctip).toContainText(/A person's|CoderHelm's|Another bot's/);
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   await expect(page).toHaveURL(new RegExp(`/prs/?\\?.*pr=${encodeURIComponent(key).replace(/[#]/g, "%23")}`));
 

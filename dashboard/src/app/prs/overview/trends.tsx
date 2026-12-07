@@ -32,7 +32,7 @@ const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 export function authorOf(m: Merge): AuthorType {
   if (m.coderhelm || m.author_type === "coderhelm") return "coderhelm";
-  return m.author_type === "bot" ? "bot" : "person";
+  return m.author_type === "bot" || m.author_type === "other_bot" ? "bot" : "person";
 }
 
 /** Date ticks for a span: daily, every 2 days, weekly or fortnightly on Mondays, whichever fits. */
@@ -185,10 +185,10 @@ export function StageToggles({ hidden, onToggle }: { hidden: Set<PrStage>; onTog
   );
 }
 
-const AUTHOR: Record<AuthorType, { label: string; fill: string }> = {
-  person: { label: "People's", fill: "fill-accent-solid" },
-  coderhelm: { label: "CoderHelm's", fill: "fill-info-solid" },
-  bot: { label: "Other bots'", fill: "fill-done-solid" },
+const AUTHOR: Record<AuthorType, { label: string; tip: string; fill: string }> = {
+  person: { label: "People's", tip: "A person's", fill: "fill-accent-solid" },
+  coderhelm: { label: "CoderHelm's", tip: "CoderHelm's", fill: "fill-info-solid" },
+  bot: { label: "Other bots'", tip: "Another bot's", fill: "fill-done-solid" },
 };
 
 function AuthorMark({ type, cx, cy, r, className = "", opacity }: { type: AuthorType; cx: number; cy: number; r: number; className?: string; opacity?: number }) {
@@ -616,8 +616,7 @@ export function CycleTrend({ merged, lines, range, hidden, rolling: showRolling,
             {hp.m.repo ?? hp.m.key.split("#")[0]} #{hp.m.number}
           </span>
           <span className="block truncate">
-            {hp.m.author ? `${hp.m.author} · ` : ""}
-            {AUTHOR[hp.a].label.replace(/'s?$/, "")}
+            {AUTHOR[hp.a].tip}
           </span>
           <span className="block tabular-nums">
             {durLong(hp.m.cycle_secs)} · merged {shortDay(hp.t)}
