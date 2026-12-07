@@ -8,7 +8,7 @@ export const USAGE_CHANGED = "coderhelm:usage-changed";
 
 export function formatTokens(n: number): string {
   // A thousand million reads as billions: "1.15B", never "1153.1M".
-  if (n >= 1_000_000_000) {
+  if (n >= 999_500_000) {
     const b = Math.round((n / 1_000_000_000) * 100) / 100;
     return `${b}B`;
   }

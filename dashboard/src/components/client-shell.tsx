@@ -1131,7 +1131,7 @@ function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; te
   };
   const worst = limits.reduce((a, l) => (limitPct(l) > limitPct(a) ? l : a), limits[0]);
   return (
-    <div className={`border-t border-line pt-1 ${className}`} data-testid={testId}>
+    <div className={`border-t border-line pt-1 ${className}`} data-testid={testId} title={usageBreakdown(usage)}>
       <button
         type="button"
         onClick={toggle}
@@ -1152,7 +1152,6 @@ function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; te
           href="/settings/budget"
           prefetch={false}
           className={`block rounded-md px-2 pb-1.5 pt-1 hover:bg-raised ${focusRing}`}
-          title={usageBreakdown(usage)}
           aria-label="Token usage this month: open Token limit"
         >
           <TokenMeters limits={limits} compact />

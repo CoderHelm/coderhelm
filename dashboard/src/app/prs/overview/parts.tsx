@@ -163,12 +163,12 @@ export function Sub({ children, info, aside }: { children: ReactNode; info?: str
 export function StatRow({ label, info, value, unit, note, children, testId }: { label: ReactNode; info?: string; value?: ReactNode; unit?: string; note?: ReactNode; children?: ReactNode; testId?: string }) {
   return (
     <div className="min-w-0" data-testid={testId}>
-      <div className="flex min-w-0 items-baseline justify-between gap-3 text-sm">
-        <span className="min-w-0 text-fg-secondary">
+      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-sm">
+        <span className="min-w-[7rem] flex-1 text-fg-secondary">
           {label}
           {info && <Info text={info} />}
         </span>
-        {value != null && <span className="shrink-0 whitespace-nowrap text-right tabular-nums text-fg-strong">
+        {value != null && <span className="ml-auto shrink-0 whitespace-nowrap text-right tabular-nums text-fg-strong">
           {value}
           {unit && <span className="ml-1 text-xs text-fg-muted">{unit}</span>}
         </span>}
