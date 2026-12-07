@@ -6,7 +6,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import type { OverviewLink, OverviewMissing } from "@/lib/api";
+import type { OverviewLink, OverviewMissing, OverviewUnavailable } from "@/lib/api";
 import { cardClass, SectionHeading } from "@/components/page";
 import { focusRing } from "@/components/ui";
 import { gapWords, hrefOf, isExternal, type Scope } from "./model";
@@ -29,10 +29,22 @@ export function AnyLink({ link, scope, children, className = "", testId }: { lin
 
 /** "Not enough history yet", with the reason the backend gave. */
 export function NotYet({ m, className = "" }: { m: OverviewMissing | undefined; className?: string }) {
+  // GitHub didn't return what it is built from: said as that, in the muted
+  // text of every gap, never as a zero and never in a warning colour.
   return (
-    <span className={`text-xs text-fg-muted ${className}`} title={m?.text} data-testid="not-yet">
+    <span className={`text-xs text-fg-muted ${className}`} title={m?.text} data-testid={m?.reason === "unavailable" ? "not-available" : "not-yet"}>
       {gapWords(m)}
     </span>
+  );
+}
+
+/** "Not available: GitHub didn't return reviews for 3 repos (14 pull requests). ...", with the permission to add. */
+export function UnavailableNote({ u, className = "" }: { u: OverviewUnavailable | undefined; className?: string }) {
+  if (!u) return null;
+  return (
+    <p className={`text-xs leading-relaxed text-fg-muted ${className}`} data-testid={`unavailable-${u.what}`}>
+      {u.text}
+    </p>
   );
 }
 

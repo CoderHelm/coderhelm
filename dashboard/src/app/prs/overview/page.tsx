@@ -31,6 +31,7 @@ import {
   signed,
   stageLook,
   STAGES,
+  unavailableFor,
   WINDOWS,
   when,
   dayWords,
@@ -633,12 +634,15 @@ function RepoTable({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const [all, setAll] = useState(false);
   const rows = all ? o.repos : o.repos.slice(0, 8);
   const roll = healthLook(o.rollup.health);
+  // What GitHub didn't return for a repo reads "Not available" in its row.
+  const checks = unavailableFor(o, "checks");
+  const checksGone = (repo: string) => !!checks && (checks.repo_names.includes(repo));
   // Columns with nothing in any row are left out.
   const cols = {
     stale: o.repos.some((r) => (r.stale ?? 0) > 0 || (r.abandoned ?? 0) > 0),
     firstReview: o.repos.some((r) => r.first_review != null),
-    human: o.repos.some((r) => r.human_reviewed != null),
-    ci: o.repos.some((r) => r.ci_first_try != null),
+    human: o.repos.some((r) => r.human_reviewed != null || (r.reviews_unavailable ?? 0) > 0),
+    ci: o.repos.some((r) => r.ci_first_try != null) || !!checks,
     flags: o.repos.some((r) => repoFlags(r).length > 0),
   };
   return (
@@ -718,12 +722,12 @@ function RepoTable({ o, scope }: { o: PrsOverview; scope: Scope }) {
                   )}
                   {cols.human && (
                     <td className="py-1.5 pr-3 text-right tabular-nums text-fg-secondary" title={r.human_reviewed == null ? "Fewer than 10 merges" : undefined}>
-                      {r.human_reviewed != null ? pct(r.human_reviewed) : <span className="text-fg-muted">–</span>}
+                      {r.human_reviewed != null ? pct(r.human_reviewed) : (r.reviews_unavailable ?? 0) > 0 ? <span className="text-fg-muted" data-testid="not-available" title={unavailableFor(o, "reviews")?.text}>Not available</span> : <span className="text-fg-muted">–</span>}
                     </td>
                   )}
                   {cols.ci && (
                     <td className="py-1.5 pr-3 text-right tabular-nums text-fg-secondary" title={r.ci_first_try == null ? "Fewer than 10 PRs" : undefined}>
-                      {r.ci_first_try != null ? pct(r.ci_first_try) : <span className="text-fg-muted">–</span>}
+                      {r.ci_first_try != null ? pct(r.ci_first_try) : checksGone(r.repo) ? <span className="text-fg-muted" data-testid="not-available" title={unavailableFor(o, "checks")?.text}>Not available</span> : <span className="text-fg-muted">–</span>}
                     </td>
                   )}
                   {cols.flags && (

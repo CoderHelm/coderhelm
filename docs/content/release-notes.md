@@ -9,6 +9,11 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 7, 2026: the Pull requests overview says "Not available" when GitHub didn't return what a number is built from
+
+- **No more "No review" for reviews CoderHelm never saw.** When GitHub refused a pull request's reviews, checks or branch rules, CoderHelm now reads them another way (GitHub's REST reads, only for pull requests that changed). When that fails too, Review health, the reviewed tile, the repo rows and CI on the first try say **Not available**, with how many repos and pull requests it is missing for and the GitHub App permission to add. It is never counted as zero or "No review", and it never makes a verdict Slipping or At risk. ([coderhelm-platform#1017](https://github.com/CoderHelm/coderhelm-platform/pull/1017))
+- **Bots are bots.** Dependabot and GitHub's code scanning bot are no longer counted as people in the author split and the first review by a person.
+
 ## December 5, 2026: on a phone, the dashboard opens on what needs you
 
 - **An Inbox of decisions.** On a phone the dashboard opens on **Inbox**: one row per thing only you can do, what blocks work first. CoderHelm's questions, tool calls and plans waiting for your approval, runs handed to a person, pull requests where it is your turn, and security findings that need a call. Each row says the ask in plain words ("Answer: should a gift card pay for shipping too?") and opens that exact item. **Snooze** puts a row aside for a few hours on that phone (a swipe to the left does the same); a row leaves for good once the thing is settled anywhere, the desktop included. ([dashboard #545](https://github.com/CoderHelm/coderhelm/pull/545))

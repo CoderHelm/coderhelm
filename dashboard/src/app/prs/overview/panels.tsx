@@ -18,8 +18,8 @@ import { ShapeIcon } from "@/components/list";
 import { Select } from "@/components/select";
 import { focusRing } from "@/components/ui";
 import { QueueFlow } from "./charts";
-import { dur, durLong, hrefOf, missingFor, pct, prHref, type Scope, span, when } from "./model";
-import { AnyLink, BarRows, Card, Code, Delta, fold, Info, NotYet, Rest, ShowAll, StatRow, Sub, Takeaway } from "./parts";
+import { dur, durLong, hrefOf, missingFor, pct, prHref, type Scope, span, unavailableFor, when } from "./model";
+import { AnyLink, BarRows, Card, Code, Delta, fold, Info, NotYet, Rest, ShowAll, StatRow, Sub, Takeaway, UnavailableNote } from "./parts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const have = (n: number) => (n === 1 ? "has" : "have");
@@ -143,6 +143,11 @@ export function StalePanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
       {takeaway && <Takeaway tone={st.stale ? "warn" : "good"}>{takeaway}</Takeaway>}
       <div className="space-y-3">
         {rows}
+        {(st.unknown ?? 0) > 0 && (
+          <p className="text-xs text-fg-muted" data-testid="stale-unknown">
+            {plural(st.unknown!, "pull request")} idle on a reviewer, not judged: Not available
+          </p>
+        )}
         <Rest zeros={zeros} pending={f.pending} />
       </div>
     </Card>
@@ -154,8 +159,11 @@ export function FailuresPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const f = o.failures;
   const k = fold();
   const red = f.main_red && f.main_red.episodes > 0 ? f.main_red : null;
+  // Checks GitHub didn't return are no CI rate at all: said so, never a gap's blank.
+  const ciGone = f.ci_first_try?.share == null && missingFor(o, "failures.ci_first_try")?.reason === "unavailable";
   const rows = [
-    k.ready(f.ci_first_try?.share, "CI green on the first try") && (
+    ciGone && <StatRow key="first-gone" label="CI green on the first try" info="Share of pull request CI runs that passed without a retry." value={<NotYet m={missingFor(o, "failures.ci_first_try")} />} />,
+    !ciGone && k.ready(f.ci_first_try?.share, "CI green on the first try") && (
       <StatRow
         key="first"
         label="CI green on the first try"
@@ -254,6 +262,7 @@ export function FailuresPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
       {takeaway && <Takeaway tone={red || (f.reverts?.count ?? 0) > 0 ? "bad" : "good"}>{takeaway}</Takeaway>}
       <div className="space-y-3">
         {rows}
+        <UnavailableNote u={unavailableFor(o, "checks")} />
         <Rest zeros={k.zeros} pending={k.pending} none="No" />
       </div>
     </Card>
@@ -284,6 +293,11 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const c = r.coverage;
   const k = fold();
   const covered = k.zero(c?.merged, "merges to read coverage from");
+  // Merged pull requests whose reviews GitHub didn't return are in none of
+  // the five states: said apart, never counted as "No review".
+  const unknown = c?.unknown ?? 0;
+  const known = c ? c.merged - unknown : 0;
+  const reviewsGone = unavailableFor(o, "reviews");
   const humanFirst = k.ready(r.first_review_human, "first-review times");
   const anyFirst = r.first_review_any != null;
   const stamps = k.ready(r.rubber_stamp_by_size, "quick approvals by size");
@@ -296,32 +310,42 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
       ? `${plural(waited, "pull request")} ${have(waited)} waited over 3 days for a first human review.`
       : r.queue
         ? "No pull request has waited over 3 days for a first human review."
-        : c && c.merged > 0
-          ? `${c.human} of ${plural(c.merged, "merged pull request")} had a human approval in the last 7 days.`
-          : null;
+        : c && known > 0
+          ? `${c.human} of ${plural(known, "merged pull request")} had a human approval in the last 7 days${unknown > 0 ? `; ${unknown} more could not be read` : ""}.`
+          : c && unknown > 0
+            ? `Not available: GitHub didn't return the reviews of ${plural(unknown, "merged pull request")}.`
+            : null;
   const gap = r.gap;
   return (
     <Card id="review" testId="panel-review" title="Review health" aside="The system, no names">
       {takeaway && <Takeaway tone={waited > 0 ? "warn" : "good"}>{takeaway}</Takeaway>}
       <div className="space-y-5">
+        <UnavailableNote u={reviewsGone} />
         {covered && c && (
           <div>
             <Sub info="Every pull request merged in the last 7 days, counted in exactly one of these states." aside={`${plural(c.merged, "merge")}, 7 days`}>
               How merged pull requests were reviewed
             </Sub>
-            <div data-testid="coverage-bar">
-              <BarRows
-                rows={COVERAGE.map((x) => ({
-                  key: x.key,
-                  label: x.label,
-                  info: x.info,
-                  n: c[x.key],
-                  fill: x.fill,
-                  text: x.key === "human" && c.merged >= 10 ? `${c.human} (${pct(c.human / c.merged)})` : undefined,
-                }))}
-              />
-            </div>
-            <span role="img" aria-label={COVERAGE.map((x) => `${x.label} ${c[x.key]}`).join(", ")} className="sr-only">
+            {unknown > 0 && (
+              <p className="mb-1 text-sm text-fg-secondary" data-testid="coverage-unknown">
+                <span className="tabular-nums text-fg-strong">{unknown}</span> of {c.merged}: Not available
+              </p>
+            )}
+            {known > 0 && (
+              <div data-testid="coverage-bar">
+                <BarRows
+                  rows={COVERAGE.map((x) => ({
+                    key: x.key,
+                    label: x.label,
+                    info: x.info,
+                    n: c[x.key],
+                    fill: x.fill,
+                    text: x.key === "human" && known >= 10 ? `${c.human} (${pct(c.human / known)})` : undefined,
+                  }))}
+                />
+              </div>
+            )}
+            <span role="img" aria-label={`${COVERAGE.map((x) => `${x.label} ${c[x.key]}`).join(", ")}${unknown > 0 ? `, Not available ${unknown}` : ""}`} className="sr-only">
               Coverage of merged pull requests
             </span>
           </div>
@@ -368,6 +392,7 @@ export function ReviewPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
                   ]}
                   unit={""}
                 />
+                {(r.queue.unknown ?? 0) > 0 && <p className="mt-1 text-xs text-fg-muted">{r.queue.unknown} more: Not available</p>}
                 {gap != null && (
                   <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
                     <span
@@ -688,7 +713,11 @@ export function phoneSentences(o: PrsOverview): Record<"stale" | "failures" | "r
   return {
     stale: st.stale != null ? `Stale: ${st.stale} idle${st.abandoned ? `, ${st.abandoned.count} abandoned?` : ""}${st.zombie ? `, ${st.zombie} zombie` : ""}` : "Stale: not enough history yet",
     failures: f.main_red || f.flaky ? `Failures: ${f.main_red && f.main_red.secs > 0 ? `main red ${span(f.main_red.secs)}` : "main green"}${f.flaky?.new ? `, ${f.flaky.new} new flaky` : ""}${f.reverts?.count ? `, ${f.reverts.count} revert${f.reverts.count === 1 ? "" : "s"}` : ""}` : "Failures: not enough history yet",
-    review: r.coverage ? `Review: ${r.coverage.human} of ${r.coverage.merged} human-approved, AI only ${r.coverage.ai_only}, none ${r.coverage.none}` : "Review: not enough history yet",
+    review: r.coverage
+      ? (r.coverage.unknown ?? 0) >= r.coverage.merged
+        ? `Review: Not available for ${r.coverage.merged} merged`
+        : `Review: ${r.coverage.human} of ${r.coverage.merged - (r.coverage.unknown ?? 0)} human-approved, AI only ${r.coverage.ai_only}, none ${r.coverage.none}${r.coverage.unknown ? `, ${r.coverage.unknown} Not available` : ""}`
+      : "Review: not enough history yet",
     security: s.past_sla ? `Security: ${s.past_sla.length} past SLA${s.bypasses ? `, ${s.bypasses.count} bypass${s.bypasses.count === 1 ? "" : "es"}` : ""}` : "Security: not recorded yet",
     events: `Events: ${(o.events ?? []).length} this week`,
   };
