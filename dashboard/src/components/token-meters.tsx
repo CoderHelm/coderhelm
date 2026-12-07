@@ -17,18 +17,18 @@ export function TokenMeters({
 }) {
   if (limits.length === 0) return null;
   return (
-    <ul className={compact ? "space-y-2" : "space-y-3"} aria-label="Monthly token limits" data-testid={testId}>
+    <ul className={compact ? "space-y-2.5" : "space-y-3"} aria-label="Monthly token limits" data-testid={testId}>
       {limits.map((l) => {
         const tone = usageTone(l.used, l.max);
         const pct = limitPct(l);
         const label = LIMIT_LABELS[l.kind];
         return (
           <li key={l.kind} data-testid={`token-meter-${l.kind}`} title={`${label}: ${LIMIT_HELP[l.kind]} ${formatTokens(l.used)} of ${formatTokens(l.max)} this month.`}>
-            <div className={`flex items-center justify-between gap-2 ${compact ? "text-xs" : "text-sm"}`}>
-              <span className={compact ? "text-fg-muted" : "text-fg-secondary"}>{label}</span>
+            <div className={`flex items-baseline justify-between gap-2 whitespace-nowrap ${compact ? "text-xs" : "text-sm"}`}>
+              <span className={`min-w-0 truncate ${compact ? "text-fg-muted" : "text-fg-secondary"}`}>{label}</span>
               <span
                 data-testid="token-meter-value"
-                className={`tabular-nums font-medium ${
+                className={`shrink-0 tabular-nums font-medium ${
                   tone === "error" ? "text-bad" : tone === "warning" ? "text-warn" : compact ? "text-fg" : "text-fg"
                 }`}
               >
@@ -41,7 +41,7 @@ export function TokenMeters({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={pct}
-              className={`${compact ? "mt-1 h-1.5" : "mt-1.5 h-2"} overflow-hidden rounded-full bg-control`}
+              className={`${compact ? "mt-1 h-1" : "mt-1.5 h-2"} overflow-hidden rounded-full bg-control`}
             >
               <div className={`h-full rounded-full transition-all ${limitBarClass(l)}`} style={{ width: `${pct}%` }} />
             </div>

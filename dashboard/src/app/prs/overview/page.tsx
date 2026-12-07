@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/skeleton";
 import { EmptyState } from "@/components/empty-state";
 import { ChevronRightIcon } from "@/components/icons";
 import { focusRing, linkButton } from "@/components/ui";
-import { AnyLink, Card, fold, joinWords, NotYet, Rest } from "./parts";
+import { AnyLink, BarRows, Card, fold, joinWords, NotYet, Rest, ShowAll, StatRow, Sub, Takeaway } from "./parts";
 import { NotAvailable, RepoScope, scopeWords, SettingUp, useInstalledRepos, ownersOf } from "../scope";
 import { EventsPanel, FailuresPanel, phoneSentences, ReviewPanel, SecurityPanel, StalePanel } from "./panels";
 import { AgingChart, AgingList, AGING_LIST_UNDER, MixBar, MixLegend, QueueFlow, Sparkline, type Brushed } from "./charts";
@@ -809,97 +809,110 @@ function CoderHelmPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const c = o.coderhelm;
   const e = c.exceptions;
   const k = fold();
-  const line = "text-sm text-fg-secondary";
-  const meta = "text-xs text-fg-muted";
-  const b = (n: number) => <b className="font-semibold tabular-nums text-fg-strong">{n}</b>;
+  const pr = (n: number) => (n === 1 ? "pull request" : "pull requests");
+  const sub = (rows: [string, ReactNode][]) => (
+    <dl className="mt-1.5 space-y-0.5 border-l border-line pl-3 text-xs">
+      {rows.map(([l, v]) => (
+        <div key={l} className="flex justify-between gap-3">
+          <dt className="text-fg-muted">{l}</dt>
+          <dd className="tabular-nums text-fg-secondary">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
   const wrote = [
-    k.zero(c.author.opened, "PRs of its own") && (
-      <p key="opened" className={line}>
-        {b(c.author.opened)} opened
-      </p>
-    ),
-    k.zero(c.author.merged, "merges") && (
-      <p key="merged" className={line}>
-        {b(c.author.merged)} merged
-      </p>
-    ),
-    c.author.closed_unmerged > 0 && (
-      <p key="closed" className={line}>
-        {b(c.author.closed_unmerged)} closed unmerged
-      </p>
-    ),
+    k.zero(c.author.opened, "PRs of its own") && <StatRow key="opened" label="Opened" value={c.author.opened} unit={pr(c.author.opened)} />,
+    k.zero(c.author.merged, "merges") && <StatRow key="merged" label="Merged" value={c.author.merged} unit={pr(c.author.merged)} />,
+    c.author.closed_unmerged > 0 && <StatRow key="closed" label="Closed without merging" value={c.author.closed_unmerged} unit={pr(c.author.closed_unmerged)} />,
     c.author.open > 0 && (
-      <p key="open" className={line}>
-        <Link href={hrefOf({ list: "turn=coderhelm" }, scope) ?? "/prs"} className={`rounded underline decoration-line-strong underline-offset-4 ${focusRing}`}>
-          {b(c.author.open)} open
-        </Link>
-      </p>
+      <StatRow
+        key="open"
+        label="Still open"
+        value={
+          <Link href={hrefOf({ list: "turn=coderhelm" }, scope) ?? "/prs"} className={`rounded underline decoration-line-strong underline-offset-4 ${focusRing}`}>
+            {c.author.open}
+          </Link>
+        }
+        unit={pr(c.author.open)}
+      />
     ),
     k.ready(c.author.merge_rate, "its merge rate") && (
-      <p key="rate" className={meta} title={c.author.rule}>
-        merge rate {pct(c.author.merge_rate!)}
-        {c.author.p50_merge_secs != null && <> · p50 {dur(c.author.p50_merge_secs)}</>}
-      </p>
+      <StatRow key="rate" label="Share that merged" info={c.author.rule} value={pct(c.author.merge_rate!)} note={c.author.p50_merge_secs != null ? `The typical one merged in ${durLong(c.author.p50_merge_secs)}.` : undefined} />
     ),
-    k.ready(c.author.waiting_on_people, "time waiting on people") && <p key="waiting" className={meta}>waiting on people {pct(c.author.waiting_on_people!)}</p>,
+    k.ready(c.author.waiting_on_people, "time waiting on people") && (
+      <StatRow key="waiting" label="Time spent waiting on people" info="Share of the time its pull requests were open that the next move was a person's." value={pct(c.author.waiting_on_people!)} />
+    ),
   ].filter(Boolean);
   const fixed = [
     k.zero(c.fixer.fixed, "fixes to people's PRs") && (
-      <div key="fixed">
-        <p className={line}>{b(c.fixer.fixed)} people&apos;s PRs</p>
-        <p className={meta}>
-          {c.fixer.merged} merged · {c.fixer.closed_unmerged} closed · {c.fixer.open} open
-        </p>
-      </div>
+      <StatRow key="fixed" label="Fixes to people's pull requests" value={c.fixer.fixed} unit={pr(c.fixer.fixed)}>
+        {sub([
+          ["Merged", c.fixer.merged],
+          ["Closed without merging", c.fixer.closed_unmerged],
+          ["Still open", c.fixer.open],
+        ])}
+      </StatRow>
     ),
   ].filter(Boolean);
+  const findings = c.reviewer.findings;
   const reviewed = [
-    k.zero(c.reviewer.reviewed, "reviews") && (
-      <p key="reviewed" className={line}>
-        {b(c.reviewer.reviewed)} PRs
-      </p>
+    k.zero(c.reviewer.reviewed, "reviews") && <StatRow key="reviewed" label="Reviewed" value={c.reviewer.reviewed} unit={pr(c.reviewer.reviewed)} />,
+    k.ready(findings, "findings") && findings && (
+      <div key="findings">
+        <Sub info="What CoderHelm found in its reviews, by how serious it said it was.">Findings</Sub>
+        <BarRows
+          rows={[
+            { key: "p0", label: "Blocking", n: findings.p0, fill: "bg-bad-solid", info: "P0: the pull request should not merge until this is fixed." },
+            { key: "p1", label: "High", n: findings.p1, fill: "bg-warn-solid", info: "P1: should be fixed before or soon after merging." },
+            { key: "p2", label: "Other", n: findings.p2, fill: "bg-info-solid", info: "P2: smaller suggestions." },
+          ]}
+        />
+      </div>
     ),
-    k.ready(c.reviewer.findings, "findings") && (
-      <p key="findings" className={meta} title="P0 blocking · P1 high · P2 other">
-        findings {c.reviewer.findings!.p0} blocking · {c.reviewer.findings!.p1} high · {c.reviewer.findings!.p2} other
-      </p>
-    ),
-    k.ready(c.reviewer.verified_rate, "the verified-fixed rate") && <p key="verified" className={meta}>verified fixed {pct(c.reviewer.verified_rate!)}</p>,
-    c.reviewer.p50_first_look_secs != null && <p key="look" className={meta}>first look in {dur(c.reviewer.p50_first_look_secs)}</p>,
+    k.ready(c.reviewer.verified_rate, "the verified-fixed rate") && <StatRow key="verified" label="Findings verified fixed" info="Share of its findings where CoderHelm checked the later code and the problem was gone." value={pct(c.reviewer.verified_rate!)} />,
+    c.reviewer.p50_first_look_secs != null && <StatRow key="look" label="Typical time to a first look" value={durLong(c.reviewer.p50_first_look_secs)} />,
   ].filter(Boolean);
   const exceptions = [
     e.needs_decision > 0 && (
-      <p key="decide" className={line}>
-        <AnyLink link={o.needs_decision.link} scope={scope} className="rounded underline decoration-line-strong underline-offset-4">
-          {b(e.needs_decision)} need a decision
-        </AnyLink>
-        {e.oldest_secs != null && <span className={meta}> · oldest {dur(e.oldest_secs)}</span>}
-      </p>
+      <StatRow
+        key="decide"
+        label="Waiting on a decision"
+        value={
+          <AnyLink link={o.needs_decision.link} scope={scope} className="rounded underline decoration-line-strong underline-offset-4">
+            {e.needs_decision}
+          </AnyLink>
+        }
+        unit={pr(e.needs_decision)}
+        note={e.oldest_secs != null ? `The oldest has waited ${durLong(e.oldest_secs)}.` : undefined}
+      />
     ),
-    k.ready(e.reworked, "rework") && (
-      <p key="rework" className={meta}>
-        rework {e.reworked!.coderhelm} of {e.reworked!.coderhelm_merged} (people {e.reworked!.people} of {e.reworked!.people_merged})
-      </p>
+    k.ready(e.reworked, "rework") && e.reworked && (
+      <StatRow key="rework" label="Merged then reworked" info="Merged pull requests that needed follow-up changes soon after." value={`${e.reworked.coderhelm} of ${e.reworked.coderhelm_merged}`} unit="CoderHelm's">
+        {sub([["People's", `${e.reworked.people} of ${e.reworked.people_merged}`]])}
+      </StatRow>
     ),
     e.merges && (
-      <p key="merges" className={meta}>
-        merged {e.merges.on_approval} on approval · {e.merges.own_authority} on its own
-        {e.merges.exempt ? ` · ${e.merges.exempt} exempt` : ""}
-      </p>
+      <StatRow key="merges" label="How its pull requests merged" info="On approval means a person approved first. On its own means CoderHelm merged under the authority you gave it. Exempt merges skipped a rule you set.">
+        {sub([
+          ["On approval", e.merges.on_approval],
+          ["On its own", e.merges.own_authority],
+          ...(e.merges.exempt ? ([["Exempt", e.merges.exempt]] as [string, ReactNode][]) : []),
+        ])}
+      </StatRow>
     ),
-    k.ready(e.cost_per_merged, "cost per merged PR") && <p key="cost" className={meta}>cost per merged PR ${e.cost_per_merged!.toFixed(2)}</p>,
+    k.ready(e.cost_per_merged, "cost per merged PR") && <StatRow key="cost" label="Cost per merged pull request" value={`$${e.cost_per_merged!.toFixed(2)}`} />,
   ].filter(Boolean);
   const runs = c.runs;
   k.ready(runs, "run outcomes");
   const runParts = runs
     ? ([
-        ["first-try green", runs.first_try],
-        ["green after fixes", runs.after_fixes],
-        ["green only on a rerun (flaky, not fixed)", runs.rerun_only],
-        ["gave up", runs.gave_up],
-        ["blocked", runs.blocked],
-        ["stopped by a person", runs.stopped],
-      ] as const).filter(([, n]) => n > 0)
+        ["First-try green", runs.first_try, "bg-good-solid"],
+        ["Green after fixes", runs.after_fixes, "bg-good-solid"],
+        ["Green only on a rerun", runs.rerun_only, "bg-warn-solid", "Flaky, not fixed."],
+        ["Gave up", runs.gave_up, "bg-bad-solid"],
+        ["Blocked", runs.blocked, "bg-severe-solid"],
+        ["Stopped by a person", runs.stopped, "bg-neutral-solid"],
+      ] as [string, number, string, string?][]).filter(([, n]) => n > 0)
     : [];
   const cols = [
     ["Wrote", wrote, "ch-author"],
@@ -907,23 +920,44 @@ function CoderHelmPanel({ o, scope }: { o: PrsOverview; scope: Scope }) {
     ["Reviewed", reviewed, "ch-reviewer"],
     ["Exceptions", exceptions, "ch-exceptions"],
   ].filter(([, items]) => (items as unknown[]).length > 0) as [string, ReactNode[], string][];
+  const days = Number.parseInt(o.scope.window, 10) || 7;
+  const takeaway =
+    c.author.opened > 0 || c.author.merged > 0
+      ? `In the last ${days} days CoderHelm opened ${c.author.opened} ${pr(c.author.opened)} and merged ${c.author.merged}${c.reviewer.reviewed > 0 ? `, and reviewed ${c.reviewer.reviewed}` : ""}.`
+      : c.reviewer.reviewed > 0
+        ? `In the last ${days} days CoderHelm reviewed ${c.reviewer.reviewed} ${pr(c.reviewer.reviewed)}.`
+        : null;
   return (
     <Card id="coderhelm" testId="overview-coderhelm" title={`CoderHelm, ${o.scope.window.replace("d", " days")}`} aside={cols.length ? "One slice of the same numbers; outcomes, no line counts" : undefined}>
+      {takeaway && <Takeaway>{takeaway}</Takeaway>}
       {cols.length > 0 && (
-        <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
           {cols.map(([title, items, testId]) => (
-            <div key={title} className="min-w-0 space-y-0.5" data-testid={testId}>
-              <h3 className="mb-1 text-xs font-semibold text-fg-muted">{title}</h3>
+            <div key={title} className="min-w-0 space-y-3" data-testid={testId}>
+              <h3 className="border-b border-line pb-1 text-xs font-medium text-fg-secondary">{title}</h3>
               {items}
             </div>
           ))}
         </div>
       )}
       {runParts.length > 0 && (
-        <div className="mt-3 border-t border-line pt-3" data-testid="ch-runs">
-          <h3 className="mb-1 text-xs font-semibold text-fg-muted">Runs, each in exactly one end state</h3>
-          <p className="text-sm tabular-nums text-fg-secondary">{runParts.map(([l, n]) => `${l} ${n}`).join(" · ")}</p>
-          {runs && runs.reasons.length > 0 && <p className={meta}>why: {runs.reasons.map((r) => `${r.reason} ${r.count}`).join(", ")}</p>}
+        <div className="mt-5 border-t border-line pt-4" data-testid="ch-runs">
+          <Sub info="Every run ends in exactly one of these states.">How its runs ended</Sub>
+          <BarRows rows={runParts.map(([label, n, fill, info]) => ({ key: label, label, n, fill, info }))} />
+          {runs && runs.reasons.length > 0 && (
+            <div className="mt-3">
+              <Sub>Reasons runs stopped</Sub>
+              <ShowAll
+                items={runs.reasons}
+                render={(r) => (
+                  <span className="flex justify-between gap-3 text-xs">
+                    <span className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]">{r.reason}</span>
+                    <span className="shrink-0 tabular-nums text-fg-strong">{r.count}</span>
+                  </span>
+                )}
+              />
+            </div>
+          )}
         </div>
       )}
       <div className={cols.length || runParts.length ? "mt-3" : ""}>

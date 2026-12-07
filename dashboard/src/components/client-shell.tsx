@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, ApiError, TEAM_MOVED, TWO_FACTOR_REQUIRED, movedUrl, type SignInSenders, type UsageInfo, type Banner, type TeamInfo } from "@/lib/api";
 import { pushToDataLayer } from "@/lib/gtm";
-import { formatTokens, formatWhenLocal, limitName, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
+import { formatTokens, formatWhenLocal, limitName, limitPct, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
 import { TokenMeters } from "@/components/token-meters";
 import { usePluginsFlag } from "@/hooks/use-plugins-flag";
 import { ToastProvider } from "./toast";
@@ -1054,21 +1054,21 @@ function Sidebar({
 
       {user && (
         <div className="mt-3 pt-3 border-t border-line shrink-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-start gap-2">
           {user.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={user.avatar_url}
               alt=""
-              className="w-6 h-6 rounded-full"
+              className="w-6 h-6 shrink-0 rounded-full"
             />
           ) : (
-            <span aria-hidden="true" className="w-6 h-6 rounded-full bg-control text-fg-muted text-xs flex items-center justify-center">
+            <span aria-hidden="true" className="w-6 h-6 shrink-0 rounded-full bg-control text-fg-muted text-xs flex items-center justify-center">
               {(user.github_login || user.email || "?").charAt(0).toUpperCase()}
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-sm text-fg truncate" title={user.email}>{user.email || user.github_login}</p>
+            <p className="text-sm text-fg [overflow-wrap:anywhere] leading-snug" title={user.email}>{user.email || user.github_login}</p>
             {user.github_login && <p className="text-xs text-fg-muted truncate">@{user.github_login}</p>}
             {runtimeConfig().version && (
               <p className="text-xs text-fg-muted truncate" data-testid="install-version" title="This install's CoderHelm version">
@@ -1105,24 +1105,60 @@ function Sidebar({
   );
 }
 
-/** The token meters, linking to Token limit: in the sidebar's footer, or scrolling with the phone's Menu sheet. */
+const USAGE_OPEN_KEY = "coderhelm:sidebar-usage-open";
+
+/** The token meters: a collapsible card (its state remembered) in the sidebar's footer, or scrolling with the phone's Menu sheet. */
 function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; testId: string; className: string }) {
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(USAGE_OPEN_KEY) === "0") setOpen(false);
+    } catch {
+      // Storage can be blocked; the card stays open.
+    }
+  }, []);
   if (!usage || usageLimits(usage).length === 0) return null;
+  const limits = usageLimits(usage);
+  const toggle = () => {
+    setOpen((v) => {
+      try {
+        window.localStorage.setItem(USAGE_OPEN_KEY, v ? "0" : "1");
+      } catch {
+        // Not remembered, still toggles.
+      }
+      return !v;
+    });
+  };
+  const worst = limits.reduce((a, l) => (limitPct(l) > limitPct(a) ? l : a), limits[0]);
   return (
-    <Link
-      href="/settings/budget"
-      prefetch={false}
-      className={`block rounded-md border-t border-line px-2 pb-1 pt-3 hover:bg-raised ${focusRing} ${className}`}
-      data-testid={testId}
-      title={usageBreakdown(usage)}
-      aria-label="Token usage this month: open Token limit"
-    >
-      <span className="mb-2 flex items-baseline justify-between gap-2 text-xs" title={usage.month ? resetLabel(usage.month) : undefined}>
+    <div className={`border-t border-line pt-1 ${className}`} data-testid={testId} title={usageBreakdown(usage)}>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        data-testid="usage-toggle"
+        className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-raised cursor-pointer ${focusRing}`}
+      >
         <span className="whitespace-nowrap font-medium text-fg-secondary">Usage this month</span>
-        {usage.month && <span className="whitespace-nowrap text-fg-muted">{resetLabel(usage.month).replace("Resets ", "")}</span>}
-      </span>
-      <TokenMeters limits={usageLimits(usage)} compact />
-    </Link>
+        <span className="flex items-center gap-1 text-fg-muted">
+          {!open && <span className="tabular-nums whitespace-nowrap">{limitPct(worst)}% used</span>}
+          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" className={`transition-transform ${open ? "" : "-rotate-90"}`}>
+            <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </button>
+      {open && (
+        <Link
+          href="/settings/budget"
+          prefetch={false}
+          className={`block rounded-md px-2 pb-1.5 pt-1 hover:bg-raised ${focusRing}`}
+          aria-label="Token usage this month: open Token limit"
+        >
+          <TokenMeters limits={limits} compact />
+          {usage.month && <span className="mt-2 block whitespace-nowrap text-xs text-fg-muted">{resetLabel(usage.month)}</span>}
+        </Link>
+      )}
+    </div>
   );
 }
 

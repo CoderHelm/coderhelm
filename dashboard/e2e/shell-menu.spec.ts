@@ -43,7 +43,7 @@ test("the sidebar keeps the three token meters, named, with when they reset", as
   await expect(meter.getByTestId("token-meter-new_tokens")).toContainText("New tokens");
   await expect(meter.getByTestId("token-meter-cache_read")).toContainText("Cache read");
   await expect(meter.getByTestId("token-meter-cache_write")).toContainText("Cache write");
-  await expect(meter).toHaveAttribute("href", /\/settings\/budget\/?$/);
+  await expect(meter.getByRole("link", { name: /Token usage this month/ })).toHaveAttribute("href", /\/settings\/budget\/?$/);
 });
 
 test("one banner at a time: the reached limit first, said plainly, with the rest waiting", async ({ page }) => {
