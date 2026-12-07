@@ -45,7 +45,7 @@ import {
   type WaitingItem,
   type Withdrawn,
 } from "@/lib/foryou";
-import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, WaitingRow, WaitingSummaryRow, WithdrawnRow, WorkCard } from "./parts";
+import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, UnownedLine, WaitingRow, WaitingSummaryRow, WithdrawnRow, WorkCard } from "./parts";
 import { Customize } from "./customize";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
@@ -892,6 +892,7 @@ export default function ForYouPage() {
               <div className="min-w-0 space-y-8">
                 {askFirst && <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state !== "not_linked"} onJira={() => void connectJira()} />}
                 {order.map((k) => sections[k])}
+                {data.unowned && data.unowned.count > 0 && <UnownedLine u={data.unowned} />}
               </div>
               {rail}
             </div>
