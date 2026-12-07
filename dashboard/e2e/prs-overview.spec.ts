@@ -145,7 +145,7 @@ test("the five panels render, and the Stale tile equals the Stale panel's headli
     expect(tile).toBe(String(overview(kind).stale.stale));
   }
   await expect(page.getByTestId("coverage-bar")).toBeVisible();
-  await expect(page.getByTestId("review-funnel")).toContainText("verified fixed");
+  await expect(page.getByTestId("review-funnel")).toContainText("Verified fixed");
   await expect(page.getByTestId("security-past-sla")).toHaveText("2");
   await expect(page.getByTestId("failure-suspects")).toContainText("suspect");
   await expect(page.getByTestId("event-rows").locator("li")).toHaveCount(6);
@@ -154,7 +154,8 @@ test("the five panels render, and the Stale tile equals the Stale panel's headli
 test("CoderHelm's panel reports outcomes and runs in one end state each, with no line counts", async ({ page }) => {
   await open(page, "unstable");
   const ch = page.getByTestId("overview-coderhelm");
-  await expect(ch).toContainText("green only on a rerun (flaky, not fixed) 6");
+  await expect(ch.getByTestId("ch-runs")).toContainText("Green only on a rerun");
+  await expect(ch.getByTestId("ch-runs").getByTestId("bar-row").filter({ hasText: "Green only on a rerun" }).getByTestId("bar-count")).toHaveText("6");
   await expect(ch).not.toContainText(/lines? (of code|written)/i);
 });
 
@@ -268,7 +269,7 @@ for (const width of [320, 375]) {
 test("the Security panel counts open alerts with no pull request and says code scanning needs its permission", async ({ page }) => {
   await open(page, "bad");
   const sec = page.getByTestId("panel-security");
-  await expect(sec.getByTestId("security-alerts")).toHaveText("1 critical · 2 high · 4 medium");
+  await expect(sec.getByTestId("security-alerts").getByTestId("bar-count")).toHaveText(["1", "2", "4", "0"]);
   await expect(sec.getByTestId("security-code-scanning")).toHaveText("Code scanning alerts need the security events permission.");
 });
 

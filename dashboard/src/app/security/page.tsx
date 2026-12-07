@@ -207,7 +207,7 @@ function Tiles({ o }: { o: SecurityOverview }) {
         label="Needs action now"
         value={now}
         tone={now > 0 ? "danger" : "neutral"}
-        note={now > 0 ? `P0 ${g.p0}, P1 ${g.p1} · ${o.counts.p0 + o.counts.p1} advisories` : checking > 0 ? `${checking} advisories still being checked` : "Nothing urgent"}
+        note={now > 0 ? `${o.counts.p0 + o.counts.p1} advisories: P0 ${g.p0}, P1 ${g.p1}` : checking > 0 ? `${checking} advisories still being checked` : "Nothing urgent"}
         testId="tile-now"
       />
       <StatTile

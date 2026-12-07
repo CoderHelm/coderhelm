@@ -7,6 +7,12 @@ import type { RunPause, TokenLimitKind, TokenLimitUse, UsageInfo } from "./api";
 export const USAGE_CHANGED = "coderhelm:usage-changed";
 
 export function formatTokens(n: number): string {
+  // A thousand million reads as billions: "1.15B", never "1153.1M".
+  if (n >= 1_000_000_000) {
+    const b = Math.round((n / 1_000_000_000) * 100) / 100;
+    return `${b}B`;
+  }
+  if (n >= 100_000_000) return `${Math.round(n / 1_000_000)}M`;
   if (n >= 1_000_000) {
     const m = n / 1_000_000;
     return `${Number.isInteger(m) ? m : m.toFixed(1)}M`;

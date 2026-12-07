@@ -511,7 +511,7 @@ test.describe("Security", () => {
     await expect(page.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
     // Tiles count fixes first, advisories second.
     await expect(page.getByTestId("tile-now")).toContainText("2");
-    await expect(page.getByTestId("tile-now")).toContainText("P0 1, P1 1 · 2 advisories");
+    await expect(page.getByTestId("tile-now")).toContainText("2 advisories: P0 1, P1 1");
     await expect(page.getByTestId("tile-due")).toContainText("next due in 41 h");
     await expect(page.getByTestId("tile-fixed")).toContainText("median 19 h to merge");
     await expect(page.getByTestId("spend")).toContainText("Checked 38 packages today, 92k of 400k tokens");
