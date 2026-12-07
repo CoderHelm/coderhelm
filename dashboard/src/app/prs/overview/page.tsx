@@ -636,7 +636,7 @@ function RepoTable({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const roll = healthLook(o.rollup.health);
   // What GitHub didn't return for a repo reads "Not available" in its row.
   const checks = unavailableFor(o, "checks");
-  const checksGone = (repo: string) => !!checks && (checks.repos > checks.repo_names.length || checks.repo_names.includes(repo));
+  const checksGone = (repo: string) => !!checks && (checks.repo_names.includes(repo));
   // Columns with nothing in any row are left out.
   const cols = {
     stale: o.repos.some((r) => (r.stale ?? 0) > 0 || (r.abandoned ?? 0) > 0),
