@@ -1,0 +1,313 @@
+// Course: CoderHelm as the team's project manager. The page reads one answer,
+// GET /api/course, for the team's Jira board (a sprint, or a kanban flow):
+// every ticket with where it is, the order rules between tickets, the waves
+// they make, what CoderHelm suggests and what is stuck. These are the types of
+// that answer and the words the page builds from it. Nothing here guesses: a
+// field the server leaves out is unknown, and the page says so.
+
+import { waited } from "./foryou";
+
+/** Where a ticket is, derived on the server from its runs, plan and pull requests. */
+export type Stage = "to_plan" | "ready" | "building" | "in_review" | "merged" | "deployed" | "done";
+
+export interface Evidence {
+  text: string;
+  repo?: string | null;
+  path?: string | null;
+  line?: number | null;
+}
+
+export type RuleKind = "start_after" | "deploy_after" | "parallel_with" | "after_sprint_out";
+export type Condition = "merged" | "on_staging" | "in_production";
+export type RuleSource = "person" | "coderhelm_suggested" | "jira_link";
+
+export interface Rule {
+  id: string;
+  subject_key: string;
+  kind: RuleKind;
+  object_key?: string | null;
+  condition?: Condition | null;
+  source: RuleSource;
+  evidence: Evidence[];
+  created_by?: string | null;
+  /** An ISO time, or unix seconds. */
+  created_at?: string | number | null;
+  /** What happened to the Jira "blocks" link, on the answer to adding a rule (older servers send none). */
+  jira?: { written: boolean; note?: string | null } | null;
+}
+
+export interface Assignee {
+  kind: "coderhelm" | "person" | "nobody";
+  name?: string | null;
+}
+
+export interface CourseItem {
+  key: string;
+  title: string;
+  url?: string | null;
+  jira_status: string;
+  stage: Stage;
+  assignee: Assignee;
+  run?: { id: string; state: string; step?: number | null; steps_total?: number | null } | null;
+  pr?: { number: number; repo: string; state: string; review?: string | null; checks?: string | null; url?: string | null } | null;
+  /** Deploy state per environment, as the server knows it ("staging": "deployed"). */
+  deploy?: Record<string, string> | null;
+  waits_on: { rule_id: string; text: string; met: boolean }[];
+  status_line: string;
+}
+
+export interface Wave {
+  label: string;
+  why: string;
+  keys: string[];
+}
+
+export interface Action {
+  kind: string;
+  label: string;
+  payload?: Record<string, unknown> | null;
+}
+
+export type SuggestionKind = "give_to_coderhelm" | "plan_more" | "unblock" | "order" | "parallel" | "stuck" | "move_out";
+
+export interface CourseSuggestion {
+  id: string;
+  kind: SuggestionKind | string;
+  text: string;
+  why: string;
+  evidence: Evidence[];
+  action: Action;
+  keys: string[];
+}
+
+export interface Stuck {
+  key: string;
+  kind: string;
+  /** An ISO time, or unix seconds. */
+  since: string | number;
+  reason: string;
+  action?: Action | null;
+  /** The suggestion that performs `action`, when the server links them. */
+  suggestion_id?: string | null;
+}
+
+export interface Forecast {
+  /** Null when there is not enough history to say. */
+  likely_done?: number | null;
+  total: number;
+  by_stage: Partial<Record<Stage, number>>;
+  at_risk: { key: string; reason: string }[];
+  /** Kanban boards: finished work in a window of days. */
+  throughput?: { done: number; days: number } | null;
+  /** Kanban boards: how long work in progress has been open. */
+  wip_age?: { median_days?: number | null; oldest?: { key: string; days: number } | null } | null;
+}
+
+export interface CourseData {
+  board: { id: string; name: string; kind: "scrum" | "kanban" };
+  sprint: { id: string; name: string; start?: string | null; end?: string | null } | null;
+  synced_at?: string | null;
+  forecast: Forecast;
+  items: CourseItem[];
+  rules: Rule[];
+  waves: Wave[];
+  suggestions: CourseSuggestion[];
+  stuck: Stuck[];
+  unknowns: string[];
+}
+
+export interface BoardChoice {
+  id: string;
+  name: string;
+  kind: "scrum" | "kanban";
+  sprints?: { id: string; name: string; state?: "active" | "future" | "closed" | string }[];
+}
+
+export interface AcceptResult {
+  message?: string | null;
+  /** The rule an "order" suggestion added; taking it back deletes it. */
+  rule?: Rule | null;
+}
+
+export interface NewRule {
+  subject_key: string;
+  kind: RuleKind;
+  object_key?: string;
+  condition?: Condition;
+}
+
+// ── Stages ─────────────────────────────────────────────────────────────
+
+export const STAGES: { key: Stage; label: string; dot: string }[] = [
+  { key: "to_plan", label: "To plan", dot: "bg-neutral-solid" },
+  { key: "ready", label: "Ready", dot: "bg-fg-muted" },
+  { key: "building", label: "Building", dot: "bg-chart-5" },
+  { key: "in_review", label: "In review", dot: "bg-chart-3" },
+  { key: "merged", label: "Merged", dot: "bg-chart-1" },
+  { key: "deployed", label: "Deployed", dot: "bg-done-solid" },
+  { key: "done", label: "Done in Jira", dot: "bg-done-solid" },
+];
+
+export const stageInfo = (s: string) => STAGES.find((x) => x.key === s);
+
+/** The forecast bar's parts: five groups, the two before work starts counted as one. */
+export function barParts(by: Forecast["by_stage"]): { key: string; label: string; n: number; swatch: string }[] {
+  const n = (k: Stage) => by[k] ?? 0;
+  return [
+    { key: "deployed", label: "deployed", n: n("deployed") + n("done"), swatch: "bg-done-solid" },
+    { key: "merged", label: "merged", n: n("merged"), swatch: "bg-chart-1" },
+    { key: "in_review", label: "in review", n: n("in_review"), swatch: "bg-chart-3" },
+    { key: "building", label: "building", n: n("building"), swatch: "bg-chart-5" },
+    { key: "not_started", label: "not started", n: n("to_plan") + n("ready"), swatch: "bg-neutral-solid" },
+  ];
+}
+
+// ── Words ──────────────────────────────────────────────────────────────
+
+const CONDITION_WORDS: Record<Condition, string> = { merged: "merges", on_staging: "is on staging", in_production: "is in production" };
+
+export const CONDITION_OPTIONS: { value: Condition; label: string }[] = [
+  { value: "merged", label: "merges" },
+  { value: "on_staging", label: "is on staging" },
+  { value: "in_production", label: "is in production" },
+];
+
+export const KIND_OPTIONS: { value: RuleKind; label: string }[] = [
+  { value: "start_after", label: "starts after" },
+  { value: "deploy_after", label: "deploys after" },
+  { value: "parallel_with", label: "runs alongside" },
+  { value: "after_sprint_out", label: "runs after all sprint work is out" },
+];
+
+/**
+ * A rule in words. `self` is the ticket whose panel it is shown in: its own
+ * rules start with the verb ("Starts after ACME-241 merges"); a rule about
+ * another ticket names that ticket and calls this one "this ticket".
+ */
+export function rulePhrase(r: Pick<Rule, "subject_key" | "kind" | "object_key" | "condition">, self?: string): string {
+  const mine = self !== undefined && r.subject_key === self;
+  const subject = mine ? "" : `${r.subject_key} `;
+  const object = r.object_key ? (r.object_key === self ? "this ticket" : r.object_key) : "";
+  const cond = r.condition ? ` ${CONDITION_WORDS[r.condition]}` : "";
+  let words: string;
+  switch (r.kind) {
+    case "start_after":
+      words = `starts after ${object}${cond}`;
+      break;
+    case "deploy_after":
+      words = `deploys after ${object}${cond}`;
+      break;
+    case "parallel_with":
+      words = `runs alongside ${object}`;
+      break;
+    default:
+      words = "runs after all sprint work is out";
+  }
+  const out = `${subject}${words}`;
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
+/** Where a rule came from, in a few words. */
+export function sourceWords(r: Rule): string {
+  if (r.source === "jira_link") return "From a Jira link";
+  if (r.source === "coderhelm_suggested") return r.created_by ? `Suggested by CoderHelm, accepted by ${r.created_by}` : "Suggested by CoderHelm";
+  return r.created_by ? `Added by ${r.created_by}` : "Added by a person";
+}
+
+/** An ISO time or unix seconds, as milliseconds. */
+export function toMs(v: string | number | null | undefined): number {
+  if (v == null || v === "") return NaN;
+  if (typeof v === "number") return v < 1e12 ? v * 1000 : v;
+  const t = Date.parse(v);
+  return t;
+}
+
+/** "2d 4h" since a time, or "" when it is not known. */
+export function since(v: string | number | null | undefined, now = Date.now()): string {
+  const t = toMs(v);
+  if (!Number.isFinite(t)) return "";
+  return waited(new Date(t).toISOString(), now);
+}
+
+const MONTH_DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+
+/** "Dec 1 to Dec 12", or "" when either end is unknown. */
+export function sprintDates(s: CourseData["sprint"]): string {
+  if (!s?.start || !s?.end) return "";
+  const a = Date.parse(s.start);
+  const b = Date.parse(s.end);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return "";
+  return `${new Date(a).toLocaleDateString("en-US", MONTH_DAY)} to ${new Date(b).toLocaleDateString("en-US", MONTH_DAY)}`;
+}
+
+/** "4 days left", "1 day left", "ends today", "ended", or "" when the end is unknown. */
+export function daysLeft(s: CourseData["sprint"], now = Date.now()): string {
+  if (!s?.end) return "";
+  const end = Date.parse(s.end);
+  if (!Number.isFinite(end)) return "";
+  const days = Math.ceil((end - now) / 86_400_000);
+  if (days < 0) return "ended";
+  if (days === 0) return "ends today";
+  return `${days} ${days === 1 ? "day" : "days"} left`;
+}
+
+export function endDate(s: CourseData["sprint"]): string {
+  if (!s?.end) return "";
+  const end = Date.parse(s.end);
+  return Number.isFinite(end) ? new Date(end).toLocaleDateString("en-US", MONTH_DAY) : "";
+}
+
+/** The address of a view of the board. Keeps the board and sprint; `item` opens a ticket. */
+export function courseHref(p: { board?: string; sprint?: string; view?: string; item?: string }): string {
+  const q = new URLSearchParams();
+  if (p.board) q.set("board", p.board);
+  if (p.sprint) q.set("sprint", p.sprint);
+  if (p.view) q.set("view", p.view);
+  if (p.item) q.set("item", p.item);
+  const s = q.toString();
+  return `/course${s ? `?${s}` : ""}`;
+}
+
+/** Suggestion kinds in words, with the tone of their chip. */
+export const KIND_LOOK: Record<string, { label: string; tone: "accent" | "warn" | "severe" | "info" | "good" | "bad" | "neutral" }> = {
+  give_to_coderhelm: { label: "Give to CoderHelm", tone: "accent" },
+  plan_more: { label: "Plan more", tone: "warn" },
+  unblock: { label: "Unblock", tone: "severe" },
+  order: { label: "Order", tone: "info" },
+  parallel: { label: "Parallel", tone: "good" },
+  stuck: { label: "Stuck", tone: "bad" },
+  move_out: { label: "Move out", tone: "neutral" },
+};
+
+/** What a done suggestion says before the server's own words arrive. */
+const DONE_WORDS: Record<string, string> = {
+  give: "Given to CoderHelm",
+  plan: "Drafting the plan",
+  ask_review: "Review asked for",
+  add_rule: "Rule added",
+  start: "Started",
+  retry: "Retrying",
+  answer: "Answer sent",
+  split: "Split started",
+  move_out: "Moved out of the sprint",
+};
+export const doneWords = (kind: string) => DONE_WORDS[kind] ?? "Done";
+
+/** The first unmet rule of a ticket, the one it is waiting on. */
+export const waitingOn = (it: CourseItem) => it.waits_on.find((w) => !w.met);
+
+/** Would `subject` waiting for `object` close a circle? True when `object` already waits, through other tickets, for `subject`. */
+export function wouldCycle(rules: Pick<Rule, "subject_key" | "kind" | "object_key">[], subject: string, object: string): boolean {
+  const seen = new Set<string>();
+  const walk = (k: string): boolean => {
+    if (k === subject) return true;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return rules.some((r) => r.subject_key === k && (r.kind === "start_after" || r.kind === "deploy_after") && !!r.object_key && walk(r.object_key));
+  };
+  return walk(object);
+}
+
+/** Whether two tickets already have a rule between them, either way round. */
+export const hasRuleBetween = (rules: Pick<Rule, "subject_key" | "object_key">[], a: string, b: string): boolean =>
+  rules.some((r) => (r.subject_key === a && r.object_key === b) || (r.subject_key === b && r.object_key === a));

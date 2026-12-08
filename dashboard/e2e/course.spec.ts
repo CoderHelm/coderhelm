@@ -1,0 +1,477 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { openCourse, type CourseOpts, type CourseState, type Sent } from "./course-data";
+
+// Course with an invented team (Acme, ACME-* tickets, Dana, Marco, Priya):
+// the board by stage, the order of work as waves, suggestions (act, "Not
+// now", undo, a refusal), the stuck section, one ticket beside the board
+// (deep link, Back, focus), order rules (add, a cycle refused, remove), the
+// plan and giving, a kanban board, every state that is not the board, the
+// phone's one column, and WCAG 2.2 AA.
+
+const DESKTOP = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
+
+async function axe(page: Page, what: string) {
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]).exclude("nextjs-portal").analyze();
+  const found = r.violations.map((v) => `${v.id}: ${v.nodes.length}x ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+  expect(found, `${what}: axe WCAG 2.2 AA`).toEqual([]);
+}
+
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const bodies = (s: Sent[], path: string, method = "POST") => s.filter((x) => x.path === path && x.method === method).map((x) => JSON.parse(x.body || "{}"));
+const card = (page: Page, key: string) => page.locator(`[data-testid=course-card][data-key="${key}"]`).first();
+const sug = (page: Page, text: string) => page.getByTestId("course-suggestion").filter({ hasText: text });
+
+async function open(page: Page, state: CourseState = "scrum", opts: CourseOpts = {}, path = "/course", viewport = DESKTOP) {
+  const sent: Sent[] = [];
+  await openCourse(page, state, viewport, sent, opts, path);
+  return sent;
+}
+
+test.describe.configure({ mode: "parallel" });
+
+test("Course is in the menu, after For you", async ({ page }) => {
+  await open(page);
+  const nav = page.getByTestId("main-nav");
+  const names = await nav.getByRole("link").allInnerTexts();
+  expect(names.slice(0, 3).map((n) => n.trim())).toEqual(["For you", "Course", "Runs"]);
+  await expect(nav.getByRole("link", { name: "Course" })).toHaveAttribute("aria-current", "page");
+});
+
+test("the header and forecast say where the sprint is", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Sprint 24");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("4 days left");
+  await expect(page.getByTestId("course-synced")).toContainText("Synced with Jira 2 min ago");
+  await expect(page.getByTestId("course-likely")).toContainText("9 of 12");
+  await expect(page.getByTestId("course-likely")).toContainText("likely done by");
+  await expect(page.getByTestId("course-stagebar")).toHaveAttribute("aria-label", "2 deployed, 1 merged, 2 in review, 2 building, 5 not started");
+  await expect(page.getByTestId("course-legend")).toContainText("5 not started");
+  expect(await sideways(page)).toBeLessThanOrEqual(1);
+  const risk = page.getByTestId("course-atrisk");
+  await expect(risk).toContainText("ACME-245 has waited 2 days for a review");
+  await expect(risk).toContainText("ACME-249 has no plan and starts after 2 others");
+  // What CoderHelm can't see is said, not hidden.
+  await expect(page.getByTestId("course-unknowns")).toContainText("Deploy state is unknown for acme/web");
+});
+
+test("the board has a column per stage with cards that say who, where and what they wait on", async ({ page }) => {
+  await open(page);
+  await expect(card(page, "ACME-241")).toBeVisible();
+  const cols = await page.getByTestId("course-column").evaluateAll((els) => els.map((e) => e.getAttribute("data-stage")));
+  expect(cols).toEqual(["to_plan", "ready", "building", "in_review", "merged", "deployed"]);
+  const c = card(page, "ACME-246");
+  await expect(c).toContainText("CoderHelm");
+  await expect(c).toContainText("Pick a saved address at checkout");
+  await expect(c).toContainText("Waiting on ACME-241");
+  await expect(c.getByTestId("course-wait")).toContainText("Starts after ACME-241 merges");
+  await expect(c.getByTestId("course-wait")).not.toHaveAttribute("data-met", "");
+  await expect(card(page, "ACME-244").getByTestId("course-wait")).toHaveAttribute("data-met", "");
+  await expect(card(page, "ACME-249")).toContainText("Nobody");
+  await expect(card(page, "ACME-251")).toContainText("Dana Ortiz");
+  // The stuck ticket is marked on its card.
+  await expect(card(page, "ACME-245")).toContainText("Stuck");
+  await expect(c).toHaveAttribute("href", /\/course\/?\?item=ACME-246$/);
+});
+
+test("the board shows whole columns, scrolls a screenful at a time and reaches every stage", async ({ page }) => {
+  await open(page);
+  const scroller = page.getByTestId("course-board-scroller");
+  await expect(card(page, "ACME-241")).toBeVisible();
+  const inside = async (stage: string) =>
+    page.evaluate(([st]) => {
+      const sc = document.querySelector("[data-testid=course-board-scroller]") as HTMLElement;
+      const col = sc.querySelector(`[data-stage=${st}]`) as HTMLElement;
+      const r = col.getBoundingClientRect(), b = sc.getBoundingClientRect();
+      return r.left >= b.left - 1 && r.right <= b.right + 1;
+    }, [stage]);
+  // Four whole columns fit; the rest wait behind the arrow, and nothing is cut mid-card.
+  for (const st of ["to_plan", "ready", "building", "in_review"]) expect(await inside(st), st).toBe(true);
+  expect(await inside("deployed")).toBe(false);
+  await expect(page.getByTestId("course-board-prev")).toBeDisabled();
+  await page.getByTestId("course-board-next").click();
+  await expect.poll(() => inside("deployed")).toBe(true);
+  expect(await inside("merged")).toBe(true);
+  await expect(page.getByTestId("course-board-next")).toBeDisabled();
+  await expect(page.getByTestId("course-board-prev")).toBeEnabled();
+  await expect(scroller).toHaveAttribute("role", "region");
+  // The suggestions sit above the board as a row; no cards beside it.
+  const sugTop = (await page.getByTestId("course-suggestion-row").boundingBox())!.y;
+  const boardTop = (await page.getByTestId("course-board").boundingBox())!.y;
+  expect(sugTop).toBeLessThan(boardTop);
+  expect(await sideways(page)).toBeLessThanOrEqual(1);
+});
+
+test("the order of work is waves, each with why", async ({ page }) => {
+  await open(page);
+  await page.getByRole("link", { name: "Order of work" }).click();
+  await expect(page).toHaveURL(/view=order/);
+  const waves = page.getByTestId("course-wave");
+  await expect(waves).toHaveCount(5);
+  await expect(waves.nth(0)).toContainText("Now, in parallel");
+  await expect(waves.nth(0)).toContainText("No shared files, so these run at once");
+  await expect(waves.nth(2)).toContainText("Deploy in this order");
+  await expect(waves.nth(2)).toContainText("Migration 0042 adds orders.delivery_window");
+  await expect(waves.nth(2).getByTestId("course-card")).toHaveCount(2);
+  await expect(waves.nth(4)).toContainText("ACME-250");
+});
+
+test("the tabs work from the keyboard and name the current view", async ({ page }) => {
+  await open(page);
+  const tabs = page.getByRole("navigation", { name: "Course views" });
+  await expect(tabs.getByRole("link", { name: "Board" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Order of work" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(tabs.getByRole("link", { name: "Order of work" })).toHaveAttribute("aria-current", "page");
+});
+
+test("an order rule can be added from the Order of work tab", async ({ page }) => {
+  const sent = await open(page, "scrum", {}, "/course?view=order");
+  await page.getByTestId("course-add-rule").click();
+  const modal = page.getByTestId("course-rule-modal");
+  await expect(modal).toBeVisible();
+  await modal.getByRole("combobox", { name: "Ticket", exact: true }).click();
+  await page.getByRole("option", { name: /ACME-251/ }).click();
+  await modal.getByRole("combobox", { name: "Other ticket" }).click();
+  await page.getByRole("option", { name: /ACME-246/ }).click();
+  await expect(modal.getByTestId("course-rule-preview")).toHaveText("ACME-251 starts after ACME-246 merges");
+  await modal.getByTestId("course-rule-add").click();
+  await expect(modal).toBeHidden();
+  expect(bodies(sent, "/api/course/rules")).toEqual([{ subject_key: "ACME-251", kind: "start_after", object_key: "ACME-246", condition: "merged" }]);
+});
+
+// ── Suggestions ──────────────────────────────────────────────────────
+
+test("a suggestion says why, with the repo and path it read", async ({ page }) => {
+  await open(page);
+  const s = sug(page, "Start ACME-251 after ACME-246 merges");
+  await expect(s).toContainText("Order");
+  await expect(s.getByTestId("course-why")).toContainText("Read in the code");
+  const ev = s.getByTestId("course-evidence");
+  await expect(ev).toHaveCount(2);
+  await expect(ev.first()).toContainText("acme/web");
+  await expect(ev.first()).toContainText("receipt.tsx:31");
+  await expect(page.getByTestId("course-rail")).toContainText("4 open");
+});
+
+test("accepting a suggestion does it at once, and Undo takes a rule back", async ({ page }) => {
+  const sent = await open(page);
+  const s = sug(page, "Start ACME-251 after ACME-246 merges");
+  await s.getByTestId("course-accept").click();
+  await expect(s.getByTestId("course-suggestion-done")).toContainText("Rule added");
+  expect(bodies(sent, "/api/course/suggestions/sg-order-251/accept")).toHaveLength(1);
+  // The card for ACME-251 now says what it waits on.
+  await expect(card(page, "ACME-251").getByTestId("course-wait")).toContainText("Starts after ACME-246 merges");
+  await s.getByTestId("course-undo").click();
+  await expect(s).toBeHidden();
+  expect(sent.filter((x) => x.method === "DELETE" && x.path.startsWith("/api/course/rules/"))).toHaveLength(1);
+  await expect(card(page, "ACME-251").getByTestId("course-wait")).toHaveCount(0);
+});
+
+test("a suggestion the server refuses comes back with its words", async ({ page }) => {
+  await open(page, "scrum", { failAccept: ["sg-give-251"] });
+  const s = sug(page, "Give ACME-251 to CoderHelm");
+  await s.getByTestId("course-accept").click();
+  await expect(s.getByTestId("course-suggestion-error")).toContainText("already has a reviewer");
+  await expect(s.getByTestId("course-accept")).toBeVisible();
+});
+
+test("Not now is held a few seconds so it can be taken back, then sent", async ({ page }) => {
+  await page.clock.install();
+  const sent = await open(page);
+  const s = sug(page, "Plan ACME-249 before it is due to start");
+  await s.getByTestId("course-dismiss").click();
+  await expect(s.getByTestId("course-suggestion-done")).toContainText("Hidden until something changes");
+  await s.getByTestId("course-undo").click();
+  await expect(s.getByTestId("course-accept")).toBeVisible();
+  await page.clock.runFor(7000);
+  expect(bodies(sent, "/api/course/suggestions/sg-plan-249/dismiss")).toHaveLength(0);
+  await s.getByTestId("course-dismiss").click();
+  await page.clock.runFor(7000);
+  await expect.poll(() => bodies(sent, "/api/course/suggestions/sg-plan-249/dismiss").length).toBe(1);
+  await expect(page.getByTestId("course-rail")).toContainText("3 open");
+});
+
+test("a Not now the server can't save brings the suggestion back", async ({ page }) => {
+  await page.clock.install();
+  await open(page, "scrum", { failDismiss: true });
+  const s = sug(page, "Plan ACME-249 before it is due to start");
+  await s.getByTestId("course-dismiss").click();
+  await page.clock.runFor(7000);
+  await expect(s.getByTestId("course-suggestion-error")).toBeVisible();
+  await expect(s.getByTestId("course-accept")).toBeVisible();
+});
+
+// ── Stuck ────────────────────────────────────────────────────────────
+
+test("stuck work says why and offers the next step", async ({ page }) => {
+  const sent = await open(page);
+  const rows = page.getByTestId("course-stuck");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Waiting for a review");
+  await expect(rows.first()).toContainText("for 2d");
+  await expect(rows.first()).toContainText("nobody has been asked");
+  // Its action is the suggestion the server linked, so it lives in one place.
+  await expect(sug(page, "Ask Dana to review PR #412")).toHaveCount(0);
+  await rows.first().getByTestId("course-stuck-action").click();
+  await expect.poll(() => bodies(sent, "/api/course/suggestions/sg-review-245/accept").length).toBe(1);
+  // It was done, so the row is gone and the server's words are said.
+  await expect(page.getByTestId("toast")).toContainText("Asked Dana in Slack");
+  await expect(page.getByTestId("course-stuck")).toHaveCount(1);
+  // A row with no action still opens its ticket.
+  await rows.first().getByRole("link", { name: "Open ACME-249" }).click();
+  await expect(page.getByTestId("course-ticket")).toBeVisible();
+});
+
+// ── The ticket ───────────────────────────────────────────────────────
+
+test("a ticket opens from its address, shows where it is and its rules, and Back closes it", async ({ page }) => {
+  await open(page, "scrum", {}, "/course?item=ACME-246");
+  const d = page.getByTestId("course-ticket");
+  await expect(d).toBeVisible();
+  await expect(d.getByRole("heading", { name: /Pick a saved address at checkout/ })).toBeVisible();
+  const steps = d.getByTestId("course-stepper").getByRole("listitem");
+  await expect(steps).toHaveCount(5);
+  await expect(steps.nth(0)).toHaveAttribute("data-state", "done");
+  await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
+  await expect(steps.nth(1)).toContainText("Waiting");
+  await expect(d.getByTestId("course-waiting")).toContainText("Starts after ACME-241 merges. ACME-241: Writing tests, 6 of 9 steps");
+  const rules = d.getByTestId("course-rule");
+  await expect(rules.first()).toContainText("Starts after ACME-241 merges");
+  await expect(rules.first()).toContainText("Waiting: ACME-241");
+  await expect(rules.first()).toContainText("api/addresses/list.ts");
+  await expect(rules.first()).toContainText("Added by Priya Raman");
+  await expect(rules.nth(1)).toContainText("ACME-249 starts after this ticket merges");
+  await expect(d.getByTestId("course-open-jira")).toHaveAttribute("href", "https://acme.atlassian.net/browse/ACME-246");
+  // From the board: the card opens it, Back closes it and the board stays.
+  await page.goto("/course");
+  await card(page, "ACME-241").click();
+  await expect(page).toHaveURL(/item=ACME-241/);
+  await expect(d).toBeVisible();
+  await page.goBack();
+  await expect(d).toBeHidden();
+  await expect(page).not.toHaveURL(/item=/);
+  await expect(card(page, "ACME-241")).toBeVisible();
+});
+
+test("the ticket's panel traps focus and gives it back to the card", async ({ page }) => {
+  await open(page);
+  const c = card(page, "ACME-238");
+  await c.focus();
+  await page.keyboard.press("Enter");
+  const d = page.getByTestId("course-ticket");
+  await expect(d).toBeVisible();
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    expect(await d.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(d).toBeHidden();
+  await expect(c).toBeFocused();
+});
+
+test("a ticket that is not on the board says so", async ({ page }) => {
+  await open(page, "scrum", {}, "/course?item=ACME-999");
+  await expect(page.getByTestId("course-ticket-missing")).toContainText("ACME-999 isn't on this board");
+});
+
+test("the other ticket starts on one with no rule yet, and never offers a cycle", async ({ page }) => {
+  await open(page, "scrum", {}, "/course?item=ACME-246");
+  const d = page.getByTestId("course-ticket");
+  // ACME-246 has rules with ACME-241 and ACME-249; ACME-251 is the first with none.
+  await expect(d.getByRole("combobox", { name: "Other ticket" })).toContainText("ACME-251");
+  await expect(d.getByTestId("course-rule-preview")).toHaveText("Starts after ACME-251 merges");
+  // ACME-249 already waits for ACME-246, so ACME-246 can't start after it.
+  await d.getByRole("combobox", { name: "Other ticket" }).click();
+  await expect(page.getByRole("option", { name: /ACME-249/ })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: /ACME-241/ })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  // Running alongside is not a wait, so ACME-249 is fine there.
+  await d.getByRole("combobox", { name: "This ticket" }).click();
+  await page.getByRole("option", { name: "runs alongside" }).click();
+  await d.getByRole("combobox", { name: "Other ticket" }).click();
+  await expect(page.getByRole("option", { name: /ACME-249/ })).toHaveCount(1);
+});
+
+test("a rule is added, and one the server refuses shows its words inline", async ({ page }) => {
+  const sent = await open(page, "scrum", {}, "/course?item=ACME-246");
+  const d = page.getByTestId("course-ticket");
+  const form = d.getByTestId("course-rule-form");
+  await d.getByRole("combobox", { name: "Other ticket" }).click();
+  await page.getByRole("option", { name: /ACME-244/ }).click();
+  await d.getByRole("combobox", { name: "This ticket" }).click();
+  await page.getByRole("option", { name: "runs alongside" }).click();
+  await expect(form.getByTestId("course-rule-preview")).toHaveText("Runs alongside ACME-244");
+  await expect(form.getByRole("combobox", { name: "When it" })).toHaveCount(0);
+  await form.getByTestId("course-rule-add").click();
+  await expect(d.getByTestId("course-rule")).toHaveCount(3);
+  expect(bodies(sent, "/api/course/rules")[0]).toEqual({ subject_key: "ACME-246", kind: "parallel_with", object_key: "ACME-244" });
+
+  const page2 = await page.context().newPage();
+  await open(page2, "scrum", { refuseRule: "That would be a cycle: ACME-241 waits for ACME-246. Remove one of those rules first." }, "/course?item=ACME-241");
+  const d2 = page2.getByTestId("course-ticket");
+  await d2.getByTestId("course-rule-add").click();
+  const err = d2.getByTestId("course-rule-error");
+  await expect(err).toContainText("That would be a cycle");
+  await expect(err).toHaveAttribute("role", "alert");
+});
+
+test("a rule is removed at once, and put back when the server says no", async ({ page }) => {
+  const sent = await open(page, "scrum", {}, "/course?item=ACME-246");
+  const d = page.getByTestId("course-ticket");
+  await d.getByRole("button", { name: "Remove: Starts after ACME-241 merges" }).click();
+  await expect(d.getByTestId("course-rule").filter({ hasText: "Starts after ACME-241 merges" })).toHaveCount(0);
+  expect(sent.filter((x) => x.method === "DELETE")).toHaveLength(1);
+
+  const page2 = await page.context().newPage();
+  await open(page2, "scrum", { failRemove: true }, "/course?item=ACME-246");
+  const d2 = page2.getByTestId("course-ticket");
+  await d2.getByRole("button", { name: "Remove: Starts after ACME-241 merges" }).click();
+  await expect(d2.getByTestId("course-remove-error")).toContainText("couldn't be removed");
+  await expect(d2.getByTestId("course-rule").filter({ hasText: "Starts after ACME-241 merges" })).toBeVisible();
+});
+
+test("CoderHelm's suggestions for this ticket are in its panel and share their state", async ({ page }) => {
+  const sent = await open(page, "scrum", {}, "/course?item=ACME-251");
+  const d = page.getByTestId("course-ticket");
+  const s = d.getByTestId("course-ticket-suggestions").getByTestId("course-suggestion");
+  await expect(s).toHaveCount(2);
+  await s.filter({ hasText: "Start ACME-251 after ACME-246" }).getByTestId("course-accept").click();
+  await expect(d.getByTestId("course-rule").filter({ hasText: "Starts after ACME-246 merges" })).toBeVisible();
+  expect(bodies(sent, "/api/course/suggestions/sg-order-251/accept")).toHaveLength(1);
+});
+
+test("the plan opens in For you's plan sheet, and Plan more opens it ready to change", async ({ page }) => {
+  await open(page, "scrum", {}, "/course?item=ACME-241");
+  await expect(page.getByTestId("course-plan-summary")).toContainText("9 steps in 2 repos: acme/web, acme/api. 6 done");
+  await expect(page.getByTestId("course-plan-more")).toHaveCount(0);
+  await page.getByTestId("course-open-plan").click();
+  await expect(page.getByTestId("fy-plan-sheet")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.goto("/course?item=ACME-251");
+  await page.getByTestId("course-plan-more").click();
+  await expect(page.getByTestId("fy-plan-change-words")).toBeVisible();
+});
+
+test("giving a ticket to CoderHelm shows the preview first, and giving it back asks", async ({ page }) => {
+  const sent = await open(page, "scrum", {}, "/course?item=ACME-251");
+  await page.getByTestId("course-give").click();
+  await expect(page.getByTestId("fy-give-sheet")).toBeVisible();
+  await page.getByTestId("fy-give-confirm").click();
+  await expect.poll(() => bodies(sent, "/api/foryou/give")).toEqual([{ key: "ACME-251", plan_first: false }]);
+
+  await page.goto("/course?item=ACME-246");
+  await page.getByTestId("course-give-back").click();
+  await page.getByRole("button", { name: "Give it back" }).click();
+  await expect.poll(() => sent.filter((x) => x.path === "/api/course/items/ACME-246/give-back").length).toBe(1);
+});
+
+test("giving back on a server without it says so and hides the button", async ({ page }) => {
+  await open(page, "scrum", { noGiveBack: true }, "/course?item=ACME-246");
+  await page.getByTestId("course-give-back").click();
+  await page.getByRole("button", { name: "Give it back" }).click();
+  await expect(page.getByText("isn't available on this install yet")).toBeVisible();
+  await expect(page.getByTestId("course-give-back")).toHaveCount(0);
+});
+
+test("the picker changes the board", async ({ page }) => {
+  await open(page);
+  await page.getByRole("combobox", { name: "Board and sprint" }).click();
+  await page.getByRole("option", { name: /Acme Platform flow/ }).click();
+  await expect(page).toHaveURL(/board=b2/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Acme Platform flow");
+});
+
+// ── Kanban and the states that are not a board ──────────────────────
+
+test("a kanban board shows throughput and how old work in progress is, not a sprint forecast", async ({ page }) => {
+  await open(page, "kanban");
+  await expect(page.getByTestId("course-throughput")).toContainText("6 finished in the last 14 days");
+  await expect(page.getByTestId("course-wipage")).toContainText("3 days old (median); the oldest, ACME-312, is 9 days old");
+  await expect(page.getByTestId("course-likely")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("days left");
+});
+
+test("loading shows skeletons, not an empty board", async ({ page }) => {
+  await open(page, "loading");
+  await expect(page.getByTestId("course-loading")).toBeVisible();
+  await expect(page.getByTestId("course-card")).toHaveCount(0);
+});
+
+test("a failed read says so and can be retried", async ({ page }) => {
+  await open(page, "error");
+  const p = page.getByTestId("course-error");
+  await expect(p).toContainText("Course couldn't be read");
+  await expect(p.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("no active sprint, an empty board, Jira not connected, an old Jira app and an old server each say what to do", async ({ page }) => {
+  await open(page, "no_sprint");
+  await expect(page.getByTestId("course-no-sprint")).toContainText("No active sprint");
+  await open(page, "empty");
+  await expect(page.getByTestId("course-no-items")).toContainText("No tickets on this board");
+  await open(page, "not_connected");
+  await expect(page.getByTestId("course-not-connected").getByRole("link", { name: "Connect Jira" })).toHaveAttribute("href", /\/settings\/integrations\/jira/);
+  await open(page, "app_old");
+  await expect(page.getByTestId("course-app-old")).toContainText("Update the CoderHelm Jira app");
+  await open(page, "old");
+  await expect(page.getByTestId("course-old")).toContainText(/doesn.t serve Course yet/);
+});
+
+// ── Phone ────────────────────────────────────────────────────────────
+
+test("on a phone it is one column: decide, then next in order, then the board", async ({ page }) => {
+  await open(page, "scrum", {}, "/course", PHONE);
+  await expect(page.getByTestId("course-decide")).toBeVisible();
+  const heads = await page.locator("main h2").allInnerTexts();
+  expect(heads.map((h) => h.replace(/\s+\d+$/, "").trim()).filter((h) => ["Decide", "Next in order", "Board"].includes(h))).toEqual(["Decide", "Next in order", "Board"]);
+  await expect(page.getByTestId("course-column")).toHaveCount(0);
+  await expect(page.getByTestId("course-next-row")).toHaveCount(5);
+  await expect(page.getByTestId("course-next-row").first()).toContainText("Starts after ACME-241 merges");
+  expect(await sideways(page)).toBeLessThanOrEqual(1);
+  // Thumb-sized targets.
+  for (const b of await page.getByTestId("course-decide").getByRole("button").all()) {
+    expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+  }
+  for (const r of await page.getByTestId("course-next-row").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+  // A ticket fills the screen, and Course is in the Menu, not the bar.
+  await page.getByTestId("course-stagelist").getByTestId("course-card").first().click();
+  const box = await page.getByTestId("course-ticket").boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(389);
+  await page.goBack();
+  await expect(page.getByTestId("phone-bar-menu")).toBeVisible();
+  await expect(page.getByTestId("phone-bar").getByRole("link", { name: /Course/ })).toHaveCount(0);
+  await page.getByTestId("phone-bar-menu").click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Course" })).toBeVisible();
+});
+
+// ── Accessibility ────────────────────────────────────────────────────
+
+test("axe: the board, the order, a ticket, a phone and the states", async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  await expect(card(page, "ACME-241")).toBeVisible();
+  await axe(page, "board");
+  await page.goto("/course?view=order");
+  await expect(page.getByTestId("course-wave").first()).toBeVisible();
+  await axe(page, "order of work");
+  await page.goto("/course?item=ACME-246");
+  await expect(page.getByTestId("course-rules")).toBeVisible();
+  await axe(page, "ticket");
+  await page.goto("/course?item=ACME-251");
+  await expect(page.getByTestId("course-ticket-suggestions")).toBeVisible();
+  await axe(page, "ticket with suggestions");
+  await open(page, "kanban");
+  await expect(page.getByTestId("course-throughput")).toBeVisible();
+  await axe(page, "kanban");
+  await open(page, "scrum", {}, "/course", PHONE);
+  await expect(page.getByTestId("course-decide")).toBeVisible();
+  await axe(page, "phone");
+  for (const s of ["no_sprint", "not_connected", "app_old", "error"] as const) {
+    await open(page, s);
+    await expect(page.getByTestId(`course-${s === "no_sprint" ? "no-sprint" : s === "not_connected" ? "not-connected" : s === "app_old" ? "app-old" : "error"}`)).toBeVisible();
+    await axe(page, s);
+  }
+});

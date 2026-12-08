@@ -2,6 +2,7 @@ import { apiBase } from "@/lib/runtime-config";
 import type {
   AgentEvent, AgentKey, Approval, ApprovalCan, Choice, PolicyView, Preset, Rule, TestResult, Via,
 } from "@/lib/agent-policy";
+import type { AcceptResult, BoardChoice, CourseData, NewRule, Rule as CourseRule } from "@/lib/course";
 
 /**
  * Words for a failed request when the server sent no message of its own (the
@@ -568,6 +569,20 @@ export const api = {
    * The server reads a bounded number of runs per call, so a filtered page
    * can be short or empty while `next` is still set.
    */
+  // Course: the team's board, its order rules and CoderHelm's suggestions.
+  course: (board?: string, sprint?: string) => {
+    const q = new URLSearchParams();
+    if (board) q.set("board", board);
+    if (sprint) q.set("sprint", sprint);
+    return request<CourseData>(`/api/course${q.size ? `?${q}` : ""}`);
+  },
+  courseBoards: () => request<{ boards: BoardChoice[] }>("/api/course/boards"),
+  courseAddRule: (body: NewRule) => request<CourseRule>("/api/course/rules", { method: "POST", body: JSON.stringify(body) }),
+  courseRemoveRule: (id: string) => request<void>(`/api/course/rules/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  courseAccept: (id: string) => request<AcceptResult>(`/api/course/suggestions/${encodeURIComponent(id)}/accept`, { method: "POST", body: "{}" }),
+  courseDismiss: (id: string) => request<void>(`/api/course/suggestions/${encodeURIComponent(id)}/dismiss`, { method: "POST", body: "{}" }),
+  /** Not in the first contract: the ticket's owner takes it back from CoderHelm. An older server answers 404. */
+  courseGiveBack: (key: string) => request<{ message?: string | null }>(`/api/course/items/${encodeURIComponent(key)}/give-back`, { method: "POST", body: "{}" }),
   listRuns: (cursor?: string, filters: { q?: string; status?: string; repo?: string; started_by?: string } = {}) =>
     request<{ runs: RunListItem[]; next?: string | null }>(
       `/api/runs${qs({ cursor, q: filters.q, status: filters.status, repo: filters.repo, started_by: filters.started_by })}`,

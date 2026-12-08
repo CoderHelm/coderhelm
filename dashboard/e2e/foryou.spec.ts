@@ -376,11 +376,12 @@ test("plans and security findings that wait on you stay in For you, as the Inbox
   void asks;
 });
 
-test("the sidebar starts with For you, then Runs; Setup sits lower; /inbox comes here", async ({ page }) => {
+test("the sidebar starts with For you, then Course, then Runs; Setup sits lower; /inbox comes here", async ({ page }) => {
   await openForYou(page);
   const nav = page.getByTestId("main-nav").first().getByRole("link");
   await expect(nav.first()).toHaveText(/^For you/);
-  await expect(nav.nth(1)).toHaveText(/^Runs/);
+  await expect(nav.nth(1)).toHaveText(/^Course/);
+  await expect(nav.nth(2)).toHaveText(/^Runs/);
   const labels = (await nav.allInnerTexts()).map((t) => t.replace(/\d+/g, "").trim());
   expect(labels.indexOf("Setup")).toBeGreaterThan(labels.indexOf("Insights"));
   await expect(nav.first()).toHaveAttribute("aria-current", "page");
