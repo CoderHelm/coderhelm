@@ -29,7 +29,8 @@ export const SITE = {
   llmsDetails: [
     "Status: the hosted service is in open beta. Anyone can sign up at https://app.coderhelm.com; a team's admins choose who may join that team.",
     "Self-hosting: runs in your own AWS account as one CloudFormation stack, installed from the browser at https://docs.coderhelm.com/self-host/install/ or from a terminal. Releases are published at https://github.com/CoderHelm/coderhelm-platform/releases. One press of Update installs the newest release, or it installs itself in a maintenance window, on the Stable channel or the nightly Beta channel. Updates never wait for an AWS admin: extra permissions a release can use are a separate, optional step. Admins are emailed only when they need to act or something went wrong, plus an optional weekly digest. A hybrid install makes one choice for the whole install: CoderHelm's apps (easiest, the default) or fully private. With CoderHelm's apps, Jira, Notion, Confluence, Google Drive, Figma and every app CoderHelm adds later work with no setup; a tool with its own app set up always uses it, and GitHub has its own choice. License: FSL-1.1-ALv2 (each release becomes Apache 2.0 two years after it ships).",
-    "Models: Claude. Hosted teams use their own Anthropic API key; self-hosted installs use Amazon Bedrock in their own account or each team's Anthropic API key. Admins can set monthly token limits: one for new tokens, one for cache reads and one for cache writes.",
+    "Models: Claude. Hosted teams use their own Anthropic API key; self-hosted installs use Amazon Bedrock in their own account or each team's Anthropic API key. Admins can set monthly token limits: one for new tokens, one for cache reads and one for cache writes. A single run is capped too: 4 million tokens across all its rounds and resumes, then it waits for a person and only Retry restarts it; a daily cap per run; a stop when a round finds the same problems twice; no automatic rounds on a pull request untouched for 14 days; and an email to admins when a day's use is several times the usual.",
+    "Navigator: CoderHelm as a project manager. It reads the team's Jira sprint, pull requests and deploys and shows where every ticket is, the order of work (start after another ticket merges, is on staging or is in production; deploy after another; run alongside), what is stuck and why, and suggestions with the files they rest on. It is also in Chat and in the MCP tools navigator_overview, navigator_item, navigator_stuck, navigator_suggestions, navigator_add_rule, navigator_remove_rule, navigator_accept_suggestion and navigator_dismiss_suggestion.",
     "Chat: answers questions about the team's repositories and knowledge. It reads the code itself (overview, files, code search, code graph) and cites real file paths and lines. It looks up Jira tickets, pull requests and runs, and \"what needs my answer?\" lists everything waiting on you.",
     "App map: a plain-English map of how a team's app fits together across all its repositories, made with the open-source Floorplan project (MIT): its parts, the screens and what is behind each one, web requests matched to the endpoints that answer them across repositories, and the outside services each part uses. CoderHelm adds its recent runs and its open findings to the map, answers questions about it in numbered steps, and keeps it current with every push, describing only new or changed files again.",
     "Knowledge sources: Notion, Confluence, Google Drive, Sanity, GitHub, websites and uploaded files, kept in sync. Import the knowledge base you already have: an S3 bucket, a Bedrock knowledge base's documents, or a Notion or Confluence export. Or connect it in place, searched live with nothing copied: an Amazon Bedrock knowledge base in your AWS account, or any search tool your team runs through its MCP server.",
@@ -134,6 +135,25 @@ const home: Page = {
             { title: "From your phone", text: "Answer CoderHelm's questions, approve and merge from your phone, or hand a failing check back to CoderHelm. The bottom bar keeps For you, runs, pull requests and Chat in reach.", href: `${SITE.docsUrl}/concepts/phone/`, shot: "homePhonePrs", also: "homePhoneMerge" },
           ],
         },
+      ],
+    },
+    {
+      id: "navigator",
+      heading: "Your sprint in order, and what is stuck",
+      blocks: [
+        {
+          type: "p",
+          text: "Navigator is CoderHelm as a project manager. It reads your Jira sprint, your pull requests and your deploys, and shows where every ticket is and which one must wait for which.",
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "The board and the forecast", text: "How much of the sprint is likely to be done, from your team's own finished work. What has stopped moving is listed with the reason and the next step as a button, and each suggestion shows the file it rests on.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigator" },
+            { title: "The order of work", text: "Start after a ticket merges, is on staging or is in production. Deploy after another. Run alongside. A rule holds the work until it is met, saying why, and a rule that would close a loop is refused. Open a ticket to see its rules, who it waits on and what CoderHelm read in the code to say so.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigatorOrder" },
+            { title: "On a phone, and in Chat", text: "On a phone the items to decide come first. Ask Chat what is stuck, or use the Navigator tools from Claude and other AI tools.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homePhoneNavigator" },
+          ],
+        },
+        { type: "note", text: `Spend has a ceiling too: a run stops at 4 million tokens across all its rounds, stops when it finds the same problems twice, and takes no automatic rounds on a pull request untouched for 14 days. [Run limits](${SITE.docsUrl}/concepts/token-limits/).` },
       ],
     },
     {

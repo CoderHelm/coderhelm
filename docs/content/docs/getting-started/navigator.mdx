@@ -1,0 +1,94 @@
+---
+title: Navigator
+description: CoderHelm as your team's project manager. Your sprint or board with where every ticket is, the order the work should happen in, what is stuck and why, and what CoderHelm suggests next.
+---
+
+**Navigator** is in the menu right after For you. It reads your team's Jira sprint (or a kanban board) and your pull requests, runs and deploys, and shows where every ticket is, which tickets must wait for which, what has stopped moving and why, and what to do next. Everyone on the team can read it. Members can change the order of work and act on suggestions.
+
+The examples on this page use a made-up team: an online bookstore with the repositories `acme/web` and `acme/api`, a Jira project `ACME`, Dana Ortiz as the person reading the page, and Priya Raman and Marco Diaz as teammates.
+
+![Navigator on a laptop: the sprint forecast, what is stuck, suggestions and the board by stage](/images/navigator/navigator-board.png)
+
+## The board
+
+The top of the page says how much of the sprint is likely to be done by its end date, from your team's own finished work: how long runs and reviews took before. With fewer than three finished samples it counts only finished work and says so. Below it:
+
+- **Stuck** lists work that has stopped moving, with the reason and the next step as a button.
+- **Suggestions** are things CoderHelm would do, each with its reason and the evidence it read, such as a file and what the code there does.
+- **Board** shows each ticket in its stage: to plan, ready, building, in review, merged and deployed. A ticket shows who has it, what it waits on, and any order rule on it. On a phone the stages are a list; on a laptop they are columns that scroll sideways.
+- **Order of work** shows the rules as waves: what can start now, and what starts after what.
+
+A kanban board shows throughput and how old the work in progress is instead of a sprint forecast.
+
+![The order of work as waves, with the form for adding a rule](/images/navigator/navigator-order.png)
+
+## Order rules
+
+A rule says one ticket waits for another. The kinds are:
+
+| Rule | What it holds |
+| --- | --- |
+| **Start after** a ticket **merges**, **is on staging** or **is in production** | The ticket's run does not start until then. It waits, and starts by itself when the rule is met. |
+| **Deploy after** a ticket is **on staging** or **in production** | The ticket's pull request is not merged until then. |
+| **After the sprint is out** | The ticket waits until all sprint work is deployed. |
+| **Run alongside** | Both can start now. Navigator checks they do not touch the same files. |
+
+Rules come from four places: a person adds one on the page, in Chat or through an AI tool; CoderHelm suggests one from the code and it holds only after a person accepts it; a Jira **Blocks** link; and the waits a plan or a run already had. They all live in one list, and a rule that would close a loop is refused with the loop named.
+
+A rule that cannot be judged, such as one waiting on a deploy nobody reports, is shown as unknown, holds the work and says why. A person can allow a deploy rule to count merged as enough when deploys are unknown. A start rule is written to Jira as a **Blocks** link when your Jira account is linked (see [For you](/getting-started/for-you#link-your-accounts)); without a link the rule is kept and the page says it is not in Jira.
+
+## How CoderHelm knows what is deployed
+
+A change is merged when its pull request merges, for any pull request, not only CoderHelm's. It is deployed when the newest successful deploy of that repository and environment contains its merge commit. CoderHelm learns of deploys two ways:
+
+- **Deployment status events** from GitHub, which name the environment.
+- **Deploy workflow runs** on the default branch whose name says deploy and names staging or production. A workflow that does not name its environment is not guessed.
+
+A repository that reports no deploy at all reads **deploy state unknown**, and Navigator says to connect deployments. Where a person has set the merged fallback on a rule, merged counts. A failed lookup is never read as "not deployed".
+
+**One setting for the GitHub App.** The deployment status event is optional and off for apps created before Navigator. An owner of the GitHub App turns it on once, under the app's **Permissions and events**, by subscribing to **Deployment status**. Setup checks warn when it is missing, and nothing else stops working without it. New installs subscribe to it. For a self-hosted install, see the GitHub App guide.
+
+## Stuck work
+
+Navigator names work that has stopped moving, with the evidence and the next step:
+
+- A run that stalled, failed or has waited for an answer.
+- A pull request that waits for a review nobody was asked for, has red checks, is approved but not merged, or left the merge queue.
+- A ticket nothing has started that is due to.
+- A chain at risk: a ticket that starts after tickets that are not merged, at a pace that will not finish in the sprint.
+- Work blocked by other stuck work.
+
+Each item says why and offers the fix: retry a run, answer a question, ask a named reviewer, plan a ticket. Asking a reviewer requests the review from that person on GitHub. The part of this that concerns you also shows on [For you](/getting-started/for-you).
+
+![One ticket with its order rules, what CoderHelm read in the code and its suggestions](/images/navigator/navigator-ticket.png)
+
+## Suggestions with evidence
+
+CoderHelm reads the plans and the changed files of your tickets and suggests, for example: give a ticket to CoderHelm because the same files changed cleanly in earlier runs; draft a plan first; start one ticket after another merges because one reads what the other adds; run two alongside because they share no files; ask a reviewer; move work out of the sprint. Every suggestion shows the files and what they do. **Not now** dismisses it, and a dismissed suggestion does not come back for the same facts. Accepting acts as you, with your role.
+
+## On a phone
+
+On a phone, **Decide** comes first: the stuck items and the suggestions that need a person. The board follows as a list of stages, and a ticket opens full screen.
+
+![Navigator on a phone: the forecast, then the items to decide](/images/navigator/phone-navigator.png)
+
+## Navigator in Chat and in AI tools
+
+In Chat, ask what is stuck or what starts after a ticket. Chat reads Navigator with a read only tool, `work_navigator`, and never changes the order.
+
+For Claude and other AI tools, the [MCP server](/mcp) has Navigator tools that act as the person who connected the app:
+
+| Tool | What it does |
+| --- | --- |
+| `navigator_overview` | The sprint: forecast, stages, order and what is stuck. |
+| `navigator_item` | One ticket with its rules and what CoderHelm read. |
+| `navigator_stuck` | What is stuck and why. |
+| `navigator_suggestions` | What CoderHelm suggests, with evidence and an id. |
+| `navigator_add_rule` and `navigator_remove_rule` | Set or remove an order rule. |
+| `navigator_accept_suggestion` and `navigator_dismiss_suggestion` | Act on a suggestion. |
+
+The page was called Course for a short time. Its old address and API paths still answer for one release and then go.
+
+## Setup
+
+Navigator needs your team's Jira connection with version 7.2 of the CoderHelm Jira app, which adds the sprint and board read and the **Blocks** link write with no new permission. Without it, the page says what is missing. Pull requests, runs and deploys come from your GitHub installation.

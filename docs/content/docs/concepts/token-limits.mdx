@@ -26,6 +26,19 @@ When a limit stops a ticket, CoderHelm comments on it. The comment names the lim
 
 Only admins can change limits. Teams that set a single limit before the split keep it until they save the new fields.
 
+## Limits on a single run
+
+Monthly limits cap a team. Three more limits cap how much one run can use, so a loop between a reviewer and a fix, or an abandoned pull request, cannot burn a month in a night:
+
+- **Per run.** A run may use 4 million tokens across every round and resume of its life. A run that reaches it stops and waits for a person: it is not restarted by itself, and only **Retry** starts it again.
+- **Per run, per day.** A run may use 2 million tokens in one UTC day. It waits for a person at that point too.
+- **Same findings.** When a round on the same commit finds the same problems as the one before, CoderHelm stops the run and hands it to a person instead of going a third time.
+- **Old pull requests.** CoderHelm starts no automatic rounds on a pull request nobody has touched for 14 days.
+
+The first, second and last numbers are team settings: an admin changes them under **Settings**, then **Token Limit**, in the same place as the monthly limits. A blank or zero field keeps the default. The stuck run sweep ends a run at the team's own limit as well, so a run that is no longer making progress is handed to a person with a reason that names the limit.
+
+A **daily usage alarm** emails the team's admins once when a day's use is several times the team's usual: three times the median of the last two weeks, and never below half a million tokens.
+
 ## What keeps spend down
 
 - Reviews are written on a lighter model measured against the strongest one, and the strongest model checks each one. See [Which model writes reviews](/getting-started/reviewer#which-model-writes-reviews).

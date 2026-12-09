@@ -17,6 +17,7 @@ for (const width of widths) {
       expect(headings).toEqual([
         "What the platform does",
         "Every open pull request, and whose turn it is",
+        "Your sprint in order, and what is stuck",
         "From ticket to pull request",
         "An example pull request",
         "After the pull request opens",

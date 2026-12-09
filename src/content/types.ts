@@ -41,9 +41,12 @@ export type ShotId =
   | "homePrs"
   | "homePrsOverview"
   | "homeForYou"
+  | "homeNavigator"
+  | "homeNavigatorOrder"
   // Phone screens, kept at their own width (750 at 2x) with no crop.
   | "homePhonePrs"
-  | "homePhoneMerge";
+  | "homePhoneMerge"
+  | "homePhoneNavigator";
 
 // A real pull request CoderHelm opened in a public repository, quoted word
 // for word: the review thread and the commits, with links to check them.
