@@ -4811,6 +4811,8 @@ export interface DataSource {
   created_by: string;
   /** REST: the header the key is sent in. */
   header_name?: string;
+  /** REST: fixed, non-secret headers sent on every call. */
+  fixed_headers?: { name: string; value: string }[];
   /** REST: path prefixes agents may GET. */
   paths?: string[];
   /** Search: the cluster user. */
@@ -4870,6 +4872,7 @@ export interface PrivateNetworkPlan {
 export interface DataSourceReaderSettings {
   url?: string;
   header_name?: string;
+  fixed_headers?: { name: string; value: string }[];
   paths?: string[];
   user?: string;
   indexes?: string[];

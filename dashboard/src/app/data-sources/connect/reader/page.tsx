@@ -12,6 +12,7 @@ import { Field, SecretInput } from "@/components/field";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { FlowShell } from "@/components/data-source-flow-shell";
 import { Select } from "@/components/select";
+import { ExtraHeadersEditor, headersToSend, type ExtraHeader } from "@/components/extra-headers-editor";
 import { inputClass, primaryButton } from "@/components/ui";
 
 export default function ConnectReaderPageGuarded() {
@@ -48,6 +49,7 @@ function ConnectReaderPage() {
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [headerName, setHeaderName] = useState("X-Api-Key");
+  const [extra, setExtra] = useState<ExtraHeader[]>([]);
   const [paths, setPaths] = useState("");
   const [user, setUser] = useState("");
   const [indexes, setIndexes] = useState("");
@@ -78,7 +80,7 @@ function ConnectReaderPage() {
         url: url.trim(),
         key: key.trim(),
         instructions: guide,
-        ...(rest ? { header_name: headerName.trim(), paths: entries(paths) } : { user: user.trim(), indexes: entries(indexes), ...(network ? { network } : {}) }),
+        ...(rest ? { header_name: headerName.trim(), ...(headersToSend(extra).length ? { fixed_headers: headersToSend(extra) } : {}), paths: entries(paths) } : { user: user.trim(), indexes: entries(indexes), ...(network ? { network } : {}) }),
         ...(useNow ? { enabled: true } : {}),
       } as Parameters<typeof api.createDataSourceReader>[1]);
       if (res.ok) {
@@ -136,6 +138,7 @@ function ConnectReaderPage() {
         {rest ? (
           <>
             {text("reader-header", "Key header", headerName, setHeaderName, "The header the API expects the key in, like X-Api-Key or Authorization.")}
+            <ExtraHeadersEditor id="reader" rows={extra} onChange={setExtra} />
             {text("reader-paths", "Paths agents may read", paths, setPaths, "One or more path prefixes, like /v1/orders. Agents can GET these and anything under them, nothing else. The first one is used for the check.", "/v1/orders, /v1/customers", true)}
           </>
         ) : (

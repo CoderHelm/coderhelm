@@ -20,7 +20,7 @@ interface Source {
   enabled: boolean; setup_complete: boolean; key_hint: string; has_mutations: boolean; kinds: number | null;
   schema_available: boolean; hidden_fields: string[]; repos: string[]; last_checked_at: string;
   created_at: string; created_by: string;
-  header_name?: string; paths?: string[]; user?: string; indexes?: string[]; instructions?: string; network?: string;
+  header_name?: string; fixed_headers?: { name: string; value: string }[]; paths?: string[]; user?: string; indexes?: string[]; instructions?: string; network?: string;
 }
 interface Call { method: string; path: string; body: Record<string, unknown> | null }
 interface Backend {
@@ -204,7 +204,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
         ...makeSource(),
         id: "ds_reader", kind: p.endsWith("rest") ? "rest" : "search", name: String(body?.name), url: String(body?.url),
         key_hint: String(body?.key).slice(-4), enabled: body?.enabled === true, setup_complete: true, has_mutations: false,
-        kinds: null, schema_available: false, header_name: body?.header_name as string, paths: body?.paths as string[],
+        kinds: null, schema_available: false, header_name: body?.header_name as string, fixed_headers: (body?.fixed_headers as { name: string; value: string }[]) ?? [], paths: body?.paths as string[],
         user: body?.user as string, indexes: body?.indexes as string[], instructions: body?.instructions as string,
         last_checked_at: now, created_at: now,
       };
@@ -456,6 +456,45 @@ test("connect a REST API or a cluster from the hub, with a guide, switched on", 
   await expect(page).toHaveURL(/\/data-sources\/?$/);
   expect(callsTo(db, "POST", /\/api\/data-sources\/search$/)[0].body).toEqual({
     name: "search", url: "https://search.example.com", key: "p-123456789", instructions: "", user: "reader", indexes: ["orders-*"],
+  });
+});
+
+test("a REST API's extra headers are added on connect, shown, edited and removed, on a phone too", async ({ page }) => {
+  const db = await mockApi(page);
+  await page.goto("/data-sources/connect/reader?kind=rest");
+  await page.getByLabel("Name", { exact: true }).fill("camp");
+  await page.getByLabel("API address").fill("https://api.example.com");
+  await page.getByLabel("Paths agents may read").fill("/v1/programs");
+  await page.getByLabel("API key").fill("k-123456789");
+  await expect(page.getByText("Sent on every call, with the key's header. They aren't secret")).toBeVisible();
+  await page.getByRole("button", { name: "Add a header" }).click();
+  await page.getByLabel("Extra header 1 name").fill("X-Camp-Initials");
+  await page.getByLabel("Extra header 1 value").fill("ABCD");
+  await page.getByRole("button", { name: "Add a header" }).click();
+  await page.getByLabel("Extra header 2 name").fill("X-Season");
+  await page.getByRole("button", { name: "Remove extra header 2" }).click();
+  await expect(page.getByLabel("Extra header 2 name")).toHaveCount(0);
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Add a header" }).click();
+  await expect(page.getByLabel("Extra header 5 name")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a header" })).toBeDisabled();
+  for (let i = 5; i >= 2; i--) await page.getByRole("button", { name: `Remove extra header ${i}` }).click();
+  await shot(page, "data-sources-extra-headers-connect");
+  await page.getByRole("button", { name: "Check and connect" }).click();
+  await expect(page).toHaveURL(/\/data-sources\/?$/);
+  expect(callsTo(db, "POST", /\/api\/data-sources\/rest$/)[0].body).toMatchObject({
+    fixed_headers: [{ name: "X-Camp-Initials", value: "ABCD" }],
+  });
+
+  const card = await openSource(page, "camp");
+  await card.getByRole("button", { name: "Address and paths" }).click();
+  await expect(card.getByLabel("Extra header 1 name")).toHaveValue("X-Camp-Initials");
+  await expect(card.getByLabel("Extra header 1 value")).toHaveValue("ABCD");
+  await card.getByLabel("Extra header 1 value").fill("WXYZ");
+  await shot(page, "data-sources-extra-headers-edit");
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => callsTo(db, "PUT", /\/api\/data-sources\/ds_reader$/).length).toBe(1);
+  expect(callsTo(db, "PUT", /\/api\/data-sources\/ds_reader$/)[0].body).toMatchObject({
+    fixed_headers: [{ name: "X-Camp-Initials", value: "WXYZ" }],
   });
 });
 
