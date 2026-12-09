@@ -59,6 +59,31 @@ test("an address that says view=everyone opens on Everyone", async ({ page }) =>
   await expect(page.getByTestId("navigator-likely")).toContainText("of 110");
 });
 
+test("a switch to Everyone that fails goes back to Mine and keeps the Mine data", async ({ page }) => {
+  await open(page, "big", { failView: "everyone" });
+  await expect(page.getByTestId("navigator-card")).toHaveCount(7);
+  await everyoneBtn(page).click();
+  await expect(mineBtn(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText("Couldn't switch the view")).toBeVisible();
+  await expect(page.getByTestId("navigator-card")).toHaveCount(7);
+  await expect(page.getByTestId("navigator-likely")).toContainText("of 7");
+});
+
+test("the unplanned line comes from the count when the server's unknowns text differs or is absent", async ({ page }) => {
+  await open(page, "big", { tweak: (d) => { d.unknowns = ["Some other words about plans."]; } }, "/navigator?view=everyone");
+  const line = page.getByTestId("navigator-unplanned");
+  await expect(line).toContainText("24 tickets have no plan yet, so their order is unknown.");
+  await line.getByTestId("navigator-unplanned-toggle").click();
+  await expect(page.getByTestId("navigator-unplanned-keys").getByRole("link")).toHaveCount(24);
+  const none = await page.context().newPage();
+  await open(none, "big", { tweak: (d) => { d.unknowns = []; } }, "/navigator?view=everyone");
+  await expect(none.getByTestId("navigator-unplanned")).toContainText("24 tickets have no plan yet");
+  const bare = await page.context().newPage();
+  await open(bare, "big", { tweak: (d) => { d.unknowns = []; delete d.unplanned_count; } }, "/navigator?view=everyone");
+  await expect(bare.getByTestId("navigator-unplanned")).toContainText("24 tickets have no plan yet");
+});
+
 test("stuck rows state the fact and the count follows the view", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("heading", { name: "Stuck (1)" })).toBeVisible();

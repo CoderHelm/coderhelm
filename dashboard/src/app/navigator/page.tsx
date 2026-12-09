@@ -111,6 +111,8 @@ function CoursePage() {
   const [ruleOpen, setRuleOpen] = useState(false);
   const seq = useRef(0);
   const haveData = useRef(false);
+  // The view the data on screen was read for, so a switch that fails goes back.
+  const shownView = useRef<"mine" | "everyone">(params.view === "everyone" ? "everyone" : "mine");
   const timers = useRef(new Map<string, number>());
   const pendingDismiss = useRef(new Set<string>());
   const opener = useRef<HTMLElement | null>(null);
@@ -125,6 +127,7 @@ function CoursePage() {
         const d = await api.course(board || undefined, sprint || undefined, who, refresh);
         if (mine !== seq.current) return;
         haveData.current = true;
+        shownView.current = d.view === "everyone" ? "everyone" : d.view === "mine" ? "mine" : who;
         setData(d);
         setStatus("ok");
         setSwitching(false);
@@ -132,7 +135,14 @@ function CoursePage() {
         setSwitching(false);
         if (mine !== seq.current) return;
         // A read in the background that fails leaves what is on screen.
-        if (quiet && haveData.current) return;
+        if (quiet && haveData.current) {
+          // A failed switch puts the toggle back on the view the screen shows.
+          if (who !== shownView.current) {
+            setWho(shownView.current);
+            toast("Couldn't switch the view. Showing the one you had.");
+          }
+          return;
+        }
         haveData.current = false;
         setData(null);
         if (e instanceof ApiError && e.code === "jira_not_connected") setStatus("not_connected");
@@ -148,7 +158,7 @@ function CoursePage() {
         }
       }
     },
-    [board, sprint, who],
+    [board, sprint, who, toast],
   );
 
   // A new board or sprint is a new page. Switching Mine and Everyone keeps
@@ -512,15 +522,20 @@ function CoursePage() {
     );
   }
 
-  const planWords = (data.unplanned_count ?? data.unplanned?.length ?? 0) > 0 ? data.unknowns.find((u) => /no plan yet/.test(u)) : undefined;
-  const plainUnknowns = data.unknowns.filter((u) => u !== planWords);
+  const unplannedN = data.unplanned_count ?? data.unplanned?.length ?? 0;
+  // The line is built from the count, never read back out of the server's words.
+  const planWords =
+    unplannedN > 0
+      ? `${unplannedN} ${unplannedN === 1 ? "ticket has" : "tickets have"} no plan yet, so ${unplannedN === 1 ? "its" : "their"} order is unknown.`
+      : undefined;
+  const plainUnknowns = data.unknowns.filter((u) => !/ no plan yet, so (its|their) order is unknown\.$/.test(u));
   const planSug = data.suggestions.find((x) => x.kind === "plan_more");
   const unplannedLine =
-    planWords && (data.unplanned_count ?? 0) > 0 ? (
+    planWords && unplannedN > 0 ? (
       <div className="mt-4">
         <UnplannedLine
           keys={data.unplanned ?? []}
-          count={data.unplanned_count ?? 0}
+          count={unplannedN}
           line={planWords}
           where={where}
           onOpen={onOpenItem}

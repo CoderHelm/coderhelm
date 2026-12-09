@@ -282,6 +282,10 @@ export interface CourseOpts {
   requests?: string[];
   /** How old the Jira read is, in seconds. */
   age?: number;
+  /** The server fails the read for this view (a 502 with a message). */
+  failView?: "mine" | "everyone";
+  /** Changes each real-sized answer before it is sent. */
+  tweak?: (d: CourseData) => void;
   mutate?: (d: CourseData) => void;
 }
 
@@ -351,7 +355,13 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
       const q = new URL(req.url()).searchParams;
       opts.requests?.push(q.toString());
       if (q.get("board") === "b2") return json(route, { ...kanban() });
-      if (state === "big") return json(route, { ...big(q.get("view") === "everyone" ? "everyone" : "mine"), age_seconds: opts.age ?? 0 });
+      if (state === "big") {
+        const v = q.get("view") === "everyone" ? "everyone" : "mine";
+        if (opts.failView === v) return json(route, { error: "The board couldn't be read from Jira." }, 502);
+        const d = { ...big(v), age_seconds: opts.age ?? 0 };
+        opts.tweak?.(d);
+        return json(route, d);
+      }
       return json(route, opts.age ? { ...data, age_seconds: opts.age } : data);
     }
     if (p === "/api/navigator/boards") return json(route, { boards: opts.noBoards ? [] : BOARDS });
