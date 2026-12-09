@@ -38,6 +38,7 @@ import { CompatSection } from "../compat";
 import { useRecheck } from "../use-recheck";
 import { ReviewStepsSection } from "../review-steps";
 import { Page, PageHeader } from "@/components/page";
+import { issueUrl, runHref } from "@/lib/links";
 
 export default function AgentPageGuarded() {
   return (
@@ -532,7 +533,7 @@ function Origin({ origin }: { origin: string }) {
   const m = /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(origin);
   if (!m) return <span className="[overflow-wrap:anywhere]">{origin}</span>;
   return (
-    <a href={`https://github.com/${m[1]}/issues/${m[2]}`} target="_blank" rel="noreferrer" className={`underline underline-offset-2 hover:text-fg rounded ${focusRing}`}>
+    <a href={issueUrl(m[1], m[2]) ?? undefined} target="_blank" rel="noreferrer" className={`underline underline-offset-2 hover:text-fg rounded ${focusRing}`}>
       {origin}
     </a>
   );
@@ -553,7 +554,7 @@ function AskRow({ ask, currentSha, canAskAgain, onAskAgain }: { ask: AgentAsk; c
       meta={[
         ask.origin && <Origin origin={ask.origin} />,
         ask.run_id && (
-          <Link href={`/runs/detail?id=${encodeURIComponent(ask.run_id)}`} className={`underline underline-offset-2 hover:text-fg rounded ${focusRing}`}>
+          <Link href={runHref(ask.run_id)} className={`underline underline-offset-2 hover:text-fg rounded ${focusRing}`}>
             View run
           </Link>
         ),

@@ -20,6 +20,7 @@ import { SecuritySection } from "./security";
 import { InfraSecuritySection } from "./infra-security";
 import { TokenTiles, TokenUseSection } from "./token-use";
 import { CHART } from "@/lib/tokens";
+import { runHref } from "@/lib/links";
 
 const PERIODS: { value: `${AnalyticsPeriod}`; label: string }[] = [
   { value: "7", label: "7 days" },
@@ -346,7 +347,7 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
               <>
                 {plural(data.ci.ended_wrong?.completed_with_red_ci ?? 0, "run")} ended done with its CI still red
                 {data.ci.ended_wrong?.completed_red_runs?.[0] && (
-                  <> (<Link href={`/runs/detail?id=${data.ci.ended_wrong.completed_red_runs[0]}`} className="underline-offset-2 hover:underline">newest</Link>)</>
+                  <> (<Link href={runHref(data.ci.ended_wrong.completed_red_runs[0])} className="underline-offset-2 hover:underline">newest</Link>)</>
                 )}
                 .{" "}
               </>
@@ -355,7 +356,7 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
               <>
                 {plural(data.ci.ended_wrong?.completed_after_stop ?? 0, "run")} ended done after stopping with work left
                 {data.ci.ended_wrong?.completed_after_stop_runs?.[0] && (
-                  <> (<Link href={`/runs/detail?id=${data.ci.ended_wrong.completed_after_stop_runs[0]}`} className="underline-offset-2 hover:underline">newest</Link>)</>
+                  <> (<Link href={runHref(data.ci.ended_wrong.completed_after_stop_runs[0])} className="underline-offset-2 hover:underline">newest</Link>)</>
                 )}
                 .{" "}
               </>
@@ -394,7 +395,7 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
             grow={[1]}
             rows={data.failed_recent.map((r) => [
               <span key={r.run_id} className="block min-w-0">
-                <Link href={`/runs/detail?id=${r.run_id}`} className="text-fg underline-offset-2 hover:underline">{r.title || `Run ${r.run_id}`}</Link>
+                <Link href={runHref(r.run_id)} className="text-fg underline-offset-2 hover:underline">{r.title || `Run ${r.run_id}`}</Link>
                 <span className="block text-xs text-fg-muted">
                   {r.repo}
                   {r.stage && <>{" · "}{stepLabel(r.stage)}</>}
@@ -445,7 +446,7 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
             head={["Pull request", "Time to merge", "People's commits"]}
             rows={data.merged_recent.map((r) => [
               <span key={r.run_id} className="block min-w-0">
-                <Link href={`/runs/detail?id=${r.run_id}`} className="text-fg underline-offset-2 hover:underline">{r.title || `Run ${r.run_id}`}</Link>
+                <Link href={runHref(r.run_id)} className="text-fg underline-offset-2 hover:underline">{r.title || `Run ${r.run_id}`}</Link>
                 <span className="block text-xs text-fg-muted">
                   {r.repo}
                   {r.pr_url && (
@@ -765,7 +766,7 @@ function FailureTable({ data, span }: { data: Analytics; span: string }) {
     f.stage ? stepLabel(f.stage) : "—",
     f.count,
     f.retried == null ? "—" : f.retried,
-    <Link key={f.last_run_id} href={`/runs/detail?id=${f.last_run_id}`} className="text-fg underline-offset-2 hover:underline">Open run</Link>,
+    <Link key={f.last_run_id} href={runHref(f.last_run_id)} className="text-fg underline-offset-2 hover:underline">Open run</Link>,
   ]);
   if (more && more.reasons > 0) {
     rows.push([
@@ -790,7 +791,7 @@ function Waiting({ waiting }: { waiting: NonNullable<Analytics["waiting"]> }) {
       r.reason
     ),
     r.count,
-    <Link key={r.last_run_id} href={`/runs/detail?id=${r.last_run_id}`} className="text-fg underline-offset-2 hover:underline">Open run</Link>,
+    <Link key={r.last_run_id} href={runHref(r.last_run_id)} className="text-fg underline-offset-2 hover:underline">Open run</Link>,
   ]);
   return (
     <div className="mt-4" data-testid="waiting">

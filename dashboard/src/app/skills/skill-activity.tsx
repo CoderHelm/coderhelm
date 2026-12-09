@@ -20,6 +20,7 @@ import {
   type SkillAccessEvent,
 } from "@/lib/activity";
 import { agentHref, type Skill } from "@/lib/skills";
+import { runHref } from "@/lib/links";
 
 /** The filters the log can show, as kept in the page's address. */
 export interface ActivityFilters {
@@ -99,7 +100,7 @@ function ActivityRow({ e, showItem }: { e: SkillAccessEvent; showItem: boolean }
           </span>
         ) : null,
         e.run_id ? (
-          <Link key="run" href={`/runs/detail?id=${encodeURIComponent(e.run_id)}`} className={metaLink}>
+          <Link key="run" href={runHref(e.run_id)} className={metaLink}>
             View run
           </Link>
         ) : null,

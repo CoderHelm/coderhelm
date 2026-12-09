@@ -32,6 +32,7 @@ import {
   type Verdict,
 } from "@/lib/security";
 import { TierPill, VerdictPill } from "./parts";
+import { runHref } from "@/lib/links";
 
 /** How long the undo for a removed package stays up. */
 const UNDO_MS = 8000;
@@ -725,7 +726,7 @@ function FixResults({ r, plan }: { r: FixResult; plan: FixPlan | null }) {
             ) : (
               "started. The PR shows on each fix once the run opens it."
             )}{" "}
-            <Link href={s.run_id ? `/runs/detail?id=${encodeURIComponent(s.run_id)}` : s.runs_url} className={`${linkButton} !text-sm`}>
+            <Link href={s.run_id ? runHref(s.run_id) : s.runs_url} className={`${linkButton} !text-sm`}>
               See the run
             </Link>
           </li>

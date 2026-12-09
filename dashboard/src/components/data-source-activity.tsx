@@ -11,6 +11,7 @@ import { Select, type SelectItem } from "./select";
 import { buttonClass, focusRing, linkButton, secondaryButton } from "./ui";
 import { SectionHeading } from "./page";
 import { List, ListEmpty, ListError, ListRow, ListSkeleton, ListToolbar, LoadMore, Time, type Tone } from "./list";
+import { prUrl as ghPrUrl, runHref } from "@/lib/links";
 
 /** How often the feed asks for new lookups while it is following. */
 export const FOLLOW_INTERVAL_MS = 10_000;
@@ -377,7 +378,7 @@ export function ActivityFeed({
             const key = g.key;
             const repeats = g.all.length;
             const full = ev.query || ev.summary;
-            const prUrl = ev.repo && ev.pr ? `https://github.com/${ev.repo}/pull/${ev.pr}` : "";
+            const prUrl = ghPrUrl(ev.repo, ev.pr) ?? "";
             const workUrl = ev.origin ? originHref(ev.origin) : "";
             const oldest = g.all[g.all.length - 1];
             return (
@@ -440,7 +441,7 @@ export function ActivityFeed({
                         </span>
                       )}
                       {ev.run_id && (
-                        <Link href={`/runs/detail?id=${encodeURIComponent(ev.run_id)}`} className={`${linkButton} text-xs`}>View run</Link>
+                        <Link href={runHref(ev.run_id)} className={`${linkButton} text-xs`}>View run</Link>
                       )}
                       {prUrl && (
                         <a href={prUrl} target="_blank" rel="noreferrer" className={`${linkButton} text-xs`}>

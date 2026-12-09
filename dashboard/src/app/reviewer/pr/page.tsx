@@ -16,6 +16,7 @@ import { Page, PageHeader, cardClass } from "@/components/page";
 import { statusLook, stopperName } from "../status";
 import { GATE_ACTION_LABEL } from "../gate-control";
 import { isSessionId, sessionHref } from "../session/session";
+import { prUrlOrRepo } from "@/lib/links";
 
 // One PR's auto-merge: what it waits on, who stopped it, every stop and
 // re-arm, and one button to stop or re-arm it. The PR's status comment links
@@ -127,7 +128,7 @@ function GatePage() {
   const look = statusLook(gate.status || (stopped ? "stopped" : ""));
   const checklist = g?.checklist ?? [];
   const controls = g?.controls ?? [];
-  const prUrl = `https://github.com/${gate.repo}/pull/${gate.pr_number}`;
+  const prUrl = prUrlOrRepo(gate.repo, gate.pr_number);
 
   const confirm = async () => {
     if (!action || busy) return;

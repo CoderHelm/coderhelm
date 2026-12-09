@@ -39,6 +39,7 @@ import { GATE_ACTION_LABEL, useGateControl } from "./gate-control";
 import { Disclosure } from "@/components/disclosure";
 import { Markdown } from "@/components/markdown";
 import { staleState, summaryLine as staleLine } from "@/lib/stale";
+import { prUrlOrRepo } from "@/lib/links";
 
 export default function ReviewerPageGuarded() {
   return (
@@ -593,7 +594,7 @@ function PrItem({
       danger: control === "stop",
     },
     gateState && { label: "Auto-merge details and history", onSelect: () => router.push(gateHref(row.repo, row.pr_number)) },
-    { label: "Open on GitHub", onSelect: () => window.open(`https://github.com/${row.repo}/pull/${row.pr_number}`, "_blank", "noopener") },
+    { label: "Open on GitHub", onSelect: () => window.open(prUrlOrRepo(row.repo, row.pr_number), "_blank", "noopener") },
   ].filter(Boolean) as { label: string; onSelect: () => void; note?: string; disabled?: boolean; danger?: boolean }[];
 
   return (
@@ -603,7 +604,7 @@ function PrItem({
       title={title}
       titleText={title}
       href={latest ? `/reviewer/detail?sk=${encodeURIComponent(latest.sk)}` : undefined}
-      externalHref={latest ? undefined : `https://github.com/${row.repo}/pull/${row.pr_number}`}
+      externalHref={latest ? undefined : prUrlOrRepo(row.repo, row.pr_number)}
       meta={[
         <span key="ref">{showRepo ? ref : `#${row.pr_number}`}</span>,
         latest?.trigger ? triggerMeta(latest.trigger) : null,

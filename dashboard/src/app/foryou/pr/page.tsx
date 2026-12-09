@@ -13,6 +13,7 @@ import { useToast } from "@/components/toast";
 import { api, ApiError, request, type GateDetail, type RunDetail } from "@/lib/api";
 import { forYouChanged } from "@/lib/foryou";
 import { FixSheet } from "../fix-sheet";
+import { reviewSessionHref } from "@/lib/links";
 
 // Approve or merge a pull request, on one screen. What it is and why, its
 // checks and CoderHelm's review verdict come first; the diff after them, one
@@ -80,7 +81,7 @@ function fromPrs(d: PrDetailReply): PrView {
     next: p.next?.text?.trim() || null,
     checks: p.checks ? { passed: p.checks.passed, failed: p.checks.failed, running: p.checks.running, failing: (p.checks.required_failed ?? []).map((name) => ({ name })) } : null,
     verdict: p.reviews?.coderhelm_verdict ?? null,
-    reviewHref: p.coderhelm?.session_id ? `/reviewer/session?id=${encodeURIComponent(p.coderhelm.session_id)}` : null,
+    reviewHref: p.coderhelm?.session_id ? reviewSessionHref(p.coderhelm.session_id) : null,
     approvals: p.reviews ? { have: p.reviews.approvals, need: p.reviews.required } : null,
     size: p.size ?? null,
     conflict: !!p.conflict,

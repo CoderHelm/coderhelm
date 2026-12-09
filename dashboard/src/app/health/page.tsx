@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/skeleton";
 import { ChevronRightIcon } from "@/components/icons";
 import { buttonClass, focusRing, secondaryButton, smallDangerButton, smallSecondaryButton } from "@/components/ui";
 import { Page, PageHeader } from "@/components/page";
+import { runHref } from "@/lib/links";
 
 type Tone = "success" | "warning" | "error" | "neutral";
 
@@ -230,7 +231,7 @@ function CheckCard({ check, onRefresh }: { check: HealthCheckItem; onRefresh: ()
               )}
               <div className="flex-1 min-w-0">
                 {item.run_id ? (
-                  <Link href={`/runs/detail?id=${item.run_id}`} className={`block truncate text-fg underline-offset-2 hover:underline rounded ${focusRing}`}>
+                  <Link href={runHref(item.run_id)} className={`block truncate text-fg underline-offset-2 hover:underline rounded ${focusRing}`}>
                     {item.title || `Run ${item.run_id}`}
                   </Link>
                 ) : (

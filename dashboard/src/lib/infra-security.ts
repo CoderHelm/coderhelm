@@ -8,6 +8,7 @@ import type { Tone } from "@/components/list/status";
 import { ApiError, httpErrorMessage, request } from "./api";
 import { apiBase } from "./runtime-config";
 import { SHAPE_ERROR, type Tier } from "./security";
+import { fileUrl } from "@/lib/links";
 
 export type InfraKind =
   | "auto_scaling_group"
@@ -556,7 +557,7 @@ export function referenceWords(f: Pick<InfraFinding, "cves" | "sources" | "fix">
 /** A GitHub link to where the resource is defined, when the location names a file. */
 export function locationHref(l: InfraLocation | null | undefined): string | null {
   if (!l || !l.repo || !l.file) return null;
-  return `https://github.com/${l.repo}/blob/HEAD/${l.file.replace(/^\/+/, "")}${l.line ? `#L${l.line}` : ""}`;
+  return fileUrl(l.repo, "HEAD", l.file, l.line);
 }
 
 /** "acme/infra · envs/prod/main.tf:3 · aws_launch_template.web" */

@@ -21,6 +21,7 @@ import { EmptyBox, LoadError, Loading } from "./common";
 import { SetupPointer } from "./setup";
 import { TestList, quarantineFacts, testMatches } from "./test-list";
 import { useLoad } from "./use-load";
+import { runHref } from "@/lib/links";
 
 // A quarantined test is never a dead end: its row says where it stands (the
 // fix pull request, the run that is working, or nothing in flight), why
@@ -88,7 +89,7 @@ export function AutoFixNote({
 export function StandingLink({ link }: { link: QuarantineLink }) {
   if (link.kind === "run") {
     return (
-      <Link href={`/runs/detail?id=${encodeURIComponent(link.target)}`} className={linkButton}>
+      <Link href={runHref(link.target)} className={linkButton}>
         {link.label}
       </Link>
     );

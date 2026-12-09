@@ -17,6 +17,7 @@ import { api, ApiError, request, type RunDetail, type RunListItem } from "@/lib/
 import type { Approval } from "@/lib/agent-policy";
 import { holdNeedsPerson } from "@/lib/waiting-line";
 import { securityApi, type Finding } from "@/lib/security";
+import { runHref } from "@/lib/links";
 
 export type NeedKind = "question" | "approval" | "plan" | "handoff" | "pr" | "security";
 
@@ -133,7 +134,7 @@ function handoffRow(run: RunDetail | RunListItem): NeedRowData | null {
     verb,
     ask,
     where: `${prWhere(run.repo, run.pr_number)} · ${clean(run.title)}`,
-    href: pr && (standing || failing.length) ? prHref(pr.repo, pr.number, run.run_id) : `/runs/detail?id=${encodeURIComponent(run.run_id)}`,
+    href: pr && (standing || failing.length) ? prHref(pr.repo, pr.number, run.run_id) : runHref(run.run_id),
     since: d.waiting_on?.since ?? hold?.since ?? d.updated_at ?? run.created_at,
     fix: failing.length ? { runId: run.run_id, checks: failing } : null,
     pr,
@@ -154,7 +155,7 @@ function approvalRow(a: Approval): NeedRowData {
     verb: "Approve",
     ask: `CoderHelm asks to ${what}${a.why ? `: ${clean(a.why)}` : ""}`,
     where: a.repo ?? "Chat",
-    href: a.run_id ? `/runs/detail?id=${encodeURIComponent(a.run_id)}` : a.thread_id ? `/chat?id=${encodeURIComponent(a.thread_id)}` : "/settings/agents",
+    href: a.run_id ? runHref(a.run_id) : a.thread_id ? `/chat?id=${encodeURIComponent(a.thread_id)}` : "/settings/agents",
     since: a.created_at,
   };
 }

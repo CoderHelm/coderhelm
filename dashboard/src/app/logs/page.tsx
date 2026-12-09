@@ -59,6 +59,7 @@ import {
   type StatusLook,
   type Tone,
 } from "@/components/list";
+import { runHref } from "@/lib/links";
 
 // The Logs page: every finding of the log analyzer in one list, with the fix
 // run and pull request started from it. A fix starts by hand ("Create fix
@@ -745,7 +746,7 @@ function fixLink(f: LogFinding) {
   }
   if (fix.run_id) {
     return (
-      <Link href={`/runs/detail?id=${encodeURIComponent(fix.run_id)}`} className={`rounded text-xs font-medium text-fg underline underline-offset-2 hover:text-fg-strong ${focusRing}`}>
+      <Link href={runHref(fix.run_id)} className={`rounded text-xs font-medium text-fg underline underline-offset-2 hover:text-fg-strong ${focusRing}`}>
         Run
       </Link>
     );
