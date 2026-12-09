@@ -147,3 +147,14 @@ test("the sidebar at 1440 and on a phone, with Logs after Code review", async ({
   await expect(drawer.getByRole("link", { name: "Logs", exact: true })).toBeVisible();
   await shot(page, "sidebar-logs-390");
 });
+
+test("Navigator's menu item shows a compass, not a flag", async ({ page }) => {
+  await mockWideApi(page);
+  await page.goto("/");
+  const item = page.getByTestId("main-nav").getByRole("link", { name: "Navigator", exact: true });
+  await expect(item).toBeVisible();
+  const icon = item.locator("svg").first();
+  // The compass: a ring and a needle.
+  await expect(icon.locator("circle")).toHaveCount(1);
+  await expect(icon.locator("path")).toHaveCount(1);
+});
