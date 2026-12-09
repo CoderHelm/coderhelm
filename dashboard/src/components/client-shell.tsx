@@ -20,7 +20,7 @@ import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
 import { BookIcon, ChatIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
 import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
-import { forYouCount, FORYOU_CHANGED, FORYOU_COUNTED, knownCount, LANDING_HREF, readLanding } from "@/lib/foryou";
+import { forYouCount, githubLinkHref, rememberLinkAfterSignIn, takeLinkAfterSignIn, FORYOU_CHANGED, FORYOU_COUNTED, knownCount, LANDING_HREF, readLanding } from "@/lib/foryou";
 import { MenuSearch } from "./menu-search";
 import { PhoneBar, type PhoneBarItem } from "./phone-bar";
 import { SETTINGS_ITEMS, offered } from "./settings-items";
@@ -154,6 +154,22 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   // The loading screen stays up until it is there, so Runs is never drawn
   // first and nothing tapped meanwhile is lost; later taps on Runs stay on
   // Runs.
+  // A personal GitHub link pressed with no standing session came back with
+  // `github_link=signin`: once the person is signed in, it carries on by
+  // itself (see lib/foryou.ts), so Link never ends on an error.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("github_link") !== "signin") return;
+    q.delete("github_link");
+    const rest = q.toString();
+    const back = `${window.location.pathname}${rest ? `?${rest}` : ""}`;
+    if (rememberLinkAfterSignIn(back)) window.history.replaceState(null, "", back);
+  }, []);
+  useEffect(() => {
+    if (!user) return;
+    const back = takeLinkAfterSignIn();
+    if (back) window.location.assign(githubLinkHref(apiBase(), back));
+  }, [user]);
   const landingRouter = useRouter();
   const [landing, setLanding] = useState(false);
   useEffect(() => {

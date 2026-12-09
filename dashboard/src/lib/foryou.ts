@@ -576,6 +576,50 @@ export function githubLinkHref(base: string, back: string = hereNow()): string {
   return `${base}/auth/github?purpose=user_link&return_to=${encodeURIComponent(back)}`;
 }
 
+const LINK_PENDING = "ch-github-link-pending";
+const LINK_TRIED = "ch-github-link-tried";
+const LINK_WAIT_MS = 10 * 60_000;
+
+function fresh(key: string, now: number): { back: string } | null {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { at?: number; back?: string };
+    return typeof v.at === "number" && now - v.at < LINK_WAIT_MS ? { back: typeof v.back === "string" ? v.back : "/foryou/" } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The API answered Link with `github_link=signin` (no standing session when
+ * it was pressed): remember to carry on once the person is signed in.
+ * Returns false when a continued link already came back the same way, so a
+ * session that cannot be read never loops.
+ */
+export function rememberLinkAfterSignIn(back: string, now: number = Date.now()): boolean {
+  if (fresh(LINK_TRIED, now)) return false;
+  try {
+    sessionStorage.setItem(LINK_PENDING, JSON.stringify({ at: now, back }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The page to carry the link on from, once signed in; taken once. */
+export function takeLinkAfterSignIn(now: number = Date.now()): string | null {
+  const p = fresh(LINK_PENDING, now);
+  if (!p) return null;
+  try {
+    sessionStorage.removeItem(LINK_PENDING);
+    sessionStorage.setItem(LINK_TRIED, JSON.stringify({ at: now }));
+  } catch {
+    return null;
+  }
+  return p.back;
+}
+
 /** What the page shows for the `github_link` word the API puts on the return address. */
 export function githubLinkWords(code: string): { ok: boolean; text: string } {
   switch (code) {
@@ -588,6 +632,8 @@ export function githubLinkWords(code: string): { ok: boolean; text: string } {
         ok: false,
         text: "This CoderHelm can't sign people in with GitHub yet. An admin needs to finish the GitHub App: the install's user-authorization callback URL is its address followed by /auth/github/callback, set under the app's settings on GitHub (Callback URL), and the app's client id and secret stored for the install. See the self-host guide, GitHub App.",
       };
+    case "signin":
+      return { ok: false, text: "GitHub wasn't linked: your CoderHelm sign-in had ended. Sign in, then press Link again." };
     case "expired":
       return { ok: false, text: "GitHub wasn't linked: your CoderHelm sign-in had ended or the link took too long. Sign in again and press Link once more." };
     case "okta_team_only":
