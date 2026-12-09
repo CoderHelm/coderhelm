@@ -9,9 +9,9 @@
 import { useEffect, useState } from "react";
 import { AtlassianIcon, CheckIcon, GitHubIcon } from "@/components/icons";
 import { Modal } from "@/components/modal";
-import { buttonClass, focusRing, inputClass } from "@/components/ui";
+import { buttonClass, focusRing, fullWidthOnPhone, inputClass } from "@/components/ui";
 import { apiBase } from "@/lib/runtime-config";
-import { foryouApi, githubLinkHref, loadForYou, type ForYou, type JiraUserHit } from "@/lib/foryou";
+import { atlassianLinkHref, foryouApi, githubLinkHref, loadForYou, type ForYou, type JiraUserHit } from "@/lib/foryou";
 
 type Accounts = ForYou["accounts"];
 
@@ -40,7 +40,7 @@ export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira, onC
   // One plain status: "Linked as X", "Matched as X by email" (a match CoderHelm made, to change or refuse), or "Not linked".
   const matched = jira.state === "linked" && (jira.method === "email" || jira.method === "name");
   const jiraHint =
-    matched ? `Matched as ${jira.name || "your Atlassian account"} by ${jira.method}` : jira.state === "linked" ? `Linked as ${jira.name || "your Atlassian account"}` : fallback ? "Arrives with the next update" : jira.state === "not_connected" ? "Your team's Jira isn't connected" : "Not linked";
+    matched ? `Matched as ${jira.name || "your Atlassian account"} by ${jira.method}` : jira.state === "linked" ? `Linked as ${jira.name || "your Atlassian account"}${jira.method === "atlassian" ? " (Atlassian)" : ""}` : fallback ? "Arrives with the next update" : jira.state === "not_connected" ? "Your team's Jira isn't connected" : "Not linked";
   return (
     <div className="rounded-lg border border-line bg-surface px-4 pb-2 pt-4" data-testid="fy-accounts">
       <h2 className="text-sm font-semibold text-fg-strong">Connected accounts</h2>
@@ -98,12 +98,15 @@ export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira, onC
 }
 
 /** What Connect does, the code, and whether Jira has sent it yet. */
-export function LinkSheet({ code, onClose, onLinked }: { code: { code: string; expires_at?: string } | null; onClose: () => void; onLinked: (name: string) => void }) {
+export function LinkSheet({ code, onClose, onLinked }: { code: { code: string; expires_at?: string; atlassian?: boolean } | null; onClose: () => void; onLinked: (name: string) => void }) {
   const [copied, setCopied] = useState(false);
+  // The one button leads when this install has Atlassian sign-in; the code stays one small link away.
+  const [useCode, setUseCode] = useState(false);
   const [linked, setLinked] = useState<string | null>(null);
   useEffect(() => {
     setCopied(false);
     setLinked(null);
+    setUseCode(false);
     if (!code) return;
     let live = true;
     // Waiting for Jira: the page is read again every few seconds until the
@@ -135,9 +138,34 @@ export function LinkSheet({ code, onClose, onLinked }: { code: { code: string; e
       setCopied(false);
     }
   };
+  const oneClick = !!code?.atlassian && !useCode;
   return (
-    <Modal open={!!code} onOpenChange={(o) => !o && onClose()} title="Link your Jira account" description="Three steps in Jira. A link made this way is the strongest proof and always replaces a match." testId="fy-link-code">
-      {code && (
+    <Modal
+      open={!!code}
+      onOpenChange={(o) => !o && onClose()}
+      title="Link your Jira account"
+      description={oneClick ? "Sign in with Atlassian and you are linked. A link made this way is the strongest proof and always replaces a match." : "Three steps in Jira. A link made this way is the strongest proof and always replaces a match."}
+      testId="fy-link-code"
+    >
+      {code && oneClick && (
+        <div className="space-y-4 text-sm" data-testid="fy-link-atlassian">
+          <a href={atlassianLinkHref(apiBase())} className={`${buttonClass("primary", "md")} ${fullWidthOnPhone}`} data-testid="fy-link-atlassian-button">
+            <span aria-hidden="true" className="mr-2 inline-flex [&_svg]:h-4 [&_svg]:w-4">
+              <AtlassianIcon />
+            </span>
+            Link with Atlassian
+          </a>
+          <p className="text-xs text-fg-muted" data-testid="fy-link-atlassian-scope">
+            This links only you. Your team&rsquo;s Jira connection doesn&rsquo;t change. CoderHelm asks Atlassian only who you are, and keeps no Atlassian token.
+          </p>
+          <p className="text-xs text-fg-muted">
+            <button type="button" onClick={() => setUseCode(true)} className={`${focusRing} rounded underline underline-offset-2 hover:text-fg-strong`} data-testid="fy-link-use-code">
+              Can&rsquo;t use Atlassian sign-in? Use a code
+            </button>
+          </p>
+        </div>
+      )}
+      {code && !oneClick && (
         <div className="space-y-4 text-sm">
           <ol className="space-y-3">
             {[

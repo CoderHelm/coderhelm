@@ -30,6 +30,7 @@ import {
   duration,
   forYouChanged,
   foryouApi,
+  atlassianLinkWords,
   githubLinkHref,
   githubLinkWords,
   loadForYou,
@@ -70,7 +71,7 @@ export default function ForYouPage() {
   const [laterOpen, setLaterOpen] = useState(false);
   const [sumOpen, setSumOpen] = useState(false);
   const [focus, setFocus] = useState(-1);
-  const [code, setCode] = useState<{ code: string; expires_at?: string } | null>(null);
+  const [code, setCode] = useState<{ code: string; expires_at?: string; atlassian?: boolean } | null>(null);
   const { toast } = useToast();
   const root = useRef<HTMLDivElement | null>(null);
 
@@ -105,6 +106,28 @@ export default function ForYouPage() {
     const rest = q.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
   }, []);
+
+  // Back from Atlassian (`?atlassian_link=<what happened>`): the same, and a
+  // link made says who it is as, read from the page itself.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const word = q.get("atlassian_link");
+    if (!word) return;
+    q.delete("atlassian_link");
+    const rest = q.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+    if (word !== "linked") {
+      setLinkNote(atlassianLinkWords(word));
+      return;
+    }
+    loadForYou().then(
+      (r) => {
+        setLinkNote(atlassianLinkWords("linked", r.accounts.jira.name));
+        void load(true);
+      },
+      () => setLinkNote(atlassianLinkWords("linked")),
+    );
+  }, [load]);
 
   // Live: read again every few seconds while the page is visible, faster
   // while a ticket is starting.
@@ -288,7 +311,7 @@ export default function ForYouPage() {
   const connectJira = async () => {
     try {
       const r = await foryouApi.linkCode();
-      setCode({ code: r.code, expires_at: r.expires_at });
+      setCode({ code: r.code, expires_at: r.expires_at, atlassian: r.atlassian === true });
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "A code couldn't be made.", "error");
     }

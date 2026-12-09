@@ -14,16 +14,18 @@ The examples on this page use a made-up team: an online bookstore with the repos
 For you finds what is yours by your GitHub and Jira accounts. CoderHelm never links an account by matching emails: an Atlassian email can be hidden, and your work email can differ from the one you sign in with.
 
 - **GitHub** is linked when you sign in with GitHub. CoderHelm keeps your GitHub user id and login and drops the sign-in token. If you signed in another way, **Connect GitHub** (or **Link** under **Connected accounts**) sends you to GitHub once and brings you back to the page you were on, saying "Linked as @you". It only links you: your team's GitHub installation and Jira connection don't change. If GitHub sign-in isn't set up on a self-hosted install, For you tells an admin exactly what to add (the GitHub App's callback URL and its client id and secret).
-- **Jira** is linked from Jira, as you:
-  1. On For you, press **Connect Jira**. CoderHelm shows a one-time code, signed for your team, that works once for 15 minutes.
+- **Jira** is linked in one click, as you. On For you, press **Connect Jira** (or **Link** under **Connected accounts**), then **Link with Atlassian**. You sign in to Atlassian, and you land back on the page you were on, saying "Linked as Your Name (Atlassian)". CoderHelm asks Atlassian only who you are, never for access to Jira, and keeps no Atlassian sign-in afterwards. This links only you: your team's Jira connection doesn't change. The Atlassian account must be able to reach the same Jira site your team connected, or CoderHelm says so and links nothing.
+
+  If Atlassian sign-in isn't available (the dialog shows the code instead), or you'd rather not use it, choose **Can't use Atlassian sign-in? Use a code**:
+  1. CoderHelm shows a one-time code, signed for your team, that works once for 15 minutes.
   2. In Jira, open any issue, open its **•••** menu and choose **Link my CoderHelm account**.
   3. Paste the code and choose **Link my account**.
 
-  Jira tells the CoderHelm app which account opened the action, so only your own account can be linked with your code. Only the account id and the code are sent, never your name or email.
+  Jira tells the CoderHelm app which account opened the action, so only your own account can be linked with your code. Only the account id and the code are sent, never your name or email. Either way, the link is the same strength: it replaces a match or a pick, and opens what needs a proven account, such as giving tickets to CoderHelm.
 
-When CoderHelm has seen a Jira account with your sign-in email, For you asks **Is this you?**, with the tickets it saw that account on. It is only a suggestion: **Yes, that's me** gives you the code above, and **No** stops asking.
+When CoderHelm has seen a Jira account with your sign-in email, For you asks **Is this you?**, with the tickets it saw that account on. It is only a suggestion: **Yes, that's me** takes you to the link above, and **No** stops asking.
 
-On a self-hosted CoderHelm, linking works the same way: the Jira app's request reaches your own install, which checks the code and keeps the link, and Jira shows its answer.
+On a self-hosted CoderHelm, linking with a code works the same way: the Jira app's request reaches your own install, which checks the code and keeps the link, and Jira shows its answer. **Link with Atlassian** appears when your install has its own Atlassian OAuth app (see the self-host guide, Knowledge sources); without one, For you shows the code.
 
 ![For you with GitHub linked and Jira not: the sprint asks you to link Jira, with an "Is this you?" suggestion](/images/for-you/desktop-partial.png)
 
