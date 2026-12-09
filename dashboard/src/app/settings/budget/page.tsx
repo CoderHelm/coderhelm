@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Problem } from "@/components/problem";
 import { Disclosure } from "@/components/disclosure";
 import { TokenMeters } from "@/components/token-meters";
+import { WhereTokensWent } from "@/components/where-tokens-went";
 import { SaveBar, SettingsRow, SettingsSection, useDirtyForm } from "@/components/settings";
 import { inputClass } from "@/components/ui";
 import { cacheHitRate, FEATURE_LABELS, formatTokens, LIMIT_HELP, LIMIT_LABELS, limitsTone, USAGE_CHANGED, usageBreakdown, usageLimits, usageParts, usageTotal } from "@/lib/usage";
@@ -146,6 +147,7 @@ function TokenLimitPage() {
       {load.state === "ready" && (
         <div className="max-w-3xl space-y-8">
           <UsageCard usage={load.usage} />
+          <WhereTokensWent canEdit={load.canEdit} />
 
           {allTokens && (
             <Callout variant="neutral" live={false} title={`Current limit: ${formatTokens(allTokens.max)} tokens of every kind`}>

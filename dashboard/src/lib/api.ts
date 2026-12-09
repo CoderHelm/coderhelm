@@ -879,6 +879,11 @@ export const api = {
 
   // Usage
   getUsage: () => request<UsageInfo>("/api/usage"),
+  // Where tokens went: today and 7 days by feature and by run or pull request.
+  getUsageWhere: () => request<UsageWhere>("/api/usage/where"),
+  /** Sets (or with null clears) a feature's daily ceiling, or resumes a paused feature for the day. */
+  updateUsageWatch: (body: { feature: string; ceiling_usd: number | null } | { feature: string; resume: true }) =>
+    request<void>("/api/usage/watch", { method: "PUT", body: JSON.stringify(body) }),
 
   // Token limits: three monthly limits, each optional.
   getBudget: () => request<BudgetInfo>("/api/settings/budget"),
@@ -3728,6 +3733,41 @@ export interface FeatureUsage {
   cache_read_tokens: number;
   cache_write_tokens: number;
   tokens_out: number;
+}
+
+/** One feature's spend in the "Where tokens went" view. */
+export interface UsageWhereFeature {
+  feature: string;
+  usd: number;
+  calls: number;
+  usual_day_usd: number;
+  ceiling_usd: number;
+  own_ceiling: boolean;
+  pausable: boolean;
+  paused: boolean;
+  flagged: boolean;
+  unattributed: boolean;
+}
+
+/** One run or pull request that spent. */
+export interface UsageWhereSubject {
+  feature: string;
+  subject: string;
+  usd: number;
+  calls: number;
+  repeated: boolean;
+}
+
+export interface UsageWhere {
+  day: string;
+  today: UsageWhereFeature[];
+  week: UsageWhereFeature[];
+  unattributed_today_usd: number;
+  unattributed_week_usd: number;
+  top_today: UsageWhereSubject[];
+  top_week: UsageWhereSubject[];
+  repeated: UsageWhereSubject[];
+  hourly_rows: number;
 }
 
 export interface UsageInfo {
