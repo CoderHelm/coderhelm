@@ -444,6 +444,20 @@ function CoursePage() {
           Updating
         </span>
       )}
+      {who === "mine" && data?.mine_basis === "none" && (
+        <p className="w-full text-sm text-fg-secondary" data-testid="navigator-mine-basis">
+          CoderHelm doesn&rsquo;t know your Jira account, so Mine shows only your pull requests.
+          {data.mine_suggested?.name && (
+            <span data-testid="navigator-mine-suggested">
+              {" "}
+              Looks like you&rsquo;re {data.mine_suggested.name} in Jira. Is this you?{" "}
+              <Link href="/foryou" className="rounded text-accent underline underline-offset-4 hover:no-underline">
+                Link it in For you
+              </Link>
+            </span>
+          )}
+        </p>
+      )}
     </div>
   );
 
