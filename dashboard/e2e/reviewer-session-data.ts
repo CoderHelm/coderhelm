@@ -108,7 +108,7 @@ const steps = (iso: (s: number) => string, done: boolean) => [
   { at: iso(160), text: "Reviewing the code", detail: "Against the repository's rules, the team's standards and what earlier reviews taught." },
   ...(done
     ? [
-        { at: iso(70), text: "Checked the findings: kept 3 of 5", detail: "A second pass drops findings it can't back up." },
+        { at: iso(70), text: "Checked the findings: kept 3 of 5, dropped 2 it couldn't back up", detail: "A second pass drops findings it can't back up." },
         { at: iso(20), text: "Posted the review: changes requested", detail: "" },
       ]
     : []),
