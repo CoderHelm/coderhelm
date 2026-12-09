@@ -17,6 +17,7 @@ for (const width of widths) {
       expect(headings).toEqual([
         "What the platform does",
         "Every open pull request, and whose turn it is",
+        "Your sprint in order, and what is stuck",
         "From ticket to pull request",
         "An example pull request",
         "After the pull request opens",
@@ -25,6 +26,25 @@ for (const width of widths) {
       ]);
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(sideways).toBeLessThanOrEqual(0);
+    });
+
+    test("the Navigator section shows its three screens, each linking to the Navigator docs", async ({ page }) => {
+      await page.goto("/");
+      const section = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Your sprint in order, and what is stuck" }) });
+      await expect(section).toBeVisible();
+      for (const title of ["The board and the forecast", "The order of work", "On a phone, and in Chat"]) {
+        await expect(section.getByText(title, { exact: true })).toBeVisible();
+      }
+      const links = section.locator('a[href*="/getting-started/navigator/"]');
+      expect(await links.count()).toBeGreaterThanOrEqual(3);
+      const imgs = section.locator("img");
+      expect(await imgs.count()).toBeGreaterThanOrEqual(3);
+      for (let i = 0; i < 3; i++) {
+        const img = imgs.nth(i);
+        await img.scrollIntoViewIfNeeded();
+        expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(20);
+        await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      }
     });
 
     test("shows the product in the hero, loaded first, with alt text", async ({ page }) => {

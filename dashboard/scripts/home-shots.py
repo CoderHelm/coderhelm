@@ -31,6 +31,9 @@ JOBS = {
     "prs": ("prs.png", "app"),
     "prs-overview": ("prs-overview.png", "app"),
     "foryou": ("foryou.png", "app"),
+    "navigator": ("navigator-board.png", "app"),
+    "navigator-order": ("navigator-order.png", "app"),
+    "phone-navigator": ("phone-navigator.png", "phone"),
     "phone-prs": ("phone-prs.png", "phone"),
     "phone-merge": ("phone-merge.png", "phone"),
 }
