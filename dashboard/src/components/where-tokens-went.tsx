@@ -89,7 +89,9 @@ export function WhereTokensWent({ canEdit }: { canEdit: boolean }) {
       {needs.length > 0 && (
         <ul className="mt-3 space-y-1 rounded-md border border-line p-3 text-sm text-fg" aria-label="Needs a look" data-testid="where-needs">
           {needs.map((n) => (
-            <li key={n}>{n}</li>
+            <li key={n} className="break-words [overflow-wrap:anywhere]">
+              {n}
+            </li>
           ))}
         </ul>
       )}
@@ -132,8 +134,8 @@ export function WhereTokensWent({ canEdit }: { canEdit: boolean }) {
           <h3 className="text-sm font-medium text-fg">Top runs and pull requests</h3>
           <ul className="mt-2 space-y-1.5" aria-label="Top spenders">
             {subjects.map((s: UsageWhereSubject) => (
-              <li key={`${s.feature}-${s.subject}`} className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-fg-secondary">
+              <li key={`${s.feature}-${s.subject}`} className="flex items-start justify-between gap-3 text-sm">
+                <span className="min-w-0 break-words text-fg-secondary [overflow-wrap:anywhere]">
                   {s.subject} <span className="text-fg-subtle">· {label(s.feature)}</span>
                   {s.repeated && (
                     <span className="ml-2">
@@ -141,7 +143,7 @@ export function WhereTokensWent({ canEdit }: { canEdit: boolean }) {
                     </span>
                   )}
                 </span>
-                <span className="tabular-nums text-fg-muted">
+                <span className="shrink-0 tabular-nums text-fg-muted">
                   {usd(s.usd)} · {s.calls.toLocaleString()} calls
                 </span>
               </li>
