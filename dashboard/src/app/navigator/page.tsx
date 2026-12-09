@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { CourseIcon } from "@/components/icons";
+import { NavigatorIcon } from "@/components/icons";
 import { useListParams } from "@/components/list/params";
 import { Modal } from "@/components/modal";
 import { Page, PageHeader, Section, SectionHeading } from "@/components/page";
@@ -392,7 +392,7 @@ function CoursePage() {
     return (
       <Page testId="navigator">
         {header}
-        <EmptyState icon={<CourseIcon />} title="Navigator isn't on this install yet" testId="navigator-old">
+        <EmptyState icon={<NavigatorIcon />} title="Navigator isn't on this install yet" testId="navigator-old">
           This CoderHelm doesn&rsquo;t serve Navigator yet. It arrives with the next update.
         </EmptyState>
       </Page>
@@ -403,7 +403,7 @@ function CoursePage() {
       <Page testId="navigator">
         {header}
         <EmptyState
-          icon={<CourseIcon />}
+          icon={<NavigatorIcon />}
           title="Connect Jira to see your sprint"
           testId="navigator-not-connected"
           action={
@@ -505,11 +505,11 @@ function CoursePage() {
       <Page testId="navigator">
         {header}
         {noSprint ? (
-          <EmptyState icon={<CourseIcon />} title="No active sprint" testId="navigator-no-sprint">
+          <EmptyState icon={<NavigatorIcon />} title="No active sprint" testId="navigator-no-sprint">
             Navigator shows a sprint once one is started in Jira. Pick another board or sprint above, or start the next sprint in Jira.
           </EmptyState>
         ) : (
-          <EmptyState icon={<CourseIcon />} title="No tickets on this board" testId="navigator-no-items">
+          <EmptyState icon={<NavigatorIcon />} title="No tickets on this board" testId="navigator-no-items">
             Nothing is open here right now. Tickets show once they are in the sprint, or on the board&rsquo;s active columns.
           </EmptyState>
         )}
