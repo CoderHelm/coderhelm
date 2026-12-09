@@ -1,0 +1,50 @@
+---
+title: Strategies and earned budget
+description: How CoderHelm decides which way of working each agent uses and how much budget it gets, from what its results were worth per dollar.
+---
+
+Every agent that does work (the coding agent, the reviewer, the planner, plan chat, follow-up work, alert and log fixes, and security fixes) can do that work in more than one way. Each way is a **strategy**: a short addition to the agent's instructions, such as "make the smallest change that does what the ticket asks", or how much detail a plan names.
+
+CoderHelm compares strategies on one number: **value per dollar**. Open **Learning**, then **Strategies and earned budget**, to see it for every agent.
+
+## What counts
+
+Only things people, CI and time did count. The agent's own account of its work never does.
+
+| Agent | Earns | Loses |
+| --- | --- | --- |
+| Coding agent, follow-up work, alert and log fixes, security fixes | Merged and still in place after 14 days, merged with no changes by people, CI green on the first try | Reverted, tied to an incident, closed by a person as wrong |
+| Reviewer | A finding a person acted on, a flagged problem that a bug, a revert or an incident proved within 30 days | A finding a person dismissed, a problem missed and found later, a review round after which nothing changed |
+| Planner | Tasks people approve, plan pull requests that merge and stay merged | A plan that had to be redone, tasks people rewrote |
+
+Three things are recorded but score zero: a finding on a pull request CoderHelm wrote that CoderHelm's own coding agent fixed because its own reviewer asked, the same finding again on the same pull request and file, and a thread GitHub marks "outdated" unless a model of a different family, shown the code and the finding, says the change addressed it. A run that stopped to ask a person is never scored for or against its strategy.
+
+A merge is **provisional** when it lands and **settled** after 14 days. The board shows both. The weights are the team's to tune under Learning.
+
+## Value per dollar
+
+A strategy's settled value divided by what its runs cost (the cost recorded for each run or review). A cheap correct answer beats an expensive one, and a review that sends the coding agent through five rounds pays for all five.
+
+## Budget
+
+Each unit of work gets a base budget times a factor between 0.5x and 2x, read from how likely the strategy is to beat the others. The factor can never lift a budget past the team's token limits or any ceiling on the feature. A strategy with too few results stays at 1x. A repository borrows the whole team's results until it has enough of its own.
+
+The agent is told its budget, what similar successful work used, how it is judged, and that it may stop and ask a person at no cost to its strategy. It is also told that what it reports about its own work is not counted.
+
+## Picking, retiring and trying new strategies
+
+- Strategies are drawn by their results per dollar (Thompson sampling), per repository and kind of work.
+- One try in ten is kept for strategies with few results.
+- An admin can pin a strategy, and a pin wins.
+- A strategy with a 95% chance of being worse than the best one is retired. Every retirement is logged with its evidence and an admin can bring the strategy back.
+- CoderHelm proposes new variants from what the winners do. A proposal is tried only after it passes the checks for the loops and shortcuts that went wrong before. A variant can never touch how results are scored.
+
+## The independent check
+
+A random tenth of credited results is read again by a model of a different family that sees only the change and what people did, never the agent's reasoning. Admins get a weekly sample by email. If the credit and the outcomes drift apart beyond the tolerance, every budget factor is held at 1x and admins are emailed. An admin can lift the hold from the board.
+
+The independent model is set by the deploy (`CODERHELM_JUDGE_MODEL`). Without one, no result is judged and the check reads outcomes alone.
+
+## Memory
+
+Lessons are written from settled results: what was reverted and why, what merged and stayed. A lesson names a concrete case. A list of closed pull requests is not a lesson and is not kept.

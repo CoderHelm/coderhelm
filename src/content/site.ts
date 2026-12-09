@@ -45,7 +45,7 @@ export const SITE = {
     "Previews: when a change shows in the browser, CoderHelm finds the pull request's preview wherever the host publishes it, proves each acceptance criterion with an end to end test that fails on staging and passes on the preview, and adds screenshots of the changed pages at desktop and phone width to the pull request.",
     "Sign in: email and password, Google, GitHub or Microsoft. A team can also sign in with its own Okta, set up by an admin in Settings; on CoderHelm's cloud each email domain is proved with a DNS record first. Admins can require two factor sign in.",
     "Stale pull requests: off by default. Once a team turns it on, CoderHelm marks a pull request stale after 7 days with no activity from a person and closes it 7 days later if nothing happened, with a comment that says how to reopen. Its own comments and other bots never count as activity; exempt labels, drafts, chosen authors and pull requests CoderHelm is working on are never touched; it starts in Preview only and keeps the branch.",
-    "Learning: it scores its own work from what happens next (a pull request merged as written or edited, closed or reverted; CI passing on the first try or needing fixes; review comments acted on or dismissed; thumbs up or down), reads the best and worst past examples from the repository before a change or a review, and turns justified pushback on a review into a lesson. Lessons, memories, examples and behavior changes are listed with their evidence, and admins can delete or turn off any of them.",
+    "Learning: it scores its own work from what happens next, counting only what people, CI, merges that stay, reverts and incidents did: a pull request merged and still in place after 14 days, closed or reverted; CI passing on the first try; review comments acted on or dismissed; ratings. Credit CoderHelm could give itself, such as its own coding agent fixing what its own reviewer asked on its own pull request, scores zero. Every agent (coding, review, planning, chat, follow-up work, alert and log fixes, security fixes) can work in more than one way; the ways compete on settled value per dollar, a way that delivers earns up to twice its base budget and one that does not earns half, and a way clearly worse than the best is retired. Each agent is told its budget truthfully and may stop and ask a person at no cost. A random tenth of credited results is checked again by a model of a different family; if credit and outcomes drift apart, budgets hold at their base and admins are emailed. Lessons, memories, examples and every change are listed with their evidence, and admins can delete, retire or turn off any of them.",
     "Not: a code editor or IDE plugin. It works through issues, tickets and pull requests.",
   ],
   featureList: [
@@ -57,6 +57,7 @@ export const SITE = {
     "Fixes failing CI on its own pull requests",
     "Answers review comments and pushes fixes",
     "Learns from pull request outcomes, CI results and review feedback",
+    "Ways of working compete on results per dollar: the better ones earn more budget and the worse ones are retired",
     "Reads its best and worst past work in a repository before it writes",
     "Lessons and memories your admins can read, edit and delete",
     "CloudWatch alarm to pull request through SNS",
@@ -1099,6 +1100,24 @@ const skills: Page = {
         {
           type: "p",
           text: "CoderHelm remembers what it learns on each repository, kept per team and per repository. Each agent has a profile showing what it knows and where it learned it, and you can pin, edit, forget or teach it something new.",
+        },
+      ],
+    },
+    {
+      id: "earned-budget",
+      heading: "Budget that follows results",
+      blocks: [
+        {
+          type: "p",
+          text: "Every agent can do its work in more than one way: a coding agent that makes the smallest change, a planner that names every file, a reviewer that leads with evidence. CoderHelm keeps score of what each way is worth per dollar, counting only what people, CI and time did: a change that merged and was still in place two weeks later, a review comment someone acted on, a plan whose pull requests landed. What CoderHelm's own agents say about their own work does not count, and neither does its own coding agent fixing what its own reviewer asked.",
+        },
+        {
+          type: "p",
+          text: "The ways that deliver earn more budget, up to twice the base, and the ways that do not earn half. A way that is clearly worse than the best is retired, and an admin can bring it back, pin another or see why a budget moved on the Learning page. The budget never passes your token limits.",
+        },
+        {
+          type: "p",
+          text: "Each agent is told its budget and how it is judged, plainly, and may stop and ask a person at no cost to its way of working. A random tenth of credited results is read again by a model of a different family. If credit and outcomes drift apart, every budget returns to its base and admins get an email.",
         },
       ],
     },

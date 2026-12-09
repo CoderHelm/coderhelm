@@ -727,6 +727,16 @@ export const api = {
   /** Pin one variant for an agent (admin), or `null` to let results choose again. */
   pinVariant: (agent: string, arm: string | null) =>
     request<{ ok: boolean }>("/api/learning/pin", { method: "POST", body: JSON.stringify({ agent, arm }) }),
+  /** The strategy board: every agent's strategies, their budget factors and results per dollar. */
+  getStrategies: () => request<StrategyBoard>("/api/learning/strategies"),
+  /** Retire a strategy (admin); the allocator stops picking it. */
+  retireStrategy: (agent: string, strategy: string) =>
+    request<{ retired: boolean }>("/api/learning/strategies/retire", { method: "POST", body: JSON.stringify({ agent, strategy }) }),
+  /** Bring a retired strategy back (admin). */
+  restoreStrategy: (agent: string, strategy: string) =>
+    request<{ restored: boolean }>("/api/learning/strategies/restore", { method: "POST", body: JSON.stringify({ agent, strategy }) }),
+  /** Lift the hold the independent check put on every budget factor (admin). */
+  unfreezeBudgets: () => request<{ unfrozen: boolean }>("/api/learning/strategies/unfreeze", { method: "POST" }),
   /** Turn one behavior change off (admin). */
   revertChange: (id: string) =>
     request<{ reverted: number }>("/api/learning/revert", { method: "POST", body: JSON.stringify({ id }) }),
@@ -6217,6 +6227,52 @@ export interface LearningBandit {
   default_arm: string;
   exploration_cap: number;
   arms: LearningArm[];
+}
+
+export interface StrategyRow {
+  key: string;
+  label: string;
+  proposed: boolean;
+  retired: boolean;
+  pinned: boolean;
+  /** Budget factor, 0.5 to 2. */
+  factor: number;
+  /** Settled value per dollar; null before anything settled. */
+  per_dollar: number | null;
+  spread: number | null;
+  settled: number;
+  provisional: number;
+  tries: number;
+  dollars: number;
+  under_sampled: boolean;
+  why: string;
+  retire_change?: string;
+}
+
+export interface StrategyAgent {
+  agent: string;
+  frozen: boolean;
+  strategies: StrategyRow[];
+}
+
+export interface StrategyProposal {
+  agent: string;
+  status: string;
+  reason: string;
+  at: string;
+  from: string[];
+  strategy: { key: string; label: string };
+}
+
+export interface StrategyBoard {
+  agents: StrategyAgent[];
+  frozen: boolean;
+  freeze: { change: string; reason: string };
+  can_manage: boolean;
+  check: { judged: number; checked: number; disagreed: number; contradicted: number; rate: number; tolerance: number; sample_share: number };
+  rescore: { done?: boolean; changed?: number; left?: number } | null;
+  proposals: StrategyProposal[];
+  ranges: { min_factor: number; max_factor: number };
 }
 
 export interface Learning {
