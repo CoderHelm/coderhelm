@@ -739,6 +739,12 @@ export const api = {
   restoreStrategy: (agent: string, strategy: string) =>
     request<{ restored: boolean }>("/api/learning/strategies/restore", { method: "POST", body: JSON.stringify({ agent, strategy }) }),
   /** Lift the hold the independent check put on every budget factor (admin). */
+  /** The independent judge's setting (admin). */
+  setJudge: (body: { enabled?: boolean; daily_usd?: number }) =>
+    request<{ enabled: boolean; daily_usd: number }>("/api/settings/judge", { method: "PUT", body: JSON.stringify(body) }),
+  /** The two attempts switch (admin): off always wins. */
+  setTwoAttempts: (off: boolean) =>
+    request<{ off: boolean }>("/api/settings/two-attempts", { method: "PUT", body: JSON.stringify({ off }) }),
   unfreezeBudgets: () => request<{ unfrozen: boolean }>("/api/learning/strategies/unfreeze", { method: "POST" }),
   /** Turn one behavior change off (admin). */
   revertChange: (id: string) =>
@@ -6290,6 +6296,8 @@ export interface StrategyRow {
   under_sampled: boolean;
   why: string;
   retire_change?: string;
+  /** The model a model strategy runs on; null for one that runs on the step's own route. */
+  model?: string | null;
 }
 
 export interface StrategyAgent {
@@ -6312,7 +6320,25 @@ export interface StrategyBoard {
   frozen: boolean;
   freeze: { change: string; reason: string };
   can_manage: boolean;
-  check: { judged: number; checked: number; disagreed: number; contradicted: number; rate: number; tolerance: number; sample_share: number };
+  check: {
+    judged: number;
+    checked: number;
+    disagreed: number;
+    /** Judge "no" answers that a settled outcome outranked. */
+    outranked?: number;
+    contradicted: number;
+    rate: number;
+    tolerance: number;
+    sample_share: number;
+    judge?: { enabled: boolean; daily_usd: number; spent_today_usd: number; line: string };
+  };
+  /** Two cheap attempts on risky tickets: the admin's switch and whether the allocator's record supports it. */
+  attempts?: {
+    off: boolean;
+    supported: boolean;
+    lighter: { settled: number; per_dollar: number | null };
+    stronger: { settled: number; per_dollar: number | null };
+  };
   rescore: { done?: boolean; changed?: number; left?: number } | null;
   proposals: StrategyProposal[];
   ranges: { min_factor: number; max_factor: number };

@@ -56,6 +56,10 @@ function Row({ agent, s, canManage, busy, onAct }: { agent: string; s: StrategyR
           <dd className="tabular-nums text-fg" data-testid={`factor-${agent}-${s.key}`}>{factorText(s.factor)}</dd>
         </div>
         <div>
+          <dt className="text-xs text-fg-muted">Model</dt>
+          <dd className="text-fg [overflow-wrap:anywhere]" data-testid={`model-${agent}-${s.key}`}>{s.model ?? "The step's own route"}</dd>
+        </div>
+        <div>
           <dt className="text-xs text-fg-muted">Value per dollar</dt>
           <dd className="tabular-nums text-fg">{perDollar(s.per_dollar)}</dd>
         </div>
@@ -146,6 +150,30 @@ export function StrategyBoardSection() {
     }
   };
 
+  const [dollars, setDollars] = useState("");
+  const saveJudge = async (body: { enabled?: boolean; daily_usd?: number }) => {
+    setBusy(true);
+    try {
+      await api.setJudge(body);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The request failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveAttempts = async (off: boolean) => {
+    setBusy(true);
+    try {
+      await api.setTwoAttempts(off);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The request failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const unfreeze = async () => {
     const ok = await confirm({
       title: "Lift the hold on budgets?",
@@ -216,9 +244,58 @@ export function StrategyBoardSection() {
           )}
           {check && (
             <p className="text-sm text-fg-muted" data-testid="strategy-check">
-              Independent check: a random {Math.round(check.sample_share * 100)}% of credited results is read again by a model of a different family. {check.checked.toLocaleString()} checked, {(check.disagreed + check.contradicted).toLocaleString()} disagreed with the credit
+              Independent check: a random {Math.round(check.sample_share * 100)}% of credited results is read again by a separate Claude model in a clean context. {check.checked.toLocaleString()} checked, {(check.disagreed + check.contradicted).toLocaleString()} disagreed with the credit
               {check.checked > 0 ? ` (${Math.round(check.rate * 100)}%, tolerance ${Math.round(check.tolerance * 100)}%)` : ""}.
             </p>
+          )}
+          {check?.judge && (
+            <div className="min-w-0 text-sm text-fg-muted" data-testid="judge-setting" data-enabled={check.judge.enabled ? "yes" : "no"}>
+              <p className="[overflow-wrap:anywhere]">
+                {check.judge.line} Its budget is ${check.judge.daily_usd.toFixed(2)} a day; ${check.judge.spent_today_usd.toFixed(2)} used today.
+                {(check.outranked ?? 0) > 0 ? ` ${check.outranked} of its "no" answers were outranked by what CI and people did.` : ""}
+              </p>
+              {board.can_manage && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button type="button" className={smallSecondaryButton} disabled={busy} onClick={() => void saveJudge({ enabled: !check.judge?.enabled })}>
+                    {check.judge.enabled ? "Turn the judge off" : "Turn the judge on"}
+                  </button>
+                  <label className="flex items-center gap-2 text-xs">
+                    Daily budget in dollars
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      className="w-20 rounded border border-line bg-surface px-2 py-1 text-fg"
+                      value={dollars}
+                      placeholder={String(check.judge.daily_usd)}
+                      onChange={(e) => setDollars(e.target.value)}
+                    />
+                  </label>
+                  <button type="button" className={smallSecondaryButton} disabled={busy || dollars === "" || Number.isNaN(Number(dollars))} onClick={() => void saveJudge({ daily_usd: Number(dollars) })}>
+                    Save budget
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {board.attempts && (
+            <div className="min-w-0 text-sm text-fg-muted" data-testid="attempts-setting" data-off={board.attempts.off ? "yes" : "no"}>
+              <p className="[overflow-wrap:anywhere]">
+                Two cheap attempts on risky tickets:{" "}
+                {board.attempts.off
+                  ? "turned off by an admin."
+                  : board.attempts.supported
+                    ? "the record supports it, so CoderHelm may try a risky ticket twice on the lighter model and keep the one CI and people prefer. Both attempts share the one budget."
+                    : "not used yet. It switches on only when the record shows two lighter attempts paying per dollar."}
+              </p>
+              {board.can_manage && (
+                <div className="mt-2">
+                  <button type="button" className={smallSecondaryButton} disabled={busy} onClick={() => void saveAttempts(!board.attempts?.off)}>
+                    {board.attempts.off ? "Allow two attempts" : "Turn two attempts off"}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           <ul className="grid min-w-0 gap-3 lg:grid-cols-2">
             {board.agents.map((a) => (
