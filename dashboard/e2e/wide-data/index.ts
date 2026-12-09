@@ -17,7 +17,7 @@ import { prsData } from "./prs";
 import { prsOverviewData } from "./prs-overview";
 import { needSourcesData } from "./needs";
 import { foryouData } from "./foryou";
-import { courseData } from "./course";
+import { courseData } from "./navigator";
 
 // An invented backend whose records are full of long, unbroken strings
 // (long.ts), for the no-sideways-scroll spec. Each file answers one part of

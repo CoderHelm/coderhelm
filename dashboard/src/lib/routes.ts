@@ -31,7 +31,7 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/foryou": { label: "For you", description: "Your own page: what needs you now, your sprint, what CoderHelm is doing for you and your pull requests waiting on others. Only you can see it." },
   "/foryou/answer": { label: "Answer", parent: "/foryou", detail: true, tab: "Answer CoderHelm", description: "Answer a question CoderHelm asked, on one screen, and let its run carry on." },
   "/foryou/pr": { label: "Pull request", parent: "/foryou", detail: true, tab: "Approve or merge", description: "One pull request to approve or merge: what it does, its checks and CoderHelm's review first, then the diff." },
-  "/course": { label: "Course", description: "Your team's sprint or board with where every ticket is, the order the work should happen in, what CoderHelm suggests and what is stuck." },
+  "/navigator": { label: "Navigator", description: "Your team's sprint or board with where every ticket is, the order the work should happen in, what CoderHelm suggests and what is stuck." },
   "/prs": { label: "Pull requests", description: "Every open pull request in your repos, people's and CoderHelm's: whose turn it is, what each one needs next and from whom, and its path to merge." },
   "/prs/overview": { label: "Overview", parent: "/prs", tab: "Pull requests overview", description: "Where your org's pull requests wait, for whom, and whether that is usual: a summary, open work by age, each repo's health, review and CoderHelm's part." },
   "/prs/overview/settings": { label: "Settings", parent: "/prs/overview", description: "Sensitive paths per repo, security deadlines, and the opt-in weekly digest and nudges." },
@@ -140,6 +140,7 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/settings/integrations/jira": { label: "Jira", parent: "/settings/integrations", tab: "Jira integration", description: "Connect Jira so tickets can start runs and get updates." },
   "/settings/integrations/mcp-callback": { label: "Finish a sign-in", parent: "/settings/integrations", tab: "Finish a sign-in", description: "Finish signing CoderHelm in to an app, an MCP server or a knowledge source." },
   // Old addresses that redirect to their new place.
+  "/course": { label: "Navigator", parent: "/navigator", description: "Navigator was called Course for a short while; this address goes to Navigator." },
   "/inbox": { label: "For you", parent: "/foryou", description: "What needs you now, on your own page: For you." },
   "/inbox/answer": { label: "Answer", parent: "/foryou", detail: true, description: "Answer a question CoderHelm asked, on For you." },
   "/inbox/pr": { label: "Pull request", parent: "/foryou", detail: true, description: "Approve or merge one pull request, on For you." },

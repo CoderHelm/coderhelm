@@ -1,11 +1,11 @@
 import type { Page, Route } from "@playwright/test";
-import type { AcceptResult, CourseData, CourseItem, CourseSuggestion, Rule, Stage } from "../src/lib/course";
+import type { AcceptResult, CourseData, CourseItem, CourseSuggestion, Rule, Stage } from "../src/lib/navigator";
 import { quietForYou } from "./foryou-data";
 import { hideDevOverlay, mockNeedSources, skipLanding } from "./needs-data";
 
-// An invented Course page: the Acme team's scrum board (Sprint 24, ACME-*
+// An invented Navigator page: the Acme team's scrum board (Sprint 24, ACME-*
 // tickets, Dana, Marco and Priya) and a kanban board beside it.
-// `mockCourse(page, state, sent, opts)` answers GET /api/course, the board
+// `mockCourse(page, state, sent, opts)` answers GET /api/navigator, the board
 // picker, the rules, the suggestions, a plan and a give; whatever else the
 // shell asks answers as the other mocks do. The server here keeps the rules
 // and suggestions the way the real one does: adding a rule that would make a
@@ -251,13 +251,13 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
     return json(route, { state: "starting", ticket: "ACME-251", message: "CoderHelm picked up ACME-251. You stay the owner.", plan_first: false }, 202);
   });
 
-  await page.route((url) => url.hostname === "localhost" && url.pathname.startsWith("/api/course"), async (route) => {
+  await page.route((url) => url.hostname === "localhost" && url.pathname.startsWith("/api/navigator"), async (route) => {
     const req = route.request();
     const p = new URL(req.url()).pathname;
     const m = req.method();
     if (m !== "GET") sent.push({ method: m, path: p, body: req.postData() ?? "" });
 
-    if (p === "/api/course" && m === "GET") {
+    if (p === "/api/navigator" && m === "GET") {
       if (state === "loading") await new Promise((r) => setTimeout(r, 60_000));
       if (state === "error") return json(route, { error: "The board couldn't be read from Jira." }, 502);
       if (state === "old") return json(route, { error: "Not found" }, 404);
@@ -267,8 +267,8 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
       if (q.get("board") === "b2") return json(route, { ...kanban() });
       return json(route, data);
     }
-    if (p === "/api/course/boards") return json(route, { boards: opts.noBoards ? [] : BOARDS });
-    if (p === "/api/course/rules" && m === "POST") {
+    if (p === "/api/navigator/boards") return json(route, { boards: opts.noBoards ? [] : BOARDS });
+    if (p === "/api/navigator/rules" && m === "POST") {
       const b = JSON.parse(req.postData() || "{}");
       if (opts.refuseRule) return json(route, { error: opts.refuseRule, code: "rule_cycle" }, 409);
       if (b.object_key === b.subject_key) return json(route, { error: `${b.subject_key} can't wait for itself.`, code: "rule_invalid" }, 422);
@@ -284,14 +284,14 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
       }
       return json(route, rule, 201);
     }
-    const del = p.match(/^\/api\/course\/rules\/([^/]+)$/);
+    const del = p.match(/^\/api\/navigator\/rules\/([^/]+)$/);
     if (del && m === "DELETE") {
       if (opts.failRemove) return json(route, { error: "The rule couldn't be removed from Jira." }, 502);
       data.rules = data.rules.filter((r) => r.id !== del[1]);
       for (const i of data.items) i.waits_on = i.waits_on.filter((w) => w.rule_id !== del[1]);
       return route.fulfill({ status: 204 });
     }
-    const sg = p.match(/^\/api\/course\/suggestions\/([^/]+)\/(accept|dismiss)$/);
+    const sg = p.match(/^\/api\/navigator\/suggestions\/([^/]+)\/(accept|dismiss)$/);
     if (sg && m === "POST") {
       const s = data.suggestions.find((x) => x.id === sg[1]);
       if (sg[2] === "dismiss") {
@@ -314,7 +314,7 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
       else if (s.action.kind === "give") result = { message: "ACME-251 is with CoderHelm. You stay the owner." };
       return json(route, result);
     }
-    const back = p.match(/^\/api\/course\/items\/([^/]+)\/give-back$/);
+    const back = p.match(/^\/api\/navigator\/items\/([^/]+)\/give-back$/);
     if (back && m === "POST") {
       if (opts.noGiveBack) return json(route, { error: "Not found" }, 404);
       return json(route, { message: `${back[1]} is back with Priya Raman.` });
@@ -323,7 +323,7 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
   });
 }
 
-export async function openCourse(page: Page, state: CourseState = "scrum", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: CourseOpts = {}, path = "/course") {
+export async function openCourse(page: Page, state: CourseState = "scrum", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: CourseOpts = {}, path = "/navigator") {
   await mockCourse(page, state, sent, opts);
   // The data is "2 minutes ago" as of `now`; the page's clock stands there
   // too, so a slow shard that runs the spec long after the worker started

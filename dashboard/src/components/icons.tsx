@@ -32,7 +32,7 @@ export const BellIcon = () => <svg {...s}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9
 export const DollarIcon = () => <svg {...s}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" /></svg>;
 export const TargetIcon = () => <svg {...s}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>;
 
-/** A flag on a pole: Course, the sprint's heading and where it is going. */
+/** A flag on a pole: Navigator, the sprint's heading and where it is going. */
 export const CourseIcon = () => <svg {...s}><path d="M5 21V3.5" /><path d="M5 4.5h12.5l-2.5 4 2.5 4H5" /></svg>;
 
 /** Three sliders: Setup, the recommended settings for each repo. */

@@ -1,6 +1,6 @@
 "use client";
 
-// One ticket, beside the board (/course?item=KEY): where it is, the order
+// One ticket, beside the board (/navigator?item=KEY): where it is, the order
 // rules it is in (with their evidence), what CoderHelm suggests for it, its
 // plan, and giving it to CoderHelm or taking it back. The address holds the
 // ticket, so it can be shared, and Back closes it.
@@ -15,7 +15,7 @@ import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { foryouApi, type RunPlan } from "@/lib/foryou";
-import { rulePhrase, sourceWords, stageInfo, waitingOn, type CourseData, type CourseItem, type CourseSuggestion, type Rule } from "@/lib/course";
+import { rulePhrase, sourceWords, stageInfo, waitingOn, type CourseData, type CourseItem, type CourseSuggestion, type Rule } from "@/lib/navigator";
 import { AssigneeChip, Chip, EvidenceLines } from "./parts";
 import { RuleForm } from "./rule-form";
 
@@ -47,12 +47,12 @@ function WhereItIs({ item, data }: { item: CourseItem; data: CourseData }) {
   const byKey = new Map(data.items.map((i) => [i.key, i]));
   const unmet = item.waits_on.filter((w) => !w.met);
   return (
-    <section aria-labelledby="ticket-where" className="space-y-3" data-testid="course-where">
+    <section aria-labelledby="ticket-where" className="space-y-3" data-testid="navigator-where">
       <h3 id="ticket-where" className="text-xs font-medium text-fg-muted">
         Where it is
       </h3>
       {p ? (
-        <ol className="grid grid-cols-5 gap-1.5" data-testid="course-stepper">
+        <ol className="grid grid-cols-5 gap-1.5" data-testid="navigator-stepper">
           {STEPS.map((label, i) => {
             const state = i < p.done ? "done" : i === p.done ? "current" : "upcoming";
             const waiting = state === "current" && p.current === "Waiting";
@@ -76,14 +76,14 @@ function WhereItIs({ item, data }: { item: CourseItem; data: CourseData }) {
       ) : (
         <p className="text-sm text-fg-secondary">Done in Jira without a code change.</p>
       )}
-      <p className="text-sm text-fg-secondary" data-testid="course-statusline">
+      <p className="text-sm text-fg-secondary" data-testid="navigator-statusline">
         {item.status_line}
       </p>
       {unmet.map((w) => {
         const rule = data.rules.find((r) => r.id === w.rule_id);
         const object = rule?.object_key ? byKey.get(rule.object_key) : undefined;
         return (
-          <p key={w.rule_id} className="text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="course-waiting">
+          <p key={w.rule_id} className="text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="navigator-waiting">
             <b className="font-medium text-fg-strong">{w.text}.</b>
             {object && (
               <>
@@ -95,7 +95,7 @@ function WhereItIs({ item, data }: { item: CourseItem; data: CourseData }) {
         );
       })}
       {item.pr && (
-        <p className="text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="course-pr">
+        <p className="text-sm text-fg-secondary [overflow-wrap:anywhere]" data-testid="navigator-pr">
           {item.pr.url ? (
             <a href={item.pr.url} target="_blank" rel="noreferrer" className={`rounded underline underline-offset-4 hover:text-fg ${focusRing}`}>
               {item.pr.repo}#{item.pr.number}
@@ -110,7 +110,7 @@ function WhereItIs({ item, data }: { item: CourseItem; data: CourseData }) {
         </p>
       )}
       {item.deploy && Object.keys(item.deploy).length > 0 && (
-        <p className="text-sm text-fg-secondary" data-testid="course-deploy">
+        <p className="text-sm text-fg-secondary" data-testid="navigator-deploy">
           {Object.entries(item.deploy)
             .map(([env, state]) => `${env}: ${state}`)
             .join(" · ")}
@@ -126,7 +126,7 @@ function RuleRow({ rule, self, data, onRemove }: { rule: Rule; self: string; dat
   const wait = subject?.waits_on.find((w) => w.rule_id === rule.id);
   const object = rule.object_key ? data.items.find((i) => i.key === rule.object_key) : undefined;
   return (
-    <li data-testid="course-rule" data-rule={rule.id} data-source={rule.source} className="flex items-start gap-3 rounded-lg border border-line bg-inset px-3 py-3">
+    <li data-testid="navigator-rule" data-rule={rule.id} data-source={rule.source} className="flex items-start gap-3 rounded-lg border border-line bg-inset px-3 py-3">
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="text-sm text-fg [overflow-wrap:anywhere]">{phrase}</p>
         {wait && (
@@ -144,7 +144,7 @@ function RuleRow({ rule, self, data, onRemove }: { rule: Rule; self: string; dat
         type="button"
         aria-label={`Remove: ${phrase}`}
         onClick={() => onRemove(rule)}
-        data-testid="course-rule-remove"
+        data-testid="navigator-rule-remove"
         className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-control hover:text-fg max-md:h-11 max-md:w-11 ${focusRing}`}
       >
         <XIcon />
@@ -303,12 +303,12 @@ export function TicketDrawer({
       }
       actions={
         item?.url ? (
-          <a href={item.url} target="_blank" rel="noreferrer" className={buttonClass("ghost", "sm")} data-testid="course-open-jira">
+          <a href={item.url} target="_blank" rel="noreferrer" className={buttonClass("ghost", "sm")} data-testid="navigator-open-jira">
             Open in Jira<span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : undefined
       }
-      testId="course-ticket"
+      testId="navigator-ticket"
       returnFocusTo={returnFocusTo}
       footer={
         item ? (
@@ -316,14 +316,14 @@ export function TicketDrawer({
             <span className="text-xs text-fg-muted">Rules save as you change them</span>
             {ownedByCoderHelm ? (
               !backMissing && (
-                <button type="button" onClick={() => void giveBack()} disabled={backing} className={buttonClass("secondary", "md")} data-testid="course-give-back">
+                <button type="button" onClick={() => void giveBack()} disabled={backing} className={buttonClass("secondary", "md")} data-testid="navigator-give-back">
                   Give back to a person
                 </button>
               )
             ) : (
               item.stage !== "deployed" &&
               item.stage !== "done" && (
-                <button type="button" onClick={() => onGive(item.key)} className={buttonClass("secondary", "md")} data-testid="course-give">
+                <button type="button" onClick={() => onGive(item.key)} className={buttonClass("secondary", "md")} data-testid="navigator-give">
                   Give to CoderHelm
                 </button>
               )
@@ -333,14 +333,14 @@ export function TicketDrawer({
       }
     >
       {!data && (
-        <div className="space-y-3" aria-busy="true" data-testid="course-ticket-loading">
+        <div className="space-y-3" aria-busy="true" data-testid="navigator-ticket-loading">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-2/3" />
         </div>
       )}
       {data && !item && (
-        <Problem tone="warning" title={`${itemKey} isn't on this board`} testId="course-ticket-missing">
+        <Problem tone="warning" title={`${itemKey} isn't on this board`} testId="navigator-ticket-missing">
           It may have left the sprint, or belong to another board. Pick the board above, or close this and choose a ticket.
         </Problem>
       )}
@@ -348,7 +348,7 @@ export function TicketDrawer({
         <div className="flex flex-col gap-6">
           <WhereItIs item={item} data={data} />
 
-          <section aria-labelledby="ticket-rules" className="space-y-3" data-testid="course-rules">
+          <section aria-labelledby="ticket-rules" className="space-y-3" data-testid="navigator-rules">
             <div className="flex items-baseline justify-between gap-3">
               <Heading id="ticket-rules">Order rules</Heading>
               <span className="text-xs text-fg-muted">Kept in sync with Jira links</span>
@@ -372,7 +372,7 @@ export function TicketDrawer({
               </>
             )}
             {removeFailed && (
-              <p role="alert" className="rounded-md border border-bad-line bg-bad-soft px-3 py-2 text-sm text-fg" data-testid="course-remove-error">
+              <p role="alert" className="rounded-md border border-bad-line bg-bad-soft px-3 py-2 text-sm text-fg" data-testid="navigator-remove-error">
                 {removeFailed}
               </p>
             )}
@@ -392,7 +392,7 @@ export function TicketDrawer({
           </section>
 
           {suggestions.length > 0 && (
-            <section aria-labelledby="ticket-suggests" className="space-y-2.5" data-testid="course-ticket-suggestions">
+            <section aria-labelledby="ticket-suggests" className="space-y-2.5" data-testid="navigator-ticket-suggestions">
               <Heading id="ticket-suggests">CoderHelm suggests</Heading>
               {suggestions.map((s) => (
                 <div key={s.id}>{renderSuggestion(s)}</div>
@@ -400,7 +400,7 @@ export function TicketDrawer({
             </section>
           )}
 
-          <section aria-labelledby="ticket-plan" className="space-y-2.5" data-testid="course-plan">
+          <section aria-labelledby="ticket-plan" className="space-y-2.5" data-testid="navigator-plan">
             <Heading id="ticket-plan">Plan</Heading>
             {!item.run ? (
               <p className="text-sm text-fg-secondary">No plan yet. CoderHelm writes one when it takes the ticket.</p>
@@ -411,7 +411,7 @@ export function TicketDrawer({
             ) : !plan.ready ? (
               <p className="text-sm text-fg-secondary">CoderHelm is still writing the plan.</p>
             ) : (
-              <p className="text-sm text-fg-secondary" data-testid="course-plan-summary">
+              <p className="text-sm text-fg-secondary" data-testid="navigator-plan-summary">
                 {plan.plan.total} {plan.plan.total === 1 ? "step" : "steps"} in {plan.plan.repos.filter((r) => r.repo).length || 1} {plan.plan.repos.filter((r) => r.repo).length > 1 ? "repos" : "repo"}
                 {plan.plan.repos.some((r) => r.repo) ? `: ${plan.plan.repos.filter((r) => r.repo).map((r) => r.repo).join(", ")}` : ""}. {plan.plan.done} done
                 {plan.plan.tests.length ? `, ${plan.plan.tests.length} ${plan.plan.tests.length === 1 ? "test step" : "test steps"}` : ""}.
@@ -419,11 +419,11 @@ export function TicketDrawer({
             )}
             {item.run && (
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => onOpenPlan(item.run!.id, false)} className={buttonClass("secondary", "md")} data-testid="course-open-plan">
+                <button type="button" onClick={() => onOpenPlan(item.run!.id, false)} className={buttonClass("secondary", "md")} data-testid="navigator-open-plan">
                   Open the plan
                 </button>
                 {plan?.awaiting_ok && (
-                  <button type="button" onClick={() => onOpenPlan(item.run!.id, true)} className={buttonClass("ghost", "md")} data-testid="course-plan-more">
+                  <button type="button" onClick={() => onOpenPlan(item.run!.id, true)} className={buttonClass("ghost", "md")} data-testid="navigator-plan-more">
                     Plan more
                   </button>
                 )}

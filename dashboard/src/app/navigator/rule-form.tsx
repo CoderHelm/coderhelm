@@ -9,14 +9,14 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Field } from "@/components/settings/field";
 import { buttonClass } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
-import { CONDITION_OPTIONS, hasRuleBetween, KIND_OPTIONS, rulePhrase, wouldCycle, type Condition, type CourseItem, type Rule, type RuleKind } from "@/lib/course";
+import { CONDITION_OPTIONS, hasRuleBetween, KIND_OPTIONS, rulePhrase, wouldCycle, type Condition, type CourseItem, type Rule, type RuleKind } from "@/lib/navigator";
 
 export function RuleForm({
   items,
   rules,
   subject,
   onAdded,
-  testId = "course-rule-form",
+  testId = "navigator-rule-form",
 }: {
   items: CourseItem[];
   /** The rules there are now: a ticket that would make a cycle is not offered, and one that has a rule with this ticket is not the default. */
@@ -90,15 +90,15 @@ export function RuleForm({
         {needsCond && <Field as="select" label="When it" value={cond} onChange={(v) => setCond(v as Condition)} options={CONDITION_OPTIONS} />}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <p className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="course-rule-preview">
+        <p className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="navigator-rule-preview">
           {preview}
         </p>
-        <button type="submit" disabled={busy || !subj || (needsOther && !other)} aria-describedby={error ? errorId : undefined} className={buttonClass("primary", "sm")} data-testid="course-rule-add">
+        <button type="submit" disabled={busy || !subj || (needsOther && !other)} aria-describedby={error ? errorId : undefined} className={buttonClass("primary", "sm")} data-testid="navigator-rule-add">
           {busy ? "Adding…" : "Add"}
         </button>
       </div>
       {error && (
-        <p id={errorId} role="alert" className="rounded-md border border-bad-line bg-bad-soft px-3 py-2 text-sm text-fg [overflow-wrap:anywhere]" data-testid="course-rule-error">
+        <p id={errorId} role="alert" className="rounded-md border border-bad-line bg-bad-soft px-3 py-2 text-sm text-fg [overflow-wrap:anywhere]" data-testid="navigator-rule-error">
           {error}
         </p>
       )}

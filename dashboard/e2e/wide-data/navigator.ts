@@ -1,8 +1,8 @@
 import type { Handler } from "./index";
 import { FILE, REPO, TITLE, TOKEN } from "./long";
-import { BOARDS, scrum } from "../course-data";
+import { BOARDS, scrum } from "../navigator-data";
 
-// Course (`GET /api/course`, `GET /api/course/boards`) with long titles, an
+// Navigator (`GET /api/navigator`, `GET /api/navigator/boards`) with long titles, an
 // unbroken token in every reason and long repository and file names, so the
 // board, the order of work, the suggestions and the stuck list wrap instead of
 // scrolling sideways.
@@ -11,10 +11,10 @@ const ev = { text: `${TOKEN} is read in ${FILE}`, repo: REPO, path: FILE, line: 
 
 export const courseData: Handler = ({ method, path }) => {
   if (method !== "GET") return undefined;
-  if (path === "/api/course/boards") {
+  if (path === "/api/navigator/boards") {
     return { boards: BOARDS.map((b) => ({ ...b, name: `${b.name} ${TITLE}` })) };
   }
-  if (path !== "/api/course") return undefined;
+  if (path !== "/api/navigator") return undefined;
   const d = scrum();
   d.board.name = `${d.board.name} ${TITLE}`;
   d.items = d.items.map((i) => ({

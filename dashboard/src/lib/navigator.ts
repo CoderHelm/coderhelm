@@ -1,5 +1,5 @@
-// Course: CoderHelm as the team's project manager. The page reads one answer,
-// GET /api/course, for the team's Jira board (a sprint, or a kanban flow):
+// Navigator: CoderHelm as the team's project manager. The page reads one answer,
+// GET /api/navigator, for the team's Jira board (a sprint, or a kanban flow):
 // every ticket with where it is, the order rules between tickets, the waves
 // they make, what CoderHelm suggests and what is stuck. These are the types of
 // that answer and the words the page builds from it. Nothing here guesses: a
@@ -268,7 +268,7 @@ export function courseHref(p: { board?: string; sprint?: string; view?: string; 
   if (p.view) q.set("view", p.view);
   if (p.item) q.set("item", p.item);
   const s = q.toString();
-  return `/course${s ? `?${s}` : ""}`;
+  return `/navigator${s ? `?${s}` : ""}`;
 }
 
 /** Suggestion kinds in words, with the tone of their chip. */

@@ -1,8 +1,8 @@
 "use client";
 
-// The pieces of the Course page: the forecast, the board's columns and cards,
+// The pieces of the Navigator page: the forecast, the board's columns and cards,
 // the order of work as waves, the suggestion cards and the stuck cards. They
-// only draw what GET /api/course said; the page (page.tsx) owns the state.
+// only draw what GET /api/navigator said; the page (page.tsx) owns the state.
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -26,7 +26,7 @@ import {
   type CourseSuggestion,
   type Evidence,
   type Stuck,
-} from "@/lib/course";
+} from "@/lib/navigator";
 
 /** Where a link from the page goes: the same board and view, with a ticket open. */
 export type Where = { board?: string; sprint?: string; view?: string };
@@ -79,10 +79,10 @@ export function Forecast({ data, where }: { data: CourseData; where: Where }) {
   const words = parts.map((p) => `${p.n} ${p.label}`).join(", ");
   const end = endDate(data.sprint);
   return (
-    <section aria-label={kanban ? "Flow" : "Sprint forecast"} data-testid="course-forecast" className={`${cardClass} flex flex-wrap items-center gap-x-6 gap-y-4`}>
+    <section aria-label={kanban ? "Flow" : "Sprint forecast"} data-testid="navigator-forecast" className={`${cardClass} flex flex-wrap items-center gap-x-6 gap-y-4`}>
       <div className="flex min-w-0 flex-1 basis-80 flex-col gap-3">
         {kanban ? (
-          <div className="flex flex-wrap items-baseline gap-x-3" data-testid="course-throughput">
+          <div className="flex flex-wrap items-baseline gap-x-3" data-testid="navigator-throughput">
             {f.throughput ? (
               <>
                 <span className="text-display text-fg-strong">{f.throughput.done}</span>{" "}
@@ -93,7 +93,7 @@ export function Forecast({ data, where }: { data: CourseData; where: Where }) {
             )}
           </div>
         ) : (
-          <div className="flex flex-wrap items-baseline gap-x-3" data-testid="course-likely">
+          <div className="flex flex-wrap items-baseline gap-x-3" data-testid="navigator-likely">
             {f.likely_done == null ? (
               <span className="text-sm text-fg-secondary">No forecast yet: there isn&rsquo;t enough finished work to learn this team&rsquo;s pace from.</span>
             ) : (
@@ -108,12 +108,12 @@ export function Forecast({ data, where }: { data: CourseData; where: Where }) {
         )}
         {total > 0 && (
           <>
-            <div role="img" aria-label={words} data-testid="course-stagebar" className="flex h-2 gap-0.5 overflow-hidden rounded-sm">
+            <div role="img" aria-label={words} data-testid="navigator-stagebar" className="flex h-2 gap-0.5 overflow-hidden rounded-sm">
               {parts.map((p) => (
                 <span key={p.key} className={`basis-0 ${p.swatch}`} style={{ flexGrow: p.n }} />
               ))}
             </div>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted" data-testid="course-legend">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted" data-testid="navigator-legend">
               {parts.map((p) => (
                 <li key={p.key} className="inline-flex items-center gap-1.5">
                   <span aria-hidden="true" className={`h-2 w-2 rounded-sm ${p.swatch}`} />
@@ -124,9 +124,9 @@ export function Forecast({ data, where }: { data: CourseData; where: Where }) {
           </>
         )}
       </div>
-      <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1.5" data-testid="course-atrisk">
+      <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1.5" data-testid="navigator-atrisk">
         {kanban && (
-          <p className="text-sm text-fg-secondary" data-testid="course-wipage">
+          <p className="text-sm text-fg-secondary" data-testid="navigator-wipage">
             {f.wip_age
               ? [
                   f.wip_age.median_days != null ? `Work in progress is ${f.wip_age.median_days} ${f.wip_age.median_days === 1 ? "day" : "days"} old (median)` : "",
@@ -161,7 +161,7 @@ export function Forecast({ data, where }: { data: CourseData; where: Where }) {
 export function Unknowns({ lines }: { lines: string[] }) {
   if (lines.length === 0) return null;
   return (
-    <div data-testid="course-unknowns">
+    <div data-testid="navigator-unknowns">
       <Callout variant="neutral" title="Not known yet" live={false}>
         <ul className="list-disc space-y-0.5 pl-5 text-fg-secondary">
           {lines.map((l) => (
@@ -183,7 +183,7 @@ export function ItemCard({ item, where, stuck, onOpen }: { item: CourseItem; whe
       href={itemLink(where, item.key)}
       scroll={false}
       onClick={(e) => onOpen(e.currentTarget)}
-      data-testid="course-card"
+      data-testid="navigator-card"
       data-key={item.key}
       data-stage={item.stage}
       className={`flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-surface p-3 hover:border-line-emphasis ${focusRing}`}
@@ -203,7 +203,7 @@ export function ItemCard({ item, where, stuck, onOpen }: { item: CourseItem; whe
       {item.waits_on.map((w) => (
         <span
           key={w.rule_id}
-          data-testid="course-wait"
+          data-testid="navigator-wait"
           data-met={w.met ? "" : undefined}
           className={`rounded-md border px-2 py-1 text-xs [overflow-wrap:anywhere] ${w.met ? "border-info-line bg-info-soft text-info-strong" : "border-warn-line bg-warn-soft text-warn-strong"}`}
         >
@@ -294,9 +294,9 @@ const COLUMN_W = "w-[calc((100%-0.75rem)/2)] md:w-[calc((100%-1.5rem)/3)] xl:w-[
 export function Board({ items, where, stuckKeys, onOpen }: { items: CourseItem[]; where: Where; stuckKeys: Set<string>; onOpen: (el: HTMLElement) => void }) {
   const cols = columnsOf(items);
   return (
-    <HScroll label="Board stages" testId="course-board" itemClass={COLUMN_W} heading={<p className="text-xs text-fg-muted">{cols.length} stages, scroll sideways for the rest</p>}>
+    <HScroll label="Board stages" testId="navigator-board" itemClass={COLUMN_W} heading={<p className="text-xs text-fg-muted">{cols.length} stages, scroll sideways for the rest</p>}>
       {cols.map((c) => (
-        <section key={c.key} aria-label={c.label} data-testid="course-column" data-stage={c.key} className="flex min-w-0 flex-col gap-2">
+        <section key={c.key} aria-label={c.label} data-testid="navigator-column" data-stage={c.key} className="flex min-w-0 flex-col gap-2">
           <h3 className="flex h-7 items-center justify-between px-1 text-xs font-medium text-fg-secondary">
             <span className="inline-flex items-center gap-2">
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${c.dot}`} />
@@ -321,14 +321,14 @@ export function Board({ items, where, stuckKeys, onOpen }: { items: CourseItem[]
 /** The suggestions as a row of cards above the board, a few at a time. */
 export function SuggestionRow({ cards, open }: { cards: ReactNode[]; open: number }) {
   return (
-    <aside aria-label="Suggestions from CoderHelm" data-testid="course-rail">
+    <aside aria-label="Suggestions from CoderHelm" data-testid="navigator-rail">
       {cards.length === 0 ? (
         <>
           <SectionHeading count={`${open} open`}>Suggestions</SectionHeading>
           <p className="mt-2 text-sm text-fg-muted">Nothing to suggest right now.</p>
         </>
       ) : (
-        <HScroll label="suggestions" testId="course-suggestion-row" itemClass="w-full md:w-[calc((100%-0.75rem)/2)] xl:w-[calc((100%-1.5rem)/3)]" heading={<SectionHeading count={`${open} open`}>Suggestions</SectionHeading>}>
+        <HScroll label="suggestions" testId="navigator-suggestion-row" itemClass="w-full md:w-[calc((100%-0.75rem)/2)] xl:w-[calc((100%-1.5rem)/3)]" heading={<SectionHeading count={`${open} open`}>Suggestions</SectionHeading>}>
           {cards}
         </HScroll>
       )}
@@ -341,14 +341,14 @@ export function SuggestionRow({ cards, open }: { cards: ReactNode[]; open: numbe
 export function Waves({ data, where, stuckKeys, onOpen, onAddRule }: { data: CourseData; where: Where; stuckKeys: Set<string>; onOpen: (el: HTMLElement) => void; onAddRule: () => void }) {
   const byKey = new Map(data.items.map((i) => [i.key, i]));
   return (
-    <div data-testid="course-waves">
+    <div data-testid="navigator-waves">
       {data.waves.length === 0 && <p className="text-sm text-fg-muted">No order between tickets yet. Add a rule, or let CoderHelm read the plans to suggest one.</p>}
       <ol className="flex flex-col">
         {data.waves.map((w, n) => {
           const items = w.keys.map((k) => byKey.get(k)).filter((i): i is CourseItem => !!i);
           const first = n === 0;
           return (
-            <li key={`${n}-${w.label}`} data-testid="course-wave" className="flex gap-4">
+            <li key={`${n}-${w.label}`} data-testid="navigator-wave" className="flex gap-4">
               <div aria-hidden="true" className="flex w-7 shrink-0 flex-col items-center">
                 <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${first ? "bg-warn-solid text-fg-inverse" : "bg-control text-fg"}`}>{n + 1}</span>
                 <span className="min-h-6 w-0.5 flex-1 bg-line" />
@@ -374,7 +374,7 @@ export function Waves({ data, where, stuckKeys, onOpen, onAddRule }: { data: Cou
       <div className={`flex gap-4 ${data.waves.length ? "" : "mt-3"}`}>
         {data.waves.length > 0 && <span aria-hidden="true" className="w-7 shrink-0" />}
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <button type="button" onClick={onAddRule} data-testid="course-add-rule" className={buttonClass("secondary", "md")}>
+          <button type="button" onClick={onAddRule} data-testid="navigator-add-rule" className={buttonClass("secondary", "md")}>
             Add an order rule
           </button>
           <span className="text-xs text-fg-muted">A rule that starts one ticket after another also writes a Jira &ldquo;blocks&rdquo; link, when CoderHelm is allowed to.</span>
@@ -394,10 +394,10 @@ export function NextInOrder({ data, where, onOpen }: { data: CourseData; where: 
     .filter((i): i is CourseItem => !!i);
   if (rows.length === 0) return <p className="text-sm text-fg-muted">Nothing waits on anything else.</p>;
   return (
-    <ol className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="course-next">
+    <ol className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="navigator-next">
       {rows.map((i) => (
         <li key={i.key}>
-          <Link href={itemLink(where, i.key)} scroll={false} onClick={(e) => onOpen(e.currentTarget)} className={`flex min-h-14 items-center gap-3 px-4 py-2 ${focusRing}`} data-testid="course-next-row">
+          <Link href={itemLink(where, i.key)} scroll={false} onClick={(e) => onOpen(e.currentTarget)} className={`flex min-h-14 items-center gap-3 px-4 py-2 ${focusRing}`} data-testid="navigator-next-row">
             <span className="text-data text-fg-muted">{i.key}</span>
             <span className="min-w-0 flex-1 text-sm text-fg-secondary [overflow-wrap:anywhere]">{(waitingOn(i) ?? i.waits_on[0])?.text ?? i.status_line}</span>
           </Link>
@@ -420,7 +420,7 @@ export function EvidenceLines({ lines }: { lines: Evidence[] }) {
   const shown = lines.slice(0, 2);
   const rest = lines.slice(2);
   const line = (e: Evidence, i: number) => (
-    <li key={`${i}-${e.text}`} className="flex gap-2 text-xs text-fg-secondary" data-testid="course-evidence">
+    <li key={`${i}-${e.text}`} className="flex gap-2 text-xs text-fg-secondary" data-testid="navigator-evidence">
       <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-fg-subtle" />
       <span className="min-w-0 [overflow-wrap:anywhere]">
         {e.text}
@@ -467,18 +467,18 @@ export function SuggestionCard({
   const look = KIND_LOOK[s.kind] ?? { label: s.kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), tone: "neutral" as const };
   const closed = local && local.state !== "error" ? local : null;
   return (
-    <article data-testid="course-suggestion" data-kind={s.kind} data-id={s.id} aria-label={`${look.label}: ${s.text}`} className={`${cardClass} flex flex-col gap-2`}>
+    <article data-testid="navigator-suggestion" data-kind={s.kind} data-id={s.id} aria-label={`${look.label}: ${s.text}`} className={`${cardClass} flex flex-col gap-2`}>
       <span className="flex flex-wrap items-center gap-2">
         <Chip tone={look.tone}>{look.label}</Chip>
         {!hideKeys && s.keys.length > 0 && <span className="text-data text-fg-muted">{s.keys.join(", ")}</span>}
       </span>
       <p className="text-sm font-medium text-fg text-pretty [overflow-wrap:anywhere]">{s.text}</p>
-      <p className="text-xs text-fg-muted text-pretty [overflow-wrap:anywhere]" data-testid="course-why">
+      <p className="text-xs text-fg-muted text-pretty [overflow-wrap:anywhere]" data-testid="navigator-why">
         {s.why}
       </p>
       <EvidenceLines lines={s.evidence} />
       {closed ? (
-        <div role="status" className="flex items-center justify-between gap-2 text-xs" data-testid="course-suggestion-done" data-state={closed.state}>
+        <div role="status" className="flex items-center justify-between gap-2 text-xs" data-testid="navigator-suggestion-done" data-state={closed.state}>
           <span className={closed.state === "accepted" ? "text-good" : "text-fg-muted"}>{closed.state === "accepted" ? closed.message : "Hidden until something changes"}</span>
           {closed.state === "dismissed" ? (
             <UndoButton onClick={onUndo} />
@@ -489,15 +489,15 @@ export function SuggestionCard({
       ) : (
         <>
           {local?.state === "error" && (
-            <p role="alert" className="text-xs text-bad" data-testid="course-suggestion-error">
+            <p role="alert" className="text-xs text-bad" data-testid="navigator-suggestion-error">
               {local.message}
             </p>
           )}
           <div className="flex flex-wrap gap-2 pt-0.5 max-md:grid max-md:grid-cols-2">
-            <button type="button" onClick={onAccept} data-testid="course-accept" className={buttonClass("primary", "sm")}>
+            <button type="button" onClick={onAccept} data-testid="navigator-accept" className={buttonClass("primary", "sm")}>
               {s.action.label}
             </button>
-            <button type="button" onClick={onDismiss} data-testid="course-dismiss" className={buttonClass("secondary", "sm")}>
+            <button type="button" onClick={onDismiss} data-testid="navigator-dismiss" className={buttonClass("secondary", "sm")}>
               Not now
             </button>
           </div>
@@ -509,7 +509,7 @@ export function SuggestionCard({
 
 function UndoButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} data-testid="course-undo" className={`${buttonClass("ghost", "sm")} text-accent`}>
+    <button type="button" onClick={onClick} data-testid="navigator-undo" className={`${buttonClass("ghost", "sm")} text-accent`}>
       Undo
     </button>
   );
@@ -551,7 +551,7 @@ export function StuckCard({
   const for_ = since(st.since);
   const done = local && local.state === "accepted" ? local : null;
   return (
-    <article data-testid="course-stuck" data-key={st.key} data-kind={st.kind} aria-label={`Stuck: ${st.key}`} className="flex min-w-0 flex-col gap-2 rounded-lg border border-severe-line bg-severe-soft p-4">
+    <article data-testid="navigator-stuck" data-key={st.key} data-kind={st.kind} aria-label={`Stuck: ${st.key}`} className="flex min-w-0 flex-col gap-2 rounded-lg border border-severe-line bg-severe-soft p-4">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Link href={itemLink(where, st.key)} scroll={false} onClick={(e) => onOpen(e.currentTarget)} className={`text-data rounded text-fg-secondary underline underline-offset-4 hover:text-fg ${focusRing}`}>
           {st.key}
@@ -572,7 +572,7 @@ export function StuckCard({
       ) : (
         <div className="flex flex-wrap gap-2 max-md:grid max-md:grid-cols-2">
           {suggestion ? (
-            <button type="button" onClick={onAccept} data-testid="course-stuck-action" className={buttonClass("primary", "sm")}>
+            <button type="button" onClick={onAccept} data-testid="navigator-stuck-action" className={buttonClass("primary", "sm")}>
               {suggestion.action.label}
             </button>
           ) : null}
@@ -594,7 +594,7 @@ export function StuckCard({
 
 export function StageList({ items, where, stuckKeys, onOpen }: { items: CourseItem[]; where: Where; stuckKeys: Set<string>; onOpen: (el: HTMLElement) => void }) {
   return (
-    <div className="space-y-6" data-testid="course-stagelist">
+    <div className="space-y-6" data-testid="navigator-stagelist">
       {columnsOf(items)
         .filter((c) => c.items.length > 0)
         .map((c) => (

@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+import { capture, prepare, SHOTS_DIR, bottomOf } from "./landing-shots-kit";
+import { openCourse } from "./navigator-data";
+import { skipLanding } from "./needs-data";
+
+// Navigator, for the docs and coderhelm.com, from the same made up data as
+// navigator.spec.ts (team Acme, ACME tickets, invented people). Only runs with
+// LANDING_SHOTS_DIR set (see landing-shots-kit.ts); each picture is saved
+// light and dark.
+
+test.skip(!SHOTS_DIR, "LANDING_SHOTS_DIR not set");
+test.beforeEach(({ page }) => prepare(page));
+
+test.describe("desktop", () => {
+  test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 2400 } });
+  const open = (page: import("@playwright/test").Page, path = "/navigator", state: "scrum" | "kanban" = "scrum") => openCourse(page, state, { width: 1440, height: 2400 }, [], {}, path);
+
+  test("navigator: the board, the forecast and what is stuck", async ({ page }) => {
+    await open(page);
+    await expect(page.getByTestId("navigator-card").first()).toBeVisible();
+    await page.getByTestId("navigator-unknowns").evaluate((el) => el.remove());
+    const end = await bottomOf(page.getByTestId("navigator-column").nth(1));
+    await capture(page, "navigator-board", undefined, end + 16);
+  });
+
+  test("navigator-order: the order of work as waves", async ({ page }) => {
+    await open(page, "/navigator?view=order");
+    await expect(page.getByTestId("navigator-wave").first()).toBeVisible();
+    await capture(page, "navigator-order", undefined, (await bottomOf(page.getByTestId("navigator-add-rule").locator("xpath=.."))) + 24);
+  });
+
+  test("navigator-ticket: one ticket, its order rules and what CoderHelm read", async ({ page }) => {
+    await openCourse(page, "scrum", { width: 1440, height: 1250 }, [], {}, "/navigator?item=ACME-247");
+    await expect(page.getByTestId("navigator-rules")).toBeVisible();
+    await capture(page, "navigator-ticket");
+  });
+
+  test("navigator-kanban: throughput and how old work in progress is", async ({ page }) => {
+    await open(page, "/navigator", "kanban");
+    await expect(page.getByTestId("navigator-throughput")).toBeVisible();
+    await capture(page, "navigator-kanban", undefined, (await bottomOf(page.locator("[data-testid=navigator-card][data-key=ACME-318]"))) + 24);
+  });
+});
+
+test.describe("phone", () => {
+  test.use({ deviceScaleFactor: 2, viewport: { width: 390, height: 844 } });
+
+  test("phone-navigator: decide first, then what is next", async ({ page }) => {
+    await openCourse(page, "scrum", { width: 390, height: 844 });
+    await expect(page.getByTestId("navigator-decide")).toBeVisible();
+    await page.getByTestId("navigator-unknowns").evaluate((el) => el.remove());
+    // The bar sits on the viewport's bottom edge: the viewport ends under a whole card.
+    const bar = (await page.getByTestId("phone-bar").boundingBox())!.height;
+    const end = await bottomOf(page.getByTestId("navigator-decide").locator("> *").nth(2));
+    await page.setViewportSize({ width: 390, height: Math.round(end + 16 + bar) });
+    await page.waitForTimeout(300);
+    await capture(page, "phone-navigator");
+  });
+
+  test("phone-navigator-ticket: a ticket fills the screen", async ({ page }) => {
+    await openCourse(page, "scrum", { width: 390, height: 844 }, [], {}, "/navigator?item=ACME-246");
+    await expect(page.getByTestId("navigator-rules")).toBeVisible();
+    await skipLanding(page);
+    await capture(page, "phone-navigator-ticket");
+  });
+});
