@@ -27,4 +27,13 @@ On **Data sources**, **Connect** walks through five steps:
 
 Keys are encrypted with a key bound to your team, opened only for the call that needs them, and never shown again.
 
+### Extra headers on a REST API
+
+Some APIs want a fixed header beside the key, such as `X-Camp-Initials: ABCD` next to `X-Api-Key`. Under **Extra headers** on a REST API, add up to five name and value rows. They are sent on every call, the connection check included, and they are the same for everyone.
+
+- They are not secret. The values are shown on the page and in the activity log, so a key never goes here; put it in the key field. A long, random-looking value is refused for that reason.
+- A value is one short line, under 200 characters.
+- These names are refused: Authorization, Cookie, Host, Proxy-\*, Content-\*, X-Forwarded-\*, and the header the key itself goes in.
+- Requests stay GET only, with query parameters and no body.
+
 Every lookup an agent makes is listed on **Data sources**, under **Activity**. For lookups your team uses often, define a [team tool](/concepts/skills#team-tools).
