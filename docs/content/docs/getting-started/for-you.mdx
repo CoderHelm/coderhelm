@@ -13,7 +13,7 @@ The examples on this page use a made-up team: an online bookstore with the repos
 
 For you finds what is yours by your GitHub and Jira accounts. CoderHelm never links an account by matching emails: an Atlassian email can be hidden, and your work email can differ from the one you sign in with.
 
-- **GitHub** is linked when you sign in with GitHub. CoderHelm keeps your GitHub user id and login and drops the sign-in token. If you signed in another way, **Connect GitHub** (or **Link** under **Connected accounts**) sends you to GitHub once and brings you back to the page you were on, saying "Linked as @you". It only links you: your team's GitHub installation and Jira connection don't change. If GitHub sign-in isn't set up on a self-hosted install, For you tells an admin exactly what to add (the GitHub App's callback URL and its client id and secret).
+- **GitHub** is linked when you sign in with GitHub. CoderHelm keeps your GitHub user id and login and drops the sign-in token. If you signed in another way, **Connect GitHub** (or **Link** under **Connected accounts**) sends you to GitHub once and brings you back to the page you were on, saying "Linked as @you". The link survives the trip to GitHub and back, even though your session is kept from other sites while you are away. It only links you: your team's GitHub installation and Jira connection don't change. If GitHub sign-in isn't set up on a self-hosted install, For you tells an admin exactly what to add (the GitHub App's callback URL and its client id and secret).
 - **Jira** is linked in one click, as you. On For you, press **Connect Jira** (or **Link** under **Connected accounts**), then **Link with Atlassian**. You sign in to Atlassian, and you land back on the page you were on, saying "Linked as Your Name (Atlassian)". CoderHelm asks Atlassian only who you are, never for access to Jira, and keeps no Atlassian sign-in afterwards. This links only you: your team's Jira connection doesn't change. The Atlassian account must be able to reach the same Jira site your team connected, or CoderHelm says so and links nothing.
 
   If Atlassian sign-in isn't available (the dialog shows the code instead), or you'd rather not use it, choose **Can't use Atlassian sign-in? Use a code**:
@@ -29,7 +29,7 @@ On a self-hosted CoderHelm, linking with a code works the same way: the Jira app
 
 ![For you with GitHub linked and Jira not: the sprint asks you to link Jira, with an "Is this you?" suggestion](/images/for-you/desktop-partial.png)
 
-To remove a link, press **Unlink** beside Jira under **Connected accounts**. Your sprint stops showing at once. Before anything is linked, For you shows what each account brings in.
+To remove a link, press **Unlink** beside Jira under **Connected accounts**. Your sprint stops showing at once. Work that Navigator finds stuck and that concerns you, such as your run that stalled, shows under what needs you, and a case already listed there is not listed twice; see [Navigator](/getting-started/navigator). Before anything is linked, For you shows what each account brings in.
 
 ![For you before any account is linked](/images/for-you/desktop-nc.png)
 

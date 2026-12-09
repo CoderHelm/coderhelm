@@ -147,14 +147,15 @@ function PartTitle({ title, href }: { title: string; href?: string }) {
   );
 }
 
-// Every open pull request: For you as the lead row, the overview and the list as two screens, then the
+// A section of screens (pull requests, Navigator): the first as the lead row, the overview and the list as two screens, then the
 // phone as its own row, its words beside two phone screens.
-function PullRequests() {
-  const s = section("pull-requests");
+function ShotSection({ id }: { id: string }) {
+  const s = section(id);
   const intro = first(s, "p");
   const parts = first(s, "cards").items;
-  const [lead, ...wide] = parts.filter((p) => !p.also);
-  const phone = parts.find((p) => p.also);
+  const isPhone = (p: (typeof parts)[number]) => !!p.also || !!p.shot?.startsWith("homePhone");
+  const [lead, ...wide] = parts.filter((p) => !isPhone(p));
+  const phone = parts.find(isPhone);
   return (
     <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
       <div className={`${wrap} py-20 lg:py-28`}>
@@ -372,7 +373,8 @@ export default function Home() {
     <Shell page={page}>
       <Hero />
       <Platform />
-      <PullRequests />
+      <ShotSection id="pull-requests" />
+      <ShotSection id="navigator" />
       <HowItWorks />
       <ARealOne />
       <AfterThePullRequest />
