@@ -91,17 +91,17 @@ export function PlanSteps({ run }: { run: string }) {
 }
 
 /** The plan a run waits on: read it, then approve it or say what to change. */
-export function PlanSheet({ run, onClose, onAnswered }: { run: string | null; onClose: () => void; onAnswered: (approved: boolean) => void }) {
+export function PlanSheet({ run, onClose, onAnswered, startChanging = false }: { run: string | null; onClose: () => void; onAnswered: (approved: boolean) => void; /** Opens with "Change the plan" already open (Navigator's Plan more). */ startChanging?: boolean }) {
   const { plan, error } = usePlan(run);
   const [changing, setChanging] = useState(false);
   const [words, setWords] = useState("");
   const [busy, setBusy] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   useEffect(() => {
-    setChanging(false);
+    setChanging(startChanging);
     setWords("");
     setSendError(null);
-  }, [run]);
+  }, [run, startChanging]);
 
   const send = async (approve: boolean) => {
     if (!run || !plan?.awaiting_ok) return;

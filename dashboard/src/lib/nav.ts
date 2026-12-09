@@ -7,7 +7,7 @@
 import { ANY_CHANGE } from "./capabilities";
 import { KNOWLEDGE_HREF, normalizePath } from "./routes";
 
-export type NavIconKey = "foryou" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
+export type NavIconKey = "foryou" | "course" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
 
 export interface NavPage {
   href: string;
@@ -46,6 +46,17 @@ export const NAV_SECTIONS: NavSection[] = [
     pages: [{ href: "/foryou", label: "For you" }],
     alsoUnder: ["/inbox"],
     countKey: "foryou",
+  },
+  {
+    // The team's project manager: the Jira sprint (or kanban board) with where
+    // every ticket is, the order of work between tickets, what CoderHelm
+    // suggests and what is stuck (lib/navigator.ts). A ticket opens beside it
+    // (/navigator?item=KEY). Reading it is everyone's ("view"). On a phone it is
+    // in the Menu sheet, not the bottom bar, so the bar's four places don't move.
+    key: "course",
+    label: "Navigator",
+    icon: "course",
+    pages: [{ href: "/navigator", label: "Navigator", need: "view" }],
   },
   { key: "runs", label: "Runs", icon: "runs", pages: [{ href: "/", label: "Runs" }], alsoUnder: ["/runs"] },
   // Every open pull request in the installed repos, people's and CoderHelm's,

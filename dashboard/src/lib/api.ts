@@ -2,6 +2,7 @@ import { apiBase } from "@/lib/runtime-config";
 import type {
   AgentEvent, AgentKey, Approval, ApprovalCan, Choice, PolicyView, Preset, Rule, TestResult, Via,
 } from "@/lib/agent-policy";
+import type { AcceptResult, BoardChoice, CourseData, NewRule, Rule as CourseRule } from "@/lib/navigator";
 
 /**
  * Words for a failed request when the server sent no message of its own (the
@@ -559,6 +560,21 @@ export const api = {
       body: JSON.stringify({ name }),
     }),
 
+  // Navigator: the team's board, its order rules and CoderHelm's suggestions.
+  course: (board?: string, sprint?: string) => {
+    const q = new URLSearchParams();
+    if (board) q.set("board", board);
+    if (sprint) q.set("sprint", sprint);
+    const query = q.toString();
+    return request<CourseData>(`/api/navigator${query ? `?${query}` : ""}`);
+  },
+  courseBoards: () => request<{ boards: BoardChoice[] }>("/api/navigator/boards"),
+  courseAddRule: (body: NewRule) => request<CourseRule>("/api/navigator/rules", { method: "POST", body: JSON.stringify(body) }),
+  courseRemoveRule: (id: string) => request<void>(`/api/navigator/rules/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  courseAccept: (id: string) => request<AcceptResult>(`/api/navigator/suggestions/${encodeURIComponent(id)}/accept`, { method: "POST", body: "{}" }),
+  courseDismiss: (id: string) => request<void>(`/api/navigator/suggestions/${encodeURIComponent(id)}/dismiss`, { method: "POST", body: "{}" }),
+  /** Not in the first contract: the ticket's owner takes it back from CoderHelm. An older server answers 404. */
+  courseGiveBack: (key: string) => request<{ message?: string | null }>(`/api/navigator/items/${encodeURIComponent(key)}/give-back`, { method: "POST", body: "{}" }),
   // Runs
   /**
    * One page of runs, newest first. `q` searches ticket key or number, title,
