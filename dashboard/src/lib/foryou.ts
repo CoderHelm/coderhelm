@@ -319,7 +319,7 @@ export interface ForYou {
       /** The Jira account id when linked (an older backend sends none). */
       account_id?: string | null;
       /** How it was linked: a code or a pick are the person's own; email and name are matches they can change. */
-      method?: "code" | "manual" | "email" | "name" | null;
+      method?: "code" | "atlassian" | "manual" | "email" | "name" | null;
       suggestion: { account_id: string; name: string; why: string; /** Tickets the account was seen on (an older backend sends none). */ seen_on?: string[] } | null;
     };
   };
@@ -421,7 +421,7 @@ export const foryouApi = {
     request<{ effect?: string; snoozed_until?: string; undone?: boolean; added?: boolean }>("/api/foryou/suggestions", { method: "POST", body: JSON.stringify(body) }),
   givePreview: (key: string) => request<GivePreview>(`/api/foryou/give?key=${encodeURIComponent(key)}`),
   give: (key: string, planFirst: boolean) => request<{ state: string; ticket: string; message: string; plan_first: boolean }>("/api/foryou/give", { method: "POST", body: JSON.stringify({ key, plan_first: planFirst }) }),
-  linkCode: () => request<{ code: string; expires_at: string; steps: string[] }>("/api/foryou/link/jira", { method: "POST", body: "{}" }),
+  linkCode: () => request<{ code: string; expires_at: string; steps: string[]; atlassian?: boolean }>("/api/foryou/link/jira", { method: "POST", body: "{}" }),
   unlink: () => request<{ unlinked: boolean }>("/api/foryou/link/jira", { method: "DELETE" }),
   plan: (run: string) => request<RunPlan>(`/api/foryou/plan?run=${encodeURIComponent(run)}`),
   nudge: (repo: string, number: number) => request<{ nudged: boolean; to: string; comment_url: string; until: number; effect: string }>("/api/foryou/nudge", { method: "POST", body: JSON.stringify({ repo, number }) }),
@@ -576,6 +576,50 @@ export function githubLinkHref(base: string, back: string = hereNow()): string {
   return `${base}/auth/github?purpose=user_link&return_to=${encodeURIComponent(back)}`;
 }
 
+const LINK_PENDING = "ch-github-link-pending";
+const LINK_TRIED = "ch-github-link-tried";
+const LINK_WAIT_MS = 10 * 60_000;
+
+function fresh(key: string, now: number): { back: string } | null {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { at?: number; back?: string };
+    return typeof v.at === "number" && now - v.at < LINK_WAIT_MS ? { back: typeof v.back === "string" ? v.back : "/foryou/" } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The API answered Link with `github_link=signin` (no standing session when
+ * it was pressed): remember to carry on once the person is signed in.
+ * Returns false when a continued link already came back the same way, so a
+ * session that cannot be read never loops.
+ */
+export function rememberLinkAfterSignIn(back: string, now: number = Date.now()): boolean {
+  if (fresh(LINK_TRIED, now)) return false;
+  try {
+    sessionStorage.setItem(LINK_PENDING, JSON.stringify({ at: now, back }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The page to carry the link on from, once signed in; taken once. */
+export function takeLinkAfterSignIn(now: number = Date.now()): string | null {
+  const p = fresh(LINK_PENDING, now);
+  if (!p) return null;
+  try {
+    sessionStorage.removeItem(LINK_PENDING);
+    sessionStorage.setItem(LINK_TRIED, JSON.stringify({ at: now }));
+  } catch {
+    return null;
+  }
+  return p.back;
+}
+
 /** What the page shows for the `github_link` word the API puts on the return address. */
 export function githubLinkWords(code: string): { ok: boolean; text: string } {
   switch (code) {
@@ -588,11 +632,49 @@ export function githubLinkWords(code: string): { ok: boolean; text: string } {
         ok: false,
         text: "This CoderHelm can't sign people in with GitHub yet. An admin needs to finish the GitHub App: the install's user-authorization callback URL is its address followed by /auth/github/callback, set under the app's settings on GitHub (Callback URL), and the app's client id and secret stored for the install. See the self-host guide, GitHub App.",
       };
+    case "signin":
+      return { ok: false, text: "GitHub wasn't linked: your CoderHelm sign-in had ended. Sign in, then press Link again." };
     case "expired":
       return { ok: false, text: "GitHub wasn't linked: your CoderHelm sign-in had ended or the link took too long. Sign in again and press Link once more." };
     case "okta_team_only":
       return { ok: false, text: "GitHub wasn't linked: your team signs in with Okta, which doesn't link other accounts." };
     default:
       return { ok: false, text: "GitHub wasn't linked: GitHub or CoderHelm couldn't finish. Try again; if it keeps happening, ask an admin to check the GitHub App." };
+  }
+}
+
+// ── Linking your own Jira account with Atlassian ─────────────────────
+
+/**
+ * Where "Link with Atlassian" goes: this install's own Atlassian sign-in for
+ * a personal link (it asks Atlassian who you are, nothing in Jira), which
+ * returns to `back`, the page and query the person started from. It never
+ * changes the team's Jira connection.
+ */
+export function atlassianLinkHref(base: string, back: string = hereNow()): string {
+  return `${base}/auth/atlassian-link?return_to=${encodeURIComponent(back)}`;
+}
+
+/** What the page shows for the `atlassian_link` word the API puts on the return address. */
+export function atlassianLinkWords(code: string, name?: string | null): { ok: boolean; text: string } {
+  switch (code) {
+    case "linked":
+      return { ok: true, text: name ? `Linked as ${name} (Atlassian). Your sprint shows here now.` : "Linked with Atlassian. Your sprint shows here now." };
+    case "cancelled":
+      return { ok: false, text: "Jira wasn't linked: the sign-in was cancelled on Atlassian. You can try again, or use a code." };
+    case "wrong_site":
+      return { ok: false, text: "That Atlassian account can't reach your team's Jira site, so it wasn't linked. Sign in with the account you use for that site, or use a code from Jira." };
+    case "no_site":
+      return { ok: false, text: "Your team's Jira isn't connected yet, so there is no site to check. An admin connects it in Settings, then you can link." };
+    case "taken":
+      return { ok: false, text: "That Jira account is already linked to another CoderHelm user, who linked it themselves. They unlink it on their For you page first." };
+    case "not_set_up":
+      return { ok: false, text: "Atlassian sign-in isn't set up for this CoderHelm. Use a code from Jira instead." };
+    case "expired":
+      return { ok: false, text: "Jira wasn't linked: your CoderHelm sign-in had ended or the link took too long. Press Link again." };
+    case "team_only":
+      return { ok: false, text: "Jira wasn't linked: your team's single sign-on doesn't link other accounts. Use a code from Jira instead." };
+    default:
+      return { ok: false, text: "Jira wasn't linked: Atlassian or CoderHelm couldn't finish. Try again, or use a code." };
   }
 }

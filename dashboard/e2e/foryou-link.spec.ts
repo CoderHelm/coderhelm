@@ -134,3 +134,20 @@ test("every button on the accounts card does something: Link GitHub, Link Jira, 
   await to;
   expect(seen).toHaveLength(1);
 });
+
+test("a link pressed with no standing session carries on after sign-in, to the same page, once", async ({ page }) => {
+  const seen: string[] = [];
+  await openForYou(page, "busy", DESKTOP, [], { mutate: noGithub });
+  await stubGithub(page, seen);
+  // The API sent the person back with `signin`: after sign-in the link starts by itself.
+  const to = authorizeRequest(page);
+  await page.goto("/foryou/?tab=sprint&github_link=signin");
+  await to;
+  expect(seen).toHaveLength(1);
+  expect(decodeURIComponent(seen[0])).toContain("purpose=user_link&return_to=/foryou/?tab=sprint");
+  expect(seen[0]).not.toContain("github_link");
+  // Coming back with `signin` again (the session still can't be read) does not loop: it says so.
+  await page.goto("/foryou/?tab=sprint&github_link=signin");
+  await expect(page.getByTestId("fy-link-note")).toContainText("Sign in, then press Link again");
+  expect(seen).toHaveLength(1);
+});

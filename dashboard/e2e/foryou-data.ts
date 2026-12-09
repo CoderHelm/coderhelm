@@ -284,7 +284,7 @@ export const PLAN_097 = {
   },
 };
 
-export async function mockForYou(page: Page, state: ForYouState = "busy", sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void } = {}) {
+export async function mockForYou(page: Page, state: ForYouState = "busy", sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; atlassian?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void } = {}) {
   // Plans and security findings waiting on Dana come from their own
   // endpoints; empty unless a test asks for them.
   await mockNeedSources(page, state === "old" ? {} : opts.decisions ? {} : { plans: "empty", security: "empty" });
@@ -413,14 +413,14 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
         body = JSON.parse(JSON.stringify(body));
         body.accounts.jira = { state: "linked", name: "Dana Ortiz", suggestion: null };
       }
-      return json(route, { code: "K7QF-2MXA-9RTB-HC4D", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), steps: ["Open any issue in Jira.", "Open the issue's ••• menu and choose Link my CoderHelm account.", "Paste this code and choose Link my account."] });
+      return json(route, { code: "K7QF-2MXA-9RTB-HC4D", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), steps: ["Open any issue in Jira.", "Open the issue's ••• menu and choose Link my CoderHelm account.", "Paste this code and choose Link my account."], atlassian: !!opts.atlassian });
     }
     if (p === "/api/foryou/link/jira/not-me") return json(route, { ok: true });
     return json(route, { error: "Not mocked" }, 404);
   });
 }
 
-export async function openForYou(page: Page, state: ForYouState = "busy", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void } = {}) {
+export async function openForYou(page: Page, state: ForYouState = "busy", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; atlassian?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void } = {}) {
   await mockForYou(page, state, sent, opts);
   await hideDevOverlay(page);
   await skipLanding(page);
