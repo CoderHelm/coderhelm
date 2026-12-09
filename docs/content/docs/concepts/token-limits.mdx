@@ -39,6 +39,21 @@ The first, second and last numbers are team settings: an admin changes them unde
 
 A **daily usage alarm** emails the team's admins once when a day's use is several times the team's usual: three times the median of the last two weeks, and never below half a million tokens.
 
+## Where tokens went, and the daily ceiling
+
+Runs are only one place tokens go. Reviews, the app map, alerts, chat and the rest spend too, so every model call is also counted by the hour, under its feature and under the run or pull request it was for. Under the limits on the same page, **Where tokens went** shows today and the last 7 days by feature, then the runs and pull requests that spent most. Anything with no feature named, anything paused, anything over its usual and any run or pull request that spent on several days is listed first. Admins and owners see it, with dollars.
+
+Three things keep it from going unnoticed:
+
+- **An hourly watch.** Once an hour each feature's last hour is compared with the same hour on earlier days, and its day with the median of the last 14 days. A feature over three times its usual (and over a few dollars) is emailed to the team's admins within the hour: the feature, the dollars, the runs or pull requests that spent most, and a link to this page. It is the same email as the token warning, and each feature is told once per hour or day.
+- **A daily ceiling per feature.** The default is four times the feature's 14 day median and never under $25 a day. Admins can set their own on the page. At the ceiling the feature's automatic work (runs, reviews, the app map, alerts, follow-ups and the other background work) pauses until the next UTC day and the admins are emailed; an admin can **Resume today** at any time. Chat, the Chat page and questions to a team agent are never paused.
+- **Nothing is counted without a feature.** Every model call goes through one recorder. A call made outside any feature is still counted and shows as unattributed, and the build fails if code calls a model without the recorder.
+
+Work that has already been done is not paid for twice:
+
+- A pull request commit that CoderHelm already reviewed is reviewed again only when a person asks (the re-request button, a reply) or when the first review did not finish. A new reviewer release, a label, a push of the same commit or a handoff returns the standing verdict instead. A description edit starts at most three reviews of one commit.
+- The app map's journeys are traced a few at a time each day. A first map or a new screen may use up to $10 a day; keeping journeys current after code changed uses up to $3 a day, and journeys that never finished use $1 a day, so a push never spends a first map's day again.
+
 ## What keeps spend down
 
 - Reviews are written on a lighter model measured against the strongest one, and the strongest model checks each one. See [Which model writes reviews](/getting-started/reviewer#which-model-writes-reviews).

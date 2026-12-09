@@ -48,6 +48,15 @@ const base: Handler = ({ method, path }) => {
       ],
     };
   }
+  // Where tokens went: long names for the runs and pull requests that spent.
+  if (path === "/api/usage/where") {
+    const f = (feature: string, over: Record<string, unknown> = {}) => ({ feature, usd: 41.5, calls: 600, usual_day_usd: 0.5, ceiling_usd: 25, own_ceiling: false, pausable: true, paused: false, flagged: false, unattributed: false, ...over });
+    const who = (feature: string, repeated: boolean) => ({ feature, subject: `pull request ${ORG}_${TOKEN}`, usd: 9.4, calls: 60, repeated });
+    return {
+      day: "2026-01-02", today: [f("other", { pausable: false, unattributed: true }), f("app_map", { paused: true, flagged: true }), f("review")], week: [f("app_map"), f("review")],
+      unattributed_today_usd: 0.74, unattributed_week_usd: 2.1, top_today: [who("review", false)], top_week: [who("review", true)], repeated: [who("review", true)], hourly_rows: 48,
+    };
+  }
   if (path === "/api/settings/budget") return { max_new_tokens: 10_000_000, max_cache_read_tokens: 60_000_000, max_cache_write_tokens: 8_000_000, legacy: false, max_tokens: 0, limit_counts_cache: false };
   // A shell banner on every page, with an unbroken token and a long link.
   if (path === "/api/banners") return { banners: [{ id: "b_wide", type: "warning", dismissible: true, message: `Scheduled maintenance for ${TOKEN}`, link_text: LONG_URL, link_url: LONG_URL }] };
