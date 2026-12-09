@@ -127,6 +127,10 @@ export interface CourseData {
   /** Tickets with no plan yet, so their order is unknown (limited to the view). */
   unplanned?: string[];
   unplanned_count?: number;
+  /** What Mine is built on: a linked Jira account, or none (only the viewer's pull requests). */
+  mine_basis?: "linked" | "none";
+  /** A Jira account the viewer's own pull requests point at, to be confirmed in For you. */
+  mine_suggested?: { account_id: string; name: string } | null;
 }
 
 export interface BoardChoice {
