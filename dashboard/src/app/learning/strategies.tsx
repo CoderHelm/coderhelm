@@ -50,7 +50,7 @@ function Row({ agent, s, canManage, busy, onAct }: { agent: string; s: StrategyR
         </h4>
         <StatusPill tone={st.tone}>{st.label}</StatusPill>
       </div>
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         <div>
           <dt className="text-xs text-fg-muted">Budget</dt>
           <dd className="tabular-nums text-fg" data-testid={`factor-${agent}-${s.key}`}>{factorText(s.factor)}</dd>
