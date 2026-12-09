@@ -63,7 +63,11 @@ for (const size of SIZES) {
           const sizes = await chart.locator("text").evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize) * (e.getBoundingClientRect().height / Math.max(1, (e as SVGTextElement).getBBox().height))));
           expect(Math.max(...sizes), "axis labels are at most 13px on screen").toBeLessThanOrEqual(13.5);
           // A mark shows its tooltip on hover, and it goes away after.
-          await chart.getByTestId("aging-dot").first().hover();
+          // The chart finds the mark nearest the pointer, so the pointer goes to the mark itself.
+          const dot = chart.getByTestId("aging-dot").first();
+          await dot.scrollIntoViewIfNeeded();
+          const m = (await dot.locator("path, circle, rect, polygon").first().boundingBox())!;
+          await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2);
           await expect(page.locator('[role="tooltip"]:visible')).toHaveCount(1);
           await page.mouse.move(0, 0);
           await expect(page.locator('[role="tooltip"]:visible')).toHaveCount(0);

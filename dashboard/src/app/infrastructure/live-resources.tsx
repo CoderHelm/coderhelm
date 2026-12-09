@@ -19,6 +19,7 @@ import { linkButton, primaryButton } from "@/components/ui";
 import { KIND_LABEL, countWords, findingHref, infraApi, versionWords, type InfraAccount, type InfraResource } from "@/lib/infra-security";
 import { ExposureText, MissingReads, dayWords } from "../security/infrastructure/parts";
 import { OutLink } from "../security/parts";
+import { fileUrl } from "@/lib/links";
 
 /** The two views of Insights › Infrastructure, as tabs. */
 export function InfraViews({ value }: { value: "review" | "running" }) {
@@ -125,7 +126,7 @@ function ResourceRow({ r }: { r: InfraResource }) {
   const version = versionWords(r);
   const d = r.defined_in;
   const where = d ? [d.repo, d.file ? `${d.file}${d.line ? `:${d.line}` : ""}` : "", d.address].filter(Boolean).join(" · ") : "";
-  const whereHref = d?.repo && d.file ? `https://github.com/${d.repo}/blob/HEAD/${d.file}${d.line ? `#L${d.line}` : ""}` : null;
+  const whereHref = d?.repo && d.file ? fileUrl(d.repo, "HEAD", d.file, d.line) : null;
   return (
     <ListRow
       testId="resource-row"

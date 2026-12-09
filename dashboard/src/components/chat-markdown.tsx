@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { markdownCode } from "./markdown-code";
+import { markdownLinkProps } from "@/lib/links";
 
 interface MdNode {
   type: string;
@@ -66,7 +67,7 @@ function components(tone: ChatMarkdownTone): Partial<Components> {
     ol: ({ children }) => <ol className={`list-decimal pl-5 marker:text-fg-subtle text-sm ${body} mb-2 last:mb-0 space-y-1 ${MEASURE}`}>{children}</ol>,
     li: ({ children }) => <li className={`${lead} [&>ul]:mt-1 [&>ol]:mt-1 [&>ul]:mb-0 [&>ol]:mb-0`}>{children}</li>,
     ...markdownCode,
-    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-strong underline underline-offset-2">{children}</a>,
+    a: ({ href, children }) => <a href={href} {...markdownLinkProps(href)} className="text-accent hover:text-accent-strong underline underline-offset-2">{children}</a>,
     blockquote: ({ children }) => <blockquote className={`border-l-2 border-line-emphasis pl-3 text-sm text-fg-muted italic mb-2 last:mb-0 ${MEASURE}`}>{children}</blockquote>,
     table: ({ children }) => <div className="overflow-x-auto mb-2 last:mb-0 rounded-lg border border-line"><table className="text-sm text-fg-secondary border-collapse w-full">{children}</table></div>,
     thead: ({ children }) => <thead className="bg-hover">{children}</thead>,
@@ -120,7 +121,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
                   {label}
                 </button>
               ) : (
-                <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent-strong underline underline-offset-2">
+                <a href={href} {...markdownLinkProps(href)} className="text-accent hover:text-accent-strong underline underline-offset-2">
                   {label}
                 </a>
               ),

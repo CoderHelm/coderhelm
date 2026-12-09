@@ -27,6 +27,7 @@ import { helpHref, helpTargetFromUrl } from "@/lib/support";
 import { runListLook } from "./run-status";
 import { timeAgo } from "./list/time";
 import { focusRing } from "./ui";
+import { runHref } from "@/lib/links";
 
 type Scope = "runs" | "prs" | "releases" | "plans" | "sources" | "skills" | "members" | "pages" | "actions";
 
@@ -400,7 +401,7 @@ function serverEntries(r: SearchResults): Entry[] {
       group: "runs",
       label: x.title || x.ticket_id || "Untitled run",
       sub: [x.ticket_id && x.ticket_id !== x.title ? x.ticket_id : "", x.repo, runListLook(x.status, x.pause).label, timeAgo(x.created_at)].filter(Boolean).join(" · "),
-      href: `/runs/detail?id=${encodeURIComponent(x.run_id)}`,
+      href: runHref(x.run_id),
     })),
     ...r.reviews.map<Entry>((x) => ({
       id: `pr:${x.repo}#${x.pr_number}`,

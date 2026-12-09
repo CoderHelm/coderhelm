@@ -5,6 +5,7 @@
 
 import type { SkillKind } from "./skills";
 import { apiBase } from "@/lib/runtime-config";
+import { issueUrl } from "@/lib/links";
 
 
 /** "apply": given in full by its "Always apply" setting. "agent_tool": one
@@ -167,7 +168,7 @@ export function actionPhrase(e: Pick<SkillAccessEvent, "action" | "by">): string
 /** Where the work lives: a GitHub link for "owner/name#12", else plain text. */
 export function originHref(origin: string): string {
   const m = /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(origin);
-  return m ? `https://github.com/${m[1]}/issues/${m[2]}` : "";
+  return m ? issueUrl(m[1], m[2]) ?? "" : "";
 }
 
 export type Range = "24h" | "7d" | "30d" | "all";

@@ -46,6 +46,7 @@ import { Menu } from "@/components/menu";
 import { RolesMatrix } from "@/components/roles-matrix";
 import { useSignInMethods } from "@/hooks/use-sign-in-methods";
 import { CustomRoles } from "@/components/custom-roles";
+import { userUrl } from "@/lib/links";
 
 const ROLE_STYLE: Record<string, string> = {
   owner: "border-warn-line bg-warn-soft text-warn",
@@ -544,7 +545,7 @@ function RoleChip({ role, label }: { role: string; label: string }) {
 function GithubLink({ login }: { login: string }) {
   return (
     <a
-      href={`https://github.com/${encodeURIComponent(login)}`}
+      href={userUrl(login) ?? undefined}
       target="_blank"
       rel="noreferrer"
       className={`inline-flex items-center gap-1 rounded text-fg-muted hover:text-fg ${focusRing}`}

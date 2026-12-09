@@ -1,5 +1,6 @@
 "use client";
 
+import { runHref, isGithubUrl, ticketUrl } from "@/lib/links";
 import { useCan } from "@/hooks/use-can";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -25,6 +26,7 @@ import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
 import { RunAnswered, RunQuestions } from "./run-questions";
 import { AsksHistory, WaitingOnYou, useRunApprovals } from "./agent-asks";
 import { WorkUsedLine } from "@/components/work-used";
+import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
 import { StatTile } from "@/components/stat-tile";
@@ -173,7 +175,7 @@ function useNow(on: boolean): number {
 }
 
 function RunDetailInner() {
-  const searchParams = useSearchParams();
+  const jiraSite = useJiraSite();  const searchParams = useSearchParams();
   const router = useRouter();
   const runId = searchParams.get("id") ?? "";
   const [run, setRun] = useState<RunDetail | null>(null);
@@ -603,7 +605,7 @@ function RunDetailInner() {
   // Every tab names itself, Overview included: a run still planning opens on
   // its plan when no tab is named, so an unnamed Overview link would land on
   // the Plan tab again.
-  const tabHref = (t: RunTab) => `/runs/detail?id=${encodeURIComponent(runId)}&tab=${t}`;
+  const tabHref = (t: RunTab) => runHref(runId, { tab: t });
   const sourceWord = run.ticket_source === "jira" ? "Jira ticket" : run.ticket_source === "alert" ? "Alert" : "Issue";
   // "your-team/web#1234" in "your-team/web" says the repo twice: show "Issue #1234".
   const ticketShort = run.ticket_id && run.repo && run.ticket_id.startsWith(`${run.repo}#`) ? `#${run.ticket_id.slice(run.repo.length + 1)}` : run.ticket_id;
@@ -1544,7 +1546,16 @@ function RunDetailInner() {
                 <>
                   {/* CoderHelm's own tickets (a flaky test, a log finding) have an internal id, not a ticket people know. */}
                   <dt className="text-fg-muted">{!run.trigger || ["jira", "github", "plan"].includes(run.trigger.kind) ? "Ticket" : "Internal ID"}</dt>
-                  <dd className="min-w-0 [overflow-wrap:anywhere] text-fg">{run.ticket_id}</dd>
+                  <dd className="min-w-0 [overflow-wrap:anywhere] text-fg">
+                    {ticketUrl(run.ticket_id, jiraSite) ? (
+                      <a href={ticketUrl(run.ticket_id, jiraSite) ?? undefined} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2" data-testid="run-ticket-link">
+                        {run.ticket_id}
+                        <span className="sr-only"> (opens in Jira in a new tab)</span>
+                      </a>
+                    ) : (
+                      run.ticket_id
+                    )}
+                  </dd>
                 </>
               )}
               <dt className="text-fg-muted">Started</dt>
@@ -1595,7 +1606,7 @@ function finishedStanding(standing: RunMergeStanding): RunMergeStanding {
 function WithPrLink({ line, number, url }: { line: string; number?: number | null; url?: string | null }) {
   const token = number ? `#${number}` : "";
   const at = token ? line.indexOf(token) : -1;
-  if (at < 0 || !url || !url.startsWith("https://github.com/")) return <>{line}</>;
+  if (at < 0 || !isGithubUrl(url)) return <>{line}</>;
   return (
     <>
       {line.slice(0, at)}
@@ -1647,7 +1658,7 @@ function standingLink(standing: RunMergeStanding) {
       </Link>
     );
   }
-  if (link.startsWith("https://github.com/")) {
+  if (isGithubUrl(link)) {
     return (
       <a href={link} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} gap-1.5`} data-testid="merge-standing-link">
         {standing.code === "repo_requires_person_review" ? "Open the branch rules on GitHub" : "Open the setting on GitHub"}

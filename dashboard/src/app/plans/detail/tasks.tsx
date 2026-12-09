@@ -11,6 +11,7 @@ import { buttonClass, focusRing, inputClass, secondaryButton, smallSecondaryButt
 import { EmptyState } from "@/components/empty-state";
 import { Select } from "@/components/select";
 import { PrChip, TASK_ORDER, money, taskFinished, taskState, taskStatusLook } from "../status";
+import { runHref } from "@/lib/links";
 
 // The plan's tasks: one row per task with its state, its pull requests as
 // chips coloured by checks and review, its attempts and cost, and marks for
@@ -347,7 +348,7 @@ function TaskRow({
                     .reverse()
                     .map((r, i) => (
                       <li key={r.run_id} className="flex flex-wrap items-center gap-x-2">
-                        <Link href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`} className={`rounded text-fg-secondary hover:underline ${focusRing}`}>
+                        <Link href={runHref(r.run_id)} className={`rounded text-fg-secondary hover:underline ${focusRing}`}>
                           Attempt {runs.length - i}
                         </Link>
                         <span>{r.status.replace(/_/g, " ")}</span>

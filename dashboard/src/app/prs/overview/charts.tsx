@@ -9,6 +9,7 @@
 // Every mark carries its meaning in words or shape; colour only repeats it.
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { OverviewDot, OverviewPercentiles, PrStage, PrsOverview } from "@/lib/api";
 import { focusRing, smallSecondaryButton } from "@/components/ui";
@@ -67,6 +68,8 @@ export function MixLegend() {
   );
 }
 
+/** How close, in px, the pointer must be to a mark for a click or hover to count. */
+const HIT = 11;
 const HOUR = 3600;
 const DAY = 86_400;
 
@@ -255,9 +258,25 @@ export function AgingChart({
   const placed = dots.map((d) => ({ d, cx: x(d.stage, d.key), cy: y(d.age_secs) }));
 
   const svgRef = useRef<SVGSVGElement>(null);
+  const router = useRouter();
+  const [hot, setHot] = useState(false);
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [tip, setTip] = useState<{ d: OverviewDot; cx: number; cy: number } | null>(null);
+
+  // The mark under the pointer, by distance: stacked hit circles would hand a click to whichever mark was drawn last.
+  const nearest = (px: number, py: number) => {
+    let best: (typeof placed)[number] | null = null;
+    let bd = HIT * HIT;
+    for (const p of placed) {
+      const d2 = (p.cx - px) ** 2 + (p.cy - py) ** 2;
+      if (d2 <= bd) {
+        bd = d2;
+        best = p;
+      }
+    }
+    return best;
+  };
 
   const toLocal = (e: ReactPointerEvent) => {
     const r = svgRef.current!.getBoundingClientRect();
@@ -305,7 +324,7 @@ export function AgingChart({
           </button>
         )}
       </div>
-      <div ref={wrapRef} className="relative min-w-0" onPointerLeave={() => setTip(null)}>
+      <div ref={wrapRef} className="relative min-w-0" onPointerLeave={() => { setTip(null); setHot(false); }}>
         <svg
           ref={svgRef}
           role="group"
@@ -316,14 +335,21 @@ export function AgingChart({
           className="block max-w-full touch-none select-none"
           data-testid="aging-chart"
           onPointerDown={(e) => {
-            if ((e.target as Element).closest("a")) return;
+            // The main button only: a right click opens the browser's menu, a middle click scrolls.
+            if (e.button !== 0) return;
             const { px, py } = toLocal(e);
             setDrag({ x0: px, y0: py, x1: px, y1: py });
             (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
           }}
+          style={{ cursor: hot ? "pointer" : drag ? "crosshair" : undefined }}
           onPointerMove={(e) => {
-            if (!drag) return;
             const { px, py } = toLocal(e);
+            if (!drag) {
+              const n = nearest(px, py);
+              setHot(!!n);
+              setTip(n ? { d: n.d, cx: n.cx, cy: n.cy } : null);
+              return;
+            }
             setDrag({ ...drag, x1: px, y1: py });
           }}
           onPointerUp={() => {
@@ -332,7 +358,10 @@ export function AgingChart({
             const [ya, yb] = [Math.min(drag.y0, drag.y1), Math.max(drag.y0, drag.y1)];
             setDrag(null);
             if (xb - xa < 4 && yb - ya < 4) {
-              select(null);
+              // A click, not a drag: on a mark it opens that pull request.
+              const n = nearest(drag.x0, drag.y0);
+              if (n) router.push(prHref(n.d.key, scope));
+              else select(null);
               return;
             }
             select(new Set(placed.filter((p) => p.cx >= xa && p.cx <= xb && p.cy >= ya && p.cy <= yb).map((p) => p.d.key)));
@@ -396,18 +425,16 @@ export function AgingChart({
                 href={prHref(d.key, scope)}
                 aria-label={dotLabel(d)}
                 className={`aging-dot outline-none ${focusRing}`}
+                style={{ pointerEvents: "none" }}
                 data-testid="aging-dot"
                 data-marks={marksOf(d).join(" ")}
                 data-shape={d.coderhelm ? "hexagon" : d.author_type === "bot" ? "square" : "circle"}
                 data-band={d.band ?? ""}
                 data-idle={d.idle ? "true" : undefined}
                 data-main-blocked={d.main_blocked ? "true" : undefined}
-                onPointerEnter={show}
                 onFocus={show}
                 onBlur={() => setTip(null)}
               >
-                {/* A larger, invisible target than the mark itself */}
-                <circle cx={cx} cy={cy} r="9" className="fill-transparent" />
                 <Mark d={d} cx={cx} cy={cy} cls={cls} />
               </Link>
             );
@@ -449,6 +476,9 @@ function Tip({ d, cx, cy, width }: { d: OverviewDot; cx: number; cy: number; wid
         {d.band ? ` · past ${d.band}` : ""}
         {d.idle ? " · idle" : ""}
         {d.main_blocked ? " · red main" : ""}
+      </span>
+      <span className="mt-0.5 block text-fg-muted" data-testid="aging-tip-go">
+        Click or press Enter to open it here, with a link to GitHub
       </span>
     </div>
   );
