@@ -241,6 +241,10 @@ export function HScroll({ label, heading, children, testId, itemClass }: { label
     const next = { start: el.scrollLeft > 1, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 };
     setEdge((p) => (p.start === next.start && p.end === next.end ? p : next));
   }, []);
+  // Accepting or dismissing a card removes a child without changing the
+  // scroller's own size and without a scroll event, so the observers are set
+  // up again, and the edges measured, whenever the count changes.
+  const count = Array.isArray(children) ? children.length : 1;
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -253,7 +257,7 @@ export function HScroll({ label, heading, children, testId, itemClass }: { label
       el.removeEventListener("scroll", measure);
       ro.disconnect();
     };
-  }, [measure]);
+  }, [measure, count]);
   const by = (dir: 1 | -1) => box.current?.scrollBy({ left: dir * box.current.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const arrow = "inline-flex h-8 w-8 items-center justify-center rounded-md border border-line-strong bg-control text-fg-secondary hover:bg-control-hover disabled:opacity-40 disabled:hover:bg-control";
   return (

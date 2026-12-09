@@ -231,13 +231,17 @@ export function since(v: string | number | null | undefined, now = Date.now()): 
 
 const MONTH_DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 
+/** "Dec 1", or "" when the time is unknown or not a time. */
+function dayLabel(iso: string | null | undefined): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", MONTH_DAY) : "";
+}
+
 /** "Dec 1 to Dec 12", or "" when either end is unknown. */
 export function sprintDates(s: CourseData["sprint"]): string {
-  if (!s?.start || !s?.end) return "";
-  const a = Date.parse(s.start);
-  const b = Date.parse(s.end);
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return "";
-  return `${new Date(a).toLocaleDateString("en-US", MONTH_DAY)} to ${new Date(b).toLocaleDateString("en-US", MONTH_DAY)}`;
+  const a = dayLabel(s?.start);
+  const b = dayLabel(s?.end);
+  return a && b ? `${a} to ${b}` : "";
 }
 
 /** "4 days left", "1 day left", "ends today", "ended", or "" when the end is unknown. */
@@ -251,10 +255,9 @@ export function daysLeft(s: CourseData["sprint"], now = Date.now()): string {
   return `${days} ${days === 1 ? "day" : "days"} left`;
 }
 
+/** "Dec 12": the day the sprint ends, or "". */
 export function endDate(s: CourseData["sprint"]): string {
-  if (!s?.end) return "";
-  const end = Date.parse(s.end);
-  return Number.isFinite(end) ? new Date(end).toLocaleDateString("en-US", MONTH_DAY) : "";
+  return dayLabel(s?.end);
 }
 
 /** The address of a view of the board. Keeps the board and sprint; `item` opens a ticket. */

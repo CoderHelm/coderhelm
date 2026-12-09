@@ -376,6 +376,39 @@ test("giving back on a server without it says so and hides the button", async ({
   await expect(page.getByTestId("course-give-back")).toHaveCount(0);
 });
 
+test("a missing give-back on one ticket does not hide it on the next", async ({ page }) => {
+  await open(page, "scrum", { noGiveBack: true });
+  await card(page, "ACME-246").click();
+  await page.getByTestId("course-give-back").click();
+  await page.getByRole("button", { name: "Give it back" }).click();
+  await expect(page.getByTestId("course-give-back")).toHaveCount(0);
+  // Back to the board, then another ticket CoderHelm has: the drawer stays
+  // mounted, and the button is there again.
+  await page.goBack();
+  await expect(page.getByTestId("course-ticket")).toBeHidden();
+  await card(page, "ACME-241").click();
+  await expect(page.getByTestId("course-ticket")).toBeVisible();
+  await expect(page.getByTestId("course-give-back")).toBeVisible();
+});
+
+test("the arrows are measured again when a suggestion leaves the row", async ({ page }) => {
+  await page.clock.install();
+  await open(page, "scrum", {}, "/course", { width: 760, height: 900 });
+  const next = page.getByTestId("course-suggestion-row-next");
+  const cards = page.getByTestId("course-suggestion");
+  // Two cards fit at this width: with more there is more to the right.
+  await expect(cards.first()).toBeVisible();
+  expect(await cards.count()).toBeGreaterThan(2);
+  await expect(next).toBeEnabled();
+  // Not now on cards until two are left: nothing is left to scroll to, and
+  // the arrow says so without any scroll or resize.
+  while ((await cards.count()) > 2) {
+    await cards.first().getByTestId("course-dismiss").click();
+    await page.clock.runFor(7000);
+  }
+  await expect(next).toBeDisabled();
+});
+
 test("the picker changes the board", async ({ page }) => {
   await open(page);
   await page.getByRole("combobox", { name: "Board and sprint" }).click();

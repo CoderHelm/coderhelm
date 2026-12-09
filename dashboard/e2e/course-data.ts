@@ -325,6 +325,10 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
 
 export async function openCourse(page: Page, state: CourseState = "scrum", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: CourseOpts = {}, path = "/course") {
   await mockCourse(page, state, sent, opts);
+  // The data is "2 minutes ago" as of `now`; the page's clock stands there
+  // too, so a slow shard that runs the spec long after the worker started
+  // reads the same times as a fast one.
+  await page.clock.setFixedTime(new Date(now));
   await hideDevOverlay(page);
   await skipLanding(page);
   await page.setViewportSize(viewport);

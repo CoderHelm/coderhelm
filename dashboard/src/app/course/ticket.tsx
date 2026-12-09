@@ -217,6 +217,9 @@ export function TicketDrawer({
 
   useEffect(() => {
     setRemoveFailed(null);
+    // The drawer stays mounted between tickets: one ticket's missing give-back
+    // (a 404 may only mean that ticket is gone) says nothing about the next.
+    setBackMissing(false);
   }, [itemKey]);
 
   const mine = data?.rules.filter((r) => r.subject_key === itemKey) ?? [];
