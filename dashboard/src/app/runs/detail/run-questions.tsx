@@ -7,6 +7,7 @@ import { buttonClass, fullWidthOnPhone, inputClass, linkButton, primaryButton } 
 import { ExternalLinkIcon } from "@/components/icons";
 import { Time } from "@/components/list";
 import { useToast } from "@/components/toast";
+import { runHref } from "@/lib/links";
 
 // A run that stopped to ask: its questions in plain words, each with why it
 // matters, and (for people who may start runs) one answer box per question.
@@ -222,7 +223,7 @@ export function RunAnswered({ run }: { run: RunDetail }) {
       </dl>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {run.continued_run_id && (
-          <Link href={`/runs/detail?id=${encodeURIComponent(run.continued_run_id)}`} className={`${primaryButton} ${fullWidthOnPhone}`}>
+          <Link href={runHref(run.continued_run_id)} className={`${primaryButton} ${fullWidthOnPhone}`}>
             Open the run that continued
           </Link>
         )}

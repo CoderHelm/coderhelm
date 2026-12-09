@@ -25,6 +25,8 @@ import { FindingCard, SEVERITY_TONE, sentence } from "../finding-card";
 import { statusLook } from "../status";
 import { isSessionId, sessionForReview, sessionHref } from "../session/session";
 import { SessionActivity, SessionOverview } from "../session/sections";
+import { prUrlOrRepo } from "@/lib/links";
+import { commitUrl } from "@/lib/links";
 
 export default function ReviewDetailGuarded() {
   return (
@@ -272,7 +274,7 @@ function useReviewSession(review: Review | null) {
 const externalLink = `rounded hover:underline ${focusRing}`;
 
 function Header({ review, title }: { review: Review; title: string }) {
-  const prUrl = `https://github.com/${review.repo}/pull/${review.pr_number}`;
+  const prUrl = prUrlOrRepo(review.repo, review.pr_number);
   const sha = review.head_sha;
   const posted = postedNote(review.verdict, review.posted_as);
   const trigger = triggeredBy(review.trigger);
@@ -314,7 +316,7 @@ function Header({ review, title }: { review: Review; title: string }) {
         {trigger && <li>{trigger}</li>}
         {sha && (
           <li>
-            <a href={`https://github.com/${review.repo}/commit/${sha}`} target="_blank" rel="noreferrer" title={`Reviewed commit ${sha}`} className={`text-fg-secondary ${externalLink}`}>
+            <a href={commitUrl(review.repo, sha) ?? prUrl} target="_blank" rel="noreferrer" title={`Reviewed commit ${sha}`} className={`text-fg-secondary ${externalLink}`}>
               Commit {sha.slice(0, 7)}
             </a>
           </li>

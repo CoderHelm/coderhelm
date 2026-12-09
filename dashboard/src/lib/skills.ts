@@ -1,4 +1,5 @@
 import { apiBase } from "@/lib/runtime-config";
+import { fileUrl as blobUrl } from "@/lib/links";
 // A team's skills, read from a connected repository: written guidance the
 // agents can read. Text only; nothing from the repository is ever run.
 
@@ -511,7 +512,7 @@ export const isTry = (a: Pick<AgentAsk, "by">) => a.by.endsWith(" (try)");
 
 /** Where a file is on GitHub at the commit CoderHelm read. */
 export const fileUrl = (repo: string, sha: string, path: string) =>
-  `https://github.com/${repo}/blob/${sha || "HEAD"}/${path.split("/").map(encodeURIComponent).join("/")}`;
+  blobUrl(repo, sha || "HEAD", path) ?? "";
 
 /** A description too thin for CoderHelm's agents to know when to ask. */
 export const thinDescription = (d: string) => d.trim().length < 40;

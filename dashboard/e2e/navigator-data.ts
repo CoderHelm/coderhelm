@@ -153,6 +153,86 @@ export function kanban(): CourseData {
   };
 }
 
+// ── A real-sized sprint ────────────────────────────────────────────────
+// 110 invented tickets for one team, as the page now gets them: eight people,
+// long titles, stages with nothing in them, 24 tickets with no plan, and a
+// viewer (Dana Ortiz) who holds 7 of them. The server narrows to the view.
+
+export const PEOPLE = ["Dana Ortiz", "Marco Diaz", "Priya Raman", "Tomas Lindqvist", "Ayesha Rahman-Whitfield", "Jun Park", "Keiko Tanaka-Montgomery", "Samir Haddad"];
+const LONG = [
+  "Show delivery windows at checkout, with the saved address and the carrier's cut-off for same-day orders",
+  "Retry the nightly export when the queue is full and report which tenant it skipped",
+  "Cache the shipping rates per postcode and clear them when a carrier changes its table",
+  "Rename the orders table columns without breaking the reporting views that read them",
+  "Stop the receipt email from repeating the billing address on every line of a long order",
+  "Add a health check to the worker",
+  "Fix the date picker on small screens",
+  "Move the address autocomplete behind the new gateway and keep the old route for one release",
+];
+const STAGE_MIX: Stage[] = ["to_plan", "to_plan", "ready", "building", "building", "in_review", "in_review", "in_review", "merged"];
+
+/** All 110 tickets of the active sprint (no ticket is "deployed" or "done": those columns are empty). */
+function bigItems(): CourseItem[] {
+  return Array.from({ length: 110 }, (_, n) => {
+    const key = `ACME-${400 + n}`;
+    const stage = STAGE_MIX[n % STAGE_MIX.length];
+    const who = n < 7 ? "Dana Ortiz" : PEOPLE[1 + ((n * 3 + 1) % (PEOPLE.length - 1))];
+    const agent = n >= 7 && n % 11 === 5;
+    return item({
+      key,
+      title: `${LONG[n % LONG.length]}${n % 4 === 0 ? " (follow up from the review of the last sprint)" : ""}`,
+      stage,
+      assignee: agent ? ch : n >= 7 && n % 17 === 3 ? nobody : person(who),
+      jira_status: stage === "to_plan" ? "To Do" : stage === "ready" ? "Ready" : stage === "building" ? "In Progress" : stage === "in_review" ? "In Review" : "Done",
+      status_line: stage === "to_plan" ? "Not started" : stage === "building" ? "Branch pushed yesterday" : stage === "in_review" ? "PR #" + (500 + n) + ", waiting for a review" : stage === "merged" ? "Merged, not deployed" : "Ready to build",
+      pr: stage === "in_review" || stage === "merged" ? { number: 500 + n, repo: "acme/web", state: stage === "merged" ? "merged" : "open", review: "none", checks: "checks green", url: `https://github.com/acme/web/pull/${500 + n}` } : null,
+    });
+  });
+}
+
+/** The tickets the viewer's page answers with for `view`. */
+export function big(view: "mine" | "everyone" = "mine"): CourseData {
+  const all = bigItems();
+  const mine = all.filter((i) => i.assignee.name === "Dana Ortiz");
+  const items = view === "mine" ? mine : all;
+  // Every fifth ticket has no plan, and the first three: 24 of the 110 (and 3 of Dana's 7).
+  const unplannedAll = all.filter((_, n) => n % 5 === 2 || n <= 2).slice(0, 24).map((i) => i.key);
+  const unplanned = unplannedAll.filter((k) => items.some((i) => i.key === k));
+  const stuckAll = [
+    { key: "ACME-402", kind: "review_waiting", since: ago(60 * 52), reason: "acme/web#902 has waited 2 days for a review since it was opened or marked ready. Dana Ortiz has been asked and has not reviewed." },
+    { key: "ACME-409", kind: "checks_red", since: ago(60 * 9), reason: "e2e-checkout on acme/web#909 has been red for 9 hours with no push since." },
+    { key: "ACME-430", kind: "needs_input", since: ago(60 * 30), reason: "The run has waited 1 day for an answer on the plan: which carrier table to read." },
+    { key: "ACME-455", kind: "review_waiting", since: ago(60 * 80), reason: "acme/web#955 has waited 3 days for a review since it was opened or marked ready. No one has been asked to review it." },
+  ];
+  const stuck = stuckAll.filter((x) => items.some((i) => i.key === x.key));
+  const keys = new Set(items.map((i) => i.key));
+  const suggestions: CourseSuggestion[] = [
+    { id: "sg_plan", kind: "plan_more", text: `${unplanned.length} tickets have no plan yet`, why: "CoderHelm reads a plan to learn what each ticket changes, so it can order them.", evidence: [], action: { kind: "plan", label: "Plan them", payload: { keys: unplanned } }, keys: unplanned },
+  ];
+  return {
+    board: { id: "b1", name: "Acme Scrum board", kind: "scrum" },
+    sprint: { id: "s24", name: "Sprint 24", start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) },
+    synced_at: ago(2),
+    forecast: { likely_done: Math.round(items.length * 0.6), total: items.length, by_stage: byStage(items), at_risk: stuck.slice(0, 2).map((x) => ({ key: x.key, reason: "has been waiting longer than this team usually does" })) },
+    items,
+    rules: [],
+    waves: [{ label: "Now, in parallel", why: "No shared files, so these run at once", keys: items.slice(0, 6).map((i) => i.key) }],
+    suggestions,
+    stuck: stuck.filter((x) => keys.has(x.key)),
+    unknowns: unplanned.length ? [`${unplanned.length} ${unplanned.length === 1 ? "ticket has" : "tickets have"} no plan yet, so ${unplanned.length === 1 ? "its" : "their"} order is unknown.`] : [],
+    view,
+    counts: { mine: mine.length, everyone: all.length },
+    sprints: [
+      { id: "s24", name: "Sprint 24", tickets: 110, chosen: true },
+      { id: "s31", name: "Platform sprint 9", tickets: 14, chosen: false },
+    ],
+    left_out: 63,
+    age_seconds: 0,
+    unplanned,
+    unplanned_count: unplanned.length,
+  };
+}
+
 export const BOARDS = [
   { id: "b1", name: "Acme Scrum board", kind: "scrum" as const, sprints: [{ id: "s24", name: "Sprint 24", state: "active" }, { id: "s25", name: "Sprint 25", state: "future" }] },
   { id: "b2", name: "Acme Platform flow", kind: "kanban" as const },
@@ -183,7 +263,7 @@ export interface Sent {
   body: string;
 }
 
-export type CourseState = "scrum" | "kanban" | "loading" | "error" | "old" | "not_connected" | "app_old" | "no_sprint" | "empty";
+export type CourseState = "scrum" | "kanban" | "big" | "unread" | "loading" | "error" | "old" | "not_connected" | "app_old" | "no_sprint" | "empty";
 
 export interface CourseOpts {
   /** Suggestion ids whose accept fails with a server message. */
@@ -198,6 +278,16 @@ export interface CourseOpts {
   noGiveBack?: boolean;
   /** Answer the picker's boards with nothing. */
   noBoards?: boolean;
+  /** Every GET /api/navigator query string, in order (the page's view and refresh asks). */
+  requests?: string[];
+  /** How old the Jira read is, in seconds. */
+  age?: number;
+  /** A read that asks for refresh=1 fails (a 502). */
+  failRefresh?: boolean;
+  /** The server fails the read for this view (a 502 with a message). */
+  failView?: "mine" | "everyone";
+  /** Changes each real-sized answer before it is sent. */
+  tweak?: (d: CourseData) => void;
   mutate?: (d: CourseData) => void;
 }
 
@@ -259,13 +349,23 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
 
     if (p === "/api/navigator" && m === "GET") {
       if (state === "loading") await new Promise((r) => setTimeout(r, 60_000));
+      if (state === "unread") return json(route, { error: "Jira didn't say which sprint each ticket is in, so Navigator can't tell your sprint from the rest. In Jira, check that the CoderHelm app can read the Sprint field (Apps, CoderHelm), then reload.", code: "jira_failed" }, 502);
       if (state === "error") return json(route, { error: "The board couldn't be read from Jira." }, 502);
       if (state === "old") return json(route, { error: "Not found" }, 404);
       if (state === "not_connected") return json(route, { error: "Jira isn't connected.", code: "jira_not_connected" }, 409);
       if (state === "app_old") return json(route, { error: "The CoderHelm Jira app is too old.", code: "jira_app_old" }, 409);
       const q = new URL(req.url()).searchParams;
+      opts.requests?.push(q.toString());
       if (q.get("board") === "b2") return json(route, { ...kanban() });
-      return json(route, data);
+      if (state === "big") {
+        const v = q.get("view") === "everyone" ? "everyone" : "mine";
+        if (opts.failRefresh && q.get("refresh") === "1") return json(route, { error: "Jira didn't answer." }, 502);
+        if (opts.failView === v) return json(route, { error: "The board couldn't be read from Jira." }, 502);
+        const d = { ...big(v), age_seconds: opts.age ?? 0 };
+        opts.tweak?.(d);
+        return json(route, d);
+      }
+      return json(route, opts.age ? { ...data, age_seconds: opts.age } : data);
     }
     if (p === "/api/navigator/boards") return json(route, { boards: opts.noBoards ? [] : BOARDS });
     if (p === "/api/navigator/rules" && m === "POST") {

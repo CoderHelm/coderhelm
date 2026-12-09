@@ -154,6 +154,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     if (p === "/api/support/badge") return json(route, { waiting: 0, queue_open: null });
     if (p === "/api/integrations") return json(route, { can_edit: false, items: [], migrated: 0 });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "your-team", status: "active", current: true }] });
+    if (p === "/api/integrations/jira/config") return json(route, { default_project: "ACME", trigger_label: "coderhelm", list_projects_url: "", create_ticket_url: "", add_comment_url: "", site_url: "https://acme.atlassian.net", projects: [] });
     if (p === "/api/plugins/catalog") return json(route, { plugins: [{ id: "linear", name: "Linear" }] });
     if (p === "/api/skills/asks") return json(route, { asks: db.asks });
     if (p === "/api/skills/used") return json(route, { skills: [], agents: [], sources: [], standards: [] });
@@ -1005,4 +1006,22 @@ test("the run tabs fit a phone, and the tasks sit right under the progress", asy
   expect(tasks!.y).toBeLessThan(time!.y);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+
+test("a Jira run's ticket is a link to the team's own Jira site, and its pull request link goes to GitHub", async ({ page }) => {
+  await mockApi(page, { run: baseRun({ ticket_source: "jira", ticket_id: "ACME-12", trigger: { kind: "jira" } }) });
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A&tab=details");
+  const ticket = page.getByTestId("run-ticket-link");
+  await expect(ticket).toHaveAttribute("href", "https://acme.atlassian.net/browse/ACME-12");
+  await expect(ticket).toHaveAttribute("target", "_blank");
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A");
+  await expect(page.getByRole("link", { name: /Open pull request #101/ }).first()).toHaveAttribute("href", "https://github.com/your-team/web/pull/101");
+});
+
+test("a GitHub issue run's id stays plain text: no Jira link is built for it", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/runs/detail/?id=01RUNDONE000000000000000A&tab=details");
+  await expect(page.getByText("your-team/web#1234").first()).toBeVisible();
+  await expect(page.getByTestId("run-ticket-link")).toHaveCount(0);
 });

@@ -18,6 +18,7 @@ import { Problem } from "@/components/problem";
 import { ListSkeleton, RepoFilter } from "@/components/list";
 import { formatDate } from "@/components/list/time";
 import { Code } from "@/components/settings";
+import { fileUrl } from "@/lib/links";
 
 const SEVERITY: Record<InfraFinding["severity"], { label: string; tone: "error" | "warning" | "neutral"; icon: React.ReactNode; color: string }> = {
   error: { label: "Issue", tone: "error", icon: <AlertCircleIcon />, color: "text-bad" },
@@ -47,7 +48,7 @@ function fixPrompt(f: InfraFinding, repo: string | null): string {
 
 function FindingCard({ finding, repo }: { finding: InfraFinding; repo: string | null }) {
   const sev = SEVERITY[finding.severity] ?? SEVERITY.info;
-  const fileHref = repo && finding.file ? `https://github.com/${repo}/blob/HEAD/${finding.file.replace(/^\/+/, "")}` : null;
+  const fileHref = repo && finding.file ? fileUrl(repo, "HEAD", finding.file) : null;
   return (
     <li className={`${cardClass} flex gap-3`} data-testid="infra-finding">
       <span className={`mt-0.5 shrink-0 ${sev.color}`} aria-hidden="true">{sev.icon}</span>

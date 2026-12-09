@@ -6,6 +6,7 @@ import { api, type DecisionRate, type DecisionsAnalytics } from "@/lib/api";
 import { StatGrid, StatTile } from "@/components/stat-tile";
 import { Section } from "@/components/page";
 import { Table } from "@/components/charts";
+import { runHref } from "@/lib/links";
 
 const OUTCOME: Record<string, string> = {
   answered_default: "Answered with the default",
@@ -27,7 +28,7 @@ function basis(r: DecisionRate, what: string) {
 }
 
 function where(e: DecisionRate["examples"][number]) {
-  if (e.run_id) return <Link href={`/runs/detail?id=${e.run_id}`} className="text-fg underline-offset-2 hover:underline">Open run</Link>;
+  if (e.run_id) return <Link href={runHref(e.run_id)} className="text-fg underline-offset-2 hover:underline">Open run</Link>;
   if (e.repo && e.pr_number) return `${e.repo} #${e.pr_number}`;
   return "—";
 }

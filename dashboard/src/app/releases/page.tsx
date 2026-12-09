@@ -40,6 +40,7 @@ import {
   useTeamRepos,
   type Tone,
 } from "@/components/list";
+import { compareUrl, prUrlOrRepo, repoUrl } from "@/lib/links";
 
 // The characters the backend accepts in a tag (anything else is a bare 400).
 const TAG_PATTERN = /^[A-Za-z0-9._+/-]{1,200}$/;
@@ -702,7 +703,7 @@ function ReleaseRow({
             {r.github_release_url && <ExternalLink href={r.github_release_url}>GitHub release</ExternalLink>}
             {r.confluence_url.startsWith("http") && <ExternalLink href={r.confluence_url}>Confluence page</ExternalLink>}
             {r.prev_tag && (
-              <ExternalLink href={`https://github.com/${r.repo}/compare/${encodeURIComponent(r.prev_tag)}...${encodeURIComponent(r.tag)}`}>
+              <ExternalLink href={compareUrl(r.repo, r.prev_tag, r.tag) ?? repoUrl(r.repo) ?? ""}>
                 <span>
                   Changes since <span className="font-mono text-xs">{r.prev_tag}</span>
                 </span>
@@ -716,7 +717,7 @@ function ReleaseRow({
                 {prs.map((n) => (
                   <li key={n}>
                     <a
-                      href={`https://github.com/${r.repo}/pull/${n}`}
+                      href={prUrlOrRepo(r.repo, n)}
                       target="_blank"
                       rel="noreferrer"
                       className={`rounded text-sm text-fg-secondary hover:text-fg hover:underline ${focusRing}`}

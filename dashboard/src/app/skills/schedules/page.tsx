@@ -31,6 +31,7 @@ import {
   basisLabel,
   sourceLabel,
 } from "@/lib/skill-runs";
+import { runHref } from "@/lib/links";
 
 const WHEN: { value: "off" | "always" | "failure"; label: string }[] = [
   { value: "off", label: "Never (the run page only)" },
@@ -46,8 +47,8 @@ const STATUS_TONE: Record<SkillRunEntry["status"], "neutral" | "info" | "success
   needs_access: "warning",
 };
 
-function runHref(runId: string, output?: string): string {
-  return `/runs/detail?id=${encodeURIComponent(runId)}${output ? `&output=${encodeURIComponent(output)}#outputs` : ""}`;
+function outputHref(runId: string, output?: string): string {
+  return runHref(runId, { output });
 }
 
 function Field({ label, hint, children, htmlFor }: { label: string; hint?: string; children: React.ReactNode; htmlFor: string }) {
@@ -389,7 +390,7 @@ function History({ id }: { id: string }) {
           </Link>
           <span className="text-fg-muted">{r.trigger === "manual" ? `Run now by ${r.requested_by}` : "On schedule"}</span>
           {r.report && (
-            <Link className={linkButton} href={runHref(r.run_id, r.report)}>
+            <Link className={linkButton} href={outputHref(r.run_id, r.report)}>
               View report
             </Link>
           )}

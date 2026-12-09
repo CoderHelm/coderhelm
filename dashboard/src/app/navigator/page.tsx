@@ -31,7 +31,7 @@ import { courseHref, doneWords, sprintDates, daysLeft, type BoardChoice, type Co
 import { forYouChanged, waited } from "@/lib/foryou";
 import { PlanSheet } from "../foryou/plan";
 import { GiveSheet, type GiveTarget } from "../foryou/give-sheet";
-import { Board, Forecast, NextInOrder, StageList, StuckCard, SuggestionCard, SuggestionRow, Unknowns, Waves, type Local } from "./parts";
+import { Board, Forecast, NextInOrder, StageList, StuckCard, SuggestionCard, SuggestionRow, UnplannedLine, Unknowns, ViewSwitch, Waves, type Local } from "./parts";
 import { RuleForm } from "./rule-form";
 import { TicketDrawer } from "./ticket";
 
@@ -41,7 +41,14 @@ const DISMISS_HOLD_MS = 6_000;
 /** How long a done suggestion stays in place, so its Undo can be reached. */
 const DONE_HOLD_MS = 8_000;
 
-type Status = "loading" | "ok" | "error" | "not_connected" | "app_old" | "old";
+type Status = "loading" | "ok" | "error" | "not_connected" | "app_old" | "old" | "unread";
+
+/** How old a read is, in words. */
+function ageWords(secs: number): string {
+  if (secs < 90) return `${Math.max(1, Math.round(secs))} seconds`;
+  const m = Math.round(secs / 60);
+  return m === 1 ? "1 minute" : `${m} minutes`;
+}
 
 export default function CoursePageGuarded() {
   return (
@@ -85,8 +92,14 @@ function CoursePage() {
   const router = useRouter();
   const { toast } = useToast();
   const phone = usePhone();
-  const [params, setParams] = useListParams({ board: "", sprint: "", view: "", item: "" });
-  const { board, sprint, view, item } = params;
+  const [params, setParams] = useListParams({ board: "", sprint: "", view: "", tab: "", item: "" });
+  const { board, sprint, item } = params;
+  // Older links used view=order for the second tab.
+  const tab = params.tab || (params.view === "order" ? "order" : "");
+  // A page load opens on Mine. Only an address that says view=everyone opens
+  // on Everyone; picking it here lasts for this visit and is never stored.
+  const [who, setWho] = useState<"mine" | "everyone">(params.view === "everyone" ? "everyone" : "mine");
+  const [switching, setSwitching] = useState(false);
 
   const [data, setData] = useState<CourseData | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -98,6 +111,8 @@ function CoursePage() {
   const [ruleOpen, setRuleOpen] = useState(false);
   const seq = useRef(0);
   const haveData = useRef(false);
+  // The view the data on screen was read for, so a switch that fails goes back.
+  const shownView = useRef<"mine" | "everyone">(params.view === "everyone" ? "everyone" : "mine");
   const timers = useRef(new Map<string, number>());
   const pendingDismiss = useRef(new Set<string>());
   const opener = useRef<HTMLElement | null>(null);
@@ -105,38 +120,64 @@ function CoursePage() {
 
   // ── Reading ───────────────────────────────────────────────────────────
   const load = useCallback(
-    async (quiet = false) => {
+    async (quiet = false, refresh = false) => {
       const mine = ++seq.current;
       if (!quiet) setStatus("loading");
       try {
-        const d = await api.course(board || undefined, sprint || undefined);
+        const d = await api.course(board || undefined, sprint || undefined, who, refresh);
         if (mine !== seq.current) return;
         haveData.current = true;
+        shownView.current = d.view === "everyone" ? "everyone" : d.view === "mine" ? "mine" : who;
         setData(d);
         setStatus("ok");
+        setSwitching(false);
       } catch (e) {
+        setSwitching(false);
         if (mine !== seq.current) return;
         // A read in the background that fails leaves what is on screen.
-        if (quiet && haveData.current) return;
+        if (quiet && haveData.current) {
+          // A failed switch puts the toggle back on the view the screen shows.
+          if (who !== shownView.current) {
+            setWho(shownView.current);
+            toast("Couldn't switch the view. Showing the one you had.");
+          } else if (refresh) {
+            toast("Couldn't read Jira again. Showing the last read.", "error");
+          }
+          return;
+        }
         haveData.current = false;
         setData(null);
         if (e instanceof ApiError && e.code === "jira_not_connected") setStatus("not_connected");
         else if (e instanceof ApiError && e.code === "jira_app_old") setStatus("app_old");
         else if (e instanceof ApiError && !e.code && [404, 405, 501].includes(e.status)) setStatus("old");
+        else if (e instanceof ApiError && e.code === "jira_failed") {
+          setProblem(e.message);
+          setStatus("unread");
+        }
         else {
           setProblem(e instanceof ApiError ? e.message : String(e));
           setStatus("error");
         }
       }
     },
-    [board, sprint],
+    [board, sprint, who, toast],
   );
 
+  // A new board or sprint is a new page. Switching Mine and Everyone keeps
+  // what is on screen, dimmed, until the answer for the other view lands.
+  const lastWhere = useRef(`${board}|${sprint}`);
   useEffect(() => {
-    haveData.current = false;
-    setData(null);
-    void load();
-  }, [load]);
+    const here = `${board}|${sprint}`;
+    if (lastWhere.current !== here || !haveData.current) {
+      lastWhere.current = here;
+      haveData.current = false;
+      setData(null);
+      void load();
+    } else {
+      setSwitching(true);
+      void load(true);
+    }
+  }, [load, board, sprint]);
 
   useEffect(() => {
     let live = true;
@@ -276,7 +317,9 @@ function CoursePage() {
   }, [data]);
   const rail = useMemo(() => {
     const linked = new Set([...stuckSug.values()].map((s) => s.id));
-    const list = (data?.suggestions ?? []).filter((s) => !linked.has(s.id));
+    // The unplanned line carries the plan action; its suggestion is not shown twice.
+    const hasLine = (data?.unplanned_count ?? 0) > 0;
+    const list = (data?.suggestions ?? []).filter((s) => !linked.has(s.id) && !(hasLine && s.kind === "plan_more"));
     for (const [id, l] of Object.entries(local)) {
       if ((l.state === "accepted" || l.state === "dismissed") && !linked.has(id) && !list.some((s) => s.id === id)) list.splice(Math.min(l.index, list.length), 0, l.s);
     }
@@ -284,11 +327,12 @@ function CoursePage() {
   }, [data, local, stuckSug]);
   const open = rail.filter((s) => !local[s.id] || local[s.id].state === "error").length;
 
-  const where = { board, sprint, view };
-  const onOpenItem = (el: HTMLElement) => {
+  const where = { board, sprint, tab };
+  const unplannedKeys = useMemo(() => new Set(data?.unplanned ?? []), [data]);
+  const onOpenItem = useCallback((el: HTMLElement) => {
     opener.current = el;
     pushed.current = true;
-  };
+  }, []);
   useEffect(() => {
     if (!item) pushed.current = false;
   }, [item]);
@@ -337,6 +381,15 @@ function CoursePage() {
         <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${data.synced_at ? (stale ? "bg-warn-solid" : "bg-good-solid") : "bg-neutral-solid"}`} />
         {data.synced_at ? `Synced with Jira ${waited(data.synced_at) === "just now" ? "just now" : `${waited(data.synced_at)} ago`}` : "Sync time unknown"}
       </span>
+      {(data.age_seconds ?? 0) > 20 && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span data-testid="navigator-age">Read {ageWords(data.age_seconds ?? 0)} ago</span>
+          <button type="button" onClick={() => void load(true, true)} data-testid="navigator-refresh" className={`${buttonClass("ghost", "sm")} -my-1 text-accent`}>
+            Refresh
+          </button>
+        </>
+      )}
     </span>
   ) : undefined;
 
@@ -368,7 +421,31 @@ function CoursePage() {
     ) : undefined;
 
   // ── States that are not the board ────────────────────────────────────
+  const sprintSwitch =
+    data?.sprints && data.sprints.length > 1 ? (
+      <Select
+        aria-label="Active sprint"
+        value={data.sprints.find((x) => x.chosen)?.id ?? ""}
+        onChange={(v) => router.push(courseHref({ board, sprint: v }))}
+        options={data.sprints.map((x) => ({ value: x.id, label: `${x.name} (${x.tickets})` }))}
+        className="w-full sm:w-56"
+      />
+    ) : undefined;
   const header = <PageHeader title={title} eyebrow={eyebrow} actions={picker} />;
+  // Whose work, and which sprint, on one row under the title.
+  const toolbar = (
+    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="navigator-toolbar">
+      <div className="w-full sm:w-auto">
+        <ViewSwitch value={who} counts={data?.counts} busy={switching} onChange={setWho} />
+      </div>
+      {sprintSwitch}
+      {switching && (
+        <span role="status" className="text-xs text-fg-muted">
+          Updating
+        </span>
+      )}
+    </div>
+  );
 
   if (status === "loading") {
     return (
@@ -384,6 +461,16 @@ function CoursePage() {
         {header}
         <Problem title="Navigator couldn't be read" details={problem} onRetry={() => void load()} testId="navigator-error">
           Nothing was changed. Check your connection and try again.
+        </Problem>
+      </Page>
+    );
+  }
+  if (status === "unread") {
+    return (
+      <Page testId="navigator">
+        {header}
+        <Problem tone="warning" title="Jira's sprint couldn't be read" onRetry={() => void load()} testId="navigator-unread">
+          {problem}
         </Problem>
       </Page>
     );
@@ -437,6 +524,33 @@ function CoursePage() {
     );
   }
 
+  const unplannedN = data.unplanned_count ?? data.unplanned?.length ?? 0;
+  // The line is built from the count, never read back out of the server's words.
+  const planWords =
+    unplannedN > 0
+      ? `${unplannedN} ${unplannedN === 1 ? "ticket has" : "tickets have"} no plan yet, so ${unplannedN === 1 ? "its" : "their"} order is unknown.`
+      : undefined;
+  const plainUnknowns = data.unknowns.filter((u) => !/ no plan yet, so (its|their) order is unknown\.$/.test(u));
+  const planSug = data.suggestions.find((x) => x.kind === "plan_more");
+  const unplannedLine =
+    planWords && unplannedN > 0 ? (
+      <div className="mt-4">
+        <UnplannedLine
+          keys={data.unplanned ?? []}
+          count={unplannedN}
+          line={planWords}
+          where={where}
+          onOpen={onOpenItem}
+          onPlan={planSug ? () => accept(planSug) : () => setGive({ keys: data.unplanned ?? [], planFirst: true })}
+        />
+      </div>
+    ) : null;
+  const scopeNote =
+    data.board.kind === "scrum" && (data.left_out ?? 0) > 0 ? (
+      <p className="mt-3 text-xs text-fg-muted" data-testid="navigator-scope">
+        Showing {data.sprint?.name ?? "the active sprint"}. {data.left_out} {data.left_out === 1 ? "ticket" : "tickets"} of other or future sprints {data.left_out === 1 ? "is" : "are"} left out.
+      </p>
+    ) : null;
   const noSprint = data.board.kind === "scrum" && !data.sprint;
   const itemOpen = !!item;
 
@@ -504,6 +618,7 @@ function CoursePage() {
     return (
       <Page testId="navigator">
         {header}
+        {toolbar}
         {noSprint ? (
           <EmptyState icon={<NavigatorIcon />} title="No active sprint" testId="navigator-no-sprint">
             Navigator shows a sprint once one is started in Jira. Pick another board or sprint above, or start the next sprint in Jira.
@@ -513,7 +628,8 @@ function CoursePage() {
             Nothing is open here right now. Tickets show once they are in the sprint, or on the board&rsquo;s active columns.
           </EmptyState>
         )}
-        {data.unknowns.length > 0 && <div className="mt-4"><Unknowns lines={data.unknowns} /></div>}
+        {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
+        {unplannedLine}
         {sheets}
       </Page>
     );
@@ -545,8 +661,11 @@ function CoursePage() {
     return (
       <Page testId="navigator">
         {header}
+        {toolbar}
+        {scopeNote}
         <Forecast data={data} where={where} />
-        {data.unknowns.length > 0 && <div className="mt-4"><Unknowns lines={data.unknowns} /></div>}
+        {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
+        {unplannedLine}
         <Section title="Decide" id="navigator-decide">
           <div className="space-y-3" data-testid="navigator-decide">
             {stuckCards}
@@ -557,7 +676,7 @@ function CoursePage() {
           <NextInOrder data={data} where={where} onOpen={onOpenItem} />
         </Section>
         <Section title="Board" id="navigator-board">
-          <StageList items={data.items} where={where} stuckKeys={stuckKeys} onOpen={onOpenItem} />
+          <StageList items={data.items} where={where} stuckKeys={stuckKeys} unplanned={unplannedKeys} onOpen={onOpenItem} />
         </Section>
         {sheets}
       </Page>
@@ -566,26 +685,29 @@ function CoursePage() {
 
   const tabs = [
     { value: "board", label: "Board", href: courseHref({ board, sprint }) },
-    { value: "order", label: "Order of work", href: courseHref({ board, sprint, view: "order" }) },
+    { value: "order", label: "Order of work", href: courseHref({ board, sprint, tab: "order" }) },
   ];
   return (
     <Page testId="navigator">
       {header}
+      {toolbar}
+      {scopeNote}
       <Forecast data={data} where={where} />
-      {data.unknowns.length > 0 && <div className="mt-4"><Unknowns lines={data.unknowns} /></div>}
+      {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
+        {unplannedLine}
       {stuckCards.length > 0 && (
-        <Section title="Stuck" id="navigator-stuck">
+        <Section title={`Stuck (${stuckCards.length})`} id="navigator-stuck">
           <p className="mb-3 max-w-prose text-sm text-fg-muted">Work that has stopped moving, why, and the next step.</p>
           <div className="grid gap-3 md:grid-cols-2" data-testid="navigator-stuck-list">
             {stuckCards}
           </div>
         </Section>
       )}
-      <Tabs label="Navigator views" items={tabs} value={view === "order" ? "order" : "board"} className="mt-8" />
-      {view === "order" ? (
+      <Tabs label="Navigator views" items={tabs} value={tab === "order" ? "order" : "board"} className="mt-8" />
+      {tab === "order" ? (
         <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
           <div className="min-w-0 xl:order-1" data-testid="navigator-main" id="navigator-main">
-            <Waves data={data} where={where} stuckKeys={stuckKeys} onOpen={onOpenItem} onAddRule={() => setRuleOpen(true)} />
+            <Waves data={data} where={where} stuckKeys={stuckKeys} unplanned={unplannedKeys} onOpen={onOpenItem} onAddRule={() => setRuleOpen(true)} />
           </div>
           <aside aria-label="Suggestions from CoderHelm" className="min-w-0 xl:order-2" data-testid="navigator-rail">
             <SectionHeading count={`${open} open`}>Suggestions</SectionHeading>
@@ -595,7 +717,7 @@ function CoursePage() {
       ) : (
         <div className="mt-6 space-y-8" data-testid="navigator-main" id="navigator-main">
           <SuggestionRow cards={rail.map((s) => <div key={s.id} className="h-full [&>article]:h-full">{renderSuggestion(s)}</div>)} open={open} />
-          <Board items={data.items} where={where} stuckKeys={stuckKeys} onOpen={onOpenItem} />
+          <Board items={data.items} where={where} stuckKeys={stuckKeys} unplanned={unplannedKeys} onOpen={onOpenItem} />
         </div>
       )}
       {sheets}

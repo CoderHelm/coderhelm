@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { PlanSteps } from "./plan";
 import { cutAtWord, waited, type ActOp, type DismissReason, type Fit, type MoreAction, type NeedItem, type Note, type Suggestion, type Ticket, type WaitingItem, type WaitingSummary, type UnownedItem, type Withdrawn, type Work } from "@/lib/foryou";
+import { runHref } from "@/lib/links";
 
 /** CoderHelm's own mark beside what it does or suggests. */
 export function Mark({ className = "" }: { className?: string }) {
@@ -493,7 +494,7 @@ export function TicketRow({
               <Mark />
               {d.waiting_on_you ? "waiting on you" : d.label}
               {d.run_id && (
-                <Link href={`/runs/detail?id=${encodeURIComponent(d.run_id)}`} className={linkButton}>
+                <Link href={runHref(d.run_id)} className={linkButton}>
                   <span className="sr-only">Open the run for {t.key}</span>
                   <ChevronRightIcon />
                 </Link>

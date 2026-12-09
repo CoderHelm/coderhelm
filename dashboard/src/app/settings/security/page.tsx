@@ -20,13 +20,14 @@ import { ReplaceAuthenticator } from "@/components/replace-authenticator";
 import { isSelfHosted } from "@/lib/runtime-config";
 import type { MyTwoFactor } from "@/lib/api";
 import { QR_DARK, QR_LIGHT } from "@/lib/tokens";
+import { githubSettingsUrl } from "@/lib/links";
 
 /** The one name for it on this page and in Settings. */
 const TWO_STEP = "Two step sign in";
 
 /** How each sign-in provider is spelled, and where its own security settings live. */
 const PROVIDERS: Record<string, { name: string; settings: string }> = {
-  github: { name: "GitHub", settings: "https://github.com/settings/security" },
+  github: { name: "GitHub", settings: githubSettingsUrl("security") },
   google: { name: "Google", settings: "https://myaccount.google.com/security" },
   microsoft: { name: "Microsoft", settings: "https://mysignins.microsoft.com/security-info" },
   // Each organization's own Okta: no one address to link to.

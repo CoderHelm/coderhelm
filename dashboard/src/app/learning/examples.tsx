@@ -10,6 +10,7 @@ import { Code } from "@/components/settings/code";
 import { Section } from "@/components/page";
 import { Select } from "@/components/select";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
+import { prUrlOrRepo, runHref } from "@/lib/links";
 
 // "Examples in use": the past work the agents read before a review or a
 // change. One compact row each (title, why it is an example, tags, chips),
@@ -85,8 +86,7 @@ export function viewOf(e: LearningExemplar): ExampleView {
   return { e, title, summary, reason: e.reason || fallbackReason };
 }
 
-const prUrl = (repo: string, pr: number) => `https://github.com/${repo}/pull/${pr}`;
-const runHref = (id: string) => `/runs/detail?id=${encodeURIComponent(id)}`;
+const prUrl = (repo: string, pr: number) => prUrlOrRepo(repo, pr);
 
 /** Most used first, then the biggest reward either way. */
 function byUse(a: ExampleView, b: ExampleView) {

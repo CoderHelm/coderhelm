@@ -1,4 +1,5 @@
 import type { Review, ReviewFinding } from "@/lib/api";
+import { fileUrl as blobUrl } from "@/lib/links";
 
 // A review as its page shows it: the summary, the findings one by one, and
 // whatever else the text held. Reviews written since the findings were kept
@@ -104,7 +105,6 @@ export function bySeverity(a: Finding, b: Finding): number {
 
 /** github.com/<repo>/blob/<sha>/<path>#L<line>, or null when the commit is unknown. */
 export function fileUrl(repo: string, sha: string, file: string, line: number): string | null {
-  if (!repo || !sha || !file) return null;
-  const path = file.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
-  return `https://github.com/${repo}/blob/${sha}/${path}${line > 0 ? `#L${line}` : ""}`;
+  if (!sha) return null;
+  return blobUrl(repo, sha, file, line);
 }

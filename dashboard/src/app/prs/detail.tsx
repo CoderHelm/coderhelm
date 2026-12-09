@@ -9,6 +9,7 @@ import { SectionHeading } from "@/components/page";
 import { CoderHelmAvatar } from "@/components/support";
 import { focusRing, linkButton, secondaryButton } from "@/components/ui";
 import { actorWords, foldTimeline, isCoderHelm, ledgerLook, ledgerShares, longSecs, nextActor, RULE_WORDS, stateLook, type TimelineItem } from "./model";
+import { runHref, reviewSessionHref } from "@/lib/links";
 
 /** How often an open pull request is read again while the tab is visible. */
 const DETAIL_POLL_MS = 15_000;
@@ -203,12 +204,12 @@ export function PrDetailPanel({
                   </a>
                 )}
                 {pr.coderhelm?.run_id && (
-                  <Link href={`/runs/detail?id=${encodeURIComponent(pr.coderhelm.run_id)}`} className={`${secondaryButton} min-h-11 sm:min-h-9`}>
+                  <Link href={runHref(pr.coderhelm.run_id)} className={`${secondaryButton} min-h-11 sm:min-h-9`}>
                     CoderHelm&apos;s run
                   </Link>
                 )}
                 {pr.coderhelm?.session_id && (
-                  <Link href={`/reviewer/session?id=${encodeURIComponent(pr.coderhelm.session_id)}`} className={`${secondaryButton} min-h-11 sm:min-h-9`}>
+                  <Link href={reviewSessionHref(pr.coderhelm.session_id)} className={`${secondaryButton} min-h-11 sm:min-h-9`}>
                     CoderHelm&apos;s review
                   </Link>
                 )}
