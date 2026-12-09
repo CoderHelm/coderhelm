@@ -146,8 +146,21 @@ test("an old read says how old it is and Refresh asks Jira again", async ({ page
   await expect.poll(() => requests.some((r) => r.includes("refresh=1"))).toBe(true);
 });
 
+test("a Refresh that fails says so and keeps the last read", async ({ page }) => {
+  const requests: string[] = [];
+  await open(page, "big", { requests, age: 300, failRefresh: true });
+  await expect(page.getByTestId("navigator-card")).toHaveCount(7);
+  await page.getByTestId("navigator-refresh").click();
+  await expect(page.getByText("Couldn't read Jira again. Showing the last read.")).toBeVisible();
+  await expect(page.getByTestId("navigator-card")).toHaveCount(7);
+});
+
 test("110 tickets stay light: a column shows a first batch and the rest on request", async ({ page }) => {
   await open(page, "big", {}, "/navigator?view=everyone");
+  // The board has drawn: its columns and the first cards are there before they are counted.
+  await expect(page.getByTestId("navigator-column").first()).toBeVisible();
+  await expect(page.getByTestId("navigator-card").first()).toBeVisible();
+  await expect.poll(() => page.getByTestId("navigator-column").count()).toBeGreaterThanOrEqual(4);
   const cols = await page.getByTestId("navigator-column").count();
   const cards = await page.getByTestId("navigator-card").count();
   expect(cards).toBeLessThanOrEqual(cols * 12);

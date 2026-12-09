@@ -282,6 +282,8 @@ export interface CourseOpts {
   requests?: string[];
   /** How old the Jira read is, in seconds. */
   age?: number;
+  /** A read that asks for refresh=1 fails (a 502). */
+  failRefresh?: boolean;
   /** The server fails the read for this view (a 502 with a message). */
   failView?: "mine" | "everyone";
   /** Changes each real-sized answer before it is sent. */
@@ -357,6 +359,7 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
       if (q.get("board") === "b2") return json(route, { ...kanban() });
       if (state === "big") {
         const v = q.get("view") === "everyone" ? "everyone" : "mine";
+        if (opts.failRefresh && q.get("refresh") === "1") return json(route, { error: "Jira didn't answer." }, 502);
         if (opts.failView === v) return json(route, { error: "The board couldn't be read from Jira." }, 502);
         const d = { ...big(v), age_seconds: opts.age ?? 0 };
         opts.tweak?.(d);

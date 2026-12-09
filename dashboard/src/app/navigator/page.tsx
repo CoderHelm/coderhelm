@@ -140,6 +140,8 @@ function CoursePage() {
           if (who !== shownView.current) {
             setWho(shownView.current);
             toast("Couldn't switch the view. Showing the one you had.");
+          } else if (refresh) {
+            toast("Couldn't read Jira again. Showing the last read.", "error");
           }
           return;
         }

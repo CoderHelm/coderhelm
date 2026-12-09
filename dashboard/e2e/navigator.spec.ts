@@ -34,8 +34,11 @@ test.describe.configure({ mode: "parallel" });
 test("Navigator is in the menu, after For you", async ({ page }) => {
   await open(page);
   const nav = page.getByTestId("main-nav");
-  const names = await nav.getByRole("link").allInnerTexts();
-  expect(names.slice(0, 3).map((n) => n.trim())).toEqual(["For you", "Navigator", "Runs"]);
+  // The menu is drawn after the shell knows the person's role: wait for it, then compare.
+  await expect(nav.getByRole("link", { name: "Navigator" })).toBeVisible();
+  await expect
+    .poll(async () => (await nav.getByRole("link").allInnerTexts()).slice(0, 3).map((n) => n.trim()))
+    .toEqual(["For you", "Navigator", "Runs"]);
   await expect(nav.getByRole("link", { name: "Navigator" })).toHaveAttribute("aria-current", "page");
 });
 
@@ -115,6 +118,13 @@ test("the order of work is waves, each with why", async ({ page }) => {
   await expect(waves.nth(2)).toContainText("Migration 0042 adds orders.delivery_window");
   await expect(waves.nth(2).getByTestId("navigator-card")).toHaveCount(2);
   await expect(waves.nth(4)).toContainText("ACME-250");
+});
+
+test("an old link with view=order still opens the Order of work tab", async ({ page }) => {
+  await open(page, "scrum", {}, "/navigator?view=order");
+  await expect(page.getByTestId("navigator-waves")).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Navigator views" });
+  await expect(tabs.getByRole("link", { name: "Order of work" })).toHaveAttribute("aria-current", "page");
 });
 
 test("the tabs work from the keyboard and name the current view", async ({ page }) => {
