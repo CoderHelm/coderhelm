@@ -114,6 +114,19 @@ export interface CourseData {
   suggestions: CourseSuggestion[];
   stuck: Stuck[];
   unknowns: string[];
+  /** Which view the server answered: the viewer's own work, or everyone's. Older servers send none. */
+  view?: "mine" | "everyone";
+  /** Tickets in the sprint for each view. */
+  counts?: { mine: number; everyone: number };
+  /** The active sprints the read found; the page switches between them only when there is more than one. */
+  sprints?: { id: string; name: string; tickets: number; chosen: boolean }[];
+  /** Tickets left out of scope (other sprints, future sprints). */
+  left_out?: number;
+  /** How old the Jira read is, in seconds. */
+  age_seconds?: number;
+  /** Tickets with no plan yet, so their order is unknown (limited to the view). */
+  unplanned?: string[];
+  unplanned_count?: number;
 }
 
 export interface BoardChoice {
@@ -261,11 +274,11 @@ export function endDate(s: CourseData["sprint"]): string {
 }
 
 /** The address of a view of the board. Keeps the board and sprint; `item` opens a ticket. */
-export function courseHref(p: { board?: string; sprint?: string; view?: string; item?: string }): string {
+export function courseHref(p: { board?: string; sprint?: string; tab?: string; item?: string }): string {
   const q = new URLSearchParams();
   if (p.board) q.set("board", p.board);
   if (p.sprint) q.set("sprint", p.sprint);
-  if (p.view) q.set("view", p.view);
+  if (p.tab) q.set("tab", p.tab);
   if (p.item) q.set("item", p.item);
   const s = q.toString();
   return `/navigator${s ? `?${s}` : ""}`;

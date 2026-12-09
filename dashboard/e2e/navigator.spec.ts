@@ -34,8 +34,11 @@ test.describe.configure({ mode: "parallel" });
 test("Navigator is in the menu, after For you", async ({ page }) => {
   await open(page);
   const nav = page.getByTestId("main-nav");
-  const names = await nav.getByRole("link").allInnerTexts();
-  expect(names.slice(0, 3).map((n) => n.trim())).toEqual(["For you", "Navigator", "Runs"]);
+  // The menu is drawn after the shell knows the person's role: wait for it, then compare.
+  await expect(nav.getByRole("link", { name: "Navigator" })).toBeVisible();
+  await expect
+    .poll(async () => (await nav.getByRole("link").allInnerTexts()).slice(0, 3).map((n) => n.trim()))
+    .toEqual(["For you", "Navigator", "Runs"]);
   await expect(nav.getByRole("link", { name: "Navigator" })).toHaveAttribute("aria-current", "page");
 });
 
@@ -106,7 +109,7 @@ test("the board shows whole columns, scrolls a screenful at a time and reaches e
 test("the order of work is waves, each with why", async ({ page }) => {
   await open(page);
   await page.getByRole("link", { name: "Order of work" }).click();
-  await expect(page).toHaveURL(/view=order/);
+  await expect(page).toHaveURL(/tab=order/);
   const waves = page.getByTestId("navigator-wave");
   await expect(waves).toHaveCount(5);
   await expect(waves.nth(0)).toContainText("Now, in parallel");
@@ -115,6 +118,13 @@ test("the order of work is waves, each with why", async ({ page }) => {
   await expect(waves.nth(2)).toContainText("Migration 0042 adds orders.delivery_window");
   await expect(waves.nth(2).getByTestId("navigator-card")).toHaveCount(2);
   await expect(waves.nth(4)).toContainText("ACME-250");
+});
+
+test("an old link with view=order still opens the Order of work tab", async ({ page }) => {
+  await open(page, "scrum", {}, "/navigator?view=order");
+  await expect(page.getByTestId("navigator-waves")).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Navigator views" });
+  await expect(tabs.getByRole("link", { name: "Order of work" })).toHaveAttribute("aria-current", "page");
 });
 
 test("the tabs work from the keyboard and name the current view", async ({ page }) => {
@@ -127,7 +137,7 @@ test("the tabs work from the keyboard and name the current view", async ({ page 
 });
 
 test("an order rule can be added from the Order of work tab", async ({ page }) => {
-  const sent = await open(page, "scrum", {}, "/navigator?view=order");
+  const sent = await open(page, "scrum", {}, "/navigator?tab=order");
   await page.getByTestId("navigator-add-rule").click();
   const modal = page.getByTestId("navigator-rule-modal");
   await expect(modal).toBeVisible();
@@ -487,7 +497,7 @@ test("axe: the board, the order, a ticket, a phone and the states", async ({ pag
   await open(page);
   await expect(card(page, "ACME-241")).toBeVisible();
   await axe(page, "board");
-  await page.goto("/navigator?view=order");
+  await page.goto("/navigator?tab=order");
   await expect(page.getByTestId("navigator-wave").first()).toBeVisible();
   await axe(page, "order of work");
   await page.goto("/navigator?item=ACME-246");

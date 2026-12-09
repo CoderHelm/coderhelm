@@ -561,10 +561,13 @@ export const api = {
     }),
 
   // Navigator: the team's board, its order rules and CoderHelm's suggestions.
-  course: (board?: string, sprint?: string) => {
+  course: (board?: string, sprint?: string, view: "mine" | "everyone" = "mine", refresh = false) => {
     const q = new URLSearchParams();
     if (board) q.set("board", board);
     if (sprint) q.set("sprint", sprint);
+    // Always said: a page load is Mine unless it asked for everyone.
+    q.set("view", view);
+    if (refresh) q.set("refresh", "1");
     const query = q.toString();
     return request<CourseData>(`/api/navigator${query ? `?${query}` : ""}`);
   },

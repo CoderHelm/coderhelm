@@ -5,13 +5,13 @@
 // only draw what GET /api/navigator said; the page (page.tsx) owns the state.
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Callout } from "@/components/callout";
 import { cardClass, SectionHeading } from "@/components/page";
 import { FilePath } from "@/components/file-path";
 import { ChevronRightIcon } from "@/components/icons";
 import { TONES } from "@/components/list/status";
-import { buttonClass, focusRing } from "@/components/ui";
+import { buttonClass, focusRing, fullWidthOnPhone } from "@/components/ui";
 import {
   barParts,
   courseHref,
@@ -29,7 +29,7 @@ import {
 } from "@/lib/navigator";
 
 /** Where a link from the page goes: the same board and view, with a ticket open. */
-export type Where = { board?: string; sprint?: string; view?: string };
+export type Where = { board?: string; sprint?: string; tab?: string };
 export const itemLink = (w: Where, key: string) => courseHref({ ...w, item: key });
 
 // ── Chips ──────────────────────────────────────────────────────────────
@@ -157,6 +157,67 @@ export function Forecast({ data, where }: { data: CourseData; where: Where }) {
   );
 }
 
+/** Mine | Everyone, with the number of tickets each holds. Nothing here is remembered: a page load is Mine. */
+export function ViewSwitch({ value, counts, busy, onChange }: { value: "mine" | "everyone"; counts?: { mine: number; everyone: number }; busy: boolean; onChange: (v: "mine" | "everyone") => void }) {
+  const opts = [
+    { v: "mine" as const, label: "Mine", n: counts?.mine },
+    { v: "everyone" as const, label: "Everyone", n: counts?.everyone },
+  ];
+  return (
+    <div role="group" aria-label="Whose work" data-testid="navigator-view" aria-busy={busy} className="inline-flex w-full rounded-lg border border-line-strong bg-control p-0.5 md:w-auto">
+      {opts.map((o) => (
+        <button
+          key={o.v}
+          type="button"
+          aria-pressed={value === o.v}
+          onClick={() => value !== o.v && onChange(o.v)}
+          data-testid={`navigator-view-${o.v}`}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium max-md:h-11 max-md:flex-1 max-md:justify-center ${focusRing} ${value === o.v ? "bg-surface text-fg-strong shadow-sm" : "text-fg-secondary hover:text-fg"}`}
+        >
+          {o.label}
+          {o.n != null && <span className="text-numeric text-xs text-fg-muted">{o.n}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Tickets with no plan: one line with the count and an action; the keys are behind Show. */
+export function UnplannedLine({ keys, count, line, where, onPlan, onOpen }: { keys: string[]; count: number; line: string; where: Where; onPlan?: () => void; onOpen: (el: HTMLElement) => void }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div data-testid="navigator-unplanned" className="rounded-lg border border-line bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="min-w-0 flex-1 basis-64 text-sm text-fg-secondary">{line}</p>
+        <div className="flex shrink-0 items-center gap-2">
+          {onPlan && (
+            <button type="button" onClick={onPlan} data-testid="navigator-unplanned-plan" className={buttonClass("secondary", "sm")}>
+              Plan them
+            </button>
+          )}
+          {keys.length > 0 && (
+            <button type="button" aria-expanded={shown} aria-controls="navigator-unplanned-keys" onClick={() => setShown((v) => !v)} data-testid="navigator-unplanned-toggle" className={buttonClass("ghost", "sm")}>
+              {shown ? "Hide" : "Show"}
+              <span className="sr-only"> the {count} tickets</span>
+            </button>
+          )}
+        </div>
+      </div>
+      {shown && (
+        <ul id="navigator-unplanned-keys" data-testid="navigator-unplanned-keys" className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+          {keys.map((k) => (
+            <li key={k}>
+              <Link href={itemLink(where, k)} scroll={false} onClick={(e) => onOpen(e.currentTarget)} className={`text-data rounded text-fg-secondary underline underline-offset-4 hover:text-fg ${focusRing}`}>
+                {k}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** What CoderHelm can't see yet, said plainly. */
 export function Unknowns({ lines }: { lines: string[] }) {
   if (lines.length === 0) return null;
@@ -177,7 +238,7 @@ export function Unknowns({ lines }: { lines: string[] }) {
 
 // ── Cards ──────────────────────────────────────────────────────────────
 
-export function ItemCard({ item, where, stuck, onOpen }: { item: CourseItem; where: Where; stuck: boolean; onOpen: (el: HTMLElement) => void }) {
+export const ItemCard = memo(function ItemCard({ item, where, stuck, unplanned = false, onOpen }: { item: CourseItem; where: Where; stuck: boolean; unplanned?: boolean; onOpen: (el: HTMLElement) => void }) {
   return (
     <Link
       href={itemLink(where, item.key)}
@@ -200,6 +261,13 @@ export function ItemCard({ item, where, stuck, onOpen }: { item: CourseItem; whe
         <StageDot stage={item.stage} className="mt-1.5" />
         <span className="min-w-0 [overflow-wrap:anywhere]">{item.status_line}</span>
       </span>
+      {unplanned && (
+        <span className="self-start">
+          <Chip tone="neutral" testId="navigator-noplan">
+            No plan yet
+          </Chip>
+        </span>
+      )}
       {item.waits_on.map((w) => (
         <span
           key={w.rule_id}
@@ -213,7 +281,7 @@ export function ItemCard({ item, where, stuck, onOpen }: { item: CourseItem; whe
       ))}
     </Link>
   );
-}
+});
 
 // ── Board ──────────────────────────────────────────────────────────────
 
@@ -291,7 +359,30 @@ export function HScroll({ label, heading, children, testId, itemClass }: { label
 /** Columns as wide as a quarter of the row (a third on a tablet, half on a small one), so whole columns fill it. */
 const COLUMN_W = "w-[calc((100%-0.75rem)/2)] md:w-[calc((100%-1.5rem)/3)] xl:w-[calc((100%-2.25rem)/4)]";
 
-export function Board({ items, where, stuckKeys, onOpen }: { items: CourseItem[]; where: Where; stuckKeys: Set<string>; onOpen: (el: HTMLElement) => void }) {
+/** Cards a column shows before "Show more": a sprint of 100 tickets keeps the page light. */
+const FIRST_CARDS = 12;
+/** On a phone the list is one column, so a stage starts shorter. */
+const PHONE_CARDS = 5;
+
+/** The cards of one column, the first batch and a button for the rest. */
+function Cards({ items, where, stuckKeys, unplanned, onOpen, first = FIRST_CARDS }: { first?: number; items: CourseItem[]; where: Where; stuckKeys: Set<string>; unplanned: Set<string>; onOpen: (el: HTMLElement) => void }) {
+  const [all, setAll] = useState(false);
+  const list = all ? items : items.slice(0, first);
+  return (
+    <>
+      {list.map((i) => (
+        <ItemCard key={i.key} item={i} where={where} stuck={stuckKeys.has(i.key)} unplanned={unplanned.has(i.key)} onOpen={onOpen} />
+      ))}
+      {!all && items.length > first && (
+        <button type="button" onClick={() => setAll(true)} data-testid="navigator-show-more" className={`${buttonClass("secondary", "sm")} ${fullWidthOnPhone}`}>
+          Show {items.length - first} more
+        </button>
+      )}
+    </>
+  );
+}
+
+export function Board({ items, where, stuckKeys, unplanned, onOpen }: { items: CourseItem[]; where: Where; stuckKeys: Set<string>; unplanned: Set<string>; onOpen: (el: HTMLElement) => void }) {
   const cols = columnsOf(items);
   return (
     <HScroll label="Board stages" testId="navigator-board" itemClass={COLUMN_W} heading={<p className="text-xs text-fg-muted">{cols.length} stages, scroll sideways for the rest</p>}>
@@ -310,7 +401,7 @@ export function Board({ items, where, stuckKeys, onOpen }: { items: CourseItem[]
           {c.items.length === 0 ? (
             <p className="px-1 text-xs text-fg-muted">Nothing here.</p>
           ) : (
-            c.items.map((i) => <ItemCard key={i.key} item={i} where={where} stuck={stuckKeys.has(i.key)} onOpen={onOpen} />)
+            <Cards items={c.items} where={where} stuckKeys={stuckKeys} unplanned={unplanned} onOpen={onOpen} />
           )}
         </section>
       ))}
@@ -338,7 +429,7 @@ export function SuggestionRow({ cards, open }: { cards: ReactNode[]; open: numbe
 
 // ── Order of work ──────────────────────────────────────────────────────
 
-export function Waves({ data, where, stuckKeys, onOpen, onAddRule }: { data: CourseData; where: Where; stuckKeys: Set<string>; onOpen: (el: HTMLElement) => void; onAddRule: () => void }) {
+export function Waves({ data, where, stuckKeys, unplanned, onOpen, onAddRule }: { data: CourseData; where: Where; stuckKeys: Set<string>; unplanned: Set<string>; onOpen: (el: HTMLElement) => void; onAddRule: () => void }) {
   const byKey = new Map(data.items.map((i) => [i.key, i]));
   return (
     <div data-testid="navigator-waves">
@@ -363,7 +454,7 @@ export function Waves({ data, where, stuckKeys, onOpen, onAddRule }: { data: Cou
                 </div>
                 <div className="mt-2.5 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(16rem,100%),1fr))]">
                   {items.map((i) => (
-                    <ItemCard key={i.key} item={i} where={where} stuck={stuckKeys.has(i.key)} onOpen={onOpen} />
+                    <ItemCard key={i.key} item={i} where={where} stuck={stuckKeys.has(i.key)} unplanned={unplanned.has(i.key)} onOpen={onOpen} />
                   ))}
                 </div>
               </div>
@@ -592,7 +683,7 @@ export function StuckCard({
 
 // ── Phone: the board as a stage list ───────────────────────────────────
 
-export function StageList({ items, where, stuckKeys, onOpen }: { items: CourseItem[]; where: Where; stuckKeys: Set<string>; onOpen: (el: HTMLElement) => void }) {
+export function StageList({ items, where, stuckKeys, unplanned, onOpen }: { items: CourseItem[]; where: Where; stuckKeys: Set<string>; unplanned: Set<string>; onOpen: (el: HTMLElement) => void }) {
   return (
     <div className="space-y-6" data-testid="navigator-stagelist">
       {columnsOf(items)
@@ -606,9 +697,7 @@ export function StageList({ items, where, stuckKeys, onOpen }: { items: CourseIt
               </span>
             </SectionHeading>
             <div className="mt-2 flex flex-col gap-2">
-              {c.items.map((i) => (
-                <ItemCard key={i.key} item={i} where={where} stuck={stuckKeys.has(i.key)} onOpen={onOpen} />
-              ))}
+              <Cards items={c.items} where={where} stuckKeys={stuckKeys} unplanned={unplanned} onOpen={onOpen} first={PHONE_CARDS} />
             </div>
           </section>
         ))}
