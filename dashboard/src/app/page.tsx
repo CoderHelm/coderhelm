@@ -33,6 +33,7 @@ import {
   usePagedList,
   useTeamRepos,
 } from "@/components/list";
+import { runHref as runPageHref } from "@/lib/links";
 
 // The status toggles. Each sends its group's statuses to the server; "Done"
 // covers older runs that finished as "success". Closed runs show under Closed
@@ -258,7 +259,7 @@ function RunsPage() {
               <ul className="mt-2 space-y-1 text-sm">
                 {problems.map(({ result, title }) => (
                   <li key={result.run_id} className="min-w-0 [overflow-wrap:anywhere]">
-                    <Link href={`/runs/detail?id=${encodeURIComponent(result.run_id)}`} className={`text-fg underline underline-offset-4 rounded ${focusRing}`}>
+                    <Link href={runPageHref(result.run_id)} className={`text-fg underline underline-offset-4 rounded ${focusRing}`}>
                       {title}
                     </Link>
                     <span className="text-fg-muted"> · {result.message}</span>
@@ -345,7 +346,7 @@ function RunsPage() {
 
 /** Where a run opens: a plugin run has its own page. */
 function runPage(run: Run): string {
-  return run.ticket_source === "plugin" ? runHref(run.run_id) : `/runs/detail?id=${encodeURIComponent(run.run_id)}`;
+  return run.ticket_source === "plugin" ? runHref(run.run_id) : runPageHref(run.run_id);
 }
 
 /** "your-team/web#1234" on a row that already names "your-team/web": just "Issue #1234". */
@@ -407,7 +408,7 @@ function RunItem({ group, showRepo, select, spacer }: { group: RunGroup; showRep
               <li key={run.run_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
                 <span className="w-6 shrink-0 tabular-nums text-fg-muted">#{earlier.length - i}</span>
                 <Link
-                  href={`/runs/detail?id=${encodeURIComponent(run.run_id)}`}
+                  href={runPageHref(run.run_id)}
                   className={`min-w-0 rounded text-fg-secondary hover:text-fg hover:underline ${focusRing}`}
                 >
                   {runTitle(run)}

@@ -24,6 +24,8 @@ import {
   verificationLine,
 } from "./session";
 import { ExternalLink } from "./sections";
+import { prUrlOrRepo } from "@/lib/links";
+import { commitUrl } from "@/lib/links";
 
 // The session page's own parts, in the order a person reads them: what was
 // decided and why, what holds the merge, the checks that ran, the notes, and
@@ -285,7 +287,7 @@ export function DetailsPanel({ session, now, canRate }: { session: ReviewSession
   const seconds = sessionSeconds(session, now);
   const sha = session.head_sha;
   const cost = costLabel(session.cost_usd);
-  const prUrl = `https://github.com/${session.repo}/pull/${session.pr_number}`;
+  const prUrl = prUrlOrRepo(session.repo, session.pr_number);
   return (
     <aside className={`${cardClass} lg:sticky lg:top-20`} aria-labelledby="session-details-title" data-testid="session-facts">
       <h2 id="session-details-title" className="text-sm font-semibold text-fg">
@@ -306,7 +308,7 @@ export function DetailsPanel({ session, now, canRate }: { session: ReviewSession
         )}
         {sha && (
           <Fact label="Commit">
-            <ExternalLink href={`https://github.com/${session.repo}/commit/${sha}`}>
+            <ExternalLink href={commitUrl(session.repo, sha) ?? prUrl}>
               <code>{sha.slice(0, 7)}</code>
             </ExternalLink>
           </Fact>

@@ -13,6 +13,7 @@ import { useCan } from "@/hooks/use-can";
 import { api, ApiError, type RunDetail } from "@/lib/api";
 import { forYouChanged } from "@/lib/foryou";
 import { RunQuestions } from "@/app/runs/detail/run-questions";
+import { runHref as runPageHref } from "@/lib/links";
 
 // Answer CoderHelm's question, on one screen: the question and why it
 // matters, the run and pull request it belongs to, what CoderHelm did last,
@@ -48,7 +49,7 @@ function Answer() {
   }, [runId]);
   useEffect(load, [load]);
 
-  const runHref = `/runs/detail?id=${encodeURIComponent(runId)}`;
+  const runHref = runPageHref(runId);
   const questions = run?.questions ?? [];
   const waiting = run?.status === "needs_input" && questions.length > 0;
   const tried = (run?.progress_notes ?? []).slice(-2).map((n) => n.message.trim()).filter(Boolean);

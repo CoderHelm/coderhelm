@@ -325,6 +325,8 @@ export interface ForYou {
   };
   prefs: { layout: Layout; muted_kinds: string[] };
   synced_at: string | null;
+  /** Jira answers that came from a kept read: how old the oldest is, and whether the page should ask again (an older backend sends none). */
+  kept?: { as_of: string | null; stale: boolean };
   sources: { name: string; read: "ok" | "failed" | "off" | "old"; detail: string }[];
   /** Set on the page only: built from the other endpoints because the backend is older. */
   fallback?: boolean;
@@ -395,16 +397,24 @@ function decisionItem(r: NeedRowData): NeedItem {
   };
 }
 
-/** The page with the plans and findings that wait on you, or the rows read from the other endpoints on an older backend. */
-export async function loadForYou(): Promise<ForYou> {
+/** Navigator's stuck work for the person: its own request, read after the page is painted. */
+export interface StuckSlice {
+  state: "ok" | "failed";
+  detail: string;
+  items: NeedItem[];
+  later: LaterItem[];
+  /** When Navigator was last asked. */
+  as_of: string | null;
+  /** Older than a fresh read: the page asks again right after showing it. */
+  stale: boolean;
+}
+
+type Decisions = Awaited<ReturnType<typeof loadDecisions>>;
+
+/** The page's own read: pull requests, runs, the sprint. The plans, findings and Navigator's stuck work arrive after it. */
+export async function loadForYouMain(fresh = false): Promise<ForYou> {
   try {
-    const [r, d] = await Promise.all([request<ForYou>("/api/foryou"), loadDecisions().catch(() => ({ rows: [], sources: [] }))]);
-    const extra = d.rows.map(decisionItem).filter((x) => !r.needs.asks.some((a) => a.key === x.key));
-    r.needs.asks = [...r.needs.asks, ...extra];
-    r.header.needs += extra.length;
-    r.stats.waiting_on_you.count += extra.length;
-    for (const src of d.sources) if (src.read === "failed") r.sources.push({ name: src.name, read: "failed", detail: "it couldn't be read" });
-    rememberCount(r.header.needs);
+    const r = await request<ForYou>(fresh ? "/api/foryou?fresh=1" : "/api/foryou");
     rememberLanding(r.prefs.layout.landing);
     return r;
   } catch (e) {
@@ -412,6 +422,52 @@ export async function loadForYou(): Promise<ForYou> {
     const [older, me] = await Promise.all([loadOlderNeeds(), request<{ github_login?: string | null }>("/api/me").catch(() => null)]);
     return fromOlder(older.rows, me?.github_login ?? null);
   }
+}
+
+/** What Navigator finds stuck for you (`fresh`: ask Navigator again instead of showing the kept read). */
+export async function loadStuck(fresh = false): Promise<StuckSlice> {
+  try {
+    return await request<StuckSlice>(fresh ? "/api/foryou/stuck?fresh=1" : "/api/foryou/stuck");
+  } catch (e) {
+    // An older backend has no such read: its page carried the slice itself.
+    if (old(e)) return { state: "ok", detail: "", items: [], later: [], as_of: null, stale: false };
+    throw e;
+  }
+}
+
+/** The page with what arrived after it: plans and findings that wait on you, Navigator's stuck work. A row already on the page isn't listed twice. */
+export function withExtras(base: ForYou, decisions: Decisions | null, stuck: StuckSlice | null): ForYou {
+  if (!decisions && !stuck) return base;
+  const r: ForYou = { ...base, needs: { ...base.needs }, header: { ...base.header }, stats: { ...base.stats, waiting_on_you: { ...base.stats.waiting_on_you } }, sources: [...base.sources], later: [...base.later] };
+  let added = 0;
+  if (decisions) {
+    const extra = decisions.rows.map(decisionItem).filter((x) => !r.needs.asks.some((a) => a.key === x.key));
+    r.needs.asks = [...r.needs.asks, ...extra];
+    added += extra.length;
+    for (const src of decisions.sources) if (src.read === "failed") r.sources.push({ name: src.name, read: "failed", detail: "it couldn't be read" });
+  }
+  if (stuck?.state === "ok") {
+    const shown = [...(r.needs.fix ?? []), ...r.needs.reviews, ...r.needs.returned, ...r.needs.asks];
+    const seen = (i: NeedItem) => shown.some((v) => (!!i.ticket && v.ticket === i.ticket) || (!!i.href && v.href === i.href));
+    const extra = stuck.items.filter((i) => !seen(i));
+    r.needs.fix = [...(r.needs.fix ?? []), ...extra];
+    added += extra.length;
+    r.later = [...r.later, ...stuck.later.filter((l) => !r.later.some((x) => x.key === l.key))];
+  } else if (stuck) {
+    r.sources.push({ name: "Navigator", read: "failed", detail: stuck.detail || "it couldn't be read" });
+  }
+  r.header.needs += added;
+  r.stats.waiting_on_you.count += added;
+  return r;
+}
+
+/** The whole page at once, for a caller that needs the person's name and links and nothing else waits on it. */
+export async function loadForYou(): Promise<ForYou> {
+  const r = await loadForYouMain();
+  const d = r.fallback ? null : await loadDecisions().catch(() => ({ rows: [], sources: [] }));
+  const out = withExtras(r, d, null);
+  rememberCount(out.header.needs);
+  return out;
 }
 
 export const foryouApi = {

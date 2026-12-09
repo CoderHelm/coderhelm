@@ -29,6 +29,7 @@ import {
 } from "./session";
 import { SessionActivity, SessionOverview } from "./sections";
 import { BlockingFindings, DecisionCard, DetailsPanel, FindingsError, FindingsLoading, NoteFindings, VerificationCard } from "./summary";
+import { prUrlOrRepo } from "@/lib/links";
 
 // One review job (`?id=<job id>`): what CoderHelm decided and why, what holds
 // the merge, the checks it ran, its notes, and how the review went. A PR's
@@ -170,7 +171,7 @@ function SessionPage() {
   if (state === "loading") return <SessionSkeleton />;
   if (state !== "ready" || !session) return <SessionProblem state={state} onRetry={() => { setState("loading"); load(); }} />;
 
-  const prUrl = `https://github.com/${session.repo}/pull/${session.pr_number}`;
+  const prUrl = prUrlOrRepo(session.repo, session.pr_number);
   const name = `${session.repo.split("/").pop()} #${session.pr_number}`;
   const sha = posted.review?.head_sha || session.head_sha;
   const d = decision(session, {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { NeedsItem, Task } from "@/lib/api";
 import { ExternalLinkIcon } from "@/components/icons";
 import { buttonClass } from "@/components/ui";
+import { runHref } from "@/lib/links";
 
 // What waits on a person, at the top of the plan, each row the exact ask:
 // the run's question, the pull request to review or merge, the checks
@@ -62,7 +63,7 @@ export function NeedsStrip({
                   </button>
                 )}
                 {n.action === "answer" && n.run_id && (
-                  <Link href={`/runs/detail?id=${encodeURIComponent(n.run_id)}`} className={primarySmall}>
+                  <Link href={runHref(n.run_id)} className={primarySmall}>
                     Answer
                   </Link>
                 )}
@@ -86,7 +87,7 @@ export function NeedsStrip({
                   </>
                 )}
                 {n.run_id && n.action !== "answer" && (
-                  <Link href={`/runs/detail?id=${encodeURIComponent(n.run_id)}`} className={buttonClass("ghost", "sm")}>
+                  <Link href={runHref(n.run_id)} className={buttonClass("ghost", "sm")}>
                     Open run
                   </Link>
                 )}

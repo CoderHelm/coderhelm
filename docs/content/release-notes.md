@@ -9,6 +9,11 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 9, 2026: For you opens fast, and fills in Navigator's stuck work after
+
+- **The page no longer waits on Navigator or on a slow Jira.** For you shows your pull requests, runs and sprint as soon as they are read; Navigator's stuck work, plans and security findings arrive a moment later, each into its own place, with a line saying what is still loading. A part that can't be read says so in a line instead of holding the page.
+- **Jira answers are kept, with their age.** A sprint read a few minutes ago shows at once with "Jira as of 3 min ago, updating", then the page asks again. Changes in GitHub and Jira mark what is kept as old. A page that hasn't changed is read less often. ([coderhelm-platform#1037](https://github.com/CoderHelm/coderhelm-platform/pull/1037))
+
 ## December 9, 2026: Navigator shows your sprint, your own work first, and only real stuck work
 
 - **One sprint, not every open one.** On a Jira project shared with other teams, Navigator no longer shows other teams' sprints, the next sprint's planning or tickets carried over for a long time. It shows the active sprint that holds your team's work, with a switcher when there is more than one, and a kanban board shows only its in-progress columns. If it cannot tell which sprint your tickets are in, it says so in one line and what to do. ([coderhelm-platform#1036](https://github.com/CoderHelm/coderhelm-platform/pull/1036))

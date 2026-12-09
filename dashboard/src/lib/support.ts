@@ -4,6 +4,7 @@ import { ROUTES } from "./routes";
 
 import type { StatusLook } from "@/components/list";
 import type { SupportItem, SupportItemKind, SupportMessage, SupportParticipant, SupportPriority, SupportStatus, SupportTicket } from "./api";
+import { runHref } from "@/lib/links";
 
 /** The status as the team that filed it reads it. */
 /** Where CoderHelm's support can be written to when an install can't reach it. */
@@ -71,7 +72,7 @@ export function itemHref(item: SupportItem): string {
   const id = encodeURIComponent(item.id);
   switch (item.kind) {
     case "run":
-      return `/runs/detail?id=${id}`;
+      return runHref(item.id);
     case "review":
       return `/reviewer/detail?sk=${id}`;
     case "plan":

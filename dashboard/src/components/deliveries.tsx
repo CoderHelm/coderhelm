@@ -29,6 +29,7 @@ import { StatGrid, StatTile } from "./stat-tile";
 import { useConfirm } from "./confirm-dialog";
 import { useToast } from "./toast";
 import { buttonClass, focusRing, linkButton, primaryButton } from "./ui";
+import { prUrl as ghPrUrl } from "@/lib/links";
 
 // ── Words and looks ─────────────────────────────────────────────────
 
@@ -720,7 +721,7 @@ function DeliveryDetail({ detail, refusal }: { detail: DeliveryDetailReply; refu
   const about = kept ? payloadFacts(preview) : {};
   const groups = groupHeaders(d.headers ?? {});
   const headerCount = Object.keys(d.headers ?? {}).length;
-  const prUrl = d.repo && d.pr ? `https://github.com/${d.repo}/pull/${d.pr}` : about.url;
+  const prUrl = ghPrUrl(d.repo, d.pr) ?? about.url;
   const verb = d.direction === "inbound" ? "Received" : "Sent";
   const outcome =
     d.status === "pending"

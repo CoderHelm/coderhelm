@@ -10,7 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "node scripts/ui-lint.mjs && node scripts/no-hosted-links.mjs && node scripts/fixture-words.mjs --self-test && node scripts/fixture-words.mjs",
+    "lint": "node scripts/ui-lint.mjs && node scripts/no-hosted-links.mjs && node scripts/no-hand-built-links.mjs --self-test && node scripts/no-hand-built-links.mjs && node scripts/fixture-words.mjs --self-test && node scripts/fixture-words.mjs",
     "typecheck": "tsc --noEmit",
     "openapi:fields": "node scripts/openapi-fields.mjs",
     "check:openapi": "node scripts/openapi-fields.mjs --check",

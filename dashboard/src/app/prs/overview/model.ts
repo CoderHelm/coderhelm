@@ -5,6 +5,7 @@
 
 import type { OverviewLink, OverviewMissing, OverviewUnavailable, PrStage, PrsOverview, RepoHealth } from "@/lib/api";
 import type { Shape, Tone } from "@/components/list/status";
+import { prPanelHref } from "@/lib/links";
 
 export interface Look {
   label: string;
@@ -122,8 +123,8 @@ export function hrefOf(link: OverviewLink | null | undefined, scope: Scope): str
 /** The list with one pull request's detail open. */
 export function prHref(key: string, scope: Scope): string {
   const q = scopeQuery(scope);
-  q.set("pr", key);
-  return `/prs?${q.toString()}`;
+  const m = /^([^/\s#]+\/[^/\s#]+)#(\d+)$/.exec(key);
+  return (m && prPanelHref(m[1], Number(m[2]), q)) || `/prs?${q.toString()}`;
 }
 
 export function isExternal(href: string): boolean {

@@ -8,6 +8,7 @@ import type {
   TestRecommendation,
   TestState,
 } from "@/lib/api";
+import { prUrlOrRepo } from "@/lib/links";
 
 // Words and small formatters shared by the Tests pages, so a state or a cause
 // reads the same everywhere it appears.
@@ -139,7 +140,7 @@ export function testName(t: Pick<TestCase, "title" | "project">): string {
 }
 
 export function githubPrUrl(repo: string, pr: number): string {
-  return `https://github.com/${repo}/pull/${pr}`;
+  return prUrlOrRepo(repo, pr);
 }
 
 export function testHref(id: string): string {

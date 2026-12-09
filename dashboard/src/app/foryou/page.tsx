@@ -24,6 +24,7 @@ import { Modal } from "@/components/modal";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { ApiError } from "@/lib/api";
+import { loadDecisions } from "@/lib/foryou-sources";
 import { apiBase } from "@/lib/runtime-config";
 import {
   DEFAULT_LAYOUT,
@@ -33,15 +34,20 @@ import {
   atlassianLinkWords,
   githubLinkHref,
   githubLinkWords,
-  loadForYou,
+  loadForYouMain,
+  loadStuck,
+  rememberCount,
   rememberLanding,
   waited,
+  withExtras,
+  loadForYou,
   type ActOp,
   type DismissReason,
   type ForYou,
   type Layout,
   type NeedItem,
   type SectionKey,
+  type StuckSlice,
   type Suggestion,
   type WaitingItem,
   type Withdrawn,
@@ -56,9 +62,29 @@ type Local = { state: "reasons" } | { state: "said"; msg: string; undo?: () => v
 
 const POLL_MS = 15_000;
 const POLL_BUSY_MS = 4_000;
+/** A page that stopped changing is read less often, up to this. */
+const POLL_MAX_MS = 60_000;
+/** The page's own read changes with every poll's clock: only these say it changed. */
+const sameRead = (a: ForYou | null, b: ForYou) => !!a && JSON.stringify({ ...a, synced_at: 0, kept: 0 }) === JSON.stringify({ ...b, synced_at: 0, kept: 0 });
 
 export default function ForYouPage() {
-  const [data, setData] = useState<ForYou | null>(null);
+  // The page paints from its own read; what takes longer (plans and
+  // findings, Navigator's stuck work) arrives after it, each on its own.
+  const [base, setBase] = useState<ForYou | null>(null);
+  const [decisions, setDecisions] = useState<Awaited<ReturnType<typeof loadDecisions>> | null>(null);
+  const [stuck, setStuck] = useState<StuckSlice | "failed" | null>(null);
+  const [pollMs, setPollMs] = useState(POLL_MS);
+  const data = useMemo(() => {
+    if (!base) return null;
+    const out = withExtras(base, decisions, stuck && stuck !== "failed" ? stuck : null);
+    if (stuck === "failed") out.sources = [...out.sources, { name: "Navigator", read: "failed", detail: "it couldn't be read" }];
+    return out;
+  }, [base, decisions, stuck]);
+  const baseRef = useRef<ForYou | null>(null);
+  useEffect(() => {
+    if (data) rememberCount(data.header.needs);
+  }, [data]);
+  const asking = useRef({ fresh: false, stuckFresh: false, stuck: false, decisions: false });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
@@ -75,20 +101,81 @@ export default function ForYouPage() {
   const { toast } = useToast();
   const root = useRef<HTMLDivElement | null>(null);
 
-  const load = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
+  // Navigator's stuck work: from its kept read at once, then asked again
+  // when that read is old (once at a time).
+  const loadStuckSlice = useCallback(async () => {
+    if (asking.current.stuck) return;
+    asking.current.stuck = true;
     try {
-      const r = await loadForYou();
-      setData(r);
-      setLayout(r.prefs.layout);
-      setError(null);
-      if (r.withdrawn.length) setSeenWithdrawn((prev) => [...prev.filter((w) => !r.withdrawn.some((x) => x.key === w.key)), ...r.withdrawn]);
-    } catch (e) {
-      if (!quiet) setError(e instanceof ApiError ? e.message : String(e));
+      const s1 = await loadStuck();
+      setStuck(s1);
+      if (s1.stale && !asking.current.stuckFresh) {
+        asking.current.stuckFresh = true;
+        try {
+          setStuck(await loadStuck(true));
+        } catch {
+          // The kept read stays, with its age.
+        } finally {
+          asking.current.stuckFresh = false;
+        }
+      }
+    } catch {
+      setStuck((prev) => prev ?? "failed");
     } finally {
-      setLoading(false);
+      asking.current.stuck = false;
     }
   }, []);
+
+  const loadDecisionRows = useCallback(async () => {
+    if (asking.current.decisions) return;
+    asking.current.decisions = true;
+    try {
+      setDecisions(await loadDecisions().catch(() => ({ rows: [], sources: [] })));
+    } finally {
+      asking.current.decisions = false;
+    }
+  }, []);
+
+  const load = useCallback(
+    async (quiet = false, extras = true) => {
+      if (!quiet) setLoading(true);
+      try {
+        const r = await loadForYouMain();
+        setPollMs((ms) => (sameRead(baseRef.current, r) ? Math.min(ms * 2, POLL_MAX_MS) : POLL_MS));
+        baseRef.current = r;
+        setBase(r);
+        setLayout(r.prefs.layout);
+        setError(null);
+        setLoading(false);
+        if (r.withdrawn.length) setSeenWithdrawn((prev) => [...prev.filter((w) => !r.withdrawn.some((x) => x.key === w.key)), ...r.withdrawn]);
+        // After the paint: the slow parts, each into its own place.
+        if (extras && !r.fallback) {
+          void loadStuckSlice();
+          void loadDecisionRows();
+        }
+        // Jira answers older than fresh were shown with their age; ask again
+        // right away, once at a time.
+        if (r.kept?.stale && !asking.current.fresh) {
+          asking.current.fresh = true;
+          try {
+            const f = await loadForYouMain(true);
+            baseRef.current = f;
+            setBase(f);
+            setLayout(f.prefs.layout);
+          } catch {
+            // The older read stays on the page, with its age.
+          } finally {
+            asking.current.fresh = false;
+          }
+        }
+      } catch (e) {
+        if (!quiet) setError(e instanceof ApiError ? e.message : String(e));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loadStuckSlice, loadDecisionRows],
+  );
 
   useEffect(() => {
     void load();
@@ -132,12 +219,17 @@ export default function ForYouPage() {
   // Live: read again every few seconds while the page is visible, faster
   // while a ticket is starting.
   const busy = !!data?.sprint.tickets.some((t) => t.delegated?.stage === "starting");
+  // A page that hasn't changed is read less often (up to a minute); the
+  // slow parts are read on every fourth look.
+  const looks = useRef(0);
   useEffect(() => {
     const t = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load(true);
-    }, busy ? POLL_BUSY_MS : POLL_MS);
+      if (document.visibilityState !== "visible") return;
+      looks.current += 1;
+      void load(true, looks.current % 4 === 0);
+    }, busy ? POLL_BUSY_MS : pollMs);
     return () => window.clearInterval(t);
-  }, [load, busy]);
+  }, [load, busy, pollMs]);
 
   const saveLayout = async (l: Layout) => {
     setLayout(l);
@@ -787,6 +879,7 @@ export default function ForYouPage() {
           <span className="flex items-center gap-2">
             <span className="text-xs text-fg-muted" data-testid="fy-synced">
               {data?.synced_at && !notConnected ? `Synced ${waited(data.synced_at) === "just now" ? "just now" : `${waited(data.synced_at)} ago`}` : data ? "Not synced" : ""}
+              {data?.kept?.stale && data.kept.as_of ? ` · Jira as of ${waited(data.kept.as_of)} ago, updating` : ""}
             </span>
             <button type="button" onClick={() => setHelp(true)} className={`${buttonClass("secondary", "sm")} max-md:hidden`} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-testid="fy-keys">
               ?
@@ -883,6 +976,17 @@ export default function ForYouPage() {
               <InfoIcon />
             </span>
             <span className="min-w-0">This CoderHelm is an older version: what needs you is read from its other pages. Your sprint, CoderHelm&rsquo;s work and your numbers arrive with the next update.</span>
+          </p>
+        )}
+        {data && !data.fallback && (stuck === null || decisions === null) && (
+          <div className="mt-3 flex items-center gap-3" aria-busy="true" data-testid="fy-more-loading">
+            <Skeleton className="h-4 w-64" />
+            <span className="sr-only">Checking Navigator, plans and security findings</span>
+          </div>
+        )}
+        {data && stuck && stuck !== "failed" && stuck.stale && stuck.as_of && (
+          <p className="mt-3 text-xs text-fg-muted" data-testid="fy-stuck-age">
+            Navigator&rsquo;s stuck work is as of {waited(stuck.as_of)} ago, updating.
           </p>
         )}
         {data && data.sources.filter((x) => x.read === "failed").length > 0 && (

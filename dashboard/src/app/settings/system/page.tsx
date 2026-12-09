@@ -30,6 +30,7 @@ import { ResetAllData } from "@/components/reset-data";
 import { Select } from "@/components/select";
 import { buttonClass, linkButton, primaryButton, secondaryButton } from "@/components/ui";
 import { SaveBar, SettingsMore, SettingsRow, SettingsSection, Switch, useDirtyForm } from "@/components/settings";
+import { commitUrl } from "@/lib/links";
 
 const DAYS: [string, string][] = [
   ["daily", "Every day"],
@@ -539,7 +540,7 @@ function System() {
 }
 
 /** Where release commits live: the commit a release was built from links here. */
-const RELEASE_REPO_URL = "https://github.com/coderhelm/coderhelm-platform";
+const RELEASE_REPO = "coderhelm/coderhelm-platform";
 
 /** Raw AWS text (an ARN, a resource type, a handler error) belongs under Technical details. */
 function isRawReason(r: string): boolean {
@@ -968,7 +969,7 @@ function VersionDetails({ version, autoUpdates, failure }: { version: SystemVers
   if (c.commit) {
     facts.push([
       "Commit",
-      <a key="c" href={`${RELEASE_REPO_URL}/commit/${encodeURIComponent(c.commit)}`} target="_blank" rel="noopener noreferrer" className={linkButton}>
+      <a key="c" href={commitUrl(RELEASE_REPO, c.commit) ?? undefined} target="_blank" rel="noopener noreferrer" className={linkButton}>
         <Code>{c.commit.slice(0, 12)}</Code>
       </a>,
     ]);

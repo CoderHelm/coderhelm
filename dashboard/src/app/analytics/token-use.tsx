@@ -9,6 +9,7 @@ import { Callout } from "@/components/callout";
 import { Section } from "@/components/page";
 import { ChartCard, ChartTip, SERIES, Table, axis, delta, shortDay } from "@/components/charts";
 import { CHART, TOKENS } from "@/lib/tokens";
+import { runHref } from "@/lib/links";
 
 // ── Words ──────────────────────────────────────────────────────────────────
 
@@ -151,7 +152,7 @@ function SplitBars({ rows, label }: { rows: Row[]; label: string }) {
 function RunLink({ id, title, sub }: { id: string; title: string; sub: ReactNode }) {
   return (
     <span className="block min-w-0">
-      <Link href={`/runs/detail?id=${id}`} className="text-fg underline-offset-2 hover:underline">{title || `Run ${id}`}</Link>
+      <Link href={runHref(id)} className="text-fg underline-offset-2 hover:underline">{title || `Run ${id}`}</Link>
       <span className="block text-xs text-fg-muted">{sub}</span>
     </span>
   );

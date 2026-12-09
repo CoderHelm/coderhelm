@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { PlanCriterion, Task } from "@/lib/api";
 import { StatusText, type StatusLook } from "@/components/list";
 import { focusRing } from "@/components/ui";
+import { runHref } from "@/lib/links";
 
 // The plan's success criteria above its tasks: what done means, each with
 // the tasks that cover it and what the work shows for it (the run's criteria
@@ -65,7 +66,7 @@ export function CriteriaList({ criteria, tasks, folded }: { criteria: PlanCriter
                 <div className="flex shrink-0 items-center gap-2">
                   <StatusText look={look(c)} />
                   {ev?.run_id && (
-                    <Link href={`/runs/detail?id=${encodeURIComponent(ev.run_id)}`} className={`rounded text-xs text-fg-muted hover:text-fg hover:underline ${focusRing}`}>
+                    <Link href={runHref(ev.run_id)} className={`rounded text-xs text-fg-muted hover:text-fg hover:underline ${focusRing}`}>
                       Proof
                     </Link>
                   )}

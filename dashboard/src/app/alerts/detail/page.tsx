@@ -18,6 +18,7 @@ import { Chip, List, ListEmpty, ListRow, Time } from "@/components/list";
 import { Code } from "@/components/settings";
 import { Disclosure } from "@/components/disclosure";
 import { KIND_LABEL, OutcomeBadge, humanize, outcomeDetail } from "../outcome";
+import { runHref } from "@/lib/links";
 
 export default function AlertDetailGuarded() {
   return (
@@ -174,7 +175,7 @@ function AlertDetail() {
               <ListRow
                 key={r.run_id}
                 title={r.title || "Untitled run"}
-                href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`}
+                href={runHref(r.run_id)}
                 chips={
                   <>
                     <RunStatusBadge status={r.status} />

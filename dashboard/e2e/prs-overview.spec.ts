@@ -116,7 +116,14 @@ test("the aging chart: one mark per PR, a shape per author, the percentile lines
   await page.getByTestId("aging-select-past").click();
   await expect(page.getByTestId("aging-bubble")).not.toBeEmpty();
   const key = o.aging.dots[0].key;
-  await page.locator(`[data-testid="aging-dot"][href*="${encodeURIComponent(key)}"]`).first().click();
+  // A real pointer click at the mark's own spot (the chart hit-tests by distance, so stacked marks can't steal it).
+  const dot = page.locator(`[data-testid="aging-dot"][href*="${encodeURIComponent(key)}"]`).first();
+  await page.getByTestId("aging-select-past").click();
+  await page.getByTestId("aging-select-past").click();
+  const box = (await dot.locator("path, circle, rect, polygon").first().boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByTestId("aging-tip")).toContainText("Click or press Enter");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page).toHaveURL(new RegExp(`/prs/?\\?.*pr=${encodeURIComponent(key).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), { timeout: 60_000 });
 });
 
