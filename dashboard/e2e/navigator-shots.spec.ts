@@ -24,7 +24,7 @@ test.describe("desktop", () => {
   });
 
   test("navigator-order: the order of work as waves", async ({ page }) => {
-    await open(page, "/navigator?view=order");
+    await open(page, "/navigator?tab=order");
     await expect(page.getByTestId("navigator-wave").first()).toBeVisible();
     await capture(page, "navigator-order", undefined, (await bottomOf(page.getByTestId("navigator-add-rule").locator("xpath=.."))) + 24);
   });

@@ -9,6 +9,16 @@ The examples on this page use a made-up team: an online bookstore with the repos
 
 ![Navigator on a laptop: the sprint forecast, what is stuck, suggestions and the board by stage](/images/navigator/navigator-board.png)
 
+## Whose work you see
+
+The page is about one sprint: the active sprint that holds your team's own work. On a Jira project shared with other teams, other teams' sprints and the next sprint's planning are left out, and a line says how many tickets that is. If your project has more than one active sprint, a switcher lets you pick. A kanban board shows only the work in its in-progress columns. If CoderHelm cannot tell which sprint your tickets are in, or no sprint is active, the page says that in one line and what to do, and shows nothing else.
+
+The page always opens on **Mine**: tickets assigned to you (by your linked or matched Jira account), tickets you gave to CoderHelm, tickets with your pull request, and what waits on your review. **Everyone** is one click away. It applies for that visit only, and the next time you open the page it starts on Mine again. The forecast, the stuck work and the counts follow the view you pick. A link ending in `?view=everyone` opens on Everyone.
+
+Tickets with no plan or pull request yet have a small **No plan yet** tag, and the page says how many in one line with **Plan them**; **Show** lists the keys. Their order is not known until CoderHelm reads a plan.
+
+CoderHelm keeps the Jira read for a few seconds, shows how old it is when it is more than a few seconds old, and has **Refresh** to read it again.
+
 ## The board
 
 The top of the page says how much of the sprint is likely to be done by its end date, from your team's own finished work: how long runs and reviews took before. With fewer than three finished samples it counts only finished work and says so. Below it:
@@ -50,7 +60,7 @@ A repository that reports no deploy at all reads **deploy state unknown**, and N
 
 ## Stuck work
 
-Navigator names work that has stopped moving, with the evidence and the next step:
+Navigator names work that has stopped moving, with the evidence and the next step. Finished work is never listed: a merged pull request, a ticket that is Done in Jira, a run that ended normally or was cancelled, a pull request someone has already reviewed, or a ticket with a run still working on it. Every row says the fact that makes it stuck, such as how long a pull request has waited for a review since it was opened.
 
 - A run that stalled, failed or has waited for an answer.
 - A pull request that waits for a review nobody was asked for, has red checks, is approved but not merged, or left the merge queue.
