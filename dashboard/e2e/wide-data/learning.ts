@@ -294,7 +294,44 @@ export function reviewerAsksFixture(o: { repo: string; text: string; canManage: 
   return { min_seen: 2, can_manage: o.canManage, reviewers };
 }
 
+/** GET /api/learning/strategies: every agent's strategies, with a long reason to test wrapping. */
+function strategiesFixture(o: { text: string }) {
+  const row = (key: string, label: string, over: Record<string, unknown> = {}) => ({
+    key,
+    label,
+    proposed: false,
+    retired: false,
+    pinned: false,
+    factor: 1.35,
+    per_dollar: 0.64,
+    spread: 0.1,
+    settled: 24,
+    provisional: 3,
+    tries: 31,
+    dollars: 52,
+    under_sampled: false,
+    why: o.text,
+    ...over,
+  });
+  const agents = ["coder", "reviewer", "planner", "plan_chat", "feedback", "alert_fix", "security_fix"].map((agent) => ({
+    agent,
+    frozen: false,
+    strategies: [row("standard", "Standard"), row("focused", "Focused", { retired: true, factor: 0.5 })],
+  }));
+  return {
+    agents,
+    frozen: false,
+    freeze: { change: "", reason: "" },
+    can_manage: true,
+    check: { judged: 12, checked: 12, disagreed: 1, contradicted: 0, rate: 0.08, tolerance: 0.25, sample_share: 0.1 },
+    rescore: { done: true, changed: 218 },
+    proposals: [],
+    ranges: { min_factor: 0.5, max_factor: 2 },
+  };
+}
+
 export const learningData: Handler = ({ method, path }) => {
+  if (path === "/api/learning/strategies" && method === "GET") return strategiesFixture({ text: `${SENTENCE} ${TOKEN}` });
   if (path === "/api/learning/health" && method === "GET") return learningHealthFixture({ repo: REPO, text: `${SENTENCE} ${TOKEN}` });
   if (path === "/api/learning/scorecard" && method === "GET") return scorecardFixture({ repo: REPO, repo2: REPO_2 });
   if (path === "/api/learning/lessons" && method === "GET") return outcomeLessonsFixture({ repo: REPO, text: `${SENTENCE} ${TOKEN}`, file: FILE });

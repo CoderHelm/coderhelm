@@ -13,6 +13,7 @@ import {
 import { CardSkeleton, ChartSkeleton } from "@/components/skeleton";
 import { Examples } from "./examples";
 import { LearningHealthSection } from "./health";
+import { StrategyBoardSection } from "./strategies";
 import { OutcomeLessonsSection, ReviewerAsksSection, ScorecardSection } from "./outcomes";
 import { StatGrid, StatTile } from "@/components/stat-tile";
 import { DataTable, type Column } from "@/components/data-table";
@@ -46,7 +47,15 @@ const DAYS = [
 ] as const;
 type Days = (typeof DAYS)[number]["value"];
 
-const AGENTS: Record<string, string> = { reviewer: "Reviewer", coder: "Coding agent", planner: "Planner" };
+const AGENTS: Record<string, string> = {
+  reviewer: "Reviewer",
+  coder: "Coding agent",
+  planner: "Planner",
+  plan_chat: "Plan chat",
+  feedback: "Follow-up work",
+  alert_fix: "Alert and log fixes",
+  security_fix: "Security fixes",
+};
 const agentLabel = (a: string) => AGENTS[a] ?? a;
 
 const ADJUST: Record<string, { label: string; tone: "neutral" | "success" | "warning" | "error"; says: string }> = {
@@ -56,7 +65,7 @@ const ADJUST: Record<string, { label: string; tone: "neutral" | "success" | "war
   none: { label: "No change", tone: "neutral", says: "" },
 };
 
-const KIND_LABEL: Record<string, string> = { calibration: "Finding category", variant: "Variant", lesson: "Lesson" };
+const KIND_LABEL: Record<string, string> = { calibration: "Finding category", variant: "Variant", lesson: "Lesson", retire: "Retired strategy", freeze: "Budget hold" };
 
 // ── Formatting ─────────────────────────────────────────────────────────────
 
@@ -589,6 +598,8 @@ export default function LearningPage() {
       />
 
       <LearningHealthSection />
+
+      <StrategyBoardSection />
 
       <div className="mt-10 flex flex-wrap items-center gap-3">
         <Segmented label="Period" options={[...DAYS]} value={days} onChange={setDays} />
