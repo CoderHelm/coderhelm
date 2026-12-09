@@ -60,3 +60,42 @@ test("a stuck item already on the page is not listed twice, and the others are",
   // One row arrives (BOOK-131); the twin of a question already on the page does not.
   await expect(page.getByRole("heading", { name: /Needs a fix\s*1\b/ })).toBeVisible();
 });
+
+test("Jira answers kept for a few minutes show their age and are asked for once more", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (u.pathname === "/api/foryou") asked.push(u.search);
+  });
+  await openForYou(page, "busy", undefined, [], { mutate: (b) => void (b.kept = { as_of: ago(5), stale: true }) });
+  await expect(page.getByTestId("fy-synced")).toContainText("Jira as of 5 min ago, updating");
+  await expect.poll(() => asked.filter((q) => q === "?fresh=1").length).toBe(1);
+});
+
+test("an older backend with no stuck read still shows the page and says nothing is wrong", async ({ page }) => {
+  await openForYou(page, "busy", undefined, [], { stuck: "old" });
+  await expect(page.getByText("Show gift card balance on the order page").first()).toBeVisible();
+  await expect(page.getByTestId("fy-more-loading")).toHaveCount(0);
+  await expect(page.getByTestId("fy-sources")).toHaveCount(0);
+});
+
+test("a page that hasn't changed is read less and less often", async ({ page }) => {
+  const reads: number[] = [];
+  let at = 0;
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/foryou") reads.push(at);
+  });
+  await page.clock.install();
+  await openForYou(page, "busy");
+  await expect(page.getByText("Show gift card balance on the order page").first()).toBeVisible();
+  const settled = reads.length;
+  for (let s = 5; s <= 90; s += 5) {
+    at = s;
+    await page.clock.runFor(5_000);
+    await page.waitForTimeout(50);
+  }
+  const polls = reads.slice(settled).map((t) => t);
+  // 15 s, then 30 s later, then 60 s later: three looks in 90 seconds, not six.
+  expect(polls.length).toBeGreaterThanOrEqual(2);
+  expect(polls.length).toBeLessThanOrEqual(3);
+});

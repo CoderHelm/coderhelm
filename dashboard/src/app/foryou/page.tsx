@@ -989,11 +989,6 @@ export default function ForYouPage() {
             Navigator&rsquo;s stuck work is as of {waited(stuck.as_of)} ago, updating.
           </p>
         )}
-        {data && stuck && stuck !== "failed" && stuck.state === "failed" && (
-          <p className="mt-3 text-sm text-warn" data-testid="fy-stuck-failed">
-            Navigator&rsquo;s stuck work couldn&rsquo;t be read: {stuck.detail || "it didn't answer"}.
-          </p>
-        )}
         {data && data.sources.filter((x) => x.read === "failed").length > 0 && (
           <p className="mt-3 text-sm text-warn" data-testid="fy-sources">
             Not everything could be read: {data.sources.filter((x) => x.read === "failed").map((x) => `${x.name} (${x.detail})`).join("; ")}.
