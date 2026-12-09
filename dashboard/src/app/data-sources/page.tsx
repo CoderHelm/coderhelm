@@ -17,6 +17,7 @@ import { Callout } from "@/components/callout";
 import { CheckList, type CheckItem } from "@/components/check-list";
 import { Field, SecretInput } from "@/components/field";
 import { MarkdownEditor } from "@/components/markdown-editor";
+import { ExtraHeadersEditor, headersToSend, type ExtraHeader } from "@/components/extra-headers-editor";
 import { HiddenFieldsEditor } from "@/components/hidden-fields-editor";
 import { HiddenSuggestions } from "@/components/hidden-suggestions";
 import { StatusPill } from "@/components/status-pill";
@@ -470,6 +471,7 @@ function SourceRow({
   const [guide, setGuide] = useState(source.instructions ?? "");
   const [url, setUrl] = useState(source.url);
   const [headerName, setHeaderName] = useState(source.header_name ?? "");
+  const [extra, setExtra] = useState<ExtraHeader[]>(source.fixed_headers ?? []);
   const [paths, setPaths] = useState((source.paths ?? []).join(", "));
   const [user, setUser] = useState(source.user ?? "");
   const [indexes, setIndexes] = useState((source.indexes ?? []).join(", "));
@@ -619,7 +621,7 @@ function SourceRow({
       const res = await api.updateDataSource(
         source.id,
         source.kind === "rest"
-          ? { url, header_name: headerName, paths: entries(paths) }
+          ? { url, header_name: headerName, fixed_headers: headersToSend(extra), paths: entries(paths) }
           : { url, user, indexes: entries(indexes) },
       );
       onChange(res.source);
@@ -822,6 +824,7 @@ function SourceRow({
                   onClick={() => {
                     setUrl(source.url);
                     setHeaderName(source.header_name ?? "");
+                    setExtra(source.fixed_headers ?? []);
                     setPaths((source.paths ?? []).join(", "));
                     setUser(source.user ?? "");
                     setIndexes((source.indexes ?? []).join(", "));
@@ -956,6 +959,7 @@ function SourceRow({
                     <Field id={`header-${source.id}`} label="Key header" helper="The header the API expects the key in, like X-Api-Key or Authorization.">
                       {(props) => <input {...props} value={headerName} onChange={(e) => setHeaderName(e.target.value)} className={inputClass} />}
                     </Field>
+                    <ExtraHeadersEditor id={`edit-${source.id}`} rows={extra} onChange={setExtra} />
                     <Field id={`paths-${source.id}`} label="Paths agents may read" helper="Path prefixes, like /v1/orders. Agents can GET these and anything under them, nothing else.">
                       {(props) => <input {...props} value={paths} onChange={(e) => setPaths(e.target.value)} className={monoInputClass} />}
                     </Field>
