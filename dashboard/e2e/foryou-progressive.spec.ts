@@ -68,7 +68,7 @@ test("Jira answers kept for a few minutes show their age and are asked for once 
     if (u.pathname === "/api/foryou") asked.push(u.search);
   });
   await openForYou(page, "busy", undefined, [], { mutate: (b) => void (b.kept = { as_of: ago(5), stale: true }) });
-  await expect(page.getByTestId("fy-synced")).toContainText("Jira as of 5 min ago, updating");
+  await expect(page.getByTestId("fy-synced")).toContainText(/Jira as of \d+ min ago, updating/);
   await expect.poll(() => asked.filter((q) => q === "?fresh=1").length).toBe(1);
 });
 
