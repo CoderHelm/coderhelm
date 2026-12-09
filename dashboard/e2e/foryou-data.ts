@@ -1,5 +1,5 @@
 import type { Page, Route } from "@playwright/test";
-import type { ForYou } from "../src/lib/foryou";
+import type { ForYou, StuckSlice } from "../src/lib/foryou";
 import { hideDevOverlay, mockNeedSources, skipLanding } from "./needs-data";
 
 // An invented For you page: the bookstore's team (acme/web, acme/api,
@@ -284,7 +284,7 @@ export const PLAN_097 = {
   },
 };
 
-export async function mockForYou(page: Page, state: ForYouState = "busy", sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; atlassian?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void } = {}) {
+export async function mockForYou(page: Page, state: ForYouState = "busy", sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; atlassian?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void; stuck?: StuckSlice | "fail"; stuckDelay?: number } = {}) {
   // Plans and security findings waiting on Dana come from their own
   // endpoints; empty unless a test asks for them.
   await mockNeedSources(page, state === "old" ? {} : opts.decisions ? {} : { plans: "empty", security: "empty" });
@@ -329,6 +329,11 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
     const p = new URL(req.url()).pathname;
     const m = req.method();
     if (m !== "GET") sent.push({ method: m, path: p, body: req.postData() ?? "" });
+    if (p === "/api/foryou/stuck") {
+      if (opts.stuckDelay) await new Promise((r) => setTimeout(r, opts.stuckDelay));
+      if (opts.stuck === "fail") return json(route, { error: "Navigator couldn't be read." }, 500);
+      return json(route, opts.stuck ?? { state: "ok", detail: "", items: [], later: [], as_of: ago(0), stale: false });
+    }
     if (p === "/api/foryou") {
       if (state === "loading") await new Promise((r) => setTimeout(r, 60_000));
       if (state === "error") return json(route, { error: "The pull request records couldn't be read." }, 500);
@@ -420,7 +425,7 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
   });
 }
 
-export async function openForYou(page: Page, state: ForYouState = "busy", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; atlassian?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void } = {}) {
+export async function openForYou(page: Page, state: ForYouState = "busy", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; atlassian?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void; stuck?: StuckSlice | "fail"; stuckDelay?: number } = {}) {
   await mockForYou(page, state, sent, opts);
   await hideDevOverlay(page);
   await skipLanding(page);
