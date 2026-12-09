@@ -50,16 +50,18 @@ export function repoUrl(repo: string | null | undefined, ctx?: LinkContext): str
   return repoBase(repo, ctx);
 }
 
-export function prUrl(repo: string | null | undefined, number: number | string | null | undefined, ctx?: LinkContext): string | null {
+function numbered(kind: "pull" | "issues", repo: string | null | undefined, number: number | string | null | undefined, ctx?: LinkContext): string | null {
   const b = repoBase(repo, ctx);
   const n = positive(number);
-  return b && n ? `${b}/pull/${n}` : null;
+  return b && n ? `${b}/${kind}/${n}` : null;
+}
+
+export function prUrl(repo: string | null | undefined, number: number | string | null | undefined, ctx?: LinkContext): string | null {
+  return numbered("pull", repo, number, ctx);
 }
 
 export function issueUrl(repo: string | null | undefined, number: number | string | null | undefined, ctx?: LinkContext): string | null {
-  const b = repoBase(repo, ctx);
-  const n = positive(number);
-  return b && n ? `${b}/issues/${n}` : null;
+  return numbered("issues", repo, number, ctx);
 }
 
 export function commitUrl(repo: string | null | undefined, sha: string | null | undefined, ctx?: LinkContext): string | null {

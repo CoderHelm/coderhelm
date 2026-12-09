@@ -72,7 +72,7 @@ export function itemHref(item: SupportItem): string {
   const id = encodeURIComponent(item.id);
   switch (item.kind) {
     case "run":
-      return runHref(id);
+      return runHref(item.id);
     case "review":
       return `/reviewer/detail?sk=${id}`;
     case "plan":

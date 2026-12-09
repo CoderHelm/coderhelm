@@ -335,6 +335,8 @@ export function AgingChart({
           className="block max-w-full touch-none select-none"
           data-testid="aging-chart"
           onPointerDown={(e) => {
+            // The main button only: a right click opens the browser's menu, a middle click scrolls.
+            if (e.button !== 0) return;
             const { px, py } = toLocal(e);
             setDrag({ x0: px, y0: py, x1: px, y1: py });
             (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
