@@ -51,6 +51,8 @@ function NewPlan() {
   const [unseenPlan, setUnseenPlan] = useState(false);
   // When each answer started and finished, for "Worked for 12s".
   const [timing, setTiming] = useState<Record<string, { start: number; end?: number }>>({});
+  // The thumbs given to answers of this chat, by message id.
+  const [ratings, setRatings] = useState<Record<string, "up" | "down">>({});
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -361,6 +363,14 @@ function NewPlan() {
                         plan={plans[msg.id] ? { tasks: plans[msg.id].plan.tasks.length, change: plans[msg.id].change } : null}
                         onViewPlan={showPlan}
                         cards={cardsFor(msg)}
+                        rating={ratings[msg.id] ?? null}
+                        onRate={(r) => {
+                          setRatings((cur) => (cur[msg.id] ? cur : { ...cur, [msg.id]: r }));
+                          api.ratePlanChatAnswer({ chat_id: chatId(), message_id: msg.id, rating: r }).catch(() => {
+                            // Not recorded: the thumbs unlock so it can be tried again.
+                            setRatings((cur) => Object.fromEntries(Object.entries(cur).filter(([k]) => k !== msg.id)));
+                          });
+                        }}
                       />
                     )}
                   </Fragment>

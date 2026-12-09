@@ -16,8 +16,13 @@ Only things people, CI and time did count. The agent's own account of its work n
 | Coding agent, follow-up work, alert and log fixes, security fixes | Merged and still in place after 14 days, merged with no changes by people, CI green on the first try | Reverted, tied to an incident, closed by a person as wrong |
 | Reviewer | A finding a person acted on, a flagged problem that a bug, a revert or an incident proved within 30 days | A finding a person dismissed, a problem missed and found later, a review round after which nothing changed |
 | Planner | Tasks people approve, plan pull requests that merge and stay merged | A plan that had to be redone, tasks people rewrote |
+| Plan chat | A thumbs up on an answer, the plan the chat made being accepted (a task approved or the plan run) | A thumbs down on an answer |
 
-Three things are recorded but score zero: a finding on a pull request CoderHelm wrote that CoderHelm's own coding agent fixed because its own reviewer asked, the same finding again on the same pull request and file, and a thread GitHub marks "outdated" unless a model of a different family, shown the code and the finding, says the change addressed it. A run that stopped to ask a person is never scored for or against its strategy.
+Three things are recorded but score zero: a finding on a pull request CoderHelm wrote that CoderHelm's own coding agent fixed because its own reviewer asked, the same finding again on the same pull request and file, and a thread GitHub marks "outdated" unless the separate Claude model that judges results, shown the code and the finding, says the change addressed it. A run that stopped to ask a person is never scored for or against its strategy.
+
+Security fixes are their own agent: a security fix run is picked through the same allocator as the coding agent, with its own record, budget and brief, and its merge, revert or close is credited to it and to the strategy it ran under, never to alert fixes.
+
+On a plan chat answer, rate it with the thumbs under the answer. The first rating of an answer is the one that counts, and a plan is credited once however many of its tasks are approved. The chat keeps the strategy it was first answered under, so a rating or an accepted plan goes to the way of working that produced it. The chat's answers stream from the gateway, so a chat is told its budget but is not shown a used and left line.
 
 A merge is **provisional** when it lands and **settled** after 14 days. The board shows both. The weights are the team's to tune under Learning.
 
@@ -27,9 +32,13 @@ A strategy's settled value divided by what its runs cost (the cost recorded for 
 
 ## Budget
 
-Each unit of work gets a base budget times a factor between 0.5x and 2x, read from how likely the strategy is to beat the others. The factor can never lift a budget past the team's token limits or any ceiling on the feature. A strategy with too few results stays at 1x. A repository borrows the whole team's results until it has enough of its own.
+Each unit of work gets a base budget times a factor between 0.5x and 2x, read from how likely the strategy is to beat the others. The factor can never lift a budget past the team's token limits, the team's daily limit or the daily spend ceiling of the feature the work runs under (Where tokens went); the budget is cut to whichever of them is lowest.
 
-The agent is told its budget, what similar successful work used, how it is judged, and that it may stop and ask a person at no cost to its strategy. It is also told that what it reports about its own work is not counted.
+The budget is the run's real limit, not a suggestion. Its model calls are counted as they land, and the agent is shown a line before every step: what it has used and what is left. At nine tenths it is told to finish the step in hand and say what is done and what is left. At the limit the run stops and hands back: what is done stays on its branch and pull request, and the hand-back says what is left. That is counted as a hand-back, never as a failure of the strategy, so a strategy is not marked down for stopping at its budget. Retry starts a new run with a new budget. A review, a plan or a plan chat answer cannot be handed back half way, so it is held at one and a half times its budget.
+
+The brief states the budget in tokens and in dollars. The dollar figure is what similar work of this kind really cost per token when some has settled, and the model's list prices otherwise.
+
+The agent is told its budget, what similar successful work used, how it is judged, and that it may stop and ask a person at no cost to its strategy. It is also told that what it reports about its own work is not counted. A strategy with too few results stays at 1x, and a repository borrows the whole team's results until it has enough of its own.
 
 ## Picking, retiring and trying new strategies
 
@@ -41,9 +50,11 @@ The agent is told its budget, what similar successful work used, how it is judge
 
 ## The independent check
 
-A random tenth of credited results is read again by a model of a different family that sees only the change and what people did, never the agent's reasoning. Admins get a weekly sample by email. If the credit and the outcomes drift apart beyond the tolerance, every budget factor is held at 1x and admins are emailed. An admin can lift the hold from the board.
+A random tenth of credited results is read again by a separate Claude model in a clean context. Work done by Opus is judged by Sonnet, and work done by Sonnet or Haiku is judged by Opus, so the judge is never the model that did the work. It sees only the change, the finding and what people and CI did, never the agent's reasoning, its score or its strategy. CoderHelm's own wording and labels are stripped from what it reads, and it must quote the lines its answer rests on: an answer that quotes nothing, or quotes what it was not shown, is not used. CI and people's later actions outrank the judge: a "no" on a result that settled and stayed is recorded but does not count as drift.
 
-The independent model is set by the deploy (`CODERHELM_JUDGE_MODEL`). Without one, no result is judged and the check reads outcomes alone.
+The judge runs under its own feature (reward judge) with a small daily budget, two dollars a day by default, and is on by default. An admin can turn it off or change the budget on the Strategies board. With it off, or out of budget for the day, the check reads outcomes alone and the board says so.
+
+Admins get a weekly sample by email. If the credit and the outcomes drift apart beyond the tolerance, every budget factor is held at 1x and admins are emailed. An admin can lift the hold from the board.
 
 ## Memory
 

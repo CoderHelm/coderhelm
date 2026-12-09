@@ -7,7 +7,7 @@ import { UsedChips } from "@/components/work-used";
 import { ToolCallCard } from "@/components/tool-call-card";
 import { StreamingCursor } from "@/components/streaming-cursor";
 import { CheckIcon, CopyIcon, LoaderIcon, PenIcon, XIcon } from "@/components/stream-icons";
-import { ChevronRightIcon } from "@/components/icons";
+import { ChevronRightIcon, ThumbsDownIcon, ThumbsUpIcon } from "@/components/icons";
 import { focusRing } from "@/components/ui";
 import { messageServers, messageText, messageUsed } from "@/hooks/use-streaming-chat";
 import type { StreamMessage, ThinkingPart, ToolCallPart } from "@/lib/stream-types";
@@ -214,6 +214,30 @@ function CopyMessage({ text }: { text: string }) {
   );
 }
 
+/** Thumbs on an answer. Once rated, both are fixed and the one chosen shows pressed. */
+function RateMessage({ rating, onRate }: { rating: "up" | "down" | null; onRate: (r: "up" | "down") => void }) {
+  const button = (which: "up" | "down", label: string) => (
+    <button
+      type="button"
+      aria-label={label}
+      title={rating ? (rating === which ? "Thanks, noted" : label) : label}
+      aria-pressed={rating === which}
+      disabled={rating !== null}
+      data-testid={`plan-answer-${which}`}
+      onClick={() => onRate(which)}
+      className={`inline-flex h-7 w-7 items-center justify-center rounded-md text-fg-subtle hover:bg-control hover:text-fg-secondary aria-pressed:text-fg disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:disabled:opacity-100 [&_svg]:h-[15px] [&_svg]:w-[15px] ${focusRing}`}
+    >
+      {which === "up" ? <ThumbsUpIcon /> : <ThumbsDownIcon />}
+    </button>
+  );
+  return (
+    <>
+      {button("up", "Good answer")}
+      {button("down", "Bad answer")}
+    </>
+  );
+}
+
 export const AssistantMessage = memo(function AssistantMessage({
   msg,
   latest,
@@ -222,7 +246,13 @@ export const AssistantMessage = memo(function AssistantMessage({
   plan,
   onViewPlan,
   cards,
+  rating,
+  onRate,
 }: {
+  /** The asker's rating of this answer; with `onRate`, the thumbs show. A
+   * rating is final: the first one is what counts, so the thumbs lock. */
+  rating?: "up" | "down" | null;
+  onRate?: (r: "up" | "down") => void;
   /** Approval and sign-in cards this answer raised, drawn by the page. */
   cards?: ReactNode;
   msg: StreamMessage;
@@ -285,6 +315,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       {!streaming && words && (
         <div className="mt-1 flex opacity-100 transition-opacity sm:opacity-0 sm:group-hover/msg:opacity-100 sm:focus-within:opacity-100">
           <CopyMessage text={words} />
+          {onRate && <RateMessage rating={rating ?? null} onRate={onRate} />}
         </div>
       )}
     </div>

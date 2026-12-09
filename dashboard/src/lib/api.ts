@@ -950,6 +950,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ messages }),
     }),
+  /** A thumbs up or down on one plan chat answer; the first rating of an answer counts. */
+  ratePlanChatAnswer: (body: { chat_id: string; message_id: string; rating: "up" | "down" }) =>
+    request<{ recorded: boolean; counted?: boolean }>("/api/plans/chat/rating", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   createPlan: (body: {
     title: string;
     description?: string;
