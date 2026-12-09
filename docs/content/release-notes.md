@@ -14,6 +14,14 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **The page no longer waits on Navigator or on a slow Jira.** For you shows your pull requests, runs and sprint as soon as they are read; Navigator's stuck work, plans and security findings arrive a moment later, each into its own place, with a line saying what is still loading. A part that can't be read says so in a line instead of holding the page.
 - **Jira answers are kept, with their age.** A sprint read a few minutes ago shows at once with "Jira as of 3 min ago, updating", then the page asks again. Changes in GitHub and Jira mark what is kept as old. A page that hasn't changed is read less often. ([coderhelm-platform#1037](https://github.com/CoderHelm/coderhelm-platform/pull/1037))
 
+## December 9, 2026: Navigator shows your sprint, your own work first, and only real stuck work
+
+- **One sprint, not every open one.** On a Jira project shared with other teams, Navigator no longer shows other teams' sprints, the next sprint's planning or tickets carried over for a long time. It shows the active sprint that holds your team's work, with a switcher when there is more than one, and a kanban board shows only its in-progress columns. If it cannot tell which sprint your tickets are in, it says so in one line and what to do. ([coderhelm-platform#1036](https://github.com/CoderHelm/coderhelm-platform/pull/1036))
+- **It opens on Mine.** Your tickets, your pull requests and what waits on your review come first, with **Everyone** one click away for that visit. The forecast, the stuck work and the counts follow the view.
+- **No more wall of ticket keys.** Tickets with no plan are one line with a count and **Plan them**, the keys sit behind **Show**, and each card has a small **No plan yet** tag.
+- **Stuck means stuck.** Finished work, such as a merged pull request, a ticket done in Jira or a run that ended normally, is never listed, and every stuck row says the fact that makes it stuck.
+- **Faster.** The page reads Jira alongside everything else, shows how old the Jira read is and has a Refresh button.
+
 ## December 7, 2026: the Pull requests overview says "Not available" when GitHub didn't return what a number is built from
 
 - **No more "No review" for reviews CoderHelm never saw.** When GitHub refused a pull request's reviews, checks or branch rules, CoderHelm now reads them another way (GitHub's REST reads, only for pull requests that changed). When that fails too, Review health, the reviewed tile, the repo rows and CI on the first try say **Not available**, with how many repos and pull requests it is missing for and the GitHub App permission to add. It is never counted as zero or "No review", and it never makes a verdict Slipping or At risk. ([coderhelm-platform#1017](https://github.com/CoderHelm/coderhelm-platform/pull/1017))
