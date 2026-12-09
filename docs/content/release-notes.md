@@ -9,6 +9,11 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 9, 2026: For you opens fast, and fills in Navigator's stuck work after
+
+- **The page no longer waits on Navigator or on a slow Jira.** For you shows your pull requests, runs and sprint as soon as they are read; Navigator's stuck work, plans and security findings arrive a moment later, each into its own place, with a line saying what is still loading. A part that can't be read says so in a line instead of holding the page.
+- **Jira answers are kept, with their age.** A sprint read a few minutes ago shows at once with "Jira as of 3 min ago, updating", then the page asks again. Changes in GitHub and Jira mark what is kept as old. A page that hasn't changed is read less often. ([coderhelm-platform#1037](https://github.com/CoderHelm/coderhelm-platform/pull/1037))
+
 ## December 7, 2026: the Pull requests overview says "Not available" when GitHub didn't return what a number is built from
 
 - **No more "No review" for reviews CoderHelm never saw.** When GitHub refused a pull request's reviews, checks or branch rules, CoderHelm now reads them another way (GitHub's REST reads, only for pull requests that changed). When that fails too, Review health, the reviewed tile, the repo rows and CI on the first try say **Not available**, with how many repos and pull requests it is missing for and the GitHub App permission to add. It is never counted as zero or "No review", and it never makes a verdict Slipping or At risk. ([coderhelm-platform#1017](https://github.com/CoderHelm/coderhelm-platform/pull/1017))
