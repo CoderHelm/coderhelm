@@ -2,13 +2,13 @@
 
 // Linking the person's own Jira account, in one place for every page that
 // needs it (For you and Navigator). A suggestion is one click ("Yes, that's
-// me"); with none, or on "Pick someone else", an inline search over the team's
+// me"); with none, or on "Someone else", an inline search over the team's
 // Jira users. Both write only this person's own link, never the team's Jira
 // connection. A code from a Jira issue stays as the secondary, strongest proof.
 
 import { useEffect, useState } from "react";
 import { AtlassianIcon } from "@/components/icons";
-import { buttonClass, inputClass } from "@/components/ui";
+import { buttonClass, inputClass, linkButton } from "@/components/ui";
 import { foryouApi, type JiraUserHit } from "@/lib/foryou";
 
 export interface JiraSuggestion {
@@ -186,7 +186,7 @@ export function JiraLinkCard({
   };
   const code = onUseCode && (
     <button type="button" onClick={onUseCode} className="text-left text-xs text-accent underline underline-offset-4 hover:no-underline" data-testid="jira-link-code">
-      Link from Jira instead (strongest proof)
+      Use a code from a Jira issue instead
     </button>
   );
   return (
@@ -231,9 +231,9 @@ export function JiraLinkCard({
               Yes, that&rsquo;s me
             </button>
             <button type="button" disabled={busy} onClick={() => setPicking(true)} className={buttonClass("secondary", "sm")} data-testid="jira-link-pick">
-              Pick someone else
+              Someone else
             </button>
-            <button type="button" disabled={busy} onClick={() => void no(suggestion)} className={buttonClass("ghost", "sm")} data-testid="jira-link-not-me">
+            <button type="button" disabled={busy} onClick={() => void no(suggestion)} className={`${linkButton} text-xs`} data-testid="jira-link-not-me">
               Not me
             </button>
           </div>

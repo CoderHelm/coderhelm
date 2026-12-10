@@ -86,6 +86,34 @@ function alike(items: NeedItem[]): Move[] {
   return out;
 }
 
+/**
+ * A run CoderHelm paused until you answer is always your move. The server
+ * decides who to ask and who owns a run separately, so one can be paused on you
+ * with no row of its own: it gets one here. A snoozed one stays snoozed.
+ */
+function pausedRuns(d: ForYou): NeedItem[] {
+  const listed = new Set([...(d.needs.fix ?? []), ...d.needs.returned, ...d.needs.asks].flatMap((i) => (i.run_id ? [i.run_id] : [])));
+  const snoozed = new Set(d.later.map((l) => l.key));
+  return d.working
+    .filter((w) => w.waiting_on_you && !listed.has(w.run_id) && !snoozed.has(`run:${w.run_id}`))
+    .map((w) => ({
+      key: `run:${w.run_id}`,
+      group: "asks",
+      kind: "wait",
+      label: "Paused",
+      where: [w.ticket, w.repo].filter(Boolean).join(" \u00b7 "),
+      title: w.title,
+      why: "CoderHelm has paused this run until you answer.",
+      since: null,
+      who: null,
+      by_coderhelm: true,
+      action: { label: "Answer", href: `/foryou/answer?run=${encodeURIComponent(w.run_id)}` },
+      href: w.href,
+      run_id: w.run_id,
+      ticket: w.ticket,
+    }));
+}
+
 const single = (items: NeedItem[]): Move[] => items.map((item) => ({ item, more: [] }));
 
 function reasonFor(group: MoveGroupId, item: NeedItem): string {
@@ -119,7 +147,7 @@ export function arrangeMoves(d: ForYou, opts: { hidden?: Set<string>; keep?: str
   const reviews = pick(d.needs.reviews);
   const suggested = pick(d.needs.suggested_reviews);
   const returned = pick(d.needs.returned);
-  const asks = pick(d.needs.asks);
+  const asks = pick([...d.needs.asks, ...pausedRuns(d)]);
   const security = (i: NeedItem) => i.kind.startsWith("security");
 
   const stale: NeedItem[] = [];

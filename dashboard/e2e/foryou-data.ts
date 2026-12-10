@@ -174,6 +174,8 @@ export function stateBody(state: ForYouState): ForYou {
   if (state === "partial") {
     b.header.needs = 4;
     b.needs.asks = [];
+    // Nothing is asked, so nothing is paused on an answer.
+    b.working = b.working.filter((w) => !w.waiting_on_you);
     b.sprint = { state: "not_linked", detail: "your Jira account isn't linked to CoderHelm yet", meta: null, tickets: [] };
     b.accounts.jira = { state: "not_linked", name: null, suggestion: { account_id: "557058:dana0001", name: "Dana Ortiz", seen_on: ["BOOK-112", "BOOK-115"], why: "Seen in Jira with your sign-in email. Yes links it to you." } }
     b.suggestions = b.suggestions.filter((s) => s.kind === "review");
@@ -297,7 +299,7 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
     // Three copies of one template's plan, one finding idle for 245 days,
     // and a row whose text holds code.
     const plan = (n: number, mins: number) => ({
-      key: `plan:tpl-${n}`, group: "asks" as const, kind: "plan", label: "Plan", where: `acme/web · copy ${n}`, title: "Save the weekly stock report", why: "A plan waits for your OK.",
+      key: `plan:tpl-${n}`, group: "asks" as const, kind: "plan", label: "Plan", where: "acme/web", title: "Save the weekly stock report", why: "A plan waits for your OK.",
       since: ago(mins), who: null, by_coderhelm: true, action: { label: "Open", href: `/plans/detail?id=tpl-${n}` }, href: `/plans/detail?id=tpl-${n}`,
     });
     body.needs.asks.push(plan(1, 90), plan(2, 80), plan(3, 70));

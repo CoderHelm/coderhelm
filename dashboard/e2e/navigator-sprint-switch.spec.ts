@@ -114,7 +114,7 @@ test("with tickets under Mine still unlinked, the card sits in the toolbar; Not 
   await expect(page.getByTestId("jira-link-lead")).toHaveText("Link your Jira account to see your tickets under Mine");
 });
 
-test("Pick someone else, and Link with no suggestion, open the picker right there", async ({ page }) => {
+test("Someone else, and Link with no suggestion, open the picker right there", async ({ page }) => {
   const sent: Sent[] = [];
   await open(page, { unlinked: true, suggestion: { account_id: "acct-dana", name: "Dana Ortiz" } }, "/navigator", DESKTOP, sent);
   await page.getByTestId("jira-link-pick").click();
@@ -172,7 +172,7 @@ test("For you with no suggestion: search, pick, linked", async ({ page }) => {
   await openForYou(page, "partial", DESKTOP, sent, { mutate: (b) => { b.accounts.jira.suggestion = null; } });
   const box = page.getByTestId("fy-link-jira");
   await expect(box.getByTestId("jira-link-lead")).toHaveText("Link your Jira account to see your sprint");
-  await expect(box.getByTestId("jira-link-code")).toContainText("Link from Jira instead (strongest proof)");
+  await expect(box.getByTestId("jira-link-code")).toContainText("Use a code from a Jira issue instead");
   await box.getByTestId("jira-link-open").click();
   await box.getByTestId("fy-change-search").fill("dana");
   await expect(box.getByTestId("fy-change-results")).toContainText("Dana Ortiz");
@@ -195,7 +195,7 @@ test("Navigator and For you use the same card", async ({ page }) => {
 
 const GUESS = { account_id: "acct-dana", name: "Dana Ortiz", reason: "Your email dortiz looks like Dana Ortiz" };
 
-test("the card says why it guesses, and Pick someone else lists the likeliest people before any typing", async ({ page }) => {
+test("the card says why it guesses, and Someone else lists the likeliest people before any typing", async ({ page }) => {
   const sent: Sent[] = [];
   await open(page, { unlinked: true, suggestion: GUESS, tweak: (d) => { d.mine_suggested = { ...GUESS }; } }, "/navigator", DESKTOP, sent);
   await expect(page.getByTestId("jira-link-reason")).toHaveText("Your email dortiz looks like Dana Ortiz");

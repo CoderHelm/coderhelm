@@ -120,16 +120,21 @@ function ShowMore({ all, rest, onToggle }: { all: boolean; rest: number; onToggl
 
 // ── Your sprint ───────────────────────────────────────────────────────
 
-type Part = "done" | "review" | "progress" | "todo";
+type Part = "done" | "merged" | "review" | "progress" | "todo";
 const PARTS: { key: Part; label: string; color: string }[] = [
   { key: "done", label: "done", color: "bg-done-solid" },
+  { key: "merged", label: "merged", color: "bg-chart-1" },
   { key: "review", label: "in review", color: "bg-chart-3" },
   { key: "progress", label: "in progress", color: "bg-chart-5" },
   { key: "todo", label: "not started", color: "bg-neutral-solid" },
 ];
 
+/** "acme/api#480 merged": the pull request, when it has merged and Jira hasn't moved the ticket yet. */
+const mergedNote = (t: Ticket) => (!t.delegated && t.status_category !== "done" ? /^(\S+#\d+) merged$/i.exec(t.note ?? "")?.[1] ?? null : null);
+
 function partOf(t: Ticket): Part {
   if (t.status_category === "done") return "done";
+  if (mergedNote(t)) return "merged";
   if (t.delegated) return t.delegated.stage === "pr_ready" ? "review" : "progress";
   if (t.status_category === "indeterminate") return /review|qa|test/i.test(t.status) ? "review" : "progress";
   return "todo";
@@ -209,7 +214,7 @@ function TicketLine({ t, s, said, onGive, onPlanFirst, a }: { t: Ticket; s: Sugg
         <span className="whitespace-nowrap">{t.key}</span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className={`h-2 w-2 rounded-full ${PARTS.find((p) => p.key === part)?.color}`} />
-          {d ? (d.stage === "not_started" ? d.label : "CoderHelm is on it") : part === "todo" ? "Not started" : t.status}
+          {d ? (d.stage === "not_started" ? d.label : "CoderHelm is on it") : part === "merged" ? `Merged, Jira still says ${t.status}` : part === "todo" ? "Not started" : t.status}
         </span>
         {d?.run_id && (
           <Link href={runHref(d.run_id)} className={`rounded underline underline-offset-4 hover:text-fg ${focusRing}`} data-testid="fy-delegated">
@@ -217,7 +222,7 @@ function TicketLine({ t, s, said, onGive, onPlanFirst, a }: { t: Ticket; s: Sugg
           </Link>
         )}
         {!d && t.fit && <FitLine t={t} s={s} onGive={onGive} onPlanFirst={onPlanFirst} a={a} />}
-        {!d && !t.fit && t.note && <span className="[overflow-wrap:anywhere]">{t.note}</span>}
+        {!d && !t.fit && t.note && <span className="[overflow-wrap:anywhere]">{mergedNote(t) ?? t.note}</span>}
       </div>
       {s && said && (
         <div className="mt-2">

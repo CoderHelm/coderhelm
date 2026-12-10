@@ -650,10 +650,10 @@ function ForYouPageBody() {
               onNudge={longest?.pr && longest.nudge?.to && !longest.nudge.sent ? () => void nudge(longest) : undefined}
             />
           )}
-          {(moves.groups.length > 0 || suggestedRows.length > 0) && (
+          {moves.groups.length > 0 && (
             <section aria-labelledby="h-also" data-testid="fy-section-needs" className="min-w-0">
-              <SectionHeading id="h-also" count={moves.groups.length ? moves.count - 1 - (moves.next?.move.more.length ?? 0) : undefined}>
-                {moves.groups.length ? "Also waiting on you" : "You could also"}
+              <SectionHeading id="h-also" count={moves.count - 1 - (moves.next?.move.more.length ?? 0)}>
+                Also waiting on you
               </SectionHeading>
               <div className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="fy-needs">
                 {moves.groups.map((g) => (
@@ -665,12 +665,18 @@ function ForYouPageBody() {
                     cap={phone ? 3 : 5}
                     rows={[
                       ...g.items.map((m) => <MoveRow key={m.item.key} move={m} group={g.id} focused={focusKey === m.item.key} a={rowActions} />),
-                      ...(g.id === "reviews" ? suggestedRows.map(suggestedRow) : []),
                     ]}
                   />
                 ))}
-                {suggestedRows.length > 0 && !moves.groups.some((g) => g.id === "reviews") && <MoveGroupCard id="reviews" title="Review for others" cap={phone ? 3 : 5} rows={suggestedRows.map(suggestedRow)} />}
               </div>
+            </section>
+          )}
+          {suggestedRows.length > 0 && (
+            <section aria-labelledby="h-could" data-testid="fy-section-suggested" className="min-w-0">
+              <SectionHeading id="h-could" count={suggestedRows.length}>
+                You could also review
+              </SectionHeading>
+              <div className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{suggestedRows.map(suggestedRow)}</div>
             </section>
           )}
           {!data.fallback && (stuck === null || decisions === null) && (

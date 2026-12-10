@@ -40,9 +40,9 @@ export function fullWeek(b: ForYou, opts: { sizes?: boolean } = {}): void {
   b.needs.asks.push(
     plan("p1", "Move book search to its own service", "acme/api", 6 * H),
     plan("p2", "Split the billing service", "acme/api", 2 * H),
-    plan("p3", "Save the weekly stock report", "acme/web, copy 1", 90),
-    plan("p4", "Save the weekly stock report", "acme/web, copy 2", 80),
-    plan("p5", "Save the weekly stock report", "acme/web, copy 3", 70),
+    plan("p3", "Save the weekly stock report", "acme/web", 90),
+    plan("p4", "Save the weekly stock report", "acme/web", 80),
+    plan("p5", "Save the weekly stock report", "acme/web", 70),
     {
       key: "security:f1", group: "asks", kind: "security", label: "High", where: "acme/web", title: "Prototype pollution in bookshelf-parser 2.1.0", why: "Your code reaches the affected function. No fixed version yet.",
       since: ago(2 * D), who: null, action: action("Decide", "/security/detail?id=f1"), href: "/security/detail?id=f1",
