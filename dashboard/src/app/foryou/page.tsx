@@ -56,6 +56,7 @@ import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, Un
 import { Customize } from "./customize";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
 import { JiraLinkCard } from "@/components/jira-link-card";
+import { SectionBoundary } from "@/components/section-boundary";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
 import { PlanSheet } from "./plan";
 
@@ -63,12 +64,24 @@ type Local = { state: "reasons" } | { state: "said"; msg: string; undo?: () => v
 
 const POLL_MS = 15_000;
 const POLL_BUSY_MS = 4_000;
+/** While something behind the page is being read again, or just after the person changed something. */
+const POLL_UPDATING_MS = 2_000;
+const AFTER_ACTION_MS = 30_000;
 /** A page that stopped changing is read less often, up to this. */
 const POLL_MAX_MS = 60_000;
 /** The page's own read changes with every poll's clock: only these say it changed. */
 const sameRead = (a: ForYou | null, b: ForYou) => !!a && JSON.stringify({ ...a, synced_at: 0, kept: 0 }) === JSON.stringify({ ...b, synced_at: 0, kept: 0 });
 
+/** The page, with one more safety net: a crash anywhere in it shows a line with Retry, not the framework's error screen. */
 export default function ForYouPage() {
+  return (
+    <SectionBoundary name="foryou:page">
+      <ForYouPageBody />
+    </SectionBoundary>
+  );
+}
+
+function ForYouPageBody() {
   // The page paints from its own read; what takes longer (plans and
   // findings, Navigator's stuck work) arrives after it, each on its own.
   const [base, setBase] = useState<ForYou | null>(null);
@@ -165,12 +178,13 @@ export default function ForYouPage() {
         // answers "unchanged" with no body, and the page keeps what it has.
         const r = await loadForYouMain(false, quiet ? baseRef.current?.version : undefined);
         if (!r) {
-          setPollMs((ms) => Math.min(ms * 2, POLL_MAX_MS));
+          // A part that couldn't be read is looked at again soon, not less often.
+          setPollMs((ms) => (baseRef.current?.sources.some((x) => x.read === "failed") ? POLL_MS : Math.min(ms * 2, POLL_MAX_MS)));
           setLoading(false);
           lookAgainWhileSignalsCome(baseRef.current);
           return;
         }
-        setPollMs((ms) => (sameRead(baseRef.current, r) ? Math.min(ms * 2, POLL_MAX_MS) : POLL_MS));
+        setPollMs((ms) => (sameRead(baseRef.current, r) && !r.sources.some((x) => x.read === "failed") ? Math.min(ms * 2, POLL_MAX_MS) : POLL_MS));
         baseRef.current = r;
         setBase(r);
         setLayout(r.prefs.layout);
@@ -255,14 +269,24 @@ export default function ForYouPage() {
   // A page that hasn't changed is read less often (up to a minute); the
   // slow parts are read on every fourth look.
   const looks = useRef(0);
+  // A newer page is being made behind the one shown, or the person just
+  // linked or changed something: look every two seconds.
+  const [afterAction, setAfterAction] = useState(false);
+  useEffect(() => {
+    if (!linkNote) return;
+    setAfterAction(true);
+    const off = window.setTimeout(() => setAfterAction(false), AFTER_ACTION_MS);
+    return () => window.clearTimeout(off);
+  }, [linkNote]);
+  const updating = !!data?.kept?.updating || !!data?.kept?.signals_pending || afterAction;
   useEffect(() => {
     const t = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       looks.current += 1;
       void load(true, looks.current % 4 === 0);
-    }, busy ? POLL_BUSY_MS : pollMs);
+    }, updating ? POLL_UPDATING_MS : busy ? POLL_BUSY_MS : pollMs);
     return () => window.clearInterval(t);
-  }, [load, busy, pollMs]);
+  }, [load, busy, pollMs, updating]);
 
   const saveLayout = async (l: Layout) => {
     setLayout(l);
@@ -672,8 +696,17 @@ export default function ForYouPage() {
                     <CheckIcon />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-fg-strong">Nothing is waiting on you</p>
-                    <p className="text-sm text-fg-muted">No review requests, no pull requests sent back, no questions from CoderHelm.</p>
+                    {data.sources.some((x) => x.name === "Pull requests" && x.read === "failed") ? (
+                      <>
+                        <p className="font-semibold text-fg-strong">Your pull requests couldn&rsquo;t be checked just now</p>
+                        <p className="text-sm text-fg-muted">GitHub is slow to answer. This page looks again by itself.</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="font-semibold text-fg-strong">Nothing is waiting on you</p>
+                        <p className="text-sm text-fg-muted">No review requests, no pull requests sent back, no questions from CoderHelm.</p>
+                      </>
+                    )}
                     <ul className="mt-3 space-y-2 text-sm">
                       {data.stats.waiting_on_others.longest && (
                         <li className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-fg-secondary">
@@ -924,7 +957,7 @@ export default function ForYouPage() {
           <span className="flex items-center gap-2">
             <span className="text-xs text-fg-muted" data-testid="fy-synced">
               {data?.synced_at && !notConnected ? `Synced ${waited(data.synced_at) === "just now" ? "just now" : `${waited(data.synced_at)} ago`}` : data ? "Not synced" : ""}
-              {data?.kept?.stale && data.kept.as_of ? ` · Jira as of ${waited(data.kept.as_of)} ago, updating` : ""}
+              {data?.kept?.stale && data.kept.as_of ? ` · Jira as of ${waited(data.kept.as_of)} ago, updating` : data?.kept?.updating ? " · updating" : ""}
             </span>
             <button type="button" onClick={() => setHelp(true)} className={`${buttonClass("secondary", "sm")} max-md:hidden`} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-testid="fy-keys">
               ?
@@ -1036,7 +1069,7 @@ export default function ForYouPage() {
         )}
         {data && data.sources.filter((x) => x.read === "failed").length > 0 && (
           <p className="mt-3 text-sm text-warn" data-testid="fy-sources">
-            Not everything could be read: {data.sources.filter((x) => x.read === "failed").map((x) => `${x.name} (${x.detail})`).join("; ")}.
+            Not everything could be read: {data.sources.filter((x) => x.read === "failed").map((x) => (/in time|slow to answer/i.test(x.detail) ? `${x.name} (GitHub is slow to answer, retrying)` : `${x.name} (${x.detail})`)).join("; ")}.
           </p>
         )}
 
@@ -1056,17 +1089,25 @@ export default function ForYouPage() {
                 </p>
               </div>
             </div>
-            {rail}
+            <SectionBoundary name="foryou:rail">{rail}</SectionBoundary>
           </div>
         ) : (
           data && (
             <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
               <div className="min-w-0 space-y-8">
-                {askFirst && <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state !== "not_linked"} onJira={() => void connectJira()} jiraCard={jiraLinkNode} />}
-                {order.map((k) => sections[k])}
+                {askFirst && (
+                  <SectionBoundary name="foryou:connect">
+                    <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state !== "not_linked"} onJira={() => void connectJira()} jiraCard={jiraLinkNode} />
+                  </SectionBoundary>
+                )}
+                {order.map((k) => (
+                  <SectionBoundary key={k} name={`foryou:${k}`}>
+                    {sections[k]}
+                  </SectionBoundary>
+                ))}
                 {data.unowned && data.unowned.count > 0 && <UnownedLine u={data.unowned} />}
               </div>
-              {rail}
+              <SectionBoundary name="foryou:rail">{rail}</SectionBoundary>
             </div>
           )
         )}

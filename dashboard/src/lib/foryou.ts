@@ -9,6 +9,7 @@
 // rest isn't served yet.
 
 import { ApiError, request } from "@/lib/api";
+import { looksLikeForYou, normalizeForYou, normalizeStuck } from "@/lib/foryou-shape";
 import { forgetOlderCount, loadDecisions, loadOlderNeeds, type NeedRowData } from "@/lib/foryou-sources";
 
 /** "fix" is the first group (an older backend sends none): main red, a failed deploy, a security alert past its SLA, a sprint ticket at risk. */
@@ -328,7 +329,7 @@ export interface ForYou {
   prefs: { layout: Layout; muted_kinds: string[] };
   synced_at: string | null;
   /** Jira answers that came from a kept read: how old the oldest is, and whether the page should ask again (an older backend sends none). */
-  kept?: { as_of: string | null; stale: boolean; signals_pending?: boolean; page_stale?: boolean };
+  kept?: { as_of: string | null; stale: boolean; signals_pending?: boolean; page_stale?: boolean; updating?: boolean };
   /** What this read says, without its clock: a poll sends it back and gets "unchanged" when nothing moved. */
   version?: string;
   sources: { name: string; read: "ok" | "failed" | "off" | "old"; detail: string }[];
@@ -419,7 +420,10 @@ type Decisions = Awaited<ReturnType<typeof loadDecisions>>;
 export async function loadForYouMain(fresh = false, since?: string): Promise<ForYou | null> {
   try {
     const q = fresh ? "?fresh=1" : since ? `?since=${encodeURIComponent(since)}` : "";
-    const r = await request<ForYou>(`/api/foryou${q}`);
+    const raw = await request<unknown>(`/api/foryou${q}`);
+    // Not a page (an empty body, an error shape): the caller keeps what it shows.
+    if (!looksLikeForYou(raw)) throw new Error("For you answered with something that is not a page.");
+    const r = normalizeForYou(raw);
     rememberLanding(r.prefs.layout.landing);
     return r;
   } catch (e) {
@@ -434,7 +438,7 @@ export async function loadForYouMain(fresh = false, since?: string): Promise<For
 /** What Navigator finds stuck for you (`fresh`: ask Navigator again instead of showing the kept read). */
 export async function loadStuck(fresh = false): Promise<StuckSlice> {
   try {
-    return await request<StuckSlice>(fresh ? "/api/foryou/stuck?fresh=1" : "/api/foryou/stuck");
+    return normalizeStuck(await request<unknown>(fresh ? "/api/foryou/stuck?fresh=1" : "/api/foryou/stuck"));
   } catch (e) {
     // An older backend has no such read: its page carried the slice itself.
     if (old(e)) return { state: "ok", detail: "", items: [], later: [], as_of: null, stale: false };
