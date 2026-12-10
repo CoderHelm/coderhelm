@@ -38,7 +38,7 @@ import { CodeBlock } from "@/components/code-block";
 import { ChevronRightIcon, ExternalLinkIcon } from "@/components/icons";
 import { RunTriggerLine } from "@/components/run-trigger";
 import { activePass, PASSES, runSteps } from "@/lib/run-steps";
-import { checksSentence, runTimeline, spanSeconds, stillToCome } from "@/lib/run-timeline";
+import { checkWait, checksSentence, runTimeline, spanSeconds, stillToCome } from "@/lib/run-timeline";
 import { ChecksPanel, FilesChanged, noFilesNote, RunTimeline } from "./run-timeline";
 import { AgentLogPanel, BuildDigest } from "./agent-log";
 import { RunActivity } from "./run-activity";
@@ -645,6 +645,8 @@ function RunDetailInner() {
     hasPr && (done || run.status === "needs_input")
       ? waitingLine({ waiting_line: run.waiting_line, merge_standing: standing, draft_hold: hold, preview: run.preview, checks: run.checks, pr_number: prNumber })
       : "";
+  // A finished run whose pull request still waits on checks says so in words, with how long each has run.
+  const pendingChecks = hasPr && done ? checkWait(run.checks, prNumber, now) : null;
   const helpLink = (
     <HelpLink item={{ kind: "run", id: runId, label: run.title || undefined, repo: run.repo || undefined }}>Get help with this run</HelpLink>
   );
@@ -1252,6 +1254,23 @@ function RunDetailInner() {
         </p>
       )}
 
+      {pendingChecks && (
+        <div className="mt-2 space-y-1 text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="run-checks-wait">
+          <p data-testid="run-checks-wait-line">
+            {pendingChecks.line}{" "}
+            {run.pr_url && (
+              <a href={`${run.pr_url.replace(/\/$/, "")}/checks`} target="_blank" rel="noopener noreferrer" className="text-info underline-offset-2 hover:underline">
+                See the checks on GitHub<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
+          </p>
+          {pendingChecks.slow && <p data-testid="run-checks-wait-slow">{pendingChecks.slow}</p>}
+        </div>
+      )}
+      {hold?.until && done && (
+        <p className="mt-2 text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="run-hold-until">{hold.until}</p>
+      )}
+
       <div className="mt-6">{outcome}</div>
 
       <Tabs
@@ -1299,7 +1318,7 @@ function RunDetailInner() {
                 }
                 end={
                   hasPr && checks ? (
-                    <ChecksPanel checks={checks} now={now} />
+                    <ChecksPanel checks={checks} now={now} live={isActive(run.status)} />
                   ) : run.status === "awaiting_ci" ? (
                     <p className="text-xs text-fg-muted" data-testid="checks-unknown">
                       Open the pull request to see each check and how far it has got.
