@@ -16,6 +16,8 @@ export interface JiraSuggestion {
   name: string;
   avatar_url?: string | null;
   why?: string;
+  /** Why this account: "Your email x looks like Name". */
+  reason?: string;
   seen_on?: string[];
 }
 
@@ -37,46 +39,52 @@ export function PersonDot({ name, url }: { name?: string | null; url?: string | 
   );
 }
 
-/** Search the site's Jira users; a pick links that person. */
+/** The best guesses first, with why; typing only narrows the list. A pick links that person. */
 export function JiraPicker({ onPicked }: { onPicked: (name: string) => void }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<JiraUserHit[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [noEmails, setNoEmails] = useState(false);
   useEffect(() => {
     const words = q.trim();
-    if (words.length < 2) {
-      setHits(null);
-      return;
-    }
     let live = true;
-    const t = window.setTimeout(() => {
-      foryouApi.jiraSearch(words).then(
-        (r) => live && (setHits(r.users), setError(null)),
-        () => live && setError("The search couldn't run. Try again."),
-      );
-    }, 250);
+    // Nothing typed: the top guesses now. Typed: narrowed after a short pause.
+    const t = window.setTimeout(
+      () => {
+        foryouApi.jiraSearch(words.length < 2 ? "" : words).then(
+          (r) => live && (setHits(r.users), setNoEmails(r.emails_seen === false), setError(null)),
+          () => live && setError("The list couldn't load. Try again."),
+        );
+      },
+      words.length < 2 ? 0 : 250,
+    );
     return () => {
       live = false;
       window.clearTimeout(t);
     };
   }, [q]);
   const pick = async (u: JiraUserHit) => {
+    setBusy(u.account_id);
+    setError(null);
     try {
-      await foryouApi.jiraPick(u.account_id);
-      onPicked(u.name);
+      const r = await foryouApi.jiraPick(u.account_id);
+      onPicked(r.name || u.name);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "That couldn't be saved.");
+      setBusy(null);
     }
   };
   return (
     <div className="space-y-3 text-sm">
-      <label className="block">
-        <span className="text-fg-secondary">Name or email</span>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputClass} mt-1`} autoComplete="off" data-testid="fy-change-search" />
-      </label>
       {error && (
         <p role="alert" className="text-warn" data-testid="fy-change-error">
           {error}
+        </p>
+      )}
+      {hits === null && !error && (
+        <p className="text-fg-muted" role="status" data-testid="fy-change-loading">
+          Finding the likeliest people&hellip;
         </p>
       )}
       {hits && hits.length === 0 && (
@@ -87,23 +95,37 @@ export function JiraPicker({ onPicked }: { onPicked: (name: string) => void }) {
       {hits && hits.length > 0 && (
         <ul className="divide-y divide-line rounded-lg border border-line" data-testid="fy-change-results">
           {hits.map((u) => (
-            <li key={u.account_id} className="flex items-center gap-3 px-3 py-2">
+            <li key={u.account_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2" data-testid="fy-change-row">
               <PersonDot name={u.name} url={u.avatar_url} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-fg-strong">{u.name}</span>
-                {u.email_hint && <span className="block truncate text-xs text-fg-muted">{u.email_hint}</span>}
+              <span className="min-w-0 flex-1 basis-40">
+                <span className="block break-words font-medium text-fg-strong">{u.name}</span>
+                {u.reason && u.reason !== "Not linked to anyone yet" && (
+                  <span className="block break-words text-xs text-fg-secondary" data-testid="fy-change-reason">
+                    {u.reason}
+                  </span>
+                )}
+                {u.email_hint && <span className="block break-words text-xs text-fg-muted">{u.email_hint}</span>}
               </span>
               {u.current ? (
                 <span className="text-xs text-fg-muted">Current</span>
               ) : (
-                <button type="button" onClick={() => void pick(u)} className={buttonClass("secondary", "sm")} data-testid="fy-change-pick">
-                  This is me
+                <button type="button" disabled={busy !== null} onClick={() => void pick(u)} className={buttonClass("secondary", "sm")} data-testid="fy-change-pick">
+                  {busy === u.account_id ? "Linking…" : "This is me"}
                 </button>
               )}
             </li>
           ))}
         </ul>
       )}
+      {noEmails && (
+        <p className="text-xs text-fg-muted" data-testid="fy-change-no-emails">
+          Jira hasn&rsquo;t shared email addresses with CoderHelm, so these guesses come from names, not your email.
+        </p>
+      )}
+      <label className="block">
+        <span className="text-fg-secondary">Not listed? Narrow by name or email</span>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputClass} mt-1`} autoComplete="off" data-testid="fy-change-search" />
+      </label>
     </div>
   );
 }
@@ -131,12 +153,21 @@ export function JiraLinkCard({
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The answer to Yes or a pick, shown at once: the card never waits on the
+  // page reading again, and its buttons are never left greyed.
+  const [done, setDone] = useState<string | null>(null);
+  const linkedNow = (name: string) => {
+    setDone(name);
+    setBusy(false);
+    setPicking(false);
+    onLinked(name);
+  };
   const yes = async (s: JiraSuggestion) => {
     setBusy(true);
     setError(null);
     try {
-      await foryouApi.jiraPick(s.account_id);
-      onLinked(s.name);
+      const r = await foryouApi.jiraPick(s.account_id);
+      linkedNow(r.name || s.name);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "That couldn't be saved.");
       setBusy(false);
@@ -160,12 +191,16 @@ export function JiraLinkCard({
   );
   return (
     <div className="rounded-lg border border-line bg-surface px-3 py-3 text-sm" data-testid={testId}>
-      {picking ? (
+      {done ? (
+        <p className="flex items-center gap-2 font-semibold text-fg-strong" role="status" data-testid="jira-link-done">
+          <AtlassianIcon /> Linked as {done}
+        </p>
+      ) : picking ? (
         <div className="space-y-3" data-testid="jira-link-picker">
           <p className="flex items-center gap-2 font-semibold text-fg-strong">
             <AtlassianIcon /> Which Jira person is you?
           </p>
-          <JiraPicker onPicked={onLinked} />
+          <JiraPicker onPicked={linkedNow} />
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={() => setPicking(false)} className={buttonClass("ghost", "sm")} data-testid="jira-link-back">
               Back
@@ -177,9 +212,13 @@ export function JiraLinkCard({
         <div className="space-y-3">
           <div className="flex items-center gap-3">
             <PersonDot name={suggestion.name} url={suggestion.avatar_url} />
-            <p className="min-w-0 flex-1 font-semibold text-fg-strong" data-testid="jira-link-question">
+            <p className="min-w-0 flex-1 break-words font-semibold text-fg-strong" data-testid="jira-link-question">
               Are you {suggestion.name} in Jira?
-              {suggestion.why && <span className="mt-0.5 block text-xs font-normal text-fg-muted">{suggestion.why}</span>}
+              {(suggestion.reason || suggestion.why) && (
+                <span className="mt-0.5 block text-xs font-normal text-fg-muted" data-testid="jira-link-reason">
+                  {suggestion.reason || suggestion.why}
+                </span>
+              )}
               {suggestion.seen_on && suggestion.seen_on.length > 0 && (
                 <span className="block text-xs font-normal text-fg-muted" data-testid="fy-seen-on">
                   Seen on {suggestion.seen_on.join(", ")}

@@ -99,21 +99,41 @@ const byStage = (items: CourseItem[]) => {
   return out;
 };
 
+const OPEN_STAGES: Stage[] = ["to_plan", "ready", "building", "in_review"];
+
+/**
+ * A forecast the way the server now answers it: `likely` of the tickets finish,
+ * and the rest are the ones at risk (stuck tickets first, then the not-started
+ * tickets lowest in the order), so the two always add up.
+ */
+export function forecastOf(items: CourseItem[], likely: number | null, stuckKeys: string[] = []): CourseData["forecast"] {
+  const total = items.length;
+  const done = items.filter((i) => !OPEN_STAGES.includes(i.stage)).length;
+  const base = { total, done, by_stage: byStage(items), days_left: 4 };
+  if (likely == null) {
+    return { ...base, likely_done: null, at_risk: [], pace: { state: "thin" }, basis: "Only one sprint has finished so far, and a pace needs at least two." };
+  }
+  const notStarted = items.filter((i) => i.stage === "to_plan" || i.stage === "ready").map((i) => i.key).reverse();
+  const names = [...stuckKeys.filter((k) => items.some((i) => i.key === k && i.stage !== "in_review")), ...notStarted].filter((k, n, all) => all.indexOf(k) === n).slice(0, total - likely);
+  return {
+    ...base,
+    likely_done: likely,
+    at_risk: names.map((key) => ({
+      key,
+      reason: stuckKeys.includes(key) ? "Stuck, and the sprint does not have room for everything." : "Not started, and low in the order.",
+    })),
+    pace: { state: "ok", per_day: 2.6, sprints: 3, finished: 78 },
+    basis: "From the last 3 sprints: about 2.6 tickets closed a working day.",
+  };
+}
+
 export function scrum(): CourseData {
   const items = JSON.parse(JSON.stringify(ITEMS)) as CourseItem[];
   return {
     board: { id: "b1", name: "Acme Scrum board", kind: "scrum" },
     sprint: { id: "s24", name: "Sprint 24", start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) },
     synced_at: ago(2),
-    forecast: {
-      likely_done: 9,
-      total: items.length,
-      by_stage: byStage(items),
-      at_risk: [
-        { key: "ACME-245", reason: "has waited 2 days for a review" },
-        { key: "ACME-249", reason: "has no plan and starts after 2 others" },
-      ],
-    },
+    forecast: forecastOf(items, 8),
     items,
     rules: JSON.parse(JSON.stringify(RULES)),
     waves: JSON.parse(JSON.stringify(WAVES)),
@@ -213,13 +233,13 @@ export function big(view: "mine" | "everyone" = "mine"): CourseData {
     board: { id: "b1", name: "Acme Scrum board", kind: "scrum" },
     sprint: { id: "s24", name: "Sprint 24", start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) },
     synced_at: ago(2),
-    forecast: { likely_done: Math.round(items.length * 0.6), total: items.length, by_stage: byStage(items), at_risk: stuck.slice(0, 2).map((x) => ({ key: x.key, reason: "has been waiting longer than this team usually does" })) },
+    forecast: forecastOf(items, Math.round(items.length * 0.6), stuck.map((x) => x.key)),
     items,
     rules: [],
     waves: [{ label: "Now, in parallel", why: "No shared files, so these run at once", keys: items.slice(0, 6).map((i) => i.key) }],
     suggestions,
     stuck: stuck.filter((x) => keys.has(x.key)),
-    unknowns: unplanned.length ? [`${unplanned.length} ${unplanned.length === 1 ? "ticket has" : "tickets have"} no plan yet, so ${unplanned.length === 1 ? "its" : "their"} order is unknown.`] : [],
+    unknowns: unplanned.length ? [`${unplanned.length} of ${items.length} ${unplanned.length === 1 ? "has" : "have"} no plan yet, so ${unplanned.length === 1 ? "its" : "their"} order is a guess.`] : [],
     view,
     counts: { mine: mine.length, everyone: all.length },
     sprints: [
@@ -227,7 +247,6 @@ export function big(view: "mine" | "everyone" = "mine"): CourseData {
       { id: "s31", name: "Platform sprint 9", tickets: 14, chosen: false, team: false },
       { id: "s89", name: "CPM Sprint 89 Mobile - Yala", tickets: 54, chosen: false, team: false },
     ],
-    left_out: 63,
     age_seconds: 0,
     unplanned,
     unplanned_count: unplanned.length,
@@ -289,6 +308,8 @@ export interface CourseOpts {
   failView?: "mine" | "everyone";
   /** The viewer's Jira account is not linked: Mine is empty until a pick links it. */
   unlinked?: boolean;
+/** With `unlinked`: a kept answer made before the link is served until a read asks for a fresh one. */
+keptUntilRefresh?: boolean;
   /** With `unlinked`: the account Navigator suggests. */
   suggestion?: { account_id: string; name: string } | null;
   /** Changes each real-sized answer before it is sent. */
@@ -323,6 +344,8 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
   opts.mutate?.(data);
   let nextRule = 100;
   let linkedNow = false;
+  // A kept answer made before the link: served until a fresh read is asked for.
+  let keptDropped = false;
   const dismissedIds: string[] = [];
 
   await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/foryou/plan", (route) => {
@@ -340,10 +363,24 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
     const req = route.request();
     const p = new URL(req.url()).pathname;
     sent.push({ method: req.method(), path: p, body: req.postData() ?? "" });
-    if (p.endsWith("/search")) return json(route, { users: [{ account_id: "acct-dana", name: "Dana Ortiz", email_hint: "d***@acme.example", current: false }, { account_id: "acct-dana2", name: "Dana Ortiz-Reyes", email_hint: "d***@acme.example", current: false }] });
+    if (p.endsWith("/search")) {
+      const words = (new URL(req.url()).searchParams.get("q") ?? "").toLowerCase();
+      const all = [
+        { account_id: "acct-dana", name: "Dana Ortiz", email_hint: "d***@acme.example", current: false, reason: "Your email dortiz looks like Dana Ortiz", confident: true },
+        { account_id: "acct-dana2", name: "Dana Ortiz-Reyes", email_hint: "d***@acme.example", current: false, reason: "Your GitHub login dana-o looks like Dana Ortiz-Reyes", confident: false },
+        { account_id: "acct-lee", name: "Lee Park", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+        { account_id: "acct-sam", name: "Sam Roe", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+        { account_id: "acct-kim", name: "Kim Ito", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+        { account_id: "acct-pat", name: "Pat Jones", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+      ];
+      const users = words.length < 2 ? all.slice(0, 5) : all.filter((u) => u.name.toLowerCase().includes(words));
+      return json(route, { users });
+    }
     if (p.endsWith("/pick")) {
       linkedNow = true;
-      return json(route, { linked: true });
+      const id = JSON.parse(req.postData() || "{}").account_id as string;
+      const names: Record<string, string> = { "acct-dana": "Dana Ortiz", "acct-dana2": "Dana Ortiz-Reyes", "acct-lee": "Lee Park", "acct-sam": "Sam Roe", "acct-kim": "Kim Ito", "acct-pat": "Pat Jones" };
+      return json(route, { linked: true, account_id: id, name: names[id] ?? "Dana Ortiz", method: "manual" });
     }
     if (p.endsWith("/not-me")) {
       dismissedIds.push(JSON.parse(req.postData() || "{}").account_id);
@@ -396,12 +433,13 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
           d.sprints = d.sprints?.map((x) => ({ ...x, chosen: x.id === asked }));
           d.items = d.items.slice(0, 5);
           d.counts = { mine: 0, everyone: d.items.length };
-          d.left_out = 0;
         }
         if (opts.unlinked) {
-          d.mine_basis = linkedNow ? "linked" : "none";
-          d.mine_suggested = linkedNow || opts.suggestion === undefined ? null : dismissedIds.includes(opts.suggestion?.account_id ?? "") ? null : opts.suggestion;
-          if (!linkedNow && v === "mine") {
+          if (linkedNow && q.get("refresh") === "1") keptDropped = true;
+          const shownLinked = linkedNow && (!opts.keptUntilRefresh || keptDropped);
+          d.mine_basis = shownLinked ? "linked" : "none";
+          d.mine_suggested = shownLinked || opts.suggestion === undefined ? null : dismissedIds.includes(opts.suggestion?.account_id ?? "") ? null : opts.suggestion;
+          if (!shownLinked && v === "mine") {
             d.items = [];
             d.stuck = [];
             d.waves = [];
@@ -409,14 +447,16 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
             d.unplanned = [];
             d.unplanned_count = 0;
             d.unknowns = [];
-            d.forecast = { ...d.forecast, total: 0, likely_done: 0, by_stage: {}, at_risk: [] };
+            d.forecast = { ...d.forecast, total: 0, done: 0, likely_done: 0, by_stage: {}, at_risk: [] };
           }
-          d.counts = { mine: linkedNow ? 7 : 0, everyone: 110 };
+          d.counts = { mine: shownLinked ? 7 : 0, everyone: 110 };
         }
         opts.tweak?.(d);
         return json(route, d);
       }
-      return json(route, opts.age ? { ...data, age_seconds: opts.age } : data);
+      const d = opts.age ? { ...data, age_seconds: opts.age } : { ...data };
+      opts.tweak?.(d);
+      return json(route, d);
     }
     if (p === "/api/navigator/boards") return json(route, { boards: opts.noBoards ? [] : BOARDS });
     if (p === "/api/navigator/rules" && m === "POST") {

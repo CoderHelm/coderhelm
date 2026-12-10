@@ -3,6 +3,9 @@
 import { useEffect } from "react";
 import { reportClientError } from "@/lib/client-errors";
 
+// ui-lint-allow-file page-header: the shell itself failed, so no component or stylesheet can be trusted here
+// ui-lint-allow-file raw-hex: same, plain inline colors
+// ui-lint-allow-file type-ramp: same, plain inline size
 // The last resort: the shell itself failed. Plain markup, no app styles.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => reportClientError("render", error, "shell"), [error]);

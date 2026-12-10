@@ -319,9 +319,11 @@ export interface ForYou {
       name: string | null;
       /** The Jira account id when linked (an older backend sends none). */
       account_id?: string | null;
+      /** The linked account's email, when Jira shared it. */
+      email_hint?: string | null;
       /** How it was linked: a code or a pick are the person's own; email and name are matches they can change. */
       method?: "code" | "atlassian" | "manual" | "email" | "name" | null;
-      suggestion: { account_id: string; name: string; avatar_url?: string | null; why: string; /** Tickets the account was seen on (an older backend sends none). */ seen_on?: string[] } | null;
+      suggestion: { account_id: string; name: string; avatar_url?: string | null; why: string; reason?: string; /** Tickets the account was seen on (an older backend sends none). */ seen_on?: string[] } | null;
     };
   };
   prefs: { layout: Layout; muted_kinds: string[] };
@@ -493,8 +495,8 @@ export const foryouApi = {
   unnudge: (repo: string, number: number) => request<{ undone: boolean; effect: string }>("/api/foryou/nudge", { method: "DELETE", body: JSON.stringify({ repo, number }) }),
   /** A row's secondary op (Ask CoderHelm to fix, Revert, Merge): the server says what it started. */
   act: (key: string, op: ActOp) => request<{ effect: string; href?: string }>("/api/foryou/act", { method: "POST", body: JSON.stringify({ key, op }) }),
-  jiraSearch: (q: string) => request<{ users: JiraUserHit[] }>(`/api/foryou/link/jira/search?q=${encodeURIComponent(q)}`),
-  jiraPick: (accountId: string) => request<{ linked: boolean }>("/api/foryou/link/jira/pick", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
+  jiraSearch: (q: string) => request<{ users: JiraUserHit[]; emails_seen?: boolean }>(`/api/foryou/link/jira/search?q=${encodeURIComponent(q)}`),
+  jiraPick: (accountId: string) => request<{ linked: boolean; account_id?: string; name?: string }>("/api/foryou/link/jira/pick", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
   notMe: (accountId: string) => request<{ ok: boolean }>("/api/foryou/link/jira/not-me", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
 };
 
@@ -505,6 +507,10 @@ export interface JiraUserHit {
   email_hint: string;
   avatar_url?: string | null;
   current: boolean;
+  /** Why CoderHelm thinks this may be you, in a sentence. */
+  reason?: string;
+  score?: number;
+  confident?: boolean;
 }
 
 export interface GivePreview {

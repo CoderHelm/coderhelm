@@ -40,5 +40,11 @@
     "file": "src/app/foryou/page.tsx",
     "text": "border-l-2 border-dashed border-accent-line",
     "why": "A suggestion's dashed left edge marks CoderHelm's proposal as not yet real (the approved For you design, from the suggestions research): it is one edge on a solid tinted block with real content, never an empty placeholder box."
+  },
+  {
+    "rule": "page-header",
+    "file": "src/app/global-error.tsx",
+    "text": "<h1 style",
+    "why": "The last-resort error page renders when the shell itself failed, so PageHeader and the stylesheet are not available."
   }
 ]
