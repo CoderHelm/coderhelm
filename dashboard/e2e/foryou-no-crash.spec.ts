@@ -21,7 +21,7 @@ async function open(page: Page, mutate: Cut, extra: { stuck?: "fail" } = {}) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await openForYou(page, "busy", undefined, [], { mutate, ...extra });
-  await expect(page.locator("[data-section], [data-testid=section-failed], [data-testid=fy-link-jira], [data-testid=fy-not-connected]").first()).toBeVisible();
+  await expect(page.locator("[data-testid^=fy-section-], [data-testid=section-failed], [data-testid=fy-ask-github], [data-testid=fy-quiet]").first()).toBeVisible();
   return errors;
 }
 
@@ -79,7 +79,7 @@ test("a kept page from before the signals, with its pending flag, draws and look
   });
   await notFramework(page);
   await expect.poll(() => reads, { timeout: 15_000 }).toBeGreaterThan(1);
-  await expect(page.getByRole("heading", { name: "Needs you now" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Also waiting on you/ })).toBeVisible();
   expect(errors).toEqual([]);
   await shot(page, "kept-signals-pending");
 });
@@ -89,15 +89,16 @@ test("the GitHub broker down: the part says it is slow and retrying, the rest st
     b.sources = [{ name: "Pull requests", read: "failed", detail: "GitHub didn't answer in time" }];
     b.needs = { reviews: [], suggested_reviews: [], returned: [], asks: [] } as ForYou["needs"];
     b.waiting = [];
+    b.working = b.working.filter((w) => !w.waiting_on_you);
     b.header = { needs: 0, working: b.working.length, waiting: 0 };
     b.stats.waiting_on_you = { count: 0, oldest: null };
   });
   await notFramework(page);
-  await expect(page.getByTestId("fy-sources")).toContainText("GitHub is slow to answer, retrying");
+  await expect(page.getByTestId("fy-sources")).toContainText("Pull requests couldn’t be read just now, so something may be missing. This page looks again by itself.");
   await expect(page.getByTestId("fy-sources")).not.toContainText("didn't answer in time");
   await expect(page.getByTestId("fy-quiet")).toContainText("couldn\u2019t be checked");
-  await expect(page.getByTestId("fy-quiet")).not.toContainText("Nothing is waiting on you");
-  await expect(page.getByRole("heading", { name: "Your sprint" })).toBeVisible();
+  await expect(page.getByTestId("fy-quiet")).not.toContainText("You’re clear");
+  await expect(page.getByRole("heading", { name: /^Your sprint/ })).toBeVisible();
   expect(errors).toEqual([]);
   await shot(page, "broker-down");
 });

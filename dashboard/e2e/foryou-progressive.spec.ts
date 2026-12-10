@@ -25,9 +25,9 @@ test("the page paints before Navigator's slice arrives, which then lands in the 
   // The rows of the page itself are there while Navigator is still being read.
   await expect(page.getByText("Show gift card balance on the order page").first()).toBeVisible({ timeout: 3_000 });
   await expect(page.getByTestId("fy-more-loading")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Needs a fix/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Get things moving again/ })).toHaveCount(0);
   // Then the slice arrives, and the loading line goes.
-  await expect(page.getByRole("heading", { name: /Needs a fix/ })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: /Get things moving again/ })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("BOOK-131").first()).toBeVisible();
   await expect(page.getByTestId("fy-more-loading")).toHaveCount(0);
   // Its own request: the page's read carries none of it.
@@ -58,17 +58,17 @@ test("a stuck item already on the page is not listed twice, and the others are",
   const twin = { ...stuckRow, key: "course:BOOK-101:run_stalled", ticket: "BOOK-101", where: "BOOK-101", title: "BOOK-101", href: "https://acme.atlassian.net/browse/BOOK-101", why: "A stalled run of the stock sync." };
   await openForYou(page, "busy", undefined, [], { stuck: slice({ items: [stuckRow, twin] }) });
   // One row arrives (BOOK-131); the twin of a question already on the page does not.
-  await expect(page.getByRole("heading", { name: /Needs a fix\s*1\b/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Get things moving again\s*1\b/ })).toBeVisible();
 });
 
-test("Jira answers kept for a few minutes show their age and are asked for once more", async ({ page }) => {
+test("a kept page says it is being read again, and is asked for once more", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => {
     const u = new URL(r.url());
     if (u.pathname === "/api/foryou") asked.push(u.search);
   });
   await openForYou(page, "busy", undefined, [], { mutate: (b) => void (b.kept = { as_of: ago(5), stale: true }) });
-  await expect(page.getByTestId("fy-synced")).toContainText(/Jira as of \d+ min ago, updating/);
+  await expect(page.getByTestId("fy-synced")).toContainText(/Updated .+, reading again/);
   await expect.poll(() => asked.filter((q) => q === "?fresh=1").length).toBe(1);
 });
 

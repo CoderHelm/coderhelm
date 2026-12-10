@@ -74,7 +74,8 @@ function alike(items: NeedItem[]): Move[] {
   const out: Move[] = [];
   const byTitle = new Map<string, Move>();
   for (const i of items) {
-    const k = `${i.kind}|${(i.title ?? "").trim().toLowerCase()}`;
+    // A title that isn't text draws (and fails) in its own row, never here.
+    const k = `${i.kind}|${typeof i.title === "string" ? i.title.trim().toLowerCase() : i.key}`;
     const g = byTitle.get(k);
     if (g) g.more.push(i);
     else {

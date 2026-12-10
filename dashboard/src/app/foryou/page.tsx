@@ -619,7 +619,7 @@ function ForYouPageBody() {
       // What couldn't be saved comes back, so the page never hides work it didn't put away.
       setHidden((h) => new Set([...h].filter((k) => !missed.includes(k))));
       toast(`${missed.length} of ${list.length} couldn't be saved. Try again.`, "error");
-    } else toast(`${list.length} old ${list.length === 1 ? "item" : "items"} put away. Each comes back if it changes.`);
+    } else toast(`${list.length} old ${list.length === 1 ? "item" : "items"} put away. ${list.length === 1 ? "It comes" : "Each comes"} back if it changes.`);
     forYouChanged();
   };
 
@@ -681,7 +681,7 @@ function ForYouPageBody() {
           )}
           {!data.fallback && (stuck === null || decisions === null) && (
             <p className="text-xs text-fg-muted" aria-busy="true" data-testid="fy-more-loading">
-              Still reading plans, security findings and Navigator. They arrive in their own group.
+              {data.decisions_read?.plans && data.decisions_read.security ? "Still reading what Navigator finds stuck. It arrives in its own group." : "Still reading plans, security findings and Navigator. They arrive in their own group."}
             </p>
           )}
         </div>

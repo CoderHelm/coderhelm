@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import type { ForYou, StuckSlice } from "../src/lib/foryou";
 import { hideDevOverlay, mockNeedSources, skipLanding } from "./needs-data";
 
@@ -212,8 +212,8 @@ export function stateBody(state: ForYouState): ForYou {
   }
   // A busy week: many of each.
   if (state === "big") {
-    const more = <T extends { key: string; where: string; title: string }>(list: T[], n: number) =>
-      Array.from({ length: n }, (_, i) => list.map((x) => ({ ...x, key: `${x.key}-${i}`, where: i ? x.where.replace(/#(\d+)/, (_m, d) => `#${Number(d) + i * 7}`) : x.where }))).flat();
+    const more = <T extends { key: string; where: string; title: string; pr?: { repo: string; number: number } | null }>(list: T[], n: number) =>
+      Array.from({ length: n }, (_, i) => list.map((x) => ({ ...x, key: `${x.key}-${i}`, where: i ? x.where.replace(/#(\d+)/, (_m, d) => `#${Number(d) + i * 7}`) : x.where, ...(x.pr ? { pr: { ...x.pr, number: x.pr.number + i * 7 } } : {}) }))).flat();
     b.needs.reviews = more(b.needs.reviews, 4);
     b.needs.returned = more(b.needs.returned, 3);
     b.waiting = more(b.waiting, 4).map((w) => (w.nudge ? { ...w, nudge: { to: w.nudge.to, sent: null } } : w));
@@ -460,6 +460,18 @@ export async function openForYou(page: Page, state: ForYouState = "busy", viewpo
   await page.goto("/foryou");
 }
 
+/** Opens the sheet with both connected accounts. */
+export async function openAccounts(page: Page): Promise<void> {
+  await page.getByTestId("fy-accounts-open").click();
+  await page.getByTestId("fy-accounts").waitFor();
+}
+
+/** Opens a ••• menu (a row's, an offer's or the page's) and picks what it holds. */
+export async function pickFromMenu(page: Page, inside: Page | Locator, item: string | RegExp, button: string | RegExp = /^More /): Promise<void> {
+  await inside.getByRole("button", { name: button }).first().click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+
 /** For you with nothing waiting, for pages whose own mocks only need the menu's count read answered. */
 export function quietForYou(): ForYou {
   return stateBody("quiet");
@@ -537,6 +549,8 @@ export function withSignals(b: ForYou, items: Need[], extra: { waiting_summary?:
   for (const i of items) g[i.group as keyof typeof g].push(i);
   b.needs = { fix: g.fix, reviews: g.reviews, suggested_reviews: [], returned: g.returned, asks: g.asks };
   b.withdrawn = [];
+  // A run paused on a question that is not among `items` would add a row of its own.
+  b.working = b.working.filter((w) => !w.waiting_on_you || items.some((i) => i.run_id === w.run_id));
   b.waiting = extra.waiting ?? [];
   b.waiting_summary = extra.waiting_summary;
   const n = items.length;

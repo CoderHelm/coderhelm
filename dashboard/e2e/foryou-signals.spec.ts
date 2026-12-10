@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { ForYou } from "../src/lib/foryou";
-import { mockForYou, openForYou, SIGNALS as S, ON_IT, withSignals, ago, type Sent } from "./foryou-data";
+import { mockForYou, openForYou, pickFromMenu, SIGNALS as S, ON_IT, withSignals, ago, type Sent } from "./foryou-data";
 import { hideDevOverlay, skipLanding } from "./needs-data";
 
 // The For you signals, one test each, with the invented bookstore team
@@ -16,7 +16,7 @@ const kind = (page: Page, k: string) => page.locator(`[data-testid="fy-need"][da
 
 test.describe.configure({ mode: "parallel" });
 
-test("1 main is red: first group, one primary, secondary actions, Revert confirms and never merges", async ({ page }) => {
+test("1 main is red: first of all, one primary, Revert confirms and never merges", async ({ page }) => {
   const sent: Sent[] = [];
   await mockForYou(page, "busy", sent, { mutate: (b) => withSignals(b, [S.mainRed, S.checksFailing]) });
   await page.route((u) => u.pathname === "/api/foryou/act", (r) => {
@@ -27,13 +27,13 @@ test("1 main is red: first group, one primary, secondary actions, Revert confirm
   await skipLanding(page);
   await page.goto("/foryou");
   await ready(page);
-  await expect(page.getByText("Needs a fix")).toBeVisible();
   const groups = await page.getByTestId("fy-need").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")));
   expect(groups).toEqual(["main_red", "checks_failing"]);
   const r = kind(page, "main_red");
   await expect(r.getByTestId("fy-need-action")).toHaveText("Open failing check");
-  await expect(r.getByTestId("fy-more-actions").getByRole("button")).toHaveText(["Ask CoderHelm to fix", "Revert"]);
-  await r.getByRole("button", { name: "Revert" }).click();
+  await expect(r.getByTestId("fy-next-why")).toHaveText("First because it holds up everyone");
+  await expect(r.getByTestId("fy-act")).toHaveText("Ask CoderHelm to fix");
+  await pickFromMenu(page, r, "Revert");
   await expect(r.getByTestId("fy-confirm")).toContainText("never merged for you");
   expect(sent.filter((s) => s.path === "/api/foryou/act")).toHaveLength(0);
   await r.getByTestId("fy-confirm-yes").click();
@@ -48,18 +48,20 @@ test("1 main is red: someone's on it makes their fix the primary action", async 
   await expect(r.getByTestId("fy-on-it")).toContainText("a fix PR is open: acme/api#415");
   await expect(r.getByTestId("fy-need-action")).toHaveText("Open their fix");
   await expect(r.getByTestId("fy-need-action")).toHaveAttribute("href", "https://github.com/acme/api/pull/415");
-  await expect(r.getByTestId("fy-more-actions").getByRole("link", { name: "Open failing check" })).toBeVisible();
+  await r.getByRole("button", { name: /^More / }).click();
+  await expect(page.getByRole("menuitem", { name: "Open failing check" })).toBeVisible();
 });
 
-test("1 main is red: everyone else gets one line under Waiting on others", async ({ page }) => {
+test("1 main is red: everyone else gets one line with what waits on others", async ({ page }) => {
   const summary = [{ key: "red:acme/api", text: "3 of your PRs wait on red main in acme/api", repo: "acme/api", count: 3, href: "/prs?repo=acme/api" }];
   await open(page, [S.reReview as Need], { waiting_summary: summary });
   await ready(page);
   await expect(page.locator('[data-testid="fy-need"][data-kind="main_red"]')).toHaveCount(0);
+  await expect(page.getByTestId("fy-waiting-toggle")).toContainText("A broken main is holding your pull requests");
+  await page.getByTestId("fy-waiting-toggle").click();
   const line = page.getByTestId("fy-waiting-summary");
   await expect(line).toHaveCount(1);
   await expect(line).toContainText("3 of your PRs wait on red main in acme/api");
-  await expect(page.getByTestId("fy-waiting-list").locator("> *").first()).toHaveAttribute("data-testid", "fy-waiting-summary");
 });
 
 test("2 checks failed after your last push is a task; 3 a flaky check is only a muted note", async ({ page }) => {
@@ -68,10 +70,11 @@ test("2 checks failed after your last push is a task; 3 a flaky check is only a 
   await ready(page);
   await expect(kind(page, "checks_failing")).toHaveCount(1);
   await expect(kind(page, "checks_failing").getByTestId("fy-need-action")).toHaveText("Open checks");
+  await page.getByTestId("fy-waiting-toggle").click();
   const w = page.getByTestId("fy-waiting").first();
   await expect(w.getByTestId("fy-note")).toContainText("known flaky");
   await expect(page.locator('[data-kind="flaky"]')).toHaveCount(0);
-  await expect(page.getByTestId("fy-status")).toContainText("1 thing needs you");
+  await expect(page.getByTestId("fy-status")).toContainText("1 thing is your move");
 });
 
 test("4 a conflict with main names the files", async ({ page }) => {
@@ -92,11 +95,11 @@ test("5 approved and green but not merged: Merge confirms, posts the op and show
   await skipLanding(page);
   await page.goto("/foryou");
   const r = kind(page, "ready_to_merge");
-  await r.getByRole("button", { name: "Merge" }).click();
+  await pickFromMenu(page, r, "Merge");
   await expect(r.getByTestId("fy-confirm")).toContainText("Merge this pull request now?");
   await r.getByTestId("fy-confirm-no").click();
   await expect(r.getByTestId("fy-confirm")).toHaveCount(0);
-  await r.getByRole("button", { name: "Merge" }).click();
+  await pickFromMenu(page, r, "Merge");
   await r.getByTestId("fy-confirm-yes").click();
   await expect(page.getByText("Merged acme/web#491.")).toBeVisible();
   expect(JSON.parse(sent.find((s) => s.path === "/api/foryou/act")!.body)).toEqual({ key: "pr:acme/web#491", op: "merge" });
@@ -114,15 +117,16 @@ test("7 re-review requested: shows what changed since you looked", async ({ page
   await expect(c).toContainText("you reviewed 1d");
 });
 
-test("8, 9, 10 deploy failed, a security alert past its deadline and sprint risk sit in Needs a fix", async ({ page }) => {
+test("8, 9, 10 a failed deploy leads, sprint risk needs moving, a late security alert is a decision", async ({ page }) => {
   await open(page, [S.deployFailed, S.securitySla, S.sprintRisk, S.reReview as Need]);
   await ready(page);
   const order = await page.getByTestId("fy-need").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")));
-  expect(order).toEqual(["deploy_failed", "security_sla", "sprint_risk", "re_review"]);
+  expect(order).toEqual(["deploy_failed", "sprint_risk", "re_review", "security_sla"]);
   await expect(kind(page, "deploy_failed").getByTestId("fy-need-action")).toHaveText("Open the deploy");
   await expect(kind(page, "security_sla").getByTestId("fy-need-action")).toHaveText("Open the alert");
   await expect(kind(page, "sprint_risk").getByTestId("fy-need-action")).toHaveText("Open ticket");
-  await expect(page.getByText("Needs a fix")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Get things moving again/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Decide on a security finding/ })).toBeVisible();
 });
 
 test("10 sprint risk offers Give to CoderHelm when its fit is good", async ({ page }) => {
@@ -134,7 +138,7 @@ test("10 sprint risk offers Give to CoderHelm when its fit is good", async ({ pa
 
 test("11 a CoderHelm run waiting on you still shows", async ({ page }) => {
   await openForYou(page, "busy", { width: 1440, height: 900 }, [], { mutate: (b) => withSignals(b, [S.mainRed, ...b.needs.asks]) });
-  await expect(page.locator('[data-testid="fy-need"][data-group="asks"]')).toHaveCount(2);
+  await expect(page.locator('[data-testid="fy-need"][data-group="answer"]')).toHaveCount(2);
   await expect(kind(page, "question")).toContainText("Question");
 });
 
@@ -148,24 +152,23 @@ test("12 admin items show for admins, labelled, and never to anyone not sent the
   await expect(kind(page, "update_held")).toHaveCount(0);
 });
 
-test("one section only: a pull request in Needs a fix is not repeated below", async ({ page }) => {
+test("one place only: a pull request behind a red main is not repeated below", async ({ page }) => {
   const dup = { ...S.checksFailing, key: "pr:acme/api#412", pr: { repo: "acme/api", number: 412 } } as Need;
   const red = { ...S.mainRed, pr: { repo: "acme/api", number: 412 } } as Need;
   await open(page, [red, dup]);
   await expect(page.getByTestId("fy-need")).toHaveCount(1);
 });
 
-test("an older backend: no Needs a fix group, and a missing act route hides the buttons after one try", async ({ page }) => {
+test("an older backend: no such group, and a missing act route hides the button after one try", async ({ page }) => {
   await openForYou(page);
   await ready(page);
-  await expect(page.getByText("Needs a fix")).toHaveCount(0);
-  await expect(page.getByTestId("fy-more-actions")).toHaveCount(0);
+  await expect(page.getByText("Get things moving again")).toHaveCount(0);
+  await expect(page.getByTestId("fy-act")).toHaveCount(0);
   const sent: Sent[] = [];
   await open(page, [S.mainRed], {}, sent);
   await kind(page, "main_red").getByRole("button", { name: "Ask CoderHelm to fix" }).click();
   await expect(page.getByText("Not available yet on this install")).toBeVisible();
   await expect(kind(page, "main_red").getByTestId("fy-act")).toHaveCount(0);
-  await expect(kind(page, "main_red").getByTestId("fy-more-link")).toHaveCount(0);
   await expect(kind(page, "main_red").getByTestId("fy-need-action")).toBeVisible();
 });
 

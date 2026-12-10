@@ -9,6 +9,14 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 10, 2026: For you puts the one thing to do first on top
+
+- **Up next.** The page opens on one thing to do, with its button and the reason it comes first. Everything else that is your move follows in four groups: answer CoderHelm, fix your pull requests, review for others, and decide on a security finding. Each row has one button, and the rest is in its menu.
+- **One count.** The sentence under the title, the rows and the number in the menu are the same count. Plans waiting for an OK and security findings only a person can settle are in it, and a row never shows in two places.
+- **Beside it:** what CoderHelm is doing for you and the step it is on, then your sprint, with one offer for the tickets CoderHelm can do. A run stopped for another reason, such as the team's token limit, says it is paused and why.
+- **How big a review is.** A pull request you are asked to review says how many lines changed and about how long they take to read. Your own review time sits beside your team's, which names nobody.
+- **Old things move aside.** What nobody has touched for over 30 days folds into **Snoozed and old**, with one button to put it all away. See [For you](/getting-started/for-you). ([coderhelm-platform#1070](https://github.com/CoderHelm/coderhelm-platform/pull/1070))
+
 ## December 9, 2026: Risky tickets can be tried twice, and CoderHelm keeps the better attempt
 
 - **The second attempt now starts.** Where your record shows the lighter model returning enough per dollar that two attempts on it beat one stronger attempt, a risky ticket is tried twice: each attempt is its own run on its own branch, with half of the earned budget and a different strategy. Together they never pass the earned budget or your limits.
