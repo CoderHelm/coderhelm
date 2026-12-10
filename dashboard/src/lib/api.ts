@@ -3175,6 +3175,8 @@ export interface RunDraftHold {
   since?: string | null;
   /** A person must act: a reason only a person has (the platform's typed hand-off). Older gateways leave it out. */
   needs_person?: boolean | null;
+  /** When CoderHelm looks again and what happens then, one sentence. Older gateways leave it out. */
+  until?: string | null;
 }
 
 /** Where a finished run's pull request stands on its way to merge: the one reason that is true now. */
@@ -3348,7 +3350,7 @@ export interface RunDetail extends Run {
 export interface RunCheck {
   name: string;
   /** Where it stands. A required check that hasn't reported yet is `queued`. */
-  state: "passed" | "failed" | "running" | "queued" | "skipped";
+  state: "passed" | "failed" | "running" | "waiting" | "queued" | "skipped";
   /** GitHub's own conclusion (success, failure, timed_out, …); null until it completes. */
   conclusion: string | null;
   /** The repository requires it to merge. */
@@ -3356,6 +3358,8 @@ export interface RunCheck {
   started_at: string | null;
   completed_at: string | null;
   url: string | null;
+  /** For a `waiting` check: the environment whose reviewers must approve it in GitHub, when GitHub says. */
+  environment?: string | null;
 }
 
 /** The checks on a run's pull request, on one commit. */
@@ -3364,7 +3368,9 @@ export interface RunChecks {
   sha: string;
   /** Failed, running, queued, passed, skipped, then by name. */
   items: RunCheck[];
-  counts: { passed: number; failed: number; running: number; queued: number; skipped: number };
+  counts: { passed: number; failed: number; running: number; queued: number; skipped: number; waiting?: number };
+  /** Seconds a check may run before it is past this repository's usual; null until the repository has a usual. */
+  slow_after_secs?: number | null;
 }
 
 /** The reviewer's review of a run's own pull request. */
