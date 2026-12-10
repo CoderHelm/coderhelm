@@ -68,7 +68,7 @@ function board(over: Record<string, unknown> = {}) {
       sample_share: 0.1,
       judge: { enabled: true, daily_usd: 2, spent_today_usd: 0.4, line: "Judged by a separate Claude model in a clean context." },
     },
-    attempts: { off: false, supported: false, lighter: { settled: 14, per_dollar: 0.9 }, stronger: { settled: 12, per_dollar: 0.3 } },
+    attempts: { off: false, supported: false, lighter: { settled: 14, per_dollar: 0.9 }, stronger: { settled: 12, per_dollar: 0.3 }, line: "Two attempts: on when the record supports it. Last pairs: ABC-12 kept #41; ABC-9 one stopped, the other went on.", last: [] },
     rescore: { done: true, changed: 218 },
     proposals: [],
     ranges: { min_factor: 0.5, max_factor: 2 },
@@ -208,6 +208,7 @@ test("two cheap attempts say they are not used without evidence, and an admin ca
   await page.goto("/learning");
   const a = page.getByTestId("attempts-setting");
   await expect(a).toContainText("not used yet");
+  await expect(page.getByTestId("attempts-line")).toContainText("Two attempts: on when the record supports it. Last pairs: ABC-12 kept #41");
   await a.getByRole("button", { name: "Turn two attempts off" }).click();
   await expect(page.getByTestId("attempts-setting")).toHaveAttribute("data-off", "yes");
   await expect(page.getByTestId("attempts-setting")).toContainText("turned off by an admin");

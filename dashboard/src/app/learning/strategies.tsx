@@ -285,9 +285,14 @@ export function StrategyBoardSection() {
                 {board.attempts.off
                   ? "turned off by an admin."
                   : board.attempts.supported
-                    ? "the record supports it, so CoderHelm may try a risky ticket twice on the lighter model and keep the one CI and people prefer. Both attempts share the one budget."
+                    ? "the record supports it, so CoderHelm may try a risky ticket twice on the lighter model and keep the one CI and people prefer. Each attempt gets half of the earned budget."
                     : "not used yet. It switches on only when the record shows two lighter attempts paying per dollar."}
               </p>
+              {board.attempts.line && (
+                <p className="mt-1 [overflow-wrap:anywhere]" data-testid="attempts-line">
+                  {board.attempts.line}
+                </p>
+              )}
               {board.can_manage && (
                 <div className="mt-2">
                   <button type="button" className={smallSecondaryButton} disabled={busy} onClick={() => void saveAttempts(!board.attempts?.off)}>

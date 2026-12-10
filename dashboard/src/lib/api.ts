@@ -6347,6 +6347,10 @@ export interface StrategyBoard {
     supported: boolean;
     lighter: { settled: number; per_dollar: number | null };
     stronger: { settled: number; per_dollar: number | null };
+    /** "Two attempts: on or off", then the last pairs' results. */
+    line?: string;
+    /** The last settled pairs, newest first. */
+    last?: { ticket: string; outcome: string; settled_at: string; text: string }[];
   };
   rescore: { done?: boolean; changed?: number; left?: number } | null;
   proposals: StrategyProposal[];

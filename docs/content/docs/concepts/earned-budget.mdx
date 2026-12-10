@@ -48,9 +48,13 @@ The team's settings decide what is allowed. A model the team did not allow is ne
 
 ## Two cheap attempts on risky tickets
 
-For a kind of work where the record shows that the lighter model returns so much per dollar that two attempts on it still beat one stronger attempt, CoderHelm may try a risky ticket twice on the lighter model, each attempt on its own branch and half of the earned budget. Together they never pass the earned budget or any cap. CI and people's actions pick the winner; the separate Claude judge only breaks a tie CI cannot, and a tie after that goes to the cheaper one. The other pull request is closed with a note, and its branch is left in place.
+For a kind of work where the record shows that the lighter model returns so much per dollar that two attempts on it still beat one stronger attempt, CoderHelm tries a risky ticket twice on the lighter model. Right after triage the second attempt starts as its own run, linked to the first, on its own branch (the first attempt's branch with `-a2`), with half of the earned budget each and a different strategy: the first runs the standard prompt, the second the prompt strategy with the best record. Together they never pass the earned budget, the daily and lifetime limits or the feature's daily ceiling.
 
-It is off until the record supports it, and an admin can turn it off from the board; off always wins. The board shows whether the record supports it today. Starting the second attempt itself is not switched on yet, so no team runs two attempts so far; the rules above are what will apply when it is.
+Both attempts open draft pull requests labelled `coderhelm-attempt`, so CoderHelm's reviewer and people's notifications do not read them as two finished changes. Only the attempt that is kept is marked ready and goes through the normal review and merge path. The ticket gets one comment about the pair, not one per attempt.
+
+Once both attempts have settled their checks, or hit their limits, or after eight hours, CoderHelm keeps one. A person's choice (merging it or marking it ready) comes first, then CI: a pass beats a pending result, and a pending result beats a failure. Only when CI cannot tell the two apart does a separate Claude model, reading only the two changes, give its preference, and a tie after that goes to the cheaper attempt. The other pull request is closed with one short line, for example "Closed: the other attempt (#12) passed CI with a smaller change", its branch is deleted, and its run ends as a handback that counts for no strategy, for or against. If one attempt stops, the other goes on alone; if both stop, the ticket gets one outcome.
+
+It is off until the record supports it, and an admin can turn it off from the board; off always wins. Turning it off stops new pairs; a pair already running finishes. The board line reads "Two attempts: on" or "off", then the results of the last pairs.
 
 ## Picking, retiring and trying new strategies
 
