@@ -115,6 +115,7 @@ export function normalizeForYou(raw: unknown): ForYou {
       waiting_on_you: { count: num(won.count, count), oldest: placed(won.oldest) },
       waiting_on_others: { count: num(woo.count, waiting.length), longest: placed(woo.longest) },
       review_turnaround: isObject(st.review_turnaround) ? (st.review_turnaround as unknown as NonNullable<ForYou["stats"]["review_turnaround"]>) : null,
+      team_review: isObject(st.team_review) && typeof st.team_review.median_secs === "number" ? (st.team_review as unknown as NonNullable<ForYou["stats"]["review_turnaround"]>) : null,
     },
     suggestions: listOf(r.suggestions),
     suggestion_summary: {
@@ -137,6 +138,7 @@ export function normalizeForYou(raw: unknown): ForYou {
       stale: r.kept.stale === true,
       signals_pending: r.kept.signals_pending === true,
       page_stale: r.kept.page_stale === true,
+      updating: r.kept.updating === true,
     };
   }
   if (typeof r.version === "string") out.version = r.version;

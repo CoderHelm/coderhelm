@@ -9,6 +9,7 @@
 // rest isn't served yet.
 
 import { ApiError, request } from "@/lib/api";
+import { countMoves } from "@/lib/foryou-moves";
 import { looksLikeForYou, normalizeForYou, normalizeStuck } from "@/lib/foryou-shape";
 import { forgetOlderCount, loadDecisions, loadOlderNeeds, type NeedRowData } from "@/lib/foryou-sources";
 
@@ -65,6 +66,8 @@ export interface NeedItem {
   /** What changed since you reviewed (re_review). */
   changed?: { commits: number; files: string[]; since_review_at: string } | null;
   notes?: Note[];
+  /** How much there is to read: changed lines and about how long (an older backend sends none). */
+  size?: { lines: number; minutes: number } | null;
   /** A team admin's item (update_held, merge_blocked): the server sends it to admins only. */
   admin?: boolean;
 }
@@ -252,15 +255,15 @@ export type SectionKey = "needs" | "sprint" | "working" | "waiting" | "later";
 export type RailKey = "stats" | "accounts";
 
 export const SECTIONS: { key: SectionKey; label: string }[] = [
-  { key: "needs", label: "Needs you now" },
+  { key: "needs", label: "Your move" },
   { key: "sprint", label: "Your sprint" },
   { key: "working", label: "CoderHelm is working for you" },
-  { key: "waiting", label: "Waiting on others" },
-  { key: "later", label: "Later" },
+  { key: "waiting", label: "Your pull requests waiting on others" },
+  { key: "later", label: "Snoozed and old" },
 ];
 
 export const RAIL: { key: RailKey; label: string }[] = [
-  { key: "stats", label: "Just for you" },
+  { key: "stats", label: "Your numbers" },
   { key: "accounts", label: "Connected accounts" },
 ];
 
@@ -308,6 +311,8 @@ export interface ForYou {
     waiting_on_you: { count: number; oldest: { where: string; since: string } | null };
     waiting_on_others: { count: number; longest: { where: string; since: string } | null };
     review_turnaround: { median_secs: number; reviews: number; days: number } | null;
+    /** The team's own review time over the same days, beside yours (an older backend sends none). */
+    team_review?: { median_secs: number; reviews: number; days: number } | null;
   };
   suggestions: Suggestion[];
   suggestion_summary: Summary;
@@ -477,7 +482,7 @@ export async function loadForYou(): Promise<ForYou> {
   const r = (await loadForYouMain())!;
   const d = r.fallback ? null : await loadDecisions().catch(() => ({ rows: [], sources: [] }));
   const out = withExtras(r, d, null);
-  rememberCount(out.header.needs);
+  rememberCount(countMoves(out));
   return out;
 }
 
@@ -564,11 +569,11 @@ export async function forYouCount(opts: { light?: boolean } = {}): Promise<numbe
   if (inflight) return inflight;
   inflight = (async () => {
     try {
-      // The one read For you's own header counts, nothing else, so the menu
-      // costs one request per page. The page itself adds plans and findings
-      // when it opens (FORYOU_COUNTED). A wide screen on an older backend
+      // The page's own read, counted the way the page counts it, so the menu
+      // costs one request per page and the two numbers agree. A wide screen on an older backend
       // shows no count; a phone reads the other pages' count instead.
-      return (await request<ForYou>("/api/foryou")).header.needs;
+      const raw = await request<unknown>("/api/foryou");
+      return looksLikeForYou(raw) ? countMoves(normalizeForYou(raw)) : 0;
     } catch (e) {
       if (!old(e) || opts.light) throw e;
       const { olderNeedsCount } = await import("@/lib/foryou-sources");

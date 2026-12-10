@@ -11,7 +11,7 @@ import { Drawer } from "@/components/drawer";
 import { CheckIcon } from "@/components/icons";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
-import { buttonClass, focusRing } from "@/components/ui";
+import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { foryouApi, type RunPlan } from "@/lib/foryou";
 import { Mark } from "./parts";
@@ -67,8 +67,8 @@ export function PlanSteps({ run }: { run: string }) {
   const [open, setOpen] = useState(false);
   const { plan, error } = usePlan(open ? run : null);
   return (
-    <div className="mt-3">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`${buttonClass("ghost", "sm")} -ml-2`} data-testid="fy-steps-toggle">
+    <div className="mt-1">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`${linkButton} text-xs`} data-testid="fy-steps-toggle">
         {open ? "Hide the plan's steps" : "Show the plan's steps"}
       </button>
       {open && (
