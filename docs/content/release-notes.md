@@ -9,6 +9,11 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 10, 2026: a plan's section menu opens what you click
+
+- **On this page opens the section.** On a plan, clicking Spec, Details or What done means opens that part if it is folded, brings it into view and highlights it for a moment, even on a short plan that has nothing to scroll. A link to one section opens it too.
+- **File names in What done means read as code** instead of showing their backticks.
+
 ## December 9, 2026: Risky tickets can be tried twice, and CoderHelm keeps the better attempt
 
 - **The second attempt now starts.** Where your record shows the lighter model returning enough per dollar that two attempts on it beat one stronger attempt, a risky ticket is tried twice: each attempt is its own run on its own branch, with half of the earned budget and a different strategy. Together they never pass the earned budget or your limits.

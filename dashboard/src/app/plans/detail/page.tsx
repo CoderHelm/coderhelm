@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, useCallback, type ReactNode } from "reac
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { WorkUsedLine } from "@/components/work-used";
+import { goToSection } from "@/lib/sections";
 import { api, type FullPlan, type Task, type Repo, type Openspec, type PlanEstimate, errorStatus } from "@/lib/api";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -283,7 +284,7 @@ function PlanDetail() {
 
   const openDetails = () => {
     setDetailsOpen(true);
-    requestAnimationFrame(() => document.getElementById("details")?.scrollIntoView({ block: "start" }));
+    requestAnimationFrame(() => goToSection("details"));
   };
 
   if (!planId) {

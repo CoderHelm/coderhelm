@@ -501,6 +501,49 @@ test("a task opens to what it says; edit sends only what changed, add sends the 
   expect(errors).toEqual([]);
 });
 
+test("every link in the plan's menu goes somewhere, even on a short finished plan", async ({ page }) => {
+  const errors = watchConsole(page);
+  // Tall enough that the page has nothing to scroll.
+  await page.setViewportSize({ width: 1280, height: 1600 });
+  await mockApi(page, {
+    planExtra: { status: "completed", state: "done", summary: "1 of 1 merged", counts: counts({ merged: 1 }), needs_count: 0 },
+    tasks: runningTasks().slice(0, 1),
+    criteria: [{ ...RUNNING_CRITERIA[0], text: "`orders.ts` stores orders by month" }],
+  });
+  await page.goto("/plans/detail/?id=PLANA");
+  const nav = page.getByRole("navigation", { name: "On this page" });
+  const spec = page.getByTestId("plan-spec");
+  const details = page.getByTestId("plan-details");
+  await expect(spec).not.toHaveAttribute("open");
+  await expect(details).not.toHaveAttribute("open");
+
+  await nav.getByRole("link", { name: "Spec" }).click();
+  await expect(spec).toHaveAttribute("open");
+  await expect(page.locator("#spec")).toBeFocused();
+  await expect(nav.getByRole("link", { name: "Spec" })).toHaveAttribute("aria-current", "location");
+
+  await nav.getByRole("link", { name: "Details" }).click();
+  await expect(details).toHaveAttribute("open");
+  await expect(page.locator("#details")).toBeInViewport();
+
+  // A list the reader folded opens again from the menu.
+  await page.getByTestId("criteria-count").click();
+  await expect(page.getByTestId("criterion")).toHaveCount(0);
+  await nav.getByRole("link", { name: "What done means" }).click();
+  await expect(page.getByTestId("criterion")).toHaveCount(1);
+  await expect(nav.getByRole("link", { name: "What done means" })).toHaveAttribute("aria-current", "location");
+  // File names written in backticks read as code.
+  await expect(page.getByTestId("criterion").locator("code")).toHaveText("orders.ts");
+  await shot(page, "plans-detail-finished-menu");
+
+  // A link to one section opens it on arrival.
+  await page.goto("/plans/detail/?id=PLANA#spec");
+  await page.reload();
+  await expect(page.getByTestId("plan-spec")).toHaveAttribute("open");
+  await expect(nav.getByRole("link", { name: "Spec" })).toHaveAttribute("aria-current", "location");
+  expect(errors).toEqual([]);
+});
+
 test("the destination sits in Details; the summary line opens it", async ({ page }) => {
   const errors = watchConsole(page);
   await mockApi(page);

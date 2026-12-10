@@ -5,6 +5,7 @@ import Link from "next/link";
 import { StatusDot, type Tone } from "@/components/list/status";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { KIND_LABEL, READ_SENTENCE, TOKEN_LIMIT_HREF, baseHealth, fixLabel, readerWords, syncCount, type Base, type KnowledgeLimits, type RetryState } from "@/lib/knowledge";
+import { goToSection, plainClick } from "@/lib/sections";
 import { relTime, type PageSource } from "@/lib/knowledge-page";
 
 // The knowledge base page's smaller parts: the one overall status, the
@@ -251,7 +252,15 @@ export function PageNav({ sections }: { sections: { id: string; label: string }[
       <ul className="flex min-w-0 flex-wrap gap-x-1 gap-y-1">
         {sections.map((s) => (
           <li key={s.id}>
-            <a href={`#${s.id}`} className={`inline-block rounded-md px-2 py-1 text-sm text-fg-muted hover:bg-hover hover:text-fg ${focusRing}`}>
+            <a
+              href={`#${s.id}`}
+              onClick={(e) => {
+                if (!plainClick(e)) return;
+                e.preventDefault();
+                goToSection(s.id);
+              }}
+              className={`inline-block rounded-md px-2 py-1 text-sm text-fg-muted hover:bg-hover hover:text-fg ${focusRing}`}
+            >
               {s.label}
             </a>
           </li>
