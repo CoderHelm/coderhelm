@@ -335,6 +335,8 @@ export interface ForYou {
   synced_at: string | null;
   /** Jira answers that came from a kept read: how old the oldest is, and whether the page should ask again (an older backend sends none). */
   kept?: { as_of: string | null; stale: boolean; signals_pending?: boolean; page_stale?: boolean; updating?: boolean };
+  /** Which of "CoderHelm asks you"'s other lists are in this answer already; the page reads the rest itself (an older backend sends none). */
+  decisions_read?: { plans: boolean; security: boolean };
   /** What this read says, without its clock: a poll sends it back and gets "unchanged" when nothing moved. */
   version?: string;
   sources: { name: string; read: "ok" | "failed" | "off" | "old"; detail: string }[];
@@ -480,7 +482,7 @@ export function withExtras(base: ForYou, decisions: Decisions | null, stuck: Stu
 /** The whole page at once, for a caller that needs the person's name and links and nothing else waits on it. */
 export async function loadForYou(): Promise<ForYou> {
   const r = (await loadForYouMain())!;
-  const d = r.fallback ? null : await loadDecisions().catch(() => ({ rows: [], sources: [] }));
+  const d = r.fallback ? null : await loadDecisions(r.decisions_read).catch(() => ({ rows: [], sources: [] }));
   const out = withExtras(r, d, null);
   rememberCount(countMoves(out));
   return out;

@@ -141,6 +141,7 @@ export function normalizeForYou(raw: unknown): ForYou {
       updating: r.kept.updating === true,
     };
   }
+  if (isObject(r.decisions_read)) out.decisions_read = { plans: r.decisions_read.plans === true, security: r.decisions_read.security === true };
   if (typeof r.version === "string") out.version = r.version;
   if (r.fallback === true) out.fallback = true;
   return out;

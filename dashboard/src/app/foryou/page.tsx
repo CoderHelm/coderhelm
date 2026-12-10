@@ -142,7 +142,7 @@ function ForYouPageBody() {
     if (asking.current.decisions) return;
     asking.current.decisions = true;
     try {
-      setDecisions(await loadDecisions().catch(() => ({ rows: [], sources: [] })));
+      setDecisions(await loadDecisions(baseRef.current?.decisions_read).catch(() => ({ rows: [], sources: [] })));
     } finally {
       asking.current.decisions = false;
     }

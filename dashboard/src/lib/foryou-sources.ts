@@ -330,16 +330,16 @@ export async function loadOlderNeeds(): Promise<OlderReads> {
 }
 
 // ── For you's decisions beyond its own read ────────────────────────────
-// GET /api/foryou carries pull requests, CoderHelm's questions and held
-// tool calls. Plans waiting on a person and security findings to settle come
-// from their own endpoints; each fails on its own.
+// GET /api/foryou carries the plans waiting on a person and the security
+// findings to settle. What it says it doesn't have (an older backend, or a
+// slow read) comes from its own endpoint; each fails on its own.
 
-/** Plans and security findings waiting on a person, as rows. */
-export async function loadDecisions(): Promise<{ rows: NeedRowData[]; sources: ReadSource[] }> {
+/** The plans and security findings waiting on a person that the page's answer doesn't carry (`have`), as rows. */
+export async function loadDecisions(have?: { plans: boolean; security: boolean }): Promise<{ rows: NeedRowData[]; sources: ReadSource[] }> {
   const sources: ReadSource[] = [];
   const [plans, findings] = await Promise.all([
-    source("Plans", sources, () => api.listPlans().then((r) => r.plans)),
-    source("Security", sources, () => securityApi.findings({ status: "open" }).then((r) => urgent(r.findings))),
+    have?.plans ? null : source("Plans", sources, () => api.listPlans().then((r) => r.plans)),
+    have?.security ? null : source("Security", sources, () => securityApi.findings({ status: "open" }).then((r) => urgent(r.findings))),
   ]);
   const rows: NeedRowData[] = [];
   for (const p of plans ?? []) {
