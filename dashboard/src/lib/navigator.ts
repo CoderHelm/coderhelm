@@ -124,6 +124,8 @@ export interface CourseData {
   left_out?: number;
   /** How old the Jira read is, in seconds. */
   age_seconds?: number;
+  /** A newer answer is being made behind this one: the page looks again in a moment. */
+  updating?: boolean;
   /** Tickets with no plan yet, so their order is unknown (limited to the view). */
   unplanned?: string[];
   unplanned_count?: number;

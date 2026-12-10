@@ -39,6 +39,8 @@ import { RuleForm } from "./rule-form";
 import { TicketDrawer } from "./ticket";
 
 const POLL_MS = 30_000;
+/** While a newer answer is being made behind the one shown, or just after a change. */
+const POLL_UPDATING_MS = 2_000;
 /** How long "Not now" can be taken back before it is sent. */
 const DISMISS_HOLD_MS = 6_000;
 /** How long a done suggestion stays in place, so its Undo can be reached. */
@@ -200,12 +202,13 @@ function CoursePage() {
     };
   }, []);
 
+  const updating = data?.updating === true;
   useEffect(() => {
     const t = window.setInterval(() => {
       if (document.visibilityState === "visible") void load(true);
-    }, POLL_MS);
+    }, updating ? POLL_UPDATING_MS : POLL_MS);
     return () => window.clearInterval(t);
-  }, [load]);
+  }, [load, updating]);
 
   // ── Suggestions: act at once, undo on a no ───────────────────────────
   const setL = useCallback((id: string, v: Local | null) => {
@@ -389,6 +392,12 @@ function CoursePage() {
         <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${data.synced_at ? (stale ? "bg-warn-solid" : "bg-good-solid") : "bg-neutral-solid"}`} />
         {data.synced_at ? `Synced with Jira ${waited(data.synced_at) === "just now" ? "just now" : `${waited(data.synced_at)} ago`}` : "Sync time unknown"}
       </span>
+      {updating && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span data-testid="navigator-updating">Updating</span>
+        </>
+      )}
       {(data.age_seconds ?? 0) > 20 && (
         <>
           <span aria-hidden="true">·</span>

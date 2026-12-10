@@ -63,6 +63,9 @@ type Local = { state: "reasons" } | { state: "said"; msg: string; undo?: () => v
 
 const POLL_MS = 15_000;
 const POLL_BUSY_MS = 4_000;
+/** While something behind the page is being read again, or just after the person changed something. */
+const POLL_UPDATING_MS = 2_000;
+const AFTER_ACTION_MS = 30_000;
 /** A page that stopped changing is read less often, up to this. */
 const POLL_MAX_MS = 60_000;
 /** The page's own read changes with every poll's clock: only these say it changed. */
@@ -254,14 +257,24 @@ export default function ForYouPage() {
   // A page that hasn't changed is read less often (up to a minute); the
   // slow parts are read on every fourth look.
   const looks = useRef(0);
+  // A newer page is being made behind the one shown, or the person just
+  // linked or changed something: look every two seconds.
+  const [afterAction, setAfterAction] = useState(false);
+  useEffect(() => {
+    if (!linkNote) return;
+    setAfterAction(true);
+    const off = window.setTimeout(() => setAfterAction(false), AFTER_ACTION_MS);
+    return () => window.clearTimeout(off);
+  }, [linkNote]);
+  const updating = !!data?.kept?.updating || !!data?.kept?.signals_pending || afterAction;
   useEffect(() => {
     const t = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       looks.current += 1;
       void load(true, looks.current % 4 === 0);
-    }, busy ? POLL_BUSY_MS : pollMs);
+    }, updating ? POLL_UPDATING_MS : busy ? POLL_BUSY_MS : pollMs);
     return () => window.clearInterval(t);
-  }, [load, busy, pollMs]);
+  }, [load, busy, pollMs, updating]);
 
   const saveLayout = async (l: Layout) => {
     setLayout(l);
@@ -921,7 +934,7 @@ export default function ForYouPage() {
           <span className="flex items-center gap-2">
             <span className="text-xs text-fg-muted" data-testid="fy-synced">
               {data?.synced_at && !notConnected ? `Synced ${waited(data.synced_at) === "just now" ? "just now" : `${waited(data.synced_at)} ago`}` : data ? "Not synced" : ""}
-              {data?.kept?.stale && data.kept.as_of ? ` · Jira as of ${waited(data.kept.as_of)} ago, updating` : ""}
+              {data?.kept?.stale && data.kept.as_of ? ` · Jira as of ${waited(data.kept.as_of)} ago, updating` : data?.kept?.updating ? " · updating" : ""}
             </span>
             <button type="button" onClick={() => setHelp(true)} className={`${buttonClass("secondary", "sm")} max-md:hidden`} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-testid="fy-keys">
               ?
