@@ -130,7 +130,11 @@ export interface CourseData {
   /** What Mine is built on: a linked Jira account, or none (only the viewer's pull requests). */
   mine_basis?: "linked" | "none";
   /** A Jira account the viewer's own pull requests point at, to be confirmed in For you. */
-  mine_suggested?: { account_id: string; name: string } | null;
+  mine_suggested?: { account_id: string; name: string; reason?: string } | null;
+  /** The five best guesses for who the viewer is in Jira, with reasons. */
+  mine_candidates?: { account_id: string; name: string; reason: string; score: number; confident: boolean }[];
+  /** Who the viewer is linked as, when linked. */
+  mine_linked_as?: { account_id: string; name: string } | null;
 }
 
 export interface BoardChoice {

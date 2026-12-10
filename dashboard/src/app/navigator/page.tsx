@@ -465,7 +465,7 @@ function CoursePage() {
         )}
       </div>
     ) : undefined;
-  const suggestion = data?.mine_suggested && !gone.includes(data.mine_suggested.account_id) ? data.mine_suggested : null;
+  const suggestion = data?.mine_suggested && !gone.includes(data.mine_suggested.account_id) ? { ...data.mine_suggested, why: data.mine_suggested.reason } : null;
   const connectCode = async () => {
     try {
       const r = await foryouApi.linkCode();
@@ -477,6 +477,9 @@ function CoursePage() {
   const linked = (name: string) => {
     setChangeOpen(false);
     setLinkedAs(name);
+    // The page says so at once, from the answer to the pick; the fresh read
+    // that follows only fills Mine. A read that fails says so, never silence.
+    setData((d) => (d ? { ...d, mine_basis: "linked", mine_suggested: null, mine_candidates: [], mine_linked_as: { account_id: "", name } } : d));
     toast(`Linked as ${name}. Mine shows your tickets now.`);
     void load(true, true);
   };
@@ -506,9 +509,9 @@ function CoursePage() {
         </span>
       )}
       {who === "mine" && data?.mine_basis === "none" && data.items.length > 0 && <div className="w-full max-w-xl">{linkCard}</div>}
-      {who === "mine" && data?.mine_basis === "linked" && linkedAs && (
+      {who === "mine" && data?.mine_basis === "linked" && (linkedAs || data.mine_linked_as?.name) && (
         <p className="w-full text-sm text-fg-secondary" data-testid="navigator-linked-as">
-          Linked as {linkedAs} &middot;{" "}
+          Linked as {linkedAs || data.mine_linked_as?.name} &middot;{" "}
           <button type="button" onClick={() => setChangeOpen(true)} className="rounded text-accent underline underline-offset-4 hover:no-underline" data-testid="navigator-linked-change">
             Change
           </button>

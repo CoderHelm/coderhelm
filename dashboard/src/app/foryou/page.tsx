@@ -158,7 +158,7 @@ export default function ForYouPage() {
     }, 3_000);
   }, []);
   const load = useCallback(
-    async (quiet = false, extras = true) => {
+    async (quiet = false, extras = true, loud = false) => {
       if (!quiet) setLoading(true);
       try {
         // A poll says which version it shows: when nothing moved the server
@@ -201,11 +201,12 @@ export default function ForYouPage() {
         }
       } catch (e) {
         if (!quiet) setError(e instanceof ApiError ? e.message : String(e));
+        else if (loud) toast("Couldn't read your page again. Reload to see the change.", "error");
       } finally {
         setLoading(false);
       }
     },
-    [loadStuckSlice, loadDecisionRows],
+    [loadStuckSlice, loadDecisionRows, toast],
   );
 
   useEffect(() => {
@@ -457,8 +458,10 @@ export default function ForYouPage() {
   const jiraPicked = (name: string) => {
     setChangeOpen(false);
     toast(`Jira linked as ${name}. Your sprint shows here now.`);
+    // Said at once from the answer to the pick; the read that follows fills the sprint.
+    setBase((b) => (b ? { ...b, accounts: { ...b.accounts, jira: { ...b.accounts.jira, state: "linked", name, method: "manual", suggestion: null } } } : b));
     forYouChanged();
-    void load(true);
+    void load(true, true, true);
   };
   const jiraLinkNode =
     data && data.accounts.jira.state === "not_linked" ? (
