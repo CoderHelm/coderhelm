@@ -38,11 +38,17 @@ export function scrubMessage(m: string): string {
     .slice(0, 300);
 }
 
+/** The page's path, the same with or without its trailing slash (the static site is served both ways), so reports of one page group together. */
+export function routeOf(pathname: string): string {
+  const p = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return (p || "/").slice(0, 200);
+}
+
 export function buildReport(kind: ClientErrorKind, error: unknown, component: string): ClientErrorReport {
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : "unknown";
   return {
     kind,
-    route: typeof window === "undefined" ? "" : window.location.pathname.slice(0, 200),
+    route: typeof window === "undefined" ? "" : routeOf(window.location.pathname),
     component: component.slice(0, 80),
     message: scrubMessage(message),
     build: (process.env.NEXT_PUBLIC_BUILD || "dev").slice(0, 16),

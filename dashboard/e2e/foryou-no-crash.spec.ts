@@ -141,7 +141,8 @@ test("a row that cannot draw fails alone, says so, and is reported without perso
   expect(Object.keys(r).sort()).toEqual(["build", "component", "kind", "message", "route"]);
   expect(r.kind).toBe("render");
   expect(String(r.component)).toMatch(/^foryou:/);
-  expect(r.route).toBe("/foryou/");
+  // One route whether the site is served with its trailing slash or without.
+  expect(r.route).toBe("/foryou");
   expect(JSON.stringify(r)).not.toContain("dana@example.com");
   await shot(page, "section-failed");
   // Retry tries to draw it again (it still cannot: the line stays).
