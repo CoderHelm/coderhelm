@@ -35,7 +35,7 @@ Monthly limits cap a team. Three more limits cap how much one run can use, so a 
 - **Same findings.** When a round on the same commit finds the same problems as the one before, CoderHelm stops the run and hands it to a person instead of going a third time.
 - **Old pull requests.** CoderHelm starts no automatic rounds on a pull request nobody has touched for 14 days.
 
-These are the defaults for every team. The Token limit page doesn't have fields for them. The stuck run sweep ends a run at the team's own limit as well, so a run that is no longer making progress is handed to a person with a reason that names the limit.
+The first, second and last numbers are team settings: an admin changes them under **Settings**, then **Token Limit**, in the same place as the monthly limits. A blank or zero field keeps the default. The stuck run sweep ends a run at the team's own limit as well, so a run that is no longer making progress is handed to a person with a reason that names the limit.
 
 A **daily usage alarm** emails the team's admins once when a day's use is several times the team's usual: three times the median of the last two weeks, and never below half a million tokens.
 
