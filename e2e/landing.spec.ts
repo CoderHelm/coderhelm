@@ -19,6 +19,7 @@ for (const width of widths) {
         "Every open pull request, and whose turn it is",
         "Your sprint in order, and what is stuck",
         "Rewards: more budget for what delivers",
+        "You decide what it spends",
         "From ticket to pull request",
         "An example pull request",
         "After the pull request opens",
@@ -159,6 +160,20 @@ test("Rewards is a major section: six points, the strategy board, and links to i
   await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
 
+test("Token limits is a major section: three points, the panel with a paused feature, and links to its page and docs", async ({ page }) => {
+  await page.goto("/");
+  const s = page.locator("#token-limits");
+  await expect(s.getByRole("heading", { level: 2, name: "You decide what it spends" })).toBeVisible();
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(3);
+  await expect(s.getByRole("link", { name: "More about token limits" })).toHaveAttribute("href", "/token-limits/");
+  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/token-limits/");
+  const img = s.locator("img");
+  await expect(img).toHaveCount(1);
+  expect(await img.getAttribute("alt")).toContain("paused");
+  await img.scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+});
+
 test("every section shares one container width", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -242,6 +257,7 @@ const featurePages = [
   { path: "/navigator/", h1: "Your sprint in order, and what is stuck", docs: "https://docs.coderhelm.com/getting-started/navigator/", label: "Navigator" },
   { path: "/open-pull-requests/", h1: "Every open pull request, and whose turn it is", docs: "https://docs.coderhelm.com/getting-started/pull-requests/", label: "Open pull requests" },
   { path: "/rewards/", h1: "Rewards: more budget for what delivers", docs: "https://docs.coderhelm.com/concepts/earned-budget/", label: "Rewards" },
+  { path: "/token-limits/", h1: "You decide what it spends", docs: "https://docs.coderhelm.com/concepts/token-limits/", label: "Token limits" },
 ];
 
 for (const f of featurePages) {
@@ -282,7 +298,7 @@ for (const f of featurePages) {
 }
 
 test("the new copy follows the style rules", async ({ request }) => {
-  for (const path of ["/navigator.md", "/open-pull-requests.md", "/rewards.md"]) {
+  for (const path of ["/navigator.md", "/open-pull-requests.md", "/rewards.md", "/token-limits.md"]) {
     const text = await (await request.get(path)).text();
     expect(text, path).not.toMatch(/[\u2192\u21d2\u279c\u2014]/);
     expect(text.toLowerCase(), path).not.toMatch(/\bphases?\b/);

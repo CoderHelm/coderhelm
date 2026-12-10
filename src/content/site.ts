@@ -29,7 +29,7 @@ export const SITE = {
   llmsDetails: [
     "Status: the hosted service is in open beta. Anyone can sign up at https://app.coderhelm.com; a team's admins choose who may join that team.",
     "Self-hosting: runs in your own AWS account as one CloudFormation stack, installed from the browser at https://docs.coderhelm.com/self-host/install/ or from a terminal. Releases are published at https://github.com/CoderHelm/coderhelm-platform/releases. One press of Update installs the newest release, or it installs itself in a maintenance window, on the Stable channel or the nightly Beta channel. Updates never wait for an AWS admin: extra permissions a release can use are a separate, optional step. Admins are emailed only when they need to act or something went wrong, plus an optional weekly digest. A hybrid install makes one choice for the whole install: CoderHelm's apps (easiest, the default) or fully private. With CoderHelm's apps, Jira, Notion, Confluence, Google Drive, Figma and every app CoderHelm adds later work with no setup; a tool with its own app set up always uses it, and GitHub has its own choice. License: FSL-1.1-ALv2 (each release becomes Apache 2.0 two years after it ships).",
-    "Models: Claude. Hosted teams use their own Anthropic API key; self-hosted installs use Amazon Bedrock in their own account or each team's Anthropic API key. Admins can set monthly token limits: one for new tokens, one for cache reads and one for cache writes. A single run is capped too: 4 million tokens across all its rounds and resumes, then it waits for a person and only Retry restarts it; a daily cap per run; a stop when a round finds the same problems twice; no automatic rounds on a pull request untouched for 14 days; and an email to admins when a day's use is several times the usual.",
+    "Models: Claude. Hosted teams use their own Anthropic API key; self-hosted installs use Amazon Bedrock in their own account or each team's Anthropic API key. Admins can set monthly token limits: one for new tokens, one for cache reads and one for cache writes. A single run is capped too: 4 million tokens across all its rounds and resumes, then it waits for a person and only Retry restarts it; a daily cap per run; a stop when a round finds the same problems twice; no automatic rounds on a pull request untouched for 14 days; and an email to admins when a day's use is several times the usual. Each feature with automatic work also has a daily limit in dollars, set by an admin or four times its usual day and never under $25: at the limit it pauses until midnight UTC, admins are emailed, and an admin can resume it or change the limit. Admins see each month's spend by feature and model, and the runs and pull requests that spent most, as an estimate from Anthropic's published prices.",
     "Navigator: CoderHelm as a project manager. It reads the team's Jira sprint, pull requests and deploys and shows where every ticket is, the order of work (start after another ticket merges, is on staging or is in production; deploy after another; run alongside), what is stuck and why, and suggestions with the files they rest on. It is also in Chat and in the MCP tools navigator_overview, navigator_item, navigator_stuck, navigator_suggestions, navigator_add_rule, navigator_remove_rule, navigator_accept_suggestion and navigator_dismiss_suggestion.",
     "Pull requests: every open pull request in the installed repositories, people's, bots' and CoderHelm's, grouped by whose turn it is. The overview has an aging chart of each open pull request with the org's own p50, p85 and p95 lines (a click opens the pull request), CoderHelm's review status, CI and stale work.",
     "Rewards and earned budget: CoderHelm scores its own work only by what people, CI and time did (merged and still in place after 14 days, reverts, CI, replies), never by its own claims. Each agent has ways of working that compete on value per dollar, the better ones earn up to twice the base budget and the clearly worse ones are retired. A run is told its budget and what it has left, and may stop and ask at no penalty. A separate model in a clean context checks a random tenth of credited results, and budgets return to base if credit and outcomes drift apart. Risky tickets may get two cheaper attempts, picked between by CI and people. The Strategies board on the Learning page shows every strategy, its budget and why it moved.",
@@ -80,7 +80,9 @@ export const SITE = {
     "Web changes proven on the pull request's preview with end to end tests and screenshots",
     "Sign in with Google, GitHub, Microsoft or your team's Okta",
     "Agent permissions: allow, ask or deny, with approvals",
-    "Custom roles and monthly token limits",
+    "Daily spend limits for each feature, limits on a single run and monthly token limits",
+    "Spend by feature and model with the prices behind it, and the runs and pull requests that spent most",
+    "Custom roles",
     "Public REST API with team API keys",
     "Signed outbound webhooks, retried for about a day",
     "CloudWatch Logs analysis that opens fix pull requests",
@@ -193,7 +195,6 @@ const home: Page = {
             { title: "On a phone, and in Chat", text: "On a phone the items to decide come first. Ask Chat what is stuck, or use the Navigator tools from Claude and other AI tools.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homePhoneNavigator" },
           ],
         },
-        { type: "note", text: `Spend has a ceiling too: a run stops at 4 million tokens across all its rounds, stops when it finds the same problems twice, and takes no automatic rounds on a pull request untouched for 14 days. [Run limits](${SITE.docsUrl}/concepts/token-limits/).` },
       ],
     },
     {
@@ -226,6 +227,37 @@ const home: Page = {
           type: "cards",
           items: [
             { title: "The strategy board", text: "Each agent's strategies with their budget, value per dollar, settled and provisional results, and why each one moved. Admins can retire a strategy, bring it back, turn the independent check off or turn the two attempts off.", href: `${SITE.docsUrl}/concepts/earned-budget/`, shot: "homeStrategies" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "token-limits",
+      heading: "You decide what it spends",
+      blocks: [
+        {
+          type: "p",
+          text: "Each kind of automatic work has its own daily limit in dollars, and one page shows where the spend went.",
+        },
+        {
+          type: "list",
+          items: [
+            "When reviews, ticket runs or the app map reach their daily limit, that work pauses until midnight UTC and admins get an email. An admin can change the limit or resume it for the day.",
+            "One run stops and waits for a person at 4 million tokens, or at 2 million in a day. Monthly token limits for the whole team are there when you want them.",
+            "Spend is split by feature and model, with the list price behind every dollar, and the runs and pull requests that spent most are named. A feature far over its usual day is marked.",
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "More about token limits", href: "/token-limits/" },
+            { label: "Read the docs", href: `${SITE.docsUrl}/concepts/token-limits/` },
+          ],
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "Where tokens went", text: "Today for a made up team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
           ],
         },
       ],
@@ -1852,6 +1884,74 @@ const rewards: Page = {
   related: ["skills", "reviewer", "pull-requests"],
 };
 
+const tokenLimits: Page = {
+  slug: "token-limits",
+  path: "/token-limits/",
+  navLabel: "Token limits",
+  title: "Token limits: you decide what CoderHelm spends",
+  description:
+    "Daily limits in dollars for each kind of automatic work, limits on a single run, monthly token limits for the team, and spend by feature and model with the prices behind it.",
+  h1: "You decide what it spends",
+  lede:
+    "Each kind of automatic work has its own daily limit, a single run can only go so far, and one page shows where every dollar went and how it was worked out.",
+  heroCta: { label: "Read the token limits docs", href: `${SITE.docsUrl}/concepts/token-limits/` },
+  sections: [
+    {
+      id: "daily",
+      heading: "A daily limit for each feature",
+      blocks: [
+        {
+          type: "p",
+          text: "Reviews, ticket runs, the app map, alerts and the rest of the automatic work each have a limit in dollars a day. An admin can set it. Until then it is four times the feature's usual day, and never under $25.",
+        },
+        {
+          type: "list",
+          items: [
+            "At its limit a feature pauses until midnight UTC and the team's admins are emailed.",
+            "An admin can resume it for the rest of the day or change the limit, right on its row.",
+            "Chat and questions to a team agent are never paused by a daily limit.",
+            "A feature that spent over three times its usual day is marked on the page.",
+          ],
+        },
+        { type: "shot", shot: "homeTokenLimits", caption: "Where tokens went, today, for a made up team: the app map is paused at its daily limit and ticket runs have a limit the team set." },
+      ],
+    },
+    {
+      id: "runs",
+      heading: "Limits on one run, and on the month",
+      blocks: [
+        {
+          type: "list",
+          items: [
+            "A run may use 4 million tokens across all its rounds, and 2 million in one day. Then it stops and waits for a person to press Retry.",
+            "A run that keeps finding the same problems on the same commit stops and goes to a person.",
+            "Monthly limits are optional, one each for new tokens, cache reads and cache writes. Admins are emailed as one fills up, and at the limit new model calls stop until the next month or until an admin raises it.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "spend",
+      heading: "Every dollar has a name and a price",
+      blocks: [
+        {
+          type: "p",
+          text: "Admins can look at today, the last 7 days, this month or an earlier one. Spend is split by feature and by model, and the runs and pull requests that spent most are listed by name. The dollars are an estimate from Anthropic's published prices, and the page shows the tokens, the price and the cost for each model.",
+        },
+        { type: "shot", shot: "homeTokenPrices", caption: "How this is worked out, for a made up team: each model's tokens, its price per million and its cost, down to the total." },
+        {
+          type: "actions",
+          items: [
+            { label: "Read the token limits docs", href: `${SITE.docsUrl}/concepts/token-limits/` },
+            { label: "More about rewards", href: "/rewards/" },
+          ],
+        },
+      ],
+    },
+  ],
+  related: ["rewards", "reviewer", "pull-requests"],
+};
+
 function legal(slug: string, navLabel: string, title: string, description: string, body: string): Page {
   return { slug, path: `/${slug}/`, navLabel, title, description, h1: title, lede: "", sections: [], kind: "legal", body };
 }
@@ -1863,6 +1963,7 @@ export const pages: Page[] = [
   openPullRequests,
   navigatorPage,
   rewards,
+  tokenLimits,
   reviewer,
   stalePrs,
   maintenance,
@@ -1895,7 +1996,7 @@ export function mdPath(page: Page): string {
 export const featureGroups: { title: string; slugs: string[] }[] = [
   { title: "Write and review", slugs: ["setup", "pull-requests", "open-pull-requests", "navigator", "reviewer", "stale-pull-requests", "maintenance"] },
   { title: "In production", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
-  { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills", "rewards"] },
+  { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills", "rewards", "token-limits"] },
 ];
 
 export function featureMenu(): { title: string; pages: Page[] }[] {

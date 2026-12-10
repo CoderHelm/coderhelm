@@ -3,8 +3,10 @@ import { bottomOf, capture, prepare, SHOTS_DIR } from "./landing-shots-kit";
 import { learningFixture } from "./wide-data/learning";
 import { openCourse } from "./navigator-data";
 import { mockOverview } from "./prs-overview-mock";
+import { SITE } from "./spend-data";
+import { mockSpendApi } from "./spend-mock";
 
-// The pictures for the Navigator, Pull requests and Rewards sections of
+// The pictures for the Navigator, Pull requests, Rewards and Token limits sections of
 // coderhelm.com, from made up data (team Acme, acme/web, acme/api, ACME
 // tickets, invented people). Only runs with LANDING_SHOTS_DIR set (see
 // landing-shots-kit.ts).
@@ -105,4 +107,20 @@ test("strategies: every strategy, its budget and why it moved", async ({ page })
   await expect(board).toBeVisible();
   // The first row of agents: the coder and the reviewer, ending on a whole card.
   await capture(page, "strategies", undefined, (await bottomOf(page.getByTestId("strategy-agent-coder"))) + 16);
+});
+
+// Where tokens went, on Today: one feature paused at its daily limit, one on a
+// limit the team set, and how the dollars are worked out.
+test.describe("token limits", () => {
+  test.use({ timezoneId: "America/New_York", locale: "en-US" });
+  test("token-limits and token-prices: daily limits and the prices behind the total", async ({ page }) => {
+    await mockSpendApi(page, SITE);
+    await page.goto("/settings/budget/");
+    const where = page.getByTestId("where-tokens-went");
+    await where.getByRole("button", { name: "Today", exact: true }).click();
+    await expect(where.getByText("Paused at $25")).toBeVisible();
+    await capture(page, "token-limits", where);
+    await where.getByText("How this is worked out").click();
+    await capture(page, "token-prices", where.locator("details"));
+  });
 });
