@@ -56,8 +56,13 @@ const FEATURE: Record<string, string> = {
   data_source: "data source fields",
   memory: "learning from finished work",
   plugin: "plugins",
+  skill_run: "scheduled skills",
+  embedding: "search embeddings",
+  reward_judge: "judging finished work",
+  navigator: "Navigator",
   app_map: "making the app map",
-  other: "calls outside any of these",
+  upkeep: "upkeep",
+  other: "other calls",
 };
 const featureLabel = (f: string) => FEATURE[f] ?? f.replace(/_/g, " ");
 

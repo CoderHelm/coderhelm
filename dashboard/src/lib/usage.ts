@@ -65,29 +65,15 @@ export function usageBreakdown(u: UsageParts): string {
   return `${formatTokens(usageTotal(u))} tokens: ${parts} · Cache hit rate ${Math.round(cacheHitRate(u) * 100)}%`;
 }
 
-/** Plain names for the features usage is split by. */
-export const FEATURE_LABELS: Record<string, string> = {
-  run: "Ticket runs",
-  feedback: "PR follow-ups",
-  review: "PR reviews",
-  agent_ask: "Team agent questions",
-  skill_sync: "Team agent sync",
-  alert: "Alerts",
-  onboard: "Onboarding",
-  infra: "Infrastructure analysis",
-  chat: "Plan chat",
-  brain: "Chat",
-  plan: "Plan tasks",
-  log_analysis: "Log analysis",
-  security: "Security checks",
-  security_fix: "Security fix runs",
-  release_notes: "Release notes",
-  tests: "Test results",
-  live_sources: "Live sources",
-  memory: "Memory",
-  app_map: "App map",
-  other: "Other",
-};
+/**
+ * A feature's name: the gateway's own (`label`), which it has for every
+ * feature it counts. From a gateway that sends none, the key as words.
+ */
+export function featureLabel(f: { feature: string; label?: string }): string {
+  if (f.label) return f.label;
+  const words = f.feature.replace(/_/g, " ").trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : "Other";
+}
 
 /** "success" under 80% of the limit, "warning" from 80%, "error" at or over it. */
 export function usageTone(used: number, limit: number): "success" | "warning" | "error" | "neutral" {
