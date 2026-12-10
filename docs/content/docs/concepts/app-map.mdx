@@ -59,6 +59,17 @@ Runs plan, write and review code one repository at a time; the map tells them wh
 - With no map yet, or one more than a month old, runs work as before.
 - The [Knowledge](/concepts/knowledge) page shows the map as a source: whether it is built, when, what it covers (screens per app, outside services, cloud links, repositories), and for admins **Build again**. It isn't split into passages like a knowledge base: runs and Chat look things up in it directly.
 
+## Usage
+
+The **Usage** tab beside **Map** shows how the map has been used, so you can see whether it is earning its place.
+
+- **Lookups:** how many times the planner, the coder, the reviewer, plan chat, follow-up rounds, Chat, apps connected through MCP and Navigator looked something up, in the last 7 and 30 days.
+- **What the map caused:** plans sent back because they missed something the map showed; plans with an **Affected elsewhere** section; breaking changes the reviewer raised from the map, and how many were acted on (a later review of the same pull request raised none) and how many are still open; and the orders Navigator suggested from the map, with how many were accepted.
+- **Most looked up:** the parts, files and endpoints, and journeys your team's work keeps touching, over the last 30 days.
+- **Recent uses:** each in plain words, for example "Planner checked who calls api/orders before working on a ticket: 3 callers in web and mobile", with a link to the run or pull request. Until the map has been used, the tab says so.
+- **Who sees what:** everyone on the team sees the team's uses. A Chat or MCP lookup shows who made it only to that person and to admins, and links to a Chat only for the person who asked.
+- **How it is kept:** every lookup and outcome is a short record kept for 90 days, so the tab reads those records and never the map, and opens quickly.
+
 ## How it is made and kept current
 
 - CoderHelm runs Floorplan's scripts in its code sandbox on a snapshot of the team's repositories, and does Floorplan's writing jobs (choosing the parts, describing files and endpoints) with your team's own model. Their cost is recorded under **App map** in Analytics.

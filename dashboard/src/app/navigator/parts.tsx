@@ -291,6 +291,12 @@ export const ItemCard = memo(function ItemCard({ item, where, stuck, unplanned =
         <StageDot stage={item.stage} className="mt-1.5" />
         <span className="min-w-0 [overflow-wrap:anywhere]">{item.status_line}</span>
       </span>
+      {item.touches && item.touches.length > 0 && (
+        <span data-testid="navigator-touches" className="text-xs text-fg-muted [overflow-wrap:anywhere]">
+          <span className="font-medium text-fg-secondary">Touches: </span>
+          {item.touches.join(", ")}
+        </span>
+      )}
       {unplanned && (
         <span className="self-start">
           <Chip tone="neutral" testId="navigator-noplan">

@@ -54,6 +54,8 @@ export interface CourseItem {
   deploy?: Record<string, string> | null;
   waits_on: { rule_id: string; text: string; met: boolean }[];
   status_line: string;
+  /** What the app map says the ticket touches ("Checkout journey", "Orders API"). */
+  touches?: string[] | null;
 }
 
 export interface Wave {

@@ -1459,6 +1459,8 @@ export const api = {
   // (lib/app-map-load.ts).
   getAppMap: (opts: { recent?: boolean; health?: boolean } = {}, signal?: AbortSignal) =>
     request<AppMapResponse>(`/api/app-map?recent=${opts.recent ? 1 : 0}&health=${opts.health ? 1 : 0}`, { signal }),
+  /** How the map has been used: kept rows only, never the map. */
+  getAppMapUsage: () => request<AppMapUsage>(`/api/app-map/usage`),
   /** Only where the build is (no map), for watching a build. */
   getAppMapStatus: () => request<AppMapResponse>(`/api/app-map?graph=0`),
   /**
@@ -7419,6 +7421,26 @@ export interface AppMapStatus {
  * page's sandboxed frame.
  */
 export type FloorplanGraph = { schema: "floorplan/graph@1" } & Record<string, unknown>;
+
+/** How the app map has been used (the App map page's Usage tab). */
+export interface AppMapUsage {
+  week: Record<string, number>;
+  month: Record<string, number>;
+  week_total: number;
+  month_total: number;
+  outcomes_week: Record<string, number>;
+  outcomes_month: Record<string, number>;
+  breaking_acted_on: number;
+  breaking_open: number;
+  navigator_suggested: number;
+  navigator_accepted: number;
+  top_parts: { name: string; n: number }[];
+  top_files: { name: string; n: number }[];
+  top_journeys: { name: string; n: number }[];
+  recent: { at: string; agent: string; kind: string; what: string; text: string; who: string; href: string | null; work: string }[];
+  empty: boolean;
+  kept_days: number;
+}
 
 export interface AppMapResponse {
   status: AppMapStatus;
