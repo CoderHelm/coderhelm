@@ -99,3 +99,21 @@ test("a page that hasn't changed is read less and less often", async ({ page }) 
   expect(polls.length).toBeGreaterThanOrEqual(2);
   expect(polls.length).toBeLessThanOrEqual(3);
 });
+
+test("a poll sends the version it shows and keeps the page when the answer is unchanged", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (u.pathname === "/api/foryou") asked.push(u.search);
+  });
+  await page.clock.install();
+  await openForYou(page, "busy", undefined, [], { mutate: (b) => void (b.version = "v1") });
+  await expect(page.getByText("Show gift card balance on the order page").first()).toBeVisible();
+  await page.clock.runFor(16_000);
+  await expect.poll(() => asked.includes("?since=v1")).toBe(true);
+  // The 304 changed nothing on the page.
+  await expect(page.getByText("Show gift card balance on the order page").first()).toBeVisible();
+  // The first look carries no version, and nothing asks for a fresh read.
+  expect(asked[0]).toBe("");
+  expect(asked).not.toContain("?fresh=1");
+});

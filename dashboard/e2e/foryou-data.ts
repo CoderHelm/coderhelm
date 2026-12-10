@@ -347,6 +347,9 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
       if (state === "loading") await new Promise((r) => setTimeout(r, 60_000));
       if (state === "error") return json(route, { error: "The pull request records couldn't be read." }, 500);
       if (state === "old") return json(route, { error: "Not found" }, 404);
+      // A poll that shows the current version gets nothing back.
+      const since = new URL(req.url()).searchParams.get("since");
+      if (since && body.version && since === body.version) return route.fulfill({ status: 304 });
       if (given) {
         body = JSON.parse(JSON.stringify(body));
         const t = body.sprint.tickets.find((x) => x.key === "BOOK-112");
