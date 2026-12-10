@@ -1,0 +1,202 @@
+// What the Navigator page says and in which order, worked out from the
+// server's answer: is the sprint on track, what needs a decision first, what
+// can start next, and which tickets a filter holds. Pure, so the page only draws.
+
+import { endDay, toMs, waitingOn, type CourseData, type CourseItem, type CourseSuggestion, type Stuck } from "./navigator";
+
+// ── The sprint's days ──────────────────────────────────────────────────
+
+const isWorkday = (d: Date) => d.getDay() !== 0 && d.getDay() !== 6;
+
+/** Which working day of the sprint today is: "day 7 of 10, 3 left". Null when the dates are unknown or it hasn't started. */
+export function sprintDays(s: CourseData["sprint"], now = Date.now()): { day: number; total: number; left: number; ended: boolean } | null {
+  const a = s?.start ? Date.parse(s.start) : NaN;
+  const b = s?.end ? Date.parse(s.end) : NaN;
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a || now < a) return null;
+  const d = new Date(a);
+  d.setHours(12, 0, 0, 0);
+  const last = new Date(b - 1);
+  last.setHours(12, 0, 0, 0);
+  const today = new Date(now);
+  today.setHours(12, 0, 0, 0);
+  let total = 0;
+  let day = 0;
+  // A sprint with wild dates stops at two years.
+  for (let n = 0; d <= last && n < 730; n++) {
+    if (isWorkday(d)) {
+      total++;
+      if (d <= today) day++;
+    }
+    d.setDate(d.getDate() + 1);
+  }
+  return total ? { day, total, left: total - day, ended: now > b } : null;
+}
+
+// ── Is it on track ─────────────────────────────────────────────────────
+
+export interface Verdict {
+  state: "risk" | "ok" | "early" | "ended" | "flow";
+  badge: string | null;
+  /** The answer, in one sentence. */
+  say: string;
+  /** What it rests on. */
+  why: string | null;
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** A shortfall this small against the whole sprint still counts as on track. */
+const CLOSE_ENOUGH = 0.05;
+
+export function verdictOf(d: CourseData, now = Date.now()): Verdict {
+  const f = d.forecast;
+  const total = f.total;
+  if (d.board.kind === "kanban") {
+    const age = f.wip_age;
+    const bits = [
+      age?.median_days != null ? `Work in progress is usually ${plural(age.median_days, "day")} old` : "",
+      age?.oldest ? `the oldest, ${age.oldest.key}, is ${plural(age.oldest.days, "day")} old` : "",
+    ].filter(Boolean);
+    const why = bits.join("; ");
+    return {
+      state: "flow",
+      badge: null,
+      say: f.throughput ? `${f.throughput.done} finished in the last ${f.throughput.days} days.` : "How much finished lately isn’t known yet.",
+      why: why ? `${why.charAt(0).toUpperCase()}${why.slice(1)}.` : "How old work in progress is isn’t known yet.",
+    };
+  }
+  const days = sprintDays(d.sprint, now);
+  const by = endDay(d.sprint);
+  const mine = d.view === "mine";
+  const done = f.done;
+  const of = mine ? `your ${total}` : `${total}`;
+  if (days?.ended) {
+    return { state: "ended", badge: "Ended", say: done == null ? `This sprint ended ${by}.` : `${done} of ${of} finished. The sprint ended ${by}.`, why: null };
+  }
+  if (f.likely_done == null) {
+    const when = days ? `, on day ${days.day} of ${days.total}` : "";
+    const tail = (f.basis ?? "").replace(/^Not enough history to forecast yet:\s*/i, "").replace(/^./, (c) => c.toUpperCase());
+    return {
+      state: "early",
+      badge: "Too early to forecast",
+      say: done ? `${done} of ${of} done${when}.` : `${mine ? "Your " : ""}${plural(total, "ticket")}, none finished yet${when}.`,
+      why: `CoderHelm can’t say yet what else will finish.${tail ? ` ${tail}` : ""}`,
+    };
+  }
+  const likely = f.likely_done;
+  const short = Math.max(0, total - likely);
+  const end = by ? ` by ${by}` : "";
+  if (short === 0) {
+    const all = total === 1 ? (mine ? "Your ticket" : "The one ticket") : mine ? `All ${total} of your tickets` : `All ${total} tickets`;
+    return { state: "ok", badge: "On track", say: `${all} should finish${end}.`, why: f.basis ?? null };
+  }
+  if (short / total <= CLOSE_ENOUGH) {
+    return { state: "ok", badge: "On track", say: `All but ${short} of ${of} tickets should finish${end}.`, why: f.basis ?? null };
+  }
+  return { state: "risk", badge: "At risk", say: `About ${likely} of ${of} tickets should finish${end}. ${short} probably won’t.`, why: f.basis ?? null };
+}
+
+// ── Filters ────────────────────────────────────────────────────────────
+
+export type Show = "stuck" | "late" | "noplan" | "coderhelm" | "added";
+
+export interface Filter {
+  key: Show;
+  label: string;
+  /** The tickets it holds; null when that isn't known. */
+  keys: Set<string> | null;
+}
+
+/** Every set the page counts, from one place, so a number and its list always agree. */
+export function filtersOf(d: CourseData): Filter[] {
+  const here = new Set(d.items.map((i) => i.key));
+  const only = (keys: string[]) => new Set(keys.filter((k) => here.has(k)));
+  const forecastKnown = d.board.kind === "kanban" || d.forecast.likely_done != null;
+  const added = d.forecast.added;
+  return [
+    { key: "stuck", label: "Stuck", keys: only(d.stuck.map((s) => s.key)) },
+    { key: "late", label: d.board.kind === "kanban" ? "At risk" : "Likely late", keys: forecastKnown ? only(d.forecast.at_risk.map((r) => r.key)) : null },
+    { key: "noplan", label: "No plan yet", keys: d.unplanned ? only(d.unplanned) : null },
+    { key: "coderhelm", label: "With CoderHelm", keys: new Set(d.items.filter((i) => i.assignee.kind === "coderhelm").map((i) => i.key)) },
+    ...(added ? [{ key: "added" as const, label: "Added late", keys: only(added.keys ?? []) }] : []),
+  ];
+}
+
+// ── Columns ────────────────────────────────────────────────────────────
+
+export type GroupKey = "not_started" | "in_progress" | "in_review" | "done" | "other";
+
+const GROUPS: { key: GroupKey; label: string; dot: string; stages: string[] }[] = [
+  { key: "not_started", label: "Not started", dot: "bg-neutral-solid", stages: ["to_plan", "ready"] },
+  { key: "in_progress", label: "In progress", dot: "bg-chart-5", stages: ["building"] },
+  { key: "in_review", label: "In review", dot: "bg-chart-3", stages: ["in_review"] },
+  { key: "done", label: "Done", dot: "bg-done-solid", stages: ["merged", "deployed", "done"] },
+];
+
+export function groupsOf(items: CourseItem[]) {
+  const out = GROUPS.map((g) => ({ ...g, items: items.filter((i) => g.stages.includes(i.stage)) }));
+  // A stage this dashboard doesn't know yet still shows its tickets.
+  const rest = items.filter((i) => !GROUPS.some((g) => g.stages.includes(i.stage)));
+  return rest.length ? [...out, { key: "other" as const, label: "Other", dot: "bg-neutral-solid", stages: [], items: rest }] : out;
+}
+
+// ── What needs a decision ──────────────────────────────────────────────
+
+export type Decision =
+  | { id: string; type: "stuck"; st: Stuck; item: CourseItem | undefined; s: CourseSuggestion | undefined }
+  | { id: string; type: "suggestion"; s: CourseSuggestion }
+  | { id: string; type: "plan"; count: number; total: number; s: CourseSuggestion | undefined };
+
+/** Most urgent first: what a person holds up, then what is broken, then what only waits. */
+const STUCK_ORDER = ["needs_input", "checks_red", "merge_queue_failed", "run_stalled", "review_waiting", "approved_unmerged", "no_activity", "blocked_chain", "chain_at_risk"];
+const stuckRank = (kind: string) => {
+  const i = STUCK_ORDER.indexOf(kind);
+  return i < 0 ? STUCK_ORDER.length : i;
+};
+
+/** Stuck work, the tickets with no plan, and CoderHelm's other suggestions, as one ranked list. */
+export function decisionsOf(d: CourseData): Decision[] {
+  const byKey = new Map(d.items.map((i) => [i.key, i]));
+  const used = new Set<string>();
+  const stuck: Decision[] = [...d.stuck]
+    .sort((a, b) => stuckRank(a.kind) - stuckRank(b.kind) || (toMs(a.since) || Infinity) - (toMs(b.since) || Infinity))
+    .map((st) => {
+      const s = d.suggestions.find((x) => x.id === st.suggestion_id) ?? d.suggestions.find((x) => x.kind === "stuck" && x.keys.includes(st.key));
+      if (s) used.add(s.id);
+      return { id: `stuck:${st.key}:${st.kind}`, type: "stuck" as const, st, item: byKey.get(st.key), s };
+    });
+  const count = d.unplanned_count ?? d.unplanned?.length ?? 0;
+  const plan: Decision[] = count > 0 ? [{ id: "plan", type: "plan", count, total: Math.max(d.items.length, count), s: d.suggestions.find((x) => x.kind === "plan_more") }] : [];
+  // The no-plan row carries the plan suggestion's action, so it is not a row of its own.
+  const rest = d.suggestions.filter((s) => !used.has(s.id) && !(count > 0 && s.kind === "plan_more")).map((s) => ({ id: s.id, type: "suggestion" as const, s }));
+  return [...stuck, ...rest.filter((r) => r.s.kind === "unblock"), ...plan, ...rest.filter((r) => r.s.kind !== "unblock")];
+}
+
+// ── What can start next ────────────────────────────────────────────────
+
+export interface Next {
+  item: CourseItem;
+  why: string;
+}
+
+/** Tickets that haven't started, in the order of work, each with why it is there. */
+export function startNext(d: CourseData): Next[] {
+  const open = new Map(d.items.filter((i) => i.stage === "to_plan" || i.stage === "ready").map((i) => [i.key, i]));
+  const noplan = new Set(d.unplanned ?? []);
+  const out: Next[] = [];
+  const add = (i: CourseItem, ordered: boolean) => {
+    open.delete(i.key);
+    const wait = waitingOn(i);
+    out.push({
+      item: i,
+      why: wait ? wait.text : noplan.has(i.key) || i.stage === "to_plan" ? "Needs a plan first." : ordered ? "Can start now." : "Nothing is known to wait ahead of it.",
+    });
+  };
+  for (const [n, w] of d.waves.entries()) for (const k of w.keys) {
+    const i = open.get(k);
+    if (i) add(i, n === 0);
+  }
+  for (const i of [...open.values()]) add(i, false);
+  // What can start comes before what waits or needs a plan; the order of work holds inside each.
+  const rank = (x: Next) => (waitingOn(x.item) ? 2 : x.why.startsWith("Needs a plan") ? 1 : 0);
+  return out.map((x, n) => ({ x, n })).sort((a, b) => rank(a.x) - rank(b.x) || a.n - b.n).map(({ x }) => x);
+}

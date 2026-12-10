@@ -1,10 +1,14 @@
 "use client";
 
 // Navigator: CoderHelm as the team's project manager (GET /api/navigator, the
-// team's Jira board). The forecast and what is stuck on top; then the board
-// by stage, or the order of work as waves; and CoderHelm's suggestions beside
-// them. A ticket opens beside the board at /navigator?item=KEY. On a phone it is
-// one column: what to decide first, then what comes next, then the board.
+// team's Jira board). Is the sprint on track, then what needs a decision
+// beside what can start next, then every ticket. The full order of work is
+// one click away (?tab=order), a number or a filter narrows the tickets
+// (?show=stuck), and a ticket opens beside the page (?item=KEY).
+//
+// It opens on the viewer's own tickets, or on what they picked last time.
+// Someone CoderHelm can't match in Jira sees everyone's until they say who
+// they are.
 //
 // A suggestion answered here changes at once and is undone if the server
 // says no. "Not now" is held back for a few seconds so it can be taken back;
@@ -17,7 +21,7 @@ import { EmptyState } from "@/components/empty-state";
 import { NavigatorIcon } from "@/components/icons";
 import { useListParams } from "@/components/list/params";
 import { Modal } from "@/components/modal";
-import { Page, PageHeader, Section, SectionHeading } from "@/components/page";
+import { Page, PageHeader, SectionHeading } from "@/components/page";
 import { Problem } from "@/components/problem";
 import { RoleGuard } from "@/components/role-guard";
 import { Select, type SelectItem } from "@/components/select";
@@ -25,16 +29,20 @@ import { JiraLinkCard } from "@/components/jira-link-card";
 import { ChangeJiraSheet, LinkSheet } from "../foryou/accounts";
 import { foryouApi } from "@/lib/foryou";
 import { Skeleton } from "@/components/skeleton";
-import { Tabs } from "@/components/tabs";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
 import { api, ApiError } from "@/lib/api";
-import { courseHref, doneWords, sprintDates, daysLeft, type BoardChoice, type CourseData, type CourseSuggestion, type Rule } from "@/lib/navigator";
+import { courseHref, doneWords, endDay, type BoardChoice, type CourseData, type CourseSuggestion, type Rule } from "@/lib/navigator";
 import { forYouChanged, waited } from "@/lib/foryou";
 import { PlanSheet } from "../foryou/plan";
 import { GiveSheet, type GiveTarget } from "../foryou/give-sheet";
-import { Board, Forecast, NextInOrder, StageList, StuckCard, SuggestionCard, SuggestionRow, UnplannedLine, Unknowns, ViewSwitch, Waves, type Local } from "./parts";
+import { decisionsOf, filtersOf, startNext, type Decision, type Show } from "@/lib/navigator-plan";
+import { Decisions, StartNext } from "./decide";
+import { SuggestionCard, Unknowns, ViewSwitch, type Local } from "./parts";
+import { AllTickets } from "./tickets";
+import { Verdict } from "./verdict";
+import { Waves } from "./waves";
 import { RuleForm } from "./rule-form";
 import { TicketDrawer } from "./ticket";
 
@@ -47,6 +55,28 @@ const DISMISS_HOLD_MS = 6_000;
 const DONE_HOLD_MS = 8_000;
 
 type Status = "loading" | "ok" | "error" | "not_connected" | "app_old" | "old" | "unread";
+
+/** What this person picked last time, on this browser. */
+const VIEW_KEY = "coderhelm:navigator-view";
+type Who = "mine" | "everyone";
+function keptView(): Who | null {
+  try {
+    const v = window.localStorage.getItem(VIEW_KEY);
+    return v === "mine" || v === "everyone" ? v : null;
+  } catch {
+    return null;
+  }
+}
+function keepView(v: Who) {
+  try {
+    window.localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    /* a browser that keeps nothing opens on Mine */
+  }
+}
+
+/** How many of the next tickets show beside the decisions. */
+const NEXT_ROWS = 5;
 
 /** How old a read is, in words. */
 function ageWords(secs: number): string {
@@ -74,18 +104,26 @@ export default function CoursePageGuarded() {
 
 function CourseSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" data-testid="navigator-loading">
-      <div className="rounded-lg border border-line bg-surface p-4">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="mt-4 h-2 w-full" />
-        <Skeleton className="mt-3 h-3 w-2/3" />
+    <div className="mt-6 space-y-10" aria-busy="true" data-testid="navigator-loading">
+      <div className="grid gap-8 rounded-lg border border-line bg-surface p-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div>
+          <Skeleton className="h-5 w-20" />
+          <Skeleton className="mt-3 h-6 w-4/5" />
+          <Skeleton className="mt-2 h-4 w-3/5" />
+          <Skeleton className="mt-6 h-2 w-full" />
+          <Skeleton className="mt-3 h-3 w-2/3" />
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          {[0, 1, 2, 3].map((n) => (
+            <Skeleton key={n} className="h-12 w-20" />
+          ))}
+        </div>
       </div>
-      <div className="flex gap-3 overflow-hidden">
-        {[0, 1, 2, 3].map((c) => (
-          <div key={c} className="w-56 shrink-0 space-y-2">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        {[0, 1].map((n) => (
+          <div key={n} className="space-y-3">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-56 w-full" />
           </div>
         ))}
       </div>
@@ -97,13 +135,14 @@ function CoursePage() {
   const router = useRouter();
   const { toast } = useToast();
   const phone = usePhone();
-  const [params, setParams] = useListParams({ board: "", sprint: "", view: "", tab: "", item: "" });
-  const { board, sprint, item } = params;
+  const [params, setParams] = useListParams({ board: "", sprint: "", view: "", tab: "", show: "", item: "" });
+  const { board, sprint, show, item } = params;
   // Older links used view=order for the second tab.
   const tab = params.tab || (params.view === "order" ? "order" : "");
-  // A page load opens on Mine. Only an address that says view=everyone opens
-  // on Everyone; picking it here lasts for this visit and is never stored.
-  const [who, setWho] = useState<"mine" | "everyone">(params.view === "everyone" ? "everyone" : "mine");
+  // An address that names a view wins, then what they picked last time, then Mine.
+  const [who, setWho] = useState<Who>(() => (params.view === "everyone" || params.view === "mine" ? params.view : (keptView() ?? "mine")));
+  // Picked by the person, here or before: never changed for them.
+  const picked = useRef(params.view === "everyone" || params.view === "mine" || keptView() !== null);
   const [switching, setSwitching] = useState(false);
 
   const [data, setData] = useState<CourseData | null>(null);
@@ -121,8 +160,11 @@ function CoursePage() {
   const [linkCode, setLinkCode] = useState<{ code: string; expires_at?: string; atlassian?: boolean } | null>(null);
   const seq = useRef(0);
   const haveData = useRef(false);
+  const viewAnswered = useRef(false);
   // The view the data on screen was read for, so a switch that fails goes back.
-  const shownView = useRef<"mine" | "everyone">(params.view === "everyone" ? "everyone" : "mine");
+  const shownView = useRef<Who>(who);
+  // The next read asks Jira again (after linking an account).
+  const askFresh = useRef(false);
   const timers = useRef(new Map<string, number>());
   const pendingDismiss = useRef(new Set<string>());
   const opener = useRef<HTMLElement | null>(null);
@@ -136,6 +178,17 @@ function CoursePage() {
       try {
         const d = await api.course(board || undefined, sprint || undefined, who, refresh);
         if (mine !== seq.current) return;
+        // Not matched in Jira, and they never picked a view: Mine would be
+        // empty or thin, so show everyone's, with the card that asks who they are.
+        if (who === "mine" && d.mine_basis === "none" && !picked.current) {
+          if (d.view !== "everyone") {
+            setWho("everyone");
+            return;
+          }
+          // The server already answered with everyone's: no second read.
+          viewAnswered.current = true;
+          setWho("everyone");
+        }
         haveData.current = true;
         shownView.current = d.view === "everyone" ? "everyone" : d.view === "mine" ? "mine" : who;
         setData(d);
@@ -149,6 +202,7 @@ function CoursePage() {
           // A failed switch puts the toggle back on the view the screen shows.
           if (who !== shownView.current) {
             setWho(shownView.current);
+            keepView(shownView.current);
             toast("Couldn't switch the view. Showing the one you had.");
           } else if (refresh) {
             toast("Couldn't read Jira again. Showing the last read.", "error");
@@ -178,6 +232,10 @@ function CoursePage() {
   const lastWhere = useRef(`${board}|${sprint}`);
   useEffect(() => {
     const here = `${board}|${sprint}`;
+    if (viewAnswered.current) {
+      viewAnswered.current = false;
+      return;
+    }
     if (lastWhere.current !== here || !haveData.current) {
       lastWhere.current = here;
       haveData.current = false;
@@ -185,7 +243,8 @@ function CoursePage() {
       void load();
     } else {
       setSwitching(true);
-      void load(true);
+      void load(true, askFresh.current);
+      askFresh.current = false;
     }
   }, [load, board, sprint]);
 
@@ -232,7 +291,14 @@ function CoursePage() {
     }, ms));
   };
 
-  const indexOf = (id: string) => Math.max(0, (data?.suggestions ?? []).findIndex((s) => s.id === id));
+  const pick = (v: Who) => {
+    picked.current = true;
+    keepView(v);
+    setWho(v);
+  };
+
+  const rowsRef = useRef<Decision[]>([]);
+  const indexOf = (id: string) => Math.max(0, rowsRef.current.findIndex((r) => r.s?.id === id));
 
   const undoRule = useCallback(
     async (id: string, ruleId: string) => {
@@ -259,7 +325,8 @@ function CoursePage() {
         toast(r?.message || first);
         forYouChanged();
         void load(true);
-        later(s.id, DONE_HOLD_MS, () => setL(s.id, null));
+        // Plans take a while to write: that row keeps saying so instead of offering it again.
+        if (s.kind !== "plan_more") later(s.id, DONE_HOLD_MS, () => setL(s.id, null));
       },
       (e) => setL(s.id, { state: "error", message: e instanceof ApiError ? e.message : "That didn't go through. Try again." }),
     );
@@ -316,30 +383,26 @@ function CoursePage() {
   }, []);
 
   // ── What shows ───────────────────────────────────────────────────────
-  const stuckKeys = useMemo(() => new Set((data?.stuck ?? []).map((s) => s.key)), [data]);
-  // A stuck row's action is the suggestion the server linked to it, or the stuck-kind suggestion for its ticket.
-  const stuckSug = useMemo(() => {
-    const m = new Map<string, CourseSuggestion>();
-    for (const st of data?.stuck ?? []) {
-      const s = data?.suggestions.find((x) => x.id === st.suggestion_id) ?? data?.suggestions.find((x) => x.kind === "stuck" && x.keys.includes(st.key));
-      if (s) m.set(st.key, s);
-    }
-    return m;
-  }, [data]);
-  const rail = useMemo(() => {
-    const linked = new Set([...stuckSug.values()].map((s) => s.id));
-    // The unplanned line carries the plan action; its suggestion is not shown twice.
-    const hasLine = (data?.unplanned_count ?? 0) > 0;
-    const list = (data?.suggestions ?? []).filter((s) => !linked.has(s.id) && !(hasLine && s.kind === "plan_more"));
+  const filters = useMemo(() => (data ? filtersOf(data) : []), [data]);
+  const next = useMemo(() => (data ? startNext(data).slice(0, NEXT_ROWS) : []), [data]);
+  const byKey = useMemo(() => new Map((data?.items ?? []).map((i) => [i.key, i])), [data]);
+  const rows = useMemo(() => {
+    const list = data ? decisionsOf(data) : [];
+    // A row just answered stays in its place, saying what happened, until it is done with.
     for (const [id, l] of Object.entries(local)) {
-      if ((l.state === "accepted" || l.state === "dismissed") && !linked.has(id) && !list.some((s) => s.id === id)) list.splice(Math.min(l.index, list.length), 0, l.s);
+      if ((l.state === "accepted" || l.state === "dismissed") && !list.some((r) => r.s?.id === id)) list.splice(Math.min(l.index, list.length), 0, { id, type: "suggestion", s: l.s });
     }
     return list;
-  }, [data, local, stuckSug]);
-  const open = rail.filter((s) => !local[s.id] || local[s.id].state === "error").length;
+  }, [data, local]);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+  const toDecide = rows.filter((r) => {
+    const l = r.s ? local[r.s.id] : undefined;
+    return !l || l.state === "error";
+  }).length;
 
-  const where = { board, sprint, tab };
-  const unplannedKeys = useMemo(() => new Set(data?.unplanned ?? []), [data]);
+  const where = { board, sprint, tab, show };
   const onOpenItem = useCallback((el: HTMLElement) => {
     opener.current = el;
     pushed.current = true;
@@ -369,111 +432,93 @@ function CoursePage() {
 
   // ── The header ───────────────────────────────────────────────────────
   const scrumSprint = data?.board.kind === "scrum" ? data.sprint : null;
-  const dateParts = scrumSprint ? [sprintDates(scrumSprint), daysLeft(scrumSprint)].filter(Boolean) : data?.board.kind === "kanban" ? ["Kanban board"] : [];
+  const ends = scrumSprint ? endDay(scrumSprint) : "";
+  const over = scrumSprint?.end ? Date.parse(scrumSprint.end) < Date.now() : false;
   const title = data ? (
     <>
-      <span className="whitespace-nowrap">{scrumSprint ? scrumSprint.name : data.board.name}</span>
-      {dateParts.map((d) => (
-        <span key={d} className="whitespace-nowrap font-normal text-fg-muted">
+      {scrumSprint ? scrumSprint.name : data.board.name}
+      {ends && (
+        <span className="font-normal text-fg-muted">
           {" "}
-          · {d}
+          {over ? "ended" : "ends"} <span className="whitespace-nowrap">{ends}</span>
         </span>
-      ))}
+      )}
     </>
   ) : (
     "Navigator"
   );
-  const stale = data?.synced_at ? Date.now() - Date.parse(data.synced_at) > 30 * 60_000 : false;
+  const age = data?.age_seconds ?? 0;
   const eyebrow = data ? (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span>{data.board.name}</span>
-      <span aria-hidden="true">·</span>
-      <span className="inline-flex items-center gap-1.5" data-testid="navigator-synced">
-        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${data.synced_at ? (stale ? "bg-warn-solid" : "bg-good-solid") : "bg-neutral-solid"}`} />
-        {data.synced_at ? `Synced with Jira ${waited(data.synced_at) === "just now" ? "just now" : `${waited(data.synced_at)} ago`}` : "Sync time unknown"}
-      </span>
-      {updating && (
+      {scrumSprint && (
         <>
+          <span>{data.board.name}</span>
           <span aria-hidden="true">·</span>
-          <span data-testid="navigator-updating">Updating</span>
         </>
       )}
-      {(data.age_seconds ?? 0) > 20 && (
-        <>
-          <span aria-hidden="true">·</span>
-          <span data-testid="navigator-age">Read {ageWords(data.age_seconds ?? 0)} ago</span>
-          <button type="button" onClick={() => void load(true, true)} data-testid="navigator-refresh" className={`${buttonClass("ghost", "sm")} -my-1 text-accent`}>
-            Refresh
-          </button>
-        </>
+      <span data-testid="navigator-synced">
+        {age > 20 ? `Jira read ${ageWords(age)} ago` : data.synced_at ? `Jira read ${waited(data.synced_at) === "just now" ? "just now" : `${waited(data.synced_at)} ago`}` : "When Jira was read isn\u2019t known"}
+      </span>
+      {updating || switching ? (
+        <span role="status" data-testid="navigator-updating">
+          Updating
+        </span>
+      ) : (
+        <button type="button" onClick={() => void load(true, true)} data-testid="navigator-refresh" className={`rounded text-fg-secondary underline underline-offset-4 hover:text-fg max-md:py-3 ${focusRing}`}>
+          Read again
+        </button>
       )}
     </span>
+  ) : status === "loading" ? (
+    "Reading your board"
   ) : undefined;
 
+  // One menu for every sprint and board: the team's own sprint first, so there
+  // is always a way back, then the other active ones, the next ones, and the
+  // other boards. The team's sprint is the address with no sprint in it.
+  const teamSprint = data?.sprints?.find((x) => x.team);
+  const boardId = data?.board.id ?? board;
   const pickerItems: SelectItem[] = useMemo(() => {
-    if (!boards) return [];
-    return boards.map((b) => ({
-      group: b.name,
-      options:
-        b.kind === "scrum"
-          ? [{ value: `${b.id}|`, label: `${b.name} · Active sprint` }, ...(b.sprints ?? []).filter((s) => s.state !== "active").map((s) => ({ value: `${b.id}|${s.id}`, label: `${b.name} · ${s.name}` }))]
-          : [{ value: `${b.id}|`, label: `${b.name} · Kanban` }],
-    }));
-  }, [boards]);
+    const groups: { group: string; options: { value: string; label: string; description?: string }[] }[] = [];
+    const active = data?.board.kind === "scrum" ? (data.sprints ?? []) : [];
+    if (data && active.length) {
+      const team = active.filter((x) => x.team);
+      const rest = active.filter((x) => !x.team);
+      const n = (x: number) => `${x} ${x === 1 ? "ticket" : "tickets"}`;
+      groups.push({
+        group: "Active sprints",
+        options: [...team, ...rest].map((x) => ({ value: `${data.board.id}|${x.team ? "" : x.id}`, label: x.name, description: x.team ? `Your team\u2019s sprint, ${n(x.tickets)}` : n(x.tickets) })),
+      });
+    } else if (data) {
+      groups.push({ group: data.board.kind === "kanban" ? "This board" : "Active sprint", options: [{ value: `${data.board.id}|`, label: data.board.kind === "kanban" ? data.board.name : (data.sprint?.name ?? "The active sprint") }] });
+    }
+    const here = boards?.find((b) => b.id === boardId);
+    const future = (here?.sprints ?? []).filter((s) => s.state !== "active" && !active.some((a) => a.id === s.id));
+    if (future.length) groups.push({ group: "Not started yet", options: future.map((s) => ({ value: `${here!.id}|${s.id}`, label: s.name })) });
+    const others = (boards ?? []).filter((b) => b.id !== boardId);
+    if (others.length) groups.push({ group: "Other boards", options: others.map((b) => ({ value: `${b.id}|`, label: b.name, description: b.kind === "kanban" ? "Kanban" : "Its active sprint" })) });
+    return groups;
+  }, [boards, data, boardId]);
   const pickerCount = pickerItems.reduce((n, g) => n + ("options" in g ? g.options.length : 1), 0);
-  // The picker's own sprints are the future ones; a chosen active sprint is the
-  // board's "Active sprint" entry here (the sprint chips below say which).
-  const futureChosen = sprint && pickerItems.some((g) => "options" in g && g.options.some((o) => o.value === `${data?.board.id}|${sprint}`));
-  const current = data ? `${data.board.id}|${futureChosen ? sprint : ""}` : "";
+  const chosenId = data?.sprints?.find((x) => x.chosen)?.id ?? sprint;
+  const current = `${boardId}|${!chosenId || chosenId === teamSprint?.id ? "" : chosenId}`;
+  const known = pickerItems.some((g) => "options" in g && g.options.some((o) => o.value === current));
   const picker =
-    pickerCount > 0 ? (
+    pickerCount > 1 ? (
       <Select
-        aria-label="Board and sprint"
-        value={current}
+        aria-label="Sprint or board"
+        value={known ? current : `${boardId}|`}
         onChange={(v) => {
           const [b, sp] = v.split("|");
-          router.push(courseHref({ board: b, sprint: sp }));
+          // The team's own sprint on its own board is the plain address.
+          router.push(courseHref({ board: sp || b !== boardId || board ? b : "", sprint: sp }));
         }}
         options={pickerItems}
-        className="w-full sm:w-72"
-        placeholder="Pick a board"
+        className="w-full sm:w-64"
+        placeholder="Pick a sprint"
       />
     ) : undefined;
-
-  // Every active sprint of the board, whichever one is chosen: the full name,
-  // its ticket count as a badge, the team's own marked. One click each; the
-  // team's sprint is the address with no sprint in it.
-  const teamSprint = data?.sprints?.find((x) => x.team);
-  const sprintSwitch =
-    data?.board.kind === "scrum" && data.sprints && data.sprints.length > 1 ? (
-      <div role="group" aria-label="Active sprint" className="flex w-full flex-wrap items-center gap-2" data-testid="navigator-sprints">
-        {data.sprints.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            aria-pressed={x.chosen}
-            onClick={() => router.push(courseHref({ board, sprint: x.team ? "" : x.id }))}
-            data-testid="navigator-sprint-option"
-            className={`inline-flex max-w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-left text-sm ${focusRing} ${x.chosen ? "border-accent bg-accent-soft text-fg-strong" : "border-line bg-surface text-fg-secondary hover:bg-inset"}`}
-          >
-            <span className="min-w-0 break-words font-medium">{x.name}</span>
-            <span className="shrink-0 rounded-full bg-inset px-2 text-xs tabular-nums text-fg-muted" data-testid="navigator-sprint-count">
-              {x.tickets}
-            </span>
-            {x.team && (
-              <span className="shrink-0 text-xs font-normal text-accent" data-testid="navigator-sprint-team">
-                Your team&rsquo;s sprint
-              </span>
-            )}
-          </button>
-        ))}
-        {teamSprint && !teamSprint.chosen && (
-          <button type="button" onClick={() => router.push(courseHref({ board }))} className={`${buttonClass("ghost", "sm")} text-accent`} data-testid="navigator-back-to-team">
-            Back to {teamSprint.name}
-          </button>
-        )}
-      </div>
-    ) : undefined;
+  const unlinked = data?.mine_basis === "none";
   const suggestion = data?.mine_suggested && !gone.includes(data.mine_suggested.account_id) ? { ...data.mine_suggested, why: data.mine_suggested.reason } : null;
   const connectCode = async () => {
     try {
@@ -490,12 +535,18 @@ function CoursePage() {
     // that follows only fills Mine. A read that fails says so, never silence.
     setData((d) => (d ? { ...d, mine_basis: "linked", mine_suggested: null, mine_candidates: [], mine_linked_as: { account_id: "", name } } : d));
     toast(`Linked as ${name}. Mine shows your tickets now.`);
-    void load(true, true);
+    picked.current = true;
+    keepView("mine");
+    if (who === "mine") void load(true, true);
+    else {
+      askFresh.current = true;
+      setWho("mine");
+    }
   };
   const linkCard = (
     <JiraLinkCard
       suggestion={suggestion}
-      lead="Link your Jira account to see your tickets under Mine"
+      lead="Say who you are in Jira to see your own tickets here"
       onLinked={linked}
       onDismissed={() => {
         if (data?.mine_suggested) setGone((g) => [...g, data.mine_suggested!.account_id]);
@@ -504,30 +555,43 @@ function CoursePage() {
       onUseCode={() => void connectCode()}
     />
   );
-  const header = <PageHeader title={title} eyebrow={eyebrow} actions={picker} />;
-  // Whose work, and which sprint, on one row under the title.
-  const toolbar = (
-    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="navigator-toolbar">
-      <div className="w-full sm:w-auto">
-        <ViewSwitch value={who} counts={data?.counts} busy={switching} onChange={setWho} />
-      </div>
-      {sprintSwitch}
-      {switching && (
-        <span role="status" className="text-xs text-fg-muted">
-          Updating
-        </span>
-      )}
-      {who === "mine" && data?.mine_basis === "none" && data.items.length > 0 && <div className="w-full max-w-xl">{linkCard}</div>}
-      {who === "mine" && data?.mine_basis === "linked" && (linkedAs || data.mine_linked_as?.name) && (
-        <p className="w-full text-sm text-fg-secondary" data-testid="navigator-linked-as">
-          Linked as {linkedAs || data.mine_linked_as?.name} &middot;{" "}
-          <button type="button" onClick={() => setChangeOpen(true)} className="rounded text-accent underline underline-offset-4 hover:no-underline" data-testid="navigator-linked-change">
-            Change
-          </button>
-        </p>
-      )}
-    </div>
+  const header = (
+    <PageHeader
+      title={title}
+      eyebrow={eyebrow}
+      actions={
+        data ? (
+          <div className="flex w-full flex-wrap items-center gap-2" data-testid="navigator-toolbar">
+            {picker}
+            <div className="max-sm:w-full">
+              <ViewSwitch value={who} counts={unlinked ? { everyone: data.counts?.everyone } : data.counts} busy={switching} onChange={pick} />
+            </div>
+          </div>
+        ) : undefined
+      }
+    />
   );
+  // Always a way back from another sprint or board.
+  const away = !!data && ((!!teamSprint && !teamSprint.chosen) || (!!board && !!boards && boards.length > 1 && boards[0].id !== board));
+  const back = away ? (
+    <button type="button" onClick={() => router.push(courseHref(teamSprint && !teamSprint.chosen ? { board } : {}))} className={`mt-3 rounded text-sm text-accent underline underline-offset-4 max-md:py-2 ${focusRing}`} data-testid="navigator-back-to-team">
+      Back to {teamSprint && !teamSprint.chosen ? teamSprint.name : (boards?.[0]?.name ?? "your board")}
+    </button>
+  ) : !data && status !== "loading" && (board || sprint) ? (
+    <Link href={courseHref({})} className={`mt-3 inline-block rounded text-sm text-accent underline underline-offset-4 max-md:py-2 ${focusRing}`} data-testid="navigator-back-to-team">
+      Back to your team&rsquo;s sprint
+    </Link>
+  ) : null;
+  const jiraName = linkedAs || data?.mine_linked_as?.name;
+  const account =
+    data?.mine_basis === "linked" && jiraName ? (
+      <p className="mt-10 text-xs text-fg-muted" data-testid="navigator-linked-as">
+        Jira: {jiraName}{" "}
+        <button type="button" onClick={() => setChangeOpen(true)} className={`ml-2 rounded text-fg-secondary underline underline-offset-4 hover:text-fg max-md:py-3 ${focusRing}`} data-testid="navigator-linked-change">
+          Change
+        </button>
+      </p>
+    ) : null;
 
   if (status === "loading") {
     return (
@@ -541,6 +605,7 @@ function CoursePage() {
     return (
       <Page testId="navigator">
         {header}
+        {back}
         <Problem title="Navigator couldn't be read" details={problem} onRetry={() => void load()} testId="navigator-error">
           Nothing was changed. Check your connection and try again.
         </Problem>
@@ -551,6 +616,7 @@ function CoursePage() {
     return (
       <Page testId="navigator">
         {header}
+        {back}
         <Problem tone="warning" title="Jira's sprint couldn't be read" onRetry={() => void load()} testId="navigator-unread">
           {problem}
         </Problem>
@@ -561,6 +627,7 @@ function CoursePage() {
     return (
       <Page testId="navigator">
         {header}
+        {back}
         <EmptyState icon={<NavigatorIcon />} title="Navigator isn't on this install yet" testId="navigator-old">
           This CoderHelm doesn&rsquo;t serve Navigator yet. It arrives with the next update.
         </EmptyState>
@@ -606,27 +673,8 @@ function CoursePage() {
     );
   }
 
-  const unplannedN = data.unplanned_count ?? data.unplanned?.length ?? 0;
-  // The line is built from the count, never read back out of the server's words.
-  const planWords =
-    unplannedN > 0
-      ? `${unplannedN} of ${Math.max(data.items.length, unplannedN)} ${unplannedN === 1 ? "has" : "have"} no plan yet, so ${unplannedN === 1 ? "its" : "their"} order is a guess.`
-      : undefined;
+  // The no-plan row says this one.
   const plainUnknowns = data.unknowns.filter((u) => !/ no plan yet, so (its|their) order is (unknown|a guess)\.$/.test(u));
-  const planSug = data.suggestions.find((x) => x.kind === "plan_more");
-  const unplannedLine =
-    planWords && unplannedN > 0 ? (
-      <div className="mt-4">
-        <UnplannedLine
-          keys={data.unplanned ?? []}
-          count={unplannedN}
-          line={planWords}
-          where={where}
-          onOpen={onOpenItem}
-          onPlan={planSug ? () => accept(planSug) : () => setGive({ keys: data.unplanned ?? [], planFirst: true })}
-        />
-      </div>
-    ) : null;
   const noSprint = data.board.kind === "scrum" && !data.sprint;
   const itemOpen = !!item;
 
@@ -692,20 +740,35 @@ function CoursePage() {
     </>
   );
 
+  const askWho = unlinked ? (
+    <div className="mt-6 max-w-2xl" data-testid="navigator-who">
+      {linkCard}
+    </div>
+  ) : null;
+
   if (noSprint || data.items.length === 0) {
+    const mineEmpty = !noSprint && who === "mine";
     return (
       <Page testId="navigator">
         {header}
-        {toolbar}
-        {!noSprint && who === "mine" && data.mine_basis === "none" ? (
-          <div className="mt-6 max-w-xl space-y-3" data-testid="navigator-mine-unlinked">
-            <h2 className="text-base font-semibold text-fg-strong">Mine is empty because CoderHelm doesn&rsquo;t know your Jira account</h2>
-            <p className="text-sm text-fg-secondary">Your tickets are found by your Jira account. Link it once and they show here. Everyone shows the whole sprint meanwhile.</p>
-            {linkCard}
-          </div>
-        ) : noSprint ? (
+        {back}
+        {askWho}
+        {noSprint ? (
           <EmptyState icon={<NavigatorIcon />} title="No active sprint" testId="navigator-no-sprint">
             Navigator shows a sprint once one is started in Jira. Pick another board or sprint above, or start the next sprint in Jira.
+          </EmptyState>
+        ) : mineEmpty ? (
+          <EmptyState
+            icon={<NavigatorIcon />}
+            title={unlinked ? "CoderHelm doesn\u2019t know which tickets are yours" : "None of these tickets are yours"}
+            testId={unlinked ? "navigator-mine-unlinked" : "navigator-mine-empty"}
+            action={
+              <button type="button" onClick={() => pick("everyone")} className={buttonClass("secondary", "md")} data-testid="navigator-see-everyone">
+                {data.counts?.everyone ? `See all ${data.counts.everyone} tickets` : "See everyone\u2019s"}
+              </button>
+            }
+          >
+            {unlinked ? "Your tickets are found by your Jira account. Say who you are in Jira once and they show here." : `Nothing in ${scrumSprint?.name ?? data.board.name} is assigned to you${jiraName ? ` (${jiraName} in Jira)` : ""}.`}
           </EmptyState>
         ) : (
           <EmptyState icon={<NavigatorIcon />} title="No tickets on this board" testId="navigator-no-items">
@@ -713,95 +776,102 @@ function CoursePage() {
           </EmptyState>
         )}
         {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
-        {unplannedLine}
+        {account}
         {sheets}
       </Page>
     );
   }
 
-  const stuckCards = data.stuck.map((st) => {
-    const sug = stuckSug.get(st.key);
-    return (
-      <StuckCard
-        key={`${st.key}:${st.kind}`}
-        st={st}
-        suggestion={sug}
-        local={sug ? local[sug.id] : undefined}
-        where={where}
-        onAccept={() => sug && accept(sug)}
-        onUndoDone={() => {
-          const l = sug ? local[sug.id] : undefined;
-          if (l?.state === "accepted") l.undo?.();
-        }}
-        onOpen={onOpenItem}
-      />
-    );
-  });
+  const openHere = (el: HTMLElement | null, key: string) => {
+    if (el) onOpenItem(el);
+    if (key) {
+      pushed.current = true;
+      setParams({ item: key });
+    }
+  };
+  /** A number in the verdict, or the no-plan row, shows its tickets. */
+  const showOnly = (s: Show) => {
+    setParams({ show: show === s ? "" : s }, { replace: true });
+    if (show !== s) document.getElementById("navigator-all")?.scrollIntoView({ block: "start" });
+  };
 
-  const railCards = rail.length === 0 ? <p className="text-sm text-fg-muted">Nothing to suggest right now.</p> : rail.map((s) => <div key={s.id}>{renderSuggestion(s)}</div>);
-
-  // ── A phone: decide, then what is next, then the board ───────────────
-  if (phone) {
+  if (tab === "order") {
     return (
       <Page testId="navigator">
         {header}
-        {toolbar}
-        <Forecast data={data} where={where} />
-        {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
-        {unplannedLine}
-        <Section title="Decide" id="navigator-decide">
-          <div className="space-y-3" data-testid="navigator-decide">
-            {stuckCards}
-            {railCards}
+        {back}
+        <section aria-labelledby="h-order" className="mt-6" data-testid="navigator-main" id="navigator-main">
+          <Link href={courseHref({ board, sprint, show })} className={`rounded text-sm text-accent underline underline-offset-4 max-md:inline-block max-md:py-2 ${focusRing}`} data-testid="navigator-order-back">
+            Back to {scrumSprint ? "the sprint" : "the board"}
+          </Link>
+          <SectionHeading id="h-order" className="mt-4">
+            Full order
+          </SectionHeading>
+          <div className="mt-4">
+            <Waves data={data} where={where} filters={filters} onOpen={onOpenItem} onAddRule={() => setRuleOpen(true)} />
           </div>
-        </Section>
-        <Section title="Next in order" id="navigator-next">
-          <NextInOrder data={data} where={where} onOpen={onOpenItem} />
-        </Section>
-        <Section title="Board" id="navigator-board">
-          <StageList items={data.items} where={where} stuckKeys={stuckKeys} unplanned={unplannedKeys} onOpen={onOpenItem} />
-        </Section>
+        </section>
         {sheets}
       </Page>
     );
   }
 
-  const tabs = [
-    { value: "board", label: "Board", href: courseHref({ board, sprint }) },
-    { value: "order", label: "Order of work", href: courseHref({ board, sprint, tab: "order" }) },
-  ];
   return (
     <Page testId="navigator">
       {header}
-      {toolbar}
-      <Forecast data={data} where={where} />
-      {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
-        {unplannedLine}
-      {stuckCards.length > 0 && (
-        <Section title={`Stuck (${stuckCards.length})`} id="navigator-stuck">
-          <p className="mb-3 max-w-prose text-sm text-fg-muted">Work that has stopped moving, why, and the next step.</p>
-          <div className="grid gap-3 md:grid-cols-2" data-testid="navigator-stuck-list">
-            {stuckCards}
+      {back}
+      {askWho}
+      <div className={`mt-6 ${switching ? "opacity-60 transition-opacity motion-reduce:transition-none" : ""}`} aria-busy={switching}>
+        <Verdict data={data} filters={filters} show={show} onShow={showOnly} />
+        {plainUnknowns.length > 0 && (
+          <div className="mt-3">
+            <Unknowns lines={plainUnknowns} />
           </div>
-        </Section>
-      )}
-      <Tabs label="Navigator views" items={tabs} value={tab === "order" ? "order" : "board"} className="mt-8" />
-      {tab === "order" ? (
-        <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
-          <div className="min-w-0 xl:order-1" data-testid="navigator-main" id="navigator-main">
-            <Waves data={data} where={where} stuckKeys={stuckKeys} unplanned={unplannedKeys} onOpen={onOpenItem} onAddRule={() => setRuleOpen(true)} />
+        )}
+        <div className="mt-10 grid items-start gap-x-6 gap-y-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <section aria-labelledby="h-decide" className="min-w-0" data-testid="navigator-decide">
+            <SectionHeading id="h-decide" count={toDecide || undefined}>
+              Needs a decision
+            </SectionHeading>
+            <div className="mt-3">
+              <Decisions
+                rows={rows}
+                a={{
+                  where,
+                  local,
+                  byKey,
+                  onAccept: accept,
+                  onDismiss: dismiss,
+                  onUndo: undoDismiss,
+                  onOpen: openHere,
+                  onPlanAll: () => setGive({ keys: data.unplanned ?? [], planFirst: true }),
+                  onShowUnplanned: () => showOnly("noplan"),
+                }}
+              />
+            </div>
+          </section>
+          <section aria-labelledby="h-next" className="min-w-0">
+            <div className="flex items-baseline justify-between gap-3">
+              <SectionHeading id="h-next">Start next</SectionHeading>
+              <Link href={courseHref({ board, sprint, tab: "order" })} className={`rounded text-sm text-accent underline underline-offset-4 ${focusRing}`} data-testid="navigator-full-order">
+                Full order
+              </Link>
+            </div>
+            <div className="mt-3">
+              <StartNext rows={next} where={where} onOpen={onOpenItem} />
+            </div>
+          </section>
+        </div>
+        <section aria-labelledby="h-all" id="navigator-all" className="mt-10 min-w-0 scroll-mt-6" data-testid="navigator-main">
+          <SectionHeading id="h-all" count={data.items.length}>
+            {data.view === "mine" ? "Your tickets" : "All tickets"}
+          </SectionHeading>
+          <div className="mt-3">
+            <AllTickets items={data.items} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} />
           </div>
-          <aside aria-label="Suggestions from CoderHelm" className="min-w-0 xl:order-2" data-testid="navigator-rail">
-            <SectionHeading count={`${open} open`}>Suggestions</SectionHeading>
-            <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-1">{railCards}</div>
-          </aside>
-        </div>
-      ) : (
-        <div className="mt-6 space-y-8" data-testid="navigator-main" id="navigator-main">
-          <SuggestionRow cards={rail.map((s) => <div key={s.id} className="h-full [&>article]:h-full">{renderSuggestion(s)}</div>)} open={open} />
-          <Board items={data.items} where={where} stuckKeys={stuckKeys} unplanned={unplannedKeys} onOpen={onOpenItem} />
-        </div>
-      )}
+        </section>
+      </div>
+      {account}
       {sheets}
     </Page>
   );

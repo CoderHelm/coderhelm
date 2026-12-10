@@ -112,6 +112,10 @@ export interface Forecast {
   throughput?: { done: number; days: number } | null;
   /** Kanban boards: how long work in progress has been open. */
   wip_age?: { median_days?: number | null; oldest?: { key: string; days: number } | null } | null;
+  /** Where `likely_done` most likely lands, from how much past sprints differed. Older servers send none. */
+  range?: { low: number; high: number } | null;
+  /** Tickets put in the sprint after it started, and their points. Absent when that isn't known. */
+  added?: { tickets: number; points?: number | null; keys?: string[] } | null;
 }
 
 export interface CourseData {
@@ -182,14 +186,13 @@ export const STAGES: { key: Stage; label: string; dot: string }[] = [
 
 export const stageInfo = (s: string) => STAGES.find((x) => x.key === s);
 
-/** The forecast bar's parts: five groups, the two before work starts counted as one. */
+/** The ticket bar's parts: the same four groups as the columns below it, so their counts agree. */
 export function barParts(by: Forecast["by_stage"]): { key: string; label: string; n: number; swatch: string }[] {
   const n = (k: Stage) => by[k] ?? 0;
   return [
-    { key: "deployed", label: "deployed", n: n("deployed") + n("done"), swatch: "bg-done-solid" },
-    { key: "merged", label: "merged", n: n("merged"), swatch: "bg-chart-1" },
+    { key: "done", label: "done", n: n("merged") + n("deployed") + n("done"), swatch: "bg-done-solid" },
     { key: "in_review", label: "in review", n: n("in_review"), swatch: "bg-chart-3" },
-    { key: "building", label: "building", n: n("building"), swatch: "bg-chart-5" },
+    { key: "in_progress", label: "in progress", n: n("building"), swatch: "bg-chart-5" },
     { key: "not_started", label: "not started", n: n("to_plan") + n("ready"), swatch: "bg-neutral-solid" },
   ];
 }
@@ -292,12 +295,19 @@ export function endDate(s: CourseData["sprint"]): string {
   return dayLabel(s?.end);
 }
 
+/** "Fri, Dec 12": the day the sprint ends, with its weekday, or "". */
+export function endDay(s: CourseData["sprint"]): string {
+  const t = s?.end ? Date.parse(s.end) : NaN;
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
+}
+
 /** The address of a view of the board. Keeps the board and sprint; `item` opens a ticket. */
-export function courseHref(p: { board?: string; sprint?: string; tab?: string; item?: string }): string {
+export function courseHref(p: { board?: string; sprint?: string; tab?: string; show?: string; item?: string }): string {
   const q = new URLSearchParams();
   if (p.board) q.set("board", p.board);
   if (p.sprint) q.set("sprint", p.sprint);
   if (p.tab) q.set("tab", p.tab);
+  if (p.show) q.set("show", p.show);
   if (p.item) q.set("item", p.item);
   const s = q.toString();
   return `/navigator${s ? `?${s}` : ""}`;

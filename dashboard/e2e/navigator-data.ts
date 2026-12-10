@@ -11,6 +11,7 @@ import { hideDevOverlay, mockNeedSources, skipLanding } from "./needs-data";
 // and suggestions the way the real one does: adding a rule that would make a
 // cycle is refused with a message, accepting a suggestion removes it.
 
+import { week } from "./navigator-week";
 const now = Date.now();
 const DAY = 86_400_000;
 export const ago = (mins: number) => new Date(now - mins * 60_000).toISOString();
@@ -245,7 +246,7 @@ export function big(view: "mine" | "everyone" = "mine"): CourseData {
     sprints: [
       { id: "s24", name: "Sprint 24", tickets: 110, chosen: true, team: true },
       { id: "s31", name: "Platform sprint 9", tickets: 14, chosen: false, team: false },
-      { id: "s89", name: "CPM Sprint 89 Mobile - Yala", tickets: 54, chosen: false, team: false },
+      { id: "s89", name: "Mobile sprint 12", tickets: 54, chosen: false, team: false },
     ],
     age_seconds: 0,
     unplanned,
@@ -283,11 +284,13 @@ export interface Sent {
   body: string;
 }
 
-export type CourseState = "scrum" | "kanban" | "big" | "unread" | "loading" | "error" | "old" | "not_connected" | "app_old" | "no_sprint" | "empty";
+export type CourseState = "scrum" | "kanban" | "big" | "week" | "unread" | "loading" | "error" | "old" | "not_connected" | "app_old" | "no_sprint" | "empty";
 
 export interface CourseOpts {
   /** Suggestion ids whose accept fails with a server message. */
   failAccept?: string[];
+  /** With the `week` state: which forecast, and whether the newest fields are sent. */
+  week?: Parameters<typeof week>[2];
   /** Fail removing a rule. */
   failRemove?: boolean;
   /** Fail the dismiss (when it is finally sent). */
@@ -420,11 +423,11 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
       const q = new URL(req.url()).searchParams;
       opts.requests?.push(q.toString());
       if (q.get("board") === "b2") return json(route, { ...kanban() });
-      if (state === "big") {
+      if (state === "big" || state === "week") {
         const v = q.get("view") === "everyone" ? "everyone" : "mine";
         if (opts.failRefresh && q.get("refresh") === "1") return json(route, { error: "Jira didn't answer." }, 502);
         if (opts.failView === v) return json(route, { error: "The board couldn't be read from Jira." }, 502);
-        const d = { ...big(v), age_seconds: opts.age ?? 0 };
+        const d = { ...(state === "week" ? week(v, now, opts.week) : big(v)), age_seconds: opts.age ?? 0 };
         const asked = q.get("sprint");
         if (asked && asked !== "active" && asked !== "s24") {
           // Another sprint reads only its own tickets, yet the list of sprints is the same.
@@ -433,6 +436,11 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
           d.sprints = d.sprints?.map((x) => ({ ...x, chosen: x.id === asked }));
           d.items = d.items.slice(0, 5);
           d.counts = { mine: 0, everyone: d.items.length };
+          if (state === "week") {
+            d.items = v === "mine" ? [] : week("everyone", now).items.slice(20, 34);
+            d.counts = { mine: 0, everyone: 14 };
+            Object.assign(d, { forecast: forecastOf(d.items, d.items.length), stuck: [], suggestions: [], waves: [], unplanned: [], unplanned_count: 0 });
+          }
         }
         if (opts.unlinked) {
           if (linkedNow && q.get("refresh") === "1") keptDropped = true;
@@ -449,7 +457,8 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
             d.unknowns = [];
             d.forecast = { ...d.forecast, total: 0, done: 0, likely_done: 0, by_stage: {}, at_risk: [] };
           }
-          d.counts = { mine: shownLinked ? 7 : 0, everyone: 110 };
+          d.counts = { mine: shownLinked ? 7 : 0, everyone: d.counts?.everyone ?? 110 };
+          if (!shownLinked) d.mine_linked_as = null;
         }
         opts.tweak?.(d);
         return json(route, d);
