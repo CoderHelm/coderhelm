@@ -14,7 +14,7 @@ import { TokenMeters } from "@/components/token-meters";
 import { WhereTokensWent } from "@/components/where-tokens-went";
 import { SaveBar, SettingsRow, SettingsSection, useDirtyForm } from "@/components/settings";
 import { inputClass } from "@/components/ui";
-import { cacheHitRate, FEATURE_LABELS, formatTokens, LIMIT_HELP, LIMIT_LABELS, limitsTone, USAGE_CHANGED, usageBreakdown, usageLimits, usageParts, usageTotal } from "@/lib/usage";
+import { cacheHitRate, featureLabel, formatTokens, LIMIT_HELP, LIMIT_LABELS, limitsTone, USAGE_CHANGED, usageBreakdown, usageLimits, usageParts, usageTotal } from "@/lib/usage";
 import { Page, PageHeader } from "@/components/page";
 
 // Who may change the limits. The gateway checks the same role on save.
@@ -290,11 +290,11 @@ function UsageCard({ usage }: { usage: UsageInfo }) {
 
       {features.length > 0 && (
         <div className="mt-4 border-t border-line pt-4">
-          <h3 className="text-sm font-medium text-fg">Where the tokens went</h3>
+          <h3 className="text-sm font-medium text-fg">Tokens by feature</h3>
           <ul className="mt-2 space-y-1.5" aria-label="Tokens by feature">
             {features.map((f) => (
               <li key={f.feature} className="flex items-center justify-between gap-3 text-sm" title={usageBreakdown(f)}>
-                <span className="text-fg-secondary">{FEATURE_LABELS[f.feature] ?? f.feature}</span>
+                <span className="text-fg-secondary">{featureLabel(f)}</span>
                 <span className="tabular-nums text-fg-muted">
                   {formatTokens(f.total_tokens)}
                   <span className="text-fg-subtle"> · {used > 0 ? Math.round((f.total_tokens / used) * 100) : 0}%</span>

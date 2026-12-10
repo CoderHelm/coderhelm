@@ -58,7 +58,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: "course",
     pages: [{ href: "/navigator", label: "Navigator", need: "view" }],
   },
-  { key: "runs", label: "Runs", icon: "runs", pages: [{ href: "/", label: "Runs" }], alsoUnder: ["/runs"] },
+  { key: "runs", label: "Runs", icon: "runs", pages: [{ href: "/", label: "Runs" }, { href: "/runs/waits", label: "Open waits", need: "agent_settings" }], alsoUnder: ["/runs"] },
   // Every open pull request in the installed repos, people's and CoderHelm's,
   // grouped by whose turn it is. Reading it is everyone's ("view"). Its key is
   // the phone bar's "prs" place.

@@ -207,14 +207,14 @@ export function spanSeconds(from?: string | null, to?: string | null, now = Date
 
 // ---- Checks ---------------------------------------------------------------
 
-export type CheckGroup = "failed" | "running" | "queued" | "passed" | "skipped";
+export type CheckGroup = "failed" | "running" | "waiting" | "queued" | "passed" | "skipped";
 
 /** Which group a check is in: the server's own word; anything new reads as still running. */
 export function checkGroup(c: Pick<RunCheck, "state">): CheckGroup {
-  return (["failed", "running", "queued", "passed", "skipped"] as string[]).includes(c.state) ? (c.state as CheckGroup) : "running";
+  return (["failed", "running", "waiting", "queued", "passed", "skipped"] as string[]).includes(c.state) ? (c.state as CheckGroup) : "running";
 }
 
-const GROUP_ORDER: CheckGroup[] = ["failed", "running", "queued", "passed", "skipped"];
+const GROUP_ORDER: CheckGroup[] = ["failed", "running", "waiting", "queued", "passed", "skipped"];
 
 /** The checks, failures first, then running, queued, passed and skipped; required ones first in each group. */
 export function sortedChecks(items: RunCheck[]): RunCheck[] {
@@ -236,6 +236,7 @@ export function checksSentence(c: RunChecks): string {
   const parts = [
     n.failed > 0 && `${n.failed} failed`,
     n.running > 0 && `${n.running} running`,
+    (n.waiting ?? 0) > 0 && `${n.waiting} waiting for approval`,
     n.queued > 0 && `${n.queued} queued`,
     n.passed > 0 && `${n.passed} passed`,
     n.skipped > 0 && `${n.skipped} skipped`,
@@ -244,7 +245,7 @@ export function checksSentence(c: RunChecks): string {
 }
 
 export function countChecks(items: RunCheck[]): RunChecks["counts"] {
-  const n = { passed: 0, failed: 0, running: 0, queued: 0, skipped: 0 };
+  const n = { passed: 0, failed: 0, running: 0, queued: 0, skipped: 0, waiting: 0 };
   for (const c of items) n[checkGroup(c)] += 1;
   return n;
 }
@@ -253,7 +254,65 @@ export function countChecks(items: RunCheck[]): RunChecks["counts"] {
 export function checksHeadline(c: RunChecks): string {
   const n = c.counts ?? countChecks(c.items ?? []);
   if (n.failed > 0) return n.failed === 1 ? "1 check failed" : `${n.failed} checks failed`;
-  if (n.running + n.queued > 0) return "Some checks haven't finished yet";
+  if (n.running + n.queued + (n.waiting ?? 0) > 0) return "Some checks haven't finished yet";
   if (n.passed > 0) return "All checks passed";
   return "No checks reported yet";
+}
+
+/** "waiting for approval in GitHub" with the environment when it is named. */
+export function approvalWords(c: Pick<RunCheck, "environment">): string {
+  return c.environment ? `waiting for approval in GitHub, environment ${c.environment}` : "waiting for approval in GitHub";
+}
+
+function minutesWords(secs: number): string {
+  const m = Math.max(1, Math.round(secs / 60));
+  return m === 1 ? "1 min" : `${m} min`;
+}
+
+/** One check that has not finished, with how long: "Plan prod (running 12 min)". */
+export function pendingCheckWords(c: RunCheck, now: number): string {
+  const g = checkGroup(c);
+  const secs = spanSeconds(c.started_at, null, now);
+  if (g === "waiting") return `${c.name} (${approvalWords(c)}${secs !== null ? `, ${minutesWords(secs)}` : ""})`;
+  if (g === "queued") return `${c.name} (queued)`;
+  return `${c.name} (running${secs !== null ? ` ${minutesWords(secs)}` : ""})`;
+}
+
+export interface CheckWait {
+  /** "PR #402 is open. Waiting on 2 checks: A (running 12 min), B (waiting for approval in GitHub, environment staging)." */
+  line: string;
+  /** Said once for the whole wait when a check ran past the repository's usual, with what to do; empty otherwise. */
+  slow: string;
+  /** How many checks are waiting. */
+  count: number;
+}
+
+/**
+ * What a finished run's open pull request waits on, from the live checks:
+ * plain words, never a spinner. Null when no check is waiting.
+ */
+export function checkWait(c: RunChecks | null | undefined, prNumber: number | null | undefined, now: number): CheckWait | null {
+  if (!c) return null;
+  const pending = (c.items ?? []).filter((i) => ["running", "waiting", "queued"].includes(checkGroup(i)));
+  if (pending.length === 0) return null;
+  const pr = prNumber ? `PR #${prNumber}` : "The pull request";
+  const list = pending.map((i) => pendingCheckWords(i, now)).join(", ");
+  const line = `${pr} is open. Waiting on ${pending.length} check${pending.length === 1 ? "" : "s"}: ${list}.`;
+  let slow = "";
+  const limit = c.slow_after_secs ?? null;
+  if (limit) {
+    const over = pending.filter((i) => {
+      const s = spanSeconds(i.started_at, null, now);
+      return s !== null && s > limit;
+    });
+    if (over.length > 0) {
+      const gated = over.some((i) => checkGroup(i) === "waiting");
+      slow = `${over.map((i) => i.name).join(", ")} ${over.length === 1 ? "has" : "have"} waited longer than this repository's checks usually take (about ${minutesWords(limit / 1.5)}). ${
+        gated
+          ? "A reviewer of the environment approves the deployment on the workflow run in GitHub."
+          : "Open the check on GitHub to see where it is; if it is stuck, re-run it."
+      }`;
+    }
+  }
+  return { line, slow, count: pending.length };
 }
