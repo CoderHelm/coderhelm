@@ -38,6 +38,8 @@ function board(over: Record<string, unknown> = {}) {
         strategies: [
           row("standard", "Standard", { factor: 0.62, per_dollar: 0.31, why: "Retired nothing; 0.31 value per dollar against 0.52 for the best." }),
           row("smallest_change", "Smallest change", { factor: 1.8, per_dollar: 0.74, settled: 31, provisional: 4, why: "The best value per dollar on small tickets." }),
+          row("model_lighter", "Lighter model", { model: "claude-sonnet-5-5", per_dollar: 0.9, settled: 14 }),
+          row("model_stronger", "Stronger model", { model: "claude-opus-5-5", per_dollar: 0.3, settled: 12 }),
           row("read_first", "Read first", { retired: true, factor: 0.5, per_dollar: 0.12, retire_change: "01HZZZZZZZZZZZZZZZZZZZZZZZ", why: "0.12 value per dollar over 14 results, against 0.74 for `smallest_change`; 97% sure it is worse" }),
         ],
       },
@@ -55,7 +57,18 @@ function board(over: Record<string, unknown> = {}) {
     frozen: false,
     freeze: { change: "", reason: "" },
     can_manage: true,
-    check: { judged: 12, checked: 12, disagreed: 1, contradicted: 0, rate: 0.08, tolerance: 0.25, sample_share: 0.1 },
+    check: {
+      judged: 12,
+      checked: 12,
+      disagreed: 1,
+      outranked: 2,
+      contradicted: 0,
+      rate: 0.08,
+      tolerance: 0.25,
+      sample_share: 0.1,
+      judge: { enabled: true, daily_usd: 2, spent_today_usd: 0.4, line: "Judged by a separate Claude model in a clean context." },
+    },
+    attempts: { off: false, supported: false, lighter: { settled: 14, per_dollar: 0.9 }, stronger: { settled: 12, per_dollar: 0.3 } },
     rescore: { done: true, changed: 218 },
     proposals: [],
     ranges: { min_factor: 0.5, max_factor: 2 },
@@ -70,6 +83,7 @@ interface Backend {
 
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
   const db: Backend = { board: board(), calls: [], ...init };
+  const setting = { judge: { enabled: true, daily_usd: 2 }, attempts_off: false };
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
   await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
@@ -88,6 +102,27 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       db.calls.push({ method, path: p, body });
       if (!db.board) return json(route, { error: "Not found" }, 404);
       return json(route, db.board);
+    }
+    if (p === "/api/settings/judge" && method === "PUT") {
+      db.calls.push({ method, path: p, body });
+      setting.judge = { ...setting.judge, ...body };
+      if (db.board) {
+        const b = JSON.parse(JSON.stringify(db.board));
+        const line = setting.judge.enabled ? "Judged by a separate Claude model in a clean context." : "The judge is off for this team: results are checked from what people and CI did alone.";
+        b.check.judge = { ...setting.judge, spent_today_usd: 0.4, line };
+        db.board = b;
+      }
+      return json(route, setting.judge);
+    }
+    if (p === "/api/settings/two-attempts" && method === "PUT") {
+      db.calls.push({ method, path: p, body });
+      setting.attempts_off = body.off;
+      if (db.board) {
+        const b = JSON.parse(JSON.stringify(db.board));
+        b.attempts.off = body.off;
+        db.board = b;
+      }
+      return json(route, { off: body.off });
     }
     if (p.startsWith("/api/learning/strategies/") && method === "POST") {
       db.calls.push({ method, path: p, body });
@@ -140,6 +175,51 @@ test("shows every agent's strategies with their budget, value per dollar and res
   await expect(page.getByTestId("strategy-reviewer-focused")).toHaveAttribute("data-state", "Trying");
   await expect(page.getByTestId("strategy-check")).toContainText("12 checked, 1 disagreed");
   await noSideways(page);
+});
+
+test("the board shows the model each strategy runs on, and the step's own route for the rest", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/learning");
+  await expect(page.getByTestId("model-coder-model_lighter")).toHaveText("claude-sonnet-5-5");
+  await expect(page.getByTestId("model-coder-model_stronger")).toHaveText("claude-opus-5-5");
+  await expect(page.getByTestId("model-coder-standard")).toHaveText("The step's own route");
+  await expect(page.getByTestId("strategy-coder-model_lighter")).toContainText("Lighter model");
+  await noSideways(page);
+});
+
+test("the judge is described plainly and an admin turns it off and sets its budget", async ({ page }) => {
+  const db = await mockApi(page);
+  await page.goto("/learning");
+  const j = page.getByTestId("judge-setting");
+  await expect(j).toContainText("Judged by a separate Claude model in a clean context.");
+  await expect(j).toContainText("$2.00 a day; $0.40 used today");
+  await expect(j).toContainText("2 of its \"no\" answers were outranked");
+  await j.getByRole("button", { name: "Turn the judge off" }).click();
+  await expect(page.getByTestId("judge-setting")).toHaveAttribute("data-enabled", "no");
+  await expect(page.getByTestId("judge-setting")).toContainText("checked from what people and CI did alone");
+  expect(db.calls.find((c) => c.path === "/api/settings/judge")).toMatchObject({ method: "PUT", body: { enabled: false } });
+  await page.getByLabel("Daily budget in dollars").fill("5");
+  await page.getByRole("button", { name: "Save budget" }).click();
+  expect(db.calls.filter((c) => c.path === "/api/settings/judge")[1]).toMatchObject({ body: { daily_usd: 5 } });
+});
+
+test("two cheap attempts say they are not used without evidence, and an admin can switch them off", async ({ page }) => {
+  const db = await mockApi(page);
+  await page.goto("/learning");
+  const a = page.getByTestId("attempts-setting");
+  await expect(a).toContainText("not used yet");
+  await a.getByRole("button", { name: "Turn two attempts off" }).click();
+  await expect(page.getByTestId("attempts-setting")).toHaveAttribute("data-off", "yes");
+  await expect(page.getByTestId("attempts-setting")).toContainText("turned off by an admin");
+  expect(db.calls.find((c) => c.path === "/api/settings/two-attempts")).toMatchObject({ body: { off: true } });
+});
+
+test("a member sees the judge and attempts lines without the controls", async ({ page }) => {
+  await mockApi(page, { board: board({ can_manage: false }) });
+  await page.goto("/learning");
+  await expect(page.getByTestId("judge-setting")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Turn the judge off" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Turn two attempts off" })).toHaveCount(0);
 });
 
 test("an admin retires a strategy and brings it back, each after asking", async ({ page }) => {
