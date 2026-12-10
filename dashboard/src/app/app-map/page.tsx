@@ -45,6 +45,8 @@ import { useToast } from "@/components/toast";
 import { buttonClass, inputClass, linkButton } from "@/components/ui";
 import { MapFrame, type MapContext } from "./map-frame";
 import { Building, BuiltBar, Failed, serverNow } from "./build-status";
+import { Tabs } from "@/components/tabs";
+import { UsageTab } from "./usage";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : "The request failed.");
 
@@ -83,12 +85,43 @@ function useNowMs(ms: number, on: boolean): number {
 export default function AppMapPage() {
   return (
     <Suspense fallback={<Page testId="app-map-page"><Skeleton className="h-96 w-full" /></Page>}>
-      <AppMap />
+      <AppMapTabs />
     </Suspense>
   );
 }
 
-function AppMap() {
+const HEADER = (
+  <PageHeader title="App map" lead="How your app fits together across all its repositories: its parts, what calls what, and the outside services it uses, in plain words." />
+);
+
+/** The Map and Usage tabs: Usage reads kept rows only and never loads the map. */
+function AppMapTabs() {
+  const params = useSearchParams();
+  const usage = params.get("tab") === "usage";
+  const tabs = (
+    <Tabs
+      label="App map views"
+      className="mt-4"
+      value={usage ? "usage" : "map"}
+      items={[
+        { value: "map", label: "Map", href: "/app-map" },
+        { value: "usage", label: "Usage", href: "/app-map?tab=usage" },
+      ]}
+    />
+  );
+  if (usage) {
+    return (
+      <Page testId="app-map-page">
+        {HEADER}
+        {tabs}
+        <UsageTab />
+      </Page>
+    );
+  }
+  return <AppMap tabs={tabs} />;
+}
+
+function AppMap({ tabs }: { tabs: React.ReactNode }) {
   const { can } = useCan();
   const router = useRouter();
   const params = useSearchParams();
@@ -225,7 +258,10 @@ function AppMap() {
   );
 
   const header = (
-    <PageHeader title="App map" lead="How your app fits together across all its repositories: its parts, what calls what, and the outside services it uses, in plain words." />
+    <>
+      {HEADER}
+      {tabs}
+    </>
   );
 
   if (error && !data) {
