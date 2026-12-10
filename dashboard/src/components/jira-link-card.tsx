@@ -20,8 +20,8 @@ export interface JiraSuggestion {
 }
 
 /** The person's picture, or their initials when Jira sent none. */
-export function PersonDot({ name, url }: { name: string; url?: string | null }) {
-  const initials = name
+export function PersonDot({ name, url }: { name?: string | null; url?: string | null }) {
+  const initials = (name ?? "")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -126,6 +126,8 @@ export function JiraLinkCard({
   onUseCode?: () => void;
   testId?: string;
 }) {
+  // A guess with no name has no one to ask about: it is the plain link line.
+  if (suggestion && (typeof suggestion.name !== "string" || !suggestion.name.trim())) suggestion = null;
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
