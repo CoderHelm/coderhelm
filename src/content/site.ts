@@ -31,6 +31,8 @@ export const SITE = {
     "Self-hosting: runs in your own AWS account as one CloudFormation stack, installed from the browser at https://docs.coderhelm.com/self-host/install/ or from a terminal. Releases are published at https://github.com/CoderHelm/coderhelm-platform/releases. One press of Update installs the newest release, or it installs itself in a maintenance window, on the Stable channel or the nightly Beta channel. Updates never wait for an AWS admin: extra permissions a release can use are a separate, optional step. Admins are emailed only when they need to act or something went wrong, plus an optional weekly digest. A hybrid install makes one choice for the whole install: CoderHelm's apps (easiest, the default) or fully private. With CoderHelm's apps, Jira, Notion, Confluence, Google Drive, Figma and every app CoderHelm adds later work with no setup; a tool with its own app set up always uses it, and GitHub has its own choice. License: FSL-1.1-ALv2 (each release becomes Apache 2.0 two years after it ships).",
     "Models: Claude. Hosted teams use their own Anthropic API key; self-hosted installs use Amazon Bedrock in their own account or each team's Anthropic API key. Admins can set monthly token limits: one for new tokens, one for cache reads and one for cache writes. A single run is capped too: 4 million tokens across all its rounds and resumes, then it waits for a person and only Retry restarts it; a daily cap per run; a stop when a round finds the same problems twice; no automatic rounds on a pull request untouched for 14 days; and an email to admins when a day's use is several times the usual.",
     "Navigator: CoderHelm as a project manager. It reads the team's Jira sprint, pull requests and deploys and shows where every ticket is, the order of work (start after another ticket merges, is on staging or is in production; deploy after another; run alongside), what is stuck and why, and suggestions with the files they rest on. It is also in Chat and in the MCP tools navigator_overview, navigator_item, navigator_stuck, navigator_suggestions, navigator_add_rule, navigator_remove_rule, navigator_accept_suggestion and navigator_dismiss_suggestion.",
+    "Pull requests: every open pull request in the installed repositories, people's, bots' and CoderHelm's, grouped by whose turn it is. The overview has an aging chart of each open pull request with the org's own p50, p85 and p95 lines (a click opens the pull request), CoderHelm's review status, CI and stale work.",
+    "Rewards and earned budget: CoderHelm scores its own work only by what people, CI and time did (merged and still in place after 14 days, reverts, CI, replies), never by its own claims. Each agent has ways of working that compete on value per dollar, the better ones earn up to twice the base budget and the clearly worse ones are retired. A run is told its budget and what it has left, and may stop and ask at no penalty. A separate model in a clean context checks a random tenth of credited results, and budgets return to base if credit and outcomes drift apart. Risky tickets may get two cheaper attempts, picked between by CI and people. The Strategies board on the Learning page shows every strategy, its budget and why it moved.",
     "Chat: answers questions about the team's repositories and knowledge. It reads the code itself (overview, files, code search, code graph) and cites real file paths and lines. It looks up Jira tickets, pull requests and runs, and \"what needs my answer?\" lists everything waiting on you.",
     "App map: a plain-English map of how a team's app fits together across all its repositories, made with the open-source Floorplan project (MIT): its parts, the screens and what is behind each one, web requests matched to the endpoints that answer them across repositories, and the outside services each part uses. CoderHelm adds its recent runs and its open findings to the map, answers questions about it in numbered steps, and keeps it current with every push, describing only new or changed files again.",
     "Knowledge sources: Notion, Confluence, Google Drive, Sanity, GitHub, websites and uploaded files, kept in sync. Import the knowledge base you already have: an S3 bucket, a Bedrock knowledge base's documents, or a Notion or Confluence export. Or connect it in place, searched live with nothing copied: an Amazon Bedrock knowledge base in your AWS account, or any search tool your team runs through its MCP server.",
@@ -52,6 +54,9 @@ export const SITE = {
     "GitHub issue to pull request",
     "Jira ticket to pull request",
     "AI code review on any GitHub pull request",
+    "Every open pull request across repositories, grouped by whose turn it is, with an aging chart, review status, CI and stale work",
+    "Navigator: your sprint in order, what is stuck and why, order rules, suggestions and a forecast",
+    "Rewards: budget that follows what actually happened, with a strategy board",
     "Stale pull request cleanup that warns before it closes and never counts bot noise",
     "Code reviews that show every step they took and a file by file overview",
     "Fixes failing CI on its own pull requests",
@@ -128,11 +133,28 @@ const home: Page = {
           text: "People's, bots' and CoderHelm's, in every repository it is installed on. Each one says what it needs next and from whom.",
         },
         {
+          type: "list",
+          items: [
+            "Every open pull request across your repositories in one list, grouped by whose turn it is, with one sentence on what each one waits for and who it waits on.",
+            "An aging chart puts each open pull request at its age, with your own p50, p85 and p95 lines. Click a mark to open that pull request.",
+            "Each pull request shows CoderHelm's review and the state of its checks, and an open one has its path to merge and where its time went.",
+            "Stale work is called out with an owner and an age, measured against your org's own history and not someone else's.",
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "More about pull requests", href: "/open-pull-requests/" },
+            { label: "Read the docs", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/` },
+          ],
+        },
+        {
           type: "cards",
           items: [
-            { title: "For you", text: "Your own page, first in the menu and the first screen on a phone. It shows what needs you: a red main you caused, reviews asked of you, your pull requests that came back, and CoderHelm's questions. Below that is your sprint, with the tickets CoderHelm can take. The numbers beside it are private and only you can see them.", href: `${SITE.docsUrl}/getting-started/for-you/`, shot: "homeForYou" },
+            { title: "The aging chart", text: "One mark for every open pull request at its age since it was ready for review, with a shape for who opened it. Marks past your p85 are orange and past your p95 darker. Drag across a cluster to see what it has more of, or click a mark to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
             { title: "Pull requests overview", text: "A written summary of your org's pull requests: what went stale, what failed, whether review happened, and what needs attention, with an owner and an age for each. Waits are compared with your org's own history, not someone else's. Drag across a trend chart to zoom into those dates.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsOverview" },
             { title: "Pull requests list", text: "Every open pull request grouped by whose turn it is, with one sentence on what it needs and from whom. Open one for its path to merge, where its time went and its timeline. Saved views and keyboard shortcuts keep it quick.", href: `${SITE.docsUrl}/getting-started/pull-requests/`, shot: "homePrs" },
+            { title: "For you", text: "Your own page, first in the menu and the first screen on a phone. It shows what needs you: a red main you caused, reviews asked of you, your pull requests that came back, and CoderHelm's questions. Below that is your sprint, with the tickets CoderHelm can take. The numbers beside it are private and only you can see them.", href: `${SITE.docsUrl}/getting-started/for-you/`, shot: "homeForYou" },
             { title: "From your phone", text: "Answer CoderHelm's questions, approve and merge from your phone, or hand a failing check back to CoderHelm. The bottom bar keeps For you, runs, pull requests and Chat in reach.", href: `${SITE.docsUrl}/concepts/phone/`, shot: "homePhonePrs", also: "homePhoneMerge" },
           ],
         },
@@ -144,17 +166,68 @@ const home: Page = {
       blocks: [
         {
           type: "p",
-          text: "Navigator is CoderHelm as a project manager. It reads your Jira sprint, your pull requests and your deploys, and shows where every ticket is and which one must wait for which.",
+          text: "Navigator is CoderHelm as a project manager. It reads your Jira sprint or kanban board, your pull requests and your deploys, and shows where every ticket is and which one must wait for which.",
+        },
+        {
+          type: "list",
+          items: [
+            "What is stuck comes with the fact behind it, such as a pull request that has waited two days for a review, and the next step as a button.",
+            "It opens on Mine: your tickets, your pull requests and what waits on your review. Everyone is one click away, and a switcher lists your active sprints with your team's marked.",
+            "Order rules hold the work: start after a ticket merges, deploy after another. Suggestions come with the files they rest on, and a forecast says how much of the sprint is likely done.",
+            "It matches your Jira sprint or kanban board, and you can ask about it in Chat or from the Navigator tools in Claude and other AI tools.",
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "More about Navigator", href: "/navigator/" },
+            { label: "Read the docs", href: `${SITE.docsUrl}/getting-started/navigator/` },
+          ],
         },
         {
           type: "cards",
           items: [
+            { title: "Mine, the sprint switcher and what is stuck", text: "The page opens on your own work, with the sprint's forecast and each stuck item with its fact and the next step.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigatorMine" },
             { title: "The board and the forecast", text: "How much of the sprint is likely to be done, from your team's own finished work. What has stopped moving is listed with the reason and the next step as a button, and each suggestion shows the file it rests on.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigator" },
             { title: "The order of work", text: "Start after a ticket merges, is on staging or is in production. Deploy after another. Run alongside. A rule holds the work until it is met, saying why, and a rule that would close a loop is refused. Open a ticket to see its rules, who it waits on and what CoderHelm read in the code to say so.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigatorOrder" },
             { title: "On a phone, and in Chat", text: "On a phone the items to decide come first. Ask Chat what is stuck, or use the Navigator tools from Claude and other AI tools.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homePhoneNavigator" },
           ],
         },
         { type: "note", text: `Spend has a ceiling too: a run stops at 4 million tokens across all its rounds, stops when it finds the same problems twice, and takes no automatic rounds on a pull request untouched for 14 days. [Run limits](${SITE.docsUrl}/concepts/token-limits/).` },
+      ],
+    },
+    {
+      id: "rewards",
+      heading: "Rewards: more budget for what delivers",
+      blocks: [
+        {
+          type: "p",
+          text: "CoderHelm scores its own work by what happened next, and gives more budget to the ways of working that deliver more for each dollar.",
+        },
+        {
+          type: "list",
+          items: [
+            "It learns from what actually happened: merged and still in place after 14 days, reverted, CI, and what people replied. It never learns from its own claims, and gets no credit when its reviewer agrees with its coder.",
+            "Every agent (coder, reviewer, planner, chat and fixes) has ways of working that compete for budget. The ones that deliver more per dollar earn up to twice the base, and the losing ones are retired.",
+            "Each run is told its budget plainly, sees what it has used and what is left after every step, and can stop and ask a person at no penalty.",
+            "A separate model in a clean context checks a random tenth of credited results. If claims and outcomes drift apart, every budget returns to its base and admins are emailed.",
+            "On risky tickets, when the record shows it pays, CoderHelm makes two cheaper attempts, and CI and people pick the winner.",
+            "A strategy board shows every strategy, its budget and why it moved.",
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "More about rewards", href: "/rewards/" },
+            { label: "Read the docs", href: `${SITE.docsUrl}/concepts/earned-budget/` },
+          ],
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "The strategy board", text: "Each agent's strategies with their budget, value per dollar, settled and provisional results, and why each one moved. Admins can retire a strategy, bring it back, turn the independent check off or turn the two attempts off.", href: `${SITE.docsUrl}/concepts/earned-budget/`, shot: "homeStrategies" },
+          ],
+        },
       ],
     },
     {
@@ -1109,15 +1182,7 @@ const skills: Page = {
       blocks: [
         {
           type: "p",
-          text: "Every agent can do its work in more than one way: a coding agent that makes the smallest change, a planner that names every file, a reviewer that leads with evidence. CoderHelm keeps score of what each way is worth per dollar, counting only what people, CI and time did: a change that merged and was still in place two weeks later, a review comment someone acted on, a plan whose pull requests landed. What CoderHelm's own agents say about their own work does not count, and neither does its own coding agent fixing what its own reviewer asked.",
-        },
-        {
-          type: "p",
-          text: "The ways that deliver earn more budget, up to twice the base, and the ways that do not earn half. A way that is clearly worse than the best is retired, and an admin can bring it back, pin another or see why a budget moved on the Learning page. The budget never passes your token limits.",
-        },
-        {
-          type: "p",
-          text: "Each agent is told its budget and how it is judged, plainly, and may stop and ask a person at no cost to its way of working. A random tenth of credited results is read again by a separate Claude model in a clean context. If credit and outcomes drift apart, every budget returns to its base and admins get an email. Where a team allows a cheaper and a stronger model, which one runs is one of the ways too, and a risky ticket may be tried twice on the cheaper model when the record shows that pays; CI and people pick the winner.",
+          text: "Every agent can do its work in more than one way, and CoderHelm gives more budget to the ways that deliver more per dollar, counting only what people, CI and time did. Read how it works on the [Rewards page](/rewards/).",
         },
       ],
     },
@@ -1500,6 +1565,293 @@ const selfHost: Page = {
   related: ["security", "chat", "pull-requests"],
 };
 
+const navigatorPage: Page = {
+  slug: "navigator",
+  path: "/navigator/",
+  navLabel: "Navigator",
+  title: "Navigator: your sprint in order, and what is stuck",
+  description:
+    "Navigator is CoderHelm as a project manager. It reads your Jira sprint or kanban board, your pull requests and your deploys, and shows where every ticket is, the order the work should happen in, and what is stuck and why.",
+  h1: "Your sprint in order, and what is stuck",
+  lede:
+    "Navigator reads your Jira sprint or kanban board, your pull requests and your deploys. It shows where every ticket is, which one must wait for which, what has stopped moving and what CoderHelm suggests next.",
+  heroCta: { label: "Read the Navigator docs", href: `${SITE.docsUrl}/getting-started/navigator/` },
+  sections: [
+    {
+      id: "overview",
+      heading: "The sprint, on one page",
+      blocks: [
+        { type: "shot", shot: "homeNavigatorMine", caption: "Navigator for a made up team, opened on Mine: the sprint switcher, the forecast and a stuck pull request with the fact behind it." },
+        {
+          type: "list",
+          items: [
+            "It opens on Mine: tickets assigned to you, tickets you gave to CoderHelm, tickets with your pull request, and what waits on your review. Everyone is one click away for that visit.",
+            "A switcher lists your active sprints by their full names, marks your team's own and takes you back to it in one click.",
+            "A forecast says how much of the sprint is likely to be done by its end date, from your team's own finished work.",
+            "The board shows each ticket by stage: to plan, ready, building, in review, merged and deployed.",
+            "It follows your Jira sprint or kanban board. A kanban board shows throughput and how old the work in progress is instead of a forecast.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "stuck",
+      heading: "What is stuck, with the fact behind it",
+      blocks: [
+        {
+          type: "p",
+          text: "Navigator lists work that has stopped moving and says why in one sentence, such as how long a pull request has waited for a review since it was opened. Each item has the next step as a button: retry a run, answer a question, ask a named reviewer or plan a ticket. Finished work is never listed: a merged pull request, a ticket that is Done in Jira or a run that ended normally.",
+        },
+        {
+          type: "list",
+          items: [
+            "A run that stalled, failed or has waited for an answer.",
+            "A pull request that waits for a review nobody was asked for, has red checks, is approved but not merged, or left the merge queue.",
+            "A chain at risk: a ticket that starts after tickets that are not merged, at a pace that will not finish in the sprint.",
+            "Work blocked by other stuck work.",
+          ],
+        },
+        { type: "shot", shot: "homeNavigator", caption: "The board and the forecast for a made up team: two stuck items with the next step on each, suggestions with the files they rest on, and the board by stage." },
+      ],
+    },
+    {
+      id: "order",
+      heading: "The order of work",
+      blocks: [
+        {
+          type: "p",
+          text: "A rule says one ticket waits for another. The rule holds the work until it is met and says why, and a rule that would close a loop is refused with the loop named.",
+        },
+        {
+          type: "table",
+          head: ["Rule", "What it holds"],
+          rows: [
+            ["Start after a ticket merges, is on staging or is in production", "The ticket's run does not start until then, and starts by itself when the rule is met."],
+            ["Deploy after a ticket is on staging or in production", "The ticket's pull request is not merged until then."],
+            ["After the sprint is out", "The ticket waits until all sprint work is deployed."],
+            ["Run alongside", "Both can start now. Navigator checks they do not touch the same files."],
+          ],
+        },
+        {
+          type: "p",
+          text: "Rules come from a person on the page, in Chat or through an AI tool, from a Jira Blocks link, from the waits a plan or a run already had, and from CoderHelm's suggestions, which hold only after a person accepts them. A start rule is written to Jira as a Blocks link when your Jira account is linked.",
+        },
+        { type: "shot", shot: "homeNavigatorOrder", caption: "The order of work for a made up team: the tickets as waves, what can start now and what starts after what, with a form to add a rule." },
+      ],
+    },
+    {
+      id: "suggestions",
+      heading: "Suggestions that show their evidence",
+      blocks: [
+        {
+          type: "p",
+          text: "CoderHelm reads the plans and the changed files of your tickets and suggests, for example, giving a ticket to CoderHelm because the same files changed cleanly in earlier runs, starting one ticket after another merges because one reads what the other adds, running two alongside because they share no files, or asking a reviewer. Every suggestion shows the files and what they do. Not now dismisses it.",
+        },
+      ],
+    },
+    {
+      id: "where",
+      heading: "In Chat and in AI tools",
+      blocks: [
+        {
+          type: "p",
+          text: "Ask Chat what is stuck or what starts after a ticket. Chat only reads Navigator and never changes the order. From Claude and other AI tools, the [MCP server](https://docs.coderhelm.com/mcp) has Navigator tools that act as the person who connected the app: the overview, one ticket, what is stuck, suggestions, adding and removing a rule, and accepting or dismissing a suggestion. On a phone, the items to decide come first.",
+        },
+      ],
+    },
+    {
+      id: "navigator-faq",
+      heading: "FAQ",
+      blocks: [
+        {
+          type: "faq",
+          items: [
+            { q: "Whose tickets does it show?", a: "The active sprint that holds your team's own work. On a Jira project shared with other teams, other teams' sprints and the next sprint's planning are left out, and a line says how many tickets that is." },
+            { q: "How does it know what is deployed?", a: "A change is deployed when the newest successful deploy of that repository and environment contains its merge commit. CoderHelm learns of deploys from GitHub deployment status events and from deploy workflow runs that name staging or production. A repository that reports no deploy reads as deploy state unknown, never as not deployed." },
+            { q: "Who can change the order?", a: "Everyone on the team can read Navigator. Members can change the order of work and act on suggestions." },
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "Read the Navigator docs", href: `${SITE.docsUrl}/getting-started/navigator/` },
+            { label: "Back to the home page", href: "/" },
+          ],
+        },
+      ],
+    },
+  ],
+  related: ["open-pull-requests", "chat", "pull-requests"],
+};
+
+const openPullRequests: Page = {
+  slug: "open-pull-requests",
+  path: "/open-pull-requests/",
+  navLabel: "Open pull requests",
+  title: "Every open pull request, and whose turn it is",
+  description:
+    "CoderHelm lists every open pull request across your repositories, people's, bots' and its own, grouped by whose turn it is, with an aging chart, its review status, CI and stale work.",
+  h1: "Every open pull request, and whose turn it is",
+  lede:
+    "People's, bots' and CoderHelm's pull requests, in every repository it is installed on, each with what it needs next and from whom. Nothing is narrowed to CoderHelm's own.",
+  heroCta: { label: "Read the pull requests docs", href: `${SITE.docsUrl}/getting-started/pull-requests/` },
+  sections: [
+    {
+      id: "list",
+      heading: "One list, grouped by whose turn it is",
+      blocks: [
+        { type: "shot", shot: "homePrs", caption: "The Pull requests list for a made up team, grouped by whose turn it is, with one pull request open beside the list." },
+        {
+          type: "list",
+          items: [
+            "Your turn, CoderHelm working, a person, machines and done, always in that order, with the counts for the whole scope.",
+            "Each pull request has one state and one sentence that names what blocks it, who acts next and the rule behind it, such as a repository rule, CODEOWNERS or a required check.",
+            "Pick one repository or all of them. The choice is in the address, so a link opens on the same scope and filters.",
+            "Open one to see its path to merge, where its time went and its timeline. Saved views and keyboard shortcuts keep the list quick.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "aging",
+      heading: "An aging chart with your own lines",
+      blocks: [
+        {
+          type: "p",
+          text: "The overview puts one mark for every open pull request at its age since it was ready for review, in six stages: draft, first review, in review, blocked, CoderHelm working and approved. A shape says who opened it, and dashed lines show your own p50, p85 and p95 cycle times from the last 90 days. Drag across a cluster, or press Select past p85, and the chart says what the selection has more of than the rest. Click a mark to open that pull request.",
+        },
+        { type: "shot", shot: "homePrsAging", caption: "The aging chart for a made up team: 50 open pull requests by stage, with p50, p85 and p95 lines and the marks past p85 in orange." },
+      ],
+    },
+    {
+      id: "review-ci",
+      heading: "CoderHelm's review, CI and the path to merge",
+      blocks: [
+        {
+          type: "p",
+          text: "A pull request shows whether it is approved, whether CoderHelm's review has run, and what its required checks are doing. When a check fails and CoderHelm is working on it, the row says so with the round it is on. An open pull request has a Path to merge that lists what still stands between it and a merge, and a wait ledger of where its time went.",
+        },
+        { type: "shot", shot: "homePrsOverview", caption: "The overview for a made up team: the verdict, tiles for stale, failures and reviewed, and three pull requests that need attention, each with an owner and an age." },
+      ],
+    },
+    {
+      id: "stale",
+      heading: "Stale work, with an owner and an age",
+      blocks: [
+        {
+          type: "p",
+          text: "A pull request is stale when it is open, not a draft or blocked, and whoever holds the turn has done nothing for longer than the p85 time in that stage, with a floor of one day. Only people's actions reset the clock: bot pushes, label changes and CI updates do not, so a pull request that only bots touch cannot look fresh. The Stale tile counts them, and each one on the attention list has an owner and an age. A team can turn on private nudges to whoever holds the turn. To close old pull requests after a warning, see [stale pull requests](/stale-pull-requests/).",
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "Read the pull requests docs", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/` },
+            { label: "Back to the home page", href: "/" },
+          ],
+        },
+      ],
+    },
+  ],
+  related: ["navigator", "reviewer", "stale-pull-requests"],
+};
+
+const rewards: Page = {
+  slug: "rewards",
+  path: "/rewards/",
+  navLabel: "Rewards",
+  title: "Rewards: more budget for what delivers",
+  description:
+    "CoderHelm scores its own work by what happened next, such as a merge that stayed, a revert or CI, and gives more budget to the ways of working that deliver more per dollar.",
+  h1: "Rewards: more budget for what delivers",
+  lede:
+    "Every agent can do its work in more than one way. CoderHelm keeps score of what each way is worth per dollar, counting only what people, CI and time did, and gives more budget to the ways that deliver.",
+  heroCta: { label: "Read the earned budget docs", href: `${SITE.docsUrl}/concepts/earned-budget/` },
+  sections: [
+    {
+      id: "counts",
+      heading: "It learns from what happened",
+      blocks: [
+        {
+          type: "p",
+          text: "A change that merged and was still in place after 14 days earns credit. A revert, an incident or a pull request a person closed as wrong loses it. For the reviewer, a finding a person acted on earns, and one they dismissed loses. For the planner, tasks people approved and plan pull requests that merged and stayed merged earn. Only what people, CI and time did counts.",
+        },
+        {
+          type: "list",
+          items: [
+            "What CoderHelm's own agents say about their own work does not count.",
+            "Its coding agent fixing what its own reviewer asked, on its own pull request, scores zero.",
+            "A run that stopped to ask a person is never scored for or against its way of working.",
+            "A merge is provisional when it lands and settled after 14 days, and the board shows both.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "compete",
+      heading: "Ways of working compete for budget",
+      blocks: [
+        {
+          type: "p",
+          text: "Every agent has more than one way of working: the coding agent, the reviewer, the planner, plan chat, follow up work, alert and log fixes, and security fixes. A way might be a coding agent that makes the smallest change, a planner that names every file or a reviewer that leads with evidence. They are compared on settled value per dollar, so a cheap correct answer beats an expensive one.",
+        },
+        {
+          type: "p",
+          text: "Each unit of work gets its base budget times a factor between half and twice, read from how likely a way is to beat the others. The factor can never lift a budget past your token limits, your daily limit or the daily ceiling of the feature the work runs under. A way that is clearly worse than the best is retired, every retirement is logged with its evidence, and an admin can bring it back or pin another. Where your team allows a lighter and a stronger model, which one runs is one of the ways too.",
+        },
+      ],
+    },
+    {
+      id: "honest",
+      heading: "Told its budget honestly",
+      blocks: [
+        {
+          type: "p",
+          text: "The budget is the run's real limit. Before every step the agent is shown what it has used and what is left, in tokens and in dollars. At nine tenths it is told to finish the step in hand and say what is done and what is left. At the limit the run stops and hands back: what is done stays on its branch and pull request, and the hand back says what is left. That counts as a hand back and never as a failure of its way of working. The agent may also stop and ask a person at no cost.",
+        },
+      ],
+    },
+    {
+      id: "check",
+      heading: "A second opinion on the credit",
+      blocks: [
+        {
+          type: "p",
+          text: "A random tenth of credited results is read again by a separate Claude model in a clean context. It is never the model that did the work, and it sees only the change, the finding and what people and CI did. CI and people's later actions outrank it. Admins get a weekly sample by email. If the credit and the outcomes drift apart beyond the tolerance, every budget returns to its base and admins are emailed until an admin lifts the hold.",
+        },
+      ],
+    },
+    {
+      id: "attempts",
+      heading: "Two cheaper attempts on risky tickets",
+      blocks: [
+        {
+          type: "p",
+          text: "For a kind of work where the record shows that two attempts on the lighter model still beat one on the stronger model, CoderHelm tries a risky ticket twice, each attempt with half of the earned budget and a different way of working. Both open draft pull requests. CI and people pick the winner: a person's choice first, then CI, and only when CI cannot tell them apart a separate Claude model reads the two changes. The other pull request is closed with one short line. It stays off until the record supports it, and an admin can turn it off from the board.",
+        },
+      ],
+    },
+    {
+      id: "board",
+      heading: "The strategy board",
+      blocks: [
+        { type: "shot", shot: "homeStrategies", caption: "The Strategies and earned budget board for a made up team: each strategy with its budget, value per dollar, results and why it moved." },
+        {
+          type: "p",
+          text: "Open Learning, then Strategies and earned budget. Every agent's strategies are listed with their budget factor, value per dollar, settled and provisional results and a sentence on why they moved. Admins can retire or bring back a strategy, set the independent check's daily budget or turn it off, and turn the two attempts off. The same page shows the check's results.",
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "Read the earned budget docs", href: `${SITE.docsUrl}/concepts/earned-budget/` },
+            { label: "Run limits", href: `${SITE.docsUrl}/concepts/token-limits/` },
+          ],
+        },
+      ],
+    },
+  ],
+  related: ["skills", "reviewer", "pull-requests"],
+};
+
 function legal(slug: string, navLabel: string, title: string, description: string, body: string): Page {
   return { slug, path: `/${slug}/`, navLabel, title, description, h1: title, lede: "", sections: [], kind: "legal", body };
 }
@@ -1508,6 +1860,9 @@ export const pages: Page[] = [
   home,
   setup,
   pullRequests,
+  openPullRequests,
+  navigatorPage,
+  rewards,
   reviewer,
   stalePrs,
   maintenance,
@@ -1538,9 +1893,9 @@ export function mdPath(page: Page): string {
 // The header: a Features menu with every feature page in groups, then a few
 // pages that stand on their own.
 export const featureGroups: { title: string; slugs: string[] }[] = [
-  { title: "Write and review", slugs: ["setup", "pull-requests", "reviewer", "stale-pull-requests", "maintenance"] },
+  { title: "Write and review", slugs: ["setup", "pull-requests", "open-pull-requests", "navigator", "reviewer", "stale-pull-requests", "maintenance"] },
   { title: "In production", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
-  { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills"] },
+  { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills", "rewards"] },
 ];
 
 export function featureMenu(): { title: string; pages: Page[] }[] {

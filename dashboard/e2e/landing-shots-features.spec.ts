@@ -1,0 +1,108 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { bottomOf, capture, prepare, SHOTS_DIR } from "./landing-shots-kit";
+import { learningFixture } from "./wide-data/learning";
+import { openCourse } from "./navigator-data";
+import { mockOverview } from "./prs-overview-mock";
+
+// The pictures for the Navigator, Pull requests and Rewards sections of
+// coderhelm.com, from made up data (team Acme, acme/web, acme/api, ACME
+// tickets, invented people). Only runs with LANDING_SHOTS_DIR set (see
+// landing-shots-kit.ts).
+
+test.skip(!SHOTS_DIR, "LANDING_SHOTS_DIR not set");
+test.beforeEach(({ page }) => prepare(page));
+test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 2400 } });
+
+// Navigator on its newest screen: the sprint switcher with whole sprint names,
+// the team's own sprint marked, and the page opened on Mine.
+test("navigator-mine: your sprint, the switcher and what is stuck", async ({ page }) => {
+  await openCourse(page, "big", { width: 1440, height: 2400 }, [], {
+    tweak: (d) => {
+      d.sprints = [
+        { id: "s24", name: "Acme Storefront Sprint 24", tickets: 110, chosen: true, team: true },
+        { id: "s31", name: "Acme Platform Sprint 9", tickets: 14, chosen: false, team: false },
+        { id: "s89", name: "Acme Mobile Sprint 89", tickets: 54, chosen: false, team: false },
+      ];
+      d.sprint = { id: "s24", ...d.sprint, name: "Acme Storefront Sprint 24" };
+    },
+  });
+  await expect(page.getByTestId("navigator-card").first()).toBeVisible();
+  await expect(page.getByTestId("navigator-sprint-option").first()).toBeVisible();
+  await page.evaluate(() => document.querySelector("[data-testid=navigator-unknowns]")?.remove());
+  // Ends under the stuck card, a whole card.
+  const end = await bottomOf(page.locator("#navigator-stuck"));
+  await capture(page, "navigator-mine", undefined, end + 24);
+});
+
+// The aging chart of the Pull requests overview: one mark per open pull
+// request, with the p50, p85 and p95 lines.
+test("prs-aging: how old every open pull request is", async ({ page }) => {
+  await mockOverview(page, "normal");
+  await page.goto("/prs/overview");
+  await expect(page.getByTestId("aging-chart")).toBeVisible();
+  const panel = page.locator("section").filter({ has: page.getByTestId("aging-chart") }).last();
+  await panel.scrollIntoViewIfNeeded();
+  await capture(page, "prs-aging", panel);
+});
+
+// The Strategies and earned budget board on the Learning page.
+const row = (key: string, label: string, over: Record<string, unknown> = {}) => ({
+  key, label, proposed: false, retired: false, pinned: false, factor: 1, per_dollar: 0.6, spread: 0.1, settled: 20, provisional: 2, tries: 24, dollars: 40, under_sampled: false, why: "", ...over,
+});
+const strategiesBoard = () => ({
+  agents: [
+    {
+      agent: "coder",
+      frozen: false,
+      strategies: [
+        row("smallest_change", "Smallest change", { factor: 1.8, per_dollar: 0.74, settled: 31, provisional: 4, why: "The best value per dollar on small tickets." }),
+        row("standard", "Standard", { factor: 0.62, per_dollar: 0.31, why: "0.31 value per dollar against 0.74 for the best." }),
+        row("model_lighter", "Lighter model", { model: "claude-sonnet-5-5", factor: 1.35, per_dollar: 0.9, settled: 14 }),
+        row("model_stronger", "Stronger model", { model: "claude-opus-5-5", factor: 0.7, per_dollar: 0.3, settled: 12 }),
+        row("read_first", "Read first", { retired: true, factor: 0.5, per_dollar: 0.12, settled: 14, why: "0.12 value per dollar over 14 results, against 0.74 for the best." }),
+      ],
+    },
+    {
+      agent: "reviewer",
+      frozen: false,
+      strategies: [row("evidence_first", "Evidence first", { factor: 1.4, per_dollar: 0.58, why: "More of its findings were acted on." }), row("standard", "Standard"), row("focused", "Focused", { under_sampled: true, per_dollar: null, settled: 2, provisional: 0, tries: 3 })],
+    },
+    { agent: "planner", frozen: false, strategies: [row("standard", "Standard"), row("name_every_file", "Name every file", { factor: 1.25, per_dollar: 0.66, why: "Its pull requests landed more often." })] },
+    { agent: "plan_chat", frozen: false, strategies: [row("standard", "Standard", { per_dollar: null, settled: 0, provisional: 0 })] },
+    { agent: "feedback", frozen: false, strategies: [row("standard", "Standard")] },
+    { agent: "alert_fix", frozen: false, strategies: [row("standard", "Standard")] },
+    { agent: "security_fix", frozen: false, strategies: [row("standard", "Standard")] },
+  ],
+  frozen: false,
+  freeze: { change: "", reason: "" },
+  can_manage: true,
+  check: { judged: 12, checked: 12, disagreed: 1, outranked: 2, contradicted: 0, rate: 0.08, tolerance: 0.25, sample_share: 0.1, judge: { enabled: true, daily_usd: 2, spent_today_usd: 0.4, line: "Judged by a separate Claude model in a clean context." } },
+  attempts: { off: false, supported: true, lighter: { settled: 14, per_dollar: 0.9 }, stronger: { settled: 12, per_dollar: 0.3 }, line: "Two attempts: on. Last pairs: ACME-212 kept #41; ACME-198 one stopped, the other went on.", last: [] },
+  rescore: { done: true, changed: 218 },
+  proposals: [],
+  ranges: { min_factor: 0.5, max_factor: 2 },
+});
+
+async function mockLearning(page: Page) {
+  const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
+  await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
+    const p = new URL(route.request().url()).pathname;
+    if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: "a-person", email: "person@example.com", avatar_url: "", role: "admin" });
+    if (p === "/api/usage") return json(route, { month: "2026-01", tokens_in: 0, tokens_out: 0, total_runs: 0, total_tokens: 0, max_tokens: 0 });
+    if (p === "/api/banners") return json(route, { banners: [] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "acme", status: "active", current: true }] });
+    if (p === "/api/learning") return json(route, learningFixture({ repo: "acme/web", repo2: "acme/api", text: "x", file: "src/a.ts", canManage: true, empty: true, reverted: new Set(), pinned: "", weights: {} }));
+    if (p === "/api/learning/strategies") return json(route, strategiesBoard());
+    return json(route, { error: "Not mocked" }, 404);
+  });
+}
+
+test("strategies: every strategy, its budget and why it moved", async ({ page }) => {
+  await mockLearning(page);
+  await page.goto("/learning");
+  const board = page.getByTestId("strategy-board");
+  await expect(board).toBeVisible();
+  // The first row of agents: the coder and the reviewer, ending on a whole card.
+  await capture(page, "strategies", undefined, (await bottomOf(page.getByTestId("strategy-agent-coder"))) + 16);
+});

@@ -147,48 +147,85 @@ function PartTitle({ title, href }: { title: string; href?: string }) {
   );
 }
 
-// A section of screens (pull requests, Navigator): the first as the lead row, the overview and the list as two screens, then the
-// phone as its own row, its words beside two phone screens.
+// A major feature: the heading and pitch on the left with its points beside
+// it, links to its page and docs, then its first screen. A screen that is
+// wider than tall (a chart, a board) takes the full width under the words;
+// a tall one sits beside them. The other screens of the feature follow as two
+// columns, and a phone row closes it.
+function Check() {
+  return (
+    <svg className="mt-[5px] h-4 w-4 flex-none text-text-muted" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function ShotSection({ id }: { id: string }) {
   const s = section(id);
   const intro = first(s, "p");
+  const points = first(s, "list").items;
+  const links = first(s, "actions").items;
   const parts = first(s, "cards").items;
   const isPhone = (p: (typeof parts)[number]) => !!p.also || !!p.shot?.startsWith("homePhone");
   const [lead, ...wide] = parts.filter((p) => !isPhone(p));
   const phone = parts.find(isPhone);
+  const tall = !!lead?.shot && SHOTS[lead.shot].desktop.height / SHOTS[lead.shot].desktop.width > 0.9;
+  const words = (
+    <div>
+      <H2 s={s} className="max-w-3xl" />
+      <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-text-secondary">
+        <Inline text={intro.text} />
+      </p>
+      {tall && <Points points={points} />}
+      <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
+        {links.map((a, i) => (
+          <GoLink key={a.href} href={a.href} className={i === 0 ? primary : quiet}>
+            {a.label}
+          </GoLink>
+        ))}
+      </div>
+    </div>
+  );
+  const leadShot = lead?.shot && (
+    <figure className="min-w-0">
+      <ShotFrame id={lead.shot} sizes={tall ? "(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" : "(min-width: 1152px) 1104px, calc(100vw - 2rem)"} />
+      <figcaption className="mt-4 max-w-2xl text-[15px] leading-relaxed text-text-muted">
+        <span className="font-medium text-text-primary">{lead.title}.</span> <Inline text={lead.text} />
+      </figcaption>
+    </figure>
+  );
   return (
     <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
       <div className={`${wrap} py-20 lg:py-28`}>
-        <H2 s={s} className="max-w-3xl" />
-        <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-text-secondary">
-          <Inline text={intro.text} />
-        </p>
-        {lead && (
-          <div className="mt-12 grid items-center gap-8 md:grid-cols-[1.6fr_1fr] lg:gap-12">
-            {lead.shot && (
-              <ShotFrame id={lead.shot} sizes="(min-width: 1152px) 640px, (min-width: 768px) 55vw, calc(100vw - 2rem)" />
-            )}
-            <div className="max-w-md">
-              <PartTitle title={lead.title} href={lead.href} />
-              <p className="mt-2 text-[16px] leading-relaxed text-text-secondary">
-                <Inline text={lead.text} />
-              </p>
-            </div>
+        {tall ? (
+          <div className="grid items-start gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
+            {words}
+            {leadShot}
           </div>
+        ) : (
+          <>
+            <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+              {words}
+              <Points points={points} className="lg:mt-2" />
+            </div>
+            <div className="mt-12">{leadShot}</div>
+          </>
         )}
-        <ul className="mt-14 grid items-start gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
-          {wide.map((p) => (
-            <li key={p.title} className="flex min-w-0 flex-col">
-              {p.shot && (
-                <ShotFrame id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
-              )}
-              <PartTitle title={p.title} href={p.href} />
-              <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
-                <Inline text={p.text} />
-              </p>
-            </li>
-          ))}
-        </ul>
+        {wide.length > 0 && (
+          <ul className="mt-14 grid items-start gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
+            {wide.map((p) => (
+              <li key={p.title} className="flex min-w-0 flex-col">
+                {p.shot && (
+                  <ShotFrame id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
+                )}
+                <PartTitle title={p.title} href={p.href} />
+                <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
+                  <Inline text={p.text} />
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
         {phone && (
           <div className="mt-14 grid items-center gap-8 border-t border-line pt-14 md:grid-cols-[1fr_1.25fr] lg:mt-16 lg:gap-12 lg:pt-16">
             <div className="max-w-md md:order-2">
@@ -209,6 +246,21 @@ function ShotSection({ id }: { id: string }) {
         )}
       </div>
     </section>
+  );
+}
+
+function Points({ points, className = "mt-8" }: { points: string[]; className?: string }) {
+  return (
+    <ul className={`grid max-w-xl gap-4 ${className}`}>
+      {points.map((t) => (
+        <li key={t} className="flex gap-3 text-[16px] leading-relaxed text-text-secondary">
+          <Check />
+          <span>
+            <Inline text={t} />
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -375,6 +427,7 @@ export default function Home() {
       <Platform />
       <ShotSection id="pull-requests" />
       <ShotSection id="navigator" />
+      <ShotSection id="rewards" />
       <HowItWorks />
       <ARealOne />
       <AfterThePullRequest />
