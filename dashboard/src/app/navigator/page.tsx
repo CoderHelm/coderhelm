@@ -465,7 +465,7 @@ function CoursePage() {
         )}
       </div>
     ) : undefined;
-  const suggestion = data?.mine_suggested && !gone.includes(data.mine_suggested.account_id) ? data.mine_suggested : null;
+  const suggestion = data?.mine_suggested && !gone.includes(data.mine_suggested.account_id) ? { ...data.mine_suggested, why: data.mine_suggested.reason } : null;
   const connectCode = async () => {
     try {
       const r = await foryouApi.linkCode();
@@ -477,6 +477,9 @@ function CoursePage() {
   const linked = (name: string) => {
     setChangeOpen(false);
     setLinkedAs(name);
+    // The page says so at once, from the answer to the pick; the fresh read
+    // that follows only fills Mine. A read that fails says so, never silence.
+    setData((d) => (d ? { ...d, mine_basis: "linked", mine_suggested: null, mine_candidates: [], mine_linked_as: { account_id: "", name } } : d));
     toast(`Linked as ${name}. Mine shows your tickets now.`);
     void load(true, true);
   };
@@ -506,9 +509,9 @@ function CoursePage() {
         </span>
       )}
       {who === "mine" && data?.mine_basis === "none" && data.items.length > 0 && <div className="w-full max-w-xl">{linkCard}</div>}
-      {who === "mine" && data?.mine_basis === "linked" && linkedAs && (
+      {who === "mine" && data?.mine_basis === "linked" && (linkedAs || data.mine_linked_as?.name) && (
         <p className="w-full text-sm text-fg-secondary" data-testid="navigator-linked-as">
-          Linked as {linkedAs} &middot;{" "}
+          Linked as {linkedAs || data.mine_linked_as?.name} &middot;{" "}
           <button type="button" onClick={() => setChangeOpen(true)} className="rounded text-accent underline underline-offset-4 hover:no-underline" data-testid="navigator-linked-change">
             Change
           </button>
@@ -598,9 +601,9 @@ function CoursePage() {
   // The line is built from the count, never read back out of the server's words.
   const planWords =
     unplannedN > 0
-      ? `${unplannedN} ${unplannedN === 1 ? "ticket has" : "tickets have"} no plan yet, so ${unplannedN === 1 ? "its" : "their"} order is unknown.`
+      ? `${unplannedN} of ${Math.max(data.items.length, unplannedN)} ${unplannedN === 1 ? "has" : "have"} no plan yet, so ${unplannedN === 1 ? "its" : "their"} order is a guess.`
       : undefined;
-  const plainUnknowns = data.unknowns.filter((u) => !/ no plan yet, so (its|their) order is unknown\.$/.test(u));
+  const plainUnknowns = data.unknowns.filter((u) => !/ no plan yet, so (its|their) order is (unknown|a guess)\.$/.test(u));
   const planSug = data.suggestions.find((x) => x.kind === "plan_more");
   const unplannedLine =
     planWords && unplannedN > 0 ? (
@@ -614,12 +617,6 @@ function CoursePage() {
           onPlan={planSug ? () => accept(planSug) : () => setGive({ keys: data.unplanned ?? [], planFirst: true })}
         />
       </div>
-    ) : null;
-  const scopeNote =
-    data.board.kind === "scrum" && (data.left_out ?? 0) > 0 ? (
-      <p className="mt-3 text-xs text-fg-muted" data-testid="navigator-scope">
-        Showing {data.sprint?.name ?? "the active sprint"}. {data.left_out} {data.left_out === 1 ? "ticket" : "tickets"} of other or future sprints {data.left_out === 1 ? "is" : "are"} left out.
-      </p>
     ) : null;
   const noSprint = data.board.kind === "scrum" && !data.sprint;
   const itemOpen = !!item;
@@ -740,7 +737,6 @@ function CoursePage() {
       <Page testId="navigator">
         {header}
         {toolbar}
-        {scopeNote}
         <Forecast data={data} where={where} />
         {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
         {unplannedLine}
@@ -769,7 +765,6 @@ function CoursePage() {
     <Page testId="navigator">
       {header}
       {toolbar}
-      {scopeNote}
       <Forecast data={data} where={where} />
       {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
         {unplannedLine}

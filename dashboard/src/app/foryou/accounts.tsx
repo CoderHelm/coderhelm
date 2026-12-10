@@ -16,19 +16,27 @@ import { atlassianLinkHref, foryouApi, githubLinkHref, loadForYou, type ForYou }
 
 type Accounts = ForYou["accounts"];
 
-function Row({ icon, name, hint, action, testId }: { icon: React.ReactNode; name: string; hint: string; action?: React.ReactNode; testId: string }) {
+function Row({ icon, name, hint, sub, action, testId }: { icon: React.ReactNode; name: string; hint: string; sub?: string; action?: React.ReactNode; testId: string }) {
+  // Nothing is cut short: the status wraps, and the buttons sit under it.
   return (
-    <li className="flex min-h-12 items-center gap-3 py-2" data-testid={testId}>
-      <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center text-fg-secondary [&_svg]:h-4 [&_svg]:w-4">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium leading-5 text-fg-strong">{name}</span>
-        <span className="block truncate text-xs leading-4 text-fg-muted" data-testid={`${testId}-status`}>
-          {hint}
+    <li className="py-3" data-testid={testId}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center text-fg-secondary [&_svg]:h-4 [&_svg]:w-4">
+          {icon}
         </span>
-      </span>
-      {action}
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium leading-5 text-fg-strong">{name}</span>
+          <span className="block break-words text-xs leading-4 text-fg-muted" data-testid={`${testId}-status`}>
+            {hint}
+          </span>
+          {sub && (
+            <span className="block wrap-anywhere text-xs leading-4 text-fg-muted" data-testid={`${testId}-sub`}>
+              {sub}
+            </span>
+          )}
+        </span>
+      </div>
+      {action && <div className="mt-2 pl-8">{action}</div>}
     </li>
   );
 }
@@ -63,10 +71,11 @@ export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira, onC
           icon={<AtlassianIcon />}
           name="Jira"
           hint={jiraHint}
+          sub={jira.state === "linked" && jira.email_hint ? jira.email_hint : undefined}
           testId="fy-acct-jira"
           action={
             matched ? (
-              <span className="flex shrink-0 gap-1">
+              <span className="flex flex-wrap gap-1">
                 <button type="button" onClick={onChangeJira} className={buttonClass("secondary", "sm")} data-testid="fy-change-jira">
                   Change
                 </button>
@@ -75,7 +84,7 @@ export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira, onC
                 </button>
               </span>
             ) : jira.state === "linked" ? (
-              <span className="flex shrink-0 gap-1">
+              <span className="flex flex-wrap gap-1">
                 <button type="button" onClick={onChangeJira} className={buttonClass("secondary", "sm")} data-testid="fy-change-jira">
                   Change
                 </button>

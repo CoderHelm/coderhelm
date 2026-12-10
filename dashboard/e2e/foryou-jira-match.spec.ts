@@ -58,7 +58,7 @@ test("Change searches the site's Jira users and a pick links that person", async
   await sheet.getByTestId("fy-change-search").fill("ortiz");
   await expect(sheet.getByTestId("fy-change-results")).toContainText("Dana Ortiz-Reyes");
   await expect(sheet.getByTestId("fy-change-results")).toContainText("d***@acme.example");
-  expect(asked.at(-1)).toBe("ortiz");
+  await expect.poll(() => asked.at(-1)).toBe("ortiz");
   await sheet.getByTestId("fy-change-pick").click();
   expect(JSON.parse(picked)).toEqual({ account_id: "557058:dana0002" });
   await expect(page.getByTestId("toast")).toContainText("Jira linked as Dana Ortiz-Reyes");
