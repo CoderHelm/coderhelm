@@ -43,6 +43,9 @@ export type ShotId =
   | "homeForYou"
   | "homeNavigator"
   | "homeNavigatorOrder"
+  | "homeNavigatorMine"
+  | "homePrsAging"
+  | "homeStrategies"
   // Phone screens, kept at their own width (750 at 2x) with no crop.
   | "homePhonePrs"
   | "homePhoneMerge"

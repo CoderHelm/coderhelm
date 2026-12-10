@@ -18,6 +18,7 @@ for (const width of widths) {
         "What the platform does",
         "Every open pull request, and whose turn it is",
         "Your sprint in order, and what is stuck",
+        "Rewards: more budget for what delivers",
         "From ticket to pull request",
         "An example pull request",
         "After the pull request opens",
@@ -28,13 +29,18 @@ for (const width of widths) {
       expect(sideways).toBeLessThanOrEqual(0);
     });
 
-    test("the Navigator section shows its three screens, each linking to the Navigator docs", async ({ page }) => {
+    test("the Navigator section shows its four screens, each linking to the Navigator docs", async ({ page }) => {
       await page.goto("/");
       const section = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Your sprint in order, and what is stuck" }) });
       await expect(section).toBeVisible();
       for (const title of ["The board and the forecast", "The order of work", "On a phone, and in Chat"]) {
         await expect(section.getByText(title, { exact: true })).toBeVisible();
       }
+      await expect(section.getByText("Mine, the sprint switcher and what is stuck.")).toBeVisible();
+      // Its pitch has four points, and links to its own page and its docs.
+      await expect(section.locator("ul").first().locator("li")).toHaveCount(4);
+      await expect(section.getByRole("link", { name: "More about Navigator" })).toHaveAttribute("href", "/navigator/");
+      await expect(section.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/navigator/");
       const links = section.locator('a[href*="/getting-started/navigator/"]');
       expect(await links.count()).toBeGreaterThanOrEqual(3);
       const imgs = section.locator("img");
@@ -96,14 +102,18 @@ test("each part of the platform has its own screenshot, sized and lazy", async (
 test("every open pull request: the overview, the list and the phone, each linked to its docs", async ({ page }) => {
   await page.goto("/");
   const s = page.locator("#pull-requests");
-  await expect(s.locator("h3")).toHaveText(["For you", "Pull requests overview", "Pull requests list", "From your phone"]);
+  await expect(s.locator("h3")).toHaveText(["Pull requests overview", "Pull requests list", "For you", "From your phone"]);
+  await expect(s.getByText("The aging chart.")).toBeVisible();
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(4);
+  await expect(s.getByRole("link", { name: "More about pull requests" })).toHaveAttribute("href", "/open-pull-requests/");
+  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
   await expect(s.getByRole("link", { name: "For you" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/for-you/");
   await expect(s.getByRole("link", { name: "Pull requests overview" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
   await expect(s.getByRole("link", { name: "Pull requests list" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests/");
   await expect(s.getByRole("link", { name: "From your phone" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/phone/");
-  // Three desktop screens and two phone screens, each described and loading.
+  // The aging chart, three desktop screens and two phone screens, each described and loading.
   const imgs = s.locator("img");
-  await expect(imgs).toHaveCount(5);
+  await expect(imgs).toHaveCount(6);
   for (const img of await imgs.all()) {
     expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(30);
     await expect(img).toHaveAttribute("loading", "lazy");
@@ -118,7 +128,7 @@ test("the Pull requests pictures keep their own height, and fade only where the 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const pics = page.locator("#pull-requests picture");
-  await expect(pics).toHaveCount(5);
+  await expect(pics).toHaveCount(6);
   const info = await pics.evaluateAll((els) =>
     els.map((el) => {
       const img = el.querySelector("img")!;
@@ -126,13 +136,27 @@ test("the Pull requests pictures keep their own height, and fade only where the 
       return { alt: img.alt.slice(0, 20), fades: mask.includes("gradient"), attr: Number(img.getAttribute("height")) / Number(img.getAttribute("width")), shown: img.getBoundingClientRect().height / img.getBoundingClientRect().width };
     }),
   );
-  // For you and the two phone screens end on a whole card, so they do not fade;
-  // the overview and the list go on below their frame, so they do.
-  expect(info.map((i) => i.fades)).toEqual([false, true, true, false, false]);
+  // The aging chart, For you and the two phone screens end on a whole card, so
+  // they do not fade; the overview and the list go on below their frame, so they do.
+  expect(info.map((i) => i.fades)).toEqual([false, true, true, false, false, false]);
   for (const i of info) {
     // Shown at the size the file has, never cropped to a fixed shape.
     expect(Math.abs(i.shown - i.attr), i.alt).toBeLessThan(0.02);
   }
+});
+
+test("Rewards is a major section: six points, the strategy board, and links to its page and docs", async ({ page }) => {
+  await page.goto("/");
+  const s = page.locator("#rewards");
+  await expect(s.getByRole("heading", { level: 2, name: "Rewards: more budget for what delivers" })).toBeVisible();
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(6);
+  await expect(s.getByRole("link", { name: "More about rewards" })).toHaveAttribute("href", "/rewards/");
+  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/earned-budget/");
+  const img = s.locator("img");
+  await expect(img).toHaveCount(1);
+  expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(30);
+  await img.scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
 
 test("every section shares one container width", async ({ page }) => {
@@ -209,5 +233,59 @@ test("every link on the page leads to a page or anchor that exists", async ({ pa
       const res = await request.get(path.endsWith("/") || path.includes(".") ? path : `${path}/`);
       expect(res.status(), href).toBe(200);
     }
+  }
+});
+
+// The three feature pages: in the Features menu, in the sitemap and llms.txt,
+// each with a screenshot that loads, and a link to its docs.
+const featurePages = [
+  { path: "/navigator/", h1: "Your sprint in order, and what is stuck", docs: "https://docs.coderhelm.com/getting-started/navigator/", label: "Navigator" },
+  { path: "/open-pull-requests/", h1: "Every open pull request, and whose turn it is", docs: "https://docs.coderhelm.com/getting-started/pull-requests/", label: "Open pull requests" },
+  { path: "/rewards/", h1: "Rewards: more budget for what delivers", docs: "https://docs.coderhelm.com/concepts/earned-budget/", label: "Rewards" },
+];
+
+for (const f of featurePages) {
+  for (const width of widths) {
+    test(`${f.path} reads at ${width}px with a screenshot and its docs`, async ({ page, request }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(f.path);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(f.h1);
+      await expect(page.locator(`main a[href="${f.docs}"]`).first()).toBeVisible();
+      const imgs = page.locator("main img");
+      expect(await imgs.count()).toBeGreaterThanOrEqual(1);
+      for (const img of await imgs.all()) {
+        await img.scrollIntoViewIfNeeded();
+        expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(30);
+        await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      // Every link on it resolves.
+      const hrefs = await page.locator("a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
+      for (const href of new Set(hrefs)) {
+        const path = href.split("#")[0];
+        expect((await request.get(path.endsWith("/") || path.includes(".") ? path : `${path}/`)).status(), href).toBe(200);
+      }
+    });
+  }
+
+  test(`${f.path} is in the Features menu, llms.txt, the sitemap and has a Markdown twin`, async ({ page, request }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await page.locator("header summary", { hasText: "Features" }).click();
+    await expect(page.locator("header").getByRole("link", { name: f.label, exact: true })).toHaveAttribute("href", f.path);
+    expect(await (await request.get("/llms.txt")).text()).toContain(`https://coderhelm.com${f.path.replace(/\/$/, "")}.md`);
+    expect(await (await request.get("/sitemap.xml")).text()).toContain(`https://coderhelm.com${f.path}`);
+    const md = await request.get(`${f.path.replace(/\/$/, "")}.md`);
+    expect(md.status()).toBe(200);
+    expect(await md.text()).toContain(`# ${f.h1}`);
+  });
+}
+
+test("the new copy follows the style rules", async ({ request }) => {
+  for (const path of ["/navigator.md", "/open-pull-requests.md", "/rewards.md"]) {
+    const text = await (await request.get(path)).text();
+    expect(text, path).not.toMatch(/[\u2192\u21d2\u279c\u2014]/);
+    expect(text.toLowerCase(), path).not.toMatch(/\bphases?\b/);
+    expect(text, path).not.toMatch(/Coderhelm|Coder Helm/);
   }
 });

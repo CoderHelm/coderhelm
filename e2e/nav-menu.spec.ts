@@ -14,13 +14,13 @@ async function expectNoHighlight(page: Page, panelLinks: ReturnType<Page["locato
 }
 
 const cases = [
-  { name: "Features menu", width: 1280, summary: (p: Page) => p.locator("summary", { hasText: "Features" }) },
-  { name: "phone menu", width: 400, summary: (p: Page) => p.locator('summary[aria-label="Menu"]') },
+  { name: "Features menu", width: 1280, height: 800, summary: (p: Page) => p.locator("summary", { hasText: "Features" }) },
+  { name: "phone menu", width: 400, height: 1000, summary: (p: Page) => p.locator('summary[aria-label="Menu"]') },
 ];
 
 for (const c of cases) {
   test.describe(c.name, () => {
-    test.use({ viewport: { width: c.width, height: 800 } });
+    test.use({ viewport: { width: c.width, height: c.height } });
 
     test("clicks open it without selecting any text", async ({ page }) => {
       await page.goto("/");
@@ -55,7 +55,7 @@ for (const c of cases) {
 
       await summary.click();
       await expect(details).toHaveJSProperty("open", true);
-      await page.mouse.click(c.width - 5, 790);
+      await page.mouse.click(c.width - 5, c.height - 10);
       await expect(details).toHaveJSProperty("open", false);
     });
 
