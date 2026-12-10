@@ -433,10 +433,18 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
       return json(route, { code: "K7QF-2MXA-9RTB-HC4D", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), steps: ["Open any issue in Jira.", "Open the issue's ••• menu and choose Link my CoderHelm account.", "Paste this code and choose Link my account."], atlassian: !!opts.atlassian });
     }
     if (p === "/api/foryou/link/jira/not-me") return json(route, { ok: true });
-    if (p === "/api/foryou/link/jira/search") return json(route, { users: [{ account_id: "557058:dana0001", name: "Dana Ortiz", email_hint: "d***@acme.example", current: false }] });
+    if (p === "/api/foryou/link/jira/search") {
+      const words = (new URL(req.url()).searchParams.get("q") ?? "").toLowerCase();
+      const all = [
+        { account_id: "557058:dana0001", name: "Dana Ortiz", email_hint: "d***@acme.example", current: false, reason: "Your email dortiz looks like Dana Ortiz", confident: true },
+        { account_id: "557058:lee0002", name: "Lee Park", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+        { account_id: "557058:sam0003", name: "Sam Roe", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+      ];
+      return json(route, { users: words.length < 2 ? all : all.filter((u) => u.name.toLowerCase().includes(words)) });
+    }
     if (p === "/api/foryou/link/jira/pick") {
       pickedNow = true;
-      return json(route, { linked: true });
+      return json(route, { linked: true, account_id: "557058:dana0001", name: "Dana Ortiz", method: "manual" });
     }
     return json(route, { error: "Not mocked" }, 404);
   });

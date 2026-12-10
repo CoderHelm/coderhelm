@@ -308,6 +308,8 @@ export interface CourseOpts {
   failView?: "mine" | "everyone";
   /** The viewer's Jira account is not linked: Mine is empty until a pick links it. */
   unlinked?: boolean;
+/** With `unlinked`: a kept answer made before the link is served until a read asks for a fresh one. */
+keptUntilRefresh?: boolean;
   /** With `unlinked`: the account Navigator suggests. */
   suggestion?: { account_id: string; name: string } | null;
   /** Changes each real-sized answer before it is sent. */
@@ -342,6 +344,8 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
   opts.mutate?.(data);
   let nextRule = 100;
   let linkedNow = false;
+  // A kept answer made before the link: served until a fresh read is asked for.
+  let keptDropped = false;
   const dismissedIds: string[] = [];
 
   await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/foryou/plan", (route) => {
@@ -359,10 +363,24 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
     const req = route.request();
     const p = new URL(req.url()).pathname;
     sent.push({ method: req.method(), path: p, body: req.postData() ?? "" });
-    if (p.endsWith("/search")) return json(route, { users: [{ account_id: "acct-dana", name: "Dana Ortiz", email_hint: "d***@acme.example", current: false }, { account_id: "acct-dana2", name: "Dana Ortiz-Reyes", email_hint: "d***@acme.example", current: false }] });
+    if (p.endsWith("/search")) {
+      const words = (new URL(req.url()).searchParams.get("q") ?? "").toLowerCase();
+      const all = [
+        { account_id: "acct-dana", name: "Dana Ortiz", email_hint: "d***@acme.example", current: false, reason: "Your email dortiz looks like Dana Ortiz", confident: true },
+        { account_id: "acct-dana2", name: "Dana Ortiz-Reyes", email_hint: "d***@acme.example", current: false, reason: "Your GitHub login dana-o looks like Dana Ortiz-Reyes", confident: false },
+        { account_id: "acct-lee", name: "Lee Park", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+        { account_id: "acct-sam", name: "Sam Roe", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+        { account_id: "acct-kim", name: "Kim Ito", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+        { account_id: "acct-pat", name: "Pat Jones", email_hint: "", current: false, reason: "Not linked to anyone yet", confident: false },
+      ];
+      const users = words.length < 2 ? all.slice(0, 5) : all.filter((u) => u.name.toLowerCase().includes(words));
+      return json(route, { users });
+    }
     if (p.endsWith("/pick")) {
       linkedNow = true;
-      return json(route, { linked: true });
+      const id = JSON.parse(req.postData() || "{}").account_id as string;
+      const names: Record<string, string> = { "acct-dana": "Dana Ortiz", "acct-dana2": "Dana Ortiz-Reyes", "acct-lee": "Lee Park", "acct-sam": "Sam Roe", "acct-kim": "Kim Ito", "acct-pat": "Pat Jones" };
+      return json(route, { linked: true, account_id: id, name: names[id] ?? "Dana Ortiz", method: "manual" });
     }
     if (p.endsWith("/not-me")) {
       dismissedIds.push(JSON.parse(req.postData() || "{}").account_id);
@@ -417,9 +435,11 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
           d.counts = { mine: 0, everyone: d.items.length };
         }
         if (opts.unlinked) {
-          d.mine_basis = linkedNow ? "linked" : "none";
-          d.mine_suggested = linkedNow || opts.suggestion === undefined ? null : dismissedIds.includes(opts.suggestion?.account_id ?? "") ? null : opts.suggestion;
-          if (!linkedNow && v === "mine") {
+          if (linkedNow && q.get("refresh") === "1") keptDropped = true;
+          const shownLinked = linkedNow && (!opts.keptUntilRefresh || keptDropped);
+          d.mine_basis = shownLinked ? "linked" : "none";
+          d.mine_suggested = shownLinked || opts.suggestion === undefined ? null : dismissedIds.includes(opts.suggestion?.account_id ?? "") ? null : opts.suggestion;
+          if (!shownLinked && v === "mine") {
             d.items = [];
             d.stuck = [];
             d.waves = [];
@@ -429,7 +449,7 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
             d.unknowns = [];
             d.forecast = { ...d.forecast, total: 0, done: 0, likely_done: 0, by_stage: {}, at_risk: [] };
           }
-          d.counts = { mine: linkedNow ? 7 : 0, everyone: 110 };
+          d.counts = { mine: shownLinked ? 7 : 0, everyone: 110 };
         }
         opts.tweak?.(d);
         return json(route, d);
