@@ -48,7 +48,7 @@ The team's settings decide what is allowed. A model the team did not allow is ne
 
 ## Two cheap attempts on risky tickets
 
-For a kind of work where the record shows that the lighter model returns so much per dollar that two attempts on it still beat one stronger attempt, CoderHelm tries a risky ticket twice on the lighter model. Right after triage the second attempt starts as its own run, linked to the first, on its own branch (the first attempt's branch with `-a2`), with half of the earned budget each and a different strategy: the first runs the standard prompt, the second the prompt strategy with the best record. Together they never pass the earned budget, the daily and lifetime limits or the feature's daily ceiling.
+For a kind of work where the record shows that the lighter model returns so much per dollar that two attempts on it still beat one stronger attempt, CoderHelm tries a risky ticket twice on the lighter model. Right after triage the second attempt starts as its own run, linked to the first, on its own branch (the first attempt's branch with `-a2`), with half of the earned budget each and a different strategy: the first runs the standard prompt, the second the prompt strategy with the best record. Together they never pass the earned budget, the daily and lifetime limits or the feature's daily limit.
 
 Both attempts open draft pull requests labelled `coderhelm-attempt`, so CoderHelm's reviewer and people's notifications do not read them as two finished changes. Only the attempt that is kept is marked ready and goes through the normal review and merge path. The ticket gets one comment about the pair, not one per attempt.
 

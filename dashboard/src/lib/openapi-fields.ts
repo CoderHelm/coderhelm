@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "c60727a48fe422ed229b1a99b6a25881002f520f";
+export const OPENAPI_REF = "9363a78034e7fc86e7dacd2020cde9792aa47a10";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -69,14 +69,14 @@ export interface OpenApiFields {
   Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "no_change" | "outside_change_report" | "own_review" | "pass_history" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "updated_at" | "waiting_line" | "waiting_on";
   RunActionResult: "status";
   RunAnswer: "answer" | "answered_at" | "author" | "question" | "question_id";
-  RunCheck: "completed_at" | "conclusion" | "name" | "required" | "started_at" | "state" | "url";
-  RunCheckCounts: "failed" | "passed" | "queued" | "running" | "skipped";
-  RunChecks: "counts" | "items" | "sha";
+  RunCheck: "completed_at" | "conclusion" | "environment" | "name" | "required" | "started_at" | "state" | "url";
+  RunCheckCounts: "failed" | "passed" | "queued" | "running" | "skipped" | "waiting";
+  RunChecks: "counts" | "items" | "sha" | "slow_after_secs";
   RunCodeMapRefresh: "commit" | "missed" | "rebuilt" | "reused" | "why";
   RunCoderExploration: "calls_before_first_write" | "map_commit" | "tool_calls";
   RunCoveredBy: "author" | "carried" | "note" | "number" | "open_items" | "outcome" | "own" | "reason" | "repo" | "superseded" | "title" | "url";
   RunCoveredCarried: "branch" | "commits" | "files" | "head" | "rebuilt";
-  RunDraftHold: "kind" | "needs_person" | "pr_number" | "reasons" | "since" | "summary";
+  RunDraftHold: "kind" | "needs_person" | "pr_number" | "reasons" | "since" | "summary" | "until";
   RunDraftHoldReason: "todo" | "what";
   RunExploration: "code_map" | "coder";
   RunMergeStanding: "approvals" | "code" | "link" | "needs_person" | "next" | "text";
@@ -113,7 +113,7 @@ export interface OpenApiFields {
   TriggerKind: never;
   UpdateEndpointBody: "description" | "enabled" | "events" | "url";
   Usage: "cache_hit_rate" | "cache_read_tokens" | "cache_write_tokens" | "counted_tokens" | "features" | "limit_counts_cache" | "limits" | "limits_legacy" | "max_tokens" | "models" | "month" | "new_tokens" | "tokens_in" | "tokens_out" | "total_runs" | "total_tokens";
-  UsageFeature: "cache_read_tokens" | "cache_write_tokens" | "feature" | "tokens_in" | "tokens_out" | "total_tokens";
+  UsageFeature: "cache_read_tokens" | "cache_write_tokens" | "feature" | "label" | "tokens_in" | "tokens_out" | "total_tokens";
   UsageLimit: "kind" | "max" | "projected_at" | "used" | "warn_level";
   UsageModel: "cache_hit_rate" | "cache_read_tokens" | "cache_write_tokens" | "calls" | "model" | "tokens_in" | "tokens_out" | "total_tokens";
   WebhookDelivery: "attempts" | "created_at" | "event" | "event_id" | "headers" | "id" | "next_retry_at" | "outcome" | "payload_preview" | "reason" | "reason_fix" | "reason_message" | "status";

@@ -342,8 +342,8 @@ test("each meter counts what its limit counts; the page total is all four parts"
     ],
     limits_legacy: false,
     features: [
-      { feature: "run", total_tokens: 60_000_000, tokens_in: 100_000, cache_read_tokens: 52_000_000, cache_write_tokens: 7_100_000, tokens_out: 800_000 },
-      { feature: "review", total_tokens: 11_320_000, tokens_in: 20_000, cache_read_tokens: 9_400_000, cache_write_tokens: 1_700_000, tokens_out: 200_000 },
+      { feature: "run", label: "Ticket runs", total_tokens: 60_000_000, tokens_in: 100_000, cache_read_tokens: 52_000_000, cache_write_tokens: 7_100_000, tokens_out: 800_000 },
+      { feature: "review", label: "PR reviews", total_tokens: 11_320_000, tokens_in: 20_000, cache_read_tokens: 9_400_000, cache_write_tokens: 1_700_000, tokens_out: 200_000 },
     ],
     total_runs: 64,
     max_tokens: 0,
@@ -484,4 +484,54 @@ test("the Settings menu filters by name and description, and / jumps to it", asy
   await expect(menu.getByText("No setting matches")).toBeVisible();
   await filter.fill("");
   await expect(menu.getByRole("link", { name: "Overview" })).toBeVisible();
+});
+
+test("limits on one run: saved on their own, empty is the default, and they never touch the monthly limits", async ({ page }) => {
+  // A team still on the old single limit: saving a monthly limit would replace it.
+  await mockApi(page, { role: "admin", limits: { new_tokens: 0, cache_read: 0, cache_write: 0 }, legacyAllTokens: 200_000_000 });
+  const run: Record<string, number> = { max_run_tokens: 4_000_000, max_run_day_tokens: 2_000_000, stale_pr_days: 14 };
+  const standard = { ...run };
+  const puts: Record<string, number | null>[] = [];
+  await page.route((url) => url.pathname === "/api/settings/budget", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ max_new_tokens: 0, max_cache_read_tokens: 0, max_cache_write_tokens: 0, legacy: true, max_tokens: 200_000_000, limit_counts_cache: true, ...run }) });
+    const body = route.request().postDataJSON() as Record<string, number | null>;
+    puts.push(body);
+    for (const [k, v] of Object.entries(body)) run[k] = v ?? standard[k as keyof typeof standard];
+    return route.fulfill({ status: 200, body: "" });
+  });
+  await page.goto("/settings/budget/");
+  const section = page.locator("#run-limits");
+  const total = section.getByLabel("One run, in all");
+  const day = section.getByLabel("One run, in a day");
+  const quiet = section.getByLabel("Quiet pull requests");
+  await expect(total).toHaveValue("4");
+  await expect(day).toHaveValue("2");
+  await expect(quiet).toHaveValue("14");
+  await expect(section).toContainText("The default is 4M tokens.");
+  await expect(section).toContainText("The default is 14 days.");
+
+  const bar = page.getByRole("region", { name: "Save changes" });
+  await total.fill("0");
+  await expect(section.getByRole("alert")).toHaveText("Enter a number over 0, or leave it empty.");
+  await expect(bar).toContainText("Fix the limits marked in red first.");
+  await total.fill("2.5");
+  await quiet.fill("7");
+  await bar.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Run limits saved")).toBeVisible();
+  expect(puts).toEqual([{ max_run_tokens: 2_500_000, stale_pr_days: 7 }]);
+  await expect(bar).toHaveCount(0);
+  await expect(page.getByText("Current limit: 200M tokens of every kind")).toBeVisible();
+
+  // Empty goes back to the default.
+  await total.fill("");
+  await bar.getByRole("button", { name: "Save changes" }).click();
+  await expect(bar).toHaveCount(0);
+  expect(puts.at(-1)).toEqual({ max_run_tokens: null });
+  await expect(total).toHaveValue("4");
+  await section.scrollIntoViewIfNeeded();
+  await shot(page, "run-limits-1280.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await section.scrollIntoViewIfNeeded();
+  await shot(page, "run-limits-390.png");
 });

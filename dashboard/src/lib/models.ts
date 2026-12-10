@@ -59,7 +59,13 @@ export function modelInfo(id: string): ModelInfo | undefined {
   return MODELS.find((m) => m.id === id);
 }
 
-/** A model's name, or its raw id when it is no longer on the list. */
+/**
+ * A model's name. One that is no longer (or not yet) on the list reads from
+ * its id: `claude-opus-4-1` is "Claude Opus 4.1".
+ */
 export function modelName(id: string): string {
-  return modelInfo(id)?.name ?? id;
+  const known = modelInfo(id)?.name;
+  if (known) return known;
+  const m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(id);
+  return m ? `Claude ${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}${m[3] ? `.${m[3]}` : ""}` : id;
 }

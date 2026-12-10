@@ -17,6 +17,17 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **How big a review is.** A pull request you are asked to review says how many lines changed and about how long they take to read. Your own review time sits beside your team's, which names nobody.
 - **Old things move aside.** What nobody has touched for over 30 days folds into **Snoozed and old**, with one button to put it all away. See [For you](/getting-started/for-you). ([coderhelm-platform#1070](https://github.com/CoderHelm/coderhelm-platform/pull/1070))
 
+## December 10, 2026: Set the limits on one run from the Token limit page
+
+- **Limits on one run**, under the monthly limits: how many tokens one run may use in all and in a day, and how long a pull request can go quiet before CoderHelm starts no new work on it by itself. Leave one empty for the default. Changing them leaves the monthly limits as they are. See [Token limits](/concepts/token-limits).
+
+## December 10, 2026: Where tokens went shows any month, and what its dollars come from
+
+- **Pick a period.** The Token limit page shows today, 7 days, this month, last month or an earlier month, and a month is compared with the same days of the one before. Today and 7 days are your own days. Months from before spend was recorded call by call show only their token total.
+- **See how the dollars are worked out.** The total says it is an estimate from Anthropic's list prices and when they were last checked. **How this is worked out** lists every model's tokens, its price for each kind of token and its cost, down to the total.
+- **Every row has a name.** Every kind of work has its own feature, so there is no more spend with no feature. The biggest features come first and the small ones fold into one line. The tickets and pull requests that spent most are listed by name and title, and open their run or review.
+- **Daily limits are in reach.** Each feature's row under **Today** has a button with its daily limit, where an admin changes it. A feature that reached its limit says **Paused**, with **Resume today** beside it. See [Token limits](/concepts/token-limits). ([coderhelm-platform#1067](https://github.com/CoderHelm/coderhelm-platform/pull/1067))
+
 ## December 9, 2026: Risky tickets can be tried twice, and CoderHelm keeps the better attempt
 
 - **The second attempt now starts.** Where your record shows the lighter model returning enough per dollar that two attempts on it beat one stronger attempt, a risky ticket is tried twice: each attempt is its own run on its own branch, with half of the earned budget and a different strategy. Together they never pass the earned budget or your limits.

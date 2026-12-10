@@ -35,19 +35,36 @@ Monthly limits cap a team. Three more limits cap how much one run can use, so a 
 - **Same findings.** When a round on the same commit finds the same problems as the one before, CoderHelm stops the run and hands it to a person instead of going a third time.
 - **Old pull requests.** CoderHelm starts no automatic rounds on a pull request nobody has touched for 14 days.
 
-The first, second and last numbers are team settings: an admin changes them under **Settings**, then **Token Limit**, in the same place as the monthly limits. A blank or zero field keeps the default. The stuck run sweep ends a run at the team's own limit as well, so a run that is no longer making progress is handed to a person with a reason that names the limit.
+The first, second and last numbers are team settings: an admin changes them under **Limits on one run** on the **Token limit** page. An empty field is the default. The stuck run sweep ends a run at the team's own limit as well, so a run that is no longer making progress is handed to a person with a reason that names the limit.
 
 A **daily usage alarm** emails the team's admins once when a day's use is several times the team's usual: three times the median of the last two weeks, and never below half a million tokens.
 
-## Where tokens went, and the daily ceiling
+## Where tokens went
 
-Runs are only one place tokens go. Reviews, the app map, alerts, chat and the rest spend too, so every model call is also counted by the hour, under its feature and under the run or pull request it was for. Under the limits on the same page, **Where tokens went** shows today and the last 7 days by feature, then the runs and pull requests that spent most. Anything with no feature named, anything paused, anything over its usual and any run or pull request that spent on several days is listed first. Admins and owners see it, with dollars.
+Runs are only one place tokens go. Reviews, the app map, alerts, chat and the rest spend too, so every model call is counted under its feature and under the run or pull request it was for. **Where tokens went**, on the same page, shows it in dollars. Admins and owners see it.
 
-Three things keep it from going unnoticed:
+**Pick a period.** Today, 7 days, this month or last month, and every earlier month that used tokens. A month from before October 2026 has only its token total: spend wasn't recorded reliably then, so no dollars are shown. A month that is still going says how many of its days are in, and is compared with the same days of the month before. Today and 7 days are your own days, by your browser's clock. Months start and end at midnight UTC, like the monthly limits. If the hours needed to split a day at your midnight aren't kept, the page says it is showing UTC days.
 
-- **An hourly watch.** Once an hour each feature's last hour is compared with the same hour on earlier days, and its day with the median of the last 14 days. A feature over three times its usual (and over a few dollars) is emailed to the team's admins within the hour: the feature, the dollars, the runs or pull requests that spent most, and a link to this page. It is the same email as the token warning, and each feature is told once per hour or day.
-- **A daily ceiling per feature.** The default is four times the feature's 14 day median and never under $25 a day. Admins can set their own on the page. At the ceiling the feature's automatic work (runs, reviews, the app map, alerts, follow-ups and the other background work) pauses until the next UTC day and the admins are emailed; an admin can **Resume today** at any time. Chat, the Chat page and questions to a team agent are never paused.
-- **Nothing is counted without a feature.** Every model call goes through one recorder. A call made outside any feature is still counted and shows as unattributed, and the build fails if code calls a model without the recorder.
+**Read the rows.** Features are listed with the most dollars first, each with its share of the total and its number of calls. The small ones are folded into one line that opens in place. **Other** is last: calls from before each kind of work had its own name. Below are the tickets and pull requests that spent most, by name and title, each opening its run or its review.
+
+### How the dollars are worked out
+
+The dollars are an estimate, not your bill:
+
+- Each call is priced when it is made: its tokens times the list price of the model that answered, from Anthropic's published price list. The page says when CoderHelm last checked that list.
+- New input, output, cache reads and cache writes each have their own price, and a cache write costs more when it is kept for an hour than for five minutes.
+- On Amazon Bedrock the same list is used. Bedrock sets its own prices, and discounts, credits and commitments aren't counted, so your real bill can differ.
+- A price change counts from the day CoderHelm has it. Earlier calls keep what they were recorded at.
+
+**How this is worked out** lists every model with its tokens, its price per million for each kind of token and its cost, down to the total. Search embeddings are counted apart and aren't in the total.
+
+### Daily limits
+
+Each feature has a daily limit in dollars, so a loop can't spend a month in a night. The default is four times the feature's usual day (the median of the last 14) and never under $25. Under **Today**, each feature's row has a button with its limit, such as **Daily limit $25**, where an admin sets another one or goes back to the default.
+
+When a feature reaches its limit, its automatic work (runs, reviews, the app map, alerts, follow-ups and the other background work) pauses until midnight UTC, and the team's admins are emailed. It starts again by itself then, or when an admin presses **Resume today**. Chat, the Chat page and questions to a team agent are never paused. Under **Today**, a row says when the feature is close to its limit, paused, or over three times its usual day. A feature that is paused right now says so in every period.
+
+Once an hour each feature's spend is also compared with its usual. Admins get at most one email a day about it, and only when a feature was paused or its day is far over its usual.
 
 Work that has already been done is not paid for twice:
 
