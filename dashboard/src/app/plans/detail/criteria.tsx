@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { PlanCriterion, Task } from "@/lib/api";
+import { InlineMarkdown } from "@/components/markdown";
 import { StatusText, type StatusLook } from "@/components/list";
 import { focusRing } from "@/components/ui";
 import { runHref } from "@/lib/links";
@@ -41,6 +42,7 @@ export function CriteriaList({ criteria, tasks, folded }: { criteria: PlanCriter
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
+        data-section-toggle
         className={`rounded text-sm text-fg-secondary hover:text-fg ${focusRing}`}
         data-testid="criteria-count"
       >
@@ -53,9 +55,9 @@ export function CriteriaList({ criteria, tasks, folded }: { criteria: PlanCriter
             const ev = c.evidence[0];
             return (
               <li key={c.id} className="flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4" data-testid="criterion">
-                <div className="min-w-0 text-sm">
+                <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
                   <span className="mr-2 tabular-nums text-fg-muted">{c.id}</span>
-                  <span className={c.met ? "text-fg-secondary" : "text-fg"}>{c.text}</span>
+                  <span className={c.met ? "text-fg-secondary" : "text-fg"}><InlineMarkdown>{c.text}</InlineMarkdown></span>
                   {c.tasks.length > 0 && (
                     <span className="ml-2 text-xs text-fg-muted">
                       task {c.tasks.map((t) => number(t)).filter((n) => n > 0).join(", ")}
