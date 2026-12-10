@@ -6,7 +6,7 @@ import { formatDate, formatDuration, Time } from "@/components/list";
 import { CheckIcon, ChevronRightIcon, ExternalLinkIcon, XIcon } from "@/components/icons";
 import { focusRing } from "@/components/ui";
 import { FilePath } from "@/components/file-path";
-import { checkGroup, checksHeadline, checksSentence, sortedChecks, spanSeconds, type StepState, type TimelineStep } from "@/lib/run-timeline";
+import { approvalWords, checkGroup, checksHeadline, checksSentence, sortedChecks, spanSeconds, type StepState, type TimelineStep } from "@/lib/run-timeline";
 
 // The run page's timeline in the review session's visual language: one
 // line per step in plain words with how long it took, its notes folded
@@ -178,25 +178,27 @@ export function RunTimeline({
 
 // ---- Checks ---------------------------------------------------------------
 
-const GROUP_WORD = { failed: "Failed", running: "Running", queued: "Queued", passed: "Passed", skipped: "Skipped" } as const;
+const GROUP_WORD = { failed: "Failed", running: "Running", waiting: "Waiting for approval", queued: "Queued", passed: "Passed", skipped: "Skipped" } as const;
 
-function CheckMark({ c }: { c: RunCheck }) {
+function CheckMark({ c, live }: { c: RunCheck; live: boolean }) {
   const g = checkGroup(c);
   const box = "inline-flex h-5 w-4 shrink-0 items-center justify-center";
   if (g === "failed") return <span aria-hidden="true" className={`${box} text-bad`}><XIcon /></span>;
   if (g === "passed") return <span aria-hidden="true" className={`${box} text-good`}><CheckIcon /></span>;
-  if (g === "running") return <span aria-hidden="true" className={box}><span className="h-2 w-2 animate-pulse rounded-full bg-warn-solid motion-reduce:animate-none" /></span>;
+  // A finished run's checks are a plain mark, never a pulse: nothing is working on them here.
+  if (g === "running") return <span aria-hidden="true" className={box}><span className={`h-2 w-2 rounded-full bg-warn-solid ${live ? "animate-pulse motion-reduce:animate-none" : ""}`} /></span>;
+  if (g === "waiting") return <span aria-hidden="true" className={box}><span className="h-2 w-2 rounded-sm border border-warn-solid" /></span>;
   if (g === "queued") return <span aria-hidden="true" className={box}><span className="h-2 w-2 rounded-full border border-warn-solid" /></span>;
   return <span aria-hidden="true" className={box}><span className="h-2 w-2 rounded-sm bg-neutral-solid" /></span>;
 }
 
-function CheckRow({ c, now }: { c: RunCheck; now: number }) {
+function CheckRow({ c, now, live }: { c: RunCheck; now: number; live: boolean }) {
   const g = checkGroup(c);
   const secs = g === "running" ? spanSeconds(c.started_at, null, now) : c.completed_at ? spanSeconds(c.started_at, c.completed_at, now) : null;
-  const when = g === "running" ? (secs !== null ? `running for ${formatDuration(secs)}` : "running") : g === "queued" ? "waiting to start" : secs !== null ? formatDuration(secs) : "";
+  const when = g === "running" ? (secs !== null ? `running for ${formatDuration(secs)}` : "running") : g === "waiting" ? approvalWords(c) : g === "queued" ? "waiting to start" : secs !== null ? formatDuration(secs) : "";
   return (
     <li className="flex min-w-0 flex-wrap items-start gap-x-2 gap-y-0.5 py-1 text-sm" data-testid="check" data-group={g}>
-      <CheckMark c={c} />
+      <CheckMark c={c} live={live} />
       <span className="min-w-0 font-mono text-xs leading-5 text-fg [overflow-wrap:anywhere]">
         {c.name}
         <span className="sr-only"> ({GROUP_WORD[g].toLowerCase()})</span>
@@ -221,7 +223,7 @@ function CheckRow({ c, now }: { c: RunCheck; now: number }) {
  * headline, the counts in one sentence and the commit, then failures first
  * and passed checks folded under their count.
  */
-export function ChecksPanel({ checks, now }: { checks: RunChecks; now: number }) {
+export function ChecksPanel({ checks, now, live = true }: { checks: RunChecks; now: number; live?: boolean }) {
   const items = sortedChecks(checks.items ?? []);
   const open = items.filter((c) => !["passed", "skipped"].includes(checkGroup(c)));
   const settled = items.filter((c) => ["passed", "skipped"].includes(checkGroup(c)));
@@ -235,7 +237,7 @@ export function ChecksPanel({ checks, now }: { checks: RunChecks; now: number })
       {open.length > 0 && (
         <ul className="mt-1.5" aria-label="Checks not passed yet">
           {open.map((c) => (
-            <CheckRow key={c.name} c={c} now={now} />
+            <CheckRow key={c.name} c={c} now={now} live={live} />
           ))}
         </ul>
       )}
@@ -247,7 +249,7 @@ export function ChecksPanel({ checks, now }: { checks: RunChecks; now: number })
           </summary>
           <ul className="mt-1" aria-label="Passed or skipped checks">
             {settled.map((c) => (
-              <CheckRow key={c.name} c={c} now={now} />
+              <CheckRow key={c.name} c={c} now={now} live={live} />
             ))}
           </ul>
         </details>
