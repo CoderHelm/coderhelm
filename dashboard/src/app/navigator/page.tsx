@@ -201,9 +201,10 @@ function CoursePage() {
         if (quiet && haveData.current) {
           // A failed switch puts the toggle back on the view the screen shows.
           if (who !== shownView.current) {
+            // What they picked stays remembered: the next visit opens on it.
             setWho(shownView.current);
-            keepView(shownView.current);
-            toast("Couldn't switch the view. Showing the one you had.");
+            if (refresh) toast("Couldn't read Jira again. Showing the last read.", "error");
+            else toast("Couldn't switch the view. Showing the one you had.");
           } else if (refresh) {
             toast("Couldn't read Jira again. Showing the last read.", "error");
           }
@@ -534,7 +535,7 @@ function CoursePage() {
     // The page says so at once, from the answer to the pick; the fresh read
     // that follows only fills Mine. A read that fails says so, never silence.
     setData((d) => (d ? { ...d, mine_basis: "linked", mine_suggested: null, mine_candidates: [], mine_linked_as: { account_id: "", name } } : d));
-    toast(`Linked as ${name}. Mine shows your tickets now.`);
+    toast(`Linked as ${name}`);
     picked.current = true;
     keepView("mine");
     if (who === "mine") void load(true, true);
@@ -747,7 +748,8 @@ function CoursePage() {
   ) : null;
 
   if (noSprint || data.items.length === 0) {
-    const mineEmpty = !noSprint && who === "mine";
+    // With nothing on the whole board, it is the board that is empty, not the viewer's part of it.
+    const mineEmpty = !noSprint && data.view === "mine" && data.counts?.everyone !== 0;
     return (
       <Page testId="navigator">
         {header}

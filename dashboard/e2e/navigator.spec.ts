@@ -52,7 +52,7 @@ test("the first screen says whether the sprint is on track, and each number show
   await open(page);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Sprint 24");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("ends");
-  await expect(page.getByTestId("navigator-synced")).toHaveText("Jira read 2m ago");
+  await expect(page.getByTestId("navigator-synced")).toHaveText("Jira read 2 min ago");
   await expect(page.getByTestId("navigator-badge")).toHaveText("At risk");
   await expect(page.getByTestId("navigator-headline")).toHaveText(/^About 8 of 12 tickets should finish by .+\. 4 probably won\u2019t\.$/);
   await expect(page.getByTestId("navigator-basis")).toHaveText("3 done, plus about 1.7 a day for the 3 working days left, today included (the team's pace over its last 3 sprints).");
@@ -497,6 +497,9 @@ test("no active sprint, an empty board, Jira not connected, an old Jira app and 
   await expect(page.getByTestId("navigator-no-sprint")).toContainText("No active sprint");
   await open(page, "empty");
   await expect(page.getByTestId("navigator-no-items")).toContainText("No tickets on this board");
+  // The server names the view: an empty board is still the board's, not "none of these are yours".
+  await open(page, "empty", { mutate: (d) => { d.view = "mine"; d.counts = { mine: 0, everyone: 0 }; } });
+  await expect(page.getByTestId("navigator-no-items")).toBeVisible();
   await open(page, "not_connected");
   await expect(page.getByTestId("navigator-not-connected").getByRole("link", { name: "Connect Jira" })).toHaveAttribute("href", /\/settings\/integrations\/jira/);
   await open(page, "app_old");

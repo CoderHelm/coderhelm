@@ -146,7 +146,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
     if (only) meta = <span className="text-data">{only.key}</span>;
     else if (named.length > 0 && named.length <= 2) {
       meta = named.map((i) => (
-        <Link key={i.key} href={itemLink(a.where, i.key)} scroll={false} onClick={(e) => a.onOpen(e.currentTarget, "")} className={`min-w-0 rounded hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
+        <Link key={i.key} href={itemLink(a.where, i.key)} scroll={false} onClick={(e) => a.onOpen(e.currentTarget, "")} className={`min-w-0 rounded hover:underline max-md:py-1 [overflow-wrap:anywhere] ${focusRing}`}>
           <span className="text-data">{i.key}</span> {i.title}
         </Link>
       ));
