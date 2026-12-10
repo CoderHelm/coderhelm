@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { openCourse, type CourseOpts, type CourseState, type Sent } from "./navigator-data";
+import { forecastOf, openCourse, type CourseOpts, type CourseState, type Sent } from "./navigator-data";
 
 // Navigator with an invented team (Acme, ACME-* tickets, Dana, Marco, Priya):
 // the board by stage, the order of work as waves, suggestions (act, "Not
@@ -47,16 +47,46 @@ test("the header and forecast say where the sprint is", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Sprint 24");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("4 days left");
   await expect(page.getByTestId("navigator-synced")).toContainText("Synced with Jira 2 min ago");
-  await expect(page.getByTestId("navigator-likely")).toContainText("9 of 12");
-  await expect(page.getByTestId("navigator-likely")).toContainText("likely done by");
+  await expect(page.getByTestId("navigator-headline")).toHaveText("12 tickets, 4 days left.");
+  await expect(page.getByTestId("navigator-likely")).toContainText("At this team’s pace, about 8 should be done by");
+  await expect(page.getByTestId("navigator-basis")).toHaveText("From the last 3 sprints: about 2.6 tickets closed a working day.");
   await expect(page.getByTestId("navigator-stagebar")).toHaveAttribute("aria-label", "2 deployed, 1 merged, 2 in review, 2 building, 5 not started");
   await expect(page.getByTestId("navigator-legend")).toContainText("5 not started");
   expect(await sideways(page)).toBeLessThanOrEqual(1);
   const risk = page.getByTestId("navigator-atrisk");
-  await expect(risk).toContainText("ACME-245 has waited 2 days for a review");
-  await expect(risk).toContainText("ACME-249 has no plan and starts after 2 others");
+  // The forecast leaves 4 of the 12 out, and the card names exactly those 4.
+  await expect(page.getByTestId("navigator-atrisk-count")).toContainText("4 of 12 are unlikely to finish by");
+  await expect(risk.getByRole("link")).toHaveCount(4);
+  await expect(risk).toContainText("ACME-250");
+  await expect(risk).not.toContainText("Nothing is flagged at risk");
   // What CoderHelm can't see is said, not hidden.
   await expect(page.getByTestId("navigator-unknowns")).toContainText("Deploy state is unknown for acme/web");
+});
+
+test("with too little history the card says so, never 0, and says nothing is not flagged", async ({ page }) => {
+  await open(page, "scrum", { tweak: (d) => { d.forecast = forecastOf(d.items, null); } });
+  const likely = page.getByTestId("navigator-likely");
+  await expect(likely).toContainText("12 tickets, 4 days left.");
+  await expect(likely).toContainText("Not enough history to forecast yet.");
+  await expect(likely).not.toContainText(/\b0 of/);
+  await expect(page.getByTestId("navigator-sofar")).toContainText("3 of 12 done, with");
+  await expect(likely).not.toContainText("should be done");
+  const risk = page.getByTestId("navigator-atrisk");
+  await expect(risk).toContainText("Can’t say yet, without a forecast.");
+  await expect(risk).not.toContainText("Nothing is flagged at risk");
+});
+
+test("nothing is flagged at risk only when the forecast covers the sprint", async ({ page }) => {
+  await open(page, "scrum", { tweak: (d) => { d.forecast = forecastOf(d.items, d.items.length); } });
+  await expect(page.getByTestId("navigator-likely")).toContainText("about 12 should be done by");
+  await expect(page.getByTestId("navigator-atrisk")).toContainText("Nothing is flagged at risk: the forecast covers the sprint.");
+  await expect(page.getByTestId("navigator-atrisk-count")).toHaveCount(0);
+});
+
+test("the sprint line has no count of tickets left out", async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId("navigator-scope")).toHaveCount(0);
+  await expect(page.getByText(/left out/)).toHaveCount(0);
 });
 
 test("the board has a column per stage with cards that say who, where and what they wait on", async ({ page }) => {

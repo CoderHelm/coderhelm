@@ -96,7 +96,16 @@ export interface Forecast {
   likely_done?: number | null;
   total: number;
   by_stage: Partial<Record<Stage, number>>;
+  /** What the forecast leaves out: exactly `total - likely_done` tickets, named. Empty when the forecast covers the sprint, or when there is no forecast. */
   at_risk: { key: string; reason: string }[];
+  /** Tickets already finished. */
+  done?: number;
+  /** Calendar days until the sprint ends (0 once it has). */
+  days_left?: number;
+  /** The team's pace the forecast rests on: `thin` when there was too little history to forecast. */
+  pace?: { state: "ok" | "thin"; per_day?: number; sprints?: number; finished?: number } | null;
+  /** How the forecast was worked out, in one plain line. */
+  basis?: string;
   /** Kanban boards: finished work in a window of days. */
   throughput?: { done: number; days: number } | null;
   /** Kanban boards: how long work in progress has been open. */
@@ -120,8 +129,6 @@ export interface CourseData {
   counts?: { mine: number; everyone: number };
   /** Every active sprint of the board, the same whichever one is chosen; `team` marks the team's own. */
   sprints?: { id: string; name: string; tickets: number; chosen: boolean; team?: boolean }[];
-  /** Tickets left out of scope (other sprints, future sprints). */
-  left_out?: number;
   /** How old the Jira read is, in seconds. */
   age_seconds?: number;
   /** Tickets with no plan yet, so their order is unknown (limited to the view). */
