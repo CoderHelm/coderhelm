@@ -9,6 +9,10 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 10, 2026: Set the limits on one run from the Token limit page
+
+- **Limits on one run**, under the monthly limits: how many tokens one run may use in all and in a day, and how long a pull request can go quiet before CoderHelm starts no new work on it by itself. Leave one empty for the default. Changing them leaves the monthly limits as they are. See [Token limits](/concepts/token-limits).
+
 ## December 10, 2026: Where tokens went shows any month, and what its dollars come from
 
 - **Pick a period.** The Token limit page shows today, 7 days, this month, last month or an earlier month, and a month is compared with the same days of the one before. Today and 7 days are your own days. Months from before spend was recorded call by call show only their token total.

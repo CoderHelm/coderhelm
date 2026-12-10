@@ -2,7 +2,7 @@
 
 import { ANY_CHANGE, can } from "@/lib/capabilities";
 import { useCallback, useEffect, useState } from "react";
-import { api, type TokenLimitKind, type TokenLimitsInput, type UsageInfo } from "@/lib/api";
+import { api, type BudgetInfo, type RunLimitsInput, type TokenLimitKind, type TokenLimitsInput, type UsageInfo } from "@/lib/api";
 import { useToast } from "@/components/toast";
 import { RoleGuard } from "@/components/role-guard";
 import { Callout } from "@/components/callout";
@@ -15,6 +15,7 @@ import { WhereTokensWent } from "@/components/where-tokens-went";
 import { SaveBar, SettingsRow, SettingsSection, useDirtyForm } from "@/components/settings";
 import { inputClass } from "@/components/ui";
 import { cacheHitRate, featureLabel, formatTokens, LIMIT_HELP, LIMIT_LABELS, limitsTone, USAGE_CHANGED, usageBreakdown, usageLimits, usageParts, usageTotal } from "@/lib/usage";
+import { plural } from "@/lib/stale";
 import { Page, PageHeader } from "@/components/page";
 
 // Who may change the limits. The gateway checks the same role on save.
@@ -33,7 +34,18 @@ const FIELD_LABELS: Record<SetKind, string> = {
   cache_write: "Cache write tokens",
 };
 
-type Drafts = Record<SetKind, string>;
+/** The limits on a single run, with what the gateway uses for a team that set none. */
+type RunKind = "run" | "run_day" | "stale_pr";
+const RUN_LIMITS: { kind: RunKind; field: keyof RunLimitsInput; label: string; unit: string; per: number; standard: number; step: string; help: string }[] = [
+  { kind: "run", field: "max_run_tokens", label: "One run, in all", unit: "M tokens", per: 1_000_000, standard: 4_000_000, step: "0.5", help: "New input and output across every round and resume. At the limit the run stops and waits for a person to press Retry." },
+  { kind: "run_day", field: "max_run_day_tokens", label: "One run, in a day", unit: "M tokens", per: 1_000_000, standard: 2_000_000, step: "0.5", help: "The same tokens in one UTC day, so a run that loops stops the same day." },
+  { kind: "stale_pr", field: "stale_pr_days", label: "Quiet pull requests", unit: "days", per: 1, standard: 14, step: "1", help: "With no word from a person for this long, CoderHelm starts no new work on a pull request by itself. A comment or Retry starts it again." },
+];
+
+const amount = (l: (typeof RUN_LIMITS)[number], n: number) => (l.per === 1 ? plural(n, "day") : `${formatTokens(n)} tokens`);
+
+type Drafts = Record<SetKind | RunKind, string>;
+const EMPTY: Drafts = { new_tokens: "", cache_read: "", cache_write: "", run: "", run_day: "", stale_pr: "" };
 
 export default function TokenLimitPageGuarded() {
   return (
@@ -43,16 +55,24 @@ export default function TokenLimitPageGuarded() {
   );
 }
 
-type Load = { state: "loading" } | { state: "error" } | { state: "ready"; usage: UsageInfo; canEdit: boolean };
+type Load = { state: "loading" } | { state: "error" } | { state: "ready"; usage: UsageInfo; budget: BudgetInfo | null; canEdit: boolean };
 
 /** Millions of tokens as typed, from a limit in tokens ("" = no limit). */
-function draftsFrom(usage: UsageInfo): Drafts {
+function draftsFrom(usage: UsageInfo, budget: BudgetInfo | null): Drafts {
   const limits = usageLimits(usage);
   const of = (kind: SetKind) => {
     const max = limits.find((l) => l.kind === kind)?.max ?? 0;
     return max > 0 ? String(max / 1_000_000) : "";
   };
-  return { new_tokens: of("new_tokens"), cache_read: of("cache_read"), cache_write: of("cache_write") };
+  const run = Object.fromEntries(RUN_LIMITS.map((l) => [l.kind, budget?.[l.field] ? String(budget[l.field]! / l.per) : ""])) as Record<RunKind, string>;
+  return { new_tokens: of("new_tokens"), cache_read: of("cache_read"), cache_write: of("cache_write"), ...run };
+}
+
+/** A limit on a single run as typed: null = the default, NaN = not an amount over 0. */
+function parseRunDraft(v: string, per: number): number | null {
+  if (v.trim() === "") return null;
+  const n = Math.round(Number(v) * per);
+  return Number.isFinite(n) && n > 0 ? n : NaN;
 }
 
 /** A typed value in tokens: null = no limit, NaN = not a number of 0 or more. */
@@ -69,19 +89,21 @@ function TokenLimitPage() {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const { toast } = useToast();
-  // The three limits as typed, against what is saved: one save bar, a mark
+  // Every limit as typed, against what is saved: one save bar, a mark
   // on each changed limit, and a warning before leaving with changes.
-  const form = useDirtyForm<Drafts>({ new_tokens: "", cache_read: "", cache_write: "" }, { disabled: load.state !== "ready" });
+  const form = useDirtyForm<Drafts>(EMPTY, { disabled: load.state !== "ready" });
   const drafts = form.values;
   const { reset } = form;
 
   const fetchAll = useCallback(() => {
     setLoad({ state: "loading" });
-    // Usage carries the stored limits too, so one read gives both.
-    Promise.all([api.getUsage(), api.me()])
-      .then(([usage, me]) => {
-        setLoad({ state: "ready", usage, canEdit: can(me, "budget") });
-        reset(draftsFrom(usage));
+    // Usage carries the monthly limits too.
+    // The limits on a single run are read apart: without them the rest still shows.
+    Promise.all([api.getUsage(), api.me(), api.getBudget().catch(() => null)])
+      .then(([usage, me, b]) => {
+        const budget = b?.max_run_tokens ? b : null;
+        setLoad({ state: "ready", usage, budget, canEdit: can(me, "budget") });
+        reset(draftsFrom(usage, budget));
       })
       .catch(() => setLoad({ state: "error" }));
   }, [reset]);
@@ -89,7 +111,8 @@ function TokenLimitPage() {
   useEffect(fetchAll, [fetchAll]);
 
   const parsed = Object.fromEntries(LIMITS.map((l) => [l.kind, parseDraft(drafts[l.kind])])) as Record<SetKind, number | null>;
-  const invalid = LIMITS.some((l) => Number.isNaN(parsed[l.kind]));
+  const parsedRun = Object.fromEntries(RUN_LIMITS.map((l) => [l.kind, parseRunDraft(drafts[l.kind], l.per)])) as Record<RunKind, number | null>;
+  const invalid = LIMITS.some((l) => Number.isNaN(parsed[l.kind])) || RUN_LIMITS.some((l) => Number.isNaN(parsedRun[l.kind]));
   // An old single limit that counts every kind of token: saving replaces it.
   const allTokens = load.state === "ready" ? usageLimits(load.usage).find((l) => l.kind === "all_tokens") : undefined;
 
@@ -97,24 +120,29 @@ function TokenLimitPage() {
     if (load.state !== "ready" || invalid) return;
     setSaving(true);
     setProblem(null);
-    const body: TokenLimitsInput = {
+    // The monthly limits go together, and only when one changed: saving them
+    // replaces a team's old single limit.
+    const monthly = LIMITS.some((l) => form.isDirty(l.kind));
+    const months: TokenLimitsInput = {
       max_new_tokens: parsed.new_tokens,
       max_cache_read_tokens: parsed.cache_read,
       max_cache_write_tokens: parsed.cache_write,
     };
+    const run: RunLimitsInput = Object.fromEntries(RUN_LIMITS.filter((l) => form.isDirty(l.kind)).map((l) => [l.field, parsedRun[l.kind]]));
+    const body = monthly ? { ...months, ...run } : run;
     try {
       await api.updateBudget(body);
       // Re-read so the meters show each limit against what it counts.
-      const usage = await api.getUsage().catch(() => null);
-      if (usage) {
-        setLoad({ ...load, usage });
-        reset(draftsFrom(usage));
+      const [usage, budget] = await Promise.all([api.getUsage().catch(() => null), load.budget && api.getBudget().catch(() => null)]);
+      if (usage && (budget || !load.budget)) {
+        setLoad({ ...load, usage, budget });
+        reset(draftsFrom(usage, budget));
       } else {
         reset(drafts);
       }
       window.dispatchEvent(new Event(USAGE_CHANGED));
       const set = LIMITS.filter((l) => parsed[l.kind] != null).length;
-      toast(set > 0 ? `Token limits saved: ${set} of 3 set` : "Token limits removed");
+      toast(!monthly ? "Run limits saved" : set > 0 ? `Token limits saved: ${set} of 3 set` : "Token limits removed");
     } catch (e) {
       setProblem(e instanceof Error && e.message ? `The limits weren't saved: ${e.message}` : "The limits weren't saved. Check your connection and try again.");
     } finally {
@@ -151,11 +179,12 @@ function TokenLimitPage() {
 
           {allTokens && (
             <Callout variant="neutral" live={false} title={`Current limit: ${formatTokens(allTokens.max)} tokens of every kind`}>
-              <p>Your team has one limit that counts new tokens, cache reads and cache writes together. It stays in place until you save the limits below, which replace it.</p>
+              <p>Your team has one limit that counts new tokens, cache reads and cache writes together. It stays in place until you save monthly limits below, which replace it.</p>
             </Callout>
           )}
           {load.canEdit ? (
             <form
+              className="space-y-8"
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSave();
@@ -205,6 +234,47 @@ function TokenLimitPage() {
                   );
                 })}
               </SettingsSection>
+              {load.budget && (
+                <SettingsSection id="run-limits" title="Limits on one run" description="So one run can't use up a month in a night. Leave one empty for the default.">
+                  {RUN_LIMITS.map((l) => {
+                    const bad = Number.isNaN(parsedRun[l.kind]);
+                    return (
+                      <SettingsRow
+                        key={l.kind}
+                        label={l.label}
+                        unsaved={form.isDirty(l.kind)}
+                        controlClassName="sm:w-48"
+                        help={`${l.help} The default is ${amount(l, l.standard)}.`}
+                        control={(ids) => (
+                          <div>
+                            <div className="relative">
+                              <input
+                                id={ids.inputId}
+                                aria-describedby={[bad ? `limit-${l.kind}-error` : "", ids.helpId ?? ""].filter(Boolean).join(" ") || undefined}
+                                aria-invalid={bad || undefined}
+                                type="number"
+                                inputMode="decimal"
+                                min="0"
+                                step={l.step}
+                                placeholder={String(l.standard / l.per)}
+                                value={drafts[l.kind]}
+                                onChange={(e) => form.set(l.kind, e.target.value)}
+                                className={`${inputClass} pr-20`}
+                              />
+                              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-fg-muted">{l.unit}</span>
+                            </div>
+                            {bad && (
+                              <p id={`limit-${l.kind}-error`} role="alert" className="mt-1.5 text-sm text-bad">
+                                Enter a number over 0, or leave it empty.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      />
+                    );
+                  })}
+                </SettingsSection>
+              )}
               {/* Enter in a limit saves, as in any form. */}
               <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">
                 Save
@@ -232,6 +302,18 @@ function TokenLimitPage() {
                     </div>
                   );
                 })}
+              </dl>
+            </SettingsSection>
+          )}
+          {!load.canEdit && load.budget && (
+            <SettingsSection id="run-limits" title="Limits on one run" description="So one run can't use up a month in a night.">
+              <dl className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3" aria-label="Limits on one run">
+                {RUN_LIMITS.map((l) => (
+                  <div key={l.kind} data-testid={`limit-${l.kind}`}>
+                    <dt className="text-sm text-fg-muted">{l.label}</dt>
+                    <dd className="mt-0.5 text-lg font-semibold text-fg">{amount(l, load.budget?.[l.field] ?? l.standard)}</dd>
+                  </div>
+                ))}
               </dl>
             </SettingsSection>
           )}
