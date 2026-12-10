@@ -328,7 +328,7 @@ export interface ForYou {
   prefs: { layout: Layout; muted_kinds: string[] };
   synced_at: string | null;
   /** Jira answers that came from a kept read: how old the oldest is, and whether the page should ask again (an older backend sends none). */
-  kept?: { as_of: string | null; stale: boolean; signals_pending?: boolean; page_stale?: boolean };
+  kept?: { as_of: string | null; stale: boolean; signals_pending?: boolean; page_stale?: boolean; updating?: boolean };
   /** What this read says, without its clock: a poll sends it back and gets "unchanged" when nothing moved. */
   version?: string;
   sources: { name: string; read: "ok" | "failed" | "off" | "old"; detail: string }[];
