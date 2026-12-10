@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { limit, LONG, spender } from "../spend-data";
 import { EMAIL, LONG_URL, ORG, TOKEN } from "./long";
 import { runsData } from "./runs";
 import { reviewData } from "./review";
@@ -48,13 +49,11 @@ const base: Handler = ({ method, path }) => {
       ],
     };
   }
-  // Where tokens went: long names for the runs and pull requests that spent.
-  if (path === "/api/usage/where") {
-    const f = (feature: string, over: Record<string, unknown> = {}) => ({ feature, usd: 41.5, calls: 600, usual_day_usd: 0.5, ceiling_usd: 25, own_ceiling: false, pausable: true, paused: false, flagged: false, unattributed: false, ...over });
-    const who = (feature: string, repeated: boolean) => ({ feature, subject: `pull request ${ORG}_${TOKEN}`, usd: 9.4, calls: 60, repeated });
+  // Where tokens went: long names for the features, runs and pull requests that spent.
+  if (path === "/api/usage/spend") {
     return {
-      day: "2026-01-02", today: [f("other", { pausable: false, unattributed: true }), f("app_map", { paused: true, flagged: true }), f("review")], week: [f("app_map"), f("review")],
-      unattributed_today_usd: 0.74, unattributed_week_usd: 2.1, top_today: [who("review", false)], top_week: [who("review", true)], repeated: [who("review", true)], hourly_rows: 48,
+      ...LONG, features: LONG.features.map((f, i) => ({ ...f, label: i === 0 ? TOKEN : f.label, daily_limit: i < 3 ? limit({ paused: i === 1, spent_usd: 24 }) : null })),
+      top: [spender({ repo: `${ORG}/${TOKEN}`, title: TOKEN }), spender({ kind: "run", repo: null, number: null, ticket: TOKEN, title: LONG_URL, run_id: "r_1", session_id: null })],
     };
   }
   if (path === "/api/settings/budget") return { max_new_tokens: 10_000_000, max_cache_read_tokens: 60_000_000, max_cache_write_tokens: 8_000_000, legacy: false, max_tokens: 0, limit_counts_cache: false };
