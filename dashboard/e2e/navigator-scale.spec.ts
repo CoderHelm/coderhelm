@@ -29,7 +29,7 @@ test("a fresh load is Mine and asks the server for mine", async ({ page }) => {
   await expect(everyoneBtn(page)).toContainText("110");
   expect(requests[0]).toContain("view=mine");
   await expect(page.getByTestId("navigator-card")).toHaveCount(7);
-  await expect(page.getByTestId("navigator-likely")).toContainText("of 7");
+  await expect(page.getByTestId("navigator-likely")).toContainText("7 tickets");
 });
 
 test("Everyone is for this visit only: a new page load is Mine again", async ({ page }) => {
@@ -37,7 +37,7 @@ test("Everyone is for this visit only: a new page load is Mine again", async ({ 
   await open(page, "big", { requests });
   await everyoneBtn(page).click();
   await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("navigator-likely")).toContainText("of 110");
+  await expect(page.getByTestId("navigator-likely")).toContainText("110 tickets");
   expect(requests.some((r) => r.includes("view=everyone"))).toBe(true);
   // Nothing about the choice is written down anywhere.
   expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))).not.toMatch(/everyone/i);
@@ -46,7 +46,7 @@ test("Everyone is for this visit only: a new page load is Mine again", async ({ 
   requests.length = 0;
   await page.goto("/navigator");
   await expect(mineBtn(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("navigator-likely")).toContainText("of 7");
+  await expect(page.getByTestId("navigator-likely")).toContainText("7 tickets");
   expect(requests[0]).toContain("view=mine");
   expect(requests.some((r) => r.includes("everyone"))).toBe(false);
 });
@@ -56,7 +56,7 @@ test("an address that says view=everyone opens on Everyone", async ({ page }) =>
   await open(page, "big", { requests }, "/navigator?view=everyone");
   await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "true");
   expect(requests[0]).toContain("view=everyone");
-  await expect(page.getByTestId("navigator-likely")).toContainText("of 110");
+  await expect(page.getByTestId("navigator-likely")).toContainText("110 tickets");
 });
 
 test("a switch to Everyone that fails goes back to Mine and keeps the Mine data", async ({ page }) => {
@@ -67,21 +67,21 @@ test("a switch to Everyone that fails goes back to Mine and keeps the Mine data"
   await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByText("Couldn't switch the view")).toBeVisible();
   await expect(page.getByTestId("navigator-card")).toHaveCount(7);
-  await expect(page.getByTestId("navigator-likely")).toContainText("of 7");
+  await expect(page.getByTestId("navigator-likely")).toContainText("7 tickets");
 });
 
 test("the unplanned line comes from the count when the server's unknowns text differs or is absent", async ({ page }) => {
   await open(page, "big", { tweak: (d) => { d.unknowns = ["Some other words about plans."]; } }, "/navigator?view=everyone");
   const line = page.getByTestId("navigator-unplanned");
-  await expect(line).toContainText("24 tickets have no plan yet, so their order is unknown.");
+  await expect(line).toContainText("24 of 110 have no plan yet, so their order is a guess.");
   await line.getByTestId("navigator-unplanned-toggle").click();
   await expect(page.getByTestId("navigator-unplanned-keys").getByRole("link")).toHaveCount(24);
   const none = await page.context().newPage();
   await open(none, "big", { tweak: (d) => { d.unknowns = []; } }, "/navigator?view=everyone");
-  await expect(none.getByTestId("navigator-unplanned")).toContainText("24 tickets have no plan yet");
+  await expect(none.getByTestId("navigator-unplanned")).toContainText("24 of 110 have no plan yet");
   const bare = await page.context().newPage();
   await open(bare, "big", { tweak: (d) => { d.unknowns = []; delete d.unplanned_count; } }, "/navigator?view=everyone");
-  await expect(bare.getByTestId("navigator-unplanned")).toContainText("24 tickets have no plan yet");
+  await expect(bare.getByTestId("navigator-unplanned")).toContainText("24 of 110 have no plan yet");
 });
 
 test("Mine offers the likely Jira account as a one-click card, not a link to another page", async ({ page }) => {
@@ -91,7 +91,7 @@ test("Mine offers the likely Jira account as a one-click card, not a link to ano
   await expect(page.getByRole("link", { name: "Link it in For you" })).toHaveCount(0);
   // Nothing on the Everyone view.
   await everyoneBtn(page).click();
-  await expect(page.getByTestId("navigator-likely")).toContainText("of 110");
+  await expect(page.getByTestId("navigator-likely")).toContainText("110 tickets");
   await expect(page.getByTestId("jira-link-card")).toHaveCount(0);
 });
 
@@ -123,7 +123,7 @@ test("stuck rows state the fact and the count follows the view", async ({ page }
 test("tickets with no plan are one line with the keys behind Show, and a chip on each card", async ({ page }) => {
   await open(page, "big", {}, "/navigator?view=everyone");
   const line = page.getByTestId("navigator-unplanned");
-  await expect(line).toContainText("24 tickets have no plan yet, so their order is unknown.");
+  await expect(line).toContainText("24 of 110 have no plan yet, so their order is a guess.");
   await expect(line.getByRole("button", { name: "Plan them" })).toBeVisible();
   // The old wall of keys is gone: no key text in the line until Show.
   await expect(line).not.toContainText("ACME-4");
@@ -139,7 +139,7 @@ test("tickets with no plan are one line with the keys behind Show, and a chip on
 test("in Mine the unplanned line counts only the viewer's tickets", async ({ page }) => {
   await open(page);
   const line = page.getByTestId("navigator-unplanned");
-  await expect(line).toContainText("3 tickets have no plan yet");
+  await expect(line).toContainText("3 of 7 have no plan yet");
   await line.getByTestId("navigator-unplanned-toggle").click();
   await expect(page.getByTestId("navigator-unplanned-keys").getByRole("link")).toHaveCount(3);
   await expect(page.getByTestId("navigator-noplan")).toHaveCount(3);
@@ -157,7 +157,9 @@ test("a sprint Jira could not tell apart is one plain line, never a list of tick
 test("the sprint switcher is there when more than one sprint is active", async ({ page }) => {
   await open(page, "big");
   await expect(page.getByRole("group", { name: "Active sprint" })).toBeVisible();
-  await expect(page.getByTestId("navigator-scope")).toContainText("63 tickets of other or future sprints are left out");
+  // The switcher already lists the other sprints: no line says how many tickets are left out.
+  await expect(page.getByTestId("navigator-scope")).toHaveCount(0);
+  await expect(page.getByText(/of other or future sprints/)).toHaveCount(0);
   const solo = await page.context().newPage();
   await open(solo, "scrum");
   await expect(solo.getByRole("group", { name: "Active sprint" })).toHaveCount(0);
@@ -219,8 +221,8 @@ test.describe("on a phone", () => {
     }
     expect(await sideways(page)).toBeLessThanOrEqual(1);
     await everyoneBtn(page).click();
-    await expect(page.getByTestId("navigator-likely")).toContainText("of 110");
-    await expect(page.getByTestId("navigator-unplanned")).toContainText("24 tickets have no plan yet");
+    await expect(page.getByTestId("navigator-likely")).toContainText("110 tickets");
+    await expect(page.getByTestId("navigator-unplanned")).toContainText("24 of 110 have no plan yet");
     expect(await sideways(page)).toBeLessThanOrEqual(1);
     const cards = await page.getByTestId("navigator-card").count();
     expect(cards).toBeLessThan(110);

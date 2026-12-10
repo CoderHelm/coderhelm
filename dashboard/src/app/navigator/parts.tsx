@@ -15,6 +15,7 @@ import { buttonClass, focusRing, fullWidthOnPhone } from "@/components/ui";
 import {
   barParts,
   courseHref,
+  daysLeft,
   endDate,
   KIND_LOOK,
   since,
@@ -78,6 +79,12 @@ export function Forecast({ data, where }: { data: CourseData; where: Where }) {
   const total = parts.reduce((n, p) => n + p.n, 0);
   const words = parts.map((p) => `${p.n} ${p.label}`).join(", ");
   const end = endDate(data.sprint);
+  const left = daysLeft(data.sprint);
+  const span = data.sprint?.start && data.sprint?.end ? Date.parse(data.sprint.end) - Date.parse(data.sprint.start) : 0;
+  const elapsed = span > 0 ? Math.min(100, Math.max(0, Math.round(((Date.now() - Date.parse(data.sprint!.start!)) / span) * 100))) : null;
+  const atRisk = f.at_risk ?? [];
+  const noForecast = !kanban && f.likely_done == null;
+  const shown = atRisk.slice(0, 5);
   return (
     <section aria-label={kanban ? "Flow" : "Sprint forecast"} data-testid="navigator-forecast" className={`${cardClass} flex flex-wrap items-center gap-x-6 gap-y-4`}>
       <div className="flex min-w-0 flex-1 basis-80 flex-col gap-3">
@@ -93,16 +100,29 @@ export function Forecast({ data, where }: { data: CourseData; where: Where }) {
             )}
           </div>
         ) : (
-          <div className="flex flex-wrap items-baseline gap-x-3" data-testid="navigator-likely">
+          <div className="flex flex-col gap-1" data-testid="navigator-likely">
+            <p className="text-lg font-semibold text-fg-strong" data-testid="navigator-headline">
+              {f.total} {f.total === 1 ? "ticket" : "tickets"}
+              {left ? `, ${left}` : ""}.
+            </p>
             {f.likely_done == null ? (
-              <span className="text-sm text-fg-secondary">No forecast yet: there isn&rsquo;t enough finished work to learn this team&rsquo;s pace from.</span>
-            ) : (
               <>
-                <span className="text-display text-fg-strong">
-                  {f.likely_done} of {f.total}
-                </span>{" "}
-                <span className="text-sm text-fg-secondary">likely done{end ? ` by ${end}` : ""}</span>
+                <p className="text-sm text-fg-secondary">Not enough history to forecast yet.</p>
+                {elapsed != null && (f.done ?? 0) > 0 && (
+                  <p className="text-sm text-fg-secondary" data-testid="navigator-sofar">
+                    {f.done} of {f.total} done, with {elapsed}% of the sprint gone.
+                  </p>
+                )}
               </>
+            ) : (
+              <p className="text-sm text-fg-secondary">
+                At this team&rsquo;s pace, about <span className="text-numeric font-semibold text-fg-strong">{f.likely_done}</span> should be done{end ? ` by ${end}` : ""}.
+              </p>
+            )}
+            {f.basis && (
+              <p className="text-xs text-fg-muted" data-testid="navigator-basis">
+                {f.likely_done == null ? f.basis.replace(/^Not enough history to forecast yet: /, "").replace(/^./, (c) => c.toUpperCase()) : f.basis}
+              </p>
             )}
           </div>
         )}
@@ -138,19 +158,29 @@ export function Forecast({ data, where }: { data: CourseData; where: Where }) {
           </p>
         )}
         <h2 className="text-xs text-fg-muted">At risk</h2>
-        {f.at_risk.length === 0 ? (
-          <p className="text-sm text-fg-secondary">Nothing is flagged at risk.</p>
+        {noForecast ? (
+          <p className="text-sm text-fg-secondary">Can&rsquo;t say yet, without a forecast.</p>
+        ) : atRisk.length === 0 ? (
+          <p className="text-sm text-fg-secondary">{kanban ? "Nothing is flagged at risk." : "Nothing is flagged at risk: the forecast covers the sprint."}</p>
         ) : (
-          <ul className="space-y-1">
-            {f.at_risk.map((r) => (
-              <li key={r.key} className="text-sm text-warn-strong">
-                <Link href={itemLink(where, r.key)} scroll={false} className={`rounded font-medium underline-offset-4 hover:underline ${focusRing}`}>
-                  {r.key}
-                </Link>{" "}
-                <span className="text-fg-secondary">{r.reason}</span>
-              </li>
-            ))}
-          </ul>
+          <>
+            {!kanban && (
+              <p className="text-sm text-fg-secondary" data-testid="navigator-atrisk-count">
+                <span className="font-semibold text-warn-strong">{atRisk.length}</span> of {f.total} {atRisk.length === 1 ? "is" : "are"} unlikely to finish by {end || "the end"}:
+              </p>
+            )}
+            <ul className="space-y-1">
+              {shown.map((r) => (
+                <li key={r.key} className="text-sm text-warn-strong">
+                  <Link href={itemLink(where, r.key)} scroll={false} className={`rounded font-medium underline-offset-4 hover:underline ${focusRing}`}>
+                    {r.key}
+                  </Link>{" "}
+                  <span className="text-fg-secondary">{r.reason}</span>
+                </li>
+              ))}
+            </ul>
+            {atRisk.length > shown.length && <p className="text-xs text-fg-muted">and {atRisk.length - shown.length} more</p>}
+          </>
         )}
       </div>
     </section>

@@ -177,7 +177,7 @@ test("For you with no suggestion: search, pick, linked", async ({ page }) => {
   await box.getByTestId("fy-change-search").fill("dana");
   await expect(box.getByTestId("fy-change-results")).toContainText("Dana Ortiz");
   await shot(page, "foryou-picker-desktop");
-  await box.getByTestId("fy-change-pick").click();
+  await box.getByTestId("fy-change-pick").first().click();
   await expect(page.getByTestId("fy-sprint")).toBeVisible();
   await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Linked as Dana Ortiz");
 });
@@ -189,4 +189,93 @@ test("Navigator and For you use the same card", async ({ page }) => {
   await openForYou(fy, "partial", DESKTOP);
   const same = await fy.getByTestId("jira-link-card").evaluate((e) => [...e.querySelectorAll("button")].map((b) => b.getAttribute("data-testid")));
   expect(same).toEqual(nav);
+});
+
+// ── The system guesses; the person only confirms ────────────────────────────
+
+const GUESS = { account_id: "acct-dana", name: "Dana Ortiz", reason: "Your email dortiz looks like Dana Ortiz" };
+
+test("the card says why it guesses, and Pick someone else lists the likeliest people before any typing", async ({ page }) => {
+  const sent: Sent[] = [];
+  await open(page, { unlinked: true, suggestion: GUESS, tweak: (d) => { d.mine_suggested = { ...GUESS }; } }, "/navigator", DESKTOP, sent);
+  await expect(page.getByTestId("jira-link-reason")).toHaveText("Your email dortiz looks like Dana Ortiz");
+  await page.getByTestId("jira-link-pick").click();
+  const rows = page.getByTestId("fy-change-row");
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toContainText("Dana Ortiz");
+  await expect(rows.first().getByTestId("fy-change-reason")).toContainText("Your email dortiz looks like Dana Ortiz");
+  // Nothing was typed: the search box only narrows.
+  await expect(page.getByTestId("fy-change-search")).toHaveValue("");
+  await shot(page, "guess-picker-desktop");
+  await page.getByTestId("fy-change-search").fill("zzz");
+  await expect(rows).toHaveCount(0);
+  await page.getByTestId("fy-change-search").fill("lee");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Lee Park");
+});
+
+test("Yes with a kept answer from before the link: Linked as shows at once and Mine fills within one reload", async ({ page }) => {
+  const sent: Sent[] = [];
+  await open(page, { unlinked: true, keptUntilRefresh: true, suggestion: GUESS }, "/navigator", DESKTOP, sent);
+  await expect(page.getByTestId("jira-link-yes")).toBeEnabled();
+  await page.getByTestId("jira-link-yes").click();
+  await expect(page.getByTestId("navigator-linked-as")).toContainText("Linked as Dana Ortiz");
+  await expect(page.getByTestId("navigator-card").first()).toBeVisible();
+  // The card has left and nothing is left greyed.
+  await expect(page.getByTestId("jira-link-card")).toHaveCount(0);
+  await expect(page.getByTestId("navigator-toolbar").locator("button:disabled")).toHaveCount(0);
+});
+
+test("Yes while the fresh read fails: the card says Linked, the page says it could not read, no grey buttons", async ({ page }) => {
+  const sent: Sent[] = [];
+  await open(page, { unlinked: true, failRefresh: true, suggestion: GUESS }, "/navigator", DESKTOP, sent);
+  await page.getByTestId("jira-link-yes").click();
+  await expect(page.getByTestId("toast").filter({ hasText: "Couldn't read Jira again" })).toBeVisible();
+  await expect(page.getByTestId("navigator-linked-as")).toContainText("Linked as Dana Ortiz");
+  await expect(page.getByTestId("navigator-toolbar").locator("button:disabled")).toHaveCount(0);
+});
+
+test("For you: the picker lists the likeliest people before typing", async ({ page }) => {
+  await openForYou(page, "partial", DESKTOP, [], { mutate: (b) => { b.accounts.jira.suggestion = null; } });
+  const box = page.getByTestId("fy-link-jira");
+  await box.getByTestId("jira-link-open").click();
+  await expect(box.getByTestId("fy-change-row")).toHaveCount(3);
+  await expect(box.getByTestId("fy-change-reason").first()).toContainText("Your email dortiz looks like Dana Ortiz");
+  await expect(box.getByTestId("fy-change-search")).toHaveValue("");
+  await box.getByTestId("fy-change-pick").first().click();
+  await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Linked as Dana Ortiz");
+});
+
+for (const [label, viewport] of [["desktop", DESKTOP], ["phone", PHONE]] as const) {
+  test(`For you Connected accounts shows the whole linked name and the buttons under it at ${label} width`, async ({ page }) => {
+    await openForYou(page, "partial", viewport, [], {
+      mutate: (b) => {
+        b.accounts.github = { state: "linked", login: "jdoe-smith-the-long-handle" };
+        b.accounts.jira = { state: "linked", name: "Jordan Doe-Smith the Third of Northfield", account_id: "acct-jds", method: "manual", email_hint: "jdoe-smith@acme.example", suggestion: null };
+      },
+    });
+    const jira = page.getByTestId("fy-acct-jira");
+    await expect(jira.getByTestId("fy-acct-jira-status")).toHaveText("Linked as Jordan Doe-Smith the Third of Northfield");
+    await expect(jira.getByTestId("fy-acct-jira-sub")).toHaveText("jdoe-smith@acme.example");
+    await expect(jira.getByTestId("fy-change-jira")).toBeVisible();
+    await expect(page.getByTestId("fy-acct-github-status")).toHaveText("Linked as @jdoe-smith-the-long-handle");
+    // Nothing is cut: no text is wider than its box, and the buttons sit under the name.
+    const cut = await page.getByTestId("fy-accounts").evaluate((el) => [...el.querySelectorAll("[data-testid$='-status'],[data-testid$='-sub']")].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    expect(cut).toBe(0);
+    const [name, button] = await Promise.all([jira.getByTestId("fy-acct-jira-status").boundingBox(), jira.getByTestId("fy-change-jira").boundingBox()]);
+    expect(button!.y).toBeGreaterThan(name!.y + name!.height - 1);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await page.getByTestId("fy-accounts").screenshot({ path: DIR ? path.join(DIR, `foryou-accounts-${label}.png`) : "/dev/null" }).catch(() => {});
+    await shot(page, `foryou-accounts-page-${label}`);
+  });
+}
+
+test("phone: the guess card and the ranked picker fit the screen", async ({ page }) => {
+  await open(page, { unlinked: true, suggestion: GUESS, tweak: (d) => { d.mine_suggested = { ...GUESS }; } }, "/navigator", PHONE);
+  await expect(page.getByTestId("jira-link-reason")).toBeVisible();
+  await shot(page, "guess-card-phone");
+  await page.getByTestId("jira-link-pick").click();
+  await expect(page.getByTestId("fy-change-row")).toHaveCount(5);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await shot(page, "guess-picker-phone");
 });
