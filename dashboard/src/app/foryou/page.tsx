@@ -84,7 +84,7 @@ export default function ForYouPage() {
   useEffect(() => {
     if (data) rememberCount(data.header.needs);
   }, [data]);
-  const asking = useRef({ fresh: false, stuckFresh: false, stuck: false, decisions: false });
+  const asking = useRef({ fresh: false, stuckFresh: false, stuck: false, decisions: false, pending: false });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
@@ -112,7 +112,10 @@ export default function ForYouPage() {
       if (s1.stale && !asking.current.stuckFresh) {
         asking.current.stuckFresh = true;
         try {
-          setStuck(await loadStuck(true));
+          const s2 = await loadStuck(true);
+          setStuck(s2);
+          // The kept read is renewed in the background: look once more soon.
+          if (s2.stale) window.setTimeout(() => void loadStuck().then(setStuck, () => undefined), 4_000);
         } catch {
           // The kept read stays, with its age.
         } finally {
@@ -136,11 +139,36 @@ export default function ForYouPage() {
     }
   }, []);
 
+  const loadRef = useRef<((quiet?: boolean, extras?: boolean) => Promise<void>) | null>(null);
+  // The signals are made in the background the first time: look again in a
+  // few seconds (a few times at most) until they are there.
+  const pendingLooks = useRef(0);
+  const lookAgainWhileSignalsCome = useCallback((r: ForYou | null) => {
+    if (!r?.kept?.signals_pending) {
+      pendingLooks.current = 0;
+      return;
+    }
+    if (asking.current.pending || pendingLooks.current >= 6) return;
+    pendingLooks.current += 1;
+    asking.current.pending = true;
+    window.setTimeout(() => {
+      asking.current.pending = false;
+      void loadRef.current?.(true, false);
+    }, 3_000);
+  }, []);
   const load = useCallback(
     async (quiet = false, extras = true) => {
       if (!quiet) setLoading(true);
       try {
-        const r = await loadForYouMain();
+        // A poll says which version it shows: when nothing moved the server
+        // answers "unchanged" with no body, and the page keeps what it has.
+        const r = await loadForYouMain(false, quiet ? baseRef.current?.version : undefined);
+        if (!r) {
+          setPollMs((ms) => Math.min(ms * 2, POLL_MAX_MS));
+          setLoading(false);
+          lookAgainWhileSignalsCome(baseRef.current);
+          return;
+        }
         setPollMs((ms) => (sameRead(baseRef.current, r) ? Math.min(ms * 2, POLL_MAX_MS) : POLL_MS));
         baseRef.current = r;
         setBase(r);
@@ -149,16 +177,18 @@ export default function ForYouPage() {
         setLoading(false);
         if (r.withdrawn.length) setSeenWithdrawn((prev) => [...prev.filter((w) => !r.withdrawn.some((x) => x.key === w.key)), ...r.withdrawn]);
         // After the paint: the slow parts, each into its own place.
+        lookAgainWhileSignalsCome(r);
         if (extras && !r.fallback) {
           void loadStuckSlice();
           void loadDecisionRows();
         }
         // Jira answers older than fresh were shown with their age; ask again
         // right away, once at a time.
-        if (r.kept?.stale && !asking.current.fresh) {
+        // Only the first look asks: a poll is served from the kept page.
+        if (r.kept?.stale && !quiet && !asking.current.fresh) {
           asking.current.fresh = true;
           try {
-            const f = await loadForYouMain(true);
+            const f = (await loadForYouMain(true)) ?? r;
             baseRef.current = f;
             setBase(f);
             setLayout(f.prefs.layout);
@@ -178,6 +208,7 @@ export default function ForYouPage() {
   );
 
   useEffect(() => {
+    loadRef.current = load;
     void load();
   }, [load]);
 

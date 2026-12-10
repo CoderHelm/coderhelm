@@ -326,7 +326,9 @@ export interface ForYou {
   prefs: { layout: Layout; muted_kinds: string[] };
   synced_at: string | null;
   /** Jira answers that came from a kept read: how old the oldest is, and whether the page should ask again (an older backend sends none). */
-  kept?: { as_of: string | null; stale: boolean };
+  kept?: { as_of: string | null; stale: boolean; signals_pending?: boolean; page_stale?: boolean };
+  /** What this read says, without its clock: a poll sends it back and gets "unchanged" when nothing moved. */
+  version?: string;
   sources: { name: string; read: "ok" | "failed" | "off" | "old"; detail: string }[];
   /** Set on the page only: built from the other endpoints because the backend is older. */
   fallback?: boolean;
@@ -412,12 +414,15 @@ export interface StuckSlice {
 type Decisions = Awaited<ReturnType<typeof loadDecisions>>;
 
 /** The page's own read: pull requests, runs, the sprint. The plans, findings and Navigator's stuck work arrive after it. */
-export async function loadForYouMain(fresh = false): Promise<ForYou> {
+export async function loadForYouMain(fresh = false, since?: string): Promise<ForYou | null> {
   try {
-    const r = await request<ForYou>(fresh ? "/api/foryou?fresh=1" : "/api/foryou");
+    const q = fresh ? "?fresh=1" : since ? `?since=${encodeURIComponent(since)}` : "";
+    const r = await request<ForYou>(`/api/foryou${q}`);
     rememberLanding(r.prefs.layout.landing);
     return r;
   } catch (e) {
+    // Nothing moved since the version the page already shows.
+    if (e instanceof ApiError && e.status === 304) return null;
     if (!old(e)) throw e;
     const [older, me] = await Promise.all([loadOlderNeeds(), request<{ github_login?: string | null }>("/api/me").catch(() => null)]);
     return fromOlder(older.rows, me?.github_login ?? null);
@@ -463,7 +468,7 @@ export function withExtras(base: ForYou, decisions: Decisions | null, stuck: Stu
 
 /** The whole page at once, for a caller that needs the person's name and links and nothing else waits on it. */
 export async function loadForYou(): Promise<ForYou> {
-  const r = await loadForYouMain();
+  const r = (await loadForYouMain())!;
   const d = r.fallback ? null : await loadDecisions().catch(() => ({ rows: [], sources: [] }));
   const out = withExtras(r, d, null);
   rememberCount(out.header.needs);
