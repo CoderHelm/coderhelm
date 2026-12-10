@@ -84,30 +84,29 @@ test("the unplanned line comes from the count when the server's unknowns text di
   await expect(bare.getByTestId("navigator-unplanned")).toContainText("24 tickets have no plan yet");
 });
 
-test("Mine says so when CoderHelm doesn't know the viewer's Jira account, and offers the likely one", async ({ page }) => {
+test("Mine offers the likely Jira account as a one-click card, not a link to another page", async ({ page }) => {
   await open(page, "big", { tweak: (d) => { if (d.view === "mine") { d.mine_basis = "none"; d.mine_suggested = { account_id: "acct-dana", name: "Dana Ortiz" }; } } });
-  const line = page.getByTestId("navigator-mine-basis");
-  await expect(line).toContainText(/CoderHelm doesn.t know your Jira account, so Mine shows only your pull requests\./);
-  await expect(page.getByTestId("navigator-mine-suggested")).toContainText(/Looks like you.re Dana Ortiz in Jira\. Is this you\?/);
-  await expect(line.getByRole("link", { name: "Link it in For you" })).toHaveAttribute("href", /^\/foryou\/?$/);
+  const card = page.getByTestId("navigator-toolbar").getByTestId("jira-link-card");
+  await expect(card.getByTestId("jira-link-question")).toHaveText("Are you Dana Ortiz in Jira?");
+  await expect(page.getByRole("link", { name: "Link it in For you" })).toHaveCount(0);
   // Nothing on the Everyone view.
   await everyoneBtn(page).click();
   await expect(page.getByTestId("navigator-likely")).toContainText("of 110");
-  await expect(page.getByTestId("navigator-mine-basis")).toHaveCount(0);
+  await expect(page.getByTestId("jira-link-card")).toHaveCount(0);
 });
 
 test("with no account but nothing to suggest the line stands alone; when linked, nothing is added", async ({ page }) => {
   await open(page, "big", { tweak: (d) => { d.mine_basis = "none"; d.mine_suggested = null; } });
-  await expect(page.getByTestId("navigator-mine-basis")).toContainText("so Mine shows only your pull requests.");
-  await expect(page.getByTestId("navigator-mine-suggested")).toHaveCount(0);
+  await expect(page.getByTestId("jira-link-lead")).toHaveText("Link your Jira account to see your tickets under Mine");
+  await expect(page.getByTestId("jira-link-question")).toHaveCount(0);
   const linked = await page.context().newPage();
   await open(linked, "big", { tweak: (d) => { d.mine_basis = "linked"; d.mine_suggested = null; } });
   await expect(linked.getByTestId("navigator-card").first()).toBeVisible();
-  await expect(linked.getByTestId("navigator-mine-basis")).toHaveCount(0);
+  await expect(linked.getByTestId("jira-link-card")).toHaveCount(0);
   const older = await page.context().newPage();
   await open(older, "big");
   await expect(older.getByTestId("navigator-card").first()).toBeVisible();
-  await expect(older.getByTestId("navigator-mine-basis")).toHaveCount(0);
+  await expect(older.getByTestId("jira-link-card")).toHaveCount(0);
 });
 
 test("stuck rows state the fact and the count follows the view", async ({ page }) => {
@@ -155,13 +154,13 @@ test("a sprint Jira could not tell apart is one plain line, never a list of tick
   await expect(page.getByTestId("navigator-unknowns")).toHaveCount(0);
 });
 
-test("the sprint switcher is there only when more than one sprint is active", async ({ page }) => {
+test("the sprint switcher is there when more than one sprint is active", async ({ page }) => {
   await open(page, "big");
-  await expect(page.getByRole("combobox", { name: "Active sprint" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Active sprint" })).toBeVisible();
   await expect(page.getByTestId("navigator-scope")).toContainText("63 tickets of other or future sprints are left out");
   const solo = await page.context().newPage();
   await open(solo, "scrum");
-  await expect(solo.getByRole("combobox", { name: "Active sprint" })).toHaveCount(0);
+  await expect(solo.getByRole("group", { name: "Active sprint" })).toHaveCount(0);
 });
 
 test("an old read says how old it is and Refresh asks Jira again", async ({ page }) => {

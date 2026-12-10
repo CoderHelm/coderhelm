@@ -223,8 +223,9 @@ export function big(view: "mine" | "everyone" = "mine"): CourseData {
     view,
     counts: { mine: mine.length, everyone: all.length },
     sprints: [
-      { id: "s24", name: "Sprint 24", tickets: 110, chosen: true },
-      { id: "s31", name: "Platform sprint 9", tickets: 14, chosen: false },
+      { id: "s24", name: "Sprint 24", tickets: 110, chosen: true, team: true },
+      { id: "s31", name: "Platform sprint 9", tickets: 14, chosen: false, team: false },
+      { id: "s89", name: "CPM Sprint 89 Mobile - Yala", tickets: 54, chosen: false, team: false },
     ],
     left_out: 63,
     age_seconds: 0,
@@ -286,6 +287,10 @@ export interface CourseOpts {
   failRefresh?: boolean;
   /** The server fails the read for this view (a 502 with a message). */
   failView?: "mine" | "everyone";
+  /** The viewer's Jira account is not linked: Mine is empty until a pick links it. */
+  unlinked?: boolean;
+  /** With `unlinked`: the account Navigator suggests. */
+  suggestion?: { account_id: string; name: string } | null;
   /** Changes each real-sized answer before it is sent. */
   tweak?: (d: CourseData) => void;
   mutate?: (d: CourseData) => void;
@@ -317,6 +322,8 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
   if (state === "empty") data = { ...kanban(), items: [], rules: [], waves: [], suggestions: [], stuck: [], forecast: { total: 0, by_stage: {}, at_risk: [], throughput: { done: 0, days: 14 }, wip_age: null, likely_done: null } };
   opts.mutate?.(data);
   let nextRule = 100;
+  let linkedNow = false;
+  const dismissedIds: string[] = [];
 
   await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/foryou/plan", (route) => {
     const run = new URL(route.request().url()).searchParams.get("run");
@@ -324,6 +331,25 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
     if (run === "run_241") return json(route, plan("run_241", "ACME-241", 9, 6, false));
     if (run === "run_246") return json(route, plan("run_246", "ACME-246", 5, 0, false));
     return json(route, { error: "Not found" }, 404);
+  });
+  await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/foryou/link/jira", (route) =>
+    json(route, { code: "K7QF-2MXA-9RTB-HC4D", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), steps: ["Open any issue in Jira."], atlassian: false }),
+  );
+  // The viewer's own Jira link (the same API as For you's Change and Not me).
+  await page.route((url) => url.hostname === "localhost" && url.pathname.startsWith("/api/foryou/link/jira/"), async (route) => {
+    const req = route.request();
+    const p = new URL(req.url()).pathname;
+    sent.push({ method: req.method(), path: p, body: req.postData() ?? "" });
+    if (p.endsWith("/search")) return json(route, { users: [{ account_id: "acct-dana", name: "Dana Ortiz", email_hint: "d***@acme.example", current: false }, { account_id: "acct-dana2", name: "Dana Ortiz-Reyes", email_hint: "d***@acme.example", current: false }] });
+    if (p.endsWith("/pick")) {
+      linkedNow = true;
+      return json(route, { linked: true });
+    }
+    if (p.endsWith("/not-me")) {
+      dismissedIds.push(JSON.parse(req.postData() || "{}").account_id);
+      return json(route, { ok: true });
+    }
+    return json(route, { error: "Not mocked" }, 404);
   });
   await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/foryou/give", async (route) => {
     const req = route.request();
@@ -362,6 +388,31 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
         if (opts.failRefresh && q.get("refresh") === "1") return json(route, { error: "Jira didn't answer." }, 502);
         if (opts.failView === v) return json(route, { error: "The board couldn't be read from Jira." }, 502);
         const d = { ...big(v), age_seconds: opts.age ?? 0 };
+        const asked = q.get("sprint");
+        if (asked && asked !== "active" && asked !== "s24") {
+          // Another sprint reads only its own tickets, yet the list of sprints is the same.
+          const other = d.sprints?.find((x) => x.id === asked);
+          d.sprint = { id: asked, name: other?.name ?? asked, start: iso(now - 3 * DAY), end: iso(now + 9 * DAY) };
+          d.sprints = d.sprints?.map((x) => ({ ...x, chosen: x.id === asked }));
+          d.items = d.items.slice(0, 5);
+          d.counts = { mine: 0, everyone: d.items.length };
+          d.left_out = 0;
+        }
+        if (opts.unlinked) {
+          d.mine_basis = linkedNow ? "linked" : "none";
+          d.mine_suggested = linkedNow || opts.suggestion === undefined ? null : dismissedIds.includes(opts.suggestion?.account_id ?? "") ? null : opts.suggestion;
+          if (!linkedNow && v === "mine") {
+            d.items = [];
+            d.stuck = [];
+            d.waves = [];
+            d.suggestions = [];
+            d.unplanned = [];
+            d.unplanned_count = 0;
+            d.unknowns = [];
+            d.forecast = { ...d.forecast, total: 0, likely_done: 0, by_stage: {}, at_risk: [] };
+          }
+          d.counts = { mine: linkedNow ? 7 : 0, everyone: 110 };
+        }
         opts.tweak?.(d);
         return json(route, d);
       }

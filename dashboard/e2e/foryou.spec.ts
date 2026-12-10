@@ -304,17 +304,18 @@ test("quiet: nothing needs you, with what you might do instead", async ({ page }
   await axe(page, "quiet");
 });
 
-test("GitHub on, Jira not: link Jira by a code, or by the match you can change; Is this you? only suggests", async ({ page }) => {
+test("GitHub on, Jira not: one click on the suggestion, or search, or a code from Jira", async ({ page }) => {
   const sent: Sent[] = [];
   await openForYou(page, "partial", DESKTOP, sent);
   await expect(page.getByTestId("fy-status")).toContainText("Link Jira to see your sprint");
   const link = page.getByTestId("fy-link-jira");
-  await expect(link).toContainText("you can change it. A code from Jira is the strongest proof");
-  await expect(link.getByTestId("fy-is-this-you")).toContainText("Is this you? Dana Ortiz (Jira)");
+  await expect(link.getByTestId("jira-link-question")).toContainText("Are you Dana Ortiz in Jira?");
   await expect(link.getByTestId("fy-seen-on")).toHaveText("Seen on BOOK-112, BOOK-115");
   await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Not linked");
+  await expect(link.getByTestId("jira-link-pick")).toBeVisible();
   await axe(page, "partial");
-  await link.getByTestId("fy-yes-me").click();
+  // The code stays, as the secondary way.
+  await link.getByTestId("jira-link-code").click();
   const code = page.getByTestId("fy-link-code");
   await expect(code.getByTestId("fy-code")).toHaveText("K7QF-2MXA-9RTB-HC4D");
   await expect(code).toContainText("Link my CoderHelm account");
@@ -322,7 +323,7 @@ test("GitHub on, Jira not: link Jira by a code, or by the match you can change; 
   await expect(code).toContainText("Your admin’s Jira connection, and what CoderHelm can read, don’t change.");
   expect(sent.filter((s) => s.path === "/api/foryou/link/jira" && s.method === "POST")).toHaveLength(1);
   await page.keyboard.press("Escape");
-  await link.getByTestId("fy-not-me").click();
+  await link.getByTestId("jira-link-not-me").click();
   expect(body(sent, "/api/foryou/link/jira/not-me")).toEqual([{ account_id: "557058:dana0001" }]);
 });
 
@@ -340,7 +341,7 @@ test("not connected: both accounts to connect, and what the page will show", asy
   const nc = page.getByTestId("fy-not-connected");
   await expect(nc).toContainText("Connect your accounts to fill this page");
   await expect(nc.getByTestId("fy-connect-github")).toHaveAttribute("href", /\/auth\/github\?purpose=user_link&return_to=%2Fforyou(%2F)?$/);
-  await expect(nc.getByTestId("fy-connect-jira")).toBeVisible();
+  await expect(nc.getByTestId("jira-link-card")).toBeVisible();
   await expect(page.getByTestId("fy-stats")).toContainText("Your private numbers show here once GitHub is connected");
   await axe(page, "not connected");
 });

@@ -91,7 +91,7 @@ test("an older backend offers no Jira button and never raises a 404 toast", asyn
   await expect(page.getByTestId("fy-fallback")).toBeVisible();
   await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Arrives with the next update");
   await expect(page.getByTestId("fy-connect-jira-rail")).toHaveCount(0);
-  await expect(page.getByTestId("fy-connect-jira")).toHaveCount(0);
+  await expect(page.getByTestId("jira-link-card")).toHaveCount(0);
   await expect(page.getByText(/error 404|Not found/i)).toHaveCount(0);
 });
 

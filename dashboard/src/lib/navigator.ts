@@ -118,8 +118,8 @@ export interface CourseData {
   view?: "mine" | "everyone";
   /** Tickets in the sprint for each view. */
   counts?: { mine: number; everyone: number };
-  /** The active sprints the read found; the page switches between them only when there is more than one. */
-  sprints?: { id: string; name: string; tickets: number; chosen: boolean }[];
+  /** Every active sprint of the board, the same whichever one is chosen; `team` marks the team's own. */
+  sprints?: { id: string; name: string; tickets: number; chosen: boolean; team?: boolean }[];
   /** Tickets left out of scope (other sprints, future sprints). */
   left_out?: number;
   /** How old the Jira read is, in seconds. */

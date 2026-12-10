@@ -21,10 +21,13 @@ import { Page, PageHeader, Section, SectionHeading } from "@/components/page";
 import { Problem } from "@/components/problem";
 import { RoleGuard } from "@/components/role-guard";
 import { Select, type SelectItem } from "@/components/select";
+import { JiraLinkCard } from "@/components/jira-link-card";
+import { ChangeJiraSheet, LinkSheet } from "../foryou/accounts";
+import { foryouApi } from "@/lib/foryou";
 import { Skeleton } from "@/components/skeleton";
 import { Tabs } from "@/components/tabs";
 import { useToast } from "@/components/toast";
-import { buttonClass } from "@/components/ui";
+import { buttonClass, focusRing } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
 import { api, ApiError } from "@/lib/api";
 import { courseHref, doneWords, sprintDates, daysLeft, type BoardChoice, type CourseData, type CourseSuggestion, type Rule } from "@/lib/navigator";
@@ -109,6 +112,11 @@ function CoursePage() {
   const [planFor, setPlanFor] = useState<{ run: string; change: boolean } | null>(null);
   const [give, setGive] = useState<GiveTarget | null>(null);
   const [ruleOpen, setRuleOpen] = useState(false);
+  // Linking the viewer's own Jira account, right on this page.
+  const [linkedAs, setLinkedAs] = useState<string | null>(null);
+  const [gone, setGone] = useState<string[]>([]);
+  const [changeOpen, setChangeOpen] = useState(false);
+  const [linkCode, setLinkCode] = useState<{ code: string; expires_at?: string; atlassian?: boolean } | null>(null);
   const seq = useRef(0);
   const haveData = useRef(false);
   // The view the data on screen was read for, so a switch that fails goes back.
@@ -404,9 +412,12 @@ function CoursePage() {
     }));
   }, [boards]);
   const pickerCount = pickerItems.reduce((n, g) => n + ("options" in g ? g.options.length : 1), 0);
-  const current = data ? `${data.board.id}|${sprint && data.sprint && sprint !== "active" ? data.sprint.id : ""}` : "";
+  // The picker's own sprints are the future ones; a chosen active sprint is the
+  // board's "Active sprint" entry here (the sprint chips below say which).
+  const futureChosen = sprint && pickerItems.some((g) => "options" in g && g.options.some((o) => o.value === `${data?.board.id}|${sprint}`));
+  const current = data ? `${data.board.id}|${futureChosen ? sprint : ""}` : "";
   const picker =
-    pickerCount > 1 ? (
+    pickerCount > 0 ? (
       <Select
         aria-label="Board and sprint"
         value={current}
@@ -420,17 +431,67 @@ function CoursePage() {
       />
     ) : undefined;
 
-  // ── States that are not the board ────────────────────────────────────
+  // Every active sprint of the board, whichever one is chosen: the full name,
+  // its ticket count as a badge, the team's own marked. One click each; the
+  // team's sprint is the address with no sprint in it.
+  const teamSprint = data?.sprints?.find((x) => x.team);
   const sprintSwitch =
-    data?.sprints && data.sprints.length > 1 ? (
-      <Select
-        aria-label="Active sprint"
-        value={data.sprints.find((x) => x.chosen)?.id ?? ""}
-        onChange={(v) => router.push(courseHref({ board, sprint: v }))}
-        options={data.sprints.map((x) => ({ value: x.id, label: `${x.name} (${x.tickets})` }))}
-        className="w-full sm:w-56"
-      />
+    data?.board.kind === "scrum" && data.sprints && data.sprints.length > 1 ? (
+      <div role="group" aria-label="Active sprint" className="flex w-full flex-wrap items-center gap-2" data-testid="navigator-sprints">
+        {data.sprints.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            aria-pressed={x.chosen}
+            onClick={() => router.push(courseHref({ board, sprint: x.team ? "" : x.id }))}
+            data-testid="navigator-sprint-option"
+            className={`inline-flex max-w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-left text-sm ${focusRing} ${x.chosen ? "border-accent bg-accent-soft text-fg-strong" : "border-line bg-surface text-fg-secondary hover:bg-inset"}`}
+          >
+            <span className="min-w-0 break-words font-medium">{x.name}</span>
+            <span className="shrink-0 rounded-full bg-inset px-2 text-xs tabular-nums text-fg-muted" data-testid="navigator-sprint-count">
+              {x.tickets}
+            </span>
+            {x.team && (
+              <span className="shrink-0 text-xs font-normal text-accent" data-testid="navigator-sprint-team">
+                Your team&rsquo;s sprint
+              </span>
+            )}
+          </button>
+        ))}
+        {teamSprint && !teamSprint.chosen && (
+          <button type="button" onClick={() => router.push(courseHref({ board }))} className={`${buttonClass("ghost", "sm")} text-accent`} data-testid="navigator-back-to-team">
+            Back to {teamSprint.name}
+          </button>
+        )}
+      </div>
     ) : undefined;
+  const suggestion = data?.mine_suggested && !gone.includes(data.mine_suggested.account_id) ? data.mine_suggested : null;
+  const connectCode = async () => {
+    try {
+      const r = await foryouApi.linkCode();
+      setLinkCode({ code: r.code, expires_at: r.expires_at, atlassian: r.atlassian === true });
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "A code couldn't be made.", "error");
+    }
+  };
+  const linked = (name: string) => {
+    setChangeOpen(false);
+    setLinkedAs(name);
+    toast(`Linked as ${name}. Mine shows your tickets now.`);
+    void load(true, true);
+  };
+  const linkCard = (
+    <JiraLinkCard
+      suggestion={suggestion}
+      lead="Link your Jira account to see your tickets under Mine"
+      onLinked={linked}
+      onDismissed={() => {
+        if (data?.mine_suggested) setGone((g) => [...g, data.mine_suggested!.account_id]);
+        void load(true);
+      }}
+      onUseCode={() => void connectCode()}
+    />
+  );
   const header = <PageHeader title={title} eyebrow={eyebrow} actions={picker} />;
   // Whose work, and which sprint, on one row under the title.
   const toolbar = (
@@ -444,18 +505,13 @@ function CoursePage() {
           Updating
         </span>
       )}
-      {who === "mine" && data?.mine_basis === "none" && (
-        <p className="w-full text-sm text-fg-secondary" data-testid="navigator-mine-basis">
-          CoderHelm doesn&rsquo;t know your Jira account, so Mine shows only your pull requests.
-          {data.mine_suggested?.name && (
-            <span data-testid="navigator-mine-suggested">
-              {" "}
-              Looks like you&rsquo;re {data.mine_suggested.name} in Jira. Is this you?{" "}
-              <Link href="/foryou" className="rounded text-accent underline underline-offset-4 hover:no-underline">
-                Link it in For you
-              </Link>
-            </span>
-          )}
+      {who === "mine" && data?.mine_basis === "none" && data.items.length > 0 && <div className="w-full max-w-xl">{linkCard}</div>}
+      {who === "mine" && data?.mine_basis === "linked" && linkedAs && (
+        <p className="w-full text-sm text-fg-secondary" data-testid="navigator-linked-as">
+          Linked as {linkedAs} &middot;{" "}
+          <button type="button" onClick={() => setChangeOpen(true)} className="rounded text-accent underline underline-offset-4 hover:no-underline" data-testid="navigator-linked-change">
+            Change
+          </button>
         </p>
       )}
     </div>
@@ -590,6 +646,8 @@ function CoursePage() {
   const sheets = (
     <>
       {drawer}
+      <ChangeJiraSheet open={changeOpen} onClose={() => setChangeOpen(false)} onPicked={linked} onUseCode={() => { setChangeOpen(false); void connectCode(); }} />
+      <LinkSheet code={linkCode} onClose={() => setLinkCode(null)} onLinked={linked} />
       <PlanSheet
         run={planFor?.run ?? null}
         startChanging={planFor?.change ?? false}
@@ -633,7 +691,13 @@ function CoursePage() {
       <Page testId="navigator">
         {header}
         {toolbar}
-        {noSprint ? (
+        {!noSprint && who === "mine" && data.mine_basis === "none" ? (
+          <div className="mt-6 max-w-xl space-y-3" data-testid="navigator-mine-unlinked">
+            <h2 className="text-base font-semibold text-fg-strong">Mine is empty because CoderHelm doesn&rsquo;t know your Jira account</h2>
+            <p className="text-sm text-fg-secondary">Your tickets are found by your Jira account. Link it once and they show here. Everyone shows the whole sprint meanwhile.</p>
+            {linkCard}
+          </div>
+        ) : noSprint ? (
           <EmptyState icon={<NavigatorIcon />} title="No active sprint" testId="navigator-no-sprint">
             Navigator shows a sprint once one is started in Jira. Pick another board or sprint above, or start the next sprint in Jira.
           </EmptyState>

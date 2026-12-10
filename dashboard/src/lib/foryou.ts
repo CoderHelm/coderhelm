@@ -320,7 +320,7 @@ export interface ForYou {
       account_id?: string | null;
       /** How it was linked: a code or a pick are the person's own; email and name are matches they can change. */
       method?: "code" | "atlassian" | "manual" | "email" | "name" | null;
-      suggestion: { account_id: string; name: string; why: string; /** Tickets the account was seen on (an older backend sends none). */ seen_on?: string[] } | null;
+      suggestion: { account_id: string; name: string; avatar_url?: string | null; why: string; /** Tickets the account was seen on (an older backend sends none). */ seen_on?: string[] } | null;
     };
   };
   prefs: { layout: Layout; muted_kinds: string[] };
@@ -494,6 +494,7 @@ export interface JiraUserHit {
   account_id: string;
   name: string;
   email_hint: string;
+  avatar_url?: string | null;
   current: boolean;
 }
 
