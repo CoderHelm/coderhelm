@@ -524,3 +524,35 @@ test("the old /course address goes to Navigator and keeps the ticket", async ({ 
   await page.goto("/course?item=ACME-246");
   await expect(page).toHaveURL(/\/navigator\/?\?item=ACME-246$/);
 });
+
+test("an order suggestion read from the app map shows its reason and what each ticket touches", async ({ page }) => {
+  const why =
+    "ACME-249's screen calls the endpoint ACME-246 changes (api/routes/orders.rs:42 called from web/src/checkout.tsx:88).";
+  await open(page, "scrum", {
+    mutate: (d) => {
+      d.suggestions.unshift({
+        id: "sg-map-249",
+        kind: "order",
+        text: "Start ACME-249 after ACME-246 merges",
+        why,
+        evidence: [
+          { text: "ACME-249's screen calls the endpoint ACME-246 changes (api/routes/orders.rs:42 called from web/src/checkout.tsx:88)", repo: "acme/api", path: "routes/orders.rs", line: 42 },
+          { text: "ACME-249 changes web/src/checkout.tsx", repo: "acme/web", path: "src/checkout.tsx", line: 88 },
+        ],
+        action: { kind: "add_rule", label: "Add the rule", payload: { subject_key: "ACME-249", kind: "start_after", object_key: "ACME-246", condition: "merged" } },
+        keys: ["ACME-249", "ACME-246"],
+      });
+      for (const i of d.items) {
+        if (i.key === "ACME-249") i.touches = ["Checkout journey", "Orders API"];
+      }
+      d.unknowns.push("The app map is older than a month, so order is read from plans and pull requests only. Build the map again to include it.");
+    },
+  });
+  const s = sug(page, "Start ACME-249 after ACME-246 merges");
+  await expect(s.getByTestId("navigator-why")).toContainText("screen calls the endpoint ACME-246 changes");
+  await expect(s.getByTestId("navigator-why")).toContainText("api/routes/orders.rs:42 called from web/src/checkout.tsx:88");
+  await expect(s.getByTestId("navigator-evidence").first()).toContainText("acme/api");
+  await expect(card(page, "ACME-249").getByTestId("navigator-touches")).toContainText("Touches: Checkout journey, Orders API");
+  await expect(page.getByTestId("navigator-unknowns")).toContainText("The app map is older than a month");
+  await expect(card(page, "ACME-246").getByTestId("navigator-touches")).toHaveCount(0);
+});
