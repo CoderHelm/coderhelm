@@ -11,7 +11,18 @@ The review opens with a **PR Overview**: one sentence on what the pull request d
 
 ## When it requests changes
 
-It requests changes only for a named correctness, security or data-loss problem, with the file and line and the evidence that shows it (the code path, a test or CI result, a data query, or the documentation of the tool involved). Before it posts, a final check looks at the whole pull request and its threads; when nothing named holds up, it approves instead and says what it assumed.
+It requests changes for four reasons, and only these:
+
+1. **A correctness bug with a concrete failing input.** The review names the input and what goes wrong with it, for example "an order with no lines divides by zero".
+2. **A security issue.**
+3. **A failing check** that the pull request caused.
+4. **A risk of data loss.**
+
+Each comes with the file and line and the evidence that shows it: the code path, a test or CI result, a data query, or the documentation of the tool involved. If the code is correct, the review approves. It never holds an approval for something outside the pull request's own change.
+
+Everything else is a note on the approval. That includes a rule from your instructions written in capitals (MUST, NEVER, ALWAYS), a critical path nothing proves, a main path nobody checked, scope, naming and style. Such a finding becomes a block only when it also comes with one of the four reasons. A critical path with no test is a note until the review can name an input that fails; with that input it is a block.
+
+The one exception is your own setting. When **Require tests** is on, a missing test for a behavior change in the pull request may hold the merge, and only that.
 
 Every other finding is a labeled note on the approval:
 
@@ -21,9 +32,25 @@ Every other finding is a labeled note on the approval:
 | **Suggestion** | An optional improvement, hardening, a refactor, a missing test, or a written team rule the change doesn't follow with no defect shown |
 | **FYI** | A question, a fact worth confirming, or a concern nothing in the change could show |
 
-A possible break of the change's main path, such as a new request path the pull request's own checks never exercised, is never just a suggestion: it blocks until something shows it works.
-
 A request for changes lasts only while what it names does: once those threads are fixed or answered, the next review approves.
+
+## Tests and end-to-end specs
+
+It asks for a test only when a behavior in the pull request's diff has none. It never asks you to cut tests, unless two of them repeat each other, and then it says which cases to fold, as a note.
+
+It suggests an end-to-end spec only when a person sees the change in the browser: page content, layout, navigation, forms, checkout or join flows. Crawler files, sitemaps, headers, metadata, configuration, server-only code and anything a unit test already covers need none, and the review says "No e2e needed" and does not block. A missing spec blocks only where **Require tests** is on.
+
+## One verdict, one thread per issue
+
+A review gives one verdict, and the verdict, the list of what holds the merge and the review's own words agree. Before it posts, a last check compares them. A review that holds on a missing end-to-end spec while saying none is needed is corrected: the hold goes, and when nothing blocking is left, the review approves.
+
+A finding is the same finding when it is in the same file, of the same kind and says the same thing, whatever its wording and wherever its line moved. So one issue is one thread across runs:
+
+- When an earlier thread about it is open, that thread is updated (with a reply when the finding now holds the merge or no longer does). A new thread is never started.
+- When the thread is resolved, or the pull request's description already answers it, it is not raised again.
+- When the code is fixed, the thread is resolved.
+
+A person's answer under a finding settles it when the reason holds on the diff and the tests, and instructions people write on the pull request ("leave this code", "narrowed", "no more tests") hold for every later review.
 
 ## Turn it on
 
@@ -70,7 +97,7 @@ Open **Settings** on the **Reviewer** page. **Settings for** at the top picks wh
 | Section | What you can set |
 | --- | --- |
 | Reviews | On or off, when labelled or every pull request, trigger label, what to focus on |
-| Tests | Check the change by running tests (a failing run requests changes); require tests (a missing test is a Suggestion, and CoderHelm writes tests for its own changes) |
+| Tests | Check the change by running tests (a failing run requests changes); require tests (a missing test for a behavior change in the diff may hold the merge; without it a missing test is a Suggestion; CoderHelm writes tests for its own changes) |
 | CI labels | Labels it may add, labels that must go together, guidance |
 | Auto-merge | Merge when it approves, merge method, deploy labels, also require a person's approval |
 | Tags and health check | Tag after merge, tag style and prefix, batch window, health check after merge |
