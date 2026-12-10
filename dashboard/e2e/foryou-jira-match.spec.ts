@@ -93,7 +93,7 @@ test("Not me removes the match and says it won't come back", async ({ page }) =>
 test("two people fit one Jira user: no match, both asked Is this you", async ({ page }) => {
   await openForYou(page, "partial", DESKTOP);
   await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Not linked");
-  await expect(page.getByTestId("fy-is-this-you")).toContainText("Is this you? Dana Ortiz (Jira)");
+  await expect(page.getByTestId("jira-link-question")).toContainText("Are you Dana Ortiz in Jira?");
 });
 
 test("phone: the matched card fits at 375", async ({ page }) => {

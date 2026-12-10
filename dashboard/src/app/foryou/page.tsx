@@ -55,6 +55,7 @@ import {
 import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, UnownedLine, WaitingRow, WaitingSummaryRow, WithdrawnRow, WorkCard } from "./parts";
 import { Customize } from "./customize";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
+import { JiraLinkCard } from "@/components/jira-link-card";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
 import { PlanSheet } from "./plan";
 
@@ -428,19 +429,23 @@ export default function ForYouPage() {
     forYouChanged();
     void load(true);
   };
+  const jiraLinkNode =
+    data && data.accounts.jira.state === "not_linked" ? (
+      <div data-testid="fy-link-jira">
+        <JiraLinkCard
+          suggestion={data.accounts.jira.suggestion}
+          lead="Link your Jira account to see your sprint"
+          onLinked={jiraPicked}
+          onDismissed={() => void load(true)}
+          onUseCode={() => void connectJira()}
+        />
+      </div>
+    ) : null;
   const notMeMatch = async (id: string) => {
     try {
       await foryouApi.notMe(id);
       toast("Removed. CoderHelm won't match you to that Jira user again.");
       forYouChanged();
-      void load(true);
-    } catch {
-      toast("That couldn't be saved.", "error");
-    }
-  };
-  const notMe = async (id: string) => {
-    try {
-      await foryouApi.notMe(id);
       void load(true);
     } catch {
       toast("That couldn't be saved.", "error");
@@ -757,7 +762,13 @@ export default function ForYouPage() {
                 </EmptyState>
               )
             ) : data.sprint.state === "not_linked" ? (
-              <LinkJira suggestion={data.accounts.jira.suggestion} onConnect={() => void connectJira()} onNo={(id) => void notMe(id)} />
+              askFirst ? (
+                <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted" data-testid="fy-sprint-link-above">
+                  Link your Jira account above to see your sprint.
+                </p>
+              ) : (
+                jiraLinkNode
+              )
             ) : data.sprint.state === "unavailable" ? (
               <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted" data-testid="fy-sprint-problem">
                 {data.sprint.detail} It arrives with the next update.
@@ -1003,7 +1014,7 @@ export default function ForYouPage() {
         {data && notConnected ? (
           <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0 space-y-6">
-              <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state === "linked"} onJira={() => void connectJira()} />
+              <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state === "linked"} onJira={() => void connectJira()} jiraCard={jiraLinkNode} />
               <div>
                 <h2 className="mb-2 text-base font-semibold text-fg-strong">After you connect</h2>
                 <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-secondary">
@@ -1017,7 +1028,7 @@ export default function ForYouPage() {
           data && (
             <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
               <div className="min-w-0 space-y-8">
-                {askFirst && <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state !== "not_linked"} onJira={() => void connectJira()} />}
+                {askFirst && <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state !== "not_linked"} onJira={() => void connectJira()} jiraCard={jiraLinkNode} />}
                 {order.map((k) => sections[k])}
                 {data.unowned && data.unowned.count > 0 && <UnownedLine u={data.unowned} />}
               </div>
@@ -1087,43 +1098,8 @@ function Loading() {
   );
 }
 
-function LinkJira({ suggestion, onConnect, onNo }: { suggestion: ForYou["accounts"]["jira"]["suggestion"]; onConnect: () => void; onNo: (id: string) => void }) {
-  return (
-    <div className="rounded-lg border border-warn-line bg-warn-soft p-4 text-sm" data-testid="fy-link-jira">
-      <p className="flex items-center gap-2 font-semibold text-fg-strong">
-        <AtlassianIcon /> Link Jira to see your sprint
-      </p>
-      <p className="mt-1 text-fg-secondary">CoderHelm finds your tickets by your Atlassian account. It matches you by your email, or by your name when only one Jira person has it, and you can change it. A code from Jira is the strongest proof.</p>
-      {suggestion ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-inset px-3 py-2" data-testid="fy-is-this-you">
-          <span className="min-w-0 flex-1">
-            <b className="text-fg-strong">Is this you? {suggestion.name} (Jira)</b>
-            <br />
-            <span className="text-xs text-fg-muted">{suggestion.why}</span>
-            {suggestion.seen_on && suggestion.seen_on.length > 0 && (
-              <span className="mt-1 block text-xs text-fg-muted" data-testid="fy-seen-on">
-                Seen on {suggestion.seen_on.join(", ")}
-              </span>
-            )}
-          </span>
-          <button type="button" onClick={onConnect} className={buttonClass("primary", "sm")} data-testid="fy-yes-me">
-            Yes, that&rsquo;s me
-          </button>
-          <button type="button" onClick={() => onNo(suggestion.account_id)} className={buttonClass("secondary", "sm")} data-testid="fy-not-me">
-            No
-          </button>
-        </div>
-      ) : (
-        <button type="button" onClick={onConnect} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-jira">
-          Connect Jira
-        </button>
-      )}
-    </div>
-  );
-}
-
 /** Asks first: what each missing account unlocks, one click to start the real flow. */
-function ConnectCards({ github, jira, onJira }: { github: boolean; jira: boolean; onJira: () => void }) {
+function ConnectCards({ github, jira, onJira, jiraCard }: { github: boolean; jira: boolean; onJira: () => void; jiraCard?: React.ReactNode }) {
   const both = !github && !jira;
   return (
     <div className="rounded-lg border border-line bg-surface p-5" data-testid="fy-not-connected">
@@ -1149,9 +1125,13 @@ function ConnectCards({ github, jira, onJira }: { github: boolean; jira: boolean
             </p>
             <p className="mt-2 text-fg-secondary">Linked by your Atlassian account, with a one-time code from a Jira issue.</p>
             <p className="mt-2 text-fg-muted">Unlocks: your open sprint, and giving tickets to CoderHelm.</p>
-            <button type="button" onClick={onJira} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-jira">
-              Connect Jira
-            </button>
+            {jiraCard ? (
+              <div className="mt-3">{jiraCard}</div>
+            ) : (
+              <button type="button" onClick={onJira} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-jira">
+                Connect Jira
+              </button>
+            )}
           </div>
         )}
       </div>

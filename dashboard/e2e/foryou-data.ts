@@ -175,7 +175,7 @@ export function stateBody(state: ForYouState): ForYou {
     b.header.needs = 4;
     b.needs.asks = [];
     b.sprint = { state: "not_linked", detail: "your Jira account isn't linked to CoderHelm yet", meta: null, tickets: [] };
-    b.accounts.jira = { state: "not_linked", name: null, suggestion: { account_id: "557058:dana0001", name: "Dana Ortiz", seen_on: ["BOOK-112", "BOOK-115"], why: "Seen in Jira with your sign-in email. Not linked: saying yes gives you a code to link it from Jira." } }
+    b.accounts.jira = { state: "not_linked", name: null, suggestion: { account_id: "557058:dana0001", name: "Dana Ortiz", seen_on: ["BOOK-112", "BOOK-115"], why: "Seen in Jira with your sign-in email. Yes links it to you." } }
     b.suggestions = b.suggestions.filter((s) => s.kind === "review");
     b.suggestion_summary = { count: 1, kinds: [b.suggestion_summary.kinds[1]], top: [], batch: null };
     b.stats.waiting_on_you = { count: 4, oldest: b.stats.waiting_on_you.oldest };
@@ -292,6 +292,7 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
     json(route, { user_id: "u_dana", team_id: "t_acme", github_login: state === "nc" ? null : "dana-ortiz", email: "dana@example.com", name: "Dana Ortiz", avatar_url: "", role: "member", mfa_enabled: false, platform_admin: false, flags: {} }),
   );
   let body = stateBody(state);
+  let pickedNow = false;
   if (opts.staleAndAlike) {
     // Three copies of one template's plan, one finding idle for 245 days,
     // and a row whose text holds code.
@@ -336,6 +337,13 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
       return json(route, opts.stuck ?? { state: "ok", detail: "", items: [], later: [], as_of: ago(0), stale: false });
     }
     if (p === "/api/foryou") {
+      if (pickedNow) {
+        // A pick links this person: their sprint fills.
+        body = JSON.parse(JSON.stringify(body));
+        const busy = stateBody("busy");
+        body.sprint = busy.sprint;
+        body.accounts.jira = { state: "linked", name: "Dana Ortiz", account_id: "557058:dana0001", method: "manual", suggestion: null };
+      }
       if (state === "loading") await new Promise((r) => setTimeout(r, 60_000));
       if (state === "error") return json(route, { error: "The pull request records couldn't be read." }, 500);
       if (state === "old") return json(route, { error: "Not found" }, 404);
@@ -422,6 +430,11 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
       return json(route, { code: "K7QF-2MXA-9RTB-HC4D", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), steps: ["Open any issue in Jira.", "Open the issue's ••• menu and choose Link my CoderHelm account.", "Paste this code and choose Link my account."], atlassian: !!opts.atlassian });
     }
     if (p === "/api/foryou/link/jira/not-me") return json(route, { ok: true });
+    if (p === "/api/foryou/link/jira/search") return json(route, { users: [{ account_id: "557058:dana0001", name: "Dana Ortiz", email_hint: "d***@acme.example", current: false }] });
+    if (p === "/api/foryou/link/jira/pick") {
+      pickedNow = true;
+      return json(route, { linked: true });
+    }
     return json(route, { error: "Not mocked" }, 404);
   });
 }

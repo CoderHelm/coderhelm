@@ -70,7 +70,7 @@ test("only Jira missing: the prompt is about Jira alone, and Connect Jira opens 
   await expect(ask).toContainText("Connect Jira to see your sprint");
   await expect(ask).toContainText("Unlocks: your open sprint");
   await expect(page.getByTestId("fy-ask-github")).toHaveCount(0);
-  await ask.getByTestId("fy-connect-jira").click();
+  await ask.getByTestId("jira-link-code").click();
   await expect(page.getByTestId("fy-code")).toBeVisible();
   expect(sent.filter((s) => s.path === "/api/foryou/link/jira" && s.method === "POST")).toHaveLength(1);
 });
@@ -124,7 +124,7 @@ test("every button on the accounts card does something: Link GitHub, Link Jira, 
   await page.getByTestId("fy-connect-jira-rail").click();
   await expect(page.getByTestId("fy-link-code")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByTestId("fy-connect-jira").click();
+  await page.getByTestId("jira-link-code").click();
   await expect(page.getByTestId("fy-code")).toBeVisible();
   expect(sent.filter((s) => s.path === "/api/foryou/link/jira" && s.method === "POST").length).toBeGreaterThanOrEqual(2);
   await page.keyboard.press("Escape");
