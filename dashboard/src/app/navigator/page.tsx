@@ -598,9 +598,9 @@ function CoursePage() {
   // The line is built from the count, never read back out of the server's words.
   const planWords =
     unplannedN > 0
-      ? `${unplannedN} ${unplannedN === 1 ? "ticket has" : "tickets have"} no plan yet, so ${unplannedN === 1 ? "its" : "their"} order is unknown.`
+      ? `${unplannedN} of ${Math.max(data.items.length, unplannedN)} ${unplannedN === 1 ? "has" : "have"} no plan yet, so ${unplannedN === 1 ? "its" : "their"} order is a guess.`
       : undefined;
-  const plainUnknowns = data.unknowns.filter((u) => !/ no plan yet, so (its|their) order is unknown\.$/.test(u));
+  const plainUnknowns = data.unknowns.filter((u) => !/ no plan yet, so (its|their) order is (unknown|a guess)\.$/.test(u));
   const planSug = data.suggestions.find((x) => x.kind === "plan_more");
   const unplannedLine =
     planWords && unplannedN > 0 ? (
@@ -614,12 +614,6 @@ function CoursePage() {
           onPlan={planSug ? () => accept(planSug) : () => setGive({ keys: data.unplanned ?? [], planFirst: true })}
         />
       </div>
-    ) : null;
-  const scopeNote =
-    data.board.kind === "scrum" && (data.left_out ?? 0) > 0 ? (
-      <p className="mt-3 text-xs text-fg-muted" data-testid="navigator-scope">
-        Showing {data.sprint?.name ?? "the active sprint"}. {data.left_out} {data.left_out === 1 ? "ticket" : "tickets"} of other or future sprints {data.left_out === 1 ? "is" : "are"} left out.
-      </p>
     ) : null;
   const noSprint = data.board.kind === "scrum" && !data.sprint;
   const itemOpen = !!item;
@@ -740,7 +734,6 @@ function CoursePage() {
       <Page testId="navigator">
         {header}
         {toolbar}
-        {scopeNote}
         <Forecast data={data} where={where} />
         {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
         {unplannedLine}
@@ -769,7 +762,6 @@ function CoursePage() {
     <Page testId="navigator">
       {header}
       {toolbar}
-      {scopeNote}
       <Forecast data={data} where={where} />
       {plainUnknowns.length > 0 && <div className="mt-4"><Unknowns lines={plainUnknowns} /></div>}
         {unplannedLine}
