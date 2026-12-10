@@ -256,7 +256,7 @@ export function big(view: "mine" | "everyone" = "mine"): CourseData {
     sprints: [
       { id: "s24", name: "Sprint 24", tickets: 110, chosen: true, team: true },
       { id: "s31", name: "Platform sprint 9", tickets: 14, chosen: false, team: false },
-      { id: "s89", name: "Mobile sprint 12", tickets: 54, chosen: false, team: false },
+      { id: "s89", name: "Mobile sprint 12", tickets: 36, chosen: false, team: false },
     ],
     age_seconds: 0,
     unplanned,

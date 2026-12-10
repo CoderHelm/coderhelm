@@ -29,6 +29,7 @@ const CASES: [name: string, state: CourseState, testId: string, opts?: CourseOpt
   ["everyone", "week", "navigator-forecast", {}, "/navigator?view=everyone"],
   ["early", "week", "navigator-forecast", { week: { forecast: "early" } }, "/navigator?view=everyone"],
   ["ontrack", "week", "navigator-forecast", { week: { forecast: "ok" } }, "/navigator?view=everyone"],
+  ["undone", "week", "navigator-forecast", { week: { forecast: "undone" } }, "/navigator?view=everyone"],
   ["filtered", "week", "navigator-forecast", {}, "/navigator?view=everyone&show=stuck"],
   ["order", "week", "navigator-waves", {}, "/navigator?view=everyone&tab=order"],
   ["unlinked", "week", "navigator-who", { unlinked: true, suggestion: guess }],

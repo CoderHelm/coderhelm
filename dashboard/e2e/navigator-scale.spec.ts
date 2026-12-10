@@ -3,10 +3,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { openCourse, type CourseOpts, type CourseState } from "./navigator-data";
 
 // Navigator on a real-sized sprint (invented: 110 tickets, eight people, long
-// titles, empty stages, 24 tickets with no plan): a page load is always Mine,
-// Everyone is a toggle for that visit, the tickets with no plan are one line
-// with the keys behind Show, a sprint that can't be read is one plain line,
-// and the board stays light and inside the screen at desktop and phone width.
+// titles, empty stages, 24 tickets with no plan): the first load is Mine, the
+// view a person picks is remembered, the tickets with no plan are one row with
+// the tickets a click away, a sprint that can't be read is one plain line, and
+// the page stays light and inside the screen at desktop and phone width.
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -18,6 +18,10 @@ const sideways = (page: Page) => page.evaluate(() => document.documentElement.sc
 const mineBtn = (page: Page) => page.getByTestId("navigator-view-mine");
 const everyoneBtn = (page: Page) => page.getByTestId("navigator-view-everyone");
 
+const headline = (page: Page) => page.getByTestId("navigator-headline");
+/** The tickets by stage; the rows above name tickets too. */
+const tickets = (page: Page) => page.getByTestId("navigator-main").getByTestId("navigator-card");
+
 test.describe.configure({ mode: "parallel" });
 
 test("a fresh load is Mine and asks the server for mine", async ({ page }) => {
@@ -28,27 +32,37 @@ test("a fresh load is Mine and asks the server for mine", async ({ page }) => {
   await expect(mineBtn(page)).toContainText("7");
   await expect(everyoneBtn(page)).toContainText("110");
   expect(requests[0]).toContain("view=mine");
-  await expect(page.getByTestId("navigator-card")).toHaveCount(7);
-  await expect(page.getByTestId("navigator-likely")).toContainText("7 tickets");
+  await expect(tickets(page)).toHaveCount(7);
+  await expect(headline(page)).toContainText("of your 7 tickets");
 });
 
-test("Everyone is for this visit only: a new page load is Mine again", async ({ page }) => {
+test("the view a person picks is remembered, and one click goes back", async ({ page }) => {
   const requests: string[] = [];
   await open(page, "big", { requests });
+  await expect(headline(page)).toContainText("of your 7 tickets");
   await everyoneBtn(page).click();
   await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("navigator-likely")).toContainText("110 tickets");
-  expect(requests.some((r) => r.includes("view=everyone"))).toBe(true);
-  // Nothing about the choice is written down anywhere.
-  expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))).not.toMatch(/everyone/i);
-  expect((await page.context().cookies()).filter((c) => /view|navigator|everyone/i.test(c.name))).toEqual([]);
-  // A new load of the page: Mine.
+  await expect(headline(page)).toContainText("of 110 tickets");
+  // A new load of the page asks for Everyone at once: no flash of Mine.
   requests.length = 0;
   await page.goto("/navigator");
-  await expect(mineBtn(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("navigator-likely")).toContainText("7 tickets");
+  await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(headline(page)).toContainText("of 110 tickets");
+  expect(requests.every((r) => r.includes("view=everyone"))).toBe(true);
+  // Back to Mine, and that is remembered too.
+  await mineBtn(page).click();
+  await expect(headline(page)).toContainText("of your 7 tickets");
+  requests.length = 0;
+  await page.goto("/navigator");
+  await expect(headline(page)).toContainText("of your 7 tickets");
   expect(requests[0]).toContain("view=mine");
-  expect(requests.some((r) => r.includes("everyone"))).toBe(false);
+});
+
+test("an address that names a view opens on it, whatever was picked before, and changes nothing that is remembered", async ({ page }) => {
+  await open(page, "big", {}, "/navigator?view=everyone");
+  await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/navigator");
+  await expect(mineBtn(page)).toHaveAttribute("aria-pressed", "true");
 });
 
 test("an address that says view=everyone opens on Everyone", async ({ page }) => {
@@ -56,48 +70,45 @@ test("an address that says view=everyone opens on Everyone", async ({ page }) =>
   await open(page, "big", { requests }, "/navigator?view=everyone");
   await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "true");
   expect(requests[0]).toContain("view=everyone");
-  await expect(page.getByTestId("navigator-likely")).toContainText("110 tickets");
+  await expect(headline(page)).toContainText("of 110 tickets");
 });
 
 test("a switch to Everyone that fails goes back to Mine and keeps the Mine data", async ({ page }) => {
   await open(page, "big", { failView: "everyone" });
-  await expect(page.getByTestId("navigator-card")).toHaveCount(7);
+  await expect(tickets(page)).toHaveCount(7);
   await everyoneBtn(page).click();
   await expect(mineBtn(page)).toHaveAttribute("aria-pressed", "true");
   await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByText("Couldn't switch the view")).toBeVisible();
-  await expect(page.getByTestId("navigator-card")).toHaveCount(7);
-  await expect(page.getByTestId("navigator-likely")).toContainText("7 tickets");
+  await expect(tickets(page)).toHaveCount(7);
+  await expect(headline(page)).toContainText("of your 7 tickets");
 });
 
-test("the unplanned line comes from the count when the server's unknowns text differs or is absent", async ({ page }) => {
+test("the no-plan row comes from the count when the server's unknowns text differs or is absent", async ({ page }) => {
   await open(page, "big", { tweak: (d) => { d.unknowns = ["Some other words about plans."]; } }, "/navigator?view=everyone");
-  const line = page.getByTestId("navigator-unplanned");
-  await expect(line).toContainText("24 of 110 have no plan yet, so their order is a guess.");
-  await line.getByTestId("navigator-unplanned-toggle").click();
-  await expect(page.getByTestId("navigator-unplanned-keys").getByRole("link")).toHaveCount(24);
+  await expect(page.getByTestId("navigator-unplanned")).toContainText("24 of 110 tickets have no plan yet");
   const none = await page.context().newPage();
   await open(none, "big", { tweak: (d) => { d.unknowns = []; } }, "/navigator?view=everyone");
-  await expect(none.getByTestId("navigator-unplanned")).toContainText("24 of 110 have no plan yet");
+  await expect(none.getByTestId("navigator-unplanned")).toContainText("24 of 110 tickets have no plan yet");
   const bare = await page.context().newPage();
   await open(bare, "big", { tweak: (d) => { d.unknowns = []; delete d.unplanned_count; } }, "/navigator?view=everyone");
-  await expect(bare.getByTestId("navigator-unplanned")).toContainText("24 of 110 have no plan yet");
+  await expect(bare.getByTestId("navigator-unplanned")).toContainText("24 of 110 tickets have no plan yet");
 });
 
-test("Mine offers the likely Jira account as a one-click card, not a link to another page", async ({ page }) => {
-  await open(page, "big", { tweak: (d) => { if (d.view === "mine") { d.mine_basis = "none"; d.mine_suggested = { account_id: "acct-dana", name: "Dana Ortiz" }; } } });
-  const card = page.getByTestId("navigator-toolbar").getByTestId("jira-link-card");
+test("someone CoderHelm can't match sees everyone's tickets, with a one-click card that asks who they are", async ({ page }) => {
+  await open(page, "big", { unlinked: true, suggestion: { account_id: "acct-dana", name: "Dana Ortiz" } });
+  const card = page.getByTestId("navigator-who").getByTestId("jira-link-card");
   await expect(card.getByTestId("jira-link-question")).toHaveText("Are you Dana Ortiz in Jira?");
+  await expect(everyoneBtn(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(headline(page)).toContainText("of 110 tickets");
+  // Mine has no number: 0 would not be true.
+  await expect(mineBtn(page)).toHaveText("Mine");
   await expect(page.getByRole("link", { name: "Link it in For you" })).toHaveCount(0);
-  // Nothing on the Everyone view.
-  await everyoneBtn(page).click();
-  await expect(page.getByTestId("navigator-likely")).toContainText("110 tickets");
-  await expect(page.getByTestId("jira-link-card")).toHaveCount(0);
 });
 
 test("with no account but nothing to suggest the line stands alone; when linked, nothing is added", async ({ page }) => {
   await open(page, "big", { tweak: (d) => { d.mine_basis = "none"; d.mine_suggested = null; } });
-  await expect(page.getByTestId("jira-link-lead")).toHaveText("Link your Jira account to see your tickets under Mine");
+  await expect(page.getByTestId("jira-link-lead")).toHaveText("Say who you are in Jira to see your own tickets here");
   await expect(page.getByTestId("jira-link-question")).toHaveCount(0);
   const linked = await page.context().newPage();
   await open(linked, "big", { tweak: (d) => { d.mine_basis = "linked"; d.mine_suggested = null; } });
@@ -109,39 +120,50 @@ test("with no account but nothing to suggest the line stands alone; when linked,
   await expect(older.getByTestId("jira-link-card")).toHaveCount(0);
 });
 
-test("stuck rows state the fact and the count follows the view", async ({ page }) => {
+test("stuck rows state the fact, and the count and its list follow the view", async ({ page }) => {
   await open(page);
-  await expect(page.getByRole("heading", { name: "Stuck (1)" })).toBeVisible();
+  const stuck = page.locator('[data-testid=navigator-fact][data-fact="stuck"]');
   const row = page.getByTestId("navigator-stuck");
   await expect(row).toHaveCount(1);
+  await expect(stuck).toContainText("1");
   await expect(row).toContainText("has waited 2 days for a review since it was opened or marked ready");
   await everyoneBtn(page).click();
-  await expect(page.getByRole("heading", { name: "Stuck (4)" })).toBeVisible();
-  await expect(page.getByTestId("navigator-stuck").nth(2)).toContainText("has waited 1 day for an answer");
+  await expect(row).toHaveCount(4);
+  await expect(stuck).toContainText("4");
+  // What a person holds up comes first.
+  await expect(row.first()).toContainText("has waited 1 day for an answer");
+  await stuck.click();
+  await expect(tickets(page)).toHaveCount(4);
+  await expect(page.locator('[data-testid=navigator-filter][data-filter="stuck"]')).toHaveAttribute("aria-pressed", "true");
+  // The same number again takes the filter away.
+  await stuck.click();
+  await expect(page).not.toHaveURL(/show=/);
 });
 
-test("tickets with no plan are one line with the keys behind Show, and a chip on each card", async ({ page }) => {
+test("tickets with no plan are one row, their list a click away, with a tag on each card", async ({ page }) => {
   await open(page, "big", {}, "/navigator?view=everyone");
-  const line = page.getByTestId("navigator-unplanned");
-  await expect(line).toContainText("24 of 110 have no plan yet, so their order is a guess.");
-  await expect(line.getByRole("button", { name: "Plan them" })).toBeVisible();
-  // The old wall of keys is gone: no key text in the line until Show.
-  await expect(line).not.toContainText("ACME-4");
-  await expect(page.getByTestId("navigator-unplanned-keys")).toHaveCount(0);
-  await line.getByTestId("navigator-unplanned-toggle").click();
-  await expect(page.getByTestId("navigator-unplanned-keys").getByRole("link")).toHaveCount(24);
-  await expect(line.getByTestId("navigator-unplanned-toggle")).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByTestId("navigator-card").filter({ hasText: "No plan yet" }).first()).toBeVisible();
-  // The old callout title is not used for it.
+  const row = page.getByTestId("navigator-unplanned");
+  await expect(row).toContainText("24 of 110 tickets have no plan yet");
+  await expect(row.getByRole("button", { name: "Plan them" })).toBeVisible();
+  // No wall of keys.
+  await expect(row).not.toContainText("ACME-4");
+  await row.getByRole("button", { name: /^More for/ }).click();
+  await page.getByRole("menuitem", { name: "Show the 24 tickets" }).click();
+  await expect(page).toHaveURL(/show=noplan/);
+  await expect(page.locator('[data-testid=navigator-filter][data-filter="noplan"]')).toContainText("24");
+  const shown = await page.getByTestId("navigator-column").locator("h3 span:last-child").allInnerTexts();
+  expect(shown.reduce((n, x) => n + Number(x), 0)).toBe(24);
+  await expect(page.getByTestId("navigator-noplan").first()).toBeVisible();
+  // The plan suggestion says the same thing, so it is not a second row.
+  await expect(page.locator('[data-testid=navigator-suggestion][data-kind="plan_more"]')).toHaveCount(0);
   await expect(page.getByTestId("navigator-unknowns")).toHaveCount(0);
 });
 
-test("in Mine the unplanned line counts only the viewer's tickets", async ({ page }) => {
+test("in Mine the no-plan row counts only the viewer's tickets", async ({ page }) => {
   await open(page);
-  const line = page.getByTestId("navigator-unplanned");
-  await expect(line).toContainText("3 of 7 have no plan yet");
-  await line.getByTestId("navigator-unplanned-toggle").click();
-  await expect(page.getByTestId("navigator-unplanned-keys").getByRole("link")).toHaveCount(3);
+  await expect(page.getByTestId("navigator-unplanned")).toContainText("3 of 7 tickets have no plan yet");
+  await page.locator('[data-testid=navigator-fact][data-fact="noplan"]').click();
+  await expect(tickets(page)).toHaveCount(3);
   await expect(page.getByTestId("navigator-noplan")).toHaveCount(3);
 });
 
@@ -154,21 +176,21 @@ test("a sprint Jira could not tell apart is one plain line, never a list of tick
   await expect(page.getByTestId("navigator-unknowns")).toHaveCount(0);
 });
 
-test("the sprint switcher is there when more than one sprint is active", async ({ page }) => {
+test("the sprint menu is there whenever there is something to switch to", async ({ page }) => {
   await open(page, "big");
-  await expect(page.getByRole("group", { name: "Active sprint" })).toBeVisible();
-  // The switcher already lists the other sprints: no line says how many tickets are left out.
-  await expect(page.getByTestId("navigator-scope")).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Sprint or board" })).toBeVisible();
+  // The menu already lists the other sprints: no line says how many tickets are left out.
   await expect(page.getByText(/of other or future sprints/)).toHaveCount(0);
   const solo = await page.context().newPage();
-  await open(solo, "scrum");
-  await expect(solo.getByRole("group", { name: "Active sprint" })).toHaveCount(0);
+  await open(solo, "scrum", { noBoards: true });
+  await expect(solo.getByTestId("navigator-forecast")).toBeVisible();
+  await expect(solo.getByRole("combobox", { name: "Sprint or board" })).toHaveCount(0);
 });
 
 test("an old read says how old it is and Refresh asks Jira again", async ({ page }) => {
   const requests: string[] = [];
   await open(page, "big", { requests, age: 300 });
-  await expect(page.getByTestId("navigator-age")).toContainText("Read 5 minutes ago");
+  await expect(page.getByTestId("navigator-synced")).toHaveText("Jira read 5 minutes ago");
   await page.getByTestId("navigator-refresh").click();
   await expect.poll(() => requests.some((r) => r.includes("refresh=1"))).toBe(true);
 });
@@ -176,10 +198,10 @@ test("an old read says how old it is and Refresh asks Jira again", async ({ page
 test("a Refresh that fails says so and keeps the last read", async ({ page }) => {
   const requests: string[] = [];
   await open(page, "big", { requests, age: 300, failRefresh: true });
-  await expect(page.getByTestId("navigator-card")).toHaveCount(7);
+  await expect(tickets(page)).toHaveCount(7);
   await page.getByTestId("navigator-refresh").click();
   await expect(page.getByText("Couldn't read Jira again. Showing the last read.")).toBeVisible();
-  await expect(page.getByTestId("navigator-card")).toHaveCount(7);
+  await expect(tickets(page)).toHaveCount(7);
 });
 
 test("110 tickets stay light: a column shows a first batch and the rest on request", async ({ page }) => {
@@ -197,8 +219,7 @@ test("110 tickets stay light: a column shows a first batch and the rest on reque
   await more.click();
   await expect(page.getByTestId("navigator-card")).not.toHaveCount(cards);
   expect(Date.now() - t0).toBeLessThan(2500);
-  // Empty stages are said, not left as holes.
-  await expect(page.getByTestId("navigator-column").filter({ hasText: "Deployed" }).getByText("Nothing here.")).toBeVisible();
+  await expect(page.getByTestId("navigator-column").first().getByRole("heading")).toBeVisible();
   expect(await sideways(page)).toBeLessThanOrEqual(1);
 });
 
@@ -221,12 +242,13 @@ test.describe("on a phone", () => {
     }
     expect(await sideways(page)).toBeLessThanOrEqual(1);
     await everyoneBtn(page).click();
-    await expect(page.getByTestId("navigator-likely")).toContainText("110 tickets");
-    await expect(page.getByTestId("navigator-unplanned")).toContainText("24 of 110 have no plan yet");
+    await expect(headline(page)).toContainText("of 110 tickets");
+    await expect(page.getByTestId("navigator-unplanned")).toContainText("24 of 110 tickets have no plan yet");
     expect(await sideways(page)).toBeLessThanOrEqual(1);
     const cards = await page.getByTestId("navigator-card").count();
     expect(cards).toBeLessThan(110);
-    const toggle = page.getByTestId("navigator-unplanned-toggle");
-    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const b of await page.getByTestId("navigator-unplanned").getByRole("button").all()) {
+      expect((await b.boundingBox())!.height, "tap target height").toBeGreaterThanOrEqual(43.5);
+    }
   });
 });

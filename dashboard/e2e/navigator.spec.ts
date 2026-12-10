@@ -3,11 +3,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { forecastOf, openCourse, type CourseOpts, type CourseState, type Sent } from "./navigator-data";
 
 // Navigator with an invented team (Acme, ACME-* tickets, Dana, Marco, Priya):
-// the board by stage, the order of work as waves, suggestions (act, "Not
-// now", undo, a refusal), the stuck section, one ticket beside the board
-// (deep link, Back, focus), order rules (add, a cycle refused, remove), the
-// plan and giving, a kanban board, every state that is not the board, the
-// phone's one column, and WCAG 2.2 AA.
+// is the sprint on track, what needs a decision (act, "Not now", undo, a
+// refusal), what to start next, every ticket by stage, the full order of
+// work, one ticket beside the page (deep link, Back, focus), order rules (add,
+// a cycle refused, remove), the plan and giving, a kanban board, every state
+// that is not the sprint, the phone's one column, and WCAG 2.2 AA.
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -21,7 +21,13 @@ async function axe(page: Page, what: string) {
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const bodies = (s: Sent[], path: string, method = "POST") => s.filter((x) => x.path === path && x.method === method).map((x) => JSON.parse(x.body || "{}"));
 const card = (page: Page, key: string) => page.locator(`[data-testid=navigator-card][data-key="${key}"]`).first();
-const sug = (page: Page, text: string) => page.getByTestId("navigator-suggestion").filter({ hasText: text });
+const sug = (page: Page, id: string) => page.locator(`[data-testid=navigator-suggestion][data-id="${id}"]`);
+const fact = (page: Page, key: string) => page.locator(`[data-testid=navigator-fact][data-fact="${key}"]`);
+/** "Not now" sits in the row's menu. */
+async function notNow(page: Page, id: string) {
+  await sug(page, id).getByRole("button", { name: /^More for/ }).click();
+  await page.getByRole("menuitem", { name: /^Not now/ }).click();
+}
 
 async function open(page: Page, state: CourseState = "scrum", opts: CourseOpts = {}, path = "/navigator", viewport = DESKTOP) {
   const sent: Sent[] = [];
@@ -42,103 +48,88 @@ test("Navigator is in the menu, after For you", async ({ page }) => {
   await expect(nav.getByRole("link", { name: "Navigator" })).toHaveAttribute("aria-current", "page");
 });
 
-test("the header and forecast say where the sprint is", async ({ page }) => {
+test("the first screen says whether the sprint is on track, and each number shows its tickets", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Sprint 24");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("4 days left");
-  await expect(page.getByTestId("navigator-synced")).toContainText("Synced with Jira 2 min ago");
-  await expect(page.getByTestId("navigator-headline")).toHaveText("12 tickets, 4 days left.");
-  await expect(page.getByTestId("navigator-likely")).toContainText("At this team’s pace, about 8 should be done by");
-  await expect(page.getByTestId("navigator-basis")).toHaveText("From the last 3 sprints: about 2.6 tickets closed a working day.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("ends");
+  await expect(page.getByTestId("navigator-synced")).toHaveText("Jira read 2m ago");
+  await expect(page.getByTestId("navigator-badge")).toHaveText("At risk");
+  await expect(page.getByTestId("navigator-headline")).toHaveText(/^About 8 of 12 tickets should finish by .+\. 4 probably won\u2019t\.$/);
+  await expect(page.getByTestId("navigator-basis")).toHaveText("3 done, plus about 1.7 a day for the 3 working days left, today included (the team's pace over its last 3 sprints).");
   await expect(page.getByTestId("navigator-stagebar")).toHaveAttribute("aria-label", "2 deployed, 1 merged, 2 in review, 2 building, 5 not started");
   await expect(page.getByTestId("navigator-legend")).toContainText("5 not started");
   expect(await sideways(page)).toBeLessThanOrEqual(1);
-  const risk = page.getByTestId("navigator-atrisk");
-  // The forecast leaves 4 of the 12 out, and the card names exactly those 4.
-  await expect(page.getByTestId("navigator-atrisk-count")).toContainText("4 of 12 are unlikely to finish by");
-  await expect(risk.getByRole("link")).toHaveCount(4);
-  await expect(risk).toContainText("ACME-250");
-  await expect(risk).not.toContainText("Nothing is flagged at risk");
+  // The forecast leaves 4 of the 12 out, and the number opens exactly those 4.
+  await expect(fact(page, "late")).toContainText("4");
+  await fact(page, "late").click();
+  await expect(page).toHaveURL(/show=late/);
+  await expect(page.getByTestId("navigator-main").getByTestId("navigator-card")).toHaveCount(4);
+  await expect(card(page, "ACME-250")).toBeVisible();
   // What CoderHelm can't see is said, not hidden.
   await expect(page.getByTestId("navigator-unknowns")).toContainText("Deploy state is unknown for acme/web");
 });
 
-test("with too little history the card says so, never 0, and says nothing is not flagged", async ({ page }) => {
+test("with too little history the page says so, never 0, and what may be late is not known", async ({ page }) => {
   await open(page, "scrum", { tweak: (d) => { d.forecast = forecastOf(d.items, null); } });
-  const likely = page.getByTestId("navigator-likely");
-  await expect(likely).toContainText("12 tickets, 4 days left.");
-  await expect(likely).toContainText("Not enough history to forecast yet.");
-  await expect(likely).not.toContainText(/\b0 of/);
-  await expect(page.getByTestId("navigator-sofar")).toContainText("3 of 12 done, with");
-  await expect(likely).not.toContainText("should be done");
-  const risk = page.getByTestId("navigator-atrisk");
-  await expect(risk).toContainText("Can’t say yet, without a forecast.");
-  await expect(risk).not.toContainText("Nothing is flagged at risk");
+  const top = page.getByTestId("navigator-forecast");
+  await expect(page.getByTestId("navigator-badge")).toHaveText("Too early to forecast");
+  await expect(page.getByTestId("navigator-headline")).toHaveText("3 of 12 done, with 3 of 9 working days left.");
+  await expect(page.getByTestId("navigator-basis")).toContainText("can\u2019t say yet what else will finish");
+  await expect(top).not.toContainText(/\b0 of/);
+  await expect(top).not.toContainText("should finish");
+  await expect(fact(page, "late")).toContainText("?");
+  await expect(fact(page, "late")).toContainText("Not known without a forecast");
 });
 
-test("nothing is flagged at risk only when the forecast covers the sprint", async ({ page }) => {
+test("a forecast that covers the sprint says on track, with nothing likely late", async ({ page }) => {
   await open(page, "scrum", { tweak: (d) => { d.forecast = forecastOf(d.items, d.items.length); } });
-  await expect(page.getByTestId("navigator-likely")).toContainText("about 12 should be done by");
-  await expect(page.getByTestId("navigator-atrisk")).toContainText("Nothing is flagged at risk: the forecast covers the sprint.");
-  await expect(page.getByTestId("navigator-atrisk-count")).toHaveCount(0);
+  await expect(page.getByTestId("navigator-badge")).toHaveText("On track");
+  await expect(page.getByTestId("navigator-headline")).toContainText("All 12 tickets should finish by");
+  await expect(fact(page, "late")).toContainText("0");
+  // Nothing to show, so it is not a button, and no filter offers it.
+  await expect(page.locator("button[data-fact=late]")).toHaveCount(0);
+  await expect(page.locator('[data-testid=navigator-filter][data-filter="late"]')).toHaveCount(0);
 });
 
 test("the sprint line has no count of tickets left out", async ({ page }) => {
   await open(page);
-  await expect(page.getByTestId("navigator-scope")).toHaveCount(0);
+  await expect(page.getByTestId("navigator-forecast")).toBeVisible();
   await expect(page.getByText(/left out/)).toHaveCount(0);
 });
 
-test("the board has a column per stage with cards that say who, where and what they wait on", async ({ page }) => {
+test("every ticket is in a column by stage, with who has it and what it waits on", async ({ page }) => {
   await open(page);
   await expect(card(page, "ACME-241")).toBeVisible();
   const cols = await page.getByTestId("navigator-column").evaluateAll((els) => els.map((e) => e.getAttribute("data-stage")));
-  expect(cols).toEqual(["to_plan", "ready", "building", "in_review", "merged", "deployed"]);
+  expect(cols).toEqual(["not_started", "in_progress", "in_review", "done"]);
   const c = card(page, "ACME-246");
   await expect(c).toContainText("CoderHelm");
   await expect(c).toContainText("Pick a saved address at checkout");
-  await expect(c).toContainText("Waiting on ACME-241");
-  await expect(c.getByTestId("navigator-wait")).toContainText("Starts after ACME-241 merges");
-  await expect(c.getByTestId("navigator-wait")).not.toHaveAttribute("data-met", "");
-  await expect(card(page, "ACME-244").getByTestId("navigator-wait")).toHaveAttribute("data-met", "");
-  await expect(card(page, "ACME-249")).toContainText("Nobody");
+  await expect(c.getByTestId("navigator-wait")).toHaveText("Starts after ACME-241 merges");
+  // A rule that is met holds nothing, so it is not on the card.
+  await expect(card(page, "ACME-244").getByTestId("navigator-wait")).toHaveCount(0);
+  await expect(card(page, "ACME-249")).toContainText("Nobody yet");
   await expect(card(page, "ACME-251")).toContainText("Dana Ortiz");
   // The stuck ticket is marked on its card.
   await expect(card(page, "ACME-245")).toContainText("Stuck");
   await expect(c).toHaveAttribute("href", /\/navigator\/?\?item=ACME-246$/);
 });
 
-test("the board shows whole columns, scrolls a screenful at a time and reaches every stage", async ({ page }) => {
-  await open(page);
-  const scroller = page.getByTestId("navigator-board-scroller");
-  await expect(card(page, "ACME-241")).toBeVisible();
-  const inside = async (stage: string) =>
-    page.evaluate(([st]) => {
-      const sc = document.querySelector("[data-testid=navigator-board-scroller]") as HTMLElement;
-      const col = sc.querySelector(`[data-stage=${st}]`) as HTMLElement;
-      const r = col.getBoundingClientRect(), b = sc.getBoundingClientRect();
-      return r.left >= b.left - 1 && r.right <= b.right + 1;
-    }, [stage]);
-  // Four whole columns fit; the rest wait behind the arrow, and nothing is cut mid-card.
-  for (const st of ["to_plan", "ready", "building", "in_review"]) expect(await inside(st), st).toBe(true);
-  expect(await inside("deployed")).toBe(false);
-  await expect(page.getByTestId("navigator-board-prev")).toBeDisabled();
-  await page.getByTestId("navigator-board-next").click();
-  await expect.poll(() => inside("deployed")).toBe(true);
-  expect(await inside("merged")).toBe(true);
-  await expect(page.getByTestId("navigator-board-next")).toBeDisabled();
-  await expect(page.getByTestId("navigator-board-prev")).toBeEnabled();
-  await expect(scroller).toHaveAttribute("role", "region");
-  // The suggestions sit above the board as a row; no cards beside it.
-  const sugTop = (await page.getByTestId("navigator-suggestion-row").boundingBox())!.y;
-  const boardTop = (await page.getByTestId("navigator-board").boundingBox())!.y;
-  expect(sugTop).toBeLessThan(boardTop);
-  expect(await sideways(page)).toBeLessThanOrEqual(1);
-});
+for (const width of [1440, 1024, 800]) {
+  test(`every column is whole at ${width} px: nothing to scroll sideways, nothing cut`, async ({ page }) => {
+    await open(page, "scrum", {}, "/navigator", { width, height: 900 });
+    await expect(page.getByTestId("navigator-column")).toHaveCount(4);
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+    const cut = await page.getByTestId("navigator-main").evaluate((el) =>
+      [...el.querySelectorAll<HTMLElement>("*")].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && getComputedStyle(e).overflowX !== "visible").length,
+    );
+    expect(cut).toBe(0);
+  });
+}
 
 test("the order of work is waves, each with why", async ({ page }) => {
   await open(page);
-  await page.getByRole("link", { name: "Order of work" }).click();
+  await page.getByTestId("navigator-full-order").click();
   await expect(page).toHaveURL(/tab=order/);
   const waves = page.getByTestId("navigator-wave");
   await expect(waves).toHaveCount(5);
@@ -148,25 +139,32 @@ test("the order of work is waves, each with why", async ({ page }) => {
   await expect(waves.nth(2)).toContainText("Migration 0042 adds orders.delivery_window");
   await expect(waves.nth(2).getByTestId("navigator-card")).toHaveCount(2);
   await expect(waves.nth(4)).toContainText("ACME-250");
+  // And back to the sprint.
+  await page.getByTestId("navigator-order-back").click();
+  await expect(page).not.toHaveURL(/tab=/);
+  await expect(page.getByTestId("navigator-forecast")).toBeVisible();
 });
 
-test("an old link with view=order still opens the Order of work tab", async ({ page }) => {
+test("an old link with view=order still opens the full order", async ({ page }) => {
   await open(page, "scrum", {}, "/navigator?view=order");
   await expect(page.getByTestId("navigator-waves")).toBeVisible();
-  const tabs = page.getByRole("navigation", { name: "Navigator views" });
-  await expect(tabs.getByRole("link", { name: "Order of work" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Full order" })).toBeVisible();
 });
 
-test("the tabs work from the keyboard and name the current view", async ({ page }) => {
+test("what to start next: what can start comes first, each row says why, and opens its ticket", async ({ page }) => {
   await open(page);
-  const tabs = page.getByRole("navigation", { name: "Navigator views" });
-  await expect(tabs.getByRole("link", { name: "Board" })).toHaveAttribute("aria-current", "page");
-  await tabs.getByRole("link", { name: "Order of work" }).focus();
+  const rows = page.getByTestId("navigator-next-row");
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toHaveAttribute("data-key", "ACME-244");
+  await expect(rows.first()).toContainText("Can start now.");
+  await expect(page.locator('[data-testid=navigator-next-row][data-key="ACME-246"]')).toContainText("Starts after ACME-241 merges");
+  await rows.first().focus();
   await page.keyboard.press("Enter");
-  await expect(tabs.getByRole("link", { name: "Order of work" })).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/item=ACME-244/);
+  await expect(page.getByTestId("navigator-ticket")).toBeVisible();
 });
 
-test("an order rule can be added from the Order of work tab", async ({ page }) => {
+test("an order rule can be added from the full order", async ({ page }) => {
   const sent = await open(page, "scrum", {}, "/navigator?tab=order");
   await page.getByTestId("navigator-add-rule").click();
   const modal = page.getByTestId("navigator-rule-modal");
@@ -185,19 +183,22 @@ test("an order rule can be added from the Order of work tab", async ({ page }) =
 
 test("a suggestion says why, with the repo and path it read", async ({ page }) => {
   await open(page);
-  const s = sug(page, "Start ACME-251 after ACME-246 merges");
+  const s = sug(page, "sg-order-251");
+  await expect(s).toContainText("Start ACME-251 after ACME-246 merges");
   await expect(s).toContainText("Order");
+  await s.getByText("Why", { exact: true }).click();
   await expect(s.getByTestId("navigator-why")).toContainText("Read in the code");
   const ev = s.getByTestId("navigator-evidence");
   await expect(ev).toHaveCount(2);
   await expect(ev.first()).toContainText("acme/web");
   await expect(ev.first()).toContainText("receipt.tsx:31");
-  await expect(page.getByTestId("navigator-rail")).toContainText("4 open");
+  // Two stuck tickets and four suggestions.
+  await expect(page.getByTestId("navigator-decide").getByRole("heading", { level: 2 })).toContainText("6");
 });
 
 test("accepting a suggestion does it at once, and Undo takes a rule back", async ({ page }) => {
   const sent = await open(page);
-  const s = sug(page, "Start ACME-251 after ACME-246 merges");
+  const s = sug(page, "sg-order-251");
   await s.getByTestId("navigator-accept").click();
   await expect(s.getByTestId("navigator-suggestion-done")).toContainText("Rule added");
   expect(bodies(sent, "/api/navigator/suggestions/sg-order-251/accept")).toHaveLength(1);
@@ -211,7 +212,7 @@ test("accepting a suggestion does it at once, and Undo takes a rule back", async
 
 test("a suggestion the server refuses comes back with its words", async ({ page }) => {
   await open(page, "scrum", { failAccept: ["sg-give-251"] });
-  const s = sug(page, "Give ACME-251 to CoderHelm");
+  const s = sug(page, "sg-give-251");
   await s.getByTestId("navigator-accept").click();
   await expect(s.getByTestId("navigator-suggestion-error")).toContainText("already has a reviewer");
   await expect(s.getByTestId("navigator-accept")).toBeVisible();
@@ -220,24 +221,24 @@ test("a suggestion the server refuses comes back with its words", async ({ page 
 test("Not now is held a few seconds so it can be taken back, then sent", async ({ page }) => {
   await page.clock.install();
   const sent = await open(page);
-  const s = sug(page, "Plan ACME-249 before it is due to start");
-  await s.getByTestId("navigator-dismiss").click();
+  const s = sug(page, "sg-plan-249");
+  await notNow(page, "sg-plan-249");
   await expect(s.getByTestId("navigator-suggestion-done")).toContainText("Hidden until something changes");
   await s.getByTestId("navigator-undo").click();
   await expect(s.getByTestId("navigator-accept")).toBeVisible();
   await page.clock.runFor(7000);
   expect(bodies(sent, "/api/navigator/suggestions/sg-plan-249/dismiss")).toHaveLength(0);
-  await s.getByTestId("navigator-dismiss").click();
+  await notNow(page, "sg-plan-249");
   await page.clock.runFor(7000);
   await expect.poll(() => bodies(sent, "/api/navigator/suggestions/sg-plan-249/dismiss").length).toBe(1);
-  await expect(page.getByTestId("navigator-rail")).toContainText("3 open");
+  await expect(page.getByTestId("navigator-decide").getByRole("heading", { level: 2 })).toContainText("5");
 });
 
 test("a Not now the server can't save brings the suggestion back", async ({ page }) => {
   await page.clock.install();
   await open(page, "scrum", { failDismiss: true });
-  const s = sug(page, "Plan ACME-249 before it is due to start");
-  await s.getByTestId("navigator-dismiss").click();
+  const s = sug(page, "sg-plan-249");
+  await notNow(page, "sg-plan-249");
   await page.clock.runFor(7000);
   await expect(s.getByTestId("navigator-suggestion-error")).toBeVisible();
   await expect(s.getByTestId("navigator-accept")).toBeVisible();
@@ -253,14 +254,14 @@ test("stuck work says why and offers the next step", async ({ page }) => {
   await expect(rows.first()).toContainText("for 2d");
   await expect(rows.first()).toContainText("nobody has been asked");
   // Its action is the suggestion the server linked, so it lives in one place.
-  await expect(sug(page, "Ask Dana to review PR #412")).toHaveCount(0);
+  await expect(sug(page, "sg-review-245")).toHaveCount(0);
   await rows.first().getByTestId("navigator-stuck-action").click();
   await expect.poll(() => bodies(sent, "/api/navigator/suggestions/sg-review-245/accept").length).toBe(1);
   // It was done, so the row is gone and the server's words are said.
   await expect(page.getByTestId("toast")).toContainText("Asked Dana in Slack");
   await expect(page.getByTestId("navigator-stuck")).toHaveCount(1);
   // A row with no action still opens its ticket.
-  await rows.first().getByRole("link", { name: "Open ACME-249" }).click();
+  await rows.first().getByTestId("navigator-stuck-open").click();
   await expect(page.getByTestId("navigator-ticket")).toBeVisible();
 });
 
@@ -431,40 +432,51 @@ test("a missing give-back on one ticket does not hide it on the next", async ({ 
   await expect(page.getByTestId("navigator-give-back")).toBeVisible();
 });
 
-test("the arrows are measured again when a suggestion leaves the row", async ({ page }) => {
-  await page.clock.install();
-  await open(page, "scrum", {}, "/navigator", { width: 760, height: 900 });
-  const next = page.getByTestId("navigator-suggestion-row-next");
-  const cards = page.getByTestId("navigator-suggestion");
-  // Two cards fit at this width: with more there is more to the right.
-  await expect(cards.first()).toBeVisible();
-  expect(await cards.count()).toBeGreaterThan(2);
-  await expect(next).toBeEnabled();
-  // Not now on cards until two are left: nothing is left to scroll to, and
-  // the arrow says so without any scroll or resize.
-  while ((await cards.count()) > 2) {
-    await cards.first().getByTestId("navigator-dismiss").click();
-    await page.clock.runFor(7000);
-  }
-  await expect(next).toBeDisabled();
+test("a long list of decisions shows the first five and the rest on request", async ({ page }) => {
+  await open(page, "scrum", {
+    mutate: (d) => {
+      const s = d.suggestions.find((x) => x.id === "sg-par-244")!;
+      for (let n = 0; n < 6; n++) d.suggestions.push({ ...s, id: `sg-more-${n}` });
+    },
+  });
+  const rows = page.getByTestId("navigator-decide").getByRole("article");
+  await expect(rows).toHaveCount(5);
+  // Stuck work comes first.
+  await expect(rows.nth(0)).toHaveAttribute("data-testid", "navigator-stuck");
+  await expect(rows.nth(1)).toHaveAttribute("data-testid", "navigator-stuck");
+  const more = page.getByTestId("navigator-decide-more");
+  await expect(more).toHaveText("Show 7 more");
+  await more.click();
+  await expect(rows).toHaveCount(12);
+  await expect(more).toHaveText("Show fewer");
+});
+
+test("with nothing stuck and nothing to suggest, it says so", async ({ page }) => {
+  await open(page, "scrum", { mutate: (d) => { d.stuck = []; d.suggestions = []; } });
+  await expect(page.getByTestId("navigator-nothing-to-decide")).toContainText("Nothing is stuck");
 });
 
 test("the picker changes the board", async ({ page }) => {
   await open(page);
-  await page.getByRole("combobox", { name: "Board and sprint" }).click();
+  await page.getByRole("combobox", { name: "Sprint or board" }).click();
   await page.getByRole("option", { name: /Acme Platform flow/ }).click();
   await expect(page).toHaveURL(/board=b2/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Acme Platform flow");
+  // Always a way back.
+  await page.getByTestId("navigator-back-to-team").click();
+  await expect(page).not.toHaveURL(/board=/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Sprint 24");
 });
 
 // ── Kanban and the states that are not a board ──────────────────────
 
 test("a kanban board shows throughput and how old work in progress is, not a sprint forecast", async ({ page }) => {
   await open(page, "kanban");
-  await expect(page.getByTestId("navigator-throughput")).toContainText("6 finished in the last 14 days");
-  await expect(page.getByTestId("navigator-wipage")).toContainText("3 days old (median); the oldest, ACME-312, is 9 days old");
-  await expect(page.getByTestId("navigator-likely")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("days left");
+  await expect(page.getByTestId("navigator-headline")).toHaveText("6 finished in the last 14 days.");
+  await expect(page.getByTestId("navigator-basis")).toHaveText("Work in progress is usually 3 days old; the oldest, ACME-312, is 9 days old.");
+  await expect(page.getByTestId("navigator-badge")).toHaveCount(0);
+  await expect(page.getByTestId("navigator-days")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("ends");
 });
 
 test("loading shows skeletons, not an empty board", async ({ page }) => {
@@ -495,14 +507,13 @@ test("no active sprint, an empty board, Jira not connected, an old Jira app and 
 
 // ── Phone ────────────────────────────────────────────────────────────
 
-test("on a phone it is one column: decide, then next in order, then the board", async ({ page }) => {
+test("on a phone it is one column: what needs a decision, what to start next, then every ticket", async ({ page }) => {
   await open(page, "scrum", {}, "/navigator", PHONE);
   await expect(page.getByTestId("navigator-decide")).toBeVisible();
   const heads = await page.locator("main h2").allInnerTexts();
-  expect(heads.map((h) => h.replace(/\s+\d+$/, "").trim()).filter((h) => ["Decide", "Next in order", "Board"].includes(h))).toEqual(["Decide", "Next in order", "Board"]);
+  expect(heads.map((h) => h.replace(/\s+\d+$/, "").trim()).filter((h) => ["Needs a decision", "Start next", "All tickets"].includes(h))).toEqual(["Needs a decision", "Start next", "All tickets"]);
   await expect(page.getByTestId("navigator-column")).toHaveCount(0);
   await expect(page.getByTestId("navigator-next-row")).toHaveCount(5);
-  await expect(page.getByTestId("navigator-next-row").first()).toContainText("Starts after ACME-241 merges");
   expect(await sideways(page)).toBeLessThanOrEqual(1);
   // Thumb-sized targets.
   for (const b of await page.getByTestId("navigator-decide").getByRole("button").all()) {
@@ -537,7 +548,7 @@ test("axe: the board, the order, a ticket, a phone and the states", async ({ pag
   await expect(page.getByTestId("navigator-ticket-suggestions")).toBeVisible();
   await axe(page, "ticket with suggestions");
   await open(page, "kanban");
-  await expect(page.getByTestId("navigator-throughput")).toBeVisible();
+  await expect(page.getByTestId("navigator-headline")).toContainText("finished in the last");
   await axe(page, "kanban");
   await open(page, "scrum", {}, "/navigator", PHONE);
   await expect(page.getByTestId("navigator-decide")).toBeVisible();
@@ -592,7 +603,7 @@ test("an order suggestion read from the app map shows its reason and what each t
       d.unknowns.push("The app map is older than a month, so order is read from plans and pull requests only. Build the map again to include it.");
     },
   });
-  const s = sug(page, "Start ACME-249 after ACME-246 merges");
+  const s = sug(page, "sg-map-249");
   await expect(s.getByTestId("navigator-why")).toContainText("screen calls the endpoint ACME-246 changes");
   await expect(s.getByTestId("navigator-why")).toContainText("api/routes/orders.rs:42 called from web/src/checkout.tsx:88");
   await expect(s.getByTestId("navigator-evidence").first()).toContainText("acme/api");

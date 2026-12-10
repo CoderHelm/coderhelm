@@ -51,10 +51,15 @@ for (const [name, opts, path] of CASES) {
   });
 }
 
-test("a Jira app that sends no finished tickets never gets a confident zero", async ({ page }) => {
-  await openCourse(page, "week", undefined, [], { tweak: (d) => Object.assign(d.forecast, { done: 0, done_read: false, likely_done: null, range: null, at_risk: [] }) }, "/navigator?view=everyone");
+test("until the finished tickets are read there is no done count and no forecast, never a zero", async ({ page }) => {
+  await openCourse(page, "week", undefined, [], { week: { forecast: "undone" } }, "/navigator?view=everyone");
   const card = page.getByTestId("navigator-forecast");
-  await expect(card).toContainText("54 open");
-  await expect(card).not.toContainText("0 of 54");
-  await expect(card).not.toContainText("none finished");
+  await expect(page.getByTestId("navigator-badge")).toHaveText("No forecast yet");
+  await expect(page.getByTestId("navigator-headline")).toHaveText("42 tickets still open, with 3 of 9 working days left.");
+  await expect(page.getByTestId("navigator-basis")).toHaveText("Done tickets aren't counted yet, so there is no forecast.");
+  await expect(card).toContainText("42 open");
+  await expect(card).not.toContainText(/\b0\b/);
+  const done = page.locator('[data-testid="navigator-column"][data-stage="done"]');
+  await expect(done).toContainText("Done tickets aren\u2019t counted yet.");
+  await expect(done.locator("h3")).toHaveText(/\?$/);
 });

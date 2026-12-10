@@ -867,7 +867,7 @@ function CoursePage() {
             {data.view === "mine" ? "Your tickets" : "All tickets"}
           </SectionHeading>
           <div className="mt-3">
-            <AllTickets items={data.items} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} />
+            <AllTickets items={data.items} doneRead={data.forecast.done_read !== false} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} />
           </div>
         </section>
       </div>

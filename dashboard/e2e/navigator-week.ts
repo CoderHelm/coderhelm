@@ -1,9 +1,9 @@
 import { sprintDays } from "../src/lib/navigator-plan";
 import { STAGES, type CourseData, type CourseItem, type CourseSuggestion, type Stage } from "../src/lib/navigator";
 
-// A real-sized sprint for one team: 54 invented tickets with long titles,
+// A real-sized sprint for one team: 48 invented tickets with long titles,
 // eight people, some stuck, some with no plan, some likely late. Dana Ortiz,
-// who looks at the page, holds 7. `now` is the fixture clock.
+// who looks at the page, holds 8. `now` is the fixture clock.
 
 const DAY = 86_400_000;
 const PEOPLE = ["Dana Ortiz", "Marco Diaz", "Priya Raman", "Tomas Lindqvist", "Ayesha Rahman-Whitfield", "Jun Park", "Keiko Tanaka-Montgomery", "Samir Haddad"];
@@ -27,7 +27,7 @@ const TITLES = [
   "Let support staff resend a receipt from the order page, and record who sent it and when",
   "Log which carrier answered each rate request",
 ];
-const MIX: [Stage, number][] = [["to_plan", 15], ["ready", 9], ["building", 10], ["in_review", 8], ["merged", 5], ["deployed", 7]];
+const MIX: [Stage, number][] = [["to_plan", 15], ["ready", 9], ["building", 10], ["in_review", 8], ["merged", 4], ["deployed", 2]];
 const JIRA: Record<string, string> = { to_plan: "To Do", ready: "To Do", building: "In Progress", in_review: "In Review", merged: "Done", deployed: "Done" };
 
 function tickets(): CourseItem[] {
@@ -37,7 +37,7 @@ function tickets(): CourseItem[] {
     const pr = 900 + n;
     const ch = n % 9 === 4;
     const nobody = !ch && stage === "to_plan" && n % 4 === 2;
-    const dana = [1, 9, 17, 27, 35, 41, 47].includes(n);
+    const dana = [1, 9, 17, 27, 35, 41, 44, 47].includes(n);
     return {
       key,
       title: `${TITLES[(n * 7) % TITLES.length]}${["", ", for annual plans", ", in the warehouse app"][Math.floor(n / 18)]}`,
@@ -56,11 +56,13 @@ function tickets(): CourseItem[] {
 }
 
 /** `forecast`: at risk (the default), on track, or too little history to say. */
-export function week(view: "mine" | "everyone", now: number, opts: { forecast?: "risk" | "ok" | "early"; fields?: boolean } = {}): CourseData {
+export function week(view: "mine" | "everyone", now: number, opts: { forecast?: "risk" | "ok" | "early" | "undone"; fields?: boolean } = {}): CourseData {
   const mode = opts.forecast ?? "risk";
   // On track: the same sprint near its end, with only the last tickets open.
   const ended = (i: CourseItem, n: number): CourseItem => (mode === "ok" && n < 34 && n !== 31 ? { ...i, stage: "deployed", jira_status: "Done", run: null, waits_on: [], status_line: "In production" } : i);
   const all = tickets().map(ended);
+  // "undone": the sprint's finished tickets weren't read from Jira yet.
+  if (mode === "undone") all.splice(0, all.length, ...all.filter((i) => i.stage !== "merged" && i.stage !== "deployed"));
   const items = view === "mine" ? all.filter((i) => i.assignee.name === PEOPLE[0]) : all;
   const has = new Set(items.map((i) => i.key));
   const iso = (ms: number) => new Date(ms).toISOString();
@@ -85,7 +87,7 @@ export function week(view: "mine" | "everyone", now: number, opts: { forecast?: 
   const whose = `${view === "mine" ? "your part of the team's pace" : "the team's pace"} over its last 3 sprints`;
   const basis = likely(4.1) === items.length ? `${done} done. The other ${open.length} fit in the ${left}, at about ${pace} a day (${whose}).` : `${done} done, plus about ${pace} a day for the ${left} (${whose}).`;
   const rank: Partial<Record<Stage, number>> = { to_plan: 0, ready: 0, building: 1, in_review: 2 };
-  const at_risk = mode === "early" ? [] : [...open].reverse().sort((a, b) => rank[a.stage]! - rank[b.stage]!).slice(0, items.length - likely(4.1));
+  const at_risk = mode === "early" || mode === "undone" ? [] : [...open].reverse().sort((a, b) => rank[a.stage]! - rank[b.stage]!).slice(0, items.length - likely(4.1));
   const suggestions: CourseSuggestion[] = [
     { id: "sg-review", kind: "unblock", text: "Ask Priya to review PR #935", why: "Priya changed these files most lately and has no reviews waiting.", evidence: [{ text: "Priya reviewed the last 3 changes to this file", repo: "acme/web", path: "web/src/address/autocomplete.ts" }], action: { kind: "ask_review", label: "Ask Priya to review" }, keys: ["ACME-436"] },
     { id: "sg-fix", kind: "stuck", text: "Let CoderHelm fix the failing check", why: "The same check was fixed the same way twice this month.", evidence: [], action: { kind: "fix", label: "Ask CoderHelm to fix it" }, keys: ["ACME-438"] },
@@ -98,17 +100,17 @@ export function week(view: "mine" | "everyone", now: number, opts: { forecast?: 
     synced_at: ago(0.04),
     forecast: {
       total: items.length,
-      done,
-      done_read: true,
+      done: mode === "undone" ? null : done,
+      done_read: mode !== "undone",
       workdays_left: days.left,
       workdays_total: days.total,
       by_stage: by,
-      likely_done: mode === "early" ? null : likely(4.1),
+      likely_done: mode === "early" || mode === "undone" ? null : likely(4.1),
       at_risk: at_risk.map((i) => ({ key: i.key, reason: rank[i.stage] ? "More is open than the team's pace covers." : "Not started, and low in the order." })),
       days_left: 4,
-      pace: mode === "early" ? { state: "thin" } : { state: "ok", per_day: pace, sprints: 3, finished: 123, yours: view === "mine" },
-      basis: mode === "early" ? "Not enough history to forecast yet: it needs at least two finished sprints." : basis,
-      ...(opts.fields === false ? {} : { range: mode === "early" ? null : { low: likely(3.3), high: likely(4.9) }, added: view === "everyone" ? { tickets: 6, points: 11, keys: ["ACME-403", "ACME-408", "ACME-415", "ACME-424", "ACME-431", "ACME-440"] } : null }),
+      pace: mode === "early" || mode === "undone" ? { state: "thin" } : { state: "ok", per_day: pace, sprints: 3, finished: 123, yours: view === "mine" },
+      basis: mode === "early" || mode === "undone" ? (mode === "undone" ? "Done tickets aren't counted yet, so there is no forecast." : "Not enough history to forecast yet: it needs at least two finished sprints.") : basis,
+      ...(opts.fields === false ? {} : { range: mode === "early" || mode === "undone" ? null : { low: likely(3.3), high: likely(4.9) }, added: view === "everyone" ? { tickets: 6, points: 11, keys: ["ACME-403", "ACME-408", "ACME-415", "ACME-424", "ACME-431", "ACME-440"] } : null }),
     },
     items,
     rules: [],
@@ -126,9 +128,9 @@ export function week(view: "mine" | "everyone", now: number, opts: { forecast?: 
     ].filter((s) => has.has(s.key)),
     unknowns: ["Deploy state is unknown for acme/api: connect deployments to hold deploys in order there."],
     view,
-    counts: { mine: 7, everyone: 54 },
+    counts: mode === "undone" ? { mine: 6, everyone: 42 } : { mine: 8, everyone: 48 },
     sprints: [
-      { id: "s24", name: "Sprint 24", tickets: 54, chosen: true, team: true },
+      { id: "s24", name: "Sprint 24", tickets: 48, chosen: true, team: true },
       { id: "s31", name: "Platform sprint 9", tickets: 14, chosen: false, team: false },
       { id: "s89", name: "Mobile sprint 12, with the warehouse scanner pilot", tickets: 31, chosen: false, team: false },
     ],

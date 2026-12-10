@@ -65,8 +65,8 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** A shortfall this small against the whole sprint still counts as on track. */
 const CLOSE_ENOUGH = 0.05;
 
-/** Whether "done" can be said: an older Jira app sends only unfinished tickets, and then 0 is not an answer. */
-export const doneKnown = (f: CourseData["forecast"]) => f.done != null && (f.done_read !== false || f.done > 0);
+/** Whether "done" can be said: until the sprint's finished tickets were read from Jira, no number is an answer. */
+export const doneKnown = (f: CourseData["forecast"]) => f.done != null && f.done_read !== false;
 
 export function verdictOf(d: CourseData, now = Date.now()): Verdict {
   const f = d.forecast;
@@ -91,15 +91,18 @@ export function verdictOf(d: CourseData, now = Date.now()): Verdict {
   const done = f.done;
   const of = mine ? `your ${total}` : `${total}`;
   if (days?.ended) {
-    return { state: "ended", badge: "Ended", say: done == null ? `This sprint ended ${by}.` : `${done} of ${of} finished. The sprint ended ${by}.`, why: null };
+    return { state: "ended", badge: "Ended", say: done == null || !doneKnown(f) ? `This sprint ended ${by}.` : `${done} of ${of} finished. The sprint ended ${by}.`, why: null };
   }
   if (f.likely_done == null) {
     const when = days ? `, with ${days.left} of ${plural(days.total, "working day")} left` : "";
+    if (!doneKnown(f)) {
+      return { state: "early", badge: "No forecast yet", say: `${mine ? "Your " : ""}${plural(total, "ticket")} still open${when}.`, why: f.basis || "Done tickets aren\u2019t counted yet, so there is no forecast." };
+    }
     const tail = (f.basis ?? "").replace(/^Not enough history to forecast yet:\s*/i, "").replace(/^./, (c) => c.toUpperCase());
     return {
       state: "early",
       badge: "Too early to forecast",
-      say: done ? `${done} of ${of} done${when}.` : `${mine ? "Your " : ""}${plural(total, "ticket")}${doneKnown(f) ? ", none finished yet" : " still open"}${when}.`,
+      say: done ? `${done} of ${of} done${when}.` : `${mine ? "Your " : ""}${plural(total, "ticket")}, none finished yet${when}.`,
       why: `CoderHelm can’t say yet what else will finish.${tail ? ` ${tail}` : ""}`,
     };
   }
@@ -153,11 +156,20 @@ const GROUPS: { key: GroupKey; label: string; dot: string; stages: string[] }[] 
   { key: "done", label: "Done", dot: "bg-done-solid", stages: ["merged", "deployed", "done"] },
 ];
 
-export function groupsOf(items: CourseItem[]) {
-  const out = GROUPS.map((g) => ({ ...g, items: items.filter((i) => g.stages.includes(i.stage)) }));
+export interface Group {
+  key: GroupKey;
+  label: string;
+  dot: string;
+  items: CourseItem[];
+  /** The finished tickets weren't read: the group's count isn't known. */
+  unread?: boolean;
+}
+
+export function groupsOf(items: CourseItem[], doneRead = true): Group[] {
+  const out: Group[] = GROUPS.map((g) => ({ ...g, items: items.filter((i) => g.stages.includes(i.stage)), unread: g.key === "done" && !doneRead }));
   // A stage this dashboard doesn't know yet still shows its tickets.
   const rest = items.filter((i) => !GROUPS.some((g) => g.stages.includes(i.stage)));
-  return rest.length ? [...out, { key: "other" as const, label: "Other", dot: "bg-neutral-solid", stages: [], items: rest }] : out;
+  return rest.length ? [...out, { key: "other" as const, label: "Other", dot: "bg-neutral-solid", items: rest }] : out;
 }
 
 // ── What needs a decision ──────────────────────────────────────────────

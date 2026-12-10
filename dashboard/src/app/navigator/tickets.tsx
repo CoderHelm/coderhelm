@@ -9,21 +9,21 @@ import { memo, useState } from "react";
 import { buttonClass, focusRing } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/icons";
 import { waitingOn, type CourseItem } from "@/lib/navigator";
-import { groupsOf, type Filter, type Show } from "@/lib/navigator-plan";
+import { groupsOf, type Group, type Filter, type Show } from "@/lib/navigator-plan";
 import { itemLink, type Where } from "./parts";
 
 /** Cards a column starts with, and more once a filter has narrowed the list. */
 const FIRST = 6;
 const FIRST_FILTERED = 12;
 
-export function AllTickets({ items, filters, show, phone, where, onShow, onOpen }: { items: CourseItem[]; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void }) {
+export function AllTickets({ items, doneRead, filters, show, phone, where, onShow, onOpen }: { items: CourseItem[]; doneRead: boolean; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void }) {
   const on = filters.find((f) => f.key === show && f.keys);
   const list = on ? items.filter((i) => on.keys!.has(i.key)) : items;
   const lateLabel = filters.find((f) => f.key === "late")?.label ?? "Likely late";
   const flags = { lateLabel, stuck: filters.find((f) => f.key === "stuck")?.keys, late: filters.find((f) => f.key === "late")?.keys, noplan: filters.find((f) => f.key === "noplan")?.keys };
   // A filter with nothing in it isn't offered; the one in use always is.
   const chips = filters.filter((f) => f.key === on?.key || (f.keys?.size ?? 0) > 0);
-  const groups = groupsOf(list);
+  const groups = groupsOf(list, doneRead);
   const first = on ? FIRST_FILTERED : FIRST;
   const props = { where, flags, onOpen, first };
   return (
@@ -47,10 +47,10 @@ export function AllTickets({ items, filters, show, phone, where, onShow, onOpen 
               <h3 id={`stage-${g.key}`} className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs font-medium text-fg-secondary">
                 <span aria-hidden="true" className={`h-2 w-2 rounded-full ${g.dot}`} />
                 {g.label}
-                <span className="ml-auto font-normal text-numeric text-fg-muted">{g.items.length}</span>
+                <span className="ml-auto font-normal text-numeric text-fg-muted">{g.unread ? "?" : g.items.length}</span>
               </h3>
               <div className="space-y-2 p-2">
-                {g.items.length === 0 ? <p className="px-1 py-2 text-xs text-fg-muted">Nothing here.</p> : <Cards key={on?.key ?? "all"} items={g.items} boxed {...props} />}
+                {g.items.length === 0 ? <p className="px-1 py-2 text-xs text-fg-muted">{g.unread ? "Done tickets aren\u2019t counted yet." : "Nothing here."}</p> : <Cards key={on?.key ?? "all"} items={g.items} boxed {...props} />}
               </div>
             </section>
           ))}
@@ -161,7 +161,7 @@ export const TicketCard = memo(function TicketCard({ item, where, stuck, late, n
 });
 
 /** A phone: one fold per stage, the work in progress open. */
-function StageList({ groups, openAll, ...rest }: { groups: ReturnType<typeof groupsOf>; openAll: boolean } & Omit<CardsProps, "items">) {
+function StageList({ groups, openAll, ...rest }: { groups: Group[]; openAll: boolean } & Omit<CardsProps, "items">) {
   const start = groups.find((g) => g.key === "in_progress")?.key ?? groups[0]?.key;
   const [open, setOpen] = useState<Set<string>>(() => new Set(openAll ? groups.map((g) => g.key) : start ? [start] : []));
   const toggle = (k: string) =>
@@ -182,7 +182,7 @@ function StageList({ groups, openAll, ...rest }: { groups: ReturnType<typeof gro
               </span>
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${g.dot}`} />
               {g.label}
-              <span className="font-normal text-numeric text-fg-muted">{g.items.length}</span>
+              <span className="font-normal text-numeric text-fg-muted">{g.unread ? "?" : g.items.length}</span>
             </button>
           </h3>
           {open.has(g.key) && (

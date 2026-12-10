@@ -100,14 +100,14 @@ export interface Forecast {
   by_stage: Partial<Record<Stage, number>>;
   /** What the forecast leaves out: exactly `total - likely_done` tickets, named. Empty when the forecast covers the sprint, or when there is no forecast. */
   at_risk: { key: string; reason: string }[];
-  /** Tickets already finished. */
-  done?: number;
+  /** Tickets already finished; null until they were read from Jira. */
+  done?: number | null;
   /** Calendar days until the sprint ends (0 once it has). */
   days_left?: number;
   /** Working days until the sprint ends, today included, and how many it has in all: `done + pace.per_day x workdays_left` is `likely_done`. */
   workdays_left?: number;
   workdays_total?: number | null;
-  /** False when the read left out the tickets finished in Jira, so "done" is only what merged. */
+  /** False until the sprint's finished tickets were read from Jira: then neither "done" nor a forecast can be said. */
   done_read?: boolean;
   /** The pace the forecast uses: the team's, or (`yours`) the viewer's part of it. `thin` when there was too little history to forecast. */
   pace?: { state: "ok" | "thin"; per_day?: number; sprints?: number; finished?: number; yours?: boolean } | null;
