@@ -308,6 +308,12 @@ function FeatureRow({ f, limit, total, onLimit, onResume, busy }: { f: UsageSpen
         <span className={`${ROW_NAME} ${muted ? "text-fg-muted" : "font-medium text-fg"}`}>{f.label}</span>
         <Money usd={f.usd} total={total} muted={muted} />
         <span className="shrink-0 text-xs tabular-nums text-fg-muted sm:order-2">{count(f.calls, "call")}</span>
+        {/* Beside the calls on a phone too, so the two buttons below it keep their own line. */}
+        {note && limit.paused && (
+          <span className="shrink-0 sm:order-3">
+            <StatusPill tone="error">{note}</StatusPill>
+          </span>
+        )}
         {limit && (
           <span className="flex shrink-0 items-center justify-end gap-2 max-sm:ml-auto sm:order-4">
             {limit.paused && (
@@ -320,9 +326,7 @@ function FeatureRow({ f, limit, total, onLimit, onResume, busy }: { f: UsageSpen
             </button>
           </span>
         )}
-        {note && (
-          <span className="min-w-0 text-xs tabular-nums text-warn max-sm:w-full sm:order-3">{limit.paused ? <StatusPill tone="error">{note}</StatusPill> : note}</span>
-        )}
+        {note && !limit.paused && <span className="min-w-0 text-xs tabular-nums text-warn max-sm:w-full sm:order-3">{note}</span>}
         <span aria-hidden="true" className="hidden flex-1 sm:order-3 sm:block" />
       </div>
       <ShareBar share={total > 0 ? f.usd / total : 0} muted={muted} />
