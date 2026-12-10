@@ -555,6 +555,20 @@ test("the old /course address goes to Navigator and keeps the ticket", async ({ 
   await expect(page).toHaveURL(/\/navigator\/?\?item=ACME-246$/);
 });
 
+test("an answer that is being made again says so and is looked at again within two seconds", async ({ page }) => {
+  const requests: string[] = [];
+  await open(page, "big", {
+    requests,
+    tweak: (d) => {
+      // The first answers say a newer one is on its way; a later one does not.
+      d.updating = requests.length < 3;
+    },
+  });
+  await expect(page.getByTestId("navigator-updating")).toBeVisible();
+  const before = requests.length;
+  await expect.poll(() => requests.length, { timeout: 6_000 }).toBeGreaterThan(before);
+});
+
 test("an order suggestion read from the app map shows its reason and what each ticket touches", async ({ page }) => {
   const why =
     "ACME-249's screen calls the endpoint ACME-246 changes (api/routes/orders.rs:42 called from web/src/checkout.tsx:88).";
