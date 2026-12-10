@@ -9,6 +9,14 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 10, 2026: Navigator says whether the sprint is on track, and what to decide
+
+- **The answer first.** One sentence says how many tickets should finish by the end of the sprint and how many probably won't. Under it is the sum, so you can check it: what is done, plus the team's pace times the working days left. Press any number to see its tickets.
+- **What to decide.** The next part is a short list of what needs a person: a blocked ticket, a review nobody picked up, work that should drop or wait. Each row names who has the turn and opens the exact ticket, pull request or run.
+- **Every ticket is counted once.** The tickets are in one list by where they are now, with titles in full. The whole order is one click away, and so is the way back.
+- **It remembers your view.** It opens on Mine, or on Everyone if that is what you picked last. Switching sprints or boards always has a way back to your team's.
+- **No false zero.** When finished tickets are not known yet, the page says so and gives no done count and no forecast. Until a Jira site has the newest CoderHelm app, "added since the sprint started" is left out. See [Navigator](/getting-started/navigator). ([coderhelm-platform#1071](https://github.com/CoderHelm/coderhelm-platform/pull/1071))
+
 ## December 10, 2026: Where tokens went shows any month, and what its dollars come from
 
 - **Pick a period.** The Token limit page shows today, 7 days, this month, last month or an earlier month, and a month is compared with the same days of the one before. Today and 7 days are your own days. Months from before spend was recorded call by call show only their token total.

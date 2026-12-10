@@ -9,7 +9,11 @@ import { skipLanding } from "./needs-data";
 // light and dark.
 
 test.skip(!SHOTS_DIR, "LANDING_SHOTS_DIR not set");
-test.beforeEach(({ page }) => prepare(page));
+test.beforeEach(async ({ page }) => {
+  await prepare(page);
+  // The pictures show the whole team's sprint, so the switch says so.
+  await page.addInitScript(() => localStorage.setItem("coderhelm:navigator-view", "everyone"));
+});
 
 test.describe("desktop", () => {
   test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 2400 } });
