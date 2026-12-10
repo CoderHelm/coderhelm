@@ -907,7 +907,8 @@ export const api = {
 
   // Token limits: three monthly limits, each optional.
   getBudget: () => request<BudgetInfo>("/api/settings/budget"),
-  updateBudget: (limits: TokenLimitsInput) =>
+  /** Saves the limits it is given: the three monthly ones together, the ones on a single run each on its own. */
+  updateBudget: (limits: (TokenLimitsInput & RunLimitsInput) | RunLimitsInput) =>
     request<void>("/api/settings/budget", {
       method: "PUT",
       body: JSON.stringify(limits),
@@ -3950,6 +3951,17 @@ export interface BudgetInfo {
   legacy: boolean;
   max_tokens: number;
   limit_counts_cache: boolean;
+  /** The limits on a single run: the team's, or their defaults. Missing from an older gateway. */
+  max_run_tokens?: number;
+  max_run_day_tokens?: number;
+  stale_pr_days?: number;
+}
+
+/** The limits on a single run, as saved: null = back to the default. */
+export interface RunLimitsInput {
+  max_run_tokens?: number | null;
+  max_run_day_tokens?: number | null;
+  stale_pr_days?: number | null;
 }
 
 export interface ModelProviderConfig {
