@@ -907,7 +907,8 @@ export const api = {
 
   // Token limits: three monthly limits, each optional.
   getBudget: () => request<BudgetInfo>("/api/settings/budget"),
-  updateBudget: (limits: TokenLimitsInput) =>
+  /** Saves the limits it is given: the three monthly ones together, the ones on a single run each on its own. */
+  updateBudget: (limits: (TokenLimitsInput & RunLimitsInput) | RunLimitsInput) =>
     request<void>("/api/settings/budget", {
       method: "PUT",
       body: JSON.stringify(limits),
@@ -1488,6 +1489,8 @@ export const api = {
   /** The latest plan for a repository (every repository's without one), the actions taken and the pull requests kept open. */
   getStaleActivity: (repo?: string) =>
     request<StaleActivity>(`/api/reviewer/stale${repo ? `?repo=${encodeURIComponent(repo)}` : ""}`),
+  /** The team's open waits, oldest first: what each waits for, why, until when and what happens next. Admin. */
+  getOpenWaits: () => request<OpenWaits>(`/api/runs/waits`),
   /** Works the plan out again now, changing nothing on GitHub. */
   previewStale: (repo: string) =>
     request<{ queued: boolean }>(`/api/reviewer/stale/preview`, { method: "POST", body: JSON.stringify({ repo }) }),
@@ -2201,6 +2204,29 @@ export interface StaleLogEntry {
   why: string;
   by: string;
   run_id: string;
+}
+
+/** One finished run still waiting on something, as the open waits page lists it. */
+export interface OpenWait {
+  run_id: string;
+  title: string;
+  repo: string;
+  pr_number: number;
+  code: string;
+  /** Plain words for what it waits on. */
+  what: string;
+  /** Why, in the run's own words; empty when the record does not say. */
+  why: string;
+  /** When its next step is due, in epoch seconds. */
+  until: number;
+  /** When the wait began, in epoch seconds. */
+  since: number;
+  /** What happens next. */
+  next: string;
+}
+
+export interface OpenWaits {
+  waits: OpenWait[];
 }
 
 export interface StaleActivity {
@@ -3925,6 +3951,17 @@ export interface BudgetInfo {
   legacy: boolean;
   max_tokens: number;
   limit_counts_cache: boolean;
+  /** The limits on a single run: the team's, or their defaults. Missing from an older gateway. */
+  max_run_tokens?: number;
+  max_run_day_tokens?: number;
+  stale_pr_days?: number;
+}
+
+/** The limits on a single run, as saved: null = back to the default. */
+export interface RunLimitsInput {
+  max_run_tokens?: number | null;
+  max_run_day_tokens?: number | null;
+  stale_pr_days?: number | null;
 }
 
 export interface ModelProviderConfig {
