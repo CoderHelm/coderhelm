@@ -4,6 +4,7 @@ import { ClientShell } from "@/components/client-shell";
 import { RouteHead } from "@/components/route-head";
 import { THEME_COLOR } from "@/lib/link-preview";
 import { GoogleAnalytics } from "@/components/google-analytics";
+import { ErrorReporting } from "@/components/error-reporting";
 import { BOOT_RECOVERY_SCRIPT, BOOT_STYLE } from "@/lib/boot-recovery";
 
 export const metadata: Metadata = {
@@ -49,6 +50,7 @@ export default function RootLayout({
       <body className="bg-canvas text-fg min-h-screen antialiased">
         <RouteHead />
         <GoogleAnalytics />
+        <ErrorReporting />
         <ClientShell>{children}</ClientShell>
       </body>
     </html>

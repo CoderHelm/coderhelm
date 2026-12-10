@@ -898,9 +898,10 @@ export const api = {
 
   // Usage
   getUsage: () => request<UsageInfo>("/api/usage"),
-  // Where tokens went: today and 7 days by feature and by run or pull request.
-  getUsageWhere: () => request<UsageWhere>("/api/usage/where"),
-  /** Sets (or with null clears) a feature's daily ceiling, or resumes a paused feature for the day. */
+  /** One period of "Where tokens went": `today`, `week` or a month (`2026-11`). `since` is the viewer's own midnight the period starts at. */
+  getUsageSpend: (period: string, since?: string) =>
+    request<UsageSpend>(`/api/usage/spend?${new URLSearchParams({ period, ...(since ? { since } : {}) }).toString()}`),
+  /** Sets (or with null clears) a feature's daily limit, or resumes a paused feature for the day. */
   updateUsageWatch: (body: { feature: string; ceiling_usd: number | null } | { feature: string; resume: true }) =>
     request<void>("/api/usage/watch", { method: "PUT", body: JSON.stringify(body) }),
 
@@ -3173,6 +3174,8 @@ export interface RunDraftHold {
   since?: string | null;
   /** A person must act: a reason only a person has (the platform's typed hand-off). Older gateways leave it out. */
   needs_person?: boolean | null;
+  /** When CoderHelm looks again and what happens then, one sentence. Older gateways leave it out. */
+  until?: string | null;
 }
 
 /** Where a finished run's pull request stands on its way to merge: the one reason that is true now. */
@@ -3346,7 +3349,7 @@ export interface RunDetail extends Run {
 export interface RunCheck {
   name: string;
   /** Where it stands. A required check that hasn't reported yet is `queued`. */
-  state: "passed" | "failed" | "running" | "queued" | "skipped";
+  state: "passed" | "failed" | "running" | "waiting" | "queued" | "skipped";
   /** GitHub's own conclusion (success, failure, timed_out, …); null until it completes. */
   conclusion: string | null;
   /** The repository requires it to merge. */
@@ -3354,6 +3357,8 @@ export interface RunCheck {
   started_at: string | null;
   completed_at: string | null;
   url: string | null;
+  /** For a `waiting` check: the environment whose reviewers must approve it in GitHub, when GitHub says. */
+  environment?: string | null;
 }
 
 /** The checks on a run's pull request, on one commit. */
@@ -3362,7 +3367,9 @@ export interface RunChecks {
   sha: string;
   /** Failed, running, queued, passed, skipped, then by name. */
   items: RunCheck[];
-  counts: { passed: number; failed: number; running: number; queued: number; skipped: number };
+  counts: { passed: number; failed: number; running: number; queued: number; skipped: number; waiting?: number };
+  /** Seconds a check may run before it is past this repository's usual; null until the repository has a usual. */
+  slow_after_secs?: number | null;
 }
 
 /** The reviewer's review of a run's own pull request. */
@@ -3755,6 +3762,8 @@ export interface WorkflowSettings {
 /** One feature's share of the month (all four parts). */
 export interface FeatureUsage {
   feature: string;
+  /** The feature's name as people see it. */
+  label?: string;
   total_tokens: number;
   tokens_in: number;
   cache_read_tokens: number;
@@ -3762,39 +3771,98 @@ export interface FeatureUsage {
   tokens_out: number;
 }
 
-/** One feature's spend in the "Where tokens went" view. */
-export interface UsageWhereFeature {
-  feature: string;
+/** A feature's daily limit, and where today (UTC) stands against it. */
+export interface UsageDailyLimit {
   usd: number;
-  calls: number;
+  /** False when it is the default CoderHelm works out from a usual day. */
+  set_by_team: boolean;
+  spent_usd: number;
   usual_day_usd: number;
-  ceiling_usd: number;
-  own_ceiling: boolean;
-  pausable: boolean;
   paused: boolean;
-  flagged: boolean;
-  unattributed: boolean;
+  resumed: boolean;
+  /** Today is over three times a usual day, and over a small floor. */
+  over_usual: boolean;
 }
 
-/** One run or pull request that spent. */
-export interface UsageWhereSubject {
+/** One feature's spend in a period. */
+export interface UsageSpendFeature {
   feature: string;
-  subject: string;
+  label: string;
   usd: number;
   calls: number;
-  repeated: boolean;
+  /** Null for work a limit never pauses, and for a month that is over. */
+  daily_limit: UsageDailyLimit | null;
 }
 
-export interface UsageWhere {
-  day: string;
-  today: UsageWhereFeature[];
-  week: UsageWhereFeature[];
-  unattributed_today_usd: number;
-  unattributed_week_usd: number;
-  top_today: UsageWhereSubject[];
-  top_week: UsageWhereSubject[];
-  repeated: UsageWhereSubject[];
-  hourly_rows: number;
+/** Dollars per million tokens. */
+export interface TokenPrices {
+  input: number;
+  output: number;
+  cache_read: number;
+  cache_write_5m: number;
+  cache_write_1h: number;
+}
+
+/** One model's tokens, its list prices today, and what its calls were recorded at. */
+export interface UsageSpendModel {
+  model: string;
+  calls: number;
+  tokens_in: number;
+  tokens_out: number;
+  cache_read: number;
+  cache_write_5m: number;
+  cache_write_1h: number;
+  /** Cache writes from before the two lifetimes were counted apart. */
+  cache_write_unsplit: number;
+  usd: number;
+  price: TokenPrices & { long_prompt?: TokenPrices & { over_tokens: number } };
+  /** False when the price list doesn't have the model: costed at the highest known price. */
+  in_price_list: boolean;
+  /** Tokens times today's prices is not `usd`. */
+  priced_differently: boolean;
+}
+
+/** One pull request, or one ticket with its runs, that spent. */
+export interface UsageSpender {
+  kind: "pull_request" | "run";
+  repo: string | null;
+  number: number | null;
+  ticket: string | null;
+  title: string;
+  run_id: string | null;
+  session_id: string | null;
+  features: string[];
+  usd: number;
+  calls: number;
+  days: number;
+}
+
+export interface UsageSpend {
+  /** `today`, `week` or a month, `2026-11`. */
+  period: string;
+  /** When the period began. */
+  from: string;
+  /** Why the days are UTC days; null when they are the viewer's own. */
+  utc_days: "month" | "part_hour" | "hours_not_kept" | "not_given" | null;
+  month: { days_so_far: number; days: number; over: boolean } | null;
+  /** Every month with tokens, newest first. `detailed` is false for one that has only its token total. */
+  months: { month: string; tokens: number; detailed: boolean }[];
+  /** False when this period has only its token total: no dollars, features or models. */
+  detailed: boolean;
+  total: { usd: number; calls: number; tokens: number };
+  /** The month before over its first `days`; `usd` is null when those days weren't counted call by call. */
+  compare: { month: string; days: number; usd: number | null } | null;
+  features: UsageSpendFeature[];
+  /** Part of the total from before calls were counted by feature and model. */
+  not_split_usd: number;
+  models: UsageSpendModel[];
+  prices: { source: string; checked: string; provider: string };
+  /** CoderHelm's own search embeddings, not in the total. */
+  embeddings_usd: number;
+  top: UsageSpender[];
+  /** The first day runs and pull requests are known for, when later than the period's start. */
+  top_since: string | null;
+  limits_reset_at: string;
 }
 
 export interface UsageInfo {
