@@ -9,6 +9,12 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 9, 2026: Risky tickets can be tried twice, and CoderHelm keeps the better attempt
+
+- **The second attempt now starts.** Where your record shows the lighter model returning enough per dollar that two attempts on it beat one stronger attempt, a risky ticket is tried twice: each attempt is its own run on its own branch, with half of the earned budget and a different strategy. Together they never pass the earned budget or your limits.
+- **Only the kept pull request is marked ready.** Both open as drafts labelled `coderhelm-attempt`. Once their checks have settled, CoderHelm keeps the one CI and people prefer, closes the other with one short line and deletes its branch, and the ticket gets one comment. If one attempt stops the other goes on alone.
+- **The strategy board says what happened.** The two attempts line reads on or off, then the last pairs' results. Turning it off stops new pairs; one already running finishes. ([coderhelm-platform#1053](https://github.com/CoderHelm/coderhelm-platform/pull/1053))
+
 ## December 9, 2026: For you opens fast, and fills in Navigator's stuck work after
 
 - **The page no longer waits on Navigator or on a slow Jira.** For you shows your pull requests, runs and sprint as soon as they are read; Navigator's stuck work, plans and security findings arrive a moment later, each into its own place, with a line saying what is still loading. A part that can't be read says so in a line instead of holding the page.
