@@ -113,14 +113,22 @@ test("strategies: every strategy, its budget and why it moved", async ({ page })
 // limit the team set, and how the dollars are worked out.
 test.describe("token limits", () => {
   test.use({ timezoneId: "America/New_York", locale: "en-US" });
-  test("token-limits and token-prices: daily limits and the prices behind the total", async ({ page }) => {
-    await mockSpendApi(page, SITE);
-    await page.goto("/settings/budget/");
-    const where = page.getByTestId("where-tokens-went");
-    await where.getByRole("button", { name: "Today", exact: true }).click();
-    await expect(where.getByText("Paused at $25")).toBeVisible();
-    await capture(page, "token-limits", where);
-    await where.getByText("How this is worked out").click();
-    await capture(page, "token-prices", where.locator("details"));
-  });
+  for (const [prefix, width] of [["", 1440], ["phone-", 390]] as const) {
+    test(`${prefix}token-limits and ${prefix}token-prices: daily limits and the prices behind the total`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 3000 });
+      await mockSpendApi(page, SITE);
+      await page.goto("/settings/budget/");
+      const where = page.getByTestId("where-tokens-went");
+      if (prefix) {
+        await where.getByRole("combobox", { name: "Period" }).click();
+        await page.getByRole("option", { name: "Today" }).click();
+      } else await where.getByRole("button", { name: "Today", exact: true }).click();
+      await expect(where.getByText("Paused at $25")).toBeVisible();
+      await capture(page, `${prefix}token-limits`, where);
+      // Back to the dashboard's own colors: the picture before mirrored them.
+      await page.reload();
+      await where.getByText("How this is worked out").click();
+      await capture(page, `${prefix}token-prices`, where.locator("details"));
+    });
+  }
 });

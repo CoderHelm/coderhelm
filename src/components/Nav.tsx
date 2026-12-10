@@ -32,7 +32,7 @@ export default function Nav() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 9l6 6 6-6" />
                 </svg>
               </summary>
-              <div className="absolute left-0 top-full mt-4 grid w-[600px] grid-cols-3 gap-6 rounded-xl border border-line bg-surface p-5 shadow-[0_12px_32px_-16px_rgba(24,24,27,0.25)]">
+              <div className="absolute left-0 top-full mt-4 grid w-[740px] grid-cols-[1.2fr_1.2fr_1fr_1fr] gap-5 rounded-xl border border-line bg-surface p-5 shadow-[0_12px_32px_-16px_rgba(24,24,27,0.25)]">
                 {groups.map((g) => (
                   <div key={g.title}>
                     <p className="text-[13px] font-medium text-text-primary">{g.title}</p>

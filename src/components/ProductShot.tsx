@@ -10,15 +10,16 @@ export function ProductShot({ id, sizes, priority = false, className = "" }: { i
   const img = s.desktop;
   const base = img.src.replace(/\.png$/, "");
   const set = (ext: string) => (s.only ? `${base}-${s.only}.${ext} ${s.only}w` : `${base}-1280.${ext} 1280w, ${base}-2400.${ext} ${s.large ?? 2400}w`);
-  // Phones get a crop without the dashboard's menu, so the words stay readable.
+  // Phones get a crop without the dashboard's menu, or the page as a phone
+  // shows it, so the words stay readable.
   const phoneBase = s.phone?.src.replace(/\.png$/, "");
-  const phoneSet = (ext: string) => `${phoneBase}-1280.${ext} 1280w`;
+  const phoneSet = (ext: string) => `${phoneBase}-${s.phone?.width}.${ext} ${s.phone?.width}w`;
   return (
     <picture className={className}>
       {s.phone && (
         <>
-          <source media="(max-width: 639px)" type="image/avif" srcSet={phoneSet("avif")} sizes={sizes} />
-          <source media="(max-width: 639px)" type="image/webp" srcSet={phoneSet("webp")} sizes={sizes} />
+          <source media="(max-width: 639px)" type="image/avif" srcSet={phoneSet("avif")} sizes={sizes} width={s.phone.width} height={s.phone.height} />
+          <source media="(max-width: 639px)" type="image/webp" srcSet={phoneSet("webp")} sizes={sizes} width={s.phone.width} height={s.phone.height} />
         </>
       )}
       <source type="image/avif" srcSet={set("avif")} sizes={sizes} />

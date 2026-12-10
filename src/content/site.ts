@@ -244,7 +244,7 @@ const home: Page = {
           items: [
             "When reviews, ticket runs or the app map reach their daily limit, that work pauses until midnight UTC and admins get an email. An admin can change the limit or resume it for the day.",
             "One run stops and waits for a person at 4 million tokens, or at 2 million in a day. Monthly token limits for the whole team are there when you want them.",
-            "Spend is split by feature and model, with the list price behind every dollar, and the runs and pull requests that spent most are named. A feature far over its usual day is marked.",
+            "Spend is split by feature and model, with the list prices it is worked out from, and the runs and pull requests that spent most are named. A feature far over its usual day is marked.",
           ],
         },
         {
@@ -257,7 +257,7 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "Where tokens went", text: "Today for a made up team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
+            { title: "Where tokens went", text: "Today for an example team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
           ],
         },
       ],
@@ -1613,7 +1613,7 @@ const navigatorPage: Page = {
       id: "overview",
       heading: "The sprint, on one page",
       blocks: [
-        { type: "shot", shot: "homeNavigatorMine", caption: "Navigator for a made up team, opened on Mine: the sprint switcher, the forecast and a stuck pull request with the fact behind it." },
+        { type: "shot", shot: "homeNavigatorMine", caption: "Navigator for an example team, opened on Mine: the sprint switcher, the forecast and a stuck pull request with the fact behind it." },
         {
           type: "list",
           items: [
@@ -1643,7 +1643,7 @@ const navigatorPage: Page = {
             "Work blocked by other stuck work.",
           ],
         },
-        { type: "shot", shot: "homeNavigator", caption: "The board and the forecast for a made up team: two stuck items with the next step on each, suggestions with the files they rest on, and the board by stage." },
+        { type: "shot", shot: "homeNavigator", caption: "The board and the forecast for an example team: two stuck items with the next step on each, suggestions with the files they rest on, and the board by stage." },
       ],
     },
     {
@@ -1668,7 +1668,7 @@ const navigatorPage: Page = {
           type: "p",
           text: "Rules come from a person on the page, in Chat or through an AI tool, from a Jira Blocks link, from the waits a plan or a run already had, and from CoderHelm's suggestions, which hold only after a person accepts them. A start rule is written to Jira as a Blocks link when your Jira account is linked.",
         },
-        { type: "shot", shot: "homeNavigatorOrder", caption: "The order of work for a made up team: the tickets as waves, what can start now and what starts after what, with a form to add a rule." },
+        { type: "shot", shot: "homeNavigatorOrder", caption: "The order of work for an example team: the tickets as waves, what can start now and what starts after what, with a form to add a rule." },
       ],
     },
     {
@@ -1732,7 +1732,7 @@ const openPullRequests: Page = {
       id: "list",
       heading: "One list, grouped by whose turn it is",
       blocks: [
-        { type: "shot", shot: "homePrs", caption: "The Pull requests list for a made up team, grouped by whose turn it is, with one pull request open beside the list." },
+        { type: "shot", shot: "homePrs", caption: "The Pull requests list for an example team, grouped by whose turn it is, with one pull request open beside the list." },
         {
           type: "list",
           items: [
@@ -1752,7 +1752,7 @@ const openPullRequests: Page = {
           type: "p",
           text: "The overview puts one mark for every open pull request at its age since it was ready for review, in six stages: draft, first review, in review, blocked, CoderHelm working and approved. A shape says who opened it, and dashed lines show your own p50, p85 and p95 cycle times from the last 90 days. Drag across a cluster, or press Select past p85, and the chart says what the selection has more of than the rest. Click a mark to open that pull request.",
         },
-        { type: "shot", shot: "homePrsAging", caption: "The aging chart for a made up team: 50 open pull requests by stage, with p50, p85 and p95 lines and the marks past p85 in orange." },
+        { type: "shot", shot: "homePrsAging", caption: "The aging chart for an example team: 50 open pull requests by stage, with p50, p85 and p95 lines and the marks past p85 in orange." },
       ],
     },
     {
@@ -1763,7 +1763,7 @@ const openPullRequests: Page = {
           type: "p",
           text: "A pull request shows whether it is approved, whether CoderHelm's review has run, and what its required checks are doing. When a check fails and CoderHelm is working on it, the row says so with the round it is on. An open pull request has a Path to merge that lists what still stands between it and a merge, and a wait ledger of where its time went.",
         },
-        { type: "shot", shot: "homePrsOverview", caption: "The overview for a made up team: the verdict, tiles for stale, failures and reviewed, and three pull requests that need attention, each with an owner and an age." },
+        { type: "shot", shot: "homePrsOverview", caption: "The overview for an example team: the verdict, tiles for stale, failures and reviewed, and three pull requests that need attention, each with an owner and an age." },
       ],
     },
     {
@@ -1866,7 +1866,7 @@ const rewards: Page = {
       id: "board",
       heading: "The strategy board",
       blocks: [
-        { type: "shot", shot: "homeStrategies", caption: "The Strategies and earned budget board for a made up team: each strategy with its budget, value per dollar, results and why it moved." },
+        { type: "shot", shot: "homeStrategies", caption: "The Strategies and earned budget board for an example team: each strategy with its budget, value per dollar, results and why it moved." },
         {
           type: "p",
           text: "Open Learning, then Strategies and earned budget. Every agent's strategies are listed with their budget factor, value per dollar, settled and provisional results and a sentence on why they moved. Admins can retire or bring back a strategy, set the independent check's daily budget or turn it off, and turn the two attempts off. The same page shows the check's results.",
@@ -1893,7 +1893,7 @@ const tokenLimits: Page = {
     "Daily limits in dollars for each kind of automatic work, limits on a single run, monthly token limits for the team, and spend by feature and model with the prices behind it.",
   h1: "You decide what it spends",
   lede:
-    "Each kind of automatic work has its own daily limit, a single run can only go so far, and one page shows where every dollar went and how it was worked out.",
+    "Each kind of automatic work has its own daily limit, a single run can only go so far, and one page shows where the spend went and how it was worked out.",
   heroCta: { label: "Read the token limits docs", href: `${SITE.docsUrl}/concepts/token-limits/` },
   sections: [
     {
@@ -1913,7 +1913,7 @@ const tokenLimits: Page = {
             "A feature that spent over three times its usual day is marked on the page.",
           ],
         },
-        { type: "shot", shot: "homeTokenLimits", caption: "Where tokens went, today, for a made up team: the app map is paused at its daily limit and ticket runs have a limit the team set." },
+        { type: "shot", shot: "homeTokenLimits", caption: "Where tokens went, today, for an example team: the app map is paused at its daily limit and ticket runs have a limit the team set." },
       ],
     },
     {
@@ -1932,13 +1932,13 @@ const tokenLimits: Page = {
     },
     {
       id: "spend",
-      heading: "Every dollar has a name and a price",
+      heading: "See what it spent, and at what price",
       blocks: [
         {
           type: "p",
           text: "Admins can look at today, the last 7 days, this month or an earlier one. Spend is split by feature and by model, and the runs and pull requests that spent most are listed by name. The dollars are an estimate from Anthropic's published prices, and the page shows the tokens, the price and the cost for each model.",
         },
-        { type: "shot", shot: "homeTokenPrices", caption: "How this is worked out, for a made up team: each model's tokens, its price per million and its cost, down to the total." },
+        { type: "shot", shot: "homeTokenPrices", caption: "How this is worked out, for an example team: each model's tokens, its price per million and its cost, down to the total." },
         {
           type: "actions",
           items: [
@@ -1996,7 +1996,8 @@ export function mdPath(page: Page): string {
 export const featureGroups: { title: string; slugs: string[] }[] = [
   { title: "Write and review", slugs: ["setup", "pull-requests", "open-pull-requests", "navigator", "reviewer", "stale-pull-requests", "maintenance"] },
   { title: "In production", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
-  { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills", "rewards", "token-limits"] },
+  { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills"] },
+  { title: "Control", slugs: ["rewards", "token-limits"] },
 ];
 
 export function featureMenu(): { title: string; pages: Page[] }[] {

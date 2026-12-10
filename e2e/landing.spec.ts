@@ -170,8 +170,24 @@ test("Token limits is a major section: three points, the panel with a paused fea
   const img = s.locator("img");
   await expect(img).toHaveCount(1);
   expect(await img.getAttribute("alt")).toContain("paused");
+  // A phone gets the page as a phone shows it, so its words can be read.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await img.scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).currentSrc)).toContain("phone-token-limits");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await img.scrollIntoViewIfNeeded();
   await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+});
+
+test("the Features menu fits a small laptop, with Rewards and Token limits under Control", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+  await page.locator("header summary", { hasText: "Features" }).click();
+  const panel = page.locator("header details[open] > div");
+  await expect(panel.locator("p")).toHaveText(["Write and review", "In production", "Context", "Control"]);
+  const box = (await panel.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(1024);
 });
 
 test("every section shares one container width", async ({ page }) => {
