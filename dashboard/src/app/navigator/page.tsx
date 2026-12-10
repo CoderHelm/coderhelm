@@ -465,7 +465,7 @@ function CoursePage() {
         </span>
       ) : (
         <button type="button" onClick={() => void load(true, true)} data-testid="navigator-refresh" className={`rounded text-fg-secondary underline underline-offset-4 hover:text-fg max-md:py-3 ${focusRing}`}>
-          Read again
+          Refresh
         </button>
       )}
     </span>

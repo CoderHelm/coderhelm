@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { cardClass } from "@/components/page";
 import { focusRing } from "@/components/ui";
 import { barParts, type CourseData } from "@/lib/navigator";
-import { sprintDays, verdictOf, type Filter, type Show } from "@/lib/navigator-plan";
+import { daysWords, doneKnown, sprintDays, verdictOf, type Filter, type Show } from "@/lib/navigator-plan";
 
 const BADGE = {
   risk: "border-warn-line bg-warn-soft text-warn-strong",
@@ -36,7 +36,7 @@ export function Verdict({ data, filters, show, onShow }: { data: CourseData; fil
   const f = data.forecast;
   const parts = barParts(f.by_stage).filter((p) => p.n > 0);
   const total = parts.reduce((n, p) => n + p.n, 0);
-  const days = data.board.kind === "scrum" ? sprintDays(data.sprint) : null;
+  const days = data.board.kind === "scrum" ? sprintDays(data) : null;
   const range = f.likely_done != null && f.range && f.range.low < f.range.high && v.state !== "ended" ? f.range : null;
   // The late count says it isn't known; one this server never sends is left out.
   const facts = filters.filter((x) => x.key !== "added" && (x.keys || x.key === "late"));
@@ -63,7 +63,7 @@ export function Verdict({ data, filters, show, onShow }: { data: CourseData; fil
         )}
         {total > 0 && (
           <div className="mt-5 space-y-4">
-            <Line name="Tickets" value={f.done != null ? `${f.done} of ${f.total} done` : `${f.total}`}>
+            <Line name="Tickets" value={doneKnown(f) ? `${f.done} of ${f.total} done` : `${f.total} open`}>
               <div role="img" aria-label={parts.map((p) => `${p.n} ${p.label}`).join(", ")} data-testid="navigator-stagebar" className="flex h-2 gap-0.5 overflow-hidden rounded-sm">
                 {parts.map((p) => (
                   <span key={p.key} className={`basis-0 ${p.swatch}`} style={{ flexGrow: p.n }} />
@@ -79,10 +79,10 @@ export function Verdict({ data, filters, show, onShow }: { data: CourseData; fil
               </ul>
             </Line>
             {days && (
-              <Line name="Working days" value={days.ended ? `${days.total}, all gone` : `day ${days.day} of ${days.total}${days.left ? `, ${days.left} left` : ", the last one"}`}>
+              <Line name="Working days" value={daysWords(days)}>
                 <div aria-hidden="true" data-testid="navigator-days" className="flex h-1 gap-0.5">
                   {Array.from({ length: Math.min(days.total, 60) }, (_, i) => (
-                    <span key={i} className={`basis-0 grow rounded-sm ${i < days.day ? "bg-fg-muted" : "bg-control-hover"}`} />
+                    <span key={i} className={`basis-0 grow rounded-sm ${i < days.total - days.left ? "bg-fg-muted" : "bg-control-hover"}`} />
                   ))}
                 </div>
               </Line>

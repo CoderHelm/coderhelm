@@ -9,6 +9,7 @@ import { useState, type ReactNode } from "react";
 import { MoreMenu } from "@/components/list/list";
 import type { MenuAction } from "@/components/menu";
 import { buttonClass, focusRing } from "@/components/ui";
+import { runHref } from "@/lib/links";
 import { KIND_LOOK, since, type CourseItem, type CourseSuggestion } from "@/lib/navigator";
 import type { Decision, Next } from "@/lib/navigator-plan";
 import { EvidenceLines, itemLink, stuckWords, type Local, type Where } from "./parts";
@@ -89,7 +90,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
     );
     detail = st.reason;
     const pr = item?.pr?.url ? { href: item.pr.url, label: "Open the pull request" } : null;
-    const run = item?.run ? `/runs/detail?id=${encodeURIComponent(item.run.id)}` : null;
+    const run = item?.run ? runHref(item.run.id) : null;
     if (s) {
       main = (
         <button type="button" onClick={() => a.onAccept(s)} data-testid="navigator-stuck-action" className={cls}>
@@ -130,11 +131,20 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
     menu.push({ label: r.count === 1 ? "Show the ticket" : `Show the ${r.count} tickets`, onSelect: a.onShowUnplanned });
   } else {
     const look = KIND_LOOK[r.s.kind];
-    title = r.s.text;
-    badge = { label: look?.label ?? r.s.kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), tone: plain };
+    const only = r.s.keys.length === 1 ? a.byKey.get(r.s.keys[0]) : undefined;
+    // About one ticket: it is named like every other row, and the button says what to do.
+    title = only ? (
+      <Link href={itemLink(a.where, only.key)} scroll={false} onClick={(e) => a.onOpen(e.currentTarget, "")} className={`rounded hover:underline ${focusRing}`}>
+        {only.title || only.key}
+      </Link>
+    ) : (
+      r.s.text
+    );
+    badge = { label: only && r.s.kind === "give_to_coderhelm" ? "CoderHelm can do it" : (look?.label ?? r.s.kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())), tone: plain };
     // The words name tickets by key: say which they are, when there are few.
     const named = r.s.keys.map((k) => a.byKey.get(k)).filter((i): i is CourseItem => !!i);
-    if (named.length > 0 && named.length <= 2) {
+    if (only) meta = <span className="text-data">{only.key}</span>;
+    else if (named.length > 0 && named.length <= 2) {
       meta = named.map((i) => (
         <Link key={i.key} href={itemLink(a.where, i.key)} scroll={false} onClick={(e) => a.onOpen(e.currentTarget, "")} className={`min-w-0 rounded hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
           <span className="text-data">{i.key}</span> {i.title}
@@ -171,7 +181,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
         </p>
         {evidence.length > 0 && (
           <details className="mt-1 text-xs text-fg-muted">
-            <summary className={`inline-block cursor-pointer rounded underline underline-offset-4 hover:text-fg max-md:py-2 ${focusRing}`}>What this rests on</summary>
+            <summary className={`inline-block cursor-pointer rounded underline underline-offset-4 hover:text-fg max-md:py-2 ${focusRing}`}>Why</summary>
             <div className="mt-1">
               <EvidenceLines lines={evidence} />
             </div>

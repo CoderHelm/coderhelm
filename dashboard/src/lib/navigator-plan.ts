@@ -8,28 +8,46 @@ import { endDay, toMs, waitingOn, type CourseData, type CourseItem, type CourseS
 
 const isWorkday = (d: Date) => d.getDay() !== 0 && d.getDay() !== 6;
 
-/** Which working day of the sprint today is: "day 7 of 10, 3 left". Null when the dates are unknown or it hasn't started. */
-export function sprintDays(s: CourseData["sprint"], now = Date.now()): { day: number; total: number; left: number; ended: boolean } | null {
-  const a = s?.start ? Date.parse(s.start) : NaN;
-  const b = s?.end ? Date.parse(s.end) : NaN;
+/**
+ * The sprint's working days: how many it has and how many are left. Today is
+ * one of the days left until it is over, here and in the forecast's sum, so a
+ * reader who multiplies the pace by the days shown gets the count shown. The
+ * server's own count wins: it is the one the forecast used. Null when the
+ * dates are unknown or the sprint hasn't started.
+ */
+export function sprintDays(d: Pick<CourseData, "sprint" | "forecast">, now = Date.now()): { total: number; left: number; ended: boolean } | null {
+  const a = d.sprint?.start ? Date.parse(d.sprint.start) : NaN;
+  const b = d.sprint?.end ? Date.parse(d.sprint.end) : NaN;
   if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a || now < a) return null;
-  const d = new Date(a);
-  d.setHours(12, 0, 0, 0);
-  const last = new Date(b - 1);
-  last.setHours(12, 0, 0, 0);
-  const today = new Date(now);
-  today.setHours(12, 0, 0, 0);
-  let total = 0;
-  let day = 0;
+  const ended = now > b;
+  const { workdays_left: left, workdays_total: total } = d.forecast;
+  if (left != null && total) return { total, left: ended ? 0 : Math.min(left, total), ended };
+  const at = (ms: number) => {
+    const x = new Date(ms);
+    x.setHours(12, 0, 0, 0);
+    return x;
+  };
+  const day = at(a);
+  const last = at(b - 1);
+  const today = at(now);
+  let all = 0;
+  let rest = 0;
   // A sprint with wild dates stops at two years.
-  for (let n = 0; d <= last && n < 730; n++) {
-    if (isWorkday(d)) {
-      total++;
-      if (d <= today) day++;
+  for (let n = 0; day <= last && n < 730; n++) {
+    if (isWorkday(day)) {
+      all++;
+      if (day >= today) rest++;
     }
-    d.setDate(d.getDate() + 1);
+    day.setDate(day.getDate() + 1);
   }
-  return total ? { day, total, left: total - day, ended: now > b } : null;
+  return all ? { total: all, left: ended ? 0 : rest, ended } : null;
+}
+
+/** "3 of 9 left, today included". */
+export function daysWords(days: { total: number; left: number; ended: boolean }, now = Date.now()): string {
+  if (days.ended) return `all ${days.total} gone`;
+  if (days.left === 0) return `none of ${days.total} left`;
+  return `${days.left} of ${days.total} left${isWorkday(new Date(now)) ? ", today included" : ""}`;
 }
 
 // ── Is it on track ─────────────────────────────────────────────────────
@@ -39,13 +57,16 @@ export interface Verdict {
   badge: string | null;
   /** The answer, in one sentence. */
   say: string;
-  /** What it rests on. */
+  /** The sum behind it, in one line. */
   why: string | null;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** A shortfall this small against the whole sprint still counts as on track. */
 const CLOSE_ENOUGH = 0.05;
+
+/** Whether "done" can be said: an older Jira app sends only unfinished tickets, and then 0 is not an answer. */
+export const doneKnown = (f: CourseData["forecast"]) => f.done != null && (f.done_read !== false || f.done > 0);
 
 export function verdictOf(d: CourseData, now = Date.now()): Verdict {
   const f = d.forecast;
@@ -64,7 +85,7 @@ export function verdictOf(d: CourseData, now = Date.now()): Verdict {
       why: why ? `${why.charAt(0).toUpperCase()}${why.slice(1)}.` : "How old work in progress is isn’t known yet.",
     };
   }
-  const days = sprintDays(d.sprint, now);
+  const days = sprintDays(d, now);
   const by = endDay(d.sprint);
   const mine = d.view === "mine";
   const done = f.done;
@@ -73,12 +94,12 @@ export function verdictOf(d: CourseData, now = Date.now()): Verdict {
     return { state: "ended", badge: "Ended", say: done == null ? `This sprint ended ${by}.` : `${done} of ${of} finished. The sprint ended ${by}.`, why: null };
   }
   if (f.likely_done == null) {
-    const when = days ? `, on day ${days.day} of ${days.total}` : "";
+    const when = days ? `, with ${days.left} of ${plural(days.total, "working day")} left` : "";
     const tail = (f.basis ?? "").replace(/^Not enough history to forecast yet:\s*/i, "").replace(/^./, (c) => c.toUpperCase());
     return {
       state: "early",
       badge: "Too early to forecast",
-      say: done ? `${done} of ${of} done${when}.` : `${mine ? "Your " : ""}${plural(total, "ticket")}, none finished yet${when}.`,
+      say: done ? `${done} of ${of} done${when}.` : `${mine ? "Your " : ""}${plural(total, "ticket")}${doneKnown(f) ? ", none finished yet" : " still open"}${when}.`,
       why: `CoderHelm can’t say yet what else will finish.${tail ? ` ${tail}` : ""}`,
     };
   }
@@ -188,7 +209,7 @@ export function startNext(d: CourseData): Next[] {
     const wait = waitingOn(i);
     out.push({
       item: i,
-      why: wait ? wait.text : noplan.has(i.key) || i.stage === "to_plan" ? "Needs a plan first." : ordered ? "Can start now." : "Nothing is known to wait ahead of it.",
+      why: wait ? wait.text : noplan.has(i.key) || i.stage === "to_plan" ? "Needs a plan first." : ordered ? "Can start now." : "Nothing blocks it.",
     });
   };
   for (const [n, w] of d.waves.entries()) for (const k of w.keys) {

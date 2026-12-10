@@ -12,7 +12,9 @@ import { hideDevOverlay, mockNeedSources, skipLanding } from "./needs-data";
 // cycle is refused with a message, accepting a suggestion removes it.
 
 import { week } from "./navigator-week";
-const now = Date.now();
+// A Wednesday, so the sprint always has three working days left (today, Thu, Fri)
+// whatever day the tests run. `openCourse` sets the page's clock to it.
+const now = Date.UTC(2026, 11, 9, 15);
 const DAY = 86_400_000;
 export const ago = (mins: number) => new Date(now - mins * 60_000).toISOString();
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -110,12 +112,17 @@ const OPEN_STAGES: Stage[] = ["to_plan", "ready", "building", "in_review"];
 export function forecastOf(items: CourseItem[], likely: number | null, stuckKeys: string[] = []): CourseData["forecast"] {
   const total = items.length;
   const done = items.filter((i) => !OPEN_STAGES.includes(i.stage)).length;
-  const base = { total, done, by_stage: byStage(items), days_left: 4 };
+  // Three working days left of nine, today included: the fixture's sprint.
+  const left = 3;
+  const base = { total, done, done_read: true, by_stage: byStage(items), days_left: 4, workdays_left: left, workdays_total: 9 };
   if (likely == null) {
     return { ...base, likely_done: null, at_risk: [], pace: { state: "thin" }, basis: "Only one sprint has finished so far, and a pace needs at least two." };
   }
   const notStarted = items.filter((i) => i.stage === "to_plan" || i.stage === "ready").map((i) => i.key).reverse();
   const names = [...stuckKeys.filter((k) => items.some((i) => i.key === k && i.stage !== "in_review")), ...notStarted].filter((k, n, all) => all.indexOf(k) === n).slice(0, total - likely);
+  // The pace that gives `likely`, as the page shows it, so the sum on the page works.
+  const pace = Math.round(((likely - done) / left) * 10) / 10;
+  const open = total - done;
   return {
     ...base,
     likely_done: likely,
@@ -123,8 +130,11 @@ export function forecastOf(items: CourseItem[], likely: number | null, stuckKeys
       key,
       reason: stuckKeys.includes(key) ? "Stuck, and the sprint does not have room for everything." : "Not started, and low in the order.",
     })),
-    pace: { state: "ok", per_day: 2.6, sprints: 3, finished: 78 },
-    basis: "From the last 3 sprints: about 2.6 tickets closed a working day.",
+    pace: { state: "ok", per_day: pace, sprints: 3, finished: 78 },
+    basis:
+      likely === total
+        ? `${done} done. The other ${open} fit in the 3 working days left, today included, at about ${pace} a day (the team's pace over its last 3 sprints).`
+        : `${done} done, plus about ${pace} a day for the 3 working days left, today included (the team's pace over its last 3 sprints).`,
   };
 }
 

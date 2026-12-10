@@ -104,8 +104,13 @@ export interface Forecast {
   done?: number;
   /** Calendar days until the sprint ends (0 once it has). */
   days_left?: number;
-  /** The team's pace the forecast rests on: `thin` when there was too little history to forecast. */
-  pace?: { state: "ok" | "thin"; per_day?: number; sprints?: number; finished?: number } | null;
+  /** Working days until the sprint ends, today included, and how many it has in all: `done + pace.per_day x workdays_left` is `likely_done`. */
+  workdays_left?: number;
+  workdays_total?: number | null;
+  /** False when the read left out the tickets finished in Jira, so "done" is only what merged. */
+  done_read?: boolean;
+  /** The pace the forecast uses: the team's, or (`yours`) the viewer's part of it. `thin` when there was too little history to forecast. */
+  pace?: { state: "ok" | "thin"; per_day?: number; sprints?: number; finished?: number; yours?: boolean } | null;
   /** How the forecast was worked out, in one plain line. */
   basis?: string;
   /** Kanban boards: finished work in a window of days. */

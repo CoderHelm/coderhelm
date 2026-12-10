@@ -1,3 +1,4 @@
+import { sprintDays } from "../src/lib/navigator-plan";
 import { STAGES, type CourseData, type CourseItem, type CourseSuggestion, type Stage } from "../src/lib/navigator";
 
 // A real-sized sprint for one team: 54 invented tickets with long titles,
@@ -56,7 +57,10 @@ function tickets(): CourseItem[] {
 
 /** `forecast`: at risk (the default), on track, or too little history to say. */
 export function week(view: "mine" | "everyone", now: number, opts: { forecast?: "risk" | "ok" | "early"; fields?: boolean } = {}): CourseData {
-  const all = tickets();
+  const mode = opts.forecast ?? "risk";
+  // On track: the same sprint near its end, with only the last tickets open.
+  const ended = (i: CourseItem, n: number): CourseItem => (mode === "ok" && n < 34 && n !== 31 ? { ...i, stage: "deployed", jira_status: "Done", run: null, waits_on: [], status_line: "In production" } : i);
+  const all = tickets().map(ended);
   const items = view === "mine" ? all.filter((i) => i.assignee.name === PEOPLE[0]) : all;
   const has = new Set(items.map((i) => i.key));
   const iso = (ms: number) => new Date(ms).toISOString();
@@ -67,29 +71,44 @@ export function week(view: "mine" | "everyone", now: number, opts: { forecast?: 
     if (n) by[s.key] = n;
   }
   const unplanned = all.filter((i, n) => i.stage === "to_plan" && n !== 4 && n !== 13 && n !== 11).map((i) => i.key).filter((k) => has.has(k));
-  const late = all.filter((i, n) => (i.stage === "to_plan" || i.stage === "ready") && n % 3 === 1).map((i) => i.key).filter((k) => has.has(k));
-  const mode = opts.forecast ?? "risk";
-  const at_risk = mode === "risk" ? late : [];
+  // The server's own sum (course_pace): done + pace shown x working days left.
+  const finished = (i: CourseItem) => i.stage === "merged" || i.stage === "deployed";
+  const sprint = { id: "s24", name: "Sprint 24", start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) };
+  const days = sprintDays({ sprint, forecast: { total: 0, by_stage: {}, at_risk: [] } }, now)!;
+  const open = items.filter((i) => !finished(i));
+  const done = items.length - open.length;
+  const part = view === "mine" ? open.length / all.filter((i) => !finished(i)).length : 1;
+  const shown = (n: number) => (n < 1 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10);
+  const likely = (pace: number) => done + Math.min(open.length, Math.round(shown(pace * part) * days.left));
+  const pace = shown(4.1 * part);
+  const left = `${days.left} working ${days.left === 1 ? "day" : "days"} left, today included`;
+  const whose = `${view === "mine" ? "your part of the team's pace" : "the team's pace"} over its last 3 sprints`;
+  const basis = likely(4.1) === items.length ? `${done} done. The other ${open.length} fit in the ${left}, at about ${pace} a day (${whose}).` : `${done} done, plus about ${pace} a day for the ${left} (${whose}).`;
+  const rank: Partial<Record<Stage, number>> = { to_plan: 0, ready: 0, building: 1, in_review: 2 };
+  const at_risk = mode === "early" ? [] : [...open].reverse().sort((a, b) => rank[a.stage]! - rank[b.stage]!).slice(0, items.length - likely(4.1));
   const suggestions: CourseSuggestion[] = [
     { id: "sg-review", kind: "unblock", text: "Ask Priya to review PR #935", why: "Priya changed these files most lately and has no reviews waiting.", evidence: [{ text: "Priya reviewed the last 3 changes to this file", repo: "acme/web", path: "web/src/address/autocomplete.ts" }], action: { kind: "ask_review", label: "Ask Priya to review" }, keys: ["ACME-436"] },
     { id: "sg-fix", kind: "stuck", text: "Let CoderHelm fix the failing check", why: "The same check was fixed the same way twice this month.", evidence: [], action: { kind: "fix", label: "Ask CoderHelm to fix it" }, keys: ["ACME-438"] },
-    { id: "sg-give", kind: "give_to_coderhelm", text: "Give ACME-417 to CoderHelm", why: "Small and clear: its plan is written and the same files changed cleanly in 3 earlier runs.", evidence: [{ text: "Changes the saved carts list only", repo: "acme/web", path: "web/src/carts/list.tsx" }], action: { kind: "give", label: "Give it" }, keys: ["ACME-417"] },
+    { id: "sg-give", kind: "give_to_coderhelm", text: "Give ACME-417 to CoderHelm", why: "Small and clear: its plan is written and the same files changed cleanly in 3 earlier runs.", evidence: [{ text: "Changes the saved carts list only", repo: "acme/web", path: "web/src/carts/list.tsx" }], action: { kind: "give", label: "Give to CoderHelm" }, keys: ["ACME-417"] },
     { id: "sg-order", kind: "order", text: "Start ACME-420 after ACME-416 merges", why: "ACME-420 reads the column that ACME-416 renames.", evidence: [{ text: "ACME-416 renames orders.window", repo: "acme/api", path: "db/migrations/0061_orders.sql" }], action: { kind: "add_rule", label: "Add the rule" }, keys: ["ACME-420", "ACME-416"] },
   ];
   return {
     board: { id: "b1", name: "Acme web board", kind: "scrum" },
-    sprint: { id: "s24", name: "Sprint 24", start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) },
+    sprint,
     synced_at: ago(0.04),
     forecast: {
       total: items.length,
-      done: items.filter((i) => i.stage === "merged" || i.stage === "deployed").length,
+      done,
+      done_read: true,
+      workdays_left: days.left,
+      workdays_total: days.total,
       by_stage: by,
-      likely_done: mode === "early" ? null : items.length - at_risk.length,
-      at_risk: at_risk.map((key) => ({ key, reason: "Not started, and low in the order." })),
+      likely_done: mode === "early" ? null : likely(4.1),
+      at_risk: at_risk.map((i) => ({ key: i.key, reason: rank[i.stage] ? "More is open than the team's pace covers." : "Not started, and low in the order." })),
       days_left: 4,
-      pace: mode === "early" ? { state: "thin" } : { state: "ok", per_day: 4.1, sprints: 3, finished: 123 },
-      basis: mode === "early" ? "Not enough history to forecast yet: it needs at least two finished sprints." : "From the last 3 sprints: about 4.1 tickets closed a working day.",
-      ...(opts.fields === false ? {} : { range: mode === "risk" && view === "everyone" ? { low: 42, high: 49 } : null, added: view === "everyone" ? { tickets: 6, points: 11, keys: ["ACME-403", "ACME-408", "ACME-415", "ACME-424", "ACME-431", "ACME-440"] } : null }),
+      pace: mode === "early" ? { state: "thin" } : { state: "ok", per_day: pace, sprints: 3, finished: 123, yours: view === "mine" },
+      basis: mode === "early" ? "Not enough history to forecast yet: it needs at least two finished sprints." : basis,
+      ...(opts.fields === false ? {} : { range: mode === "early" ? null : { low: likely(3.3), high: likely(4.9) }, added: view === "everyone" ? { tickets: 6, points: 11, keys: ["ACME-403", "ACME-408", "ACME-415", "ACME-424", "ACME-431", "ACME-440"] } : null }),
     },
     items,
     rules: [],
@@ -97,8 +116,8 @@ export function week(view: "mine" | "everyone", now: number, opts: { forecast?: 
       { label: "Now, in parallel", why: "No shared files, so these run at once", keys: ["ACME-424", "ACME-426", "ACME-417", "ACME-404", "ACME-415", "ACME-423"] },
       { label: "After ACME-426 merges", why: "Its plan reads the rates table that ACME-426 fills", keys: ["ACME-416"] },
       { label: "After ACME-416 merges", why: "The reporting view reads the renamed column", keys: ["ACME-418", "ACME-420"] },
-    ].map((w) => ({ ...w, keys: w.keys.filter((k) => has.has(k)) })).filter((w) => w.keys.length),
-    suggestions: suggestions.filter((s) => s.keys.every((k) => has.has(k))),
+    ].map((w) => ({ ...w, keys: w.keys.filter((k) => has.has(k)) })).filter((w) => w.keys.length && mode !== "ok"),
+    suggestions: suggestions.filter((s) => s.keys.every((k) => open.some((i) => i.key === k))),
     stuck: [
       { key: "ACME-436", kind: "review_waiting", since: ago(74), reason: "acme/web#936 has waited 3 days for a review since it was opened. No one has been asked to review it.", suggestion_id: "sg-review" },
       { key: "ACME-438", kind: "checks_red", since: ago(9), reason: "e2e-checkout on acme/web#938 has been red for 9 hours with no push since." },

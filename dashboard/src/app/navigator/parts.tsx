@@ -62,23 +62,30 @@ export function ViewSwitch({ value, counts, busy, onChange }: { value: "mine" | 
           aria-pressed={value === o.v}
           onClick={() => value !== o.v && onChange(o.v)}
           data-testid={`navigator-view-${o.v}`}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium max-md:h-11 max-md:flex-1 max-md:justify-center ${focusRing} ${value === o.v ? "bg-surface text-fg-strong shadow-sm" : "text-fg-secondary hover:text-fg"}`}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium max-md:h-11 max-md:flex-1 max-md:justify-center ${focusRing} ${value === o.v ? "bg-inverse text-fg-inverse" : "text-fg-muted hover:text-fg"}`}
         >
           {o.label}
-          {o.n != null && <span className="text-numeric text-xs text-fg-muted">{o.n}</span>}
+          {o.n != null && <span className="text-numeric text-xs">{o.n}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-/** What CoderHelm can't see yet, folded to one line. */
+/** "Deploy state is unknown for acme/api: connect ..." is about what comes before the colon. */
+function nameOf(line: string): string {
+  const cut = line.search(/[:;](\s|$)|\.(\s|$)/);
+  return (cut > 0 ? line.slice(0, cut) : line).trim();
+}
+
+/** What CoderHelm can't tell, by name; what to do about it opens under it. */
 export function Unknowns({ lines }: { lines: string[] }) {
   if (lines.length === 0) return null;
   return (
     <details data-testid="navigator-unknowns" className="text-xs text-fg-muted">
       <summary className={`inline-block cursor-pointer rounded underline underline-offset-4 hover:text-fg max-md:py-3 ${focusRing}`}>
-        {lines.length === 1 ? "One thing CoderHelm can\u2019t see yet" : `${lines.length} things CoderHelm can\u2019t see yet`}
+        {nameOf(lines[0])}
+        {lines.length > 1 && `, and ${lines.length - 1} more`}
       </summary>
       <ul className="mt-1 max-w-prose list-disc space-y-1 pl-5 text-fg-secondary">
         {lines.map((l) => (
