@@ -165,7 +165,8 @@ test("a ticket better for a person says so as For you does, and Plan them leaves
   await openCourse(page, "week", { width: 1440, height: 900 }, [], {
     tweak: (d) => {
       const three = d.items.filter((i) => i.stage === "to_plan" || i.stage === "ready").slice(0, 3);
-      keys = three.map((i) => i.key);
+      // The give sheet reads everyone's tickets too: the page's own read decides the keys.
+      if (!keys.length) keys = three.map((i) => i.key);
       for (const i of three) Object.assign(i, { stage: "to_plan", waits_on: [] });
       three[0].for_person = "Security work is a judgment call.";
       Object.assign(d, { items: three, unplanned: keys.slice(1), unplanned_count: 2, stuck: [], suggestions: [], waves: [] });

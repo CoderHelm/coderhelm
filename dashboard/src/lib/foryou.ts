@@ -153,6 +153,14 @@ export interface Delegated {
   label: string;
   waiting_on_you: boolean;
   plan_first: boolean;
+  /** What it waits for before CoderHelm starts (an older server sends none). */
+  waiting_for?: WaitingFor | null;
+}
+
+/** What a ticket CoderHelm has waits for: `what` follows "Waiting for"; `by_order` when the team's order holds it, which a person can change. */
+export interface WaitingFor {
+  what: string;
+  by_order: boolean;
 }
 
 export interface Ticket {
@@ -196,6 +204,8 @@ export interface Work {
   stage: "planning" | "coding" | "ci" | "waiting" | "pr_ready";
   stage_label: string;
   note: string;
+  /** Set while it waits to start (an older server sends none). */
+  waiting_for?: WaitingFor | null;
   waiting_on_you: boolean;
   plan_first: boolean;
   owner: string;
@@ -496,7 +506,12 @@ export const foryouApi = {
   suggestion: (body: { key: string; action: "dismiss" | "reason" | "snooze" | "undo" | "accept"; reason?: string; when?: string }) =>
     request<{ effect?: string; snoozed_until?: string; undone?: boolean; added?: boolean }>("/api/foryou/suggestions", { method: "POST", body: JSON.stringify(body) }),
   givePreview: (key: string) => request<GivePreview>(`/api/foryou/give?key=${encodeURIComponent(key)}`),
-  give: (key: string, planFirst: boolean) => request<{ state: string; ticket: string; message: string; plan_first: boolean }>("/api/foryou/give", { method: "POST", body: JSON.stringify({ key, plan_first: planFirst }) }),
+  /** Gives a ticket to CoderHelm. `start` says when, together with the give: lib/start.ts decides what an older server gets. */
+  give: (key: string, planFirst: boolean, start: { start_after?: StartAfter; start_now?: true } = {}) =>
+    request<{ state: string; ticket: string; message: string; plan_first: boolean }>("/api/foryou/give", { method: "POST", body: JSON.stringify({ key, plan_first: planFirst, ...start }) }),
+  /** Changes when a ticket CoderHelm already has starts; without `after`, now. */
+  changeStart: (key: string, after: StartAfter | null) =>
+    request<{ state: string; ticket: string; message: string }>("/api/foryou/give/start", { method: "POST", body: JSON.stringify({ key, ...(after ? { start_after: after } : {}) }) }),
   linkCode: () => request<{ code: string; expires_at: string; steps: string[]; atlassian?: boolean }>("/api/foryou/link/jira", { method: "POST", body: "{}" }),
   unlink: () => request<{ unlinked: boolean }>("/api/foryou/link/jira", { method: "DELETE" }),
   plan: (run: string) => request<RunPlan>(`/api/foryou/plan?run=${encodeURIComponent(run)}`),
@@ -522,6 +537,12 @@ export interface JiraUserHit {
   confident?: boolean;
 }
 
+/** The other ticket, and how far it must get first. */
+export interface StartAfter {
+  ticket: string;
+  condition: "merged" | "on_staging" | "in_production";
+}
+
 export interface GivePreview {
   key: string;
   title: string;
@@ -537,6 +558,8 @@ export interface GivePreview {
   owner: string;
   delegate: string;
   effect: string;
+  /** The server takes the start with the give, and what holds the ticket now (an older server sends none). */
+  start?: { after: boolean; waits: { rule_id: string; ticket: string | null; waits_for: string; unknown: string | null }[] };
 }
 
 // ── The count beside For you, and where a visit opens ─────────────────────

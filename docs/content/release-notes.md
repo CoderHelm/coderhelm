@@ -9,6 +9,12 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Give a ticket to CoderHelm to start after another one merges
+
+- **One step.** Giving a ticket asks when CoderHelm should start: now, or after another ticket merges, is in staging or is in production. What its order already says, or what CoderHelm suggests, is picked for you with the reason, and the button says what will happen. Saving the order and giving the ticket are one action, so a refused rule starts nothing.
+- **Waiting, said plainly.** The ticket, its card and For you say what it waits for, then that CoderHelm starts by itself, with **Start now**, **Change** and **Cancel**. Each takes effect at once on a run that is already waiting.
+- **Plain words on the ticket.** Deploys say where the change is, such as "Not in staging or production yet". A closed pull request says "Closed without merging". A step shows as done only when it happened, a ticket with no work at CoderHelm says "In progress", and more evidence opens with a click. See [Navigator](/getting-started/navigator#give-a-ticket-after-another-one-merges). ([coderhelm-platform#1076](https://github.com/CoderHelm/coderhelm-platform/pull/1076))
+
 ## December 11, 2026: Navigator forecasts your sprint from your own past sprints
 
 - **Your own history on Mine.** The forecast counts how many tickets you went on to finish after this same point in your last sprints, instead of taking a share of the whole team's average day. If you finish most of your work late in a sprint, the forecast allows for it. **Everyone** does the same with the team's finishes.

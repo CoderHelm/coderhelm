@@ -24,32 +24,33 @@ const person = (name: string) => ({ kind: "person" as const, name });
 const nobody = { kind: "nobody" as const, name: null };
 
 type Seed = Partial<CourseItem> & Pick<CourseItem, "key" | "title" | "stage" | "assignee" | "status_line" | "jira_status">;
+/** An unmet "starts after" rule, as the server sends it on the waiting ticket. */
+const hold = (rule_id: string, other: string) => ({ rule_id, text: `Waits on ${other} to merge`, met: false, holds_start: true, waits_for: `${other} to merge`, unknown_reason: null });
 const item = (s: Seed): CourseItem => ({ url: `https://acme.atlassian.net/browse/${s.key}`, waits_on: [], ...s });
 
 const ITEMS: CourseItem[] = [
   item({ key: "ACME-249", title: "Show delivery windows at checkout", stage: "to_plan", assignee: nobody, jira_status: "To Do", status_line: "No acceptance criteria",
-    waits_on: [{ rule_id: "r4", text: "Starts after ACME-246 merges", met: false }, { rule_id: "r5", text: "Starts after ACME-247 merges", met: false }] }),
+    waits_on: [hold("r4", "ACME-246"), hold("r5", "ACME-247")] }),
   item({ key: "ACME-251", title: "Email receipt shows saved address", stage: "to_plan", assignee: person("Dana Ortiz"), jira_status: "To Do", status_line: "Plan drafted, 2 questions",
     run: { id: "run_251", state: "needs_input", step: null, steps_total: 5 } }),
-  item({ key: "ACME-246", title: "Pick a saved address at checkout", stage: "ready", assignee: ch, jira_status: "Ready", status_line: "Waiting on ACME-241",
-    run: { id: "run_246", state: "planned", step: null, steps_total: 5 },
-    waits_on: [{ rule_id: "r1", text: "Starts after ACME-241 merges", met: false }] }),
-  item({ key: "ACME-244", title: "Rate limit the coupon endpoint", stage: "ready", assignee: ch, jira_status: "Ready", status_line: "Can start now, alongside ACME-241",
-    waits_on: [{ rule_id: "r2", text: "Runs alongside ACME-241: no shared files", met: true }] }),
-  item({ key: "ACME-250", title: "Remove the old checkout flag", stage: "ready", assignee: ch, jira_status: "Ready", status_line: "Queued for after the sprint is out",
-    waits_on: [{ rule_id: "r6", text: "Runs after all sprint work is deployed", met: false }] }),
+  item({ key: "ACME-246", title: "Pick a saved address at checkout", stage: "ready", assignee: ch, jira_status: "Ready", status_line: "Waits on ACME-241 to merge",
+    run: { id: "run_246", state: "awaiting_change", step: null, steps_total: 0 },
+    waits_on: [hold("r1", "ACME-241")] }),
+  item({ key: "ACME-244", title: "Rate limit the coupon endpoint", stage: "ready", assignee: ch, jira_status: "Ready", status_line: "Ready to build" }),
+  item({ key: "ACME-250", title: "Remove the old checkout flag", stage: "ready", assignee: ch, jira_status: "Ready", status_line: "Waits until the rest of the sprint is out",
+    waits_on: [{ rule_id: "r6", text: "Waits until the rest of the sprint is out", met: false, holds_start: true, waits_for: "the rest of the sprint to be out", unknown_reason: null }] }),
   item({ key: "ACME-241", title: "Address book API", stage: "building", assignee: ch, jira_status: "In Progress", status_line: "Writing tests, 6 of 9 steps",
     run: { id: "run_241", state: "running", step: 6, steps_total: 9 } }),
   item({ key: "ACME-238", title: "Orders export to CSV", stage: "building", assignee: person("Marco Diaz"), jira_status: "In Progress", status_line: "Branch pushed 3 h ago" }),
   item({ key: "ACME-245", title: "Retry failed card payments", stage: "in_review", assignee: person("Priya Raman"), jira_status: "In Review", status_line: "PR #412, waiting 2 days for a review",
-    pr: { number: 412, repo: "acme/api", state: "open", review: "no review yet", checks: "checks green", url: "https://github.com/acme/api/pull/412" } }),
+    pr: { number: 412, repo: "acme/api", state: "open", review: "none", checks: "passing", url: "https://github.com/acme/api/pull/412" } }),
   item({ key: "ACME-247", title: "Read the new orders column", stage: "in_review", assignee: ch, jira_status: "In Review", status_line: "PR #418, approved, checks green",
-    pr: { number: 418, repo: "acme/api", state: "open", review: "approved", checks: "checks green", url: "https://github.com/acme/api/pull/418" },
-    waits_on: [{ rule_id: "r3", text: "Deploys after ACME-239 is in production", met: false }] }),
+    pr: { number: 418, repo: "acme/api", state: "open", review: "approved", checks: "passing", url: "https://github.com/acme/api/pull/418" },
+    waits_on: [{ rule_id: "r3", text: "Merge held until ACME-239 is deployed", met: false, holds_start: false, waits_for: "ACME-239 to reach production", unknown_reason: null }] }),
   item({ key: "ACME-239", title: "Add the delivery column to orders", stage: "merged", assignee: person("Marco Diaz"), jira_status: "In Review", status_line: "Merged 1 h ago, deploying to staging",
-    pr: { number: 409, repo: "acme/api", state: "merged", review: "approved", checks: "checks green", url: "https://github.com/acme/api/pull/409" }, deploy: { staging: "deploying", production: "not yet" } }),
-  item({ key: "ACME-236", title: "Faster product search", stage: "deployed", assignee: ch, jira_status: "Done", status_line: "In production since Dec 4", deploy: { production: "deployed" } }),
-  item({ key: "ACME-237", title: "Fix the cart badge count", stage: "deployed", assignee: person("Dana Ortiz"), jira_status: "Done", status_line: "In production since Dec 3", deploy: { production: "deployed" } }),
+    pr: { number: 409, repo: "acme/api", state: "merged", review: "approved", checks: "passing", url: "https://github.com/acme/api/pull/409" }, deploy: { staging: { state: "not_deployed", reason: null }, production: { state: "not_deployed", reason: null } } }),
+  item({ key: "ACME-236", title: "Faster product search", stage: "deployed", assignee: ch, jira_status: "Done", status_line: "In production since Dec 4", deploy: { production: { state: "deployed", reason: null } } }),
+  item({ key: "ACME-237", title: "Fix the cart badge count", stage: "deployed", assignee: person("Dana Ortiz"), jira_status: "Done", status_line: "In production since Dec 3", deploy: { production: { state: "deployed", reason: null } } }),
 ];
 
 const RULES: Rule[] = [
@@ -156,7 +157,7 @@ export function kanban(): CourseData {
     item({ key: "ACME-312", title: "Move the nightly export to the new queue", stage: "building", assignee: person("Marco Diaz"), jira_status: "In Progress", status_line: "Branch pushed 9 days ago" }),
     item({ key: "ACME-318", title: "Add a health check to the worker", stage: "building", assignee: ch, jira_status: "In Progress", status_line: "Writing tests, 3 of 4 steps", run: { id: "run_318", state: "running", step: 3, steps_total: 4 } }),
     item({ key: "ACME-321", title: "Cache the shipping rates", stage: "in_review", assignee: person("Priya Raman"), jira_status: "In Review", status_line: "PR #430, approved",
-      pr: { number: 430, repo: "acme/api", state: "open", review: "approved", checks: "checks green", url: "https://github.com/acme/api/pull/430" } }),
+      pr: { number: 430, repo: "acme/api", state: "open", review: "approved", checks: "passing", url: "https://github.com/acme/api/pull/430" } }),
     item({ key: "ACME-325", title: "Log slow queries", stage: "ready", assignee: nobody, jira_status: "Ready", status_line: "Ready to take" }),
     item({ key: "ACME-326", title: "Rename the orders table columns", stage: "to_plan", assignee: nobody, jira_status: "To Do", status_line: "No plan yet" }),
   ];
@@ -213,7 +214,7 @@ function bigItems(): CourseItem[] {
       assignee: agent ? ch : n >= 7 && n % 17 === 3 ? nobody : person(who),
       jira_status: stage === "to_plan" ? "To Do" : stage === "ready" ? "Ready" : stage === "building" ? "In Progress" : stage === "in_review" ? "In Review" : "Done",
       status_line: stage === "to_plan" ? "Not started" : stage === "building" ? "Branch pushed yesterday" : stage === "in_review" ? "PR #" + (500 + n) + ", waiting for a review" : stage === "merged" ? "Merged, not deployed" : "Ready to build",
-      pr: stage === "in_review" || stage === "merged" ? { number: 500 + n, repo: "acme/web", state: stage === "merged" ? "merged" : "open", review: "none", checks: "checks green", url: `https://github.com/acme/web/pull/${500 + n}` } : null,
+      pr: stage === "in_review" || stage === "merged" ? { number: 500 + n, repo: "acme/web", state: stage === "merged" ? "merged" : "open", review: "none", checks: "passing", url: `https://github.com/acme/web/pull/${500 + n}` } : null,
     });
   });
 }
@@ -306,6 +307,12 @@ export interface CourseOpts {
   refuseRule?: string;
   /** The server has no give-back route. */
   noGiveBack?: boolean;
+  /** An older server: the give takes no start, and there is no route to change it. */
+  oldServer?: boolean;
+  /** An older server that has no order rules route either. */
+  noRules?: boolean;
+  /** The give fails with this message (after any rule was added). */
+  failGive?: string;
   /** Answer the picker's boards with nothing. */
   noBoards?: boolean;
   /** Every GET /api/navigator query string, in order (the page's view and refresh asks). */
@@ -329,7 +336,7 @@ keptUntilRefresh?: boolean;
 
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
-const WORDS: Record<string, string> = { merged: "merges", on_staging: "is on staging", in_production: "is in production" };
+const TO: Record<string, string> = { merged: "merge", on_staging: "reach staging", in_production: "reach production" };
 
 /** Would `subject` waiting for `object` close a circle? Follows what `object` waits for. */
 function cycle(rules: Rule[], subject: string, object: string): string[] | null {
@@ -362,7 +369,8 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
     const run = new URL(route.request().url()).searchParams.get("run");
     if (run === "run_251") return json(route, plan("run_251", "ACME-251", 5, 0, true));
     if (run === "run_241") return json(route, plan("run_241", "ACME-241", 9, 6, false));
-    if (run === "run_246") return json(route, plan("run_246", "ACME-246", 5, 0, false));
+    // Held by its order: nothing is planned until it starts.
+    if (run === "run_246") return json(route, { ...plan("run_246", "ACME-246", 0, 0, false), status: "awaiting_change", ready: false });
     return json(route, { error: "Not found" }, 404);
   });
   await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/foryou/link/jira", (route) =>
@@ -398,6 +406,36 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
     }
     return json(route, { error: "Not mocked" }, 404);
   });
+  // What holds a ticket's start, the way the server reads it from the rules.
+  const holdsOf = (key: string) =>
+    data.items.find((i) => i.key === key)?.waits_on.filter((w) => !w.met && w.holds_start !== false).map((w) => ({ rule_id: w.rule_id, ticket: /^(\S+) to /.exec(w.waits_for ?? "")?.[1] ?? null, waits_for: w.waits_for ?? "", unknown: w.unknown_reason ?? null })) ?? [];
+  const dropRules = (ids: string[]) => {
+    data.rules = data.rules.filter((r) => !ids.includes(r.id));
+    for (const i of data.items) i.waits_on = i.waits_on.filter((w) => !ids.includes(w.rule_id));
+  };
+  const met = (other: string, condition: string) => {
+    const o = data.items.find((i) => i.key === other);
+    if (!o) return false;
+    if (condition === "merged") return ["merged", "deployed", "done"].includes(o.stage);
+    return o.stage === "deployed" || o.stage === "done";
+  };
+  /** The order changed as the server changes it: `after` in place of what holds the ticket, or nothing. */
+  const changeOrder = (key: string, after: { ticket: string; condition?: string } | null): { error?: string; waits: ReturnType<typeof holdsOf>; met: string | null } => {
+    const held = holdsOf(key).map((h) => h.rule_id);
+    if (after) {
+      const path = cycle(data.rules.filter((r) => !held.includes(r.id)), key, after.ticket);
+      if (path) return { error: `That would be a cycle: ${[key, ...path].join(" waits for ")}. Remove one of those rules first.`, waits: [], met: null };
+    }
+    dropRules(held);
+    if (after && met(after.ticket, after.condition ?? "merged")) return { waits: [], met: `${after.ticket} has merged already` };
+    if (after) {
+      const rule: Rule = { id: `r${nextRule++}`, subject_key: key, kind: "start_after", object_key: after.ticket, condition: (after.condition ?? "merged") as Rule["condition"], source: "person", created_by: "Octo Cat", created_at: new Date().toISOString(), evidence: [] };
+      data.rules.push(rule);
+      const to = `${after.ticket} to ${TO[after.condition ?? "merged"]}`;
+      data.items.find((i) => i.key === key)?.waits_on.push({ rule_id: rule.id, text: `Waits on ${to}`, met: false, holds_start: true, waits_for: to, unknown_reason: null });
+    }
+    return { waits: holdsOf(key), met: null };
+  };
   await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/foryou/give", async (route) => {
     const req = route.request();
     if (req.method() === "GET") {
@@ -408,10 +446,42 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
         repos: ["acme/web"], repo_source: "label", files: ["web/src/email/receipt.tsx"], criteria: ["The receipt shows the saved address"],
         plan: { available: false, text: "CoderHelm writes its plan from the ticket and the code before any change." }, plan_first_default: false, owner: "you", delegate: "CoderHelm",
         effect: "The ticket stays assigned to you in Jira.",
+        ...(opts.oldServer ? {} : { start: { after: true, waits: holdsOf(key) } }),
       });
     }
     sent.push({ method: "POST", path: "/api/foryou/give", body: req.postData() ?? "" });
-    return json(route, { state: "starting", ticket: "ACME-251", message: "CoderHelm picked up ACME-251. You stay the owner.", plan_first: false }, 202);
+    const b = JSON.parse(req.postData() || "{}");
+    const key = b.key as string;
+    let waits = holdsOf(key);
+    let metWords: string | null = null;
+    if (!opts.oldServer && (b.start_after || b.start_now)) {
+      const c = changeOrder(key, b.start_after ?? null);
+      if (c.error) return json(route, { error: c.error, code: "rule_cycle" }, 409);
+      waits = c.waits;
+      metWords = c.met;
+    }
+    if (opts.failGive) return json(route, { error: opts.failGive }, 409);
+    const it = data.items.find((i) => i.key === key);
+    if (it) it.assignee = ch;
+    const words = waits.map((w) => w.waits_for).join(" and ");
+    const then = b.plan_first ? "then plans it by itself and asks for your OK before it codes" : "then starts by itself";
+    const message = waits.length ? `CoderHelm has ${key}. It waits for ${words}, ${then}.` : metWords ? `${metWords}, so CoderHelm starts ${key} now. You stay the owner.` : `CoderHelm picked up ${key}. You stay the owner.`;
+    return json(route, { state: waits.length ? "waiting" : "starting", ticket: key, message, plan_first: !!b.plan_first, waits, met: metWords }, 202);
+  });
+  await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/foryou/give/start", async (route) => {
+    const req = route.request();
+    sent.push({ method: "POST", path: "/api/foryou/give/start", body: req.postData() ?? "" });
+    if (opts.oldServer) return json(route, { error: "Not found" }, 404);
+    const b = JSON.parse(req.postData() || "{}");
+    const c = changeOrder(b.key, b.start_after ?? null);
+    if (c.error) return json(route, { error: c.error, code: "rule_cycle" }, 409);
+    const words = c.waits.map((w) => w.waits_for).join(" and ");
+    const message = c.waits.length ? `${b.key} now waits for ${words}. CoderHelm starts it by itself then.` : `CoderHelm starts ${b.key} now.`;
+    if (!c.waits.length) {
+      const it = data.items.find((i) => i.key === b.key);
+      if (it) Object.assign(it, { stage: "building", run: { id: `run_${b.key}`, state: "running", step: 1, steps_total: 5 }, status_line: "CoderHelm is building it" });
+    }
+    return json(route, { state: c.waits.length ? "waiting" : "starting", ticket: b.key, waits: c.waits, met: c.met, message });
   });
 
   await page.route((url) => url.hostname === "localhost" && url.pathname.startsWith("/api/navigator"), async (route) => {
@@ -477,6 +547,7 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
     if (p === "/api/navigator/boards") return json(route, { boards: opts.noBoards ? [] : BOARDS });
     if (p === "/api/navigator/rules" && m === "POST") {
       const b = JSON.parse(req.postData() || "{}");
+      if (opts.noRules) return json(route, { error: "Not found" }, 404);
       if (opts.refuseRule) return json(route, { error: opts.refuseRule, code: "rule_cycle" }, 409);
       if (b.object_key === b.subject_key) return json(route, { error: `${b.subject_key} can't wait for itself.`, code: "rule_invalid" }, 422);
       if (b.object_key && (b.kind === "start_after" || b.kind === "deploy_after")) {
@@ -487,7 +558,8 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
       data.rules.push(rule);
       const subj = data.items.find((i) => i.key === b.subject_key);
       if (subj && (b.kind === "start_after" || b.kind === "deploy_after")) {
-        subj.waits_on.push({ rule_id: rule.id, text: `${b.kind === "start_after" ? "Starts" : "Deploys"} after ${b.object_key} ${WORDS[b.condition] ?? ""}`.trim(), met: false });
+        const to = `${b.object_key} to ${TO[b.condition] ?? "merge"}`;
+        subj.waits_on.push(b.kind === "start_after" ? { rule_id: rule.id, text: `Waits on ${to}`, met: false, holds_start: true, waits_for: to, unknown_reason: null } : { rule_id: rule.id, text: `Merge held until ${b.object_key} is deployed`, met: false, holds_start: false, waits_for: to, unknown_reason: null });
       }
       return json(route, rule, 201);
     }
@@ -515,7 +587,7 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
         const pl = s.action.payload as { subject_key: string; kind: Rule["kind"]; object_key: string; condition: Rule["condition"] };
         const rule: Rule = { id: `r${nextRule++}`, ...pl, source: "coderhelm_suggested", created_by: "Octo Cat", created_at: new Date().toISOString(), evidence: s.evidence };
         data.rules.push(rule);
-        data.items.find((i) => i.key === pl.subject_key)?.waits_on.push({ rule_id: rule.id, text: `Starts after ${pl.object_key} merges`, met: false });
+        data.items.find((i) => i.key === pl.subject_key)?.waits_on.push(hold(rule.id, pl.object_key));
         result = { message: "Rule added. ACME-251 starts after ACME-246 merges.", rule };
       } else if (s.action.kind === "ask_review") result = { message: "Asked Dana in Slack." };
       else if (s.action.kind === "give") result = { message: "ACME-251 is with CoderHelm. You stay the owner." };
@@ -524,7 +596,10 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
     const back = p.match(/^\/api\/navigator\/items\/([^/]+)\/give-back$/);
     if (back && m === "POST") {
       if (opts.noGiveBack) return json(route, { error: "Not found" }, 404);
-      return json(route, { message: `${back[1]} is back with Priya Raman.` });
+      const it = data.items.find((i) => i.key === back[1]);
+      const waiting = it?.run?.state === "awaiting_change";
+      if (it) Object.assign(it, { assignee: person("Priya Raman"), run: null });
+      return json(route, { message: waiting ? `Cancelled: CoderHelm won't start ${back[1]}.` : `${back[1]} is back with Priya Raman.` });
     }
     return json(route, { error: `Not mocked: ${m} ${p}` }, 404);
   });
