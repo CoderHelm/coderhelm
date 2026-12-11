@@ -9,6 +9,11 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: You, at the foot of the menu, in one row
+
+- **One row.** The bottom of the menu shows your picture (or your initials), your name and your GitHub login, each on one line, cut short instead of wrapping. Your name comes from your Google, Microsoft, Okta or GitHub sign-in; without one it shows the start of your email. See [coderhelm-platform#1087](https://github.com/CoderHelm/coderhelm-platform/pull/1087).
+- **Your account menu.** Click the row (or press Enter on it) for your full email, your own settings (Notifications, Security, Connected AI apps), all settings, the CoderHelm version and **Sign out**. The same row and menu are in the phone's Menu.
+
 ## December 11, 2026: A ticket's details, and how CoderHelm would do it when you ask
 
 - **Details, always.** A ticket in Navigator and in For you's give sheet shows its Jira description, acceptance criteria, newest comments, linked tickets, pull requests and runs. Nothing is inferred and no model is asked. See [Navigator](/getting-started/navigator).
