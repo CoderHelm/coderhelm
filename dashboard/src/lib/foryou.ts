@@ -269,7 +269,7 @@ export type RailKey = "stats" | "accounts";
 export const SECTIONS: { key: SectionKey; label: string }[] = [
   { key: "needs", label: "Yours now" },
   { key: "waiting", label: "Waiting on others" },
-  { key: "working", label: "CoderHelm is working" },
+  { key: "working", label: "With CoderHelm" },
   { key: "sprint", label: "Your sprint" },
   { key: "later", label: "Older and snoozed" },
 ];

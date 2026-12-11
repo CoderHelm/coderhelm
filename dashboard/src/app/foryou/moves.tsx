@@ -99,10 +99,13 @@ const SAID = new Set(["needs_review"]);
 /** Whether a row has a tag of its own (the group already says the rest). */
 export const hasBadge = (item: NeedItem) => !(item.suggested || SAID.has(item.kind) || !item.label || item.label === "Review requested");
 
+/** Tags whose words don't say what the person does: a plan whose tasks wait on them asks them something. */
+const TAG_WORDS: Record<string, string> = { "Plan needs you": "Answer a question" };
+
 export function Badge({ item }: { item: NeedItem }) {
   if (!hasBadge(item)) return null;
   const tone = BAD.has(item.kind) ? "border-bad-line bg-bad-soft text-bad" : GOOD.has(item.kind) ? "border-good-line bg-good-soft text-good" : "border-line-strong bg-control text-fg-secondary";
-  return <span className={`rounded-sm border px-1.5 ${tone}`}>{item.label}</span>;
+  return <span className={`rounded-sm border px-1.5 ${tone}`}>{TAG_WORDS[item.label] ?? item.label}</span>;
 }
 
 /** The server's estimate stops at 60 minutes, which is 600 lines: past that only "over an hour" is true. */

@@ -1,7 +1,7 @@
 "use client";
 
 // The list under "Do this next", by whose turn it is: yours now, waiting on
-// others, CoderHelm is working. Every row is one line with one button; what
+// others, with CoderHelm. Every row is one line with one button; what
 // else it can do is behind its menu, and its reason is one click away.
 
 import Link from "next/link";

@@ -34,7 +34,7 @@ async function giveOf(page: Page, ticket: string) {
 
 test("one thing first, then what else is your move in groups, and one count everywhere", async ({ page }) => {
   await openForYou(page);
-  await expect(page.getByTestId("fy-status")).toHaveText("6 things need you · 3 wait on others · CoderHelm is working on 1.");
+  await expect(page.getByTestId("fy-status")).toHaveText("6 things need you · 3 wait on others · 1 with CoderHelm.");
   // A question CoderHelm stopped on leads, with what is asked as its title and why it is first.
   const next = page.getByTestId("fy-section-next");
   await expect(next).toContainText("Should counts stored as 2.5 round down to 2 or up to 3?");
@@ -67,12 +67,12 @@ test("one thing first, then what else is your move in groups, and one count ever
 
 test("CoderHelm's work holds only the runs at work: one paused on you is your move and nowhere else", async ({ page }) => {
   await openForYou(page);
-  await expect(page.locator("#h-working")).toHaveText(/CoderHelm is working\s*1$/);
+  await expect(page.locator("#h-working")).toHaveText(/With CoderHelm\s*1$/);
   await expect(page.getByTestId("fy-work")).toHaveCount(1);
   const now = page.locator('[data-run="run_097a"]').getByTestId("fy-work-now");
   await expect(now).toHaveText("Checks, round 2");
   await expect(now).toHaveAttribute("title", "Round 1 failed one snapshot test. CoderHelm is updating it.");
-  await expect(page.getByTestId("fy-status")).toContainText("CoderHelm is working on 1");
+  await expect(page.getByTestId("fy-status")).toContainText("1 with CoderHelm");
   await expect(page.getByTestId("fy-section-next")).toContainText("Store stock counts as whole numbers");
   await expect(page.getByText("Store stock counts as whole numbers")).toHaveCount(1);
 });
@@ -81,7 +81,7 @@ test("with every run paused on you there is no list of work at all", async ({ pa
   await openForYou(page, "busy", DESKTOP, [], { mutate: (b) => { b.working = b.working.filter((w) => w.waiting_on_you); } });
   await expect(page.getByTestId("fy-section-next")).toContainText("Store stock counts as whole numbers");
   await expect(page.getByTestId("fy-section-working")).toHaveCount(0);
-  await expect(page.getByTestId("fy-status")).not.toContainText("CoderHelm is working");
+  await expect(page.getByTestId("fy-status")).not.toContainText("with CoderHelm");
 });
 
 test("a run stopped by something other than you says Paused with why, and asks nothing", async ({ page }) => {
@@ -384,7 +384,7 @@ test("Customize hides parts, keeps the order, picks the landing page, and turns 
   const last = body(sent, "/api/foryou/prefs").at(-1);
   expect(last.layout.hidden).toEqual(["waiting"]);
   expect(last.layout.landing).toBe("foryou");
-  // The order stays the same: Do this next, Yours now, CoderHelm is working, then the folds.
+  // The order stays the same: Do this next, Yours now, With CoderHelm, then the folds.
   const order = await page.locator("section[data-testid^=fy-section-]").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
   expect(order.slice(0, 4)).toEqual(["fy-section-next", "fy-section-needs", "fy-section-working", "fy-section-sprint"]);
   expect(await page.evaluate(() => localStorage.getItem("ch-landing"))).toBe("foryou");

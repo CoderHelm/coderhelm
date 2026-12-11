@@ -45,7 +45,7 @@ test("the rest is grouped by whose turn it is, in a fixed order", async ({ page 
   expect(ids.slice(0, 4)).toEqual(["fy-section-next", "fy-section-needs", "fy-section-waiting", "fy-section-working"]);
   await expect(page.locator("#h-needs")).toContainText("Yours now");
   await expect(page.locator("#h-waiting")).toContainText("Waiting on others");
-  await expect(page.locator("#h-working")).toContainText("CoderHelm is working");
+  await expect(page.locator("#h-working")).toContainText("With CoderHelm");
   // Each row has one button at most beside its menu.
   for (const row of await page.getByTestId("fy-section-needs").getByTestId("fy-need").all()) await expect(row.getByTestId("fy-need-action")).toHaveCount(1);
   // The sprint, suggestions, older things and numbers are folded below.
@@ -72,6 +72,7 @@ test("many security findings are one row that opens Security, and count once", a
   await expect(page.locator('[data-testid="fy-need"][data-kind="security"]')).toHaveCount(0);
   // Four fresh plans, three fresh pull requests of yours, one bundle (the old ones are folded): the number the side menu shows too.
   await expect(page.getByTestId("fy-status")).toContainText("8 things need you");
+  await expect(page.getByTestId("fy-section-needs")).toContainText("Answer a question");
   await expect(page.locator("nav").getByRole("link", { name: /^For you/ }).first()).toContainText("8");
   await expect(page.locator("#h-needs")).toContainText("7");
   // The bundle stays in sight past the row limit.
@@ -86,7 +87,7 @@ test("counts show only when they aren't zero", async ({ page }) => {
     },
   });
   await expect(page.getByTestId("fy-status")).not.toContainText("wait on others");
-  await expect(page.getByTestId("fy-status")).not.toContainText("CoderHelm is working");
+  await expect(page.getByTestId("fy-status")).not.toContainText("with CoderHelm");
   await expect(page.getByTestId("fy-section-waiting")).toHaveCount(0);
   await expect(page.getByTestId("fy-section-working")).toHaveCount(0);
 });
@@ -96,7 +97,7 @@ for (const [name, size] of [["wide", DESKTOP], ["phone", PHONE]] as const) {
     await openForYou(page, "quiet", size);
     const quiet = page.getByTestId("fy-quiet");
     await expect(quiet.getByRole("heading", { name: "Nothing needs you" })).toBeVisible();
-    await expect(page.getByTestId("fy-quiet-working")).toContainText("CoderHelm is working on 1 thing for you");
+    await expect(page.getByTestId("fy-quiet-working")).toContainText("CoderHelm has 1 thing of yours");
     await expect(page.getByTestId("fy-status")).toContainText("Nothing needs you");
     await expect(page.getByTestId("fy-section-next")).toHaveCount(0);
     await expect(page.getByTestId("fy-section-working").getByTestId("fy-work")).toHaveCount(1);
@@ -105,7 +106,7 @@ for (const [name, size] of [["wide", DESKTOP], ["phone", PHONE]] as const) {
 
 test("nothing needs you and nothing at work says that too", async ({ page }) => {
   await openForYou(page, "quiet", DESKTOP, [], { mutate: (b) => void (b.working = []) });
-  await expect(page.getByTestId("fy-quiet-working")).toContainText("CoderHelm isn't working on anything for you right now");
+  await expect(page.getByTestId("fy-quiet-working")).toContainText("CoderHelm has nothing of yours right now");
 });
 
 test("every capability is still one or two clicks away", async ({ page }) => {

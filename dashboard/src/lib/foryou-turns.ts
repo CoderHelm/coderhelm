@@ -4,7 +4,7 @@
 // count the same things.
 //
 // Each thing shows once. A row that is yours is never repeated under
-// Waiting on others or CoderHelm is working, and many findings of one kind
+// Waiting on others or With CoderHelm, and many findings of one kind
 // become one row that opens the page made for them.
 
 import type { NeedItem, WaitingItem, WaitingSummary, Work, ForYou } from "@/lib/foryou";
@@ -114,7 +114,7 @@ export function statusWords(t: Turns): string {
   const w = t.waiting.length;
   if (w) parts.push(`${w} ${w === 1 ? "waits" : "wait"} on others`);
   const c = t.working.length;
-  if (c) parts.push(`CoderHelm is working on ${c}`);
+  if (c) parts.push(`${c} with CoderHelm`);
   return `${parts.join(" · ")}.`;
 }
 

@@ -7,7 +7,7 @@ description: Your own page in CoderHelm. The one thing to do next, then what els
 
 The examples on this page use a made-up team: an online bookstore with the repositories `acme/web`, `acme/api` and `acme/billing`, a Jira project `BOOK`, Dana Ortiz as the person reading the page, and teammates @mara, @theo and @jun.
 
-![For you on a laptop: Do this next, then Yours now, Waiting on others and CoderHelm is working, with the sprint and the rest folded below](/images/for-you/desktop-busy.png)
+![For you on a laptop: Do this next, then Yours now, Waiting on others and With CoderHelm, with the sprint and the rest folded below](/images/for-you/desktop-busy.png)
 
 ## Link your accounts
 
@@ -57,9 +57,9 @@ Both show a toast with **Undo**. They are kept for you on the server, so your la
 
 When someone has already started a fix, the row says "Someone's on it" and its button opens their fix. Red main also offers **Ask CoderHelm to fix** and **Revert**, which opens a revert pull request and never merges it; a pull request approved and green that needs a person offers **Merge**. Revert and Merge ask once more. A flaky check that failed and passed on retry is a quiet note under the pull request, never a task. A re-review request shows what changed since you looked, and a conflict with main names the files.
 
-The sentence under the page's title, such as "8 things need you · 1 waits on others · CoderHelm is working on 2.", and the number beside **For you** in the menu are the same count of what needs you. The menu's number is read on every screen, so it shows before you open the page, and it updates after an answer, an approval, a snooze or a give.
+The sentence under the page's title, such as "8 things need you · 1 waits on others · 2 with CoderHelm.", and the number beside **For you** in the menu are the same count of what needs you. The menu's number is read on every screen, so it shows before you open the page, and it updates after an answer, an approval, a snooze or a give.
 
-When nothing waits on you, the top of the page says **Nothing needs you**, what CoderHelm is doing for you ("CoderHelm is working on 2 things for you, listed below", or that it isn't working on anything), and your pull request that has waited longest on someone else, with **Nudge**. When GitHub or another source couldn't be read, the page says that instead.
+When nothing waits on you, the top of the page says **Nothing needs you**, what CoderHelm is doing for you ("CoderHelm has 2 things of yours, listed below", or that it has nothing of yours), and your pull request that has waited longest on someone else, with **Nudge**. When GitHub or another source couldn't be read, the page says that instead.
 
 ![For you when nothing needs you](/images/for-you/desktop-quiet.png)
 
@@ -89,7 +89,7 @@ On **Give to CoderHelm**, CoderHelm adds your team's trigger label to the ticket
 
 The preview asks **When should CoderHelm start?**: now, or after another ticket merges, is in staging or is in production. Picked to wait, the ticket and the run say **Waiting for ACME-9 to merge, then CoderHelm starts**, with **Start now**, **Change** (in Navigator) and **Cancel**. See [Navigator](/getting-started/navigator#give-a-ticket-after-another-one-merges).
 
-The page answers at once, the ticket says CoderHelm is on it, and then **CoderHelm is working** shows the run: the step it is on (Planning, Coding, Checks), its ticket and repository, and its pull request. A run that waits on you isn't in that list: it is in **Do this next** or **Yours now**, because it is your move. A run that stopped for another reason says **Paused** there, with the reason when you hover it. A ticket waiting for another one says what it waits for, and its **•••** menu has **Start now**, **Change what it waits for** and **Cancel**. Your pull request whose next step is CoderHelm's is listed here too, not under Waiting on others.
+The page answers at once, the ticket says CoderHelm is on it, and then **With CoderHelm** shows the run: the step it is on (Planning, Coding, Checks), its ticket and repository, and its pull request. A run that waits on you isn't in that list: it is in **Do this next** or **Yours now**, because it is your move. A run that stopped for another reason says **Paused** there, with the reason when you hover it. A ticket waiting for another one says what it waits for, and its **•••** menu has **Start now**, **Change what it waits for** and **Cancel**. Your pull request whose next step is CoderHelm's is listed here too, not under Waiting on others.
 
 **Pause after the plan and wait for my OK before coding** (checked for you on **Draft a plan first**) makes the run plan only: it writes and saves the plan, codes nothing, and waits in **Yours now** with **Read plan**. That opens the plan as the planner wrote it: every step per repository, the files it names and its tests. **Approve and start coding** lets the run code from exactly that plan; **Change the plan** with your words makes it plan again and ask you again.
 
@@ -127,7 +127,7 @@ A suggestion appears only on a new or changed ticket or pull request, and stays 
 
 ## Waiting on others
 
-**Waiting on others** lists your pull requests, and CoderHelm's for your tickets, where someone else has the turn: who is next and for how long, one line each, three at first. **Nudge** reminds that one person: CoderHelm comments on the pull request, mentions them, and says the reminder is from you. It goes once a day at most, the row then shows it was sent, and **Undo** takes the comment back. A pull request waiting on a team or a check has no one to nudge; one waiting on CoderHelm is under **CoderHelm is working**.
+**Waiting on others** lists your pull requests, and CoderHelm's for your tickets, where someone else has the turn: who is next and for how long, one line each, three at first. **Nudge** reminds that one person: CoderHelm comments on the pull request, mentions them, and says the reminder is from you. It goes once a day at most, the row then shows it was sent, and **Undo** takes the comment back. A pull request waiting on a team or a check has no one to nudge; one waiting on CoderHelm is under **With CoderHelm**.
 
 ![Pull requests waiting on others: a Nudge button, and a nudge already sent with Undo](/images/for-you/desktop-waiting-nudge.png)
 
@@ -145,7 +145,7 @@ There are no streaks, commit counts, lines of code or rankings.
 
 ## Customize
 
-**Customize**, in the page's **•••** menu, shows or hides Waiting on others, CoderHelm is working, your sprint, older and snoozed things, your numbers and the accounts line. **Do this next** and **Yours now** always show, and the order is fixed so the page reads the same way every day. It also chooses where CoderHelm opens: **For you**, **Runs** or **Pull requests**. Unset, a phone opens on For you and a wider screen on Runs. Suggestion kinds you turned off are listed there with **Turn back on**. Only your page changes.
+**Customize**, in the page's **•••** menu, shows or hides Waiting on others, With CoderHelm, your sprint, older and snoozed things, your numbers and the accounts line. **Do this next** and **Yours now** always show, and the order is fixed so the page reads the same way every day. It also chooses where CoderHelm opens: **For you**, **Runs** or **Pull requests**. Unset, a phone opens on For you and a wider screen on Runs. Suggestion kinds you turned off are listed there with **Turn back on**. Only your page changes.
 
 ![Customize For you](/images/for-you/desktop-customize.png)
 

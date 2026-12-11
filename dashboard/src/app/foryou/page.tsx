@@ -663,7 +663,7 @@ function ForYouPageBody() {
     ) : null;
   const workingNode =
     turns && show("working") && turns.working.length > 0 ? (
-      <TurnSection id="working" title="CoderHelm is working" count={turns.working.length} cap={3} lead="Nothing to do here. It asks above when it needs you." rows={turns.working.map((w) => <WorkLine key={w.kind === "run" ? w.work.run_id : w.item.key} at={w} />)} />
+      <TurnSection id="working" title="With CoderHelm" count={turns.working.length} cap={3} lead="Nothing to do here. It asks above when it needs you." rows={turns.working.map((w) => <WorkLine key={w.kind === "run" ? w.work.run_id : w.item.key} at={w} />)} />
     ) : null;
 
   // ── Folded at the bottom: everything that isn't a turn ──────────────
@@ -934,7 +934,7 @@ function Quiet({ failed, off, working, longest, who, onNudge }: { failed: boolea
           </h2>
           <p className="mt-1 text-sm text-fg-secondary" data-testid="fy-quiet-working">
             No reviews asked of you, no pull requests sent back, no questions from CoderHelm.{" "}
-            {working > 0 ? `CoderHelm is working on ${working} ${working === 1 ? "thing" : "things"} for you, listed below.` : "CoderHelm isn't working on anything for you right now."}
+            {working > 0 ? `CoderHelm has ${working} ${working === 1 ? "thing" : "things"} of yours, listed below.` : "CoderHelm has nothing of yours right now."}
           </p>
         </>
       )}
