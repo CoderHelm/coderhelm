@@ -72,11 +72,11 @@ test("1280×800: the whole menu fits without scrolling, and help and the person 
   await expect(nav.getByTestId("account-button")).toBeInViewport();
   for (const name of LINKS) await expect(menuLink(nav, name), name).toBeInViewport();
 
-  // A settings page turns the menu into Settings' own, marking itself, with a way back.
+  // A settings page turns the menu into Settings' own, marking itself, with a way back to the page it came from.
   await page.goto("/settings/budget");
   const settings = nav.getByRole("navigation", { name: "Settings" });
   await expect(settings.getByRole("link", { name: /^Token limit/ })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: /Back to CoderHelm/ })).toBeInViewport();
+  await expect(nav.getByRole("link", { name: /Back to Runs/ })).toBeInViewport();
   await expect(nav.getByTestId("account-button")).toBeInViewport();
 });
 

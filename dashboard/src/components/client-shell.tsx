@@ -30,7 +30,7 @@ import { hybridGithubSetupTarget, hybridOAuthHandoff, maybeHybridOAuthCallback }
 import { Menu } from "./menu";
 import { AccountMenu } from "./account-menu";
 import { SectionTabs } from "./section-tabs";
-import { inSettings, SettingsPageTabs, SettingsSidebarNav } from "./settings-nav";
+import { inSettings, SettingsPageTabs, SettingsSidebarNav, useRememberSettingsReturn } from "./settings-nav";
 import { ChatSidebarNav, inChat, useChatShortcut } from "./chat-nav";
 import { useSettingsStatus } from "@/app/settings/use-settings-status";
 import { buttonClass } from "./ui";
@@ -967,6 +967,8 @@ function Sidebar({
   // In Chat the sidebar is the chat menu: the way back, then your chats.
   const chatMode = inChat(pathname);
   const settingsStatus = useSettingsStatus(settingsMode ? user : null);
+  // The page Settings' "Back to …" returns to.
+  useRememberSettingsReturn();
 
   const currentTeam = teams.find((t) => t.current);
 
@@ -982,7 +984,9 @@ function Sidebar({
     const i = item.getBoundingClientRect();
     // In Settings the menu's header stays pinned at the top of the area.
     const top = a.top + (nav?.querySelector<HTMLElement>("[data-settings-sticky]")?.offsetHeight ?? 0);
-    if (i.bottom > a.bottom - 24) area.scrollTop += i.bottom - a.bottom + 48;
+    // In Settings a "4 more below" line is pinned at the bottom of the area.
+    const bottom = a.bottom - (nav?.querySelector<HTMLElement>('[data-testid="settings-more-below"]')?.offsetHeight ?? 0);
+    if (i.bottom > bottom - 24) area.scrollTop += i.bottom - bottom + 48;
     else if (i.top < top) area.scrollTop -= top - i.top + 8;
   }, [pathname, user]);
 
@@ -1007,7 +1011,10 @@ function Sidebar({
     // On a phone it is the Menu sheet: the whole screen, rows at least 48px
     // tall in 18px type, clear of the notch and the home indicator.
     <nav ref={navRef} aria-label="Main" className="w-full md:w-56 md:border-r border-line bg-canvas flex flex-col h-dvh sticky top-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:p-0">
-      <ScrollFade axis="y" className="flex-1" innerClassName="px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:pt-3" testId="sidebar-scroll">
+      <ScrollFade axis="y" className="flex-1" endFade={!(settingsMode && user)} innerClassName={`px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:pt-3 ${settingsMode && user ? "scroll-pb-12 scroll-pt-40" : ""}`} testId="sidebar-scroll">
+      {/* In Settings (from md: up) the menu has the whole column: its way back
+          comes first, and the team's name is the first crumb of the top bar. */}
+      <div className={settingsMode && user ? "md:hidden" : "contents"}>
       <Link
         href="/"
         className={`mr-24 flex min-h-11 items-center gap-2.5 px-2 py-2 mb-1 rounded-md md:mr-0 md:min-h-0 ${focusRing}`}
@@ -1017,6 +1024,7 @@ function Sidebar({
       </Link>
 
       <TeamSwitcher teams={teams} currentTeam={currentTeam ?? null} switching={switching} onSwitch={handleSwitch} />
+      </div>
 
       {/* Settings' own menu has its own search ("Find a setting"): one search field at a time. */}
       {sheetOpen && !settingsMode && <MenuSearch value={query} onChange={setQuery} pages={palettePages(user, pluginsOn)} />}
