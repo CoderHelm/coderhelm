@@ -325,7 +325,7 @@ function FeatureRow({ f, limit, total, onLimit, onResume, busy }: { f: UsageSpen
           </span>
         )}
         {limit && (
-          <span className="flex shrink-0 items-center justify-end gap-2 max-sm:ml-auto sm:order-4">
+          <span className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 max-sm:ml-auto sm:order-4 sm:shrink-0">
             {limit.paused && (
               <button type="button" disabled={busy} onClick={onResume} className={buttonClass("primary", "sm")}>
                 Resume today

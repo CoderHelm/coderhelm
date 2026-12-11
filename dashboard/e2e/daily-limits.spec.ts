@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import type { AppMapSettings, DailyLimitFeature, DailyLimits } from "../src/lib/api";
-import { TODAY } from "./spend-data";
+import { MANY, TODAY } from "./spend-data";
 import { mockSpendApi } from "./spend-mock";
 
 // The Token limit page's daily limits: the whole team's, each feature's (its
@@ -211,3 +211,33 @@ for (const [size, viewport] of [["1440", { width: 1440, height: 2600 }], ["390",
     await page.screenshot({ path: `${SHOTS}/app-map-settings-${size}.png`, fullPage: true });
   });
 }
+
+test("nothing on the Token limit page is wider than a 320 wide phone, daily limits and paused rows included", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 2400 });
+  await mock(page);
+  // Today, with paused features: each row carries Resume today and its Daily limit button.
+  // The widest amounts a row can carry: every limit in the thousands, every row paused.
+  const big = { ...MANY, features: MANY.features.map((f) => (f.daily_limit ? { ...f, daily_limit: { ...f.daily_limit, usd: 12_500.75, paused: true } } : f)) };
+  await page.route(/\/api\/usage\/spend(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(big) }));
+  const s = await open(page);
+  await expect(s.getByTestId("daily-limit-app_map")).toContainText("Paused");
+  const where = page.getByTestId("where-tokens-went");
+  await expect(where.getByRole("button", { name: "Resume today" }).first()).toBeVisible();
+  // Wider than the screen anywhere: the page, or an element past its right edge.
+  const wide = () =>
+    page.evaluate(() => {
+      const w = document.documentElement.clientWidth;
+      const past = [...document.querySelectorAll("main *")].filter((n) => n.getBoundingClientRect().right > w + 0.5).map((n) => `${n.tagName} ${n.textContent?.slice(0, 40)}`);
+      return [document.documentElement.scrollWidth - w, ...past.slice(0, 5)];
+    });
+  expect(await wide()).toEqual([0]);
+  // Today, where every row carries its Daily limit button beside Resume today.
+  await where.getByRole("combobox", { name: "Period" }).click();
+  await page.getByRole("option", { name: "Today" }).click();
+  await expect(where.getByRole("button", { name: /^Daily limit \$/ }).first()).toBeVisible();
+  expect(await wide()).toEqual([0]);
+  // With a limit being typed (the save bar up) too.
+  await s.getByLabel("App map, dollars a day").fill("8");
+  await expect(page.getByTestId("daily-limits-save")).toBeVisible();
+  expect(await wide()).toEqual([0]);
+});
