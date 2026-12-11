@@ -50,7 +50,7 @@ test("usage card: one line per meter, compact units, collapsible and remembered"
     await page.setViewportSize({ width: w, height: h });
     const foot = await page.getByTestId("sidebar-footer").boundingBox();
     expect(foot!.y + foot!.height).toBeLessThanOrEqual(h + 1);
-    await expect(page.getByTestId("install-version")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("account-button")).toBeInViewport({ ratio: 1 });
     if (IMG) await page.screenshot({ path: `${IMG}/readable-sidebar-${tag}-${w}x${h}.png` });
   }
   await card.getByTestId("usage-toggle").click();

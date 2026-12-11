@@ -400,6 +400,8 @@ export const api = {
       github_login: string | null;
       email: string;
       avatar_url: string;
+      /** The name their sign-in gave (Google, Microsoft, Okta or GitHub); null when it gave none. */
+      name?: string | null;
       role: string;
       status?: string;
       auth_provider?: string;

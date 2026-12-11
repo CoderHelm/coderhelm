@@ -16,6 +16,11 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Lessons with their receipts, experiments in one line, and cost.** What it learned links the pull requests that taught it; what it is trying says whether each alternative is working; what it costs is per agent. The previous sections are under **Details and settings**.
 - **The planner is credited for older work too.** A pull request from before per-run strategies now credits the planner's standard way when it settles, so the planner's record is not limited to runs started since then.
 
+## December 11, 2026: You, at the foot of the menu, in one row
+
+- **One row.** The bottom of the menu shows your picture (or your initials), your name and your GitHub login, each on one line, cut short instead of wrapping. Your name comes from your Google, Microsoft, Okta or GitHub sign-in; without one it shows the start of your email. See [coderhelm-platform#1087](https://github.com/CoderHelm/coderhelm-platform/pull/1087).
+- **Your account menu.** Click the row (or press Enter on it) for your full email, your own settings (Notifications, Security, Connected AI apps), all settings, the CoderHelm version and **Sign out**. The same row and menu are in the phone's Menu.
+
 ## December 11, 2026: A calmer sprint forecast, with a chart of the sprint day by day
 
 - **One headline, then how sure.** Navigator's forecast card now says "Likely 6 of your 8 tickets done by Mon, Dec 21", and under it what is very likely, counted in past sprints: "At least 5 is very likely: 5 of your last 6 sprints did that well from this point." The At risk and On track badges, the range and the colored bar are gone.

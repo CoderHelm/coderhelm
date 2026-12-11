@@ -486,7 +486,7 @@ test("approve now publishes", async ({ page }) => {
 test("editing makes a new version; approving the old one is refused as stale", async ({ page }) => {
   await mockApi(page, { me: { email: EDITOR, role: "member" }, staleOnApprove: true });
   await page.goto("/plugins/draft?id=d1");
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Text").fill("Version 2.4 brings much faster search.");
   await page.getByRole("button", { name: "Save new version" }).click();
   await expect(page.getByTestId("draft-version")).toHaveCount(2);
@@ -517,7 +517,7 @@ test("a stop is permanent: nothing can be approved or edited after it", async ({
   await expect(page.getByTestId("draft-status")).toHaveAttribute("data-status", "stopped");
   await expect(page.getByTestId("refusal").first()).toHaveAttribute("data-code", "stopped");
   await expect(page.getByRole("button", { name: "Approve and publish now" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId("draft-status")).toHaveAttribute("data-status", "stopped");
   expect(db.drafts[0].status).toBe("stopped");
@@ -541,7 +541,7 @@ test("a viewer reads a draft but gets no controls to change or decide it", async
   await page.goto("/plugins/draft?id=d1");
   await expect(page.getByTestId("draft-content")).toBeVisible();
   await expect(page.getByTestId("decide")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
 test("chat settings: a Slack workspace and secret, a Teams secret, and the webhook path to paste", async ({ page }) => {
@@ -572,7 +572,7 @@ test("a draft being published says so and offers no decisions", async ({ page })
   await expect(page.getByTestId("draft-status")).toHaveAttribute("data-status", "publishing");
   await expect(page.getByTestId("draft-status")).toHaveText("Publishing");
   await expect(page.getByRole("button", { name: "Approve and publish now" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
 test("the old Plugins address leads to Connections", async ({ page }) => {
