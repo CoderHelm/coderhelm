@@ -124,7 +124,7 @@ export function PrDetailPanel({
   }, [overlay]);
 
   const pr = detail?.pr ?? row;
-  const look = stateLook(pr?.state, pr?.state_label);
+  const look = stateLook(pr?.state, pr?.state_label, pr?.status);
   const headingId = "pr-detail-heading";
   const close = (
     <button

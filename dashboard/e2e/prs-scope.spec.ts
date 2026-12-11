@@ -25,7 +25,7 @@ interface Backend {
 }
 
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
-  const db: Backend = { calls: [], repos: ONE_OWNER, list: () => prsPage(), overview: (u) => overview("normal", u.searchParams.get("repo") ?? undefined), ...init };
+  const db: Backend = { calls: [], repos: ONE_OWNER, list: () => prsPage(), overview: () => overview("normal"), ...init };
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
   await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
@@ -103,7 +103,7 @@ test.describe("the repo picker", () => {
   test("a pick filters the Overview the same way", async ({ page }) => {
     const db = await mockApi(page);
     await page.goto("/prs/overview");
-    await expect(page.getByTestId("overview-summary")).toBeVisible();
+    await expect(page.getByTestId("overview-headline")).toBeVisible();
     const picker = page.getByTestId("prs-scope-picker");
     await expect(picker).toHaveText(/All repos$/);
     await picker.click();
@@ -255,15 +255,15 @@ test.describe("states with nothing to show", () => {
     await mockApi(page, {
       overview: () => {
         const o = overview("empty");
-        return { ...o, history: { ...o.history, backfill: { repos: 14, repos_read: 5, done: false, days: 0 } } };
+        return { ...o, synced_at: null, history_read: false, first_read: { reading: true, repos_read: 5, repos_total: 14, done: false } };
       },
     });
     await page.goto("/prs/overview");
     const state = page.getByTestId("overview-setting-up");
     await expect(state).toContainText("Pull requests is being set up");
     await expect(state).toContainText("CoderHelm is reading your repos (5 of 14).");
-    await expect(page.getByTestId("summary-tile")).toHaveCount(0);
-    await expect(page.getByTestId("overview-summary")).toHaveCount(0);
+    await expect(page.getByTestId("overview-headline")).toHaveCount(0);
+    await expect(page.getByTestId("age-dot")).toHaveCount(0);
     await axe(page);
     await shot(page, "overview-state-setting-up");
   });

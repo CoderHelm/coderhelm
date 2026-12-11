@@ -104,15 +104,15 @@ test("every open pull request: the overview, the list and the phone, each linked
   await page.goto("/");
   const s = page.locator("#pull-requests");
   await expect(s.locator("h3")).toHaveText(["Pull requests overview", "Pull requests list", "For you", "From your phone"]);
-  await expect(s.getByText("The aging chart.")).toBeVisible();
-  await expect(s.locator("ul").first().locator("li")).toHaveCount(4);
+  await expect(s.getByText("How long they have been open.")).toBeVisible();
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(5);
   await expect(s.getByRole("link", { name: "More about pull requests" })).toHaveAttribute("href", "/open-pull-requests/");
   await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
   await expect(s.getByRole("link", { name: "For you" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/for-you/");
   await expect(s.getByRole("link", { name: "Pull requests overview" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
   await expect(s.getByRole("link", { name: "Pull requests list" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests/");
   await expect(s.getByRole("link", { name: "From your phone" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/phone/");
-  // The aging chart, three desktop screens and two phone screens, each described and loading.
+  // How long they have been open, three desktop screens and two phone screens, each described and loading.
   const imgs = s.locator("img");
   await expect(imgs).toHaveCount(6);
   for (const img of await imgs.all()) {
@@ -137,7 +137,7 @@ test("the Pull requests pictures keep their own height, and fade only where the 
       return { alt: img.alt.slice(0, 20), fades: mask.includes("gradient"), attr: Number(img.getAttribute("height")) / Number(img.getAttribute("width")), shown: img.getBoundingClientRect().height / img.getBoundingClientRect().width };
     }),
   );
-  // The aging chart, For you and the two phone screens end on a whole card, so
+  // How long they have been open, For you and the two phone screens end on a whole card, so
   // they do not fade; the overview and the list go on below their frame, so they do.
   expect(info.map((i) => i.fades)).toEqual([false, true, true, false, false, false]);
   for (const i of info) {

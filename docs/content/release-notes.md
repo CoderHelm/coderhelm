@@ -16,6 +16,12 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Resume is one more day's limit.** Resuming a paused feature gives it its limit again from what it had spent, instead of no limit for the rest of the day.
 - **The App map rebuilds less often.** Merges that land close together are one rebuild, after a quiet spell and at most every few hours, and only the repositories that moved are worked on again. Its new **Settings** tab sets both and shows what a rebuild cost this week. See [Token limits](/concepts/token-limits).
 
+## December 11, 2026: The Pull requests overview says where every pull request is, in plain words
+
+- **One sentence first.** The overview opens with what can be merged right now and how many are stuck, then each group with its pull requests, who has to act, how long they have waited and what to do. Ready to merge always says who approved it, or that nobody did. Pull requests nobody has touched for a month are one line, with a way to close old ones together.
+- **One status everywhere.** Every open pull request has one plain status (Ready to merge, Waiting for a review, Has conflicts, Checks failing, Changes asked for, Forgotten and the rest), the same on the overview, the list, For you, Chat and the weekly summary. A group's count opens the list at exactly those pull requests. Links made before still work.
+- **Is it getting better.** The merge rate counts pull requests dropped while still worked on, and leaves out old ones cleaned up and ones replaced by another, each count opening its pull requests. Beside it: merges a week, how fast half of pull requests merge month by month, and how many are open. Analytics uses the same merge rate. The exact figures are behind **Details**. See [Pull requests overview](/getting-started/pull-requests-overview). ([coderhelm-platform#1079](https://github.com/CoderHelm/coderhelm-platform/pull/1079))
+
 ## December 11, 2026: Give a ticket to CoderHelm to start after another one merges
 
 - **One step.** Giving a ticket asks when CoderHelm should start: now, or after another ticket merges, is in staging or is in production. What its order already says, or what CoderHelm suggests, is picked for you with the reason, and the button says what will happen. Saving the order and giving the ticket are one action, so a refused rule starts nothing.

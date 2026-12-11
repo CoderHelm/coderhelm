@@ -38,6 +38,7 @@ import {
   shortWait,
   sizeBucket,
   stateLook,
+  STATUS_LOOK,
   TURNS,
   VIEWS,
 } from "./model";
@@ -89,7 +90,7 @@ function typing(e: KeyboardEvent): boolean {
 const rowId = (key: string) => `pr-row-${key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 
 function PrsPage() {
-  const [params, setParams] = useListParams({ org: "", repo: "", turn: "", state: "", person: "", q: "", view: "", stage: "", past: "", open_on: "", pr: "" });
+  const [params, setParams] = useListParams({ org: "", repo: "", turn: "", state: "", person: "", q: "", view: "", status: "", stage: "", past: "", open_on: "", pr: "" });
   const phone = usePhone();
   const split = useSplit();
   const [page, setPage] = useState<PrsPage | null>(null);
@@ -117,11 +118,12 @@ function PrsPage() {
       person: params.person,
       q: params.q,
       view: isView(params.view) ? params.view : "",
+      status: statusesOf(params.status).join(","),
       stage: isStage(params.stage) ? params.stage : "",
       past: params.past === "p85" || params.past === "p95" ? params.past : "",
       limit: PAGE_SIZE,
     }),
-    [params.org, params.repo, params.turn, params.state, params.person, params.q, params.view, params.stage, params.past],
+    [params.org, params.repo, params.turn, params.state, params.person, params.q, params.view, params.status, params.stage, params.past],
   );
 
   const gen = useRef(0);
@@ -202,7 +204,11 @@ function PrsPage() {
   // gets the rows narrowed here, from the stage each row carries.
   const rows = useMemo(() => {
     const all = [...(page?.prs ?? []), ...more];
-    const byStage = isStage(params.stage) ? all.filter((r) => !r.stage || r.stage === params.stage) : all;
+    // A backend that doesn't filter by status yet: narrowed here, from the
+    // status each row carries (an older row carries none and stays).
+    const wanted = statusesOf(params.status);
+    const byStatus = wanted.length ? all.filter((r) => !r.status || wanted.includes(r.status)) : all;
+    const byStage = isStage(params.stage) ? byStatus.filter((r) => r.status || !r.stage || r.stage === params.stage) : byStatus;
     // A day from the overview's stage chart: the open pull requests that were
     // already open at the end of that day (opened on or before it).
     const end = /^\d{4}-\d{2}-\d{2}$/.test(params.open_on) ? Date.parse(`${params.open_on}T23:59:59.999Z`) : NaN;
@@ -212,7 +218,7 @@ function PrsPage() {
       const t = Date.parse(r.created_at ?? r.ready_at ?? "");
       return Number.isNaN(t) || t <= end;
     });
-  }, [page, more, params.stage, params.open_on]);
+  }, [page, more, params.status, params.stage, params.open_on]);
   const groups = useMemo(() => groupByTurn(rows), [rows]);
   const viewer = page?.viewer ?? null;
   const counts = page?.counts ?? {};
@@ -281,8 +287,8 @@ function PrsPage() {
     return () => document.removeEventListener("keydown", onKey);
   }, [order, focusKey, focusRow, openPr, closePr, params.pr, split]);
 
-  const filtered = !!(params.turn || params.state || params.person || params.q || params.view || params.stage || params.past || params.open_on);
-  const clear = () => setParams({ turn: "", state: "", person: "", q: "", view: "", stage: "", past: "", open_on: "" });
+  const filtered = !!(params.turn || params.state || params.person || params.q || params.view || params.status || params.stage || params.past || params.open_on);
+  const clear = () => setParams({ turn: "", state: "", person: "", q: "", view: "", status: "", stage: "", past: "", open_on: "" });
   const known = useMemo(() => Object.keys(counts.repo ?? {}), [counts.repo]);
   const installed = useInstalledRepos(known);
   const owners = ownersOf(installed.repos);
@@ -343,7 +349,7 @@ function PrsPage() {
 
           {page && <TurnStrip counts={counts.turn ?? {}} value={params.turn} onPick={(t) => setParams({ turn: params.turn === t ? "" : t, view: "" })} />}
 
-          <OverviewFilters stage={params.stage} past={params.past} openOn={params.open_on} onClear={(k) => setParams({ [k]: "" })} />
+          <OverviewFilters status={params.status} stage={params.stage} past={params.past} openOn={params.open_on} onClear={(k) => setParams({ [k]: "" })} />
 
           <ListToolbar
             className="mt-4"
@@ -499,13 +505,23 @@ function isStage(v: string): v is PrStage {
   return v in STAGE_WORDS;
 }
 
+/** The plain statuses in a `status=` link, the known ones only. */
+function statusesOf(v: string): string[] {
+  return v
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s in STATUS_LOOK);
+}
+
 /** The filters the overview opens the list with, each one clearable. */
-function OverviewFilters({ stage, past, openOn, onClear }: { stage: string; past: string; openOn: string; onClear: (k: "stage" | "past" | "open_on") => void }) {
-  const chips: { k: "stage" | "past" | "open_on"; text: string }[] = [];
+function OverviewFilters({ status, stage, past, openOn, onClear }: { status: string; stage: string; past: string; openOn: string; onClear: (k: "status" | "stage" | "past" | "open_on") => void }) {
+  const chips: { k: "status" | "stage" | "past" | "open_on"; text: string }[] = [];
+  const st = statusesOf(status);
+  if (st.length) chips.push({ k: "status", text: st.map((s) => STATUS_LOOK[s].label).join(", ") });
   const day = /^\d{4}-\d{2}-\d{2}$/.test(openOn) ? new Date(`${openOn}T00:00:00Z`) : null;
   if (day && !Number.isNaN(day.getTime())) chips.push({ k: "open_on", text: `Open on ${day.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(/,/g, "")}` });
-  if (isStage(stage)) chips.push({ k: "stage", text: `Stage: ${STAGE_WORDS[stage]}` });
-  if (past === "p85" || past === "p95") chips.push({ k: "past", text: `Open past the ${past}` });
+  if (isStage(stage)) chips.push({ k: "stage", text: STAGE_WORDS[stage] });
+  if (past === "p85" || past === "p95") chips.push({ k: "past", text: past === "p85" ? "Open longer than most take" : "Open much longer than usual" });
   if (chips.length === 0) return null;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="prs-overview-filters">
@@ -780,7 +796,7 @@ function PrItem({
   measure: (el: HTMLElement | null) => void;
   onFocus: () => void;
 }) {
-  const look = stateLook(row.state, row.state_label);
+  const look = stateLook(row.state, row.state_label, row.status);
   const helm = isCoderHelm(row.author?.login, row.author?.coderhelm);
   const wait = shortWait(row.waiting_since ?? row.next?.since);
   const nextHelm = nextIsCoderHelm(row);

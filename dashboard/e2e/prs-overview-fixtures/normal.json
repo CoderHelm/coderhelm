@@ -1,0 +1,4007 @@
+{
+  "_rows": [
+    {
+      "approval": {
+        "by": "people",
+        "text": "Approved by a person"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "priya"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-13T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-401",
+      "key": "acme/checkout#401",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "ready_to_merge",
+        "from": [
+          "person:priya"
+        ],
+        "rule": null,
+        "since": "2027-01-13T07:00:00Z",
+        "text": "Ready to merge: every rule is met; @priya merges it."
+      },
+      "number": 401,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "priya",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-13T08:00:00Z",
+      "repo": "acme/checkout",
+      "reviews": {
+        "approvals": 1,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 1
+      },
+      "size": {
+        "additions": 77,
+        "deletions": 88
+      },
+      "state": "ready_to_merge",
+      "state_label": "Ready to merge",
+      "status": "ready",
+      "title": "Show a banner for free shipping",
+      "turn": "person",
+      "updated_at": "2027-01-14T08:00:00Z",
+      "url": "https://github.com/acme/checkout/pull/401",
+      "waiting_since": "2027-01-13T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "people",
+        "text": "Approved by a person"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "sam"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-13T00:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-402",
+      "key": "acme/api#402",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "ready_to_merge",
+        "from": [
+          "person:sam"
+        ],
+        "rule": null,
+        "since": "2027-01-13T00:00:00Z",
+        "text": "Ready to merge: every rule is met; @sam merges it."
+      },
+      "number": 402,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "sam",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-13T01:00:00Z",
+      "repo": "acme/api",
+      "reviews": {
+        "approvals": 1,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 1
+      },
+      "size": {
+        "additions": 114,
+        "deletions": 11
+      },
+      "state": "ready_to_merge",
+      "state_label": "Ready to merge",
+      "status": "ready",
+      "title": "Fix the search box losing focus",
+      "turn": "person",
+      "updated_at": "2027-01-14T05:00:00Z",
+      "url": "https://github.com/acme/api/pull/402",
+      "waiting_since": "2027-01-13T00:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "coderhelm",
+        "text": "Approved by CoderHelm's review"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "ines"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-12T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-403",
+      "key": "acme/mobile#403",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "ready_to_merge",
+        "from": [
+          "person:ines"
+        ],
+        "rule": null,
+        "since": "2027-01-12T07:00:00Z",
+        "text": "Ready to merge: every rule is met; @ines merges it."
+      },
+      "number": 403,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "ines",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-12T08:00:00Z",
+      "repo": "acme/mobile",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": "APPROVE",
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 151,
+        "deletions": 24
+      },
+      "state": "ready_to_merge",
+      "state_label": "Ready to merge",
+      "status": "ready",
+      "title": "Hide sold out sizes in the picker",
+      "turn": "person",
+      "updated_at": "2027-01-13T08:00:00Z",
+      "url": "https://github.com/acme/mobile/pull/403",
+      "waiting_since": "2027-01-12T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "coderhelm",
+        "text": "Approved by CoderHelm's review"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "kofi"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-12T00:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-404",
+      "key": "acme/storefront#404",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "ready_to_merge",
+        "from": [
+          "person:kofi"
+        ],
+        "rule": null,
+        "since": "2027-01-12T00:00:00Z",
+        "text": "Ready to merge: every rule is met; @kofi merges it."
+      },
+      "number": 404,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "kofi",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-12T01:00:00Z",
+      "repo": "acme/storefront",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": "APPROVE",
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 188,
+        "deletions": 37
+      },
+      "state": "ready_to_merge",
+      "state_label": "Ready to merge",
+      "status": "ready",
+      "title": "Add the store pickup option",
+      "turn": "person",
+      "updated_at": "2027-01-13T05:00:00Z",
+      "url": "https://github.com/acme/storefront/pull/404",
+      "waiting_since": "2027-01-12T00:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "mara"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-10T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-405",
+      "key": "acme/checkout#405",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "ready_to_merge",
+        "from": [
+          "person:mara"
+        ],
+        "rule": null,
+        "since": "2027-01-10T07:00:00Z",
+        "text": "Ready to merge: every rule is met; @mara merges it."
+      },
+      "number": 405,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "mara",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-10T08:00:00Z",
+      "repo": "acme/checkout",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 225,
+        "deletions": 50
+      },
+      "state": "ready_to_merge",
+      "state_label": "Ready to merge",
+      "status": "ready",
+      "title": "Move the returns form to the new layout",
+      "turn": "person",
+      "updated_at": "2027-01-11T08:00:00Z",
+      "url": "https://github.com/acme/checkout/pull/405",
+      "waiting_since": "2027-01-10T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "theo"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-13T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-406",
+      "key": "acme/api#406",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_review",
+        "from": [
+          "person:octocat"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-13T07:00:00Z",
+        "text": "Needs 1 approval (repo rule): @octocat is asked to review."
+      },
+      "number": 406,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "theo",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "octocat",
+          "roles": [
+            "requested"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-13T08:00:00Z",
+      "repo": "acme/api",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [
+          "octocat"
+        ],
+        "required": 1
+      },
+      "size": {
+        "additions": 262,
+        "deletions": 63
+      },
+      "state": "needs_review",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Show delivery dates by postcode",
+      "turn": "person",
+      "updated_at": "2027-01-13T08:00:00Z",
+      "url": "https://github.com/acme/api/pull/406",
+      "waiting_since": "2027-01-13T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "jun"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-13T00:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-407",
+      "key": "acme/mobile#407",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_review",
+        "from": [
+          "person:priya"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-13T00:00:00Z",
+        "text": "Needs 1 approval (repo rule): @priya is asked to review."
+      },
+      "number": 407,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "jun",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "priya",
+          "roles": [
+            "requested"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-13T01:00:00Z",
+      "repo": "acme/mobile",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [
+          "priya"
+        ],
+        "required": 1
+      },
+      "size": {
+        "additions": 299,
+        "deletions": 76
+      },
+      "state": "needs_review",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Bump the test runner",
+      "turn": "person",
+      "updated_at": "2027-01-13T05:00:00Z",
+      "url": "https://github.com/acme/mobile/pull/407",
+      "waiting_since": "2027-01-13T00:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "lena"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-12T17:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-408",
+      "key": "acme/storefront#408",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_review",
+        "from": [
+          "person:sam"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-12T17:00:00Z",
+        "text": "Needs 1 approval (repo rule): @sam is asked to review."
+      },
+      "number": 408,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "lena",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "sam",
+          "roles": [
+            "requested"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-12T18:00:00Z",
+      "repo": "acme/storefront",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [
+          "sam"
+        ],
+        "required": 1
+      },
+      "size": {
+        "additions": 336,
+        "deletions": 89
+      },
+      "state": "needs_review",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Show stock per warehouse on the product page",
+      "turn": "person",
+      "updated_at": "2027-01-13T02:00:00Z",
+      "url": "https://github.com/acme/storefront/pull/408",
+      "waiting_since": "2027-01-12T17:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "octocat"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-12T10:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-409",
+      "key": "acme/checkout#409",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_review",
+        "from": [
+          "person:ines"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-12T10:00:00Z",
+        "text": "Needs 1 approval (repo rule): @ines is asked to review."
+      },
+      "number": 409,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "octocat",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "ines",
+          "roles": [
+            "requested"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-12T11:00:00Z",
+      "repo": "acme/checkout",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [
+          "ines"
+        ],
+        "required": 1
+      },
+      "size": {
+        "additions": 373,
+        "deletions": 12
+      },
+      "state": "needs_review",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Split the checkout into three steps",
+      "turn": "person",
+      "updated_at": "2027-01-12T23:00:00Z",
+      "url": "https://github.com/acme/checkout/pull/409",
+      "waiting_since": "2027-01-12T10:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "priya"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-12T03:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-410",
+      "key": "acme/api#410",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_review",
+        "from": [
+          "person:kofi"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-12T03:00:00Z",
+        "text": "Needs 1 approval (repo rule): @kofi is asked to review."
+      },
+      "number": 410,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "priya",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "kofi",
+          "roles": [
+            "requested"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-12T04:00:00Z",
+      "repo": "acme/api",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [
+          "kofi"
+        ],
+        "required": 1
+      },
+      "size": {
+        "additions": 410,
+        "deletions": 25
+      },
+      "state": "needs_review",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Add a wish list to the account page",
+      "turn": "person",
+      "updated_at": "2027-01-12T20:00:00Z",
+      "url": "https://github.com/acme/api/pull/410",
+      "waiting_since": "2027-01-12T03:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "sam"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-11T20:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-411",
+      "key": "acme/mobile#411",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_review",
+        "from": [
+          "person:mara"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-11T20:00:00Z",
+        "text": "Needs 1 approval (repo rule): @mara is asked to review."
+      },
+      "number": 411,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "sam",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "mara",
+          "roles": [
+            "requested"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-11T21:00:00Z",
+      "repo": "acme/mobile",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [
+          "mara"
+        ],
+        "required": 1
+      },
+      "size": {
+        "additions": 47,
+        "deletions": 38
+      },
+      "state": "needs_review",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Sort reviews by most helpful",
+      "turn": "person",
+      "updated_at": "2027-01-12T17:00:00Z",
+      "url": "https://github.com/acme/mobile/pull/411",
+      "waiting_since": "2027-01-11T20:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "ines"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-11T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-412",
+      "key": "acme/storefront#412",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_reviewer",
+        "from": [
+          "person:ines"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-11T07:00:00Z",
+        "text": "Needs 1 approval (repo rule) and nobody is asked to review: @ines asks a reviewer."
+      },
+      "number": 412,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "ines",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-11T08:00:00Z",
+      "repo": "acme/storefront",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 1
+      },
+      "size": {
+        "additions": 84,
+        "deletions": 51
+      },
+      "state": "needs_reviewer",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Cache the bestseller list for an hour",
+      "turn": "person",
+      "updated_at": "2027-01-12T08:00:00Z",
+      "url": "https://github.com/acme/storefront/pull/412",
+      "waiting_since": "2027-01-11T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "kofi"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-11T00:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-413",
+      "key": "acme/checkout#413",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_reviewer",
+        "from": [
+          "person:kofi"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-11T00:00:00Z",
+        "text": "Needs 1 approval (repo rule) and nobody is asked to review: @kofi asks a reviewer."
+      },
+      "number": 413,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "kofi",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-11T01:00:00Z",
+      "repo": "acme/checkout",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 1
+      },
+      "size": {
+        "additions": 121,
+        "deletions": 64
+      },
+      "state": "needs_reviewer",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Let staff refund part of an order",
+      "turn": "person",
+      "updated_at": "2027-01-12T05:00:00Z",
+      "url": "https://github.com/acme/checkout/pull/413",
+      "waiting_since": "2027-01-11T00:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "mara"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-10T17:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-414",
+      "key": "acme/api#414",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_reviewer",
+        "from": [
+          "person:mara"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-10T17:00:00Z",
+        "text": "Needs 1 approval (repo rule) and nobody is asked to review: @mara asks a reviewer."
+      },
+      "number": 414,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "mara",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-10T18:00:00Z",
+      "repo": "acme/api",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 1
+      },
+      "size": {
+        "additions": 158,
+        "deletions": 77
+      },
+      "state": "needs_reviewer",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Store the last viewed products",
+      "turn": "person",
+      "updated_at": "2027-01-12T02:00:00Z",
+      "url": "https://github.com/acme/api/pull/414",
+      "waiting_since": "2027-01-10T17:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "theo"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-09T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-415",
+      "key": "acme/mobile#415",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "changes_requested",
+        "from": [
+          "person:theo"
+        ],
+        "rule": null,
+        "since": "2027-01-09T07:00:00Z",
+        "text": "Changes requested by @octocat: @theo takes them."
+      },
+      "number": 415,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "theo",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-09T08:00:00Z",
+      "repo": "acme/mobile",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [
+          "octocat"
+        ],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 1
+      },
+      "size": {
+        "additions": 195,
+        "deletions": 90
+      },
+      "state": "changes_requested",
+      "state_label": "Changes asked for",
+      "status": "changes",
+      "title": "Round the cart total per currency",
+      "turn": "person",
+      "updated_at": "2027-01-13T08:00:00Z",
+      "url": "https://github.com/acme/mobile/pull/415",
+      "waiting_since": "2027-01-09T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "jun"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-09T00:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-416",
+      "key": "acme/storefront#416",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "changes_requested",
+        "from": [
+          "person:jun"
+        ],
+        "rule": null,
+        "since": "2027-01-09T00:00:00Z",
+        "text": "Changes requested by @priya: @jun takes them."
+      },
+      "number": 416,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "jun",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-09T01:00:00Z",
+      "repo": "acme/storefront",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [
+          "priya"
+        ],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 1
+      },
+      "size": {
+        "additions": 232,
+        "deletions": 13
+      },
+      "state": "changes_requested",
+      "state_label": "Changes asked for",
+      "status": "changes",
+      "title": "Retry the payment call once on a timeout",
+      "turn": "person",
+      "updated_at": "2027-01-13T05:00:00Z",
+      "url": "https://github.com/acme/storefront/pull/416",
+      "waiting_since": "2027-01-09T00:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": true,
+        "login": "coderhelm[bot]"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": true,
+      "created_at": "2027-01-06T07:00:00Z",
+      "draft": false,
+      "for": "mara",
+      "head": "change-417",
+      "key": "acme/checkout#417",
+      "labels": [],
+      "last_action": {
+        "actor": "coderhelm",
+        "at": "2027-01-10T08:00:00Z",
+        "text": ""
+      },
+      "links": [],
+      "modifiers": [
+        "agent_authored"
+      ],
+      "next": {
+        "code": "conflicts",
+        "from": [
+          "anyone"
+        ],
+        "rule": null,
+        "since": "2027-01-06T07:00:00Z",
+        "text": "Conflicts with `main`: someone on the team resolves them, or asks CoderHelm with `@coderhelm fix conflicts`."
+      },
+      "number": 417,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "lena",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "mara",
+          "roles": [
+            "requester"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-06T08:00:00Z",
+      "repo": "acme/checkout",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 269,
+        "deletions": 26
+      },
+      "state": "conflicts",
+      "state_label": "Has conflicts",
+      "status": "conflicts",
+      "title": "Log slow database queries in the API",
+      "turn": "person",
+      "updated_at": "2027-01-10T08:00:00Z",
+      "url": "https://github.com/acme/checkout/pull/417",
+      "waiting_since": "2027-01-06T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "octocat"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": true,
+      "created_at": "2027-01-06T00:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-418",
+      "key": "acme/api#418",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "conflicts",
+        "from": [
+          "person:octocat"
+        ],
+        "rule": null,
+        "since": "2027-01-06T00:00:00Z",
+        "text": "Conflicts with `main`: @octocat resolves them, or asks CoderHelm with `@coderhelm fix conflicts`."
+      },
+      "number": 418,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "octocat",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-06T01:00:00Z",
+      "repo": "acme/api",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 306,
+        "deletions": 39
+      },
+      "state": "conflicts",
+      "state_label": "Has conflicts",
+      "status": "conflicts",
+      "title": "Fix the price filter on mobile",
+      "turn": "person",
+      "updated_at": "2027-01-10T05:00:00Z",
+      "url": "https://github.com/acme/api/pull/418",
+      "waiting_since": "2027-01-06T00:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "priya"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": true,
+      "created_at": "2027-01-05T17:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-419",
+      "key": "acme/mobile#419",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "conflicts",
+        "from": [
+          "person:priya"
+        ],
+        "rule": null,
+        "since": "2027-01-05T17:00:00Z",
+        "text": "Conflicts with `main`: @priya resolves them, or asks CoderHelm with `@coderhelm fix conflicts`."
+      },
+      "number": 419,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "priya",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-05T18:00:00Z",
+      "repo": "acme/mobile",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 343,
+        "deletions": 52
+      },
+      "state": "conflicts",
+      "state_label": "Has conflicts",
+      "status": "conflicts",
+      "title": "Add a gift note to the order",
+      "turn": "person",
+      "updated_at": "2027-01-10T02:00:00Z",
+      "url": "https://github.com/acme/mobile/pull/419",
+      "waiting_since": "2027-01-05T17:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "sam"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": true,
+      "created_at": "2027-01-05T10:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-420",
+      "key": "acme/storefront#420",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "conflicts",
+        "from": [
+          "person:sam"
+        ],
+        "rule": null,
+        "since": "2027-01-05T10:00:00Z",
+        "text": "Conflicts with `main`: @sam resolves them, or asks CoderHelm with `@coderhelm fix conflicts`."
+      },
+      "number": 420,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "sam",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-05T11:00:00Z",
+      "repo": "acme/storefront",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 380,
+        "deletions": 65
+      },
+      "state": "conflicts",
+      "state_label": "Has conflicts",
+      "status": "conflicts",
+      "title": "Paginate the order history",
+      "turn": "person",
+      "updated_at": "2027-01-09T23:00:00Z",
+      "url": "https://github.com/acme/storefront/pull/420",
+      "waiting_since": "2027-01-05T10:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": true,
+        "login": "coderhelm[bot]"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 1,
+        "known": true,
+        "passed": 1,
+        "required_failed": [
+          "test"
+        ],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-12T07:00:00Z",
+      "draft": false,
+      "for": "mara",
+      "head": "change-421",
+      "key": "acme/checkout#421",
+      "labels": [],
+      "last_action": {
+        "actor": "coderhelm",
+        "at": "2027-01-14T08:00:00Z",
+        "text": ""
+      },
+      "links": [],
+      "modifiers": [
+        "agent_authored"
+      ],
+      "next": {
+        "code": "checks_failing",
+        "from": [
+          "anyone"
+        ],
+        "rule": "required_check",
+        "since": "2027-01-12T07:00:00Z",
+        "text": "Checks fail on `0000000` (required check): test; someone on the team fixes them, or asks CoderHelm with `@coderhelm fix ci`."
+      },
+      "number": 421,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "ines",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "mara",
+          "roles": [
+            "requester"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-12T08:00:00Z",
+      "repo": "acme/checkout",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 417,
+        "deletions": 78
+      },
+      "state": "checks_failing",
+      "state_label": "Checks failing",
+      "status": "checks_failing",
+      "title": "Warn before the session expires",
+      "turn": "person",
+      "updated_at": "2027-01-14T08:00:00Z",
+      "url": "https://github.com/acme/checkout/pull/421",
+      "waiting_since": "2027-01-12T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "kofi"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 1,
+        "known": true,
+        "passed": 1,
+        "required_failed": [
+          "test"
+        ],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-12T00:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-422",
+      "key": "acme/api#422",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "checks_failing",
+        "from": [
+          "person:kofi"
+        ],
+        "rule": "required_check",
+        "since": "2027-01-12T00:00:00Z",
+        "text": "Checks fail on `0000000` (required check): test; @kofi fixes them, or asks CoderHelm with `@coderhelm fix ci`."
+      },
+      "number": 422,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "kofi",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-12T01:00:00Z",
+      "repo": "acme/api",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 54,
+        "deletions": 91
+      },
+      "state": "checks_failing",
+      "state_label": "Checks failing",
+      "status": "checks_failing",
+      "title": "Keep the cart after signing in",
+      "turn": "person",
+      "updated_at": "2027-01-14T05:00:00Z",
+      "url": "https://github.com/acme/api/pull/422",
+      "waiting_since": "2027-01-12T00:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "mara"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 1,
+        "known": true,
+        "passed": 1,
+        "required_failed": [
+          "test"
+        ],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-11T17:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-423",
+      "key": "acme/mobile#423",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "checks_failing",
+        "from": [
+          "person:mara"
+        ],
+        "rule": "required_check",
+        "since": "2027-01-11T17:00:00Z",
+        "text": "Checks fail on `0000000` (required check): test; @mara fixes them, or asks CoderHelm with `@coderhelm fix ci`."
+      },
+      "number": 423,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "mara",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-11T18:00:00Z",
+      "repo": "acme/mobile",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 91,
+        "deletions": 14
+      },
+      "state": "checks_failing",
+      "state_label": "Checks failing",
+      "status": "checks_failing",
+      "title": "Send the shipping email in the buyer's language",
+      "turn": "person",
+      "updated_at": "2027-01-14T02:00:00Z",
+      "url": "https://github.com/acme/mobile/pull/423",
+      "waiting_since": "2027-01-11T17:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "theo"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 1,
+        "required_failed": [],
+        "running": 1,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-15T02:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-424",
+      "key": "acme/storefront#424",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "checks_running",
+        "from": [
+          "ci"
+        ],
+        "rule": null,
+        "since": "2027-01-15T02:00:00Z",
+        "text": "Checks running on `0000000`: 1 of 2 done."
+      },
+      "number": 424,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "theo",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-15T03:00:00Z",
+      "repo": "acme/storefront",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 128,
+        "deletions": 27
+      },
+      "state": "checks_running",
+      "state_label": "Checks running",
+      "status": "checks_running",
+      "title": "Upgrade the image library",
+      "turn": "machines",
+      "updated_at": "2027-01-15T07:00:00Z",
+      "url": "https://github.com/acme/storefront/pull/424",
+      "waiting_since": "2027-01-15T02:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "jun"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-09T08:00:00Z",
+      "draft": true,
+      "for": null,
+      "head": "change-425",
+      "key": "acme/checkout#425",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "draft",
+        "from": [
+          "person:jun"
+        ],
+        "rule": null,
+        "since": "2027-01-09T08:00:00Z",
+        "text": "Still a draft: @jun marks it ready for review when it is."
+      },
+      "number": 425,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "jun",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-09T08:00:00Z",
+      "repo": "acme/checkout",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 165,
+        "deletions": 40
+      },
+      "state": "draft",
+      "state_label": "Draft",
+      "status": "draft",
+      "title": "Show a banner for free shipping",
+      "turn": "person",
+      "updated_at": "2027-01-13T08:00:00Z",
+      "url": "https://github.com/acme/checkout/pull/425",
+      "waiting_since": "2027-01-09T08:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "lena"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-09T01:00:00Z",
+      "draft": true,
+      "for": null,
+      "head": "change-426",
+      "key": "acme/api#426",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "draft",
+        "from": [
+          "person:lena"
+        ],
+        "rule": null,
+        "since": "2027-01-09T01:00:00Z",
+        "text": "Still a draft: @lena marks it ready for review when it is."
+      },
+      "number": 426,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "lena",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-09T01:00:00Z",
+      "repo": "acme/api",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 202,
+        "deletions": 53
+      },
+      "state": "draft",
+      "state_label": "Draft",
+      "status": "draft",
+      "title": "Fix the search box losing focus",
+      "turn": "person",
+      "updated_at": "2027-01-13T05:00:00Z",
+      "url": "https://github.com/acme/api/pull/426",
+      "waiting_since": "2027-01-09T01:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "octocat"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2026-10-27T08:00:00Z",
+      "draft": true,
+      "for": null,
+      "head": "change-427",
+      "key": "acme/mobile#427",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "draft",
+        "from": [
+          "person:octocat"
+        ],
+        "rule": null,
+        "since": "2026-11-26T08:00:00Z",
+        "text": "Still a draft: @octocat marks it ready for review when it is."
+      },
+      "number": 427,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "octocat",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2026-10-27T08:00:00Z",
+      "repo": "acme/mobile",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 239,
+        "deletions": 66
+      },
+      "state": "draft",
+      "state_label": "Forgotten",
+      "status": "forgotten",
+      "title": "Hide sold out sizes in the picker",
+      "turn": "person",
+      "updated_at": "2026-11-26T08:00:00Z",
+      "url": "https://github.com/acme/mobile/pull/427",
+      "waiting_since": "2026-11-26T08:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "priya"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2026-10-27T01:00:00Z",
+      "draft": true,
+      "for": null,
+      "head": "change-428",
+      "key": "acme/storefront#428",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "draft",
+        "from": [
+          "person:priya"
+        ],
+        "rule": null,
+        "since": "2026-11-26T05:00:00Z",
+        "text": "Still a draft: @priya marks it ready for review when it is."
+      },
+      "number": 428,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "priya",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2026-10-27T01:00:00Z",
+      "repo": "acme/storefront",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 276,
+        "deletions": 79
+      },
+      "state": "draft",
+      "state_label": "Forgotten",
+      "status": "forgotten",
+      "title": "Add the store pickup option",
+      "turn": "person",
+      "updated_at": "2026-11-26T05:00:00Z",
+      "url": "https://github.com/acme/storefront/pull/428",
+      "waiting_since": "2026-11-26T05:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "sam"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2026-10-26T18:00:00Z",
+      "draft": true,
+      "for": null,
+      "head": "change-429",
+      "key": "acme/checkout#429",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "draft",
+        "from": [
+          "person:sam"
+        ],
+        "rule": null,
+        "since": "2026-11-26T02:00:00Z",
+        "text": "Still a draft: @sam marks it ready for review when it is."
+      },
+      "number": 429,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "sam",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2026-10-26T18:00:00Z",
+      "repo": "acme/checkout",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 313,
+        "deletions": 92
+      },
+      "state": "draft",
+      "state_label": "Forgotten",
+      "status": "forgotten",
+      "title": "Move the returns form to the new layout",
+      "turn": "person",
+      "updated_at": "2026-11-26T02:00:00Z",
+      "url": "https://github.com/acme/checkout/pull/429",
+      "waiting_since": "2026-11-26T02:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "ines"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2026-10-26T11:00:00Z",
+      "draft": true,
+      "for": null,
+      "head": "change-430",
+      "key": "acme/api#430",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "draft",
+        "from": [
+          "person:ines"
+        ],
+        "rule": null,
+        "since": "2026-11-25T23:00:00Z",
+        "text": "Still a draft: @ines marks it ready for review when it is."
+      },
+      "number": 430,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "ines",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2026-10-26T11:00:00Z",
+      "repo": "acme/api",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 350,
+        "deletions": 15
+      },
+      "state": "draft",
+      "state_label": "Forgotten",
+      "status": "forgotten",
+      "title": "Show delivery dates by postcode",
+      "turn": "person",
+      "updated_at": "2026-11-25T23:00:00Z",
+      "url": "https://github.com/acme/api/pull/430",
+      "waiting_since": "2026-11-25T23:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "kofi"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2026-11-16T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-431",
+      "key": "acme/mobile#431",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_review",
+        "from": [
+          "person:jun"
+        ],
+        "rule": "repo_rule",
+        "since": "2026-12-01T08:00:00Z",
+        "text": "Needs 1 approval (repo rule): @jun is asked to review."
+      },
+      "number": 431,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "kofi",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "jun",
+          "roles": [
+            "requested"
+          ]
+        }
+      ],
+      "ready_at": "2026-11-16T08:00:00Z",
+      "repo": "acme/mobile",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [
+          "jun"
+        ],
+        "required": 1
+      },
+      "size": {
+        "additions": 387,
+        "deletions": 28
+      },
+      "state": "needs_review",
+      "state_label": "Forgotten",
+      "status": "forgotten",
+      "title": "Bump the test runner",
+      "turn": "person",
+      "updated_at": "2026-12-01T08:00:00Z",
+      "url": "https://github.com/acme/mobile/pull/431",
+      "waiting_since": "2026-12-01T08:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "mara"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2026-11-16T00:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-432",
+      "key": "acme/storefront#432",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_review",
+        "from": [
+          "person:lena"
+        ],
+        "rule": "repo_rule",
+        "since": "2026-12-01T05:00:00Z",
+        "text": "Needs 1 approval (repo rule): @lena is asked to review."
+      },
+      "number": 432,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "mara",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "lena",
+          "roles": [
+            "requested"
+          ]
+        }
+      ],
+      "ready_at": "2026-11-16T01:00:00Z",
+      "repo": "acme/storefront",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [
+          "lena"
+        ],
+        "required": 1
+      },
+      "size": {
+        "additions": 424,
+        "deletions": 41
+      },
+      "state": "needs_review",
+      "state_label": "Forgotten",
+      "status": "forgotten",
+      "title": "Show stock per warehouse on the product page",
+      "turn": "person",
+      "updated_at": "2026-12-01T05:00:00Z",
+      "url": "https://github.com/acme/storefront/pull/432",
+      "waiting_since": "2026-12-01T05:00:00Z"
+    }
+  ],
+  "ages": {
+    "dots": [
+      {
+        "age_secs": 6987600,
+        "coderhelm": false,
+        "key": "acme/api#430",
+        "label": "Forgotten",
+        "number": 430,
+        "repo": "acme/api",
+        "status": "forgotten",
+        "title": "Show delivery dates by postcode",
+        "url": "https://github.com/acme/api/pull/430"
+      },
+      {
+        "age_secs": 6962400,
+        "coderhelm": false,
+        "key": "acme/checkout#429",
+        "label": "Forgotten",
+        "number": 429,
+        "repo": "acme/checkout",
+        "status": "forgotten",
+        "title": "Move the returns form to the new layout",
+        "url": "https://github.com/acme/checkout/pull/429"
+      },
+      {
+        "age_secs": 6937200,
+        "coderhelm": false,
+        "key": "acme/storefront#428",
+        "label": "Forgotten",
+        "number": 428,
+        "repo": "acme/storefront",
+        "status": "forgotten",
+        "title": "Add the store pickup option",
+        "url": "https://github.com/acme/storefront/pull/428"
+      },
+      {
+        "age_secs": 6912000,
+        "coderhelm": false,
+        "key": "acme/mobile#427",
+        "label": "Forgotten",
+        "number": 427,
+        "repo": "acme/mobile",
+        "status": "forgotten",
+        "title": "Hide sold out sizes in the picker",
+        "url": "https://github.com/acme/mobile/pull/427"
+      },
+      {
+        "age_secs": 5209200,
+        "coderhelm": false,
+        "key": "acme/storefront#432",
+        "label": "Forgotten",
+        "number": 432,
+        "repo": "acme/storefront",
+        "status": "forgotten",
+        "title": "Show stock per warehouse on the product page",
+        "url": "https://github.com/acme/storefront/pull/432"
+      },
+      {
+        "age_secs": 5184000,
+        "coderhelm": false,
+        "key": "acme/mobile#431",
+        "label": "Forgotten",
+        "number": 431,
+        "repo": "acme/mobile",
+        "status": "forgotten",
+        "title": "Bump the test runner",
+        "url": "https://github.com/acme/mobile/pull/431"
+      },
+      {
+        "age_secs": 853200,
+        "coderhelm": false,
+        "key": "acme/storefront#420",
+        "label": "Has conflicts",
+        "number": 420,
+        "repo": "acme/storefront",
+        "status": "conflicts",
+        "title": "Paginate the order history",
+        "url": "https://github.com/acme/storefront/pull/420"
+      },
+      {
+        "age_secs": 828000,
+        "coderhelm": false,
+        "key": "acme/mobile#419",
+        "label": "Has conflicts",
+        "number": 419,
+        "repo": "acme/mobile",
+        "status": "conflicts",
+        "title": "Add a gift note to the order",
+        "url": "https://github.com/acme/mobile/pull/419"
+      },
+      {
+        "age_secs": 802800,
+        "coderhelm": false,
+        "key": "acme/api#418",
+        "label": "Has conflicts",
+        "number": 418,
+        "repo": "acme/api",
+        "status": "conflicts",
+        "title": "Fix the price filter on mobile",
+        "url": "https://github.com/acme/api/pull/418"
+      },
+      {
+        "age_secs": 777600,
+        "coderhelm": true,
+        "key": "acme/checkout#417",
+        "label": "Has conflicts",
+        "number": 417,
+        "repo": "acme/checkout",
+        "status": "conflicts",
+        "title": "Log slow database queries in the API",
+        "url": "https://github.com/acme/checkout/pull/417"
+      },
+      {
+        "age_secs": 543600,
+        "coderhelm": false,
+        "key": "acme/storefront#416",
+        "label": "Changes asked for",
+        "number": 416,
+        "repo": "acme/storefront",
+        "status": "changes",
+        "title": "Retry the payment call once on a timeout",
+        "url": "https://github.com/acme/storefront/pull/416"
+      },
+      {
+        "age_secs": 543600,
+        "coderhelm": false,
+        "key": "acme/api#426",
+        "label": "Draft",
+        "number": 426,
+        "repo": "acme/api",
+        "status": "draft",
+        "title": "Fix the search box losing focus",
+        "url": "https://github.com/acme/api/pull/426"
+      },
+      {
+        "age_secs": 518400,
+        "coderhelm": false,
+        "key": "acme/mobile#415",
+        "label": "Changes asked for",
+        "number": 415,
+        "repo": "acme/mobile",
+        "status": "changes",
+        "title": "Round the cart total per currency",
+        "url": "https://github.com/acme/mobile/pull/415"
+      },
+      {
+        "age_secs": 518400,
+        "coderhelm": false,
+        "key": "acme/checkout#425",
+        "label": "Draft",
+        "number": 425,
+        "repo": "acme/checkout",
+        "status": "draft",
+        "title": "Show a banner for free shipping",
+        "url": "https://github.com/acme/checkout/pull/425"
+      },
+      {
+        "age_secs": 432000,
+        "coderhelm": false,
+        "key": "acme/checkout#405",
+        "label": "Ready to merge",
+        "number": 405,
+        "repo": "acme/checkout",
+        "status": "ready",
+        "title": "Move the returns form to the new layout",
+        "url": "https://github.com/acme/checkout/pull/405"
+      },
+      {
+        "age_secs": 396000,
+        "coderhelm": false,
+        "key": "acme/api#414",
+        "label": "Waiting for a review",
+        "number": 414,
+        "repo": "acme/api",
+        "status": "review",
+        "title": "Store the last viewed products",
+        "url": "https://github.com/acme/api/pull/414"
+      },
+      {
+        "age_secs": 370800,
+        "coderhelm": false,
+        "key": "acme/checkout#413",
+        "label": "Waiting for a review",
+        "number": 413,
+        "repo": "acme/checkout",
+        "status": "review",
+        "title": "Let staff refund part of an order",
+        "url": "https://github.com/acme/checkout/pull/413"
+      },
+      {
+        "age_secs": 345600,
+        "coderhelm": false,
+        "key": "acme/storefront#412",
+        "label": "Waiting for a review",
+        "number": 412,
+        "repo": "acme/storefront",
+        "status": "review",
+        "title": "Cache the bestseller list for an hour",
+        "url": "https://github.com/acme/storefront/pull/412"
+      },
+      {
+        "age_secs": 309600,
+        "coderhelm": false,
+        "key": "acme/mobile#423",
+        "label": "Checks failing",
+        "number": 423,
+        "repo": "acme/mobile",
+        "status": "checks_failing",
+        "title": "Send the shipping email in the buyer's language",
+        "url": "https://github.com/acme/mobile/pull/423"
+      },
+      {
+        "age_secs": 298800,
+        "coderhelm": false,
+        "key": "acme/mobile#411",
+        "label": "Waiting for a review",
+        "number": 411,
+        "repo": "acme/mobile",
+        "status": "review",
+        "title": "Sort reviews by most helpful",
+        "url": "https://github.com/acme/mobile/pull/411"
+      },
+      {
+        "age_secs": 284400,
+        "coderhelm": false,
+        "key": "acme/storefront#404",
+        "label": "Ready to merge",
+        "number": 404,
+        "repo": "acme/storefront",
+        "status": "ready",
+        "title": "Add the store pickup option",
+        "url": "https://github.com/acme/storefront/pull/404"
+      },
+      {
+        "age_secs": 284400,
+        "coderhelm": false,
+        "key": "acme/api#422",
+        "label": "Checks failing",
+        "number": 422,
+        "repo": "acme/api",
+        "status": "checks_failing",
+        "title": "Keep the cart after signing in",
+        "url": "https://github.com/acme/api/pull/422"
+      },
+      {
+        "age_secs": 273600,
+        "coderhelm": false,
+        "key": "acme/api#410",
+        "label": "Waiting for a review",
+        "number": 410,
+        "repo": "acme/api",
+        "status": "review",
+        "title": "Add a wish list to the account page",
+        "url": "https://github.com/acme/api/pull/410"
+      },
+      {
+        "age_secs": 259200,
+        "coderhelm": false,
+        "key": "acme/mobile#403",
+        "label": "Ready to merge",
+        "number": 403,
+        "repo": "acme/mobile",
+        "status": "ready",
+        "title": "Hide sold out sizes in the picker",
+        "url": "https://github.com/acme/mobile/pull/403"
+      },
+      {
+        "age_secs": 259200,
+        "coderhelm": true,
+        "key": "acme/checkout#421",
+        "label": "Checks failing",
+        "number": 421,
+        "repo": "acme/checkout",
+        "status": "checks_failing",
+        "title": "Warn before the session expires",
+        "url": "https://github.com/acme/checkout/pull/421"
+      },
+      {
+        "age_secs": 248400,
+        "coderhelm": false,
+        "key": "acme/checkout#409",
+        "label": "Waiting for a review",
+        "number": 409,
+        "repo": "acme/checkout",
+        "status": "review",
+        "title": "Split the checkout into three steps",
+        "url": "https://github.com/acme/checkout/pull/409"
+      },
+      {
+        "age_secs": 223200,
+        "coderhelm": false,
+        "key": "acme/storefront#408",
+        "label": "Waiting for a review",
+        "number": 408,
+        "repo": "acme/storefront",
+        "status": "review",
+        "title": "Show stock per warehouse on the product page",
+        "url": "https://github.com/acme/storefront/pull/408"
+      },
+      {
+        "age_secs": 198000,
+        "coderhelm": false,
+        "key": "acme/api#402",
+        "label": "Ready to merge",
+        "number": 402,
+        "repo": "acme/api",
+        "status": "ready",
+        "title": "Fix the search box losing focus",
+        "url": "https://github.com/acme/api/pull/402"
+      },
+      {
+        "age_secs": 198000,
+        "coderhelm": false,
+        "key": "acme/mobile#407",
+        "label": "Waiting for a review",
+        "number": 407,
+        "repo": "acme/mobile",
+        "status": "review",
+        "title": "Bump the test runner",
+        "url": "https://github.com/acme/mobile/pull/407"
+      },
+      {
+        "age_secs": 172800,
+        "coderhelm": false,
+        "key": "acme/checkout#401",
+        "label": "Ready to merge",
+        "number": 401,
+        "repo": "acme/checkout",
+        "status": "ready",
+        "title": "Show a banner for free shipping",
+        "url": "https://github.com/acme/checkout/pull/401"
+      },
+      {
+        "age_secs": 172800,
+        "coderhelm": false,
+        "key": "acme/api#406",
+        "label": "Waiting for a review",
+        "number": 406,
+        "repo": "acme/api",
+        "status": "review",
+        "title": "Show delivery dates by postcode",
+        "url": "https://github.com/acme/api/pull/406"
+      },
+      {
+        "age_secs": 18000,
+        "coderhelm": false,
+        "key": "acme/storefront#424",
+        "label": "Checks running",
+        "number": 424,
+        "repo": "acme/storefront",
+        "status": "checks_running",
+        "title": "Upgrade the image library",
+        "url": "https://github.com/acme/storefront/pull/424"
+      }
+    ],
+    "longer": 27,
+    "shown": 32,
+    "text": "Most pull requests here merge within 2 days. 27 have been open longer than that.",
+    "usual": {
+      "half_secs": 97200,
+      "most_secs": 198000,
+      "of": 201
+    }
+  },
+  "alerts": [],
+  "better": {
+    "open": {
+      "before": 2,
+      "open": 32,
+      "series": [
+        {
+          "day": "2026-10-30",
+          "open": 5
+        },
+        {
+          "day": "2026-11-06",
+          "open": 17
+        },
+        {
+          "day": "2026-11-13",
+          "open": 16
+        },
+        {
+          "day": "2026-11-20",
+          "open": 19
+        },
+        {
+          "day": "2026-11-27",
+          "open": 19
+        },
+        {
+          "day": "2026-12-04",
+          "open": 18
+        },
+        {
+          "day": "2026-12-11",
+          "open": 19
+        },
+        {
+          "day": "2026-12-18",
+          "open": 18
+        },
+        {
+          "day": "2026-12-25",
+          "open": 20
+        },
+        {
+          "day": "2027-01-01",
+          "open": 20
+        },
+        {
+          "day": "2027-01-08",
+          "open": 12
+        },
+        {
+          "day": "2027-01-15",
+          "open": 32
+        }
+      ],
+      "text": "32 are open. 12 weeks ago it was 2.",
+      "tone": "worse",
+      "weeks": 12
+    },
+    "rate": {
+      "before": {
+        "cleaned_up": 0,
+        "closed": 66,
+        "dropped": 0,
+        "merged": 66,
+        "rate": 1.0,
+        "replaced": 0
+      },
+      "burst": {
+        "at": "2027-01-06T08:00:00Z",
+        "count": 19
+      },
+      "closed": [
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-12T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5451",
+          "number": 5451,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 0",
+          "url": "https://github.com/acme/mobile/pull/5451",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-11T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5452",
+          "number": 5452,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 1",
+          "url": "https://github.com/acme/storefront/pull/5452",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-10T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5453",
+          "number": 5453,
+          "repo": "acme/checkout",
+          "title": "Try a different layout for page 2",
+          "url": "https://github.com/acme/checkout/pull/5453",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-09T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/api#5454",
+          "number": 5454,
+          "repo": "acme/api",
+          "title": "Try a different layout for page 3",
+          "url": "https://github.com/acme/api/pull/5454",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-08T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5455",
+          "number": 5455,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 4",
+          "url": "https://github.com/acme/mobile/pull/5455",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-07T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5456",
+          "number": 5456,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 5",
+          "url": "https://github.com/acme/storefront/pull/5456",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:11:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/storefront#5480",
+          "number": 5480,
+          "repo": "acme/storefront",
+          "title": "Old experiment 11 for the search page",
+          "url": "https://github.com/acme/storefront/pull/5480",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:10:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/mobile#5479",
+          "number": 5479,
+          "repo": "acme/mobile",
+          "title": "Old experiment 10 for the search page",
+          "url": "https://github.com/acme/mobile/pull/5479",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:09:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/api#5478",
+          "number": 5478,
+          "repo": "acme/api",
+          "title": "Old experiment 9 for the search page",
+          "url": "https://github.com/acme/api/pull/5478",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:08:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/checkout#5477",
+          "number": 5477,
+          "repo": "acme/checkout",
+          "title": "Old experiment 8 for the search page",
+          "url": "https://github.com/acme/checkout/pull/5477",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:07:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/storefront#5476",
+          "number": 5476,
+          "repo": "acme/storefront",
+          "title": "Old experiment 7 for the search page",
+          "url": "https://github.com/acme/storefront/pull/5476",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:06:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/mobile#5475",
+          "number": 5475,
+          "repo": "acme/mobile",
+          "title": "Old experiment 6 for the search page",
+          "url": "https://github.com/acme/mobile/pull/5475",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:05:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/api#5474",
+          "number": 5474,
+          "repo": "acme/api",
+          "title": "Old experiment 5 for the search page",
+          "url": "https://github.com/acme/api/pull/5474",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:04:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/checkout#5473",
+          "number": 5473,
+          "repo": "acme/checkout",
+          "title": "Old experiment 4 for the search page",
+          "url": "https://github.com/acme/checkout/pull/5473",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:03:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/storefront#5472",
+          "number": 5472,
+          "repo": "acme/storefront",
+          "title": "Old experiment 3 for the search page",
+          "url": "https://github.com/acme/storefront/pull/5472",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:02:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/mobile#5471",
+          "number": 5471,
+          "repo": "acme/mobile",
+          "title": "Old experiment 2 for the search page",
+          "url": "https://github.com/acme/mobile/pull/5471",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:01:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/api#5470",
+          "number": 5470,
+          "repo": "acme/api",
+          "title": "Old experiment 1 for the search page",
+          "url": "https://github.com/acme/api/pull/5470",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5457",
+          "number": 5457,
+          "repo": "acme/checkout",
+          "title": "Try a different layout for page 6",
+          "url": "https://github.com/acme/checkout/pull/5457",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/checkout#5469",
+          "number": 5469,
+          "repo": "acme/checkout",
+          "title": "Old experiment 0 for the search page",
+          "url": "https://github.com/acme/checkout/pull/5469",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5481",
+          "number": 5481,
+          "repo": "acme/checkout",
+          "title": "SHOP-300: Show the order status page",
+          "url": "https://github.com/acme/checkout/pull/5481",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5483",
+          "number": 5483,
+          "repo": "acme/mobile",
+          "title": "SHOP-301: Show the order status page",
+          "url": "https://github.com/acme/mobile/pull/5483",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5485",
+          "number": 5485,
+          "repo": "acme/checkout",
+          "title": "SHOP-302: Show the order status page",
+          "url": "https://github.com/acme/checkout/pull/5485",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5487",
+          "number": 5487,
+          "repo": "acme/mobile",
+          "title": "SHOP-303: Show the order status page",
+          "url": "https://github.com/acme/mobile/pull/5487",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5489",
+          "number": 5489,
+          "repo": "acme/checkout",
+          "title": "SHOP-304: Show the order status page",
+          "url": "https://github.com/acme/checkout/pull/5489",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5491",
+          "number": 5491,
+          "repo": "acme/mobile",
+          "title": "SHOP-305: Show the order status page",
+          "url": "https://github.com/acme/mobile/pull/5491",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-05T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/api#5458",
+          "number": 5458,
+          "repo": "acme/api",
+          "title": "Try a different layout for page 7",
+          "url": "https://github.com/acme/api/pull/5458",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-04T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5459",
+          "number": 5459,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 8",
+          "url": "https://github.com/acme/mobile/pull/5459",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-03T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5460",
+          "number": 5460,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 9",
+          "url": "https://github.com/acme/storefront/pull/5460",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-02T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5461",
+          "number": 5461,
+          "repo": "acme/checkout",
+          "title": "Try a different layout for page 10",
+          "url": "https://github.com/acme/checkout/pull/5461",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-01T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/api#5462",
+          "number": 5462,
+          "repo": "acme/api",
+          "title": "Try a different layout for page 11",
+          "url": "https://github.com/acme/api/pull/5462",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2026-12-31T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5463",
+          "number": 5463,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 12",
+          "url": "https://github.com/acme/mobile/pull/5463",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2026-12-30T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5464",
+          "number": 5464,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 13",
+          "url": "https://github.com/acme/storefront/pull/5464",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2026-12-29T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5465",
+          "number": 5465,
+          "repo": "acme/checkout",
+          "title": "Try a different layout for page 14",
+          "url": "https://github.com/acme/checkout/pull/5465",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2026-12-28T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/api#5466",
+          "number": 5466,
+          "repo": "acme/api",
+          "title": "Try a different layout for page 15",
+          "url": "https://github.com/acme/api/pull/5466",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2026-12-27T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5467",
+          "number": 5467,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 16",
+          "url": "https://github.com/acme/mobile/pull/5467",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2026-12-26T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5468",
+          "number": 5468,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 17",
+          "url": "https://github.com/acme/storefront/pull/5468",
+          "why": "Closed by its author"
+        }
+      ],
+      "coderhelm": {
+        "before": {
+          "cleaned_up": 0,
+          "closed": 13,
+          "dropped": 0,
+          "merged": 13,
+          "rate": 1.0,
+          "replaced": 0
+        },
+        "now": {
+          "cleaned_up": 0,
+          "closed": 25,
+          "dropped": 12,
+          "merged": 13,
+          "rate": 0.52,
+          "replaced": 0
+        }
+      },
+      "days": 30,
+      "merged_week": 17,
+      "merged_week_before": 15,
+      "now": {
+        "cleaned_up": 12,
+        "closed": 108,
+        "dropped": 24,
+        "merged": 72,
+        "rate": 0.75,
+        "replaced": 0
+      },
+      "people": {
+        "before": {
+          "cleaned_up": 0,
+          "closed": 53,
+          "dropped": 0,
+          "merged": 53,
+          "rate": 1.0,
+          "replaced": 0
+        },
+        "now": {
+          "cleaned_up": 12,
+          "closed": 83,
+          "dropped": 12,
+          "merged": 59,
+          "rate": 0.831,
+          "replaced": 0
+        }
+      },
+      "rest": "24 were dropped (0 in the 30 days before), 12 old ones were cleaned up.",
+      "rule": "Merged out of merged and dropped. Dropped means closed without merging while people were still working on it. Cleaned up means nobody had touched it for two weeks. Replaced means the same work merged through another pull request. Open pull requests aren't counted.",
+      "split": "People's: 83%, from 100%. CoderHelm's: 52%, from 100%.",
+      "text": "75% of finished work was merged. It was 100% in the 30 days before.",
+      "weekly": "17 merges a week. It was 15 a week before that."
+    },
+    "speed": {
+      "half_secs": 73800,
+      "series": [
+        {
+          "label": "Jun",
+          "merged": 21,
+          "secs": 219600
+        },
+        {
+          "label": "Jul",
+          "merged": 69,
+          "secs": 219600
+        },
+        {
+          "label": "Aug",
+          "merged": 63,
+          "secs": 223200
+        },
+        {
+          "label": "Sep",
+          "merged": 66,
+          "secs": 165600
+        },
+        {
+          "label": "Oct",
+          "merged": 66,
+          "secs": 129600
+        },
+        {
+          "label": "Nov",
+          "merged": 63,
+          "secs": 129600
+        },
+        {
+          "label": "Last 30 days",
+          "merged": 72,
+          "secs": 73800
+        }
+      ],
+      "text": "Half of pull requests merge within 21 hours. It was 2 days in November.",
+      "tone": "better"
+    }
+  },
+  "details": {
+    "borrowed": false,
+    "checks": [
+      {
+        "check": "test",
+        "holding": 1,
+        "repo": "acme/api",
+        "retried": 0
+      },
+      {
+        "check": "test",
+        "holding": 1,
+        "repo": "acme/checkout",
+        "retried": 0
+      },
+      {
+        "check": "test",
+        "holding": 1,
+        "repo": "acme/mobile",
+        "retried": 0
+      }
+    ],
+    "days": 30,
+    "repos": [
+      {
+        "forgotten": 1,
+        "half_secs": 75600,
+        "merged": 20,
+        "open": 8,
+        "ready": 1,
+        "repo": "acme/api",
+        "stuck": 2
+      },
+      {
+        "forgotten": 1,
+        "half_secs": 63000,
+        "merged": 17,
+        "open": 8,
+        "ready": 2,
+        "repo": "acme/checkout",
+        "stuck": 2
+      },
+      {
+        "forgotten": 2,
+        "half_secs": 68400,
+        "merged": 16,
+        "open": 8,
+        "ready": 1,
+        "repo": "acme/mobile",
+        "stuck": 3
+      },
+      {
+        "forgotten": 2,
+        "half_secs": 79200,
+        "merged": 19,
+        "open": 8,
+        "ready": 1,
+        "repo": "acme/storefront",
+        "stuck": 2
+      }
+    ],
+    "reviewed": {
+      "coderhelm": 0,
+      "merged": 72,
+      "nobody": 0,
+      "people": 72,
+      "unknown": 0
+    },
+    "usual": [
+      {
+        "days": 90,
+        "label": "From ready for review to merged",
+        "usual": {
+          "half_secs": 97200,
+          "most_secs": 198000,
+          "of": 201
+        }
+      },
+      {
+        "days": 90,
+        "label": "From ready for review to a person's first review",
+        "usual": {
+          "half_secs": 37800,
+          "most_secs": 74400,
+          "of": 237
+        }
+      }
+    ]
+  },
+  "forgotten": {
+    "act": "Close the ones nobody needs.",
+    "code": "forgotten",
+    "count": 6,
+    "drafts": 4,
+    "label": "Forgotten",
+    "more": 1,
+    "moving": false,
+    "prs": [
+      {
+        "ask": null,
+        "coderhelm": false,
+        "key": "acme/api#430",
+        "note": "Draft",
+        "number": 430,
+        "owner": "ines",
+        "owner_kind": "person",
+        "repo": "acme/api",
+        "title": "Show delivery dates by postcode",
+        "url": "https://github.com/acme/api/pull/430",
+        "waited_secs": 4352400,
+        "waiting_since": "2026-11-25T23:00:00Z",
+        "who": null
+      },
+      {
+        "ask": null,
+        "coderhelm": false,
+        "key": "acme/checkout#429",
+        "note": "Draft",
+        "number": 429,
+        "owner": "sam",
+        "owner_kind": "person",
+        "repo": "acme/checkout",
+        "title": "Move the returns form to the new layout",
+        "url": "https://github.com/acme/checkout/pull/429",
+        "waited_secs": 4341600,
+        "waiting_since": "2026-11-26T02:00:00Z",
+        "who": null
+      },
+      {
+        "ask": null,
+        "coderhelm": false,
+        "key": "acme/storefront#428",
+        "note": "Draft",
+        "number": 428,
+        "owner": "priya",
+        "owner_kind": "person",
+        "repo": "acme/storefront",
+        "title": "Add the store pickup option",
+        "url": "https://github.com/acme/storefront/pull/428",
+        "waited_secs": 4330800,
+        "waiting_since": "2026-11-26T05:00:00Z",
+        "who": null
+      },
+      {
+        "ask": null,
+        "coderhelm": false,
+        "key": "acme/mobile#427",
+        "note": "Draft",
+        "number": 427,
+        "owner": "octocat",
+        "owner_kind": "person",
+        "repo": "acme/mobile",
+        "title": "Hide sold out sizes in the picker",
+        "url": "https://github.com/acme/mobile/pull/427",
+        "waited_secs": 4320000,
+        "waiting_since": "2026-11-26T08:00:00Z",
+        "who": null
+      },
+      {
+        "ask": null,
+        "coderhelm": false,
+        "key": "acme/storefront#432",
+        "note": "",
+        "number": 432,
+        "owner": "lena",
+        "owner_kind": "person",
+        "repo": "acme/storefront",
+        "title": "Show stock per warehouse on the product page",
+        "url": "https://github.com/acme/storefront/pull/432",
+        "waited_secs": 3898800,
+        "waiting_since": "2026-12-01T05:00:00Z",
+        "who": null
+      }
+    ],
+    "stuck": false,
+    "text": "6 haven't been touched for a month or more, 4 of them drafts.",
+    "why": "Nobody has worked on them for a month or more."
+  },
+  "generated_at": "2027-01-15T08:00:00Z",
+  "groups": [
+    {
+      "act": "Open one and merge it.",
+      "code": "ready",
+      "count": 5,
+      "label": "Ready to merge",
+      "more": 0,
+      "moving": false,
+      "prs": [
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/checkout#405",
+          "note": "Nobody has reviewed it",
+          "number": 405,
+          "owner": "mara",
+          "owner_kind": "person",
+          "repo": "acme/checkout",
+          "title": "Move the returns form to the new layout",
+          "url": "https://github.com/acme/checkout/pull/405",
+          "waited_secs": 435600,
+          "waiting_since": "2027-01-10T07:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/storefront#404",
+          "note": "Approved by CoderHelm's review",
+          "number": 404,
+          "owner": "kofi",
+          "owner_kind": "person",
+          "repo": "acme/storefront",
+          "title": "Add the store pickup option",
+          "url": "https://github.com/acme/storefront/pull/404",
+          "waited_secs": 288000,
+          "waiting_since": "2027-01-12T00:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/mobile#403",
+          "note": "Approved by CoderHelm's review",
+          "number": 403,
+          "owner": "ines",
+          "owner_kind": "person",
+          "repo": "acme/mobile",
+          "title": "Hide sold out sizes in the picker",
+          "url": "https://github.com/acme/mobile/pull/403",
+          "waited_secs": 262800,
+          "waiting_since": "2027-01-12T07:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/api#402",
+          "note": "Approved by a person",
+          "number": 402,
+          "owner": "sam",
+          "owner_kind": "person",
+          "repo": "acme/api",
+          "title": "Fix the search box losing focus",
+          "url": "https://github.com/acme/api/pull/402",
+          "waited_secs": 201600,
+          "waiting_since": "2027-01-13T00:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/checkout#401",
+          "note": "Approved by a person",
+          "number": 401,
+          "owner": "priya",
+          "owner_kind": "person",
+          "repo": "acme/checkout",
+          "title": "Show a banner for free shipping",
+          "url": "https://github.com/acme/checkout/pull/401",
+          "waited_secs": 176400,
+          "waiting_since": "2027-01-13T07:00:00Z",
+          "who": null
+        }
+      ],
+      "stuck": false,
+      "why": "Nothing required is missing. 2 approved by a person, 2 approved by CoderHelm's review only and 1 reviewed by nobody."
+    },
+    {
+      "act": "Review one, or ask someone to.",
+      "code": "review",
+      "count": 9,
+      "label": "Waiting for a review",
+      "more": 4,
+      "moving": false,
+      "prs": [
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/api#414",
+          "note": "Nobody was asked",
+          "number": 414,
+          "owner": "mara",
+          "owner_kind": "person",
+          "repo": "acme/api",
+          "title": "Store the last viewed products",
+          "url": "https://github.com/acme/api/pull/414",
+          "waited_secs": 399600,
+          "waiting_since": "2027-01-10T17:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/checkout#413",
+          "note": "Nobody was asked",
+          "number": 413,
+          "owner": "kofi",
+          "owner_kind": "person",
+          "repo": "acme/checkout",
+          "title": "Let staff refund part of an order",
+          "url": "https://github.com/acme/checkout/pull/413",
+          "waited_secs": 374400,
+          "waiting_since": "2027-01-11T00:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/storefront#412",
+          "note": "Nobody was asked",
+          "number": 412,
+          "owner": "ines",
+          "owner_kind": "person",
+          "repo": "acme/storefront",
+          "title": "Cache the bestseller list for an hour",
+          "url": "https://github.com/acme/storefront/pull/412",
+          "waited_secs": 349200,
+          "waiting_since": "2027-01-11T07:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/mobile#411",
+          "note": "",
+          "number": 411,
+          "owner": "mara",
+          "owner_kind": "person",
+          "repo": "acme/mobile",
+          "title": "Sort reviews by most helpful",
+          "url": "https://github.com/acme/mobile/pull/411",
+          "waited_secs": 302400,
+          "waiting_since": "2027-01-11T20:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/api#410",
+          "note": "",
+          "number": 410,
+          "owner": "kofi",
+          "owner_kind": "person",
+          "repo": "acme/api",
+          "title": "Add a wish list to the account page",
+          "url": "https://github.com/acme/api/pull/410",
+          "waited_secs": 277200,
+          "waiting_since": "2027-01-12T03:00:00Z",
+          "who": null
+        }
+      ],
+      "stuck": false,
+      "why": "Nobody was asked to review 3 of them yet."
+    },
+    {
+      "act": "Bring the branch up to date and settle the clash.",
+      "code": "conflicts",
+      "count": 4,
+      "label": "Has conflicts",
+      "more": 0,
+      "moving": false,
+      "prs": [
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/storefront#420",
+          "note": "Clashes with main",
+          "number": 420,
+          "owner": "sam",
+          "owner_kind": "person",
+          "repo": "acme/storefront",
+          "title": "Paginate the order history",
+          "url": "https://github.com/acme/storefront/pull/420",
+          "waited_secs": 856800,
+          "waiting_since": "2027-01-05T10:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/mobile#419",
+          "note": "Clashes with main",
+          "number": 419,
+          "owner": "priya",
+          "owner_kind": "person",
+          "repo": "acme/mobile",
+          "title": "Add a gift note to the order",
+          "url": "https://github.com/acme/mobile/pull/419",
+          "waited_secs": 831600,
+          "waiting_since": "2027-01-05T17:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/api#418",
+          "note": "Clashes with main",
+          "number": 418,
+          "owner": "octocat",
+          "owner_kind": "person",
+          "repo": "acme/api",
+          "title": "Fix the price filter on mobile",
+          "url": "https://github.com/acme/api/pull/418",
+          "waited_secs": 806400,
+          "waiting_since": "2027-01-06T00:00:00Z",
+          "who": null
+        },
+        {
+          "ask": "@coderhelm fix conflicts",
+          "coderhelm": true,
+          "key": "acme/checkout#417",
+          "note": "Clashes with main",
+          "number": 417,
+          "owner": null,
+          "owner_kind": null,
+          "repo": "acme/checkout",
+          "title": "Log slow database queries in the API",
+          "url": "https://github.com/acme/checkout/pull/417",
+          "waited_secs": 781200,
+          "waiting_since": "2027-01-06T07:00:00Z",
+          "who": "Anyone on the team"
+        }
+      ],
+      "stuck": true,
+      "why": "The branch they merge into moved on, and the changes clash."
+    },
+    {
+      "act": "Fix the check.",
+      "code": "checks_failing",
+      "count": 3,
+      "label": "Checks failing",
+      "more": 0,
+      "moving": false,
+      "prs": [
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/mobile#423",
+          "note": "test fails",
+          "number": 423,
+          "owner": "mara",
+          "owner_kind": "person",
+          "repo": "acme/mobile",
+          "title": "Send the shipping email in the buyer's language",
+          "url": "https://github.com/acme/mobile/pull/423",
+          "waited_secs": 313200,
+          "waiting_since": "2027-01-11T17:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/api#422",
+          "note": "test fails",
+          "number": 422,
+          "owner": "kofi",
+          "owner_kind": "person",
+          "repo": "acme/api",
+          "title": "Keep the cart after signing in",
+          "url": "https://github.com/acme/api/pull/422",
+          "waited_secs": 288000,
+          "waiting_since": "2027-01-12T00:00:00Z",
+          "who": null
+        },
+        {
+          "ask": "@coderhelm fix ci",
+          "coderhelm": true,
+          "key": "acme/checkout#421",
+          "note": "test fails",
+          "number": 421,
+          "owner": null,
+          "owner_kind": null,
+          "repo": "acme/checkout",
+          "title": "Warn before the session expires",
+          "url": "https://github.com/acme/checkout/pull/421",
+          "waited_secs": 262800,
+          "waiting_since": "2027-01-12T07:00:00Z",
+          "who": "Anyone on the team"
+        }
+      ],
+      "stuck": true,
+      "why": "A check that has to pass is failing."
+    },
+    {
+      "act": "Make the change, or answer the comment.",
+      "code": "changes",
+      "count": 2,
+      "label": "Changes asked for",
+      "more": 0,
+      "moving": false,
+      "prs": [
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/storefront#416",
+          "note": "",
+          "number": 416,
+          "owner": "jun",
+          "owner_kind": "person",
+          "repo": "acme/storefront",
+          "title": "Retry the payment call once on a timeout",
+          "url": "https://github.com/acme/storefront/pull/416",
+          "waited_secs": 547200,
+          "waiting_since": "2027-01-09T00:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/mobile#415",
+          "note": "",
+          "number": 415,
+          "owner": "theo",
+          "owner_kind": "person",
+          "repo": "acme/mobile",
+          "title": "Round the cart total per currency",
+          "url": "https://github.com/acme/mobile/pull/415",
+          "waited_secs": 522000,
+          "waiting_since": "2027-01-09T07:00:00Z",
+          "who": null
+        }
+      ],
+      "stuck": true,
+      "why": "A reviewer asked for something and it isn't settled yet."
+    },
+    {
+      "act": "",
+      "code": "checks_running",
+      "count": 1,
+      "label": "Checks running",
+      "more": 0,
+      "moving": true,
+      "prs": [
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/storefront#424",
+          "note": "",
+          "number": 424,
+          "owner": null,
+          "owner_kind": null,
+          "repo": "acme/storefront",
+          "title": "Upgrade the image library",
+          "url": "https://github.com/acme/storefront/pull/424",
+          "waited_secs": 21600,
+          "waiting_since": "2027-01-15T02:00:00Z",
+          "who": "Nobody, it moves on its own"
+        }
+      ],
+      "stuck": false,
+      "why": "Checks are still running."
+    },
+    {
+      "act": "",
+      "code": "draft",
+      "count": 2,
+      "label": "Recent drafts",
+      "more": 0,
+      "moving": false,
+      "prs": [
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/api#426",
+          "note": "Draft",
+          "number": 426,
+          "owner": "lena",
+          "owner_kind": "person",
+          "repo": "acme/api",
+          "title": "Fix the search box losing focus",
+          "url": "https://github.com/acme/api/pull/426",
+          "waited_secs": 543600,
+          "waiting_since": "2027-01-09T01:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/checkout#425",
+          "note": "Draft",
+          "number": 425,
+          "owner": "jun",
+          "owner_kind": "person",
+          "repo": "acme/checkout",
+          "title": "Show a banner for free shipping",
+          "url": "https://github.com/acme/checkout/pull/425",
+          "waited_secs": 518400,
+          "waiting_since": "2027-01-09T08:00:00Z",
+          "who": null
+        }
+      ],
+      "stuck": false,
+      "why": "Not ready for review yet, and worked on in the last month."
+    }
+  ],
+  "headline": {
+    "detail": "Of the 32 open, 9 wait for a review, 1 is moving on its own, 2 are drafts and 6 are forgotten.",
+    "draft": 2,
+    "forgotten": 6,
+    "moving": 1,
+    "ready": 5,
+    "review": 9,
+    "stuck": 9,
+    "text": "5 pull requests can be merged right now. 9 are stuck.",
+    "unknown": 0
+  },
+  "history_read": true,
+  "missing": [],
+  "scope": {
+    "org": "acme",
+    "orgs": [
+      "acme"
+    ],
+    "repo": null
+  },
+  "sources": [
+    {
+      "detail": "",
+      "name": "records",
+      "read": "ok"
+    }
+  ],
+  "synced_at": "2027-01-15T07:58:00Z",
+  "total": 32,
+  "unavailable": []
+}

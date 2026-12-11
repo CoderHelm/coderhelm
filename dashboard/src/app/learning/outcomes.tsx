@@ -114,7 +114,7 @@ type RepoRow = ScorecardRow & { repo: string };
 const REPO_COLUMNS: Column<RepoRow>[] = [
   { key: "repo", header: "Repository", width: "grow", cell: (r) => <span className="[overflow-wrap:anywhere]">{r.repo}</span> },
   { key: "opened", header: "Opened", width: "fit", align: "right", cell: (r) => count(r.opened) },
-  { key: "merged", header: "Merged", width: "fit", align: "right", cell: (r) => `${count(r.merged)}${r.merge_rate === null ? "" : ` (${pct(r.merge_rate)})`}` },
+  { key: "merged", header: "Merged", width: "fit", align: "right", cell: (r) => count(r.merged) },
   { key: "closed", header: "Closed", width: "fit", align: "right", cell: (r) => count(r.closed_unmerged) },
   { key: "reverted", header: "Reverted", width: "fit", align: "right", cell: (r) => count(r.reverted) },
   { key: "edited", header: "Needed a commit", width: "fit", align: "right", cell: (r) => count(r.human_edited) },
@@ -160,7 +160,7 @@ export function ScorecardSection({ repo }: { repo: string }) {
               testId="score-merged"
               label="Merged"
               value={count(t.merged)}
-              note={t.merge_rate === null ? "None has finished yet" : `${pct(t.merge_rate)} of the ${count(t.merged + t.closed_unmerged)} that finished`}
+              note={t.merged + t.closed_unmerged === 0 ? "None has finished yet" : `Of the ${count(t.merged + t.closed_unmerged)} that finished. The merge rate is on the Pull requests page.`}
             />
             <StatTile testId="score-closed" label="Closed without merging" value={count(t.closed_unmerged)} tone={t.closed_unmerged > 0 ? "warning" : "neutral"} />
             <StatTile

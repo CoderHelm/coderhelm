@@ -604,7 +604,7 @@ test("the scorecard says what became of CoderHelm's pull requests, for the team 
   await expect(page.getByTestId("score-opened")).toContainText("24");
   await expect(page.getByTestId("score-opened")).toContainText("4 still open");
   await expect(page.getByTestId("score-merged")).toContainText("16");
-  await expect(page.getByTestId("score-merged")).toContainText("80% of the 20 that finished");
+  await expect(page.getByTestId("score-merged")).toContainText("Of the 20 that finished. The merge rate is on the Pull requests page.");
   await expect(page.getByTestId("score-closed")).toContainText("4");
   await expect(page.getByTestId("score-reverted")).toContainText("2");
   await expect(page.getByTestId("score-edited")).toContainText("25% of merged; 12 merged as written");
@@ -616,7 +616,7 @@ test("the scorecard says what became of CoderHelm's pull requests, for the team 
   await expect(page.locator("#scorecard")).toContainText("Counting began in January 2026");
   // Each repository, and a rate with nothing behind it is said so, never a zero.
   const repos = page.getByRole("table", { name: "Scorecard by repository" });
-  await expect(repos.getByRole("row").filter({ hasText: REPO })).toContainText("12 (80%)");
+  await expect(repos.getByRole("row").filter({ hasText: REPO })).toContainText("12");
   await expect(repos.getByRole("row").filter({ hasText: REPO_2 })).toContainText("No data yet");
   // Another period asks the gateway again.
   await page.getByRole("group", { name: "Scorecard period" }).getByRole("button", { name: "All time" }).click();

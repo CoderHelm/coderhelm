@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import type { PrSettings, PrsOverview } from "../src/lib/api";
-import { overview, type Scenario } from "./prs-overview-data";
+import { overview, rows, type Scenario } from "./prs-overview-data";
 import { detail, page as prsPage } from "./prs-data";
 
 export interface OverviewBackend {
@@ -20,7 +20,7 @@ export async function mockOverview(
   const db: OverviewBackend = {
     calls: [],
     settings: { sensitive: {}, sla: { critical: 7, high: 30, medium: 90, low: 180 }, digest: { enabled: false, channel: "", to: [] }, nudges: { enabled: false } },
-    answer: typeof scenario === "function" ? scenario : (url) => overview(scenario, url.searchParams.get("repo") ?? undefined),
+    answer: typeof scenario === "function" ? scenario : () => overview(scenario),
   };
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
@@ -51,7 +51,15 @@ export async function mockOverview(
       }
       return json(route, db.settings);
     }
-    if (p === "/api/prs") return json(route, prsPage());
+    if (p === "/api/prs") {
+      // The list's rows for the same records, narrowed as the server does.
+      // Opened from a group: the same records' rows. Otherwise the list's own data.
+      const want = (url.searchParams.get("status") ?? "").split(",").filter(Boolean);
+      if (typeof scenario !== "string" || !want.length) return json(route, prsPage());
+      const all = rows(scenario);
+      const prs = all.filter((r) => want.includes(String(r.status)));
+      return json(route, { ...prsPage(), prs, total: prs.length, next: null });
+    }
     if (p === "/api/prs/detail") return json(route, detail());
     return json(route, { error: "Not mocked" }, 404);
   });

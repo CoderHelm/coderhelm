@@ -80,18 +80,17 @@ test("a pull request named in text is found", () => {
   expect(parseRepoRef("nothing here")).toBeNull();
 });
 
-test("clicking a point on the aging chart opens that pull request, with its GitHub link", async ({ page }) => {
+test("clicking a dot on the age chart opens that pull request, with its GitHub link", async ({ page }) => {
   await mockOverview(page, "normal");
   await page.goto("/prs/overview?org=acme");
-  await expect(page.getByTestId("aging-dot").first()).toBeAttached();
-  const first = overview("normal").aging.dots[0];
-  const dot = page.locator(`[data-testid="aging-dot"][href*="${encodeURIComponent(first.key)}"]`).first();
+  await expect(page.getByTestId("age-dot").first()).toBeAttached();
+  const first = overview("normal").ages.dots[0];
+  const dot = page.locator(`[data-testid="age-dot"][href*="${encodeURIComponent(first.key)}"]`).first();
   await dot.scrollIntoViewIfNeeded();
-  const mark = (await dot.locator("path, circle, rect, polygon").first().boundingBox())!;
+  const mark = (await dot.locator("circle").first().boundingBox())!;
   const at = { x: mark.x + mark.width / 2, y: mark.y + mark.height / 2 };
   await page.mouse.move(at.x, at.y);
-  await expect(page.getByTestId("aging-tip-go")).toContainText("Click or press Enter");
-  expect(await page.getByTestId("aging-chart").evaluate((el) => getComputedStyle(el).cursor)).toBe("pointer");
+  await expect(page.getByTestId("age-tip")).toContainText(first.title);
   await page.mouse.click(at.x, at.y);
   await expect(page).toHaveURL(/\/prs\/?\?.*pr=/, { timeout: 60_000 });
   const panel = page.getByTestId("pr-detail");
@@ -99,12 +98,13 @@ test("clicking a point on the aging chart opens that pull request, with its GitH
   await expect(panel.getByRole("link", { name: /Open on GitHub/ })).toHaveAttribute("href", detail().pr.url as string);
 });
 
+
 test("a chart point is reached with the keyboard and Enter opens its pull request", async ({ page }) => {
   await mockOverview(page, "normal");
   await page.goto("/prs/overview?org=acme");
-  const dot = page.getByTestId("aging-dot").first();
+  const dot = page.getByTestId("age-dot").first();
   await dot.focus();
-  await expect(page.getByTestId("aging-tip")).toBeVisible();
+  await expect(page.getByTestId("age-tip")).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/prs\/?\?.*pr=/, { timeout: 60_000 });
   await expect(page.getByTestId("pr-detail")).toBeVisible();
