@@ -58,7 +58,8 @@ test("a stuck item already on the page is not listed twice, and the others are",
   const twin = { ...stuckRow, key: "course:BOOK-101:run_stalled", ticket: "BOOK-101", where: "BOOK-101", title: "BOOK-101", href: "https://acme.atlassian.net/browse/BOOK-101", why: "A stalled run of the stock sync." };
   await openForYou(page, "busy", undefined, [], { stuck: slice({ items: [stuckRow, twin] }) });
   // One row arrives (BOOK-131); the twin of a question already on the page does not.
-  await expect(page.getByRole("heading", { name: /Get things moving again\s*1\b/ })).toBeVisible();
+  await expect(page.locator('[data-testid="fy-need"][data-group="unblock"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="fy-need"][data-group="unblock"]')).toContainText("BOOK-131");
 });
 
 test("a kept page says it is being read again, and is asked for once more", async ({ page }) => {

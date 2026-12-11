@@ -91,7 +91,7 @@ export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; 
             <>
               <span className="sr-only">: </span>
               <span className="sr-only" data-testid="fy-why">
-                {detail}
+                <Inline text={detail} />
               </span>
             </>
           )}

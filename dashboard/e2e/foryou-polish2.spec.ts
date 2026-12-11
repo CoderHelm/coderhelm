@@ -37,7 +37,7 @@ test("one primary button, on the top row only; group headers in one small label 
 
 test("old rows fold away, with one button to put them all away; copies sit under one row; code shows as code", async ({ page }) => {
   const sent: Sent[] = [];
-  await openForYou(page, "busy", DESKTOP, sent, { staleAndAlike: true });
+  await openForYou(page, "busy", DESKTOP, sent, { staleAndAlike: true, open: [] });
   const stale = page.getByTestId("fy-stale");
   // Folded, named in its line, and never in the count.
   await expect(stale).toHaveCount(0);
