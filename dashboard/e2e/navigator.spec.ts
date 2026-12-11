@@ -53,14 +53,16 @@ test("the first screen says whether the sprint is on track, and each number show
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Sprint 24");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("ends");
   await expect(page.getByTestId("navigator-synced")).toHaveText("Jira read 2 min ago");
-  await expect(page.getByTestId("navigator-badge")).toHaveText("At risk");
-  await expect(page.getByTestId("navigator-headline")).toHaveText(/^About 8 of 12 tickets should finish by .+\. 4 probably won\u2019t\.$/);
-  await expect(page.getByTestId("navigator-basis")).toHaveText("3 done and 9 still open. At this point in its last 3 sprints the team went on to finish 4 to 6 more. Tickets that joined a sprint later aren't counted.");
-  await expect(page.getByTestId("navigator-stagebar")).toHaveAttribute("aria-label", "3 done, 2 in review, 2 in progress, 5 not started");
-  await expect(page.getByTestId("navigator-legend")).toContainText("5 not started");
+  await expect(page.getByTestId("navigator-progress")).toHaveText(/^3 of 12 done · \d+ of 9 working days left$/);
+  await expect(page.getByTestId("navigator-headline")).toHaveText(/^Likely 8 of 12 tickets done by .+\.$/);
+  await expect(page.getByTestId("navigator-sure")).toHaveText("2 of the team\u2019s last 3 sprints did at least that well from this point. None of them finished all 9 still open.");
+  // How it is worked out is one click away: the sprints it is read from.
+  await expect(page.getByTestId("navigator-past")).toBeHidden();
+  await page.getByText("How this is worked out").click();
+  await expect(page.getByTestId("navigator-past").locator("tbody tr")).toHaveCount(3);
   expect(await sideways(page)).toBeLessThanOrEqual(1);
   // The forecast leaves 4 of the 12 out, and the number opens exactly those 4.
-  await expect(fact(page, "late")).toContainText("4");
+  await expect(fact(page, "late")).toHaveText("4 likely late");
   await fact(page, "late").click();
   await expect(page).toHaveURL(/show=late/);
   await expect(page.getByTestId("navigator-main").getByTestId("navigator-card")).toHaveCount(4);
@@ -72,22 +74,21 @@ test("the first screen says whether the sprint is on track, and each number show
 test("with too little history the page says so, never 0, and what may be late is not known", async ({ page }) => {
   await open(page, "scrum", { tweak: (d) => { d.forecast = forecastOf(d.items, null); } });
   const top = page.getByTestId("navigator-forecast");
-  await expect(page.getByTestId("navigator-badge")).toHaveText("Too early to forecast");
-  await expect(page.getByTestId("navigator-headline")).toHaveText("3 of 12 done, with 3 of 9 working days left.");
-  await expect(page.getByTestId("navigator-basis")).toContainText("can\u2019t say yet what else will finish");
+  await expect(page.getByTestId("navigator-headline")).toHaveText("3 of 12 tickets done.");
+  await expect(page.getByTestId("navigator-basis")).toContainText("There isn\u2019t enough history to forecast yet");
   await expect(top).not.toContainText(/\b0 of/);
-  await expect(top).not.toContainText("should finish");
-  await expect(fact(page, "late")).toContainText("?");
-  await expect(fact(page, "late")).toContainText("Not known without a forecast");
+  await expect(top).not.toContainText("likely");
+  // What may be late is not known: no count of it, never a 0.
+  await expect(fact(page, "late")).toHaveCount(0);
+  await expect(page.getByTestId("navigator-method")).toHaveCount(0);
 });
 
 test("a forecast that covers the sprint says on track, with nothing likely late", async ({ page }) => {
   await open(page, "scrum", { tweak: (d) => { d.forecast = forecastOf(d.items, d.items.length); } });
-  await expect(page.getByTestId("navigator-badge")).toHaveText("On track");
-  await expect(page.getByTestId("navigator-headline")).toContainText("All 12 tickets should finish by");
-  await expect(fact(page, "late")).toContainText("0");
-  // Nothing to show, so it is not a button, and no filter offers it.
-  await expect(page.locator("button[data-fact=late]")).toHaveCount(0);
+  await expect(page.getByTestId("navigator-headline")).toContainText("All 12 tickets are likely done by");
+  // Nothing to show, so no count of it, and no filter offers it.
+  await expect(fact(page, "late")).toHaveCount(0);
+  await expect(page.getByTestId("navigator-help")).toHaveCount(0);
   await expect(page.locator('[data-testid=navigator-filter][data-filter="late"]')).toHaveCount(0);
 });
 
@@ -481,8 +482,8 @@ test("a kanban board shows throughput and how old work in progress is, not a spr
   await open(page, "kanban");
   await expect(page.getByTestId("navigator-headline")).toHaveText("6 finished in the last 14 days.");
   await expect(page.getByTestId("navigator-basis")).toHaveText("Work in progress is usually 3 days old; the oldest, ACME-312, is 9 days old.");
-  await expect(page.getByTestId("navigator-badge")).toHaveCount(0);
-  await expect(page.getByTestId("navigator-days")).toHaveCount(0);
+  await expect(page.getByTestId("navigator-chart")).toHaveCount(0);
+  await expect(page.getByTestId("navigator-method")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).not.toContainText("ends");
 });
 

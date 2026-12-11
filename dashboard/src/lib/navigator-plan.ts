@@ -35,16 +35,13 @@ export function daysWords(days: { total: number; left: number; ended: boolean },
 
 export interface Verdict {
   state: "risk" | "ok" | "early" | "ended" | "flow";
-  badge: string | null;
   /** The answer, in one sentence. */
   say: string;
-  /** What it rests on, in the server's words. */
+  /** Only when there is no forecast to show: why, in one quiet sentence. */
   why: string | null;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-/** A shortfall this small against the whole sprint still counts as on track. */
-const CLOSE_ENOUGH = 0.05;
 
 /** Whether "done" can be said: until the sprint's finished tickets were read from Jira, no number is an answer. */
 export const doneKnown = (f: CourseData["forecast"]) => f.done != null && f.done_read !== false;
@@ -61,7 +58,6 @@ export function verdictOf(d: CourseData, now = Date.now()): Verdict {
     const why = bits.join("; ");
     return {
       state: "flow",
-      badge: null,
       say: f.throughput ? `${f.throughput.done} finished in the last ${f.throughput.days} days.` : "How much finished lately isn’t known yet.",
       why: why ? `${why.charAt(0).toUpperCase()}${why.slice(1)}.` : "How old work in progress is isn’t known yet.",
     };
@@ -72,32 +68,54 @@ export function verdictOf(d: CourseData, now = Date.now()): Verdict {
   const done = f.done;
   const of = mine ? `your ${total}` : `${total}`;
   if (days?.ended) {
-    return { state: "ended", badge: "Ended", say: done == null || !doneKnown(f) ? `This sprint ended ${by}.` : `${done} of ${of} finished. The sprint ended ${by}.`, why: null };
+    return { state: "ended", say: done == null || !doneKnown(f) ? `This sprint ended ${by}.` : `${done} of ${of} finished. The sprint ended ${by}.`, why: null };
   }
   if (f.likely_done == null) {
-    const when = days ? `, with ${days.left} of ${plural(days.total, "working day")} left` : "";
     if (!doneKnown(f)) {
-      return { state: "early", badge: "No forecast yet", say: `${mine ? "Your " : ""}${plural(total, "ticket")} ${total === 1 ? "is" : "are"} still open${when}.`, why: f.basis || "Done tickets aren\u2019t counted yet, so there is no forecast." };
+      return { state: "early", say: `${mine ? "Your " : ""}${plural(total, "ticket")} ${total === 1 ? "is" : "are"} still open.`, why: f.basis || "Done tickets aren\u2019t counted yet, so there is no forecast." };
     }
-    const tail = (f.basis ?? "").replace(/^Not enough history to forecast yet:\s*/i, "").replace(/^./, (c) => c.toUpperCase());
+    const tail = (f.basis ?? "").replace(/^Not enough history to forecast yet:\s*/i, "").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
     return {
       state: "early",
-      badge: "Too early to forecast",
-      say: done ? `${done} of ${of} done${when}.` : `${mine ? "Your " : ""}${plural(total, "ticket")}, none finished yet${when}.`,
-      why: `CoderHelm can’t say yet what else will finish.${tail ? ` ${tail}` : ""}`,
+      say: done ? `${done} of ${of} tickets done.` : `${mine ? "Your " : ""}${plural(total, "ticket")}, none done yet.`,
+      why: `There isn\u2019t enough history to forecast yet${tail ? `: ${tail.replace(/\.$/, "")}` : ""}.`,
     };
   }
   const likely = f.likely_done;
-  const short = Math.max(0, total - likely);
   const end = by ? ` by ${by}` : "";
-  if (short === 0) {
-    const all = total === 1 ? (mine ? "Your ticket" : "The one ticket") : mine ? `All ${total} of your tickets` : `All ${total} tickets`;
-    return { state: "ok", badge: "On track", say: `${all} should finish${end}.`, why: f.basis ?? null };
+  if (likely >= total) {
+    const all = total === 1 ? (mine ? "Your ticket is" : "The one ticket is") : mine ? `All ${total} of your tickets are` : `All ${total} tickets are`;
+    return { state: "ok", say: `${all} likely done${end}.`, why: null };
   }
-  if (short / total <= CLOSE_ENOUGH) {
-    return { state: "ok", badge: "On track", say: `All but ${short} of ${of} tickets should finish${end}.`, why: f.basis ?? null };
-  }
-  return { state: "risk", badge: "At risk", say: `About ${likely} of ${of} tickets should finish${end}. ${short} probably won’t.`, why: f.basis ?? null };
+  return { state: "risk", say: `Likely ${likely} of ${of} tickets done${end}.`, why: null };
+}
+
+/** The sentence under the headline: what is very likely, as a count of past sprints, and how often all of it finished. */
+export function sureOf(d: CourseData): string | null {
+  const f = d.forecast;
+  const p = f.pace;
+  if (f.likely_done == null || !p) return null;
+  const whose = p.yours && p.source !== "team_share" ? "your" : "the team\u2019s";
+  const a = p.at_least;
+  if (!a) return f.range && f.range.low < f.range.high ? `Anywhere from ${f.range.low} to ${f.range.high}.` : null;
+  const open = p.open ?? f.total - (f.done ?? 0);
+  const last = `${whose} last ${plural(a.of, "sprint")}`;
+  const allIn = p.all_in ?? null;
+  // Everything open finished in all but the fewest: that is the sentence.
+  if (a.done >= f.total && allIn != null) return `${allIn === a.of ? "All" : allIn} of ${last} went on to finish all ${open} still open from this point.`;
+  const all = allIn == null || f.likely_done >= f.total ? "" : ` ${allIn === 0 ? "None" : allIn} of them finished all ${open} still open.`;
+  if (a.done >= f.likely_done) return `${a.sprints === a.of ? "All" : a.sprints} of ${last} did at least that well from this point.${all}`;
+  return `At least ${a.done} is very likely: ${a.sprints} of ${last} did that well from this point.${all}`;
+}
+
+/** One line when most finishes come late in a sprint, from the counts themselves. */
+export function latePatternOf(d: CourseData): string | null {
+  const p = d.forecast.pace;
+  const h = p?.halves;
+  if (!h?.mostly_second || d.forecast.likely_done == null) return null;
+  const twoWeeks = (d.forecast.workdays_total ?? d.forecast.curve?.days.length) === 10;
+  const who = p?.yours && p.source !== "team_share" ? "You finish" : "The team finishes";
+  return `${who} most tickets in the ${twoWeeks ? "second week" : "second half of a sprint"}: ${h.second} of ${h.all} in those sprints.`;
 }
 
 // ── Filters ────────────────────────────────────────────────────────────

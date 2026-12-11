@@ -21,13 +21,15 @@ The header says when Jira was last read, and **Refresh** reads it again. While a
 
 ## Is the sprint on track
 
-The card at the top says it in one sentence, such as "About 20 of 48 tickets should finish by Friday, Dec 12. 28 probably won't." The line under it says why, in numbers you can check: "6 done and 42 still open. At this point in its last 6 sprints the team went on to finish 12 to 16 more."
+The card at the top says it in one sentence, such as "Likely 20 of 48 tickets done by Fri, Dec 12." Above it is where the sprint stands ("6 of 48 done, 3 of 9 working days left"), and under it how sure that is, counted in past sprints: "At least 17 is very likely: 5 of the team's last 6 sprints did that well from this point."
 
-CoderHelm looks at your last six finished sprints that were about as long as this one and counts, in each, how many tickets were finished after the same point of the sprint as today. The forecast is what is done plus the average of those counts, and the range is the fewest and the most. No sprint counts for more than the tickets open now. **Sprint by sprint** lists them. If you finish most of your work in the last days, your past sprints show it, and the forecast early in a sprint already allows for it.
+CoderHelm looks at your last six finished sprints that were about as long as this one and counts, in each, how many tickets were finished after the same point of the sprint as today. The forecast is what is done plus the average of those counts. "Very likely" is what all but the fewest of them reached. No sprint counts for more than the tickets open now. If you finish most of your work in the last days, your past sprints show it, and the forecast early in a sprint already allows for it; when most of your finishes do come in the second half of a sprint, the card says so in one line.
+
+The chart beside it shows tickets done by working day: this sprint so far as a solid line, and from today how your past sprints went on, the dashed line their average and the shaded band from the fewest to the most any of them finished. The dotted line on top is the sprint's tickets. Hover a day for its numbers. **How this is worked out** opens the sprints it is read from, each with how many it finished from this point and what that counts as.
 
 On **Mine** those are your own finishes; on **Everyone**, the whole team's. Yours are the tickets you had in Jira when they were finished, tickets you gave to CoderHelm, and tickets finished with your pull request. Nobody else sees your sprints: your finishes are only in your own view and in the team's total.
 
-The line under the headline also says when it had to go by something else:
+**How this is worked out** also says when it had to go by something else:
 
 | It says | What it went by |
 | --- | --- |
@@ -37,15 +39,9 @@ The line under the headline also says when it had to go by something else:
 
 A ticket is finished when it reaches the done part of your Jira workflow, or when its pull request merged, if that came first. Your team's sprints are told from other teams' by the words their names share from sprint to sprint, so "Web sprint 11" counts for "Web sprint 12" and "Mobile sprint 11" does not.
 
-| What the card says | When |
-| --- | --- |
-| **On track** | All the tickets should finish, or all but a few. |
-| **At risk** | More is open than usually finishes from here. The card says how many tickets probably won't finish. |
-| **Too early to forecast** | There are fewer than two finished sprints about as long as this one, or hardly any finished tickets in them. |
-| **No forecast yet** | The sprint's finished tickets haven't been read from Jira yet. The page never says 0 done before it knows. |
-| **Ended** | The sprint is over, with how many tickets finished. |
+When there is too little history (fewer than two finished sprints about as long as this one, or hardly any finished tickets in them), the card says how many tickets are done and that there isn't enough history to forecast yet, with no number it can't stand behind. Until the sprint's finished tickets are read from Jira it never says 0 done. Once the sprint is over it says how many finished.
 
-Beside it are the numbers worth opening: **Stuck**, **Likely late**, **No plan yet** and **With CoderHelm**. Press one to see its tickets. Likely late is exactly what the forecast leaves out: stuck tickets first, then the ones lowest in the order that haven't started, then work being built, then work in review. A number CoderHelm doesn't know reads **?**. When your Jira site runs version 7.21 or later of the CoderHelm Jira app, the card also says how many tickets and points were added since the sprint started.
+Under the forecast is the ticket most likely to slip, with why; press it to open the ticket. Then the counts worth opening, only when there is something in them: **stuck**, **likely late**, **with no plan yet**, **with CoderHelm** and **added after the start** (with version 7.21 or later of the CoderHelm Jira app). Press one to see its tickets. Likely late is exactly what the forecast leaves out: stuck tickets first, then the ones lowest in the order that haven't started, then work being built, then work in review.
 
 A kanban board shows how much finished lately and how old the work in progress is instead of a forecast.
 
