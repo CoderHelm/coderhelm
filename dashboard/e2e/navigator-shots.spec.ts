@@ -9,17 +9,21 @@ import { skipLanding } from "./needs-data";
 // light and dark.
 
 test.skip(!SHOTS_DIR, "LANDING_SHOTS_DIR not set");
-test.beforeEach(({ page }) => prepare(page));
+test.beforeEach(async ({ page }) => {
+  await prepare(page);
+  // The pictures show the whole team's sprint, so the switch says so.
+  await page.addInitScript(() => localStorage.setItem("coderhelm:navigator-view", "everyone"));
+});
 
 test.describe("desktop", () => {
   test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 2400 } });
   const open = (page: import("@playwright/test").Page, path = "/navigator", state: "scrum" | "kanban" = "scrum") => openCourse(page, state, { width: 1440, height: 2400 }, [], {}, path);
 
-  test("navigator: the board, the forecast and what is stuck", async ({ page }) => {
+  test("navigator: the forecast, what needs a decision, what to start next and every ticket", async ({ page }) => {
     await open(page);
     await expect(page.getByTestId("navigator-card").first()).toBeVisible();
     await page.getByTestId("navigator-unknowns").evaluate((el) => el.remove());
-    const end = await bottomOf(page.getByTestId("navigator-column").nth(1));
+    const end = await bottomOf(page.getByTestId("navigator-board"));
     await capture(page, "navigator-board", undefined, end + 16);
   });
 
@@ -37,7 +41,7 @@ test.describe("desktop", () => {
 
   test("navigator-kanban: throughput and how old work in progress is", async ({ page }) => {
     await open(page, "/navigator", "kanban");
-    await expect(page.getByTestId("navigator-throughput")).toBeVisible();
+    await expect(page.getByTestId("navigator-headline")).toBeVisible();
     await capture(page, "navigator-kanban", undefined, (await bottomOf(page.locator("[data-testid=navigator-card][data-key=ACME-318]"))) + 24);
   });
 });
@@ -51,7 +55,7 @@ test.describe("phone", () => {
     await page.getByTestId("navigator-unknowns").evaluate((el) => el.remove());
     // The bar sits on the viewport's bottom edge: the viewport ends under a whole card.
     const bar = (await page.getByTestId("phone-bar").boundingBox())!.height;
-    const end = await bottomOf(page.getByTestId("navigator-decide").locator("> *").nth(2));
+    const end = await bottomOf(page.getByTestId("navigator-decide").getByRole("article").nth(1));
     await page.setViewportSize({ width: 390, height: Math.round(end + 16 + bar) });
     await page.waitForTimeout(300);
     await capture(page, "phone-navigator");

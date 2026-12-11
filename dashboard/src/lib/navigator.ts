@@ -54,6 +54,8 @@ export interface CourseItem {
   deploy?: Record<string, string> | null;
   waits_on: { rule_id: string; text: string; met: boolean }[];
   status_line: string;
+  /** Why a person should do it, by the same rule as For you ("Security work is a judgment call."). Such a ticket is not in `unplanned`. */
+  for_person?: string | null;
   /** What the app map says the ticket touches ("Checkout journey", "Orders API"). */
   touches?: string[] | null;
 }
@@ -100,18 +102,27 @@ export interface Forecast {
   by_stage: Partial<Record<Stage, number>>;
   /** What the forecast leaves out: exactly `total - likely_done` tickets, named. Empty when the forecast covers the sprint, or when there is no forecast. */
   at_risk: { key: string; reason: string }[];
-  /** Tickets already finished. */
-  done?: number;
+  /** Tickets already finished; null until they were read from Jira. */
+  done?: number | null;
   /** Calendar days until the sprint ends (0 once it has). */
   days_left?: number;
-  /** The team's pace the forecast rests on: `thin` when there was too little history to forecast. */
-  pace?: { state: "ok" | "thin"; per_day?: number; sprints?: number; finished?: number } | null;
+  /** Working days until the sprint ends, today included, and how many it has in all: `done + pace.per_day x workdays_left` is `likely_done`. */
+  workdays_left?: number;
+  workdays_total?: number | null;
+  /** False until the sprint's finished tickets were read from Jira: then neither "done" nor a forecast can be said. */
+  done_read?: boolean;
+  /** The pace the forecast uses: the team's, or (`yours`) the viewer's part of it. `thin` when there was too little history to forecast. */
+  pace?: { state: "ok" | "thin"; per_day?: number; sprints?: number; finished?: number; yours?: boolean } | null;
   /** How the forecast was worked out, in one plain line. */
   basis?: string;
   /** Kanban boards: finished work in a window of days. */
   throughput?: { done: number; days: number } | null;
   /** Kanban boards: how long work in progress has been open. */
   wip_age?: { median_days?: number | null; oldest?: { key: string; days: number } | null } | null;
+  /** Where `likely_done` most likely lands, from how much past sprints differed. Older servers send none. */
+  range?: { low: number; high: number } | null;
+  /** Tickets put in the sprint after it started, and their points. Absent when that isn't known. */
+  added?: { tickets: number; points?: number | null; keys?: string[] } | null;
 }
 
 export interface CourseData {
@@ -182,14 +193,13 @@ export const STAGES: { key: Stage; label: string; dot: string }[] = [
 
 export const stageInfo = (s: string) => STAGES.find((x) => x.key === s);
 
-/** The forecast bar's parts: five groups, the two before work starts counted as one. */
+/** The ticket bar's parts: the same four groups as the columns below it, so their counts agree. */
 export function barParts(by: Forecast["by_stage"]): { key: string; label: string; n: number; swatch: string }[] {
   const n = (k: Stage) => by[k] ?? 0;
   return [
-    { key: "deployed", label: "deployed", n: n("deployed") + n("done"), swatch: "bg-done-solid" },
-    { key: "merged", label: "merged", n: n("merged"), swatch: "bg-chart-1" },
+    { key: "done", label: "done", n: n("merged") + n("deployed") + n("done"), swatch: "bg-done-solid" },
     { key: "in_review", label: "in review", n: n("in_review"), swatch: "bg-chart-3" },
-    { key: "building", label: "building", n: n("building"), swatch: "bg-chart-5" },
+    { key: "in_progress", label: "in progress", n: n("building"), swatch: "bg-chart-5" },
     { key: "not_started", label: "not started", n: n("to_plan") + n("ready"), swatch: "bg-neutral-solid" },
   ];
 }
@@ -254,6 +264,45 @@ export function toMs(v: string | number | null | undefined): number {
   return t;
 }
 
+/**
+ * An answer from a server that counted only open tickets: it says 0 done and
+ * 0 likely done because it never read the finished ones. That is "not known",
+ * never a zero.
+ */
+export function settle(answer: CourseData): CourseData {
+  const d = { ...answer, suggestions: answer.suggestions.map(orderWords) };
+  const f = d.forecast;
+  if (d.board.kind !== "scrum" || f.done_read != null || f.pace || f.done || f.likely_done || !f.total) return d;
+  return { ...d, forecast: { ...f, done: null, done_read: false, likely_done: null, range: null, at_risk: [], basis: undefined } };
+}
+
+/**
+ * An older server puts every file of a conflict in the suggestion's title, and
+ * one it read under two spellings of a repository twice. The title says the
+ * two tickets and which goes first, and the files are behind Why, each once.
+ */
+function orderWords(s: CourseSuggestion): CourseSuggestion {
+  const m = s.kind === "order" ? /^(\S+) and (\S+) both change (.+): do (\S+) first$/.exec(s.text) : null;
+  if (!m) return s;
+  const files = [...new Set(m[3].split(/, | and /))];
+  const repo = s.evidence.find((e) => e.repo)?.repo;
+  return {
+    ...s,
+    text: `Do ${m[4]} before ${m[4] === m[1] ? m[2] : m[1]}`,
+    why: files.length === 1 ? `Both change ${files[0]}.` : `Both change the same ${files.length} files.`,
+    evidence: files.map((path) => ({ text: path, path, repo: s.evidence.find((e) => e.path === path)?.repo ?? repo })),
+  };
+}
+
+/** "acme/web#482" as "web#482", where the words are small and the team knows its own repositories. */
+export const shortRefs = (text: string) => text.replace(/\b[\w.-]+\/([\w.-]+#\d+)/g, "$1");
+
+/** The first sentence of a reason, without what it says in brackets: what a card has room for. */
+export function inShort(text: string): string {
+  const bare = shortRefs(text).replace(/\s*\((?:[^()]|\([^()]*\))*\)/g, "");
+  return /^.*?[.!?](?=\s+[A-Z@]|$)/.exec(bare)?.[0] ?? bare;
+}
+
 /** "2d 4h" since a time, or "" when it is not known. */
 export function since(v: string | number | null | undefined, now = Date.now()): string {
   const t = toMs(v);
@@ -292,12 +341,19 @@ export function endDate(s: CourseData["sprint"]): string {
   return dayLabel(s?.end);
 }
 
+/** "Fri, Dec 12": the day the sprint ends, with its weekday, or "". */
+export function endDay(s: CourseData["sprint"]): string {
+  const t = s?.end ? Date.parse(s.end) : NaN;
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
+}
+
 /** The address of a view of the board. Keeps the board and sprint; `item` opens a ticket. */
-export function courseHref(p: { board?: string; sprint?: string; tab?: string; item?: string }): string {
+export function courseHref(p: { board?: string; sprint?: string; tab?: string; show?: string; item?: string }): string {
   const q = new URLSearchParams();
   if (p.board) q.set("board", p.board);
   if (p.sprint) q.set("sprint", p.sprint);
   if (p.tab) q.set("tab", p.tab);
+  if (p.show) q.set("show", p.show);
   if (p.item) q.set("item", p.item);
   const s = q.toString();
   return `/navigator${s ? `?${s}` : ""}`;
