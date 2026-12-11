@@ -16,6 +16,7 @@ export function ScrollFade({
   className = "",
   innerClassName = "",
   fadeFrom = "from-zinc-950",
+  endFade = true,
   testId,
 }: {
   axis?: "x" | "y";
@@ -25,6 +26,8 @@ export function ScrollFade({
   /** Classes for the scrolling box itself. */
   innerClassName?: string;
   fadeFrom?: string;
+  /** False when the content says what is past the end itself (Settings' "More below"). */
+  endFade?: boolean;
   testId?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -80,7 +83,7 @@ export function ScrollFade({
         aria-hidden="true"
         data-testid={testId ? `${testId}-more` : undefined}
         className={`${fade} ${x ? "inset-y-0 right-0 w-6 bg-gradient-to-l" : "inset-x-0 bottom-0 h-10 bg-gradient-to-t"} ${fadeFrom} to-transparent ${
-          edges.end ? "opacity-100" : "opacity-0"
+          edges.end && endFade ? "opacity-100" : "opacity-0"
         }`}
       />
     </div>

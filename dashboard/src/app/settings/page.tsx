@@ -27,6 +27,13 @@ export default function SettingsPage() {
   const groups = me
     ? SETTINGS_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.navUnder && can(me, i.view) && offered(i, isSelfHosted(), me.platform_admin === true)) })).filter((g) => g.items.length > 0)
     : [];
+  // The top bar's group crumb (Settings › Team) opens this page at its group,
+  // once the groups the person may see have loaded.
+  const loaded = groups.length > 0;
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (loaded && id.startsWith("settings-group-")) document.getElementById(id)?.closest("section")?.scrollIntoView({ block: "start" });
+  }, [loaded]);
   const roleLabel = me ? (me.custom_role?.name ?? ROLE_LABEL[me.role as Role] ?? me.role) : null;
   const anyReadOnly = groups.some((g) => g.items.some((i) => !can(me, i.edit)));
   const attention = groups
@@ -89,7 +96,7 @@ export default function SettingsPage() {
 
       <div className="space-y-8">
         {groups.map((group) => (
-          <section key={group.id} aria-labelledby={`settings-group-${group.id}`}>
+          <section key={group.id} aria-labelledby={`settings-group-${group.id}`} className="scroll-mt-16">
             <SectionHeading id={`settings-group-${group.id}`} className="mb-2">
               {group.label}
             </SectionHeading>
