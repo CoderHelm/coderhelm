@@ -23,7 +23,7 @@ function ToneChip({ tone }: { tone: TrendTone }) {
 
 function Card({ title, tone, children, testId }: { title: string; tone?: TrendTone | null; children: React.ReactNode; testId: string }) {
   return (
-    <div className={`${cardClass} flex min-w-0 flex-col`} data-testid={testId}>
+    <div className={`${cardClass} flex min-w-0 flex-col [overflow-wrap:anywhere]`} data-testid={testId}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-medium text-fg-muted">{title}</h3>
         {tone && <ToneChip tone={tone} />}

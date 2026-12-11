@@ -19,7 +19,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function Alerts({ o }: { o: PrsOverview }) {
   if (!o.alerts.length) return null;
   return (
-    <section aria-label="Needs attention now" className="space-y-2" data-testid="overview-alerts">
+    <section aria-label="Needs attention now" className="space-y-2 [overflow-wrap:anywhere]" data-testid="overview-alerts">
       {o.alerts.map((a, i) => (
         <div key={`${a.kind}-${i}`} role="alert" className="rounded-lg border border-bad-line bg-bad-soft px-4 py-3 text-sm text-fg" data-testid={`alert-${a.kind}`}>
           <p className="font-medium text-bad">{a.text}</p>
@@ -140,7 +140,7 @@ export function PrLine({ p, scope, code }: { p: OverviewPr; scope: Scope; code: 
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         {who && (
-          <span className="text-fg-secondary" data-testid="pr-who">
+          <span className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]" data-testid="pr-who">
             {code === "ready" ? `Merge: ${who}` : who}
           </span>
         )}
@@ -170,7 +170,7 @@ function GroupCard({ g, scope }: { g: OverviewGroup; scope: Scope }) {
         </h3>
         {g.act && <p className="text-sm text-fg-secondary">{g.act}</p>}
       </div>
-      <p className="mt-1 text-sm text-fg-muted">{g.why}</p>
+      <p className="mt-1 text-sm text-fg-muted [overflow-wrap:anywhere]">{g.why}</p>
       <ul className="mt-2 divide-y divide-line">
         {g.prs.map((p) => (
           <PrLine key={p.key} p={p} scope={scope} code={g.code} />
@@ -217,7 +217,7 @@ export function Moving({ o, scope }: { o: PrsOverview; scope: Scope }) {
               <span className="tabular-nums text-fg-muted" data-testid="group-count">
                 {g.count}
               </span>
-              <span className="text-fg-muted">{g.why}</span>
+              <span className="min-w-0 text-fg-muted [overflow-wrap:anywhere]">{g.why}</span>
             </summary>
             <ul className="mt-1 divide-y divide-line">
               {g.prs.map((p) => (
