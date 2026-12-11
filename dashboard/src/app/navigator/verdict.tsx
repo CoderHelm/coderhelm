@@ -84,7 +84,7 @@ export function Verdict({
       </div>
       {curve && (
         <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1" data-testid="navigator-chart-wrap">
-          <PaceChart curve={curve} total={f.total} mine={mine} />
+          <PaceChart curve={curve} total={f.total} mine={mine} endsAt={data.sprint?.end} />
         </div>
       )}
       <div className="min-w-0 lg:col-start-1 lg:row-start-2">
@@ -95,10 +95,11 @@ export function Verdict({
               type="button"
               data-key={slip.key}
               onClick={(e) => (onOpen ? onOpen(e.currentTarget, slip.key) : onShow("late"))}
-              className={`mt-1 block rounded text-left text-fg hover:underline hover:underline-offset-4 ${focusRing}`}
+              className={`group mt-1 block rounded text-left text-fg ${focusRing}`}
             >
-              <span className="font-medium text-fg-strong">{slip.key}</span>
-              {slipItem ? <span className="[overflow-wrap:anywhere]"> {slipItem.title}</span> : null}
+              <span className="font-medium text-fg-strong underline decoration-line-strong underline-offset-4 group-hover:decoration-fg">{slip.key}</span>
+              {slipItem ? <span className="[overflow-wrap:anywhere] group-hover:underline group-hover:underline-offset-4"> {slipItem.title}</span> : null}
+              <span aria-hidden="true" className="ml-1 text-fg-muted group-hover:text-fg">&#x203a;</span>
             </button>
             <p className="mt-0.5 text-fg-muted">{slip.reason}</p>
           </div>
@@ -136,14 +137,14 @@ const shortDay = (s: number) => new Date(s * 1000).toLocaleDateString("en-US", {
  * the fewest to the most any of them finished. The dotted line on top is the
  * sprint's tickets. Weekends are left out.
  */
-export function PaceChart({ curve, total, mine }: { curve: Curve; total: number; mine: boolean }) {
+export function PaceChart({ curve, total, mine, endsAt }: { curve: Curve; total: number; mine: boolean; endsAt?: string | null }) {
   const n = curve.days.length;
   const today = Math.min(curve.today, n - 1);
   const proj = curve.likely && curve.low && curve.high && curve.likely.length === n - today ? { likely: curve.likely, low: curve.low, high: curve.high } : null;
   const top = Math.max(total, ...(proj?.high ?? []), ...curve.done, 1);
-  // x: day boundaries 0..n (the end of day d is d + 1); now is the middle of today.
+  // x: day boundaries 0..n (the end of day d is d + 1, the last one the sprint's end); now is the middle of today.
   const X = (b: number) => (b / n) * 100;
-  const Y = (v: number) => 96 - (v / top) * 88;
+  const Y = (v: number) => 96 - (v / top) * 84;
   const now = today + 0.5;
   const doneNow = curve.done[today] ?? curve.done[curve.done.length - 1] ?? 0;
   const donePts = [[0, 0], ...curve.done.slice(0, today).map((v, d) => [d + 1, v]), [now, doneNow]];
@@ -152,27 +153,34 @@ export function PaceChart({ curve, total, mine }: { curve: Curve; total: number;
   const band = proj
     ? [[now, doneNow], ...proj.high.map((v, j) => [today + j + 1, v]), ...proj.low.map((v, j) => [today + j + 1, v]).reverse()]
     : [];
-  const whose = mine ? "Your past sprints" : "The team’s past sprints";
+  const whose = mine ? "Your past sprints" : "The team\u2019s past sprints";
   const end = proj ? proj.likely[proj.likely.length - 1] : null;
   const label = `Tickets done by working day: ${doneNow} of ${total} by today${proj ? `; past sprints went on to about ${end} by the end (${proj.low[proj.low.length - 1]} to ${proj.high[proj.high.length - 1]})` : ""}.`;
-  // A label under today, and the first and last days when they don't crowd it.
+  // The axis ends where the sprint does: its own end date when it is known.
+  const endMs = endsAt ? Date.parse(endsAt) : NaN;
+  const endText = Number.isFinite(endMs) ? new Date(endMs).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : shortDay(curve.days[n - 1]);
+  // A label under today, and the first day and the end when they don't crowd it.
   const ticks = [
-    { b: 0.5, text: shortDay(curve.days[0]), id: "first" },
+    { b: 0, text: shortDay(curve.days[0]), id: "first" },
     { b: now, text: "Today", id: "today" },
-    { b: n - 0.5, text: shortDay(curve.days[n - 1]), id: "last" },
-  ].filter((t) => t.id === "today" || Math.abs(X(t.b) - X(now)) > 18);
+    { b: n, text: endText, id: "last" },
+  ].filter((t) => t.id === "today" || Math.abs(X(t.b) - X(now)) > 16);
+  /** A dot on a line, with its value beside it, placed in the plot's own percentages. */
+  const Dot = ({ b, v, id, side }: { b: number; v: number; id: string; side: "above" | "left" }) => (
+    <span className="pointer-events-none absolute" style={{ left: `${X(b)}%`, top: `${Y(v)}%` }} data-testid={id}>
+      <span aria-hidden="true" className="absolute -left-1 -top-1 h-2 w-2 rounded-full bg-chart-1 ring-2 ring-surface" />
+      <span className={`absolute whitespace-nowrap text-xs font-medium text-fg-strong text-numeric ${side === "above" ? "-top-6 -translate-x-1/2" : "-top-6 right-1.5"}`}>{v}</span>
+    </span>
+  );
   return (
     <figure className="m-0" data-testid="navigator-chart">
-      <div className="flex items-baseline justify-between gap-3 text-xs text-fg-muted">
-        <span>Tickets done, by working day</span>
-        <span className="text-numeric">{total} in the sprint</span>
-      </div>
-      <div className="relative mt-2 h-36">
+      <p className="text-xs text-fg-muted">Tickets done, by working day</p>
+      <div className="relative mr-4 mt-3 h-36">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="absolute inset-0 h-full w-full overflow-visible">
           <line x1={0} x2={100} y1={Y(total)} y2={Y(total)} className="stroke-fg-subtle" strokeWidth={1} strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
           <line x1={0} x2={100} y1={96} y2={96} className="stroke-line-strong" strokeWidth={1} vectorEffect="non-scaling-stroke" />
           {proj && <line x1={X(now)} x2={X(now)} y1={4} y2={96} className="stroke-line-strong" strokeWidth={1} vectorEffect="non-scaling-stroke" />}
-          {proj && <polygon points={line(band)} className="fill-chart-1" fillOpacity={0.16} data-testid="navigator-chart-band" />}
+          {proj && <polygon points={line(band)} className="fill-chart-1" fillOpacity={0.3} data-testid="navigator-chart-band" />}
           {proj && <polyline points={line(likelyPts)} fill="none" className="stroke-chart-1" strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" data-testid="navigator-chart-likely" />}
           <polyline points={line(donePts)} fill="none" className="stroke-chart-1" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" data-testid="navigator-chart-done" />
           {curve.days.map((s, d) => {
@@ -186,10 +194,16 @@ export function PaceChart({ curve, total, mine }: { curve: Curve; total: number;
             );
           })}
         </svg>
+        {/* The sprint's tickets, named at the end of their line. */}
+        <span className="absolute -right-4 -translate-y-1/2 text-xs text-fg-muted text-numeric" style={{ top: `${Y(total)}%` }} data-testid="navigator-chart-total">
+          {total}
+        </span>
+        <Dot b={now} v={doneNow} id="navigator-chart-now" side="above" />
+        {proj && end != null && <Dot b={n} v={end} id="navigator-chart-end" side="left" />}
       </div>
-      <div className="relative mt-1 h-4 text-xs text-fg-muted" aria-hidden="true">
+      <div className="relative mr-4 mt-1 h-4 text-xs text-fg-muted" aria-hidden="true">
         {ticks.map((t) => (
-          <span key={t.id} className={`absolute top-0 whitespace-nowrap ${t.id === "today" ? "text-fg-secondary" : ""}`} style={{ left: `${X(t.b)}%`, transform: t.b <= 0.5 && t.id === "first" ? "translateX(-25%)" : t.id === "last" ? "translateX(-75%)" : "translateX(-50%)" }}>
+          <span key={t.id} className={`absolute top-0 whitespace-nowrap ${t.id === "today" ? "text-fg-secondary" : ""}`} style={{ left: `${X(t.b)}%`, transform: t.id === "first" ? "none" : t.id === "last" ? "translateX(-100%)" : "translateX(-50%)" }} data-testid={`navigator-chart-tick-${t.id}`}>
             {t.text}
           </span>
         ))}
@@ -202,10 +216,15 @@ export function PaceChart({ curve, total, mine }: { curve: Curve; total: number;
         {proj && (
           <li className="inline-flex items-center gap-1.5">
             <svg aria-hidden="true" viewBox="0 0 16 8" className="h-2 w-4">
-              <rect width={16} height={8} rx={1} className="fill-chart-1" fillOpacity={0.16} />
               <line x1={0} x2={16} y1={4} y2={4} className="stroke-chart-1" strokeWidth={2} strokeDasharray="4 2" />
             </svg>
             {whose} from here
+          </li>
+        )}
+        {proj && (
+          <li className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-2.5 w-4 rounded-sm bg-chart-1/30" />
+            Range of {mine ? "your" : "the team\u2019s"} past sprints
           </li>
         )}
         <li className="inline-flex items-center gap-1.5">

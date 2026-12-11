@@ -55,7 +55,7 @@ test("the first screen says whether the sprint is on track, and each number show
   await expect(page.getByTestId("navigator-synced")).toHaveText("Jira read 2 min ago");
   await expect(page.getByTestId("navigator-progress")).toHaveText(/^3 of 12 done · \d+ of 9 working days left$/);
   await expect(page.getByTestId("navigator-headline")).toHaveText(/^Likely 8 of 12 tickets done by .+\.$/);
-  await expect(page.getByTestId("navigator-sure")).toHaveText("2 of the team\u2019s last 3 sprints did at least that well from this point. None of them finished all 9 still open.");
+  await expect(page.getByTestId("navigator-sure")).toHaveText("2 of the team\u2019s last 3 sprints did at least that well from this point. None of them finished everything.");
   // How it is worked out is one click away: the sprints it is read from.
   await expect(page.getByTestId("navigator-past")).toBeHidden();
   await page.getByText("How this is worked out").click();

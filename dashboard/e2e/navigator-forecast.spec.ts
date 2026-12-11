@@ -54,7 +54,7 @@ async function checkTheForecast(page: Page, whose: RegExp) {
   const atLeast = done + sorted[counted.length >= 3 ? 1 : 0];
   const sure = await text(page, "navigator-sure");
   if (atLeast < reached) expect(num(sure, /^At least (\d+) is very likely/)).toBe(atLeast);
-  else expect(sure).toMatch(/did at least that well|went on to finish all/);
+  else expect(sure).toMatch(/did at least that well|went on to finish everything/);
   expect(sure).not.toMatch(/\d\.\d/);
   await expect(card).not.toContainText(/At risk|probably won/);
 }
@@ -88,6 +88,14 @@ test("the chart draws this sprint so far, the past sprints from today and the sp
   // Where the dashed line ends is the headline's number.
   const label = await chart.getByRole("img").getAttribute("aria-label");
   expect(num(label!, /about (\d+) by the end/)).toBe(num(await text(page, "navigator-headline"), /^Likely (\d+) of/));
+  // The axis ends on the sprint's last day, the one the headline names, and the dots carry today's count and the headline's.
+  const headline = await text(page, "navigator-headline");
+  const by = headline.match(/by \w+, (\w+ \d+)\.$/)![1];
+  await expect(chart.getByTestId("navigator-chart-tick-last")).toHaveText(by);
+  await expect(chart.getByTestId("navigator-chart-end")).toHaveText(String(num(headline, /^Likely (\d+) of/)));
+  await expect(chart.getByTestId("navigator-chart-now")).toHaveText(String(num(await text(page, "navigator-progress"), /^(\d+) of/)));
+  await expect(chart.getByTestId("navigator-chart-total")).toHaveText(String(num(headline, /of your (\d+) tickets/)));
+  await expect(chart.getByTestId("navigator-chart-legend")).toContainText("Range of your past sprints");
   // Each day says its numbers on hover.
   await expect(chart.locator("svg title").first()).toHaveText(/^\w{3}, \w{3} \d+: \d+ done$/);
   await expect(chart.locator("svg title").last()).toHaveText(/: about \d+ done \(\d+ to \d+\)$/);

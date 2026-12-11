@@ -98,12 +98,11 @@ export function sureOf(d: CourseData): string | null {
   const whose = p.yours && p.source !== "team_share" ? "your" : "the team\u2019s";
   const a = p.at_least;
   if (!a) return f.range && f.range.low < f.range.high ? `Anywhere from ${f.range.low} to ${f.range.high}.` : null;
-  const open = p.open ?? f.total - (f.done ?? 0);
   const last = `${whose} last ${plural(a.of, "sprint")}`;
   const allIn = p.all_in ?? null;
   // Everything open finished in all but the fewest: that is the sentence.
-  if (a.done >= f.total && allIn != null) return `${allIn === a.of ? "All" : allIn} of ${last} went on to finish all ${open} still open from this point.`;
-  const all = allIn == null || f.likely_done >= f.total ? "" : ` ${allIn === 0 ? "None" : allIn} of them finished all ${open} still open.`;
+  if (a.done >= f.total && allIn != null) return `${allIn === a.of ? "All" : allIn} of ${last} went on to finish everything from this point.`;
+  const all = allIn == null || f.likely_done >= f.total ? "" : ` ${allIn === 0 ? "None" : allIn} of them finished everything.`;
   if (a.done >= f.likely_done) return `${a.sprints === a.of ? "All" : a.sprints} of ${last} did at least that well from this point.${all}`;
   return `At least ${a.done} is very likely: ${a.sprints} of ${last} did that well from this point.${all}`;
 }
