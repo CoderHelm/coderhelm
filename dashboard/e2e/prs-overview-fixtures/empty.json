@@ -23,6 +23,7 @@
       "closed": [],
       "coderhelm": null,
       "days": 30,
+      "merged_prs": [],
       "merged_week": 0,
       "merged_week_before": 0,
       "now": {
@@ -82,6 +83,7 @@
     "unknown": 0
   },
   "history_read": true,
+  "kept": null,
   "missing": [],
   "scope": {
     "org": "acme",
