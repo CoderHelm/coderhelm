@@ -318,7 +318,11 @@ for (const [name, viewport] of [["desktop", { width: 1280, height: 800 }], ["pho
 
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(width).toBeLessThanOrEqual(viewport.width);
-      await expect(page.getByTestId("install-version").first()).toHaveCount(name === "desktop" ? 1 : await page.getByTestId("install-version").count());
+      // The account menu says the version too.
+      if (name === "desktop") {
+        await page.getByRole("navigation", { name: "Main" }).getByTestId("account-button").click();
+        await expect(page.getByTestId("install-version")).toHaveText("CoderHelm v1.2.0");
+      }
     });
 
     test("Setup: live checklist with links, and a test email", async ({ page }) => {
@@ -358,7 +362,7 @@ test("hosted: no System or Setup, no banner, and no install calls", async ({ pag
   // The hosted dashboard: an API it can reach, and no self-hosted flag.
   const { calls } = await setup(page, { apiUrl: "", streamUrl: "" }, { signedIn: true });
   await page.goto("/settings/");
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await expect(page.getByText("This install")).toHaveCount(0);
   await expect(page.getByTestId("setup-banner")).toHaveCount(0);
   // Pages only a self-hosted install has send a hosted team back to Settings.

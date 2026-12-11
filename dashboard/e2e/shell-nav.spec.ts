@@ -69,15 +69,15 @@ test("1280×800: the whole menu fits without scrolling, and help and the person 
   await expect(area).not.toHaveAttribute("data-more-end", "true");
   await shot(page, "shell-1280x800-top");
   await expectReachable(page, nav.getByTestId("nav-help"), "Help");
-  await expect(nav.getByRole("button", { name: "Sign out" })).toBeInViewport();
+  await expect(nav.getByTestId("account-button")).toBeInViewport();
   for (const name of LINKS) await expect(menuLink(nav, name), name).toBeInViewport();
 
-  // A settings page turns the menu into Settings' own, marking itself, with a way back.
+  // A settings page turns the menu into Settings' own, marking itself, with a way back to the page it came from.
   await page.goto("/settings/budget");
   const settings = nav.getByRole("navigation", { name: "Settings" });
   await expect(settings.getByRole("link", { name: /^Token limit/ })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: /Back to CoderHelm/ })).toBeInViewport();
-  await expect(nav.getByRole("button", { name: "Sign out" })).toBeInViewport();
+  await expect(nav.getByRole("link", { name: /Back to Runs/ })).toBeInViewport();
+  await expect(nav.getByTestId("account-button")).toBeInViewport();
 });
 
 test("390 wide: the menu drawer reaches every link and keeps help and the person in view", async ({ page }) => {
@@ -90,7 +90,7 @@ test("390 wide: the menu drawer reaches every link and keeps help and the person
   await shot(page, "shell-390-menu");
 
   await expectReachable(page, nav.getByTestId("nav-help"), "Help");
-  await expect(nav.getByRole("button", { name: "Sign out" })).toBeInViewport();
+  await expect(nav.getByTestId("account-button")).toBeInViewport();
   for (const name of LINKS) await expectReachable(page, menuLink(nav, name), name);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

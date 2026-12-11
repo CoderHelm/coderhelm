@@ -37,9 +37,9 @@ test("every page has exactly one top bar and exactly one heading", async ({ page
 test("the trail names where you are, ending on the current page", async ({ page }) => {
   await mockDemoApi(page);
   const cases: { url: string; trail: string[] }[] = [
-    { url: "/settings/security", trail: ["your-team", "Settings", "Security"] },
-    { url: "/settings/guardrails", trail: ["your-team", "Settings", "Instructions", "Rules"] },
-    { url: "/settings/integrations/jira", trail: ["your-team", "Settings", "Integrations", "Jira"] },
+    { url: "/settings/security", trail: ["your-team", "Settings", "Your account", "Security"] },
+    { url: "/settings/guardrails", trail: ["your-team", "Settings", "How CoderHelm works", "Instructions", "Rules"] },
+    { url: "/settings/integrations/jira", trail: ["your-team", "Settings", "Integrations and data", "Integrations", "Jira"] },
     { url: "/", trail: ["your-team", "Runs"] },
     { url: `/runs/detail?id=${RUN_ID}`, trail: ["your-team", "Runs", "Show stock on the product page"] },
     { url: `/reviewer/detail?sk=${encodeURIComponent(REVIEW_SK)}`, trail: ["your-team", "Reviewer", "web #130"] },
@@ -59,7 +59,7 @@ test("the trail names where you are, ending on the current page", async ({ page 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Security");
   await expect(page.getByTestId("page-header").getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByTestId("breadcrumb-current").locator('[aria-current="page"]')).toHaveText("Security");
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Settings" })).toHaveAttribute("href", /^\/settings\/?$/);
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", /^\/settings\/?$/);
   // An item's page shows its title under the bar; the bar's crumb is not a second heading.
   await page.goto(`/runs/detail?id=${RUN_ID}`);
   await settle(page);
@@ -88,7 +88,7 @@ test("back goes to the page you came from, or one level up when you came from ou
   await back.click();
   await expect(page).toHaveURL(/\/settings\/?$/);
 
-  // Came from the reviewer inside the app: back returns there, not to Settings.
+  // Came from the reviewer inside the app: back returns there, by name, not to Settings.
   const second = await context.newPage();
   await second.setViewportSize(PHONE);
   await mockDemoApi(second);
@@ -96,7 +96,7 @@ test("back goes to the page you came from, or one level up when you came from ou
   await settle(second);
   await second.goto("/settings/security");
   await settle(second);
-  await expect(second.getByTestId("topbar-back")).toHaveAccessibleName("Back");
+  await expect(second.getByTestId("topbar-back")).toHaveAccessibleName("Back to Reviewer");
   await second.getByTestId("topbar-back").click();
   await expect(second).toHaveURL(/\/reviewer\/?$/);
 
