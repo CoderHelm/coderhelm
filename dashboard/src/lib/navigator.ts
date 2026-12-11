@@ -140,7 +140,29 @@ export interface Forecast {
    * newest first: the viewer's own on Mine, the team's otherwise. Null when only the sprints' totals are known. `thin` when there
    * was too little history to forecast.
    */
-  pace?: { state: "ok" | "thin"; sprints?: number; finished?: number; yours?: boolean; past?: { name: string; more: number }[] | null } | null;
+  pace?: {
+    state: "ok" | "thin";
+    /** Whose finishes: the team's, the viewer's own from Jira or from their merged pull requests, or the team's at the viewer's part. */
+    source?: "team" | "own_jira" | "own_pull_requests" | "team_share";
+    sprints?: number;
+    finished?: number;
+    yours?: boolean;
+    past?: { name: string; more: number }[] | null;
+    /** Done, plus what all but the fewest of those sprints went on to finish (`sprints` of `of` reached it). Null once nothing is open. */
+    at_least?: { done: number; sprints: number; of: number } | null;
+    /** How many of those sprints went on to finish everything open now. */
+    all_in?: number | null;
+    /** Tickets open now: no sprint counts for more. */
+    open?: number;
+    /** How many of those sprints' finishes came in their second half, and whether that is most of them. */
+    halves?: { second: number; all: number; mostly_second: boolean } | null;
+  } | null;
+  /**
+   * The sprint day by day: the start of each working day (unix seconds), which is today, tickets done by the end of each day up
+   * to today (today's is what is done now), and from today on what the past sprints went on to finish by the end of each day:
+   * their average, the fewest and the most. Older servers send none.
+   */
+  curve?: { days: number[]; today: number; done: number[]; likely: number[] | null; low: number[] | null; high: number[] | null } | null;
   /** How the forecast was worked out, in one plain line. */
   basis?: string;
   /** Kanban boards: finished work in a window of days. */

@@ -11,7 +11,7 @@ import { hideDevOverlay, mockNeedSources, skipLanding } from "./needs-data";
 // and suggestions the way the real one does: adding a rule that would make a
 // cycle is refused with a message, accepting a suggestion removes it.
 
-import { fromHere, week } from "./navigator-week";
+import { curveOf, fromHere, week, workingDays } from "./navigator-week";
 // A Wednesday, so the sprint always has three working days left (today, Thu, Fri)
 // whatever day the tests run. `openCourse` sets the page's clock to it.
 const now = Date.UTC(2026, 11, 9, 15);
@@ -136,13 +136,31 @@ export function forecastOf(items: CourseItem[], likely: number | null, stuckKeys
   };
 }
 
+/** The day by day curve of a sprint with `done` finished by today: past sprints that went on to finish `more` from here, most of it late. */
+function curveFor(sprint: { start: string; end: string }, done: number, open: number, more: number[]) {
+  const wd = workingDays(sprint.start, sprint.end);
+  const today = wd.filter((d) => d * 1000 + DAY <= now).length;
+  const left = wd.length - today;
+  const daily = more.map((m) => {
+    const a = Array<number>(left).fill(0);
+    for (let u = 0; u < m; u++) a[left - 1 - (u % Math.min(left, 3))] += 1;
+    return a;
+  });
+  const doneBy = Array.from({ length: today + 1 }, (_, d) => (d === today ? done : Math.round((done * (d + 1)) / (today + 2))));
+  return curveOf(wd, today, doneBy, open, daily).curve;
+}
+
 export function scrum(): CourseData {
   const items = JSON.parse(JSON.stringify(ITEMS)) as CourseItem[];
+  const sprint = { id: "s24", name: "Sprint 24", start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) };
+  const forecast = forecastOf(items, 8);
+  // The same past sprints as the forecast's, day by day.
+  forecast.curve = curveFor(sprint, forecast.done ?? 0, forecast.total - (forecast.done ?? 0), (forecast.pace?.past ?? []).map((p) => p.more));
   return {
     board: { id: "b1", name: "Acme Scrum board", kind: "scrum" },
-    sprint: { id: "s24", name: "Sprint 24", start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) },
+    sprint,
     synced_at: ago(2),
-    forecast: forecastOf(items, 8),
+    forecast,
     items,
     rules: JSON.parse(JSON.stringify(RULES)),
     waves: JSON.parse(JSON.stringify(WAVES)),
@@ -242,7 +260,14 @@ export function big(view: "mine" | "everyone" = "mine"): CourseData {
     board: { id: "b1", name: "Acme Scrum board", kind: "scrum" },
     sprint: { id: "s24", name: "Sprint 24", start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) },
     synced_at: ago(2),
-    forecast: forecastOf(items, Math.round(items.length * 0.6), stuck.map((x) => x.key)),
+    forecast: (() => {
+      const f = forecastOf(items, Math.round(items.length * 0.6), stuck.map((x) => x.key));
+      // Mine reads the viewer's own past sprints.
+      if (view === "mine" && f.pace) Object.assign(f.pace, { yours: true, source: "own_jira" });
+      const s24 = { start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) };
+      f.curve = curveFor(s24, f.done ?? 0, f.total - (f.done ?? 0), (f.pace?.past ?? []).map((p) => p.more));
+      return f;
+    })(),
     items,
     rules: [],
     waves: [{ label: "Now, in parallel", why: "No shared files, so these run at once", keys: items.slice(0, 6).map((i) => i.key) }],
