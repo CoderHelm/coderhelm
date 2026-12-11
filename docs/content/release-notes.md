@@ -16,7 +16,7 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Only what was there.** A ticket that was pulled into a past sprint after this point of it isn't counted, and no sprint counts for more than the tickets open now.
 - **Only your team's sprints.** Sprints that end in a nickname, such as "Web sprint 12 - Heron", are now matched to your team's earlier ones, so a sprint another team runs beside yours stays out.
 - **Ask Chat or an AI tool about your own sprint.** Both can now answer for your tickets alone. Your finishes are never shown to anyone else.
-- **Dates from Jira.** Each ticket's finish date comes with version 7.22 of the CoderHelm Jira app, which asks for no new permission. Until your site has it, the forecast uses your merged pull requests and says so. See [Navigator](/getting-started/navigator). ([coderhelm-platform#PRNUM](https://github.com/CoderHelm/coderhelm-platform/pull/PRNUM))
+- **Dates from Jira.** Each ticket's finish date comes with version 7.22 of the CoderHelm Jira app, which asks for no new permission. Until your site has it, the forecast uses your merged pull requests and says so. See [Navigator](/getting-started/navigator). ([coderhelm-platform#1077](https://github.com/CoderHelm/coderhelm-platform/pull/1077))
 
 ## December 10, 2026: For you puts the one thing to do first on top
 
