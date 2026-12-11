@@ -54,7 +54,9 @@ export function TurnSection({ id, title, count, lead, rows, tail, cap }: { id: s
 /** The row's layout: on a wide screen one line, on a phone the title over its meta and button. */
 const LINE = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:flex-nowrap";
 const TITLE = "relative min-w-0 flex-1 basis-full truncate text-sm font-medium text-fg-strong sm:basis-auto";
-const META = "flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-fg-muted max-sm:flex-1 sm:shrink-0";
+const META = "flex min-w-0 shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-fg-muted";
+/** The row's button and menu: at the right end, on the next line when the tag needs the room. */
+const ACTIONS = "ml-auto flex shrink-0 items-center gap-2";
 
 /** One thing that is yours: its tag, its title, where it is, how long it has waited, its button and its menu. */
 export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; a: MoveActions }) {
@@ -115,7 +117,7 @@ export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; 
           )}
           {item.on_it && <span className="whitespace-nowrap" data-testid="fy-on-it">{item.on_it.who} is on it</span>}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className={ACTIONS}>
           <Wait since={item.since} />
           {main && <MainButton item={item} main={main} primary={false} a={a} />}
           <MoreMenu compact buttonLabel={`More for ${item.where}`} items={menuOf(item, more, a, ask)} />
@@ -138,7 +140,7 @@ export function BundleLine({ b }: { b: Bundle }) {
       <div className={META}>
         <span>oldest {waited(b.since) || "today"}</span>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className={ACTIONS}>
         <Link href={b.action.href} className={`${buttonClass("secondary", "sm")} whitespace-nowrap`} data-testid="fy-bundle-open">
           {b.action.label}
         </Link>
@@ -172,7 +174,7 @@ export function WaitLine({ w, onNudge, onUnnudge }: { w: WaitingItem; onNudge?: 
           </span>
         ))}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className={ACTIONS}>
         <Wait since={w.since} />
         {sent ? (
           <span className="flex min-w-0 items-center gap-1 text-xs text-fg-muted" data-testid="fy-nudged" title="One nudge a day at most.">
@@ -206,7 +208,7 @@ export function SummaryLine({ s }: { s: WaitingSummary }) {
       <div className={`${TITLE} text-bad`} title={s.text}>
         {s.text}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className={ACTIONS}>
         <Link href={s.href} className={`${buttonClass("secondary", "sm")} whitespace-nowrap`} aria-label={`See your PRs in ${s.repo}`}>
           See them
         </Link>
@@ -238,7 +240,7 @@ export function WorkLine({ at }: { at: AtWork }) {
           <span>{w.next.what || "CoderHelm has it"}</span>
           <span className="max-w-40 truncate">{w.where}</span>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className={ACTIONS}>
           <Wait since={w.since} />
         </div>
       </li>
@@ -261,7 +263,7 @@ export function WorkLine({ at }: { at: AtWork }) {
         </span>
         <span className="max-w-40 truncate">{[w.ticket, w.repo].filter(Boolean).join(" · ")}</span>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className={ACTIONS}>
         {w.pr && (
           <a href={w.pr.url} target="_blank" rel="noreferrer" className={`rounded text-xs text-fg-muted underline underline-offset-4 hover:text-fg ${focusRing}`}>
             #{w.pr.number}
