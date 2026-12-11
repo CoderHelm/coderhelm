@@ -103,18 +103,19 @@ test("each part of the platform has its own screenshot, sized and lazy", async (
 test("every open pull request: the overview, the list and the phone, each linked to its docs", async ({ page }) => {
   await page.goto("/");
   const s = page.locator("#pull-requests");
-  await expect(s.locator("h3")).toHaveText(["Pull requests overview", "Pull requests list", "For you", "From your phone"]);
+  await expect(s.locator("h3")).toHaveText(["Pull requests overview", "Merged and kept", "Pull requests list", "For you", "From your phone"]);
   await expect(s.getByText("How long they have been open.")).toBeVisible();
-  await expect(s.locator("ul").first().locator("li")).toHaveCount(5);
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(6);
+  await expect(s.getByRole("link", { name: "Merged and kept" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
   await expect(s.getByRole("link", { name: "More about pull requests" })).toHaveAttribute("href", "/open-pull-requests/");
   await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
   await expect(s.getByRole("link", { name: "For you" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/for-you/");
   await expect(s.getByRole("link", { name: "Pull requests overview" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
   await expect(s.getByRole("link", { name: "Pull requests list" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests/");
   await expect(s.getByRole("link", { name: "From your phone" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/phone/");
-  // How long they have been open, three desktop screens and two phone screens, each described and loading.
+  // How long they have been open, four desktop screens and two phone screens, each described and loading.
   const imgs = s.locator("img");
-  await expect(imgs).toHaveCount(6);
+  await expect(imgs).toHaveCount(7);
   for (const img of await imgs.all()) {
     expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(30);
     await expect(img).toHaveAttribute("loading", "lazy");
@@ -129,7 +130,7 @@ test("the Pull requests pictures keep their own height, and fade only where the 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const pics = page.locator("#pull-requests picture");
-  await expect(pics).toHaveCount(6);
+  await expect(pics).toHaveCount(7);
   const info = await pics.evaluateAll((els) =>
     els.map((el) => {
       const img = el.querySelector("img")!;
@@ -137,9 +138,9 @@ test("the Pull requests pictures keep their own height, and fade only where the 
       return { alt: img.alt.slice(0, 20), fades: mask.includes("gradient"), attr: Number(img.getAttribute("height")) / Number(img.getAttribute("width")), shown: img.getBoundingClientRect().height / img.getBoundingClientRect().width };
     }),
   );
-  // How long they have been open, For you and the two phone screens end on a whole card, so
-  // they do not fade; the overview and the list go on below their frame, so they do.
-  expect(info.map((i) => i.fades)).toEqual([false, true, true, false, false, false]);
+  // How long they have been open, merged and kept, For you and the two phone screens end on a
+  // whole card, so they do not fade; the overview and the list go on below their frame, so they do.
+  expect(info.map((i) => i.fades)).toEqual([false, true, false, true, false, false, false]);
   for (const i of info) {
     // Shown at the size the file has, never cropped to a fixed shape.
     expect(Math.abs(i.shown - i.attr), i.alt).toBeLessThan(0.02);
