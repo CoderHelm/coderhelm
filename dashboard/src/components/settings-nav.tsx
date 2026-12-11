@@ -34,8 +34,14 @@ export interface SettingsReturn {
   label: string;
 }
 
+// The full address (with its query, a chosen sprint or filter) is kept in
+// memory only, for moves inside the app; the tab's storage keeps just the
+// path, so a reload still knows the page but no choice is ever stored.
+let lastOutside: SettingsReturn | null = null;
+
 /** The page outside Settings this tab was last on, or home. */
 export function readSettingsReturn(): SettingsReturn {
+  if (lastOutside) return lastOutside;
   try {
     const v = JSON.parse(sessionStorage.getItem(RETURN_KEY) || "null") as SettingsReturn | null;
     if (v && typeof v.href === "string" && v.href.startsWith("/") && !v.href.startsWith("//") && typeof v.label === "string" && v.label) return v;
@@ -55,8 +61,9 @@ export function useRememberSettingsReturn() {
     if (!pathname || inSettings(pathname)) return;
     const found = routeFor(pathname);
     if (!found) return;
+    lastOutside = { href: `${pathname}${window.location.search}`, label: found.info.label };
     try {
-      sessionStorage.setItem(RETURN_KEY, JSON.stringify({ href: `${pathname}${window.location.search}`, label: found.info.label }));
+      sessionStorage.setItem(RETURN_KEY, JSON.stringify({ href: pathname, label: found.info.label }));
     } catch {
       /* private mode: back goes home */
     }

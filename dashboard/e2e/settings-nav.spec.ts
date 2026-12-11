@@ -89,9 +89,13 @@ test("Back returns to the page you came from, and so does Escape", async ({ page
   await expect(page.getByTestId("settings-back")).toHaveText(/Back to CoderHelm/);
   await expect(page.getByTestId("settings-back")).toHaveAttribute("href", "/");
 
+  // Into Settings from the app's own menu: the way back keeps the page's query.
   await page.goto("/navigator?view=board");
   await remembered(page, "/navigator");
-  await page.goto("/settings/workflow");
+  await page.getByTestId("main-nav").getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\/?$/);
+  await menu(page).getByRole("link", { name: "Workflow" }).click();
+  await expect(page).toHaveURL(/\/settings\/workflow\/?$/);
   const back = page.getByTestId("settings-back");
   await expect(back).toHaveText(/Back to Navigator/);
   await expect(back).toHaveAttribute("href", /^\/navigator\/?\?view=board$/);
@@ -99,6 +103,8 @@ test("Back returns to the page you came from, and so does Escape", async ({ page
   await menu(page).getByRole("link", { name: "Repositories" }).click();
   await expect(page).toHaveURL(/\/settings\/repos\/?$/);
   await expect(back).toHaveText(/Back to Navigator/);
+  // The tab's storage keeps the page, never its query.
+  expect(await page.evaluate(() => sessionStorage.getItem("coderhelm.settingsReturn"))).not.toContain("view=board");
   await back.click();
   await expect(page).toHaveURL(/\/navigator\/?\?view=board$/);
   await expect(page.getByTestId("main-nav")).toBeVisible();
@@ -112,7 +118,8 @@ test("Back returns to the page you came from, and so does Escape", async ({ page
   await expect(page).toHaveURL(/\/settings\/repos\/?$/);
   await page.locator("main").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("Escape");
-  await expect(page).toHaveURL(/\/navigator\/?\?view=board$/);
+  // After a reload only the page is known, not its query.
+  await expect(page).toHaveURL(/\/navigator\/?$/);
 });
 
 test("search finds settings inside pages, and Enter opens the first", async ({ page }) => {
