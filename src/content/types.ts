@@ -47,6 +47,7 @@ export type ShotId =
   | "homeNavigatorMine"
   | "homePrsAging"
   | "homeStrategies"
+  | "homeLearning"
   | "homeTokenLimits"
   | "homeTokenPrices"
   // Phone screens, kept at their own width (750 at 2x) with no crop.

@@ -215,7 +215,7 @@ const home: Page = {
             "Each run is told its budget plainly, sees what it has used and what is left after every step, and can stop and ask a person at no penalty.",
             "A separate model in a clean context checks a random tenth of credited results. If claims and outcomes drift apart, every budget returns to its base and admins are emailed.",
             "On risky tickets, when the record shows it pays, CoderHelm makes two cheaper attempts, and CI and people pick the winner.",
-            "A strategy board shows every strategy, its budget and why it moved.",
+            "The Learning page says in plain words whether each agent is getting better, what it learned from your team with the pull requests that taught it, what it is trying and what it costs.",
           ],
         },
         {
@@ -228,7 +228,7 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "The strategy board", text: "Each agent's strategies with their budget, value per dollar, settled and provisional results, and why each one moved. Admins can retire a strategy, bring it back, turn the independent check off or turn the two attempts off.", href: `${SITE.docsUrl}/concepts/earned-budget/`, shot: "homeStrategies" },
+            { title: "Is it getting better?", text: "The share of CoderHelm's work your team kept, against the period before, for every agent and every week, with Better, Worse or Too early to say. Then what it learned from your team, linked to the pull requests that taught it, what it is trying now and whether that worked, and what it costs.", href: `${SITE.docsUrl}/concepts/earned-budget/`, shot: "homeLearning" },
           ],
         },
       ],
@@ -1870,6 +1870,17 @@ const rewards: Page = {
         {
           type: "p",
           text: "For a kind of work where the record shows that two attempts on the lighter model still beat one on the stronger model, CoderHelm tries a risky ticket twice, each attempt with half of the earned budget and a different way of working. Both open draft pull requests. CI and people pick the winner: a person's choice first, then CI, and only when CI cannot tell them apart a separate Claude model reads the two changes. The other pull request is closed with one short line. It stays off until the record supports it, and an admin can turn it off from the board.",
+        },
+      ],
+    },
+    {
+      id: "learning",
+      heading: "Is it getting better?",
+      blocks: [
+        { type: "shot", shot: "homeLearning", caption: "The Learning overview for an example team: the share of its work the team kept against the period before, a card per agent with a verdict, and the share by week with the weeks CoderHelm changed how it works." },
+        {
+          type: "p",
+          text: "Open Learning. The headline says what share of CoderHelm's work your team kept in the period (a review comment acted on, a pull request merged and still in place) against the period before. Each agent gets a card with Better, Worse, No clear change or Too early to say, said only with enough outcomes on both sides. A weekly chart, by agent or by repository, marks the weeks CoderHelm changed how it works. Below it: what it learned from your team with links to the pull requests that taught it, each experiment in one line with whether it is working, and what the work cost. The period goes back as far as outcomes are kept.",
         },
       ],
     },

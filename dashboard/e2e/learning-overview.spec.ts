@@ -37,7 +37,7 @@ async function mockApi(page: Page, o: Opts = {}) {
       return json(route, { ...data, days: Number(url.searchParams.get("days") || 30), repo: url.searchParams.get("repo") || "" });
     }
     if (p === "/api/learning/strategies") return o.noBoard ? json(route, { error: "Not found" }, 404) : json(route, strategyBoardFixture());
-    if (p === "/api/learning/health") return json(route, learningHealthFixture({ repo: REPO, text: "", quiet: o.quiet }));
+    if (p === "/api/learning/health") return json(route, learningHealthFixture({ repo: REPO, text: "", quiet: o.quiet ?? [] }));
     if (p === "/api/learning/lessons") return json(route, outcomeLessonsFixture({ repo: REPO, text: "", file: "apps/web/src", empty: o.empty }));
     return json(route, { error: "Not mocked" }, 404);
   });
