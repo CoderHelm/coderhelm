@@ -70,7 +70,11 @@ A random tenth of credited results is read again by a separate Claude model in a
 
 The judge runs under its own feature (reward judge) with a small daily budget, two dollars a day by default, and is on by default. An admin can turn it off or change the budget on the Strategies board. With it off, or out of budget for the day, the check reads outcomes alone and the board says so.
 
-Admins get a weekly sample by email. If the credit and the outcomes drift apart beyond the tolerance, every budget factor is held at 1x and admins are emailed. An admin can lift the hold from the board.
+Admins get an email only when something went wrong: a change CoderHelm made was reverted, caused an incident or was closed as wrong. It comes at most once a week. It names each change with a link to its pull request, says what happened and what CoderHelm did about it, and counts the rest in one line ("The other 11 checked were fine."). A week where every change checked was fine sends nothing.
+
+![The email when a change was reverted: the change, what happened, what CoderHelm did, and one button to its run](/images/emails/change-reverted.png)
+
+If too many changes go wrong, every agent goes back to its standard budget and admins get one email saying so, with that week's changes in it. An admin can lift the hold from the board.
 
 ## Memory
 
