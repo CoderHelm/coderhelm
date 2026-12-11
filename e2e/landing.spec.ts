@@ -30,11 +30,11 @@ for (const width of widths) {
       expect(sideways).toBeLessThanOrEqual(0);
     });
 
-    test("the Navigator section shows its four screens, each linking to the Navigator docs", async ({ page }) => {
+    test("the Navigator section shows its five screens, each linking to the Navigator docs", async ({ page }) => {
       await page.goto("/");
       const section = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Your sprint in order, and what is stuck" }) });
       await expect(section).toBeVisible();
-      for (const title of ["The board and the forecast", "The order of work", "On a phone, and in Chat"]) {
+      for (const title of ["Give it after another ticket merges", "The board and the forecast", "The order of work", "On a phone, and in Chat"]) {
         await expect(section.getByText(title, { exact: true })).toBeVisible();
       }
       await expect(section.getByText("Mine, the sprint switcher and what is stuck.")).toBeVisible();

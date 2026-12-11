@@ -191,6 +191,7 @@ const home: Page = {
           type: "cards",
           items: [
             { title: "Mine, the sprint switcher and what is stuck", text: "The page opens on your own work, with the sprint's forecast and each stuck item with its fact and the next step.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigatorMine" },
+            { title: "Give it after another ticket merges", text: "Give a ticket to CoderHelm and say when to start: now, or after another ticket merges or is in production. CoderHelm waits and starts by itself, and the ticket says what it is waiting for, with Start now, Change and Cancel.", href: `${SITE.docsUrl}/getting-started/navigator/#give-a-ticket-after-another-one-merges`, shot: "homeNavigatorGive" },
             { title: "The board and the forecast", text: "How much of the sprint is likely to be done: what is finished, plus what your past sprints went on to finish from the same point, yours on Mine and the team's on Everyone. What has stopped moving is listed with the reason and the next step as a button, and each suggestion shows the file it rests on.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigator" },
             { title: "The order of work", text: "Start after a ticket merges, is on staging or is in production. Deploy after another. Run alongside. A rule holds the work until it is met, saying why, and a rule that would close a loop is refused. Open a ticket to see its rules, who it waits on and what CoderHelm read in the code to say so.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigatorOrder" },
             { title: "On a phone, and in Chat", text: "On a phone the items to decide come first. Ask Chat what is stuck, or use the Navigator tools from Claude and other AI tools.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homePhoneNavigator" },
@@ -1670,6 +1671,11 @@ const navigatorPage: Page = {
           text: "Rules come from a person on the page, in Chat or through an AI tool, from a Jira Blocks link, from the waits a plan or a run already had, and from CoderHelm's suggestions, which hold only after a person accepts them. A start rule is written to Jira as a Blocks link when your Jira account is linked.",
         },
         { type: "shot", shot: "homeNavigatorOrder", caption: "The order of work for an example team: the tickets as waves, what can start now and what starts after what, with a form to add a rule." },
+        {
+          type: "p",
+          text: "To give a ticket to CoderHelm after another one, say so when you give it: CoderHelm asks whether to start now or after another ticket merges, is on staging or is in production. It saves the rule and gives the ticket in one step, waits, and starts by itself. Until then the ticket says what it waits for, with Start now, Change and Cancel.",
+        },
+        { type: "shot", shot: "homeNavigatorGive", caption: "Giving a ticket to CoderHelm for an example team, to start after another ticket merges, as CoderHelm suggests." },
       ],
     },
     {

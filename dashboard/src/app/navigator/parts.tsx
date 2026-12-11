@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import { cardClass } from "@/components/page";
 import { FilePath } from "@/components/file-path";
+import { ChevronRightIcon } from "@/components/icons";
 import { TONES } from "@/components/list/status";
 import { buttonClass, focusRing } from "@/components/ui";
 import { courseHref, KIND_LOOK, type CourseItem, type CourseSuggestion, type Evidence } from "@/lib/navigator";
@@ -131,8 +132,14 @@ export function EvidenceLines({ lines }: { lines: Evidence[] }) {
       <p className="sr-only">Evidence</p>
       <ul className="space-y-1">{shown.map(line)}</ul>
       {rest.length > 0 && (
-        <details className="mt-1 text-xs text-fg-muted">
-          <summary className={`inline-block cursor-pointer rounded ${focusRing}`}>{rest.length} more {rest.length === 1 ? "line" : "lines"} of evidence</summary>
+        <details className="group mt-1 text-xs text-fg-muted" data-testid="navigator-evidence-more">
+          <summary className={`inline-flex min-h-6 cursor-pointer list-none items-center gap-1 rounded text-fg-secondary underline underline-offset-4 hover:text-fg max-md:min-h-11 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+            <span aria-hidden="true" className="transition-transform group-open:rotate-90 motion-reduce:transition-none">
+              <ChevronRightIcon />
+            </span>
+            <span className="group-open:hidden">Show {rest.length} more {rest.length === 1 ? "line" : "lines"} of evidence</span>
+            <span className="hidden group-open:inline">Hide {rest.length === 1 ? "the last line" : `the last ${rest.length} lines`} of evidence</span>
+          </summary>
           <ul className="mt-1 space-y-1">{rest.map((e, i) => line(e, i + 2))}</ul>
         </details>
       )}

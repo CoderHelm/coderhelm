@@ -44,7 +44,7 @@ import { AllTickets } from "./tickets";
 import { Verdict } from "./verdict";
 import { Waves } from "./waves";
 import { RuleForm } from "./rule-form";
-import { TicketDrawer } from "./ticket";
+import { addedWords, TicketDrawer } from "./ticket";
 
 const POLL_MS = 30_000;
 /** While a newer answer is being made behind the one shown, or just after a change. */
@@ -690,7 +690,12 @@ function CoursePage() {
       onRules={patchRules}
       reload={() => void load(true)}
       onOpenPlan={(run, change) => setPlanFor({ run, change })}
-      onGive={(key) => setGive({ keys: [key], planFirst: false })}
+      onGive={(key, after) => setGive({ keys: [key], planFirst: false, after, board: board || undefined, sprint: sprint || undefined })}
+      onChanged={(message) => {
+        toast(message);
+        forYouChanged();
+        void load(true);
+      }}
       onGaveBack={(message) => {
         toast(message);
         forYouChanged();
@@ -718,9 +723,9 @@ function CoursePage() {
         target={give}
         tickets={[]}
         onClose={() => setGive(null)}
-        onGiven={(_keys, planFirst, message) => {
+        onGiven={(_keys, _planFirst, message) => {
           setGive(null);
-          toast(planFirst ? `${message} It writes the plan first and waits for your OK.` : message);
+          toast(message);
           forYouChanged();
           void load(true);
         }}
@@ -733,7 +738,7 @@ function CoursePage() {
           onAdded={(rule) => {
             patchRules((rules) => (rules.some((x) => x.id === rule.id) ? rules : [...rules, rule]));
             setRuleOpen(false);
-            toast(rule.jira && !rule.jira.written ? `Rule added. ${rule.jira.note || "Not written to Jira (no permission)"}.` : "Rule added");
+            toast(addedWords(rule, data.items));
             void load(true);
           }}
         />
@@ -847,7 +852,7 @@ function CoursePage() {
                   onDismiss: dismiss,
                   onUndo: undoDismiss,
                   onOpen: openHere,
-                  onPlanAll: () => setGive({ keys: [...(noPlanOf(data) ?? [])], planFirst: true }),
+                  onPlanAll: () => setGive({ keys: [...(noPlanOf(data) ?? [])], planFirst: true, board: board || undefined, sprint: sprint || undefined }),
                   onShowUnplanned: () => showOnly("noplan"),
                 }}
               />
