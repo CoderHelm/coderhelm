@@ -16,6 +16,13 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Lessons with their receipts, experiments in one line, and cost.** What it learned links the pull requests that taught it; what it is trying says whether each alternative is working; what it costs is per agent. The previous sections are under **Details and settings**.
 - **The planner is credited for older work too.** A pull request from before per-run strategies now credits the planner's standard way when it settles, so the planner's record is not limited to runs started since then.
 
+## December 11, 2026: A calmer sprint forecast, with a chart of the sprint day by day
+
+- **One headline, then how sure.** Navigator's forecast card now says "Likely 6 of your 8 tickets done by Mon, Dec 21", and under it what is very likely, counted in past sprints: "At least 5 is very likely: 5 of your last 6 sprints did that well from this point." The At risk and On track badges, the range and the colored bar are gone.
+- **A chart of tickets done by working day.** This sprint so far, and from today how your past sprints went on, with the band from the fewest to the most they finished. A late finisher sees the late climb. When most finishes come in the second half of a sprint, the card says so in one line.
+- **What would help, and only counts worth opening.** The ticket most likely to slip is named with why, and opens. Stuck, likely late, no plan, with CoderHelm and added after the start show only when there is something in them.
+- **How this is worked out** sits behind one disclosure: the sprints, what each finished from this point and what it counts as.
+
 ## December 11, 2026: A ticket's details, and how CoderHelm would do it when you ask
 
 - **Details, always.** A ticket in Navigator and in For you's give sheet shows its Jira description, acceptance criteria, newest comments, linked tickets, pull requests and runs. Nothing is inferred and no model is asked. See [Navigator](/getting-started/navigator).
