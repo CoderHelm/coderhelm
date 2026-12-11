@@ -9,6 +9,20 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: A calmer sprint forecast, with a chart of the sprint day by day
+
+- **One headline, then how sure.** Navigator's forecast card now says "Likely 6 of your 8 tickets done by Mon, Dec 21", and under it what is very likely, counted in past sprints: "At least 5 is very likely: 5 of your last 6 sprints did that well from this point." The At risk and On track badges, the range and the colored bar are gone.
+- **A chart of tickets done by working day.** This sprint so far, and from today how your past sprints went on, with the band from the fewest to the most they finished. A late finisher sees the late climb. When most finishes come in the second half of a sprint, the card says so in one line.
+- **What would help, and only counts worth opening.** The ticket most likely to slip is named with why, and opens. Stuck, likely late, no plan, with CoderHelm and added after the start show only when there is something in them.
+- **How this is worked out** sits behind one disclosure: the sprints, what each finished from this point and what it counts as.
+
+## December 11, 2026: A ticket's details, and how CoderHelm would do it when you ask
+
+- **Details, always.** A ticket in Navigator and in For you's give sheet shows its Jira description, acceptance criteria, newest comments, linked tickets, pull requests and runs. Nothing is inferred and no model is asked. See [Navigator](/getting-started/navigator).
+- **How CoderHelm would do it, only on request.** **Show how CoderHelm would do it** makes a summary, the steps, the files it expects to change (only ones its code map or app map shows), the tests, the risks and questions for you. It is saved with when it was made; a ticket that changed since says so, with **Redo**. It counts against a new daily limit, **Ticket approaches**, on the Token limit page.
+- **The run starts from it.** Once one is saved, **Give to CoderHelm** uses it: the run's plan starts from the saved approach.
+- **In AI tools.** Two new MCP tools: `ticket_details` reads a ticket in full and never makes anything; `ticket_approach` makes the approach on request and answers the saved one after that. `for_you` and `navigator_item` point each ticket at `ticket_details`. See [MCP](/mcp).
+
 ## December 11, 2026: Daily limits for each feature and for the whole team
 
 - **Set them on the Token limit page.** A new **Daily limits** section lists every kind of automatic work (ticket runs, PR reviews, follow-ups, security fixes, the App map and the rest) with what it spent today against its limit. Type a limit in dollars, leave it empty for the default (four times a usual day, at least $25), or turn a feature's automatic work off. A limit for the whole team holds all automatic work together. Every save is in the audit log.

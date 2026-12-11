@@ -19,6 +19,7 @@ import { linkButton } from "@/components/ui";
 import { NotAvailable, RepoScope, scopeWords, SettingUp, useInstalledRepos, ownersOf } from "../scope";
 import { Alerts, Details, Forgotten, Groups, Headline, Moving } from "./groups";
 import { Better } from "./better";
+import { Kept } from "./kept";
 import { Ages } from "./ages";
 import { type Scope, when } from "./model";
 
@@ -189,7 +190,8 @@ function OverviewBody({ o, scope }: { o: PrsOverview; scope: Scope }) {
       <Groups o={o} scope={scope} />
       <Moving o={o} scope={scope} />
       <Forgotten o={o} scope={scope} />
-      <Better o={o} />
+      <Kept o={o} />
+      <Better o={o} scope={scope} />
       <Ages o={o} scope={scope} />
       <Details o={o} />
     </div>
