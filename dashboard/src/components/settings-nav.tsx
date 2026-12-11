@@ -133,7 +133,7 @@ export function SettingsSidebarNav({
         <Link
           href={back.href}
           data-testid="settings-back"
-          title={`Back to ${back.label}`}
+          title={`Back to ${back.label} (Esc)`}
           aria-keyshortcuts="Escape"
           className={`mb-2 flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-fg-secondary hover:bg-hover hover:text-fg max-md:min-h-12 max-md:text-base ${focusRing}`}
         >
@@ -141,9 +141,6 @@ export function SettingsSidebarNav({
             <ChevronRightIcon />
           </span>
           <span className="min-w-0 truncate">Back to {back.label}</span>
-          <kbd aria-hidden="true" className="ml-auto hidden shrink-0 rounded-sm border border-line px-1 font-sans text-xs text-fg-muted md:inline">
-            Esc
-          </kbd>
         </Link>
         <h2 className="px-2">
           <Link
@@ -234,7 +231,7 @@ function SearchResults({ query, results, current, onPick }: { query: string; res
                 aria-current={r.kind === "page" && current === r.href ? "page" : undefined}
                 className={`block rounded-md px-2 py-1.5 hover:bg-hover max-md:min-h-12 max-md:px-3 ${n === 0 ? "bg-hover" : ""} ${focusRing}`}
               >
-                <span className="block truncate text-sm font-medium text-fg max-md:text-base">{r.label}</span>
+                <span className="block text-sm font-medium text-fg [overflow-wrap:anywhere] max-md:text-base">{r.label}</span>
                 <span className="block truncate text-xs text-fg-muted">{r.where}</span>
               </Link>
             </li>
@@ -258,12 +255,13 @@ function MoreBelow({ groups }: { groups: { id: string; label: string }[] }) {
   const measure = useCallback(() => {
     const area = ref.current?.closest<HTMLElement>("[data-scroll-fade]");
     if (!area) return;
-    const bottom = area.getBoundingClientRect().bottom;
-    const below = groups.filter((g) => {
-      const el = area.querySelector<HTMLElement>(`[data-settings-group="${g.id}"] li:last-child`);
-      return !!el && el.getBoundingClientRect().bottom > bottom - 36;
-    });
-    setHidden((prev) => (prev.map((g) => g.id).join() === below.map((g) => g.id).join() ? prev : below));
+    const bottom = area.getBoundingClientRect().bottom - (ref.current?.offsetHeight ?? 0);
+    const last = area.querySelector<HTMLElement>("[data-settings-group]:last-of-type li:last-child");
+    const more = !!last && last.getBoundingClientRect().bottom > bottom + 1;
+    // Named: the groups that start below the fold; the one you're in is in view already.
+    const below = more ? groups.filter((g) => (area.querySelector<HTMLElement>(`#settings-nav-${g.id}`)?.getBoundingClientRect().bottom ?? 0) > bottom) : [];
+    const next = more ? (below.length ? below : [{ id: "", label: "" }]) : [];
+    setHidden((prev) => (prev.map((g) => g.id).join() === next.map((g) => g.id).join() ? prev : next));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -284,12 +282,16 @@ function MoreBelow({ groups }: { groups: { id: string; label: string }[] }) {
 
   const scroll = () => {
     const area = ref.current?.closest<HTMLElement>("[data-scroll-fade]");
-    const first = hidden[0] && area?.querySelector<HTMLElement>(`[data-settings-group="${hidden[0].id}"]`);
-    first?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (!area) return;
+    const smooth = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const first = hidden[0]?.id && area.querySelector<HTMLElement>(`[data-settings-group="${hidden[0].id}"]`);
+    if (first) first.scrollIntoView({ block: "start", behavior: smooth });
+    else area.scrollBy({ top: area.clientHeight / 2, behavior: smooth });
   };
 
   return (
-    <div ref={ref} className="sticky bottom-0 z-10 -mx-3 bg-canvas px-3 pb-1 pt-1">
+    // -bottom-2 covers the scroll area's own bottom padding, so no row shows under it.
+    <div ref={ref} className="sticky -bottom-2 z-10 -mx-3 bg-canvas px-3 pb-3 pt-1">
       {hidden.length > 0 && (
         <button
           type="button"
@@ -300,7 +302,7 @@ function MoreBelow({ groups }: { groups: { id: string; label: string }[] }) {
           <span aria-hidden="true" className="shrink-0 rotate-90 scale-75">
             <ChevronRightIcon />
           </span>
-          <span className="min-w-0 truncate">More below: {hidden.map((g) => g.label).join(", ")}</span>
+          <span className="min-w-0 truncate">{hidden[0]?.id ? `More below: ${hidden.map((g) => g.label).join(", ")}` : "More below"}</span>
         </button>
       )}
     </div>

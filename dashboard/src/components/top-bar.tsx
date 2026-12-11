@@ -174,7 +174,9 @@ function TopBarFrame({ teamName, canGoBack, previous }: { teamName?: string; can
   const leave = useSettingsReturn();
   const cameFrom = settings && canGoBack && previous && !inSettings(previous) ? routeFor(previous)?.info.label : undefined;
   const settingsBack = cameFrom
-    ? { label: cameFrom, go: () => router.back() }
+    ? // Straight to it: after going up to the list the browser's history and
+      // the trail differ, and "back" would land on the page you just left.
+      { label: cameFrom, go: () => router.push(normalizePath(leave.href.split("?")[0]) === normalizePath(previous) ? leave.href : previous!) }
     : up
       ? { label: upLabel ?? "Settings", go: () => router.push(up) }
       : { label: leave.label, go: () => router.push(leave.href) };
