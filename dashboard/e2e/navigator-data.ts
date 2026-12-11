@@ -11,7 +11,10 @@ import { hideDevOverlay, mockNeedSources, skipLanding } from "./needs-data";
 // and suggestions the way the real one does: adding a rule that would make a
 // cycle is refused with a message, accepting a suggestion removes it.
 
-const now = Date.now();
+import { week } from "./navigator-week";
+// A Wednesday, so the sprint always has three working days left (today, Thu, Fri)
+// whatever day the tests run. `openCourse` sets the page's clock to it.
+const now = Date.UTC(2026, 11, 9, 15);
 const DAY = 86_400_000;
 export const ago = (mins: number) => new Date(now - mins * 60_000).toISOString();
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -109,12 +112,17 @@ const OPEN_STAGES: Stage[] = ["to_plan", "ready", "building", "in_review"];
 export function forecastOf(items: CourseItem[], likely: number | null, stuckKeys: string[] = []): CourseData["forecast"] {
   const total = items.length;
   const done = items.filter((i) => !OPEN_STAGES.includes(i.stage)).length;
-  const base = { total, done, by_stage: byStage(items), days_left: 4 };
+  // Three working days left of nine, today included: the fixture's sprint.
+  const left = 3;
+  const base = { total, done, done_read: true, by_stage: byStage(items), days_left: 4, workdays_left: left, workdays_total: 9 };
   if (likely == null) {
     return { ...base, likely_done: null, at_risk: [], pace: { state: "thin" }, basis: "Only one sprint has finished so far, and a pace needs at least two." };
   }
   const notStarted = items.filter((i) => i.stage === "to_plan" || i.stage === "ready").map((i) => i.key).reverse();
   const names = [...stuckKeys.filter((k) => items.some((i) => i.key === k && i.stage !== "in_review")), ...notStarted].filter((k, n, all) => all.indexOf(k) === n).slice(0, total - likely);
+  // The pace that gives `likely`, as the page shows it, so the sum on the page works.
+  const pace = Math.round(((likely - done) / left) * 10) / 10;
+  const open = total - done;
   return {
     ...base,
     likely_done: likely,
@@ -122,8 +130,11 @@ export function forecastOf(items: CourseItem[], likely: number | null, stuckKeys
       key,
       reason: stuckKeys.includes(key) ? "Stuck, and the sprint does not have room for everything." : "Not started, and low in the order.",
     })),
-    pace: { state: "ok", per_day: 2.6, sprints: 3, finished: 78 },
-    basis: "From the last 3 sprints: about 2.6 tickets closed a working day.",
+    pace: { state: "ok", per_day: pace, sprints: 3, finished: 78 },
+    basis:
+      likely === total
+        ? `${done} done. The other ${open} fit in the 3 working days left, today included, at about ${pace} a day (the team's pace over its last 3 sprints).`
+        : `${done} done, plus about ${pace} a day for the 3 working days left, today included (the team's pace over its last 3 sprints).`,
   };
 }
 
@@ -245,7 +256,7 @@ export function big(view: "mine" | "everyone" = "mine"): CourseData {
     sprints: [
       { id: "s24", name: "Sprint 24", tickets: 110, chosen: true, team: true },
       { id: "s31", name: "Platform sprint 9", tickets: 14, chosen: false, team: false },
-      { id: "s89", name: "CPM Sprint 89 Mobile - Yala", tickets: 54, chosen: false, team: false },
+      { id: "s89", name: "Mobile sprint 12", tickets: 36, chosen: false, team: false },
     ],
     age_seconds: 0,
     unplanned,
@@ -283,11 +294,13 @@ export interface Sent {
   body: string;
 }
 
-export type CourseState = "scrum" | "kanban" | "big" | "unread" | "loading" | "error" | "old" | "not_connected" | "app_old" | "no_sprint" | "empty";
+export type CourseState = "scrum" | "kanban" | "big" | "week" | "unread" | "loading" | "error" | "old" | "not_connected" | "app_old" | "no_sprint" | "empty";
 
 export interface CourseOpts {
   /** Suggestion ids whose accept fails with a server message. */
   failAccept?: string[];
+  /** With the `week` state: which forecast, and whether the newest fields are sent. */
+  week?: Parameters<typeof week>[2];
   /** Fail removing a rule. */
   failRemove?: boolean;
   /** Fail the dismiss (when it is finally sent). */
@@ -420,11 +433,11 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
       const q = new URL(req.url()).searchParams;
       opts.requests?.push(q.toString());
       if (q.get("board") === "b2") return json(route, { ...kanban() });
-      if (state === "big") {
+      if (state === "big" || state === "week") {
         const v = q.get("view") === "everyone" ? "everyone" : "mine";
         if (opts.failRefresh && q.get("refresh") === "1") return json(route, { error: "Jira didn't answer." }, 502);
         if (opts.failView === v) return json(route, { error: "The board couldn't be read from Jira." }, 502);
-        const d = { ...big(v), age_seconds: opts.age ?? 0 };
+        const d = { ...(state === "week" ? week(v, now, opts.week) : big(v)), age_seconds: opts.age ?? 0 };
         const asked = q.get("sprint");
         if (asked && asked !== "active" && asked !== "s24") {
           // Another sprint reads only its own tickets, yet the list of sprints is the same.
@@ -433,6 +446,11 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
           d.sprints = d.sprints?.map((x) => ({ ...x, chosen: x.id === asked }));
           d.items = d.items.slice(0, 5);
           d.counts = { mine: 0, everyone: d.items.length };
+          if (state === "week") {
+            d.items = v === "mine" ? [] : week("everyone", now).items.slice(20, 34);
+            d.counts = { mine: 0, everyone: 14 };
+            Object.assign(d, { forecast: forecastOf(d.items, d.items.length), stuck: [], suggestions: [], waves: [], unplanned: [], unplanned_count: 0 });
+          }
         }
         if (opts.unlinked) {
           if (linkedNow && q.get("refresh") === "1") keptDropped = true;
@@ -449,7 +467,8 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
             d.unknowns = [];
             d.forecast = { ...d.forecast, total: 0, done: 0, likely_done: 0, by_stage: {}, at_risk: [] };
           }
-          d.counts = { mine: shownLinked ? 7 : 0, everyone: 110 };
+          d.counts = { mine: shownLinked ? 7 : 0, everyone: d.counts?.everyone ?? 110 };
+          if (!shownLinked) d.mine_linked_as = null;
         }
         opts.tweak?.(d);
         return json(route, d);

@@ -34,10 +34,10 @@ const USAGE = {
       agent: "planner",
       kind: "lookup",
       what: "impact",
-      text: "Planner checked who calls api/orders before working on CPM-123: 3 callers in web and mobile.",
+      text: "Planner checked who calls api/orders before working on ACME-123: 3 callers in web and mobile.",
       who: "",
       href: "/runs/detail?id=run_1",
-      work: "CPM-123",
+      work: "ACME-123",
     },
     {
       at: hoursAgo(2),
@@ -113,8 +113,8 @@ test("the Usage tab shows the lookups, what the map caused, the most looked up a
   await expect(page.getByTestId("usage-top-journeys")).toContainText("Book a slip");
   const rows = page.getByTestId("usage-row");
   await expect(rows).toHaveCount(4);
-  await expect(rows.first()).toContainText("Planner checked who calls api/orders before working on CPM-123: 3 callers in web and mobile.");
-  await expect(rows.first().getByRole("link", { name: "CPM-123" })).toHaveAttribute("href", /^\/runs\/detail\/?\?id=run_1$/);
+  await expect(rows.first()).toContainText("Planner checked who calls api/orders before working on ACME-123: 3 callers in web and mobile.");
+  await expect(rows.first().getByRole("link", { name: "ACME-123" })).toHaveAttribute("href", /^\/runs\/detail\/?\?id=run_1$/);
   await expect(rows.nth(1).getByRole("link", { name: "#42" })).toHaveAttribute("href", "https://github.com/harbor/harbor-api/pull/42");
   await expect(rows.nth(2)).toContainText("Asked by ada@example.com");
   await expect(rows.nth(3).getByRole("link")).toHaveCount(0);

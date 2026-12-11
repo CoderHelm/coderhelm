@@ -303,7 +303,7 @@ export function Select<T extends string>({
       >
         {hasIcons && <span className={iconBox}>{o.icon}</span>}
         <span className="min-w-0 flex-1">
-          <span data-option-label className={`block truncate ${selected ? "font-medium" : ""}`}>{o.label}</span>
+          <span data-option-label className={`block [overflow-wrap:anywhere] ${selected ? "font-medium" : ""}`}>{o.label}</span>
           {o.description && <span className="block text-xs text-fg-muted">{o.description}</span>}
         </span>
         <Check on={selected} />

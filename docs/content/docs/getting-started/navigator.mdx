@@ -1,36 +1,57 @@
 ---
 title: Navigator
-description: CoderHelm as your team's project manager. Your sprint or board with where every ticket is, the order the work should happen in, what is stuck and why, and what CoderHelm suggests next.
+description: CoderHelm as your team's project manager. Whether your sprint is on track, what needs a decision, what to start next, and where every ticket is.
 ---
 
-**Navigator** is in the menu right after For you. It reads your team's Jira sprint (or a kanban board) and your pull requests, runs and deploys, and shows where every ticket is, which tickets must wait for which, what has stopped moving and why, and what to do next. Everyone on the team can read it. Members can change the order of work and act on suggestions.
+**Navigator** is in the menu right after For you. It reads your team's Jira sprint (or a kanban board) and your pull requests, runs and deploys, and answers three questions in order: is the sprint on track, what needs a decision, and what to start next. Every ticket is below that, by stage. Everyone on the team can read it. Members can change the order of work and act on suggestions.
 
 The examples on this page use a made-up team: an online bookstore with the repositories `acme/web` and `acme/api`, a Jira project `ACME`, Dana Ortiz as the person reading the page, and Priya Raman and Marco Diaz as teammates.
 
-![Navigator on a laptop: the sprint forecast, what is stuck, suggestions and the board by stage](/images/navigator/navigator-board.png)
+![Navigator on a laptop: whether the sprint is on track, what needs a decision, what to start next, and every ticket by stage](/images/navigator/navigator-board.png)
 
 ## Whose work you see
 
-The page is about one sprint: the active sprint that holds your team's own work. On a Jira project shared with other teams, other teams' sprints and the next sprint's planning are left out, and a line says how many tickets that is. If your project has more than one active sprint, a switcher lets you pick. A kanban board shows only the work in its in-progress columns. If CoderHelm cannot tell which sprint your tickets are in, or no sprint is active, the page says that in one line and what to do, and shows nothing else.
+The page is about one sprint: the active sprint that holds your team's own work. On a Jira project shared with other teams, other teams' sprints and the next sprint's planning are left out. The menu in the header lists your team's sprint first, then the other active sprints, sprints that haven't started and your other boards. From any of them, **Back to** your team's sprint is one click. A kanban board shows only the work in its in-progress columns. If CoderHelm cannot tell which sprint your tickets are in, or no sprint is active, the page says that in one line and what to do.
 
-The page always opens on **Mine**: tickets assigned to you (by your linked or matched Jira account), tickets you gave to CoderHelm, tickets with your pull request, and what waits on your review. **Everyone** is one click away. It applies for that visit only, and the next time you open the page it starts on Mine again. The forecast, the stuck work and the counts follow the view you pick. A link ending in `?view=everyone` opens on Everyone.
+The first time, the page opens on **Mine**: tickets assigned to you (by your linked or matched Jira account), tickets you gave to CoderHelm, tickets with your pull request, and what waits on your review. **Everyone** is one click away, and the page remembers which of the two you picked on this browser. Everything on the page follows that choice. A link ending in `?view=everyone` or `?view=mine` opens on that view whatever you picked.
 
-Tickets with no plan or pull request yet have a small **No plan yet** tag, and the page says how many in one line with **Plan them**; **Show** lists the keys. Their order is not known until CoderHelm reads a plan.
+When CoderHelm can't match you to a Jira account, the page shows everyone's tickets and asks who you are in Jira. **Yes, that's me** links you and shows Mine.
 
-CoderHelm keeps the Jira read for a few seconds, shows how old it is when it is more than a few seconds old, and has **Refresh** to read it again.
+The header says when Jira was last read, and **Refresh** reads it again. While a newer answer is on its way it says **Updating** and the page fills in by itself.
 
-## The board
+## Is the sprint on track
 
-The top of the page says how much of the sprint is likely to be done by its end date, from your team's own finished work: how long runs and reviews took before. With fewer than three finished samples it counts only finished work and says so. Below it:
+The card at the top says it in one sentence, such as "About 20 of 48 tickets should finish by Friday, Dec 12. 28 probably won't." The line under it is the whole sum, so you can check it: what is done, plus your team's pace times the working days left. Today counts as one of those days until it is over. The range uses the same sum with the slowest and the fastest of the past sprints.
 
-- **Stuck** lists work that has stopped moving, with the reason and the next step as a button.
-- **Suggestions** are things CoderHelm would do, each with its reason and the evidence it read, such as a file and what the code there does.
-- **Board** shows each ticket in its stage: to plan, ready, building, in review, merged and deployed. A ticket shows who has it, what it waits on, and any order rule on it. On a phone the stages are a list; on a laptop they are columns that scroll sideways.
-- **Order of work** shows the rules as waves: what can start now, and what starts after what.
+The pace is how many tickets your team finished per working day in its own last three finished sprints, from Jira, whoever did the work. CoderHelm tells your team's sprints from other teams' by their name without the number, so "Web sprint 11" counts for "Web sprint 12" and "Mobile sprint 11" does not. On Mine, the pace is your part of the team's.
 
-A kanban board shows throughput and how old the work in progress is instead of a sprint forecast.
+| What the card says | When |
+| --- | --- |
+| **On track** | The pace covers the sprint, or all but a few tickets. |
+| **At risk** | The pace doesn't cover it. The card says how many tickets probably won't finish. |
+| **Too early to forecast** | There are fewer than two finished sprints to learn a pace from, or hardly any finished tickets in them. |
+| **No forecast yet** | The sprint's finished tickets haven't been read from Jira yet. The page never says 0 done before it knows. |
+| **Ended** | The sprint is over, with how many tickets finished. |
 
-![The order of work as waves, with the form for adding a rule](/images/navigator/navigator-order.png)
+Beside it are the numbers worth opening: **Stuck**, **Likely late**, **No plan yet** and **With CoderHelm**. Press one to see its tickets. Likely late is exactly what the sum leaves out: stuck tickets first, then the ones lowest in the order that haven't started, then work being built, then work in review. A number CoderHelm doesn't know reads **?**. When your Jira site runs version 7.21 or later of the CoderHelm Jira app, the card also says how many tickets and points were added since the sprint started.
+
+A kanban board shows how much finished lately and how old the work in progress is instead of a forecast.
+
+## Needs a decision
+
+One list, most urgent first: work that waits for an answer, then work that is broken, then work that only waits, tickets with no plan, and CoderHelm's suggestions. Each row names the ticket, says why it is there, and has one button that does the next step. The **•••** menu has the rest, such as opening the ticket or its run, and **Not now**. **Why** shows the evidence CoderHelm read, such as a file and what the code there does.
+
+Tickets with no plan are one row with **Plan them**. Their order is a guess until CoderHelm has read a plan, and each of them has a small **No plan yet** tag. A ticket that For you calls [Better for you](/getting-started/for-you), such as security work, is tagged the same way here: it is not counted as missing a plan, and **Plan them** leaves it out.
+
+## Start next
+
+The next five tickets that haven't started, each with why it is there: it can start now, it needs a plan first, it is better for a person, or what it waits for. **Full order** opens the whole order of work as steps: what can start now, and what starts after what. You add order rules there.
+
+![The full order of work, step by step, with the button for adding a rule](/images/navigator/navigator-order.png)
+
+## All tickets
+
+Every ticket of the sprint in four columns: not started, in progress, in review and done. A ticket with an open pull request is in review. With no pull request, its Jira status decides: a status about checking the work, such as QA or Code review, is in review. For you counts your tickets the same way. On a phone the columns are a list that folds. A ticket shows who has it, what it waits for, and whether it is stuck, likely late or has no plan. The filters above the columns hold the same tickets as the numbers in the card at the top. A ticket opens beside the page, and Back closes it.
 
 ## Order rules
 
@@ -78,7 +99,7 @@ CoderHelm reads the plans and the changed files of your tickets and suggests, fo
 
 ## On a phone
 
-On a phone, **Decide** comes first: the stuck items and the suggestions that need a person. The board follows as a list of stages, and a ticket opens full screen.
+The order is the same: the forecast, what needs a decision, what to start next, then every ticket as a list of stages. A ticket opens full screen.
 
 ![Navigator on a phone: the forecast, then the items to decide](/images/navigator/phone-navigator.png)
 
@@ -101,4 +122,4 @@ The page was called Course for a short time. Its old address and API paths still
 
 ## Setup
 
-Navigator needs your team's Jira connection with version 7.2 of the CoderHelm Jira app, which adds the sprint and board read and the **Blocks** link write with no new permission. Without it, the page says what is missing. Pull requests, runs and deploys come from your GitHub installation.
+Navigator needs your team's Jira connection with version 7.2 or later of the CoderHelm Jira app, which adds the sprint and board read and the **Blocks** link write with no new permission. Without it, the page says what is missing. Version 7.21 adds when each ticket joined the sprint and more finished sprints to learn your team's pace from, also with no new permission, so your site gets it without anyone having to accept it. Pull requests, runs and deploys come from your GitHub installation.

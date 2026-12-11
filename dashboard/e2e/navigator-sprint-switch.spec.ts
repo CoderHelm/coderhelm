@@ -16,85 +16,103 @@ const shot = async (page: Page, name: string) => {
 };
 const open = (page: Page, opts: CourseOpts = {}, p = "/navigator", viewport = DESKTOP, sent: Sent[] = []) => openCourse(page, "big", viewport, sent, opts, p);
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const options = (page: Page) => page.getByTestId("navigator-sprint-option");
-const names = async (page: Page) => (await options(page).locator("span").evaluateAll((els) => els.map((e) => e.textContent ?? ""))).join("|");
+const picker = (page: Page) => page.getByRole("combobox", { name: "Sprint or board" });
+/** The menu's options, opened; each is a name and what it is. */
+async function menu(page: Page) {
+  await picker(page).click();
+  await expect(page.getByRole("option").first()).toBeVisible();
+  return page.getByRole("option");
+}
+const unlinkedWords = "Say who you are in Jira to see your own tickets here";
 
 test.describe.configure({ mode: "parallel" });
 
-test("switch to another sprint and back: the list stays, in the address, after a reload", async ({ page }) => {
+test("switch to another sprint and back: the menu keeps every sprint, the choice is in the address and survives a reload", async ({ page }) => {
   const requests: string[] = [];
   await open(page, { requests });
-  await expect(options(page)).toHaveCount(3);
-  const before = await options(page).evaluateAll((els) => els.map((e) => e.querySelector("span")?.textContent));
-  await expect(page.getByTestId("navigator-sprint-team")).toHaveCount(1);
-  await expect(options(page).first()).toHaveAttribute("aria-pressed", "true");
+  await expect(picker(page)).toContainText("Sprint 24");
   await expect(page.getByTestId("navigator-back-to-team")).toHaveCount(0);
+  let list = await menu(page);
+  const before = await list.allInnerTexts();
+  // The team's own sprint is first and says so; the rest of the menu follows.
+  expect(before[0]).toContain("Sprint 24");
+  expect(before[0]).toContain("Your team\u2019s sprint, 110 tickets");
+  expect(before.join("|")).toContain("Platform sprint 9");
+  expect(before.join("|")).toContain("Acme Platform flow");
 
-  await options(page).filter({ hasText: "CPM Sprint 89 Mobile - Yala" }).click();
+  await list.filter({ hasText: "Mobile sprint 12" }).click();
   await expect(page).toHaveURL(/sprint=s89/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("CPM Sprint 89 Mobile - Yala");
-  // Still every sprint, with the chosen one pressed and the team's one marked.
-  await expect(options(page)).toHaveCount(3);
-  expect(await options(page).evaluateAll((els) => els.map((e) => e.querySelector("span")?.textContent))).toEqual(before);
-  await expect(options(page).nth(2)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("navigator-sprint-team")).toHaveCount(1);
-  await expect(page.getByTestId("navigator-back-to-team")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Mobile sprint 12");
+  await expect(picker(page)).toContainText("Mobile sprint 12");
+  await expect(page.getByTestId("navigator-back-to-team")).toHaveText("Back to Sprint 24");
   expect(requests.some((r) => r.includes("sprint=s89"))).toBe(true);
+  // Still every sprint, in the same order.
+  list = await menu(page);
+  expect(await list.allInnerTexts()).toEqual(before);
+  await page.keyboard.press("Escape");
 
-  // A reload keeps the choice and the list.
+  // A reload keeps the choice.
   await page.reload();
-  await expect(options(page)).toHaveCount(3);
-  await expect(options(page).nth(2)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("CPM Sprint 89 Mobile - Yala");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Mobile sprint 12");
+  await expect(picker(page)).toContainText("Mobile sprint 12");
 
-  // Nothing about the choice is stored anywhere but the address.
+  // The sprint is stored nowhere but the address.
   expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))).not.toMatch(/s89|sprint/i);
 
   // One click back to the team's sprint: the address has no sprint.
   await page.getByTestId("navigator-back-to-team").click();
   await expect(page).not.toHaveURL(/sprint=/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Sprint 24");
-  await expect(options(page)).toHaveCount(3);
-  await expect(options(page).first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("navigator-back-to-team")).toHaveCount(0);
 
   // Browser Back returns to the sprint just left.
   await page.goBack();
   await expect(page).toHaveURL(/sprint=s89/);
 });
 
-test("the board selector stays while another sprint is chosen", async ({ page }) => {
-  await open(page, {}, "/navigator?sprint=s89");
-  await expect(page.getByRole("combobox", { name: "Board and sprint" })).toBeVisible();
-  await expect(options(page)).toHaveCount(3);
+test("a sprint that can't be read still has a way back", async ({ page }) => {
+  await openCourse(page, "error", DESKTOP, [], {}, "/navigator?sprint=s89");
+  await expect(page.getByTestId("navigator-error")).toBeVisible();
+  await expect(page.getByTestId("navigator-back-to-team")).toHaveText("Back to your team\u2019s sprint");
+});
+
+test("the next sprint, not started yet, is in the menu and has a way back", async ({ page }) => {
+  await open(page);
+  const list = await menu(page);
+  await expect(page.getByText("Not started yet")).toBeVisible();
+  await list.filter({ hasText: "Sprint 25" }).click();
+  await expect(page).toHaveURL(/sprint=s25/);
+  await expect(page.getByTestId("navigator-back-to-team")).toBeVisible();
 });
 
 for (const [label, viewport] of [["desktop", DESKTOP], ["phone", PHONE]] as const) {
-  test(`full sprint names with a separate count badge at ${label} width`, async ({ page }) => {
-    await open(page, {}, "/navigator?sprint=s89", viewport);
-    await expect(options(page)).toHaveCount(3);
-    const long = options(page).filter({ hasText: "CPM Sprint 89 Mobile - Yala" });
+  test(`the menu shows whole sprint names with their ticket counts at ${label} width`, async ({ page }) => {
+    await open(page, { tweak: (d) => { d.sprints = d.sprints?.map((x) => (x.id === "s89" ? { ...x, name: "Mobile sprint 12, with the warehouse scanner pilot" } : x)); } }, "/navigator", viewport);
+    const list = await menu(page);
+    const long = list.filter({ hasText: "Mobile sprint 12, with the warehouse scanner pilot" });
     await expect(long).toBeVisible();
-    await expect(long.getByTestId("navigator-sprint-count")).toHaveText("54");
+    await expect(long).toContainText("36 tickets");
     // The name is whole: no ellipsis, nothing clipped.
-    const clipped = await options(page).evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || /\.\.\.|…/.test(e.textContent ?? "")).length);
+    const clipped = await list.evaluateAll((els) => els.flatMap((e) => [e, ...e.querySelectorAll("*")]).filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && getComputedStyle(e).overflowX !== "visible").length);
     expect(clipped).toBe(0);
-    expect(await names(page)).not.toMatch(/\.\.\.|…/);
+    expect((await list.allInnerTexts()).join("|")).not.toMatch(/\.\.\.|\u2026/);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await shot(page, `sprint-switch-${label}`);
   });
 }
 
-test("Mine with a suggestion: Yes, that's me links the person's own account and Mine fills", async ({ page }) => {
+test("not matched yet: everyone's tickets with the question above them; Yes links the person's own account and shows Mine", async ({ page }) => {
   const sent: Sent[] = [];
   await open(page, { unlinked: true, suggestion: { account_id: "acct-dana", name: "Dana Ortiz" } }, "/navigator", DESKTOP, sent);
-  const empty = page.getByTestId("navigator-mine-unlinked");
-  await expect(empty).toContainText("Mine is empty because CoderHelm doesn’t know your Jira account");
-  await expect(empty.getByTestId("jira-link-question")).toHaveText("Are you Dana Ortiz in Jira?");
-  await expect(page.getByTestId("navigator-card")).toHaveCount(0);
-  await shot(page, "mine-empty-card-desktop");
-  await empty.getByTestId("jira-link-yes").click();
-  await expect(page.getByTestId("navigator-card").first()).toBeVisible();
-  await expect(page.getByTestId("navigator-linked-as")).toContainText("Linked as Dana Ortiz");
+  const who = page.getByTestId("navigator-who");
+  await expect(who.getByTestId("jira-link-question")).toHaveText("Are you Dana Ortiz in Jira?");
+  await expect(page.getByTestId("navigator-view-everyone")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("navigator-headline")).toContainText("of 110 tickets");
+  await shot(page, "who-card-desktop");
+  await who.getByTestId("jira-link-yes").click();
+  await expect(page.getByTestId("navigator-view-mine")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("navigator-headline")).toContainText("of your 7 tickets");
+  await expect(page.getByTestId("navigator-linked-as")).toContainText("Jira: Dana Ortiz");
   await expect(page.getByTestId("navigator-linked-as").getByRole("button", { name: "Change" })).toBeVisible();
   const picks = sent.filter((s) => s.path === "/api/foryou/link/jira/pick");
   expect(picks.map((s) => JSON.parse(s.body))).toEqual([{ account_id: "acct-dana" }]);
@@ -102,16 +120,26 @@ test("Mine with a suggestion: Yes, that's me links the person's own account and 
   expect(sent.some((s) => s.path.includes("/hybrid/") || s.path.includes("integrations"))).toBe(false);
 });
 
-test("with tickets under Mine still unlinked, the card sits in the toolbar; Not me hides it", async ({ page }) => {
+test("Mine, picked while not matched, says why it is empty and has a way to everyone's", async ({ page }) => {
+  await open(page, { unlinked: true, suggestion: { account_id: "acct-dana", name: "Dana Ortiz" } }, "/navigator?view=mine");
+  const empty = page.getByTestId("navigator-mine-unlinked");
+  await expect(empty).toContainText("CoderHelm doesn\u2019t know which tickets are yours");
+  await expect(page.getByTestId("navigator-who").getByTestId("jira-link-yes")).toBeVisible();
+  await shot(page, "mine-empty-card-desktop");
+  await page.getByTestId("navigator-see-everyone").click();
+  await expect(page.getByTestId("navigator-headline")).toContainText("of 110 tickets");
+});
+
+test("Not me takes the guess away and leaves the way to say who you are", async ({ page }) => {
   const sent: Sent[] = [];
-  await open(page, { tweak: (d) => { d.mine_basis = "none"; d.mine_suggested = { account_id: "acct-dana", name: "Dana Ortiz" }; } }, "/navigator", DESKTOP, sent);
-  const card = page.getByTestId("navigator-toolbar").getByTestId("jira-link-card");
+  await open(page, { unlinked: true, suggestion: { account_id: "acct-dana", name: "Dana Ortiz" } }, "/navigator", DESKTOP, sent);
+  const card = page.getByTestId("navigator-who").getByTestId("jira-link-card");
   await expect(card).toContainText("Are you Dana Ortiz in Jira?");
   await expect(page.getByRole("link", { name: /Link it in For you/ })).toHaveCount(0);
   await card.getByTestId("jira-link-not-me").click();
   expect(sent.filter((s) => s.path === "/api/foryou/link/jira/not-me").map((s) => JSON.parse(s.body))).toEqual([{ account_id: "acct-dana" }]);
   await expect(page.getByTestId("jira-link-question")).toHaveCount(0);
-  await expect(page.getByTestId("jira-link-lead")).toHaveText("Link your Jira account to see your tickets under Mine");
+  await expect(page.getByTestId("jira-link-lead")).toHaveText(unlinkedWords);
 });
 
 test("Someone else, and Link with no suggestion, open the picker right there", async ({ page }) => {
@@ -119,18 +147,18 @@ test("Someone else, and Link with no suggestion, open the picker right there", a
   await open(page, { unlinked: true, suggestion: { account_id: "acct-dana", name: "Dana Ortiz" } }, "/navigator", DESKTOP, sent);
   await page.getByTestId("jira-link-pick").click();
   await expect(page).toHaveURL(/\/navigator\/?$/);
-  const picker = page.getByTestId("jira-link-picker");
-  await picker.getByTestId("fy-change-search").fill("ortiz");
-  await expect(picker.getByTestId("fy-change-results")).toContainText("Dana Ortiz-Reyes");
+  const found = page.getByTestId("jira-link-picker");
+  await found.getByTestId("fy-change-search").fill("ortiz");
+  await expect(found.getByTestId("fy-change-results")).toContainText("Dana Ortiz-Reyes");
   await shot(page, "picker-desktop");
-  await picker.getByTestId("fy-change-pick").nth(1).click();
+  await found.getByTestId("fy-change-pick").nth(1).click();
   await expect(page.getByTestId("navigator-card").first()).toBeVisible();
-  await expect(page.getByTestId("navigator-linked-as")).toContainText("Linked as Dana Ortiz-Reyes");
+  await expect(page.getByTestId("navigator-linked-as")).toContainText("Jira: Dana Ortiz-Reyes");
   expect(sent.filter((s) => s.path === "/api/foryou/link/jira/pick").map((s) => JSON.parse(s.body))).toEqual([{ account_id: "acct-dana2" }]);
 
   const bare = await page.context().newPage();
   await open(bare, { unlinked: true, suggestion: null });
-  await expect(bare.getByTestId("jira-link-lead")).toHaveText("Link your Jira account to see your tickets under Mine");
+  await expect(bare.getByTestId("jira-link-lead")).toHaveText(unlinkedWords);
   await bare.getByTestId("jira-link-open").click();
   await bare.getByTestId("fy-change-search").fill("dana");
   await expect(bare.getByTestId("fy-change-results")).toBeVisible();
@@ -139,7 +167,7 @@ test("Someone else, and Link with no suggestion, open the picker right there", a
   await expect(bare.getByTestId("fy-link-code")).toBeVisible();
 });
 
-test("phone: the card, the picker and the sprint list fit the screen", async ({ page }) => {
+test("phone: the card and the list of people fit the screen", async ({ page }) => {
   await open(page, { unlinked: true, suggestion: { account_id: "acct-dana", name: "Dana Ortiz" } }, "/navigator", PHONE);
   await expect(page.getByTestId("jira-link-yes")).toBeVisible();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
@@ -218,7 +246,7 @@ test("Yes with a kept answer from before the link: Linked as shows at once and M
   await open(page, { unlinked: true, keptUntilRefresh: true, suggestion: GUESS }, "/navigator", DESKTOP, sent);
   await expect(page.getByTestId("jira-link-yes")).toBeEnabled();
   await page.getByTestId("jira-link-yes").click();
-  await expect(page.getByTestId("navigator-linked-as")).toContainText("Linked as Dana Ortiz");
+  await expect(page.getByTestId("navigator-linked-as")).toContainText("Jira: Dana Ortiz");
   await expect(page.getByTestId("navigator-card").first()).toBeVisible();
   // The card has left and nothing is left greyed.
   await expect(page.getByTestId("jira-link-card")).toHaveCount(0);
@@ -230,7 +258,7 @@ test("Yes while the fresh read fails: the card says Linked, the page says it cou
   await open(page, { unlinked: true, failRefresh: true, suggestion: GUESS }, "/navigator", DESKTOP, sent);
   await page.getByTestId("jira-link-yes").click();
   await expect(page.getByTestId("toast").filter({ hasText: "Couldn't read Jira again" })).toBeVisible();
-  await expect(page.getByTestId("navigator-linked-as")).toContainText("Linked as Dana Ortiz");
+  await expect(page.getByTestId("navigator-linked-as")).toContainText("Jira: Dana Ortiz");
   await expect(page.getByTestId("navigator-toolbar").locator("button:disabled")).toHaveCount(0);
 });
 

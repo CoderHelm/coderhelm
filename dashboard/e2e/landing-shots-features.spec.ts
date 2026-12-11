@@ -13,24 +13,23 @@ test.skip(!SHOTS_DIR, "LANDING_SHOTS_DIR not set");
 test.beforeEach(({ page }) => prepare(page));
 test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 2400 } });
 
-// Navigator on its newest screen: the sprint switcher with whole sprint names,
-// the team's own sprint marked, and the page opened on Mine.
-test("navigator-mine: your sprint, the switcher and what is stuck", async ({ page }) => {
+// Navigator's first screen, opened on Mine: is the sprint on track, what needs
+// a decision and what to start next.
+test("navigator-mine: is your sprint on track, what to decide and what is next", async ({ page }) => {
   await openCourse(page, "big", { width: 1440, height: 2400 }, [], {
     tweak: (d) => {
       d.sprints = [
         { id: "s24", name: "Acme Storefront Sprint 24", tickets: 110, chosen: true, team: true },
         { id: "s31", name: "Acme Platform Sprint 9", tickets: 14, chosen: false, team: false },
-        { id: "s89", name: "Acme Mobile Sprint 89", tickets: 54, chosen: false, team: false },
+        { id: "s89", name: "Acme Mobile Sprint 89", tickets: 36, chosen: false, team: false },
       ];
       d.sprint = { id: "s24", ...d.sprint, name: "Acme Storefront Sprint 24" };
     },
   });
   await expect(page.getByTestId("navigator-card").first()).toBeVisible();
-  await expect(page.getByTestId("navigator-sprint-option").first()).toBeVisible();
   await page.evaluate(() => document.querySelector("[data-testid=navigator-unknowns]")?.remove());
-  // Ends under the stuck card, a whole card.
-  const end = await bottomOf(page.locator("#navigator-stuck"));
+  // Ends under the decisions, a whole card.
+  const end = await bottomOf(page.getByTestId("navigator-decide"));
   await capture(page, "navigator-mine", undefined, end + 24);
 });
 
