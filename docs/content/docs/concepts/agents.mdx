@@ -31,6 +31,22 @@ Your team can add its own agents, written as Markdown files in a skill repo. A t
 
 Besides skills, admins can set plain-text instructions in **Settings**, for the whole team or one repository: general instructions, rules, the voice for PR descriptions and comments, and git conventions (branch, commit and pull request title templates).
 
+## Rules your team states
+
+Nobody has to copy rules into a settings box. CoderHelm keeps a rule where someone says it, and every agent that reads your instructions (the planner, the coder, the reviewer and the rounds that fix CI or answer review comments) reads it with them, in the repositories it holds in.
+
+- **In Chat**: say a standing rule ("from now on, CoderHelm should always link the ticket", "never filter vendor records in the website") or paste a list of them. Under the answer, Chat shows them as separate rules, each set to the repositories it names (a rule that names none holds in every repository), and **Keep** saves them in one click. Uncheck any you don't want first.
+- **From an app**: an AI tool connected through [MCP](/mcp) can keep rules with `add_team_rules`, and show or remove them with `list_team_rules` and `remove_team_rule`.
+- **From a review**: when someone comments on a CoderHelm pull request with a general rule ("going forward, we never ..."), not a fix for that line, CoderHelm proposes it on the run's page and on [For you](/getting-started/for-you). **Keep as a rule** keeps it; **Not a rule** drops it, and the same comment never proposes it again. Nothing from a comment is kept by itself.
+
+Every rule is listed in **Settings**, **Instructions**, under **Rules people stated**, and on [Learning](/concepts/earned-budget#the-learning-overview), with who stated it, where, and a link back. Admins, and roles that can edit agent settings, can change a rule's words or repositories, or remove it. Keeping a rule needs the same permission; anyone can see them.
+
+![Rules people stated, each with the repositories it holds in and who stated it where](/images/team-rules/instructions-rules.png)
+
+## Data fixes go where the data is written
+
+When a ticket says records show where they should not ("inactive vendors still show on the vendors page"), the planner looks up on the [app map](/concepts/app-map) which repository writes those records, and plans the fix there, naming the file and line; the repository that shows them changes only when the ticket is about how it shows them. When the map doesn't show who writes them, the plan says so and asks you which repository does, instead of hiding the records with a filter in the website.
+
 ## What CoderHelm learned about a repository
 
 When a repository is turned on, CoderHelm reads it and writes a short guide for its agents: what the repository does, its stack and folders, how it builds and tests, its CI, and the review and contribution guidance it states. You can read it in **Settings**, **Conventions**, under one repository.

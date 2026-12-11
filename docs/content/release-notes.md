@@ -9,6 +9,13 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Rules your team states are kept where you say them
+
+- **Say it in Chat.** A standing rule ("from now on, always ...") or a pasted list of rules shows under Chat's answer as separate rules, each set to the repositories it names, and **Keep** saves them in one click. No settings box to copy them into, and no extra model call.
+- **From an app, or from a review.** Connected AI tools keep, list and remove rules with `add_team_rules`, `list_team_rules` and `remove_team_rule`, under the same permission as the Instructions page. A general rule in someone's review comment on a CoderHelm pull request is proposed on the run's page and on For you, kept only when someone clicks **Keep as a rule**.
+- **Every agent follows them.** Kept rules are read with your instructions by the planner, the coder, the reviewer and the fix rounds, in the repositories each holds in. They are listed in **Settings**, **Instructions** and on **Learning** with who stated them, where, and a link back, to edit or remove.
+- **Data fixes go where the data is written.** For a ticket about records showing where they should not, the planner looks up on the app map which repository writes them and plans the fix there; when the map doesn't say, the plan asks instead of adding a filter to the website. See [Rules your team states](/concepts/agents#rules-your-team-states).
+
 ## December 11, 2026: Insights on the Pull requests overview, in place of "Is it getting better"
 
 - **What changed, why, and what would help.** The overview's three scorecards with Better and Worse chips are replaced by a short list of insights. Each says what changed over the last 30 days against the 30 before, the reason behind it with its numbers, and one thing that would help. For example: "Pull requests in checkout now wait 20 hours for a first review, up from 3 hours", with "one regular first reviewer went from 11 first reviews to 3" as the reason (never a name), and "Name who reviews checkout" as the next step.
