@@ -5,7 +5,20 @@ description: How CoderHelm decides which way of working each agent uses and how 
 
 Every agent that does work (the coding agent, the reviewer, the planner, plan chat, follow-up work, alert and log fixes, and security fixes) can do that work in more than one way. Each way is a **strategy**: a short addition to the agent's instructions, such as "make the smallest change that does what the ticket asks", or how much detail a plan names.
 
-CoderHelm compares strategies on one number: **value per dollar**. Open **Learning**, then **Strategies and earned budget**, to see it for every agent.
+CoderHelm compares strategies on one number: **value per dollar**. Open **Learning**, then **Details and settings**, then **Strategies and earned budget**, to see it for every agent.
+
+## The Learning overview
+
+**Learning** opens on an overview written for whoever leads the team:
+
+- **The headline**: of CoderHelm's outcomes in the period that landed well or badly, the share that landed well, against the same length of time before. Landed well means the team kept the work: a review comment acted on, a pull request merged and still in place, a thumbs up. Landed badly means a comment dismissed, a pull request closed or reverted, a thumbs down. Outcomes that say neither (a comment left open, time to merge) are not in the share.
+- **Is each agent getting better?** One card per agent with its share and **Better**, **Worse**, **No clear change** or **Too early to say**. Better or worse is said only when both periods have at least 20 outcomes that landed well or badly and the gap is larger than chance would make it (about 95% sure). An agent with too few says how many it has and since when.
+- **A weekly chart** of the same share, by agent or by repository, with **Show table**. Weeks with fewer than 5 outcomes are left out. A dashed line marks a week when CoderHelm changed how it works because of what the team did; hover it to read the changes.
+- **What it learned from your team**: the lessons and changes with the pull requests that taught them, linked.
+- **What it's trying now**: each alternative way of working in one line, with **Working better**, **Working worse**, **No clear difference**, **Too early to say** or **Stopped**. Hover a line for its results, tries, dollars and the chance it beats the agent's other ways.
+- **What it costs**: per agent, what the work behind the period's outcomes cost, each run or review once, and how much of that work has a recorded cost.
+
+The period goes back 30 days, 90 days, 6 months, or **All**: outcomes are kept a little over a year. Everything else (every change with its undo, the strategy board, the scorecard, examples, variants and the scoring weights) is under **Details and settings**.
 
 ## What counts
 

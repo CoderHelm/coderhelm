@@ -6415,6 +6415,10 @@ export interface StrategyRow {
   retire_change?: string;
   /** The model a model strategy runs on; null for one that runs on the step's own route. */
   model?: string | null;
+  /** How likely it beats the agent's other ways per dollar; null with too few results. */
+  chance_better?: number | null;
+  /** That chance in one word. Absent from an older gateway. */
+  verdict?: "better" | "worse" | "no_clear_difference" | "too_early" | "stopped" | (string & {});
 }
 
 export interface StrategyAgent {
@@ -6481,6 +6485,53 @@ export interface Learning {
   changes: LearningChange[];
   exemplars: LearningExemplar[];
   bandit: LearningBandit[];
+  /** Per week (Monday), agent and repository: outcomes that landed well, badly, or neither. Absent from an older gateway. */
+  weekly?: LearningWeek[];
+  /** Per agent ("all" first): this period against the one before, with a verdict. */
+  outcomes?: LearningOutcome[];
+  /** Per agent: what the work behind this period's outcomes cost, each run or review once. */
+  cost?: LearningCost[];
+  /** Outcomes that said something each period needs before a verdict. */
+  verdict_min?: number;
+}
+
+export interface LearningWeek {
+  week: string;
+  agent: LearningAgent;
+  repo: string;
+  good: number;
+  bad: number;
+  neutral: number;
+}
+
+export interface LearningTally {
+  good: number;
+  bad: number;
+  neutral: number;
+  /** good / (good + bad); null with neither. */
+  landed_well: number | null;
+}
+
+export type LearningVerdict = "better" | "worse" | "steady" | "too_early";
+
+export interface LearningOutcome {
+  /** An agent, or "all". */
+  agent: LearningAgent | "all";
+  now: LearningTally;
+  before: LearningTally;
+  verdict: LearningVerdict | (string & {});
+  /** The first outcome recorded in either period (RFC 3339); empty with none. */
+  first_at: string;
+}
+
+export interface LearningCost {
+  agent: LearningAgent;
+  dollars: number;
+  /** Runs and reviews with an outcome this period. */
+  units: number;
+  /** Of those, how many have a recorded cost. */
+  units_costed: number;
+  good: number;
 }
 
 /**
