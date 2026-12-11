@@ -16,6 +16,15 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Resume is one more day's limit.** Resuming a paused feature gives it its limit again from what it had spent, instead of no limit for the rest of the day.
 - **The App map rebuilds less often.** Merges that land close together are one rebuild, after a quiet spell and at most every few hours, and only the repositories that moved are worked on again. Its new **Settings** tab sets both and shows what a rebuild cost this week. See [Token limits](/concepts/token-limits).
 
+## December 11, 2026: Navigator forecasts your sprint from your own past sprints
+
+- **Your own history on Mine.** The forecast counts how many tickets you went on to finish after this same point in your last sprints, instead of taking a share of the whole team's average day. If you finish most of your work late in a sprint, the forecast allows for it. **Everyone** does the same with the team's finishes.
+- **Numbers you can check.** The line under the headline says what past sprints did from here, such as "you went on to finish 5 to 9 more", and **Sprint by sprint** lists each one. The headline, the range, **At risk** and **Likely late** all come from those numbers.
+- **Only what was there.** A ticket that was pulled into a past sprint after this point of it isn't counted, and no sprint counts for more than the tickets open now.
+- **Only your team's sprints.** Sprints that end in a nickname, such as "Web sprint 12 - Heron", are now matched to your team's earlier ones, so a sprint another team runs beside yours stays out.
+- **Ask Chat or an AI tool about your own sprint.** Both can now answer for your tickets alone. Your finishes are never shown to anyone else.
+- **Dates from Jira.** Each ticket's finish date comes with version 7.22 of the CoderHelm Jira app, which asks for no new permission. Until your site has it, the forecast uses your merged pull requests and says so. See [Navigator](/getting-started/navigator). ([coderhelm-platform#1077](https://github.com/CoderHelm/coderhelm-platform/pull/1077))
+
 ## December 10, 2026: For you puts the one thing to do first on top
 
 - **Up next.** The page opens on one thing to do, with its button and the reason it comes first. Everything else that is your move follows in four groups: answer CoderHelm, fix your pull requests, review for others, and decide on a security finding. Each row has one button, and the rest is in its menu.

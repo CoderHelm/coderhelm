@@ -55,6 +55,19 @@ function tickets(): CourseItem[] {
   });
 }
 
+/** The forecast the server makes of what each past sprint (newest first) went on to finish, with its words. */
+export function fromHere(done: number, open: number, more: number[], yours = false) {
+  const capped = more.map((n) => Math.min(n, open));
+  const [least, most] = [Math.min(...more), Math.max(...more)];
+  const span = least === most ? `${most} more each time` : `${least} to ${most} more`;
+  return {
+    likely_done: done + Math.round(capped.reduce((a, b) => a + b, 0) / capped.length),
+    range: { low: done + Math.min(...capped), high: done + Math.max(...capped) },
+    pace: { state: "ok" as const, source: yours ? "own_jira" : "team", sprints: more.length, finished: 123, yours, past: more.map((n, i) => ({ name: `Sprint ${23 - i}`, more: n })) },
+    basis: open === 0 ? "Every ticket is done." : `${done} done and ${open} still open. At this point in ${yours ? "your" : "its"} last ${more.length} sprints ${yours ? "you" : "the team"} went on to finish ${span}. Tickets that joined a sprint later aren't counted.`,
+  };
+}
+
 /** `forecast`: at risk (the default), on track, or too little history to say. */
 export function week(view: "mine" | "everyone", now: number, opts: { forecast?: "risk" | "ok" | "early" | "undone"; fields?: boolean } = {}): CourseData {
   const mode = opts.forecast ?? "risk";
@@ -73,21 +86,17 @@ export function week(view: "mine" | "everyone", now: number, opts: { forecast?: 
     if (n) by[s.key] = n;
   }
   const unplanned = all.filter((i, n) => i.stage === "to_plan" && n !== 4 && n !== 13 && n !== 11).map((i) => i.key).filter((k) => has.has(k));
-  // The server's own sum (course_pace): done + pace shown x working days left.
+  // The server's own sum (course_pace): done + the average of what each past
+  // sprint went on to finish from this point, no more than what is open now.
   const finished = (i: CourseItem) => i.stage === "merged" || i.stage === "deployed";
   const sprint = { id: "s24", name: "Sprint 24", start: iso(now - 8 * DAY), end: iso(now + 3.5 * DAY) };
   const days = sprintDays({ sprint, forecast: { total: 0, by_stage: {}, at_risk: [] } }, now)!;
   const open = items.filter((i) => !finished(i));
   const done = items.length - open.length;
-  const part = view === "mine" ? open.length / all.filter((i) => !finished(i)).length : 1;
-  const shown = (n: number) => (n < 1 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10);
-  const likely = (pace: number) => done + Math.min(open.length, Math.round(shown(pace * part) * days.left));
-  const pace = shown(4.1 * part);
-  const left = `${days.left} working ${days.left === 1 ? "day" : "days"} left, today included`;
-  const whose = `${view === "mine" ? "your part of the team's pace" : "the team's pace"} over its last 3 sprints`;
-  const basis = likely(4.1) === items.length ? `${done} done. The other ${open.length} fit in the ${left}, at about ${pace} a day (${whose}).` : `${done} done, plus about ${pace} a day for the ${left} (${whose}).`;
+  const f = fromHere(done, open.length, view === "mine" ? [2, 2, 3, 1, 2, 2] : [13, 12, 10, 14, 12, 11], view === "mine");
+  const none = mode === "early" || mode === "undone";
   const rank: Partial<Record<Stage, number>> = { to_plan: 0, ready: 0, building: 1, in_review: 2 };
-  const at_risk = mode === "early" || mode === "undone" ? [] : [...open].reverse().sort((a, b) => rank[a.stage]! - rank[b.stage]!).slice(0, items.length - likely(4.1));
+  const at_risk = none ? [] : [...open].reverse().sort((a, b) => rank[a.stage]! - rank[b.stage]!).slice(0, items.length - f.likely_done);
   const suggestions: CourseSuggestion[] = [
     { id: "sg-review", kind: "unblock", text: "Ask Priya to review PR #935", why: "Priya changed these files most lately and has no reviews waiting.", evidence: [{ text: "Priya reviewed the last 3 changes to this file", repo: "acme/web", path: "web/src/address/autocomplete.ts" }], action: { kind: "ask_review", label: "Ask Priya to review" }, keys: ["ACME-436"] },
     { id: "sg-fix", kind: "stuck", text: "Let CoderHelm fix the failing check", why: "The same check was fixed the same way twice this month.", evidence: [], action: { kind: "fix", label: "Ask CoderHelm to fix it" }, keys: ["ACME-438"] },
@@ -105,12 +114,12 @@ export function week(view: "mine" | "everyone", now: number, opts: { forecast?: 
       workdays_left: days.left,
       workdays_total: days.total,
       by_stage: by,
-      likely_done: mode === "early" || mode === "undone" ? null : likely(4.1),
-      at_risk: at_risk.map((i) => ({ key: i.key, reason: rank[i.stage] ? "More is open than the team's pace covers." : "Not started, and low in the order." })),
+      likely_done: none ? null : f.likely_done,
+      at_risk: at_risk.map((i) => ({ key: i.key, reason: rank[i.stage] ? "In progress, but more is open than usually finishes from here." : "Not started, and low in the order." })),
       days_left: 4,
-      pace: mode === "early" || mode === "undone" ? { state: "thin" } : { state: "ok", per_day: pace, sprints: 3, finished: 123, yours: view === "mine" },
-      basis: mode === "early" || mode === "undone" ? (mode === "undone" ? "Done tickets aren't counted yet, so there is no forecast." : "Not enough history to forecast yet: it needs at least two finished sprints.") : basis,
-      ...(opts.fields === false ? {} : { range: mode === "early" || mode === "undone" ? null : { low: likely(3.3), high: likely(4.9) }, added: view === "everyone" ? { tickets: 6, points: 11, keys: ["ACME-403", "ACME-408", "ACME-415", "ACME-424", "ACME-431", "ACME-440"] } : null }),
+      pace: none ? { state: "thin" } : f.pace,
+      basis: mode === "undone" ? "Done tickets aren't counted yet, so there is no forecast." : mode === "early" ? "Not enough history to forecast yet: it needs at least two finished sprints about as long as this one." : f.basis,
+      ...(opts.fields === false ? {} : { range: none ? null : f.range, added: view === "everyone" ? { tickets: 6, points: 11, keys: ["ACME-403", "ACME-408", "ACME-415", "ACME-424", "ACME-431", "ACME-440"] } : null }),
     },
     items,
     rules: [],

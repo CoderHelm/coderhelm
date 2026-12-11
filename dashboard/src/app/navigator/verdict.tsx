@@ -61,6 +61,7 @@ export function Verdict({ data, filters, show, onShow }: { data: CourseData; fil
             {v.why}
           </p>
         )}
+        {v.why && v.state !== "ended" && f.likely_done != null && f.pace?.past?.length ? <PastSprints past={f.pace.past} open={f.total - (f.done ?? 0)} /> : null}
         {total > 0 && (
           <div className="mt-5 space-y-4">
             <Line name="Tickets" value={doneKnown(f) ? `${f.done} of ${f.total} done` : `${f.total} open`}>
@@ -118,6 +119,24 @@ export function Verdict({ data, filters, show, onShow }: { data: CourseData; fil
         )}
       </div>
     </section>
+  );
+}
+
+/** What the forecast is the average of, so anyone can check it. */
+function PastSprints({ past, open }: { past: { name: string; more: number }[]; open: number }) {
+  return (
+    <details className="mt-2 text-sm text-fg-muted" data-testid="navigator-past">
+      <summary className={`inline-block cursor-pointer rounded text-fg-secondary underline underline-offset-4 ${focusRing}`}>Sprint by sprint</summary>
+      <ul className="mt-2 max-w-md space-y-1">
+        {past.map((s, n) => (
+          <li key={n} className="flex justify-between gap-4">
+            <span className="min-w-0 [overflow-wrap:anywhere]">{s.name}</span>
+            <span className="shrink-0 text-numeric text-fg-secondary">{s.more} more</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2">The forecast is their average. {past.some((s) => s.more > open) ? `${open === 1 ? "Only 1 ticket is" : `Only ${open} tickets are`} open now, so no sprint counts for more than ${open}.` : "None counts for more than what is open now."}</p>
+    </details>
   );
 }
 
