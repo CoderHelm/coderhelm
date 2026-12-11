@@ -1,6 +1,7 @@
 "use client";
 
-// Give to CoderHelm: the preview first, then the start. One ticket (with the
+// Give to CoderHelm: the preview first, then the start. One ticket (with its
+// details and how CoderHelm would do it, made only on request; with the
 // plan its newest run wrote, step by step, or what happens: with "Pause
 // after the plan" the run plans only and waits for an OK) or several at
 // once from the summary line (a checked list). Nothing starts until the
@@ -22,6 +23,7 @@ import { foryouApi, type GivePreview, type Ticket } from "@/lib/foryou";
 import { settle, type CourseData } from "@/lib/navigator";
 import { afterWords, giveTicket, holdsIn, holdsOf, holdsWords, metWords, sameAs, suggestedStart, takesStart, unseenDeploy, waitingFor, waitWords, type Hold, type Start } from "@/lib/start";
 import { StartPicker, type After } from "../navigator/start-picker";
+import { TicketDetailsSections } from "../navigator/ticket-details";
 import { FitBadge, Mark } from "./parts";
 import { StepList } from "./plan";
 
@@ -227,6 +229,7 @@ export function GiveSheet({
               {preview.points != null && <span className="rounded border border-line-strong px-1.5 text-xs text-fg-secondary">{preview.points} pt</span>}
               <span className="text-fg-muted">Nothing starts until you confirm</span>
             </p>
+            <TicketDetailsSections ticketKey={one} open={!!target} givable />
             <fieldset className="space-y-2" data-testid="fy-start">
               <legend className="mb-2 text-section-title text-fg">When should CoderHelm start?</legend>
               {!ready || !choice ? (
