@@ -15,7 +15,7 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Six things CoderHelm looks for.** A repo's wait for a first review moving a lot; the org's time to merge moving, and the repo behind it; CoderHelm's pull requests waiting much longer for a first review than people's; CoderHelm's pull requests closing with nobody having reviewed them; big pull requests taking far longer in your own history; and old open pull requests piling up in one repo.
 - **Quiet unless it matters.** An insight shows only when the change is large and enough pull requests back it, at most five, the strongest first. Otherwise the page says "Nothing unusual in the last 30 days." Insights are worked out by fixed rules from your history; no AI model writes them.
 - **The pull requests behind each one.** "See the N pull requests" opens them in place, each with how long it waited or took, and each opening on GitHub.
-- **Trends one click away.** The merge rate, how fast pull requests merge and how many are open are under **Trends**, unchanged except that they no longer say Better or Worse. See [the docs](/getting-started/pull-requests-overview/#insights).
+- **Trends one click away.** The merge rate, how fast pull requests merge and how many are open are under **Trends**, unchanged except that they no longer say Better or Worse. See [the docs](/getting-started/pull-requests-overview/#insights) and [coderhelm-platform#1092](https://github.com/CoderHelm/coderhelm-platform/pull/1092).
 
 ## December 11, 2026: For you says the one thing to do next
 
