@@ -143,6 +143,14 @@ for (const [w, size] of Object.entries(SIZES)) {
   }
 }
 
+test("a phone opens on the headline, never scrolled down", async ({ page }) => {
+  await open(page, "normal", SIZES[390]);
+  await page.waitForTimeout(500);
+  const scrolled = await page.evaluate(() => Math.max(window.scrollY, ...Array.from(document.querySelectorAll("main, main *")).map((e) => e.scrollTop)));
+  expect(scrolled).toBe(0);
+  await expect(page.getByTestId("headline-text")).toBeInViewport();
+});
+
 test("landmarks and names for a screen reader", async ({ page }) => {
   await open(page, "normal");
   await expect(page.getByRole("heading", { level: 2, name: overview("normal").headline.text })).toBeVisible();

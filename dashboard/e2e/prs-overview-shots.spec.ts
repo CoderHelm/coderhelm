@@ -32,6 +32,11 @@ for (const [w, size] of Object.entries(SIZES)) {
       await mockOverview(page, s);
       await page.goto("/prs/overview?org=acme");
       await expect(page.getByTestId(s === "empty" ? "overview-empty" : "overview-body")).toBeVisible();
+      // The first screen as a person opens it, before anything is clicked.
+      fs.mkdirSync(DIR!, { recursive: true });
+      await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: path.join(DIR!, `after-overview-${s}-${w}-opened.png`) });
       if (s === "normal") {
         await page.getByTestId("fate-dropped").click();
         await page.getByTestId("overview-details").locator("summary").click();
