@@ -79,7 +79,7 @@ test("a kept page from before the signals, with its pending flag, draws and look
   });
   await notFramework(page);
   await expect.poll(() => reads, { timeout: 15_000 }).toBeGreaterThan(1);
-  await expect(page.getByRole("heading", { name: /^Also waiting on you/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Yours now/ })).toBeVisible();
   expect(errors).toEqual([]);
   await shot(page, "kept-signals-pending");
 });
@@ -97,8 +97,8 @@ test("the GitHub broker down: the part says it is slow and retrying, the rest st
   await expect(page.getByTestId("fy-sources")).toContainText("Pull requests couldn’t be read just now, so something may be missing. This page looks again by itself.");
   await expect(page.getByTestId("fy-sources")).not.toContainText("didn't answer in time");
   await expect(page.getByTestId("fy-quiet")).toContainText("couldn\u2019t be checked");
-  await expect(page.getByTestId("fy-quiet")).not.toContainText("You’re clear");
-  await expect(page.getByRole("heading", { name: /^Your sprint/ })).toBeVisible();
+  await expect(page.getByTestId("fy-quiet")).not.toContainText("Nothing needs you");
+  await expect(page.getByTestId("fy-sprint-toggle")).toContainText("Your sprint");
   expect(errors).toEqual([]);
   await shot(page, "broker-down");
 });

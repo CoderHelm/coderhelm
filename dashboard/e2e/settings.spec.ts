@@ -469,7 +469,7 @@ test("Instructions keeps its three pages as tabs: Conventions, Rules and Voice",
   }
 });
 
-test("the Settings menu filters by name and description, and / jumps to it", async ({ page }) => {
+test("the Settings search finds pages and the settings on them, and / jumps to it", async ({ page }) => {
   await mockApi(page, { role: "admin" });
   await page.goto("/settings/");
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
@@ -478,12 +478,14 @@ test("the Settings menu filters by name and description, and / jumps to it", asy
   await expect(filter).toBeFocused();
   await filter.fill("jira");
   const menu = page.getByRole("navigation", { name: "Settings" });
-  await expect(menu.getByRole("link")).toHaveCount(1);
-  await expect(menu.getByRole("link", { name: /^Integrations/ })).toBeVisible();
+  // The page first, then the settings on pages that mention it.
+  await expect(menu.getByRole("link").first()).toContainText("Integrations");
+  await expect(menu.getByRole("link", { name: /^Jira/ })).toContainText("Integrations and data, Integrations");
+  await expect(menu.getByRole("link", { name: /^Where plan tasks go/ })).toBeVisible();
   await filter.fill("nothing like this");
   await expect(menu.getByText("No setting matches")).toBeVisible();
   await filter.fill("");
-  await expect(menu.getByRole("link", { name: "Overview" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Notifications" })).toBeVisible();
 });
 
 test("limits on one run: saved on their own, empty is the default, and they never touch the monthly limits", async ({ page }) => {

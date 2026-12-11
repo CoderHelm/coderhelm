@@ -9,7 +9,7 @@
 // rest isn't served yet.
 
 import { ApiError, request } from "@/lib/api";
-import { countMoves } from "@/lib/foryou-moves";
+import { countTurns } from "@/lib/foryou-turns";
 import { looksLikeForYou, normalizeForYou, normalizeStuck } from "@/lib/foryou-shape";
 import { forgetOlderCount, loadDecisions, loadOlderNeeds, type NeedRowData } from "@/lib/foryou-sources";
 
@@ -267,17 +267,20 @@ export type SectionKey = "needs" | "sprint" | "working" | "waiting" | "later";
 export type RailKey = "stats" | "accounts";
 
 export const SECTIONS: { key: SectionKey; label: string }[] = [
-  { key: "needs", label: "Your move" },
+  { key: "needs", label: "Yours now" },
+  { key: "waiting", label: "Waiting on others" },
+  { key: "working", label: "With CoderHelm" },
   { key: "sprint", label: "Your sprint" },
-  { key: "working", label: "CoderHelm is working for you" },
-  { key: "waiting", label: "Your pull requests waiting on others" },
-  { key: "later", label: "Snoozed and old" },
+  { key: "later", label: "Older and snoozed" },
 ];
 
 export const RAIL: { key: RailKey; label: string }[] = [
   { key: "stats", label: "Your numbers" },
   { key: "accounts", label: "Connected accounts" },
 ];
+
+/** What a person can hide: everything but Do this next and Yours now, which are the page. */
+export const HIDEABLE: { key: string; label: string }[] = [...SECTIONS.filter((s) => s.key !== "needs"), ...RAIL];
 
 export const LANDINGS: { key: Layout["landing"]; label: string }[] = [
   { key: "foryou", label: "For you" },
@@ -496,7 +499,7 @@ export async function loadForYou(): Promise<ForYou> {
   const r = (await loadForYouMain())!;
   const d = r.fallback ? null : await loadDecisions(r.decisions_read).catch(() => ({ rows: [], sources: [] }));
   const out = withExtras(r, d, null);
-  rememberCount(countMoves(out));
+  rememberCount(countTurns(out));
   return out;
 }
 
@@ -600,7 +603,7 @@ export async function forYouCount(opts: { light?: boolean } = {}): Promise<numbe
       // costs one request per page and the two numbers agree. A wide screen on an older backend
       // shows no count; a phone reads the other pages' count instead.
       const raw = await request<unknown>("/api/foryou");
-      return looksLikeForYou(raw) ? countMoves(normalizeForYou(raw)) : 0;
+      return looksLikeForYou(raw) ? countTurns(normalizeForYou(raw)) : 0;
     } catch (e) {
       if (!old(e) || opts.light) throw e;
       const { olderNeedsCount } = await import("@/lib/foryou-sources");

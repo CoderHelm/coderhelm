@@ -837,7 +837,8 @@ test("small screens: the menu opens, navigates and closes with Escape", async ({
 
   // On a settings page the drawer is Settings' own menu.
   await menuButton.click();
-  await menu.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Overview" }).click();
+  // The Settings title is the overview.
+  await menu.getByTestId("settings-title").click();
   await expect(page).toHaveURL(/\/settings\/?$/);
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
