@@ -156,13 +156,12 @@ test("a member sees only the pages they can open, and search finds nothing behin
   await expect(nav.getByText("No setting matches")).toBeVisible();
 });
 
-test("on a short window the menu says what is further down, and the current page is in view", async ({ page }) => {
+test("on a short window the menu says how many more pages are below, and the current page is in view", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await page.goto("/settings/notifications");
-  const more = page.getByTestId("settings-further-down");
-  await expect(more).toContainText("Further down:");
-  await expect(more).toContainText("Alerts and events");
+  const more = page.getByTestId("settings-more-below");
+  await expect(more).toHaveText(/^\d+ more below$/);
   await more.click();
   await expect(menu(page).getByRole("link", { name: "Deliveries" })).toBeInViewport();
   await page.goto("/settings/deliveries");

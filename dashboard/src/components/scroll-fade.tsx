@@ -26,7 +26,7 @@ export function ScrollFade({
   /** Classes for the scrolling box itself. */
   innerClassName?: string;
   fadeFrom?: string;
-  /** False when the content says what is past the end itself (Settings' "Further down"). */
+  /** False when the content says what is past the end itself (Settings' "4 more below"). */
   endFade?: boolean;
   testId?: string;
 }) {

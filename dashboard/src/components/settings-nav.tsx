@@ -218,7 +218,7 @@ export function SettingsSidebarNav({
           </div>
         )}
       </nav>
-      {!searching && <FurtherDown groups={groups.map((g) => ({ id: g.id, label: g.label }))} />}
+      {!searching && <MoreBelow groups={groups.map((g) => ({ id: g.id, label: g.label }))} />}
     </div>
   );
 }
@@ -254,24 +254,27 @@ function SearchResults({ query, results, current, onPick }: { query: string; res
 }
 
 /**
- * When groups are below the bottom of the menu, say which, so the menu is
- * plainly longer than the window (a fade alone hid them). Pressing it scrolls
- * to the first group out of view.
+ * When pages are below the bottom of the menu, say how many ("4 more below"),
+ * so the menu is plainly longer than the window (a fade alone hid them).
+ * Pressing it scrolls to the first group out of view.
  */
-function FurtherDown({ groups }: { groups: { id: string; label: string }[] }) {
+function MoreBelow({ groups }: { groups: { id: string; label: string }[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<{ id: string; label: string }[]>([]);
+  const [count, setCount] = useState(0);
   const key = groups.map((g) => g.id).join(" ");
 
   const measure = useCallback(() => {
     const area = ref.current?.closest<HTMLElement>("[data-scroll-fade]");
     if (!area) return;
     const bottom = area.getBoundingClientRect().bottom - (ref.current?.offsetHeight ?? 0);
-    const last = area.querySelector<HTMLElement>("[data-settings-group]:last-of-type li:last-child");
-    const more = !!last && last.getBoundingClientRect().bottom > bottom + 1;
+    // Pages whose row is not wholly in view above the line.
+    const below = [...area.querySelectorAll<HTMLElement>("[data-settings-group] li")].filter((li) => li.getBoundingClientRect().bottom > bottom + 1).length;
+    setCount(below);
+    const more = below > 0;
     // Named: the groups that start below the fold; the one you're in is in view already.
-    const below = more ? groups.filter((g) => (area.querySelector<HTMLElement>(`#settings-nav-${g.id}`)?.getBoundingClientRect().bottom ?? 0) > bottom) : [];
-    const next = more ? (below.length ? below : [{ id: "", label: "" }]) : [];
+    const groupsBelow = more ? groups.filter((g) => (area.querySelector<HTMLElement>(`#settings-nav-${g.id}`)?.getBoundingClientRect().bottom ?? 0) > bottom) : [];
+    const next = more ? (groupsBelow.length ? groupsBelow : [{ id: "", label: "" }]) : [];
     setHidden((prev) => (prev.map((g) => g.id).join() === next.map((g) => g.id).join() ? prev : next));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -307,13 +310,13 @@ function FurtherDown({ groups }: { groups: { id: string; label: string }[] }) {
         <button
           type="button"
           onClick={scroll}
-          data-testid="settings-further-down"
+          data-testid="settings-more-below"
           className={`flex w-full min-w-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1 text-left text-xs text-fg-secondary hover:bg-hover hover:text-fg max-md:min-h-12 max-md:px-3 max-md:text-sm ${focusRing}`}
         >
           <span aria-hidden="true" className="shrink-0 rotate-90 scale-75">
             <ChevronRightIcon />
           </span>
-          <span className="min-w-0 truncate">{hidden[0]?.id ? `Further down: ${hidden.map((g) => g.label).join(", ")}` : "Further down"}</span>
+          <span className="min-w-0">{count} more below</span>
         </button>
       )}
     </div>
