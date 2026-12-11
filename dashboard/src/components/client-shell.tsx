@@ -4,8 +4,8 @@ import { can } from "@/lib/capabilities";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { api, ApiError, TEAM_MOVED, TWO_FACTOR_REQUIRED, movedUrl, type SignInSenders, type UsageInfo, type Banner, type TeamInfo, type DailyLimits } from "@/lib/api";
-import { DAILY_LIMITS_CHANGED, resetTime } from "@/components/daily-limits";
+import { api, ApiError, TEAM_MOVED, TWO_FACTOR_REQUIRED, movedUrl, type SignInSenders, type UsageInfo, type Banner, type TeamInfo } from "@/lib/api";
+import { DAILY_LIMITS_CHANGED } from "@/components/daily-limits";
 import { pushToDataLayer } from "@/lib/gtm";
 import { formatTokens, formatWhenLocal, limitName, limitPct, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
 import { TokenMeters } from "@/components/token-meters";
@@ -143,8 +143,6 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const pluginsOn = usePluginsFlag() === "on";
   const [usage, setUsage] = useState<UsageInfo | null>(null);
-  // Admins and owners hear when a daily limit pauses automatic work.
-  const [daily, setDaily] = useState<DailyLimits | null>(null);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [teams, setTeams] = useState<TeamInfo[]>([]);
   const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
@@ -447,25 +445,17 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(USAGE_CHANGED, refresh);
   }, []);
 
-  // The daily limits, for admins: read on sign-in, every few minutes and
-  // after one changes, never on every page (they read a fortnight of days).
-  const seesLimits = !!user && can(user, "budget");
+  // A daily limit's banner (admins) comes with the others: read them again
+  // when a limit changes, so a resume or a raised limit clears it at once.
   useEffect(() => {
-    if (!seesLimits) return;
-    // An answer without the limits (an older gateway) shows nothing.
-    const read = () =>
+    const again = () =>
       api
-        .getDailyLimits()
-        .then((d) => setDaily(d && d.team && Array.isArray(d.features) ? d : null))
+        .getBanners()
+        .then((r) => setBanners(r.banners ?? []))
         .catch(() => {});
-    read();
-    const t = setInterval(read, 5 * 60_000);
-    window.addEventListener(DAILY_LIMITS_CHANGED, read);
-    return () => {
-      clearInterval(t);
-      window.removeEventListener(DAILY_LIMITS_CHANGED, read);
-    };
-  }, [seesLimits]);
+    window.addEventListener(DAILY_LIMITS_CHANGED, again);
+    return () => window.removeEventListener(DAILY_LIMITS_CHANGED, again);
+  }, []);
 
   // Name the tab after the page (the top bar does it once a page shows; this
   // covers the screens before it). React hoists <title> into the head.
@@ -622,7 +612,6 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
               return w && !dismissedBanners.has(warnBannerId(usage?.month, w)) ? w : undefined;
             })()}
             month={usage?.month}
-            daily={daily && !dismissedBanners.has(dailyBannerId(daily)) ? daily : null}
             canRaise={can(user, "budget")}
             onLimitPage={pathname.replace(/\/+$/, "") === "/settings/budget"}
             onDismiss={dismissBanner}
@@ -2168,34 +2157,16 @@ function linkWords(text: string): string {
  * limit, then errors, warnings, notes), in one line with Details for the
  * rest, so a page never starts half a screen down. "1 more" says others wait.
  */
-/** One dismissal per day of the daily limits' banner. */
-function dailyBannerId(d: DailyLimits): string {
-  return `daily-limit-banner-${d.day}`;
-}
-
-/** What the daily limits' banner says, or null when nothing is paused today. */
-export function dailyPauseTitle(d: DailyLimits): string | null {
-  const until = resetTime(d.resets_at);
-  if (d.team.paused) return `The team's daily limit is reached, so automatic work is paused until ${until}`;
-  const paused = d.features.filter((f) => f.paused && !f.off);
-  if (paused.length === 1) return `${paused[0].label} reached its daily limit, so its automatic work is paused until ${until}`;
-  if (paused.length > 1) return `${paused.length} features reached their daily limits, so their automatic work is paused until ${until}`;
-  return null;
-}
-
 function ShellBanners({
   banners,
   limit,
   month,
   warn,
-  daily,
   canRaise,
   onLimitPage,
   onDismiss,
 }: {
   banners: Banner[];
-  /** The daily limits (admins), when its banner isn't dismissed today. */
-  daily?: DailyLimits | null;
   limit: ReturnType<typeof reachedLimit>;
   /** A limit at 80% or 95% (never a reached one), for admins and owners. */
   warn?: ReturnType<typeof warnedLimit>;
@@ -2226,22 +2197,6 @@ function ShellBanners({
       action: onLimitPage ? null : (
         <Link href="/settings/budget" className={buttonClass("primary", "sm")}>
           {canRaise ? "Raise the limit" : "See usage"}
-        </Link>
-      ),
-    });
-  }
-  const dayTitle = !limit && daily ? dailyPauseTitle(daily) : null;
-  if (daily && dayTitle) {
-    items.push({
-      id: dailyBannerId(daily),
-      type: "warning",
-      testId: "daily-limit-banner",
-      dismissible: true,
-      title: dayTitle,
-      detail: <>It starts again by itself when the day turns, or as soon as an admin resumes it or changes the limit. Chat isn&apos;t paused.</>,
-      action: onLimitPage ? null : (
-        <Link href="/settings/budget#daily-limits" className={buttonClass("secondary", "sm")}>
-          Daily limits
         </Link>
       ),
     });

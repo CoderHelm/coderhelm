@@ -159,22 +159,40 @@ test("a limit that isn't an amount is never sent", async ({ page }) => {
   expect(calls.some((c) => c.method === "PUT")).toBe(false);
 });
 
+/** The banner the gateway adds for admins while a daily limit pauses work; counts how often it is read. */
+async function dailyBanner(page: Page, message: string) {
+  const read = { n: 0 };
+  await page.route(/\/api\/banners$/, (route) => {
+    read.n += 1;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ banners: [{ id: "daily-limit-2026-12-10", message, type: "warning", dismissible: true, link_text: "Daily limits", link_url: "/settings/budget#daily-limits" }] }),
+    });
+  });
+  return read;
+}
+
 test("a paused feature is resumed for today, and the banner says what is paused", async ({ page }) => {
   const calls = await mock(page);
+  const read = await dailyBanner(page, "App map reached its daily limit, so its automatic work is paused until 00:00 UTC. Chat isn't paused.");
   const s = await open(page);
-  const banner = page.getByTestId("daily-limit-banner");
-  await expect(banner).toContainText("App map reached its daily limit, so its automatic work is paused until 7:00 PM EST");
-  await expect(banner).toContainText("Chat isn't paused.");
+  const banner = page.getByTestId("site-banner");
+  await expect(banner).toContainText("App map reached its daily limit, so its automatic work is paused until 00:00 UTC. Chat isn't paused.");
+  const before = read.n;
   await s.getByTestId("daily-limit-app_map").getByRole("button", { name: "Resume today" }).click();
   await expect(page.getByText("App map resumed for today")).toBeVisible();
   expect(calls.find((c) => c.path === "/api/usage/watch")?.body).toEqual({ feature: "app_map", resume: true });
+  // The banners are read again at once, so a lifted pause leaves no stale banner.
+  await expect.poll(() => read.n).toBeGreaterThan(before);
 });
 
 test("the whole team at its limit pauses all automatic work, and says so", async ({ page }) => {
   await mock(page, { ...LIMITS, team: { usd: 60, spent_usd: 61.85, paused: true, resumed: false } });
+  await dailyBanner(page, "The team's daily limit is reached, so automatic work is paused until 00:00 UTC. Chat isn't paused.");
   const s = await open(page);
   await expect(s.getByTestId("daily-limit-team")).toContainText("Paused until 7:00 PM EST");
-  await expect(page.getByTestId("daily-limit-banner")).toContainText("The team's daily limit is reached, so automatic work is paused until 7:00 PM EST");
+  await expect(page.getByTestId("site-banner")).toContainText("The team's daily limit is reached");
 });
 
 test("the App map's settings: what a rebuild costs, how often pushes rebuild it, and why it is held", async ({ page }) => {
