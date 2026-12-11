@@ -979,8 +979,8 @@ function Sidebar({
     const i = item.getBoundingClientRect();
     // In Settings the menu's header stays pinned at the top of the area.
     const top = a.top + (nav?.querySelector<HTMLElement>("[data-settings-sticky]")?.offsetHeight ?? 0);
-    // In Settings a "More below" line is pinned at the bottom of the area.
-    const bottom = a.bottom - (nav?.querySelector<HTMLElement>('[data-testid="settings-more-below"]')?.offsetHeight ?? 0);
+    // In Settings a "Further down" line is pinned at the bottom of the area.
+    const bottom = a.bottom - (nav?.querySelector<HTMLElement>('[data-testid="settings-further-down"]')?.offsetHeight ?? 0);
     if (i.bottom > bottom - 24) area.scrollTop += i.bottom - bottom + 48;
     else if (i.top < top) area.scrollTop -= top - i.top + 8;
   }, [pathname, user]);

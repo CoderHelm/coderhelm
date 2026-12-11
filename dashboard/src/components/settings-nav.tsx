@@ -76,6 +76,9 @@ function escapeIsTaken(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return true;
   const t = e.target as HTMLElement | null;
   if (t?.closest("input, textarea, select, [contenteditable=true], [role=combobox]")) return true;
+  // Only from the page itself or the Settings menu: inside the page's own controls, Escape is theirs.
+  const active = document.activeElement;
+  if (active && active !== document.body && !active.closest('[data-testid="settings-nav"]')) return true;
   if (document.querySelector("[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-radix-popper-content-wrapper], [aria-haspopup][aria-expanded=true]")) return true;
   // Unsaved changes stay: the save bar says how many.
   return [...document.querySelectorAll('[role=region][aria-label="Save changes"]')].some((bar) => /unsaved change|Not saved/.test(bar.textContent ?? ""));
@@ -118,8 +121,9 @@ export function SettingsSidebarNav({
       e.preventDefault();
       router.push(readSettingsReturn().href);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Capture: seen before a dialog or menu handles Escape and leaves the page.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [router]);
 
   const results = searchSettings(query, visible);
@@ -207,7 +211,7 @@ export function SettingsSidebarNav({
           </div>
         )}
       </nav>
-      {!searching && <MoreBelow groups={groups.map((g) => ({ id: g.id, label: g.label }))} />}
+      {!searching && <FurtherDown groups={groups.map((g) => ({ id: g.id, label: g.label }))} />}
     </div>
   );
 }
@@ -247,7 +251,7 @@ function SearchResults({ query, results, current, onPick }: { query: string; res
  * plainly longer than the window (a fade alone hid them). Pressing it scrolls
  * to the first group out of view.
  */
-function MoreBelow({ groups }: { groups: { id: string; label: string }[] }) {
+function FurtherDown({ groups }: { groups: { id: string; label: string }[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState<{ id: string; label: string }[]>([]);
   const key = groups.map((g) => g.id).join(" ");
@@ -296,13 +300,13 @@ function MoreBelow({ groups }: { groups: { id: string; label: string }[] }) {
         <button
           type="button"
           onClick={scroll}
-          data-testid="settings-more-below"
+          data-testid="settings-further-down"
           className={`flex w-full min-w-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1 text-left text-xs text-fg-secondary hover:bg-hover hover:text-fg max-md:min-h-12 max-md:px-3 max-md:text-sm ${focusRing}`}
         >
           <span aria-hidden="true" className="shrink-0 rotate-90 scale-75">
             <ChevronRightIcon />
           </span>
-          <span className="min-w-0 truncate">{hidden[0]?.id ? `More below: ${hidden.map((g) => g.label).join(", ")}` : "More below"}</span>
+          <span className="min-w-0 truncate">{hidden[0]?.id ? `Further down: ${hidden.map((g) => g.label).join(", ")}` : "Further down"}</span>
         </button>
       )}
     </div>

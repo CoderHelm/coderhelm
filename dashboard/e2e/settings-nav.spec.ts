@@ -10,6 +10,11 @@ import { searchSettings, SETTINGS_FINDS, SETTINGS_GROUPS, settingsGroupFor, sett
 const menu = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("navigation", { name: "Settings" });
 const crumbs = (page: Page) => page.getByRole("navigation", { name: "Breadcrumb" });
 
+/** The shell has noted this page as the one Settings returns to. */
+async function remembered(page: Page, path: string) {
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("coderhelm.settingsReturn") ?? "")).toContain(path);
+}
+
 async function open(page: Page, role: Role = "admin") {
   await mockApi(page, { role });
 }
@@ -85,6 +90,7 @@ test("Back returns to the page you came from, and so does Escape", async ({ page
   await expect(page.getByTestId("settings-back")).toHaveAttribute("href", "/");
 
   await page.goto("/navigator?view=board");
+  await remembered(page, "/navigator");
   await page.goto("/settings/workflow");
   const back = page.getByTestId("settings-back");
   await expect(back).toHaveText(/Back to Navigator/);
@@ -143,12 +149,12 @@ test("a member sees only the pages they can open, and search finds nothing behin
   await expect(nav.getByText("No setting matches")).toBeVisible();
 });
 
-test("on a short window the menu says what is below it, and the current page is in view", async ({ page }) => {
+test("on a short window the menu says what is further down, and the current page is in view", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await open(page);
   await page.goto("/settings/notifications");
-  const more = page.getByTestId("settings-more-below");
-  await expect(more).toContainText("More below:");
+  const more = page.getByTestId("settings-further-down");
+  await expect(more).toContainText("Further down:");
   await expect(more).toContainText("Alerts and events");
   await more.click();
   await expect(menu(page).getByRole("link", { name: "Deliveries" })).toBeInViewport();
@@ -160,6 +166,7 @@ test("390 wide: Settings is a list, each button says where it goes, and the list
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   await page.goto("/navigator");
+  await remembered(page, "/navigator");
   await page.goto("/settings");
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   const back = page.getByTestId("topbar-back");
