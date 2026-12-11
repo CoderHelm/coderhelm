@@ -2225,8 +2225,26 @@ export interface OpenWait {
   next: string;
 }
 
+/** One real run the nightly replay found would still hang under the current rules. */
+export interface ReplayHang {
+  run_id: string;
+  title: string;
+  why: string;
+}
+
+/** The last nightly replay of this install's own overdue runs. It stays in the install. */
+export interface WaitReplay {
+  /** When it ran, in epoch seconds. */
+  at: number;
+  replayed: number;
+  settled: number;
+  hangs: ReplayHang[];
+}
+
 export interface OpenWaits {
   waits: OpenWait[];
+  /** Null before the first nightly replay. */
+  replay: WaitReplay | null;
 }
 
 export interface StaleActivity {

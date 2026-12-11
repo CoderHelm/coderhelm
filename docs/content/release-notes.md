@@ -14,8 +14,14 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Up next.** The page opens on one thing to do, with its button and the reason it comes first. Everything else that is your move follows in four groups: answer CoderHelm, fix your pull requests, review for others, and decide on a security finding. Each row has one button, and the rest is in its menu.
 - **One count.** The sentence under the title, the rows and the number in the menu are the same count. Plans waiting for an OK and security findings only a person can settle are in it, and a row never shows in two places.
 - **Beside it:** what CoderHelm is doing for you and the step it is on, then your sprint, with one offer for the tickets CoderHelm can do. A run stopped for another reason, such as the team's token limit, says it is paused and why.
+- **The same words as Navigator.** A ticket in QA counts as in review on both pages, and both count the working days left.
 - **How big a review is.** A pull request you are asked to review says how many lines changed and about how long they take to read. Your own review time sits beside your team's, which names nobody.
 - **Old things move aside.** What nobody has touched for over 30 days folds into **Snoozed and old**, with one button to put it all away. See [For you](/getting-started/for-you). ([coderhelm-platform#1070](https://github.com/CoderHelm/coderhelm-platform/pull/1070))
+
+## December 10, 2026: a plan's section menu opens what you click
+
+- **On this page opens the section.** On a plan, clicking Spec, Details or What done means opens that part if it is folded, brings it into view and highlights it for a moment, even on a short plan that has nothing to scroll. A link to one section opens it too.
+- **File names in What done means read as code** instead of showing their backticks.
 
 ## December 10, 2026: Set the limits on one run from the Token limit page
 
