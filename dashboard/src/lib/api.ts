@@ -904,6 +904,10 @@ export const api = {
   /** Sets (or with null clears) a feature's daily limit, or resumes a paused feature for the day. */
   updateUsageWatch: (body: { feature: string; ceiling_usd: number | null } | { feature: string; resume: true }) =>
     request<void>("/api/usage/watch", { method: "PUT", body: JSON.stringify(body) }),
+  /** The Token limit page's daily limits: the team's, each feature's, the features turned off, and today's use against each. */
+  getDailyLimits: () => request<DailyLimits>("/api/usage/daily-limits"),
+  /** Saves every daily limit together; answers with them as saved. */
+  updateDailyLimits: (body: DailyLimitsInput) => request<DailyLimits>("/api/usage/daily-limits", { method: "PUT", body: JSON.stringify(body) }),
 
   // Token limits: three monthly limits, each optional.
   getBudget: () => request<BudgetInfo>("/api/settings/budget"),
@@ -1470,6 +1474,9 @@ export const api = {
    * running the answer is 409 (`already_building`) with that build's status.
    */
   rebuildAppMap: () => request<{ status?: AppMapStatus } | undefined>(`/api/app-map/rebuild`, { method: "POST" }),
+  /** How often pushes rebuild the map, what that cost this week, and its daily limit (admins). */
+  getAppMapSettings: () => request<AppMapSettings>(`/api/app-map/settings`),
+  updateAppMapSettings: (body: { quiet_minutes: number; every_hours: number }) => request<AppMapSettings>(`/api/app-map/settings`, { method: "PUT", body: JSON.stringify(body) }),
   getReviewerConfig: (repo: string) =>
     request<ReviewerConfig>(`/api/reviewer/config/${repo}`),
   updateReviewerConfig: (repo: string, config: ReviewerConfig & ChannelsInput) =>
@@ -3099,10 +3106,13 @@ export interface RunWaitingOn {
 /**
  * A run held by the monthly token limit. `token_limit`: it stopped mid-run at
  * the limit. `token_room`: a new run waits because the room left is less than
- * a run like it takes.
+ * a run like it takes. `daily_limit`: a daily limit (its feature's, the
+ * team's, or the feature turned off) refused a call; `limit` names who it
+ * holds, `max` is the limit in cents (0: turned off), and it goes on at the
+ * day's turn.
  */
 export interface RunPause {
-  kind: "token_limit" | "token_room" | (string & {});
+  kind: "token_limit" | "token_room" | "daily_limit" | (string & {});
   /** The limit's label ("new tokens"). */
   limit: string;
   /** Tokens used this month. */
@@ -3730,6 +3740,58 @@ export interface FeatureUsage {
   tokens_out: number;
 }
 
+/** One feature's daily limit on the Token limit page. */
+export interface DailyLimitFeature {
+  feature: string;
+  label: string;
+  /** The team's own limit in dollars, or null for the default. */
+  set_usd: number | null;
+  /** What applies when the team sets nothing: a multiple of a usual day, never under a floor. */
+  default_usd: number;
+  /** The limit in force. */
+  usd: number;
+  usual_day_usd: number;
+  spent_usd: number;
+  calls: number;
+  /** Turned off by an admin: its automatic work doesn't start. */
+  off: boolean;
+  /** Its limit holds it for the rest of the UTC day. */
+  paused: boolean;
+  resumed: boolean;
+}
+
+/** The daily limits on automatic work, and today's (UTC) use against each. */
+export interface DailyLimits {
+  day: string;
+  resets_at: string | null;
+  default: { factor: number; floor_usd: number; baseline_days: number };
+  /** The team's own limit on every feature's automatic work together (null: none). */
+  team: { usd: number | null; spent_usd: number; paused: boolean; resumed: boolean };
+  features: DailyLimitFeature[];
+  /** Work a person asks for in the moment: never paused. */
+  exempt: { feature: string; label: string; spent_usd: number }[];
+}
+
+export interface DailyLimitsInput {
+  team_usd: number | null;
+  features: { feature: string; usd: number | null; off: boolean }[];
+}
+
+/** The App map's settings: how often pushes rebuild it, and what that cost this week. */
+export interface AppMapSettings {
+  rebuilds: { quiet_minutes: number; every_hours: number };
+  defaults: { quiet_minutes: number; every_hours: number };
+  week: { builds: number; each_usd: number; total_usd: number };
+  recent: { started: number; ended: number; state: "ready" | "failed" | "held" | string; usd: number }[];
+  /** Why a daily limit holds the map's work now (empty: none does), and until when (unix seconds). */
+  held: string;
+  held_until: number;
+  pushes_waiting_since: number;
+  /** The App map's row of the daily limits, or null when it couldn't be read. */
+  daily_limit: DailyLimitFeature | null;
+  limits_href: string;
+}
+
 /** A feature's daily limit, and where today (UTC) stands against it. */
 export interface UsageDailyLimit {
   usd: number;
@@ -3741,6 +3803,8 @@ export interface UsageDailyLimit {
   resumed: boolean;
   /** Today is over three times a usual day, and over a small floor. */
   over_usual: boolean;
+  /** Turned off on the Token limit page. */
+  off?: boolean;
 }
 
 /** One feature's spend in a period. */
@@ -7455,6 +7519,11 @@ export interface AppMapStatus {
   unread?: string[];
   /** That, in one plain line ("" when every repository could be read). */
   journeys_note?: string;
+  /** Why a daily limit holds the map's work ("" when none does), and when it goes on by itself (unix seconds). */
+  held?: string;
+  held_until?: number;
+  /** When pushes started waiting to be rebuilt together (unix seconds; 0 when none waits). */
+  pushes_waiting_since?: number;
 }
 
 /**

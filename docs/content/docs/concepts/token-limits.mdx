@@ -1,9 +1,33 @@
 ---
 title: Token limits
-description: Monthly caps for the team, limits on a single run, a daily limit for each feature, and where the tokens went in dollars.
+description: Daily limits for each feature and for the whole team, monthly caps, limits on a single run, and where the tokens went in dollars.
 ---
 
-Your team pays Anthropic directly for the tokens CoderHelm uses. **Token limit** (under Account) sets monthly caps so usage can't run away.
+Your team pays Anthropic directly for the tokens CoderHelm uses. **Token limit** (under Account) sets daily limits on automatic work and monthly caps so usage can't run away.
+
+## Daily limits
+
+The first section of the page, **Daily limits**, holds every daily limit in one place, in dollars, each with what was spent today (UTC) against it:
+
+- **Whole team.** One limit on every feature's automatic work together. Empty means no team limit, and each feature's own limit still holds.
+- **Each feature.** Ticket runs, PR reviews, PR follow-ups, security fix runs, the App map and the rest of the automatic work each have a row. Type an amount to set the feature's own limit; leave it empty for the default, which the row shows: four times the feature's usual day (the median of the last 14 days) and never under $25.
+- **On or off.** Each row has a switch. A feature that is turned off starts no automatic work at all until it is turned on again.
+
+Press **Save daily limits** to save them together. Every save is written to the team's audit log.
+
+When a feature reaches its limit, or the team reaches its own, the automatic work pauses until midnight UTC (the page shows that time in your own zone) and starts again by itself then. Admins get an email, and a banner says what is paused. Every automatic model call checks the limits before it starts: the App map's build, its descriptions and its journeys, reviews, follow-ups, security fixes, ticket runs and the rest. Nothing waits half way through a call: a run that meets a limit pauses with its work kept and goes on from where it was, its page saying why and until when, and the App map keeps the last map and says on its page that updates are paused and until when.
+
+**Resume today** lifts a pause for the rest of the day with one more day's limit from what had been spent, never with no limit at all.
+
+Work a person asks for in the moment is never paused and doesn't count toward the team's limit: Chat, plan chat and questions to a team agent. CoderHelm's own search embeddings aren't either.
+
+A single run has its own limits too, further down the page: see [Limits on a single run](#limits-on-a-single-run).
+
+### The App map's rebuilds
+
+A push to a default branch doesn't rebuild the App map straight away. Merges that land close together are one rebuild: it waits until the default branches have been quiet for 30 minutes, and starts at most once every 3 hours while merges keep landing. A rebuild works again only on the repositories whose default branch moved. An admin changes both numbers on the App map's **Settings** tab, which also shows how many rebuilds ran in the last 7 days and what one cost.
+
+## Monthly limits
 
 There are three limits, because the three kinds of token cost very different amounts:
 
@@ -58,11 +82,9 @@ The dollars are an estimate, not your bill:
 
 **How this is worked out** lists every model with its tokens, its price per million for each kind of token and its cost, down to the total. Search embeddings are counted apart and aren't in the total.
 
-### Daily limits
+### Daily limits in Where tokens went
 
-Each feature has a daily limit in dollars, so a loop can't spend a month in a night. The default is four times the feature's usual day (the median of the last 14) and never under $25. Under **Today**, each feature's row has a button with its limit, such as **Daily limit $25**, where an admin sets another one or goes back to the default.
-
-When a feature reaches its limit, its automatic work (runs, reviews, the app map, alerts, follow-ups and the other background work) pauses until midnight UTC, and the team's admins are emailed. It starts again by itself then, or when an admin presses **Resume today**. Chat, the Chat page and questions to a team agent are never paused. Under **Today**, a row says when the feature is close to its limit, paused, or over three times its usual day. A feature that is paused right now says so in every period.
+The same daily limits show here too. Under **Today**, each feature's row has a button with its limit, such as **Daily limit $25**, where an admin sets another one or goes back to the default, the same limit as in **Daily limits** above. A row says when the feature is close to its limit, paused, turned off, or over three times its usual day. A feature that is paused right now says so in every period.
 
 Once an hour each feature's spend is also compared with its usual. Admins get at most one email a day about it, and only when a feature was paused or its day is far over its usual.
 

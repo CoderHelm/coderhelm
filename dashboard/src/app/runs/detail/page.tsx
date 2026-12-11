@@ -1299,7 +1299,7 @@ function RunDetailInner() {
                     : run.status === "awaiting_ci"
                       ? "Waiting for the checks"
                       : pause
-                        ? pause.kind === "token_room" ? "Waiting for token room" : "Paused by the token limit"
+                        ? pause.kind === "token_room" ? "Waiting for token room" : pause.kind === "daily_limit" ? "Paused by a daily limit" : "Paused by the token limit"
                         : run.status === "needs_input"
                         ? "Waiting on a person"
                         : "What CoderHelm did"

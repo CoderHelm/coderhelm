@@ -109,6 +109,7 @@ export function Building({ status, now }: { status: AppMapStatus; now: number })
 
 /** The first map didn't build: where it stopped, and one way on. */
 export function Failed({ status, onRetry, canRetry, busy }: { status: AppMapStatus; onRetry: () => void; canRetry: boolean; busy: boolean }) {
+  if (status.held) return <HeldNote status={status} />;
   const where = BUILD_STEPS[Math.min(stepIndex(status.stage), 2)].label.toLowerCase();
   return (
     <Problem
@@ -119,6 +120,15 @@ export function Failed({ status, onRetry, canRetry, busy }: { status: AppMapStat
     >
       It stopped while {where}. Nothing else was changed.{" "}
       {canRetry ? "Try again; if it stops at the same step again, the technical details below say why." : "Ask an admin of your team to try again."}
+    </Problem>
+  );
+}
+
+/** A daily limit holds the map's work: why, and when it goes on by itself. */
+export function HeldNote({ status }: { status: AppMapStatus }) {
+  return (
+    <Problem title={`Updates are paused until ${clockTime(status.held_until ?? 0)} by a daily limit`} tone="warning" compact details={null} testId="app-map-held">
+      {status.held} This is the last map; pushes since then are rebuilt in one go when the limit lets it.
     </Problem>
   );
 }
@@ -140,9 +150,11 @@ export function BuiltBar({
   hint: ReactNode;
 }) {
   const updating = status.updating;
-  const updateFailed = !updating && status.last_build === "failed";
+  const held = !updating && !!status.held;
+  const updateFailed = !updating && !held && status.last_build === "failed";
   return (
     <div className="space-y-2">
+      {held && <HeldNote status={status} />}
       <div className="flex flex-wrap items-center justify-between gap-2" data-testid="app-map-built">
         <p className="text-sm text-fg-secondary">
           {updating ? (

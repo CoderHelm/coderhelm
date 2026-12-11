@@ -96,9 +96,10 @@ const WAITING_ON_YOU: RunLook = { label: "Waiting on you", tone: "waiting", grou
  * by itself when the month turns or the limit is raised, so it never reads as
  * waiting on a person.
  */
-const PAUSED: Record<"token_limit" | "token_room", RunLook> = {
+const PAUSED: Record<"token_limit" | "token_room" | "daily_limit", RunLook> = {
   token_limit: { label: "Paused", tone: "info", group: "waiting" },
   token_room: { label: "Waiting for token room", tone: "info", group: "waiting" },
+  daily_limit: { label: "Paused for today", tone: "info", group: "waiting" },
 };
 
 /**
@@ -116,7 +117,7 @@ export function runListLook(status: string | null | undefined, pause?: RunPause 
 /** The look of a run held by the token limit, or null when it isn't. */
 export function runPauseLook(status: string | null | undefined, pauseKind: string | null | undefined): RunLook | null {
   if (status !== "needs_input") return null;
-  return pauseKind === "token_limit" || pauseKind === "token_room" ? PAUSED[pauseKind] : null;
+  return pauseKind === "token_limit" || pauseKind === "token_room" || pauseKind === "daily_limit" ? PAUSED[pauseKind] : null;
 }
 
 /** What a run that needs a person is held on, from its hold reasons and its wait: CI failing, or work left unfinished. */

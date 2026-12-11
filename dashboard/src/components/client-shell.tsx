@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, ApiError, TEAM_MOVED, TWO_FACTOR_REQUIRED, movedUrl, type SignInSenders, type UsageInfo, type Banner, type TeamInfo } from "@/lib/api";
+import { DAILY_LIMITS_CHANGED } from "@/components/daily-limits";
 import { pushToDataLayer } from "@/lib/gtm";
 import { formatTokens, formatWhenLocal, limitName, limitPct, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
 import { TokenMeters } from "@/components/token-meters";
@@ -442,6 +443,18 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     const refresh = () => api.getUsage().then(setUsage).catch(() => {});
     window.addEventListener(USAGE_CHANGED, refresh);
     return () => window.removeEventListener(USAGE_CHANGED, refresh);
+  }, []);
+
+  // A daily limit's banner (admins) comes with the others: read them again
+  // when a limit changes, so a resume or a raised limit clears it at once.
+  useEffect(() => {
+    const again = () =>
+      api
+        .getBanners()
+        .then((r) => setBanners(r.banners ?? []))
+        .catch(() => {});
+    window.addEventListener(DAILY_LIMITS_CHANGED, again);
+    return () => window.removeEventListener(DAILY_LIMITS_CHANGED, again);
   }, []);
 
   // Name the tab after the page (the top bar does it once a page shows; this

@@ -56,6 +56,25 @@ const base: Handler = ({ method, path }) => {
       top: [spender({ repo: `${ORG}/${TOKEN}`, title: TOKEN }), spender({ kind: "run", repo: null, number: null, ticket: TOKEN, title: LONG_URL, run_id: "r_1", session_id: null })],
     };
   }
+  // The daily limits: an unbroken feature name, limits in the thousands, paused rows.
+  if (path === "/api/usage/daily-limits") {
+    const row = (feature: string, label: string, over: Record<string, unknown> = {}) => ({ feature, label, set_usd: 12_500.75, default_usd: 25, usd: 12_500.75, usual_day_usd: 3_125.5, spent_usd: 12_600.25, calls: 123_456, off: false, paused: true, resumed: false, ...over });
+    return {
+      day: "2026-01-15", resets_at: "2026-01-16T00:00:00+00:00", default: { factor: 4, floor_usd: 25, baseline_days: 14 },
+      team: { usd: 99_999.99, spent_usd: 99_999.99, paused: true, resumed: false },
+      features: [row("run", TOKEN), row("review", "PR reviews", { set_usd: null }), row("app_map", "App map", { off: true, paused: false }), row("feedback", "PR follow-ups", { resumed: true, paused: false })],
+      exempt: [{ feature: "brain", label: TOKEN, spent_usd: 1_234.56 }],
+    };
+  }
+  if (path === "/api/app-map/settings") {
+    return {
+      rebuilds: { quiet_minutes: 1440, every_hours: 168 }, defaults: { quiet_minutes: 30, every_hours: 3 },
+      week: { builds: 12_345, each_usd: 12_345.67, total_usd: 99_999.99 },
+      recent: [{ started: 1_768_400_000, ended: 1_768_401_000, state: "held", usd: 12_345.67 }],
+      held: `App map reached its daily limit ($12,500.75) and its automatic work is paused until 00:00 UTC. ${TOKEN}`, held_until: 1_768_521_600, pushes_waiting_since: 1_768_400_000,
+      daily_limit: null, limits_href: "/settings/budget#daily-limits",
+    };
+  }
   if (path === "/api/settings/budget") return { max_new_tokens: 10_000_000, max_cache_read_tokens: 60_000_000, max_cache_write_tokens: 8_000_000, legacy: false, max_tokens: 0, limit_counts_cache: false };
   // A shell banner on every page, with an unbroken token and a long link.
   if (path === "/api/banners") return { banners: [{ id: "b_wide", type: "warning", dismissible: true, message: `Scheduled maintenance for ${TOKEN}`, link_text: LONG_URL, link_url: LONG_URL }] };
