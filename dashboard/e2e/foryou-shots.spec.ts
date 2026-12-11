@@ -34,6 +34,7 @@ test("desktop screenshots: For you and its states", async ({ page }) => {
   await openForYou(page, "busy", DESKTOP, [], { open: [] });
   await expect(page.getByTestId("fy-need")).toHaveCount(6);
   await whole(page, "desktop-busy");
+  await page.getByTestId("fy-sprint-toggle").click();
 
   // Why CoderHelm suggests a ticket, then the dismiss reasons.
   await pickFromMenu(page, page.getByTestId("fy-offer"), "Why these");
