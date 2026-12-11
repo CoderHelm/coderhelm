@@ -318,7 +318,11 @@ for (const [name, viewport] of [["desktop", { width: 1280, height: 800 }], ["pho
 
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(width).toBeLessThanOrEqual(viewport.width);
-      await expect(page.getByTestId("install-version").first()).toHaveCount(name === "desktop" ? 1 : await page.getByTestId("install-version").count());
+      // The account menu says the version too.
+      if (name === "desktop") {
+        await page.getByRole("navigation", { name: "Main" }).getByTestId("account-button").click();
+        await expect(page.getByTestId("install-version")).toHaveText("CoderHelm v1.2.0");
+      }
     });
 
     test("Setup: live checklist with links, and a test email", async ({ page }) => {
