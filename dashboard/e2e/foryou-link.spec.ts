@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openForYou, type Sent } from "./foryou-data";
+import { openAccounts, openForYou, type Sent } from "./foryou-data";
 import type { ForYou } from "../src/lib/foryou";
 
 // Linking your own GitHub account from For you. Link starts GitHub's real
@@ -32,6 +32,7 @@ test("Link on the accounts card starts GitHub's authorization and carries the pa
   await openForYou(page, "busy", DESKTOP, [], { mutate: noGithub });
   await stubGithub(page, seen);
   await page.goto("/foryou/?tab=sprint");
+  await openAccounts(page);
   const card = page.getByTestId("fy-accounts");
   await expect(card.getByTestId("fy-acct-github-status")).toHaveText("Not linked");
   await expect(card.getByTestId("fy-accounts-scope")).toHaveText("Only links you. Your team’s GitHub and Jira connections don’t change.");
@@ -44,15 +45,15 @@ test("Link on the accounts card starts GitHub's authorization and carries the pa
   expect(u.searchParams.get("return_to")).toBe("/foryou/?tab=sprint");
 });
 
-test("one link missing: For you leads with what it unlocks, one click starts the flow, and linked it goes away", async ({ page }) => {
+test("GitHub missing: For you leads with linking it and what that shows, and one click starts the flow", async ({ page }) => {
   const seen: string[] = [];
   await openForYou(page, "busy", DESKTOP, [], { mutate: noGithub });
   await stubGithub(page, seen);
-  const ask = page.getByTestId("fy-not-connected");
+  const ask = page.getByTestId("fy-ask-github");
   await expect(ask).toBeVisible();
-  await expect(ask).toContainText("Connect GitHub to fill the rest of this page");
-  await expect(ask).toContainText("Unlocks: reviews requested of you");
-  await expect(page.getByTestId("fy-ask-jira")).toHaveCount(0);
+  await expect(ask).toContainText("Link your GitHub account");
+  await expect(ask).toContainText("Then this page shows the reviews asked of you");
+  await expect(page.getByTestId("jira-link-card")).toHaveCount(0);
   // It is the first thing on the page, above every list.
   const askTop = (await ask.boundingBox())!.y;
   const firstList = (await page.getByTestId("fy-section-needs").boundingBox())!.y;
@@ -63,12 +64,11 @@ test("one link missing: For you leads with what it unlocks, one click starts the
   expect(new URL(seen[0]).searchParams.get("return_to")).toMatch(/^\/foryou\/?$/);
 });
 
-test("only Jira missing: the prompt is about Jira alone, and Connect Jira opens the code", async ({ page }) => {
+test("only Jira missing: the sprint asks about Jira alone, and a code is one click away", async ({ page }) => {
   const sent: Sent[] = [];
   await openForYou(page, "partial", DESKTOP, sent);
-  const ask = page.getByTestId("fy-not-connected");
-  await expect(ask).toContainText("Connect Jira to see your sprint");
-  await expect(ask).toContainText("Unlocks: your open sprint");
+  const ask = page.getByTestId("fy-section-sprint");
+  await expect(ask.getByTestId("jira-link-card")).toBeVisible();
   await expect(page.getByTestId("fy-ask-github")).toHaveCount(0);
   await ask.getByTestId("jira-link-code").click();
   await expect(page.getByTestId("fy-code")).toBeVisible();
@@ -77,7 +77,11 @@ test("only Jira missing: the prompt is about Jira alone, and Connect Jira opens 
 
 test("both linked: no prompt", async ({ page }) => {
   await openForYou(page, "busy", DESKTOP);
-  await expect(page.getByTestId("fy-not-connected")).toHaveCount(0);
+  await expect(page.getByTestId("fy-accounts-line")).toContainText("GitHub: @dana-ortiz");
+  await expect(page.getByTestId("fy-accounts-line")).toContainText("Jira: Dana Ortiz");
+  await expect(page.getByTestId("fy-ask-github")).toHaveCount(0);
+  await expect(page.getByTestId("jira-link-card")).toHaveCount(0);
+  await openAccounts(page);
   await expect(page.getByTestId("fy-acct-github-status")).toHaveText("Linked as @dana-ortiz");
   await expect(page.getByTestId("fy-link-github")).toHaveCount(0);
 });
@@ -88,6 +92,7 @@ test("coming back linked: the same page and query, one plain line, and the word 
   await expect(page.getByTestId("fy-link-note")).toHaveText("GitHub linked.");
   await expect(page.getByTestId("fy-link-note")).toHaveAttribute("data-ok", "1");
   await expect.poll(() => new URL(page.url()).search).toBe("?tab=sprint");
+  await openAccounts(page);
   await expect(page.getByTestId("fy-acct-github-status")).toHaveText("Linked as @dana-ortiz");
 });
 
@@ -111,16 +116,18 @@ for (const [word, text] of [
     await openForYou(page, "busy", DESKTOP, [], { mutate: noGithub });
     await page.goto(`/foryou/?tab=sprint&github_link=${word}`);
     await expect(page.getByTestId("fy-link-note")).toContainText(text);
+    await openAccounts(page);
     await expect(page.getByTestId("fy-link-github")).toBeVisible();
   });
 }
 
-test("every button on the accounts card does something: Link GitHub, Link Jira, Unlink, and the connect cards", async ({ page }) => {
+test("every link button does something: Jira from the sheet and from the sprint, GitHub from the sheet", async ({ page }) => {
   const sent: Sent[] = [];
   const seen: string[] = [];
   await openForYou(page, "nc", DESKTOP, sent);
   await stubGithub(page, seen);
-  // Jira, from the card in the rail and from the connect card: both open the code.
+  // Jira, from the accounts sheet and from the sprint: both open the code.
+  await openAccounts(page);
   await page.getByTestId("fy-connect-jira-rail").click();
   await expect(page.getByTestId("fy-link-code")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -128,7 +135,8 @@ test("every button on the accounts card does something: Link GitHub, Link Jira, 
   await expect(page.getByTestId("fy-code")).toBeVisible();
   expect(sent.filter((s) => s.path === "/api/foryou/link/jira" && s.method === "POST").length).toBeGreaterThanOrEqual(2);
   await page.keyboard.press("Escape");
-  // GitHub, from the rail's card.
+  // GitHub, from the accounts sheet.
+  await openAccounts(page);
   const to = authorizeRequest(page);
   await page.getByTestId("fy-link-github").click();
   await to;

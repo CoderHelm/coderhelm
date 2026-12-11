@@ -1,66 +1,65 @@
 "use client";
 
 // For you: one person's own page (GET /api/foryou, the session's user only).
-// What needs you now, grouped by whose turn it is; your sprint with a fit
-// band per ticket and Give to CoderHelm; what CoderHelm is doing for you;
-// your pull requests waiting on others; Later. On the right, the private
-// numbers (only you see them) and your connected accounts. Suggestions sit
-// under the row they act on, with a one-line summary under the heading.
+// It answers one question: what should I do next? The first thing to do is on
+// top with the page's only filled button; everything else that is your move
+// follows, grouped by what you do about it. On the right: what CoderHelm is
+// doing for you, your sprint, and your own numbers (only you see them).
 //
 // Keyboard: j/k move between rows, Enter opens the row's main action, H
 // snoozes it, D marks it done, G then F comes here from anywhere, ? lists
 // the keys.
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Page, PageHeader } from "@/components/page";
-import { EmptyState } from "@/components/empty-state";
+import { Page, PageHeader, SectionHeading } from "@/components/page";
+import { MoreMenu } from "@/components/list/list";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
-import { CheckIcon, ChevronRightIcon, GitHubIcon, InfoIcon, LockIcon, MoreIcon, SlidersIcon } from "@/components/icons";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
-import { AtlassianIcon } from "@/components/icons";
+import { GitHubIcon } from "@/components/icons";
+import { JiraLinkCard } from "@/components/jira-link-card";
 import { Modal } from "@/components/modal";
-import { buttonClass, focusRing, linkButton } from "@/components/ui";
+import { SectionBoundary } from "@/components/section-boundary";
+import { buttonClass, focusRing } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { ApiError } from "@/lib/api";
 import { loadDecisions } from "@/lib/foryou-sources";
+import { arrangeMoves, STALE_DAYS } from "@/lib/foryou-moves";
 import { apiBase } from "@/lib/runtime-config";
 import {
+  atlassianLinkWords,
   DEFAULT_LAYOUT,
-  duration,
   forYouChanged,
   foryouApi,
-  atlassianLinkWords,
   githubLinkHref,
   githubLinkWords,
+  loadForYou,
   loadForYouMain,
   loadStuck,
   rememberCount,
   rememberLanding,
   waited,
   withExtras,
-  loadForYou,
   type ActOp,
   type DismissReason,
   type ForYou,
+  type LaterItem,
   type Layout,
   type NeedItem,
-  type SectionKey,
   type StuckSlice,
   type Suggestion,
   type WaitingItem,
-  type Withdrawn,
+  type Work,
 } from "@/lib/foryou";
-import { Card, GroupHead, Mark, NeedRow, Section, SuggestionBlock, TicketRow, UnownedLine, WaitingRow, WaitingSummaryRow, WithdrawnRow, WorkCard } from "./parts";
-import { Customize } from "./customize";
+import { daysLeftWords } from "@/lib/workdays";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
-import { JiraLinkCard } from "@/components/jira-link-card";
-import { SectionBoundary } from "@/components/section-boundary";
+import { Customize } from "./customize";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
+import { Fold, MoveGroupCard, MoveRow, SuggestedRow, UpNext, type MoveActions, type SuggestionActions, type SuggestionSaid } from "./moves";
+import { ago, UnownedLine, WaitingRow, WaitingSummaryRow } from "./parts";
 import { PlanSheet } from "./plan";
+import { AccountsLine, NumbersCard, SideSection, SprintCard, WorkCard } from "./side";
 
-type Local = { state: "reasons" } | { state: "said"; msg: string; undo?: () => void };
+type Local = SuggestionSaid;
 
 const POLL_MS = 15_000;
 const POLL_BUSY_MS = 4_000;
@@ -71,6 +70,12 @@ const AFTER_ACTION_MS = 30_000;
 const POLL_MAX_MS = 60_000;
 /** The page's own read changes with every poll's clock: only these say it changed. */
 const sameRead = (a: ForYou | null, b: ForYou) => !!a && JSON.stringify({ ...a, synced_at: 0, kept: 0 }) === JSON.stringify({ ...b, synced_at: 0, kept: 0 });
+
+/** "Jira and repository tests": names that aren't a product's are lower case after the first. */
+function sourceNames(names: string[]): string {
+  const all = [...new Set(names)].map((n, i) => (i && /^(Repository|Pull|Approvals|Sprint|Plans|Security)\b/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n));
+  return all.length > 2 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all.join(" and ");
+}
 
 /** The page, with one more safety net: a crash anywhere in it shows a line with Retry, not the framework's error screen. */
 export default function ForYouPage() {
@@ -95,22 +100,19 @@ function ForYouPageBody() {
     return out;
   }, [base, decisions, stuck]);
   const baseRef = useRef<ForYou | null>(null);
-  useEffect(() => {
-    if (data) rememberCount(data.header.needs);
-  }, [data]);
   const asking = useRef({ fresh: false, stuckFresh: false, stuck: false, decisions: false, pending: false });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [local, setLocal] = useState<Record<string, Local>>({});
-  const [seenWithdrawn, setSeenWithdrawn] = useState<Withdrawn[]>([]);
   const [give, setGive] = useState<GiveTarget | null>(null);
   const [customize, setCustomize] = useState(false);
   const [help, setHelp] = useState(false);
   const [laterOpen, setLaterOpen] = useState(false);
-  const [sumOpen, setSumOpen] = useState(false);
-  const [focus, setFocus] = useState(-1);
+  const [waitingOpen, setWaitingOpen] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
   const [code, setCode] = useState<{ code: string; expires_at?: string; atlassian?: boolean } | null>(null);
   const { toast } = useToast();
   const root = useRef<HTMLDivElement | null>(null);
@@ -147,7 +149,7 @@ function ForYouPageBody() {
     if (asking.current.decisions) return;
     asking.current.decisions = true;
     try {
-      setDecisions(await loadDecisions().catch(() => ({ rows: [], sources: [] })));
+      setDecisions(await loadDecisions(baseRef.current?.decisions_read).catch(() => ({ rows: [], sources: [] })));
     } finally {
       asking.current.decisions = false;
     }
@@ -190,7 +192,6 @@ function ForYouPageBody() {
         setLayout(r.prefs.layout);
         setError(null);
         setLoading(false);
-        if (r.withdrawn.length) setSeenWithdrawn((prev) => [...prev.filter((w) => !r.withdrawn.some((x) => x.key === w.key)), ...r.withdrawn]);
         // After the paint: the slow parts, each into its own place.
         lookAgainWhileSignalsCome(r);
         if (extras && !r.fallback) {
@@ -299,12 +300,12 @@ function ForYouPageBody() {
   };
 
   // ── Items: snooze, done, undo ───────────────────────────────────────
-  const mark = async (item: { key: string; since?: string | null; where: string }, action: "snooze" | "done") => {
+  const mark = async (item: { key: string; since?: string | null; where: string }, action: "snooze" | "done", until?: string) => {
     setHidden((h) => new Set(h).add(item.key));
     try {
-      await foryouApi.mark({ key: item.key, action, since: item.since ?? null });
+      await foryouApi.mark({ key: item.key, action, since: item.since ?? null, ...(until ? { until } : {}) });
       forYouChanged();
-      toast(action === "snooze" ? `Snoozed until tomorrow 9:00: ${item.where}` : `Marked done: ${item.where}`, "success", {
+      toast(action === "snooze" ? `Snoozed until ${until ? "Monday" : "tomorrow"} 9:00: ${item.where}` : `Marked done: ${item.where}`, "success", {
         action: {
           label: "Undo",
           onClick: () => {
@@ -511,72 +512,64 @@ function ForYouPageBody() {
   };
 
   // ── What shows ──────────────────────────────────────────────────────
-  const sugByTarget = useMemo(() => {
-    const m = new Map<string, Suggestion>();
-    for (const s of data?.suggestions ?? []) if (s.target && !m.has(s.target)) m.set(s.target, s);
-    return m;
-  }, [data]);
-  const withdrawn = seenWithdrawn;
-  // Each thing in one section only: fix, reviews, returned, asks, then waiting.
-  const one = useMemo(() => (data ? oneSection(data) : null), [data]);
-  const needs = one?.needs;
-  const visible = (i: { key: string }) => !hidden.has(i.key);
-  // Anything idle past STALE_DAYS is probably abandoned: it leaves the top
-  // for a folded group of its own, with Dismiss all.
-  const fresh = (i: NeedItem) => !isStale(i.since);
-  const allFix = (needs?.fix ?? []).filter(visible);
-  const allReviews = (needs?.reviews ?? []).filter(visible);
-  const allReturned = (needs?.returned ?? []).filter(visible);
-  const allAsks = (needs?.asks ?? []).filter(visible);
-  const fix = allFix.filter(fresh);
-  const reviews = allReviews.filter(fresh);
-  const suggestedReviews = (needs?.suggested_reviews ?? []).filter(visible);
-  const returned = allReturned.filter(fresh);
-  // Copies of one thing (a template's plans, say) under one row with a count.
-  const asks = groupAlike(allAsks.filter(fresh));
-  const stale = [...allFix, ...allReviews, ...allReturned, ...allAsks].filter((i) => !fresh(i));
-  const needCount = fix.length + reviews.length + returned.length + asks.reduce((n, a) => n + 1 + a.more.length, 0);
-  const oldestNeed = (() => {
-    const all = [...fix, ...reviews, ...returned, ...asks.flatMap((a) => [a.item, ...a.more])].filter((i) => i.since);
-    if (!all.length) return data?.stats.waiting_on_you.oldest ?? null;
-    const o = all.reduce((a, b) => (Date.parse(a.since as string) <= Date.parse(b.since as string) ? a : b));
-    return { where: o.where, since: o.since as string };
-  })();
-  const waiting = (one?.waiting ?? []).filter(visible);
-  const waitingSummary = data?.waiting_summary ?? [];
-  const topKey = fix[0]?.key ?? reviews[0]?.key ?? returned[0]?.key ?? asks[0]?.item.key ?? null;
-  const notConnected = !!data && !data.fallback && data.accounts.github.state !== "linked" && data.accounts.jira.state !== "linked";
-  // One of the two still unlinked (a Jira the team hasn't connected can't be linked):
-  // the page leads with what each unlocks.
-  const askFirst = !!data && !data.fallback && !notConnected && (data.accounts.github.state !== "linked" || data.accounts.jira.state === "not_linked");
+  // One list, ranked: the first is Up next, the rest are grouped by what you
+  // do about them. What was first stays first while it is still there.
+  const nextKey = useRef<string | null>(null);
+  const moves = useMemo(() => (data ? arrangeMoves(named(data), { hidden, keep: nextKey.current }) : null), [data, hidden]);
+  useEffect(() => {
+    nextKey.current = moves?.next?.move.item.key ?? null;
+  }, [moves]);
+  useEffect(() => {
+    if (moves) rememberCount(moves.count);
+  }, [moves]);
+
+  const phone = usePhone();
+  const gives = (data?.suggestions ?? []).filter((s) => s.kind === "give");
+  const reviewSuggestions = (data?.suggestions ?? []).filter((s) => s.kind === "review");
+  const suggestedRows = moves
+    ? [
+        ...moves.suggested.map((item) => ({ key: item.key, item: item as NeedItem | null, s: reviewSuggestions.find((s) => s.target === item.key) ?? null })),
+        // A suggestion whose pull request isn't among the rows gets one of its own.
+        ...reviewSuggestions.filter((s) => !moves.suggested.some((i) => i.key === s.target)).map((s) => ({ key: s.key, item: null as NeedItem | null, s: s as Suggestion | null })),
+      ]
+    : [];
+  const githubOff = !!data && !data.fallback && data.accounts.github.state !== "linked";
+  const prsFailed = !!data?.sources.some((x) => x.name === "Pull requests" && x.read === "failed");
+  // A kept page shown while a new one is made says what failed back then: the new one says what fails now.
+  const failed = data?.kept?.page_stale ? [] : (data?.sources.filter((x) => x.read === "failed") ?? []);
 
   // Rows in reading order, for j/k.
-  const order = layout.order.filter((s) => !layout.hidden.includes(s));
+  const allMoves = moves ? [...(moves.next ? [moves.next.move] : []), ...moves.groups.flatMap((g) => g.items)].map((m) => m.item).concat(moves.stale) : [];
+  const itemsRef = useRef<NeedItem[]>([]);
+  itemsRef.current = allMoves;
+  const markRef = useRef(mark);
+  markRef.current = mark;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.closest("input, textarea, select, [contenteditable=true], [role=dialog]") || e.metaKey || e.ctrlKey || e.altKey)) return;
+      if (t && (t.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]") || e.metaKey || e.ctrlKey || e.altKey)) return;
       const rows = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-fy-row]") ?? []);
-      const at = (i: number) => {
-        const r = rows[i];
+      const i = focusKey ? rows.findIndex((r) => r.dataset.key === focusKey) : -1;
+      const at = (n: number) => {
+        const r = rows[n];
         if (!r) return;
-        setFocus(i);
+        setFocusKey(r.dataset.key ?? null);
         r.focus();
         r.scrollIntoView({ block: "nearest" });
       };
+      const item = () => itemsRef.current.find((x) => x.key === focusKey);
       if (e.key === "j") {
         e.preventDefault();
-        at(Math.min(rows.length - 1, focus + 1));
+        at(Math.min(rows.length - 1, i + 1));
       } else if (e.key === "k") {
         e.preventDefault();
-        at(Math.max(0, focus - 1));
-      } else if (e.key === "Enter" && focus >= 0 && rows[focus] === document.activeElement) {
+        at(Math.max(0, i - 1));
+      } else if (e.key === "Enter" && i >= 0 && rows[i] === document.activeElement) {
         e.preventDefault();
-        rows[focus]?.querySelector<HTMLElement>("[data-primary]")?.click();
-      } else if ((e.key === "h" || e.key === "H") && focus >= 0) {
-        rows[focus]?.querySelector<HTMLElement>("[data-testid=fy-snooze]")?.click();
-      } else if ((e.key === "d" || e.key === "D") && focus >= 0) {
-        rows[focus]?.querySelector<HTMLElement>("[data-testid=fy-done]")?.click();
+        rows[i]?.querySelector<HTMLElement>("[data-primary]")?.click();
+      } else if ((e.key === "h" || e.key === "H" || e.key === "d" || e.key === "D") && i >= 0) {
+        const x = item();
+        if (x) void markRef.current(x, e.key.toLowerCase() === "h" ? "snooze" : "done");
       } else if (e.key === "?") {
         e.preventDefault();
         setHelp(true);
@@ -584,535 +577,321 @@ function ForYouPageBody() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [focus]);
+  }, [focusKey]);
 
-  const rowIndex = (key: string) => {
-    const rows = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-fy-row]") ?? []);
-    return rows.findIndex((r) => r.dataset.key === key);
+  const rowActions: MoveActions = {
+    onSnooze: (item, when) => void mark(item, "snooze", when === "next_week" ? nextMonday() : undefined),
+    onDone: (item) => void mark(item, "done"),
+    onOpenPlan: setPlanRun,
+    onAct: actMissing ? undefined : (item, op) => void act(item, op),
+    acting,
+    onGive: (item) => item.ticket && setGive({ keys: [item.ticket], planFirst: data?.sprint.tickets.find((t) => t.key === item.ticket)?.fit?.band === "maybe" }),
   };
-  const isFocused = (key: string) => focus >= 0 && rowIndex(key) === focus;
-
-  const status = (() => {
-    if (!data) return null;
-    if (notConnected) return [{ tone: "bg-neutral-solid", text: <>Connect GitHub and Jira to fill this page</> }];
-    const parts: { tone: string; text: React.ReactNode }[] = [];
-    parts.push(
-      needCount
-        ? { tone: "bg-warn-solid", text: <><b className="font-semibold text-fg-strong">{needCount}</b> {needCount === 1 ? "thing needs" : "things need"} you</> }
-        : { tone: "bg-good-solid", text: <>Nothing needs you right now</> },
-    );
-    if (data.working.length) parts.push({ tone: "bg-accent-solid", text: <>CoderHelm is working on <b className="font-semibold text-fg-strong">{data.working.length}</b> of your tickets</> });
-    if (data.accounts.jira.state !== "linked" && !data.fallback) parts.push({ tone: "bg-neutral-solid", text: <>Link Jira to see your sprint</> });
-    else if (!needCount && data.waiting.length) parts.push({ tone: "bg-neutral-solid", text: <><b className="font-semibold text-fg-strong">{data.waiting.length}</b> of your PRs wait on others</> });
-    return parts;
-  })();
-
-  const jump = (kind: string) => {
-    const s = data?.suggestions.find((x) => x.kind === kind);
-    if (!s) return;
-    const el = document.getElementById(`sg-${s.key.replace(/[^a-zA-Z0-9-]/g, "-")}`);
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
-    el?.classList.add("ring-2", "ring-accent-line");
-    window.setTimeout(() => el?.classList.remove("ring-2", "ring-accent-line"), 2000);
+  const sugActions: SuggestionActions = {
+    onAccept: (s) => void accept(s),
+    onDismiss: (s) => void dismiss(s),
+    onReason: (s, r) => void reason(s, r),
+    onSnooze: (s, w) => void snoozeSuggestion(s, w),
+    onUndo: (s) => void undoSuggestion(s),
   };
 
-  const renderSuggestion = (target: string) => {
-    const s = sugByTarget.get(target);
-    if (!s) return null;
-    return (
-      <SuggestionBlock
-        s={s}
-        local={local[s.key] ?? null}
-        onAccept={() => void accept(s)}
-        onDismiss={() => void dismiss(s)}
-        onReason={(r) => void reason(s, r)}
-        onSnooze={(w) => void snoozeSuggestion(s, w)}
-        onUndo={() => void undoSuggestion(s)}
-      />
-    );
-  };
-  const withdrawnFor = (kind: string) =>
-    withdrawn
-      .filter((w) => w.kind === kind)
-      .map((w) => <WithdrawnRow key={w.key} w={w} onOk={() => setSeenWithdrawn((l) => l.filter((x) => x.key !== w.key))} />);
+  // A run paused on you is in the list of your moves, not here; one paused for
+  // another reason is not at work either, and says why.
+  const atWork = data?.working.filter((w) => !w.waiting_on_you && w.stage !== "waiting") ?? [];
+  const pausedRuns = data?.working.filter((w) => !w.waiting_on_you && w.stage === "waiting") ?? [];
+  const shownAbove = new Set<string>([
+    ...(data?.working ?? []).flatMap((w) => (w.ticket ? [w.ticket] : [])),
+    ...allMoves.flatMap((i) => (i.ticket ? [i.ticket] : [])),
+  ]);
 
-  const needRow = (item: NeedItem, extra?: React.ReactNode) => (
-    <NeedRow
-      key={item.key}
-      item={item}
-      primary={item.key === topKey}
-      focused={isFocused(item.key)}
-      onSnooze={() => void mark(item, "snooze")}
-      onDone={() => void mark(item, "done")}
-      onOpenPlan={setPlanRun}
-      onAct={actMissing ? undefined : (op) => void act(item, op)}
-      acting={acting?.key === item.key ? acting.op : null}
-      onGive={item.ticket ? () => setGive({ keys: [item.ticket as string], planFirst: data?.sprint.tickets.find((t) => t.key === item.ticket)?.fit?.band === "maybe" }) : undefined}
-    >
-      {renderSuggestion(item.key)}
-      {extra}
-    </NeedRow>
-  );
-  const askRow = (a: { item: NeedItem; more: NeedItem[] }) =>
-    needRow(
-      a.item,
-      a.more.length > 0 ? (
-        <details className="mt-2 text-xs text-fg-muted" data-testid="fy-alike">
-          <summary className={`cursor-pointer rounded ${focusRing}`}>
-            {a.more.length} more like it
-          </summary>
-          <ul className="mt-1 space-y-1 pl-4">
-            {a.more.map((m) => (
-              <li key={m.key} className="flex flex-wrap gap-x-2">
-                <span className="text-fg-secondary">{m.where}</span>
-                {m.since && <span>waiting {waited(m.since)}</span>}
-                {m.action && (
-                  <a href={m.action.href} className="underline underline-offset-4">
-                    {m.action.label}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : undefined,
-    );
   const dismissStale = async () => {
-    const keys = stale.map((i) => i.key);
-    setHidden((h) => new Set([...h, ...keys]));
-    await Promise.allSettled(stale.map((i) => foryouApi.mark({ key: i.key, action: "done", since: i.since ?? null })));
-    toast(`${keys.length} old ${keys.length === 1 ? "item" : "items"} dismissed. Each comes back if it changes.`);
+    const list = moves?.stale ?? [];
+    setHidden((h) => new Set([...h, ...list.map((i) => i.key)]));
+    const done = await Promise.allSettled(list.map((i) => foryouApi.mark({ key: i.key, action: "done", since: i.since ?? null })));
+    const missed = list.filter((_, i) => done[i].status === "rejected").map((i) => i.key);
+    if (missed.length) {
+      // What couldn't be saved comes back, so the page never hides work it didn't put away.
+      setHidden((h) => new Set([...h].filter((k) => !missed.includes(k))));
+      toast(`${missed.length} of ${list.length} couldn't be saved. Try again.`, "error");
+    } else toast(`${list.length} old ${list.length === 1 ? "item" : "items"} put away. ${list.length === 1 ? "It comes" : "Each comes"} back if it changes.`);
     forYouChanged();
   };
 
-  const sections: Record<SectionKey, React.ReactNode> = data
-    ? {
-        needs: (
-          <Section key="needs" id="needs" title="Needs you now" count={needCount} lead="Grouped by whose turn it is" tone="needs">
-            {needCount === 0 && suggestedReviews.length === 0 && stale.length === 0 ? (
-              <div className="rounded-lg border border-line bg-surface p-5" data-testid="fy-quiet">
-                <div className="flex gap-3">
-                  <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-good-soft text-good">
-                    <CheckIcon />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    {data.sources.some((x) => x.name === "Pull requests" && x.read === "failed") ? (
-                      <>
-                        <p className="font-semibold text-fg-strong">Your pull requests couldn&rsquo;t be checked just now</p>
-                        <p className="text-sm text-fg-muted">GitHub is slow to answer. This page looks again by itself.</p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="font-semibold text-fg-strong">Nothing is waiting on you</p>
-                        <p className="text-sm text-fg-muted">No review requests, no pull requests sent back, no questions from CoderHelm.</p>
-                      </>
-                    )}
-                    <ul className="mt-3 space-y-2 text-sm">
-                      {data.stats.waiting_on_others.longest && (
-                        <li className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-fg-secondary">
-                          <span className="flex-1">
-                            Your oldest PR waiting: <b className="text-fg-strong">{data.stats.waiting_on_others.longest.where}</b> for {waited(data.stats.waiting_on_others.longest.since)}
-                          </span>
-                        </li>
-                      )}
-                      {data.suggestion_summary.kinds.find((k) => k.kind === "give") && (
-                        <li className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-fg-secondary">
-                          <span className="flex-1">{data.suggestion_summary.kinds.find((k) => k.kind === "give")?.text}</span>
-                          <button type="button" onClick={() => jump("give")} className={buttonClass("secondary", "sm")}>
-                            See them
-                          </button>
-                        </li>
-                      )}
-                      {data.later.some((l) => l.later === "snoozed") && (
-                        <li className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-3 py-2 text-fg-secondary">
-                          <span className="flex-1">Snoozed items come back by themselves</span>
-                          <button type="button" onClick={() => setLaterOpen(true)} className={buttonClass("ghost", "sm")}>
-                            Open Later
-                          </button>
-                        </li>
-                      )}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <Card testId="fy-needs">
-                {fix.length > 0 && (
-                  <>
-                    <GroupHead title="Needs a fix" count={fix.length} oldest={fix[0]?.since} />
-                    {fix.map((r) => needRow(r))}
-                  </>
-                )}
-                {(reviews.length > 0 || suggestedReviews.length > 0 || withdrawn.some((w) => w.kind === "review")) && (
-                  <>
-                    <GroupHead title="Reviews requested of you" count={reviews.length} oldest={reviews[0]?.since} />
-                    {reviews.map((r) => needRow(r))}
-                    {suggestedReviews.map((r) => needRow(r))}
-                    {withdrawnFor("review")}
-                  </>
-                )}
-                {returned.length > 0 && (
-                  <>
-                    <GroupHead title="Your PRs returned to you" count={returned.length} oldest={returned[0]?.since} />
-                    {returned.map((r) => needRow(r))}
-                  </>
-                )}
-                {asks.length > 0 && (
-                  <>
-                    <GroupHead
-                      title={
-                        <>
-                          <Mark className="h-4 w-4" /> CoderHelm asks you
-                        </>
-                      }
-                      count={asks.reduce((n, a) => n + 1 + a.more.length, 0)}
-                      oldest={asks[0]?.item.since}
-                    />
-                    {asks.map(askRow)}
-                  </>
-                )}
-                {stale.length > 0 && (
-                  <details className="border-t border-line" data-testid="fy-stale">
-                    <summary className={`flex cursor-pointer flex-wrap items-center gap-x-2 bg-inset px-4 py-2 text-section-title text-fg ${focusRing}`}>
-                      Old, probably abandoned <span className="font-normal tabular-nums text-fg-muted">{stale.length}</span>
-                      <span className="ml-auto font-normal tracking-normal text-fg-muted">idle over {STALE_DAYS} days</span>
-                    </summary>
-                    <div className="flex items-center justify-between gap-3 px-4 py-2 text-xs text-fg-muted">
-                      <span>Nothing has moved on these for a month or more.</span>
-                      <button type="button" onClick={() => void dismissStale()} className={buttonClass("secondary", "sm")} data-testid="fy-stale-dismiss">
-                        Dismiss all
-                      </button>
-                    </div>
-                    {stale.map((r) => needRow(r))}
-                  </details>
-                )}
-              </Card>
-            )}
-          </Section>
-        ),
-        sprint: (
-          <Section
-            key="sprint"
-            id="sprint"
-            title="Your sprint"
-            count={data.sprint.state === "ok" ? data.sprint.tickets.length : undefined}
-            lead={
-              data.sprint.meta?.name
-                ? [data.sprint.meta.name, data.sprint.meta.project, data.sprint.meta.days_left != null ? `${data.sprint.meta.days_left} days left` : "", `${data.sprint.meta.points} points on you`].filter(Boolean).join(" · ")
-                : undefined
-            }
-          >
-            {data.sprint.state === "ok" ? (
-              data.sprint.tickets.length ? (
-                <Card testId="fy-sprint">
-                  {data.sprint.tickets.map((t) => (
-                    <TicketRow
-                      key={t.key}
-                      t={t}
-                      focused={isFocused(`ticket:${t.key}`)}
-                      suggestionShown={sugByTarget.has(`ticket:${t.key}`) && !local[`give:${t.key}`]}
-                      onGive={() => setGive({ keys: [t.key], planFirst: false })}
-                      onPlanFirst={() => setGive({ keys: [t.key], planFirst: true })}
-                    >
-                      {renderSuggestion(`ticket:${t.key}`)}
-                      {withdrawn
-                        .filter((w) => w.target === `ticket:${t.key}`)
-                        .map((w) => (
-                          <WithdrawnRow key={w.key} w={w} onOk={() => setSeenWithdrawn((l) => l.filter((x) => x.key !== w.key))} />
-                        ))}
-                    </TicketRow>
-                  ))}
-                </Card>
-              ) : (
-                <EmptyState compact title="No open tickets in your sprint" testId="fy-sprint-empty">
-                  Tickets assigned to you in an open sprint show here, each with whether CoderHelm could take it.
-                </EmptyState>
-              )
-            ) : data.sprint.state === "not_linked" ? (
-              askFirst ? (
-                <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted" data-testid="fy-sprint-link-above">
-                  Link your Jira account above to see your sprint.
-                </p>
-              ) : (
-                jiraLinkNode
-              )
-            ) : data.sprint.state === "unavailable" ? (
-              <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-muted" data-testid="fy-sprint-problem">
-                {data.sprint.detail} It arrives with the next update.
-              </p>
-            ) : (
-              <Problem tone="warning" title={data.sprint.state === "app_old" ? "Your Jira app is older" : "Your sprint couldn't be read"} testId="fy-sprint-problem">
-                {data.sprint.detail}
-              </Problem>
-            )}
-          </Section>
-        ),
-        working:
-          data.working.length > 0 ? (
-            <Section key="working" id="working" title="CoderHelm is working for you" count={data.working.length} lead="Live · updates every few seconds" tone="working">
-              <Card testId="fy-working">
-                {data.working.map((w) => (
-                  <WorkCard key={w.run_id} w={w} started={waited(w.started_at) === "just now" ? "just now" : `${waited(w.started_at)} ago`} />
-                ))}
-              </Card>
-            </Section>
-          ) : null,
-        waiting:
-          waiting.length > 0 || waitingSummary.length > 0 ? (
-            <Section key="waiting" id="waiting" title="Waiting on others" count={waiting.length} lead="Your PRs where someone else has the turn" tone="waiting">
-              <Card testId="fy-waiting-list">
-                {waitingSummary.map((x) => (
-                  <WaitingSummaryRow key={x.key} s={x} />
-                ))}
-                {waiting.map((w) => (
-                  <WaitingRow key={w.key} w={w} onNudge={(x) => void nudge(x)} onUnnudge={(x) => void unnudge(x)} />
-                ))}
-              </Card>
-            </Section>
-          ) : null,
-        later: data.later.length ? (
-          <section key="later" aria-label="Later" data-testid="fy-section-later" className="rounded-lg border border-line bg-surface">
-            <button type="button" onClick={() => setLaterOpen((v) => !v)} aria-expanded={laterOpen} aria-controls="fy-later" className={`flex w-full flex-wrap items-center gap-2 rounded-lg px-4 py-3 text-left ${focusRing}`} data-testid="fy-later-toggle">
-              <span aria-hidden="true" className={`text-fg-muted transition-transform motion-reduce:transition-none ${laterOpen ? "rotate-90" : ""}`}>
-                <ChevronRightIcon />
-              </span>
-              <span className="font-semibold text-fg-strong">Later</span>
-              <span className="text-sm text-fg-muted">{data.later.length}</span>
-              <span className="ml-auto text-xs text-fg-muted">Snoozed, not in this sprint, and FYI</span>
-            </button>
-            {laterOpen && (
-              <ul id="fy-later" className="divide-y divide-line border-t border-line">
-                {data.later.length === 0 && <li className="px-4 py-3 text-sm text-fg-muted">Nothing here.</li>}
-                {data.later.map((l) => (
-                  <li key={l.key} data-testid="fy-later-item" data-later={l.later} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-                    <span className="text-xs text-fg-muted">{l.later === "snoozed" ? "Snoozed" : l.later === "fyi" ? "FYI" : "Not in this sprint"}</span>
-                    <span className="text-fg-muted">{l.where}</span>
-                    {l.href ? (
-                      <a href={l.href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-fg-strong hover:underline">
-                        {l.title}
-                      </a>
-                    ) : (
-                      <span className="min-w-0 flex-1 text-fg-strong">{l.title}</span>
-                    )}
-                    {l.snoozed_until && <span className="text-xs text-fg-muted">back {new Date(l.snoozed_until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>}
-                    {l.later === "snoozed" && (
-                      <button
-                        type="button"
-                        className={buttonClass("ghost", "sm")}
-                        onClick={() => void foryouApi.mark({ key: l.key, action: "undo" }).then(() => load(true))}
-                      >
-                        Bring back
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ) : null,
-      }
-    : { needs: null, sprint: null, working: null, waiting: null, later: null };
+  const show = (k: string) => !layout.hidden.includes(k);
+  const leftKeys = layout.order.filter((k): k is "needs" | "waiting" | "later" => (k === "needs" || k === "waiting" || k === "later") && show(k));
+  // The saved order is the person's; untouched, CoderHelm's work leads the column.
+  const untouched = layout.order.join() === DEFAULT_LAYOUT.order.join();
+  const rightKeys = (untouched ? (["working", "sprint"] as const) : layout.order.filter((k): k is "working" | "sprint" => k === "working" || k === "sprint")).filter(show);
 
-  const s = data?.stats;
-  const rail = data && (
-    <aside className="min-w-0 space-y-4" aria-label="Just for you and your accounts">
-      {layout.rail
-        .filter((r) => !layout.hidden.includes(r))
-        .map((r) =>
-          r === "stats" ? (
-            <div key="stats" className="rounded-lg border border-line bg-surface p-4" data-testid="fy-stats">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-fg-strong">
-                <LockIcon /> Just for you
-              </h2>
-              <p className="text-xs text-fg-muted">Only you can see this. Admins can&rsquo;t open it.</p>
-              {notConnected || data.accounts.github.state !== "linked" ? (
-                <p className="mt-3 text-sm text-fg-secondary">Your private numbers show here once GitHub is connected: what waits on you, what waits on others, and how quickly you review.</p>
-              ) : (
-                <dl className="mt-3 divide-y divide-line">
-                  <Stat label="Waiting on you" value={needCount ? String(needCount) : null} sub={oldestNeed ? `Oldest: ${oldestNeed.where}, ${waited(oldestNeed.since)}` : needCount ? "" : "All clear"} testId="fy-stat-you" />
-                  <Stat label="Your PRs waiting on others" value={s?.waiting_on_others.count ? String(s.waiting_on_others.count) : null} sub={s?.waiting_on_others.longest ? `Longest: ${s.waiting_on_others.longest.where}, ${waited(s.waiting_on_others.longest.since)}` : ""} testId="fy-stat-others" />
-                  <Stat
-                    label="Your median review turnaround"
-                    value={s?.review_turnaround ? duration(s.review_turnaround.median_secs) : null}
-                    sub={s?.review_turnaround ? `From request to your first review, last ${s.review_turnaround.days} days` : "No reviews asked of you in the last 28 days"}
-                    testId="fy-stat-turnaround"
+  const snoozed = moves?.later.filter((l) => l.later === "snoozed") ?? [];
+  const otherLater = moves?.later.filter((l) => l.later !== "snoozed") ?? [];
+  const longest = moves?.waiting.filter((w) => w.since).sort((a, b) => Date.parse(a.since as string) - Date.parse(b.since as string))[0];
+  const whoHas = (w: WaitingItem) => (w.next?.who ? `@${w.next.who}` : w.next?.turn === "coderhelm" ? "CoderHelm" : w.next?.turn === "machines" ? "checks" : "someone");
+
+  const left = (k: "needs" | "waiting" | "later") => {
+    if (!data || !moves) return null;
+    if (k === "needs") {
+      const quiet = !moves.next;
+      return (
+        <div className="space-y-8">
+          {moves.next && <UpNext move={moves.next.move} reason={moves.next.reason} focused={focusKey === moves.next.move.item.key} a={rowActions} />}
+          {quiet && (
+            <Quiet
+              failed={prsFailed}
+              off={githubOff}
+              longest={longest ?? null}
+              who={longest ? whoHas(longest) : ""}
+              onNudge={longest?.pr && longest.nudge?.to && !longest.nudge.sent ? () => void nudge(longest) : undefined}
+            />
+          )}
+          {moves.groups.length > 0 && (
+            <section aria-labelledby="h-also" data-testid="fy-section-needs" className="min-w-0">
+              <SectionHeading id="h-also" count={moves.count - 1 - (moves.next?.move.more.length ?? 0)}>
+                Also waiting on you
+              </SectionHeading>
+              <div className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="fy-needs">
+                {moves.groups.map((g) => (
+                  <MoveGroupCard
+                    key={g.id}
+                    id={g.id}
+                    title={g.title}
+                    count={g.items.reduce((n, m) => n + 1 + m.more.length, 0)}
+                    cap={phone ? 3 : 5}
+                    rows={[
+                      ...g.items.map((m) => <MoveRow key={m.item.key} move={m} group={g.id} focused={focusKey === m.item.key} a={rowActions} />),
+                    ]}
                   />
-                </dl>
-              )}
-              <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted">No streaks, commit counts, lines of code or rankings. Nothing here compares you with anyone.</p>
+                ))}
+              </div>
+            </section>
+          )}
+          {suggestedRows.length > 0 && (
+            <section aria-labelledby="h-could" data-testid="fy-section-suggested" className="min-w-0">
+              <SectionHeading id="h-could" count={suggestedRows.length}>
+                You could also review
+              </SectionHeading>
+              <div className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{suggestedRows.map(suggestedRow)}</div>
+            </section>
+          )}
+          {!data.fallback && (stuck === null || decisions === null) && (
+            <p className="text-xs text-fg-muted" aria-busy="true" data-testid="fy-more-loading">
+              {data.decisions_read?.plans && data.decisions_read.security ? "Still reading what Navigator finds stuck. It arrives in its own group." : "Still reading plans, security findings and Navigator. They arrive in their own group."}
+            </p>
+          )}
+        </div>
+      );
+    }
+    if (k === "waiting") {
+      const blocked = data.waiting_summary ?? [];
+      if (!moves.waiting.length && !blocked.length) return null;
+      const n = moves.waiting.length;
+      return (
+        <Fold
+          id="waiting"
+          title={n ? `${n} of your pull requests ${n === 1 ? "waits" : "wait"} on someone else` : "A broken main is holding your pull requests"}
+          aside={longest ? `${n > 1 ? "Longest: " : ""}${waited(longest.since)} on ${whoHas(longest)}` : undefined}
+          open={waitingOpen}
+          onToggle={() => setWaitingOpen((v) => !v)}
+        >
+          {blocked.map((x) => (
+            <WaitingSummaryRow key={x.key} s={x} />
+          ))}
+          {moves.waiting.map((w) => (
+            <WaitingRow key={w.key} w={w} onNudge={(x) => void nudge(x)} onUnnudge={(x) => void unnudge(x)} />
+          ))}
+        </Fold>
+      );
+    }
+    if (!moves.later.length && !moves.stale.length) return null;
+    const parts = [
+      snoozed.length ? `${snoozed.length} snoozed` : "",
+      moves.stale.length ? `${moves.stale.length} quiet for over ${STALE_DAYS} days` : "",
+      otherLater.length ? `${otherLater.length} for later` : "",
+    ].filter(Boolean);
+    return (
+      <Fold id="later" title="Snoozed and old" aside={parts.join(", ")} open={laterOpen} onToggle={() => setLaterOpen((v) => !v)}>
+        {moves.stale.length > 0 && (
+          <div data-testid="fy-stale">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 text-xs text-fg-muted">
+              <span>Nothing has moved on {moves.stale.length === 1 ? "this one" : `these ${moves.stale.length}`} for a month or more.</span>
+              <button type="button" onClick={() => void dismissStale()} className={buttonClass("secondary", "sm")} data-testid="fy-stale-dismiss">
+                Put {moves.stale.length === 1 ? "it" : "them all"} away
+              </button>
             </div>
-          ) : (
-            <AccountsCard key="accounts" accounts={data.accounts} fallback={!!data.fallback} onLinkJira={() => void connectJira()} onUnlinkJira={() => void unlinkJira()} onChangeJira={() => setChangeOpen(true)} onNotMe={(id) => void notMeMatch(id)} />
-          ),
+            <div className="divide-y divide-line border-t border-line">
+              {moves.stale.map((i) => (
+                <MoveRow key={i.key} move={{ item: i, more: [] }} group="answer" focused={focusKey === i.key} a={rowActions} />
+              ))}
+            </div>
+          </div>
         )}
-    </aside>
-  );
+        {[...snoozed, ...otherLater].map((l) => (
+          <LaterRow key={l.key} l={l} onBack={() => void foryouApi.mark({ key: l.key, action: "undo" }).then(() => { forYouChanged(); return load(true); }, () => toast("That couldn't be saved. Try again.", "error"))} />
+        ))}
+      </Fold>
+    );
+  };
 
-  const summary = data?.suggestion_summary;
+  const suggestedRow = (r: { key: string; item: NeedItem | null; s: Suggestion | null }) => <SuggestedRow key={`s:${r.key}`} item={r.item} s={r.s} said={r.s ? local[r.s.key] ?? null : null} focused={focusKey === r.key} a={sugActions} />;
+
+  const meta = data?.sprint.meta;
+  const right = (k: "working" | "sprint") => {
+    if (!data) return null;
+    if (k === "working")
+      return atWork.length || pausedRuns.length ? (
+        <div className="space-y-6">
+          {atWork.length > 0 && (
+            <SideSection id="working" title="CoderHelm is working for you" count={atWork.length}>
+              <WorkCard working={atWork} />
+            </SideSection>
+          )}
+          {pausedRuns.length > 0 && (
+            <SideSection id="paused" title="Paused" count={pausedRuns.length} lead="CoderHelm has no question for you about these.">
+              <WorkCard working={pausedRuns} />
+            </SideSection>
+          )}
+        </div>
+      ) : null;
+    return (
+      <SideSection
+        id="sprint"
+        title="Your sprint"
+        count={data.sprint.state === "ok" && data.sprint.tickets.length ? data.sprint.tickets.length : undefined}
+        lead={meta?.name ? [meta.name, daysLeftWords(meta.end_date)].filter(Boolean).join(", ") : undefined}
+      >
+        <SprintCard
+          sprint={data.sprint}
+          shownAbove={shownAbove}
+          gives={gives}
+          said={local}
+          a={sugActions}
+          onGive={(keys, planFirst) => setGive({ keys, planFirst })}
+          link={jiraLinkNode}
+        />
+      </SideSection>
+    );
+  };
+
+  const line = (() => {
+    if (!data || !moves) return null;
+    if (githubOff && !moves.count) return <>Link your GitHub account to see what is waiting on you.</>;
+    const working = atWork.length > 0 && (
+      <>
+        {" "}
+        CoderHelm is working on <b className="font-semibold text-fg-strong">{atWork.length}</b> of your tickets.
+      </>
+    );
+    if (!moves.count) return prsFailed ? <>Your pull requests couldn&rsquo;t be checked just now.{working}</> : <>Nothing is your move right now.{working}</>;
+    return (
+      <>
+        <b className="font-semibold text-fg-strong">{moves.count}</b> {moves.count === 1 ? "thing is" : "things are"} your move.{working}
+      </>
+    );
+  })();
+  const updating2 = !!data?.kept?.updating || !!data?.kept?.stale;
+
   return (
     <Page testId="foryou">
       <PageHeader
         title="For you"
+        lead={line ? <span data-testid="fy-status" aria-live="polite">{line}</span> : loading ? <Skeleton className="my-1 h-4 w-72 max-w-full" /> : undefined}
         actions={
           <span className="flex items-center gap-2">
-            <span className="text-xs text-fg-muted" data-testid="fy-synced">
-              {data?.synced_at && !notConnected ? `Synced ${waited(data.synced_at) === "just now" ? "just now" : `${waited(data.synced_at)} ago`}` : data ? "Not synced" : ""}
-              {data?.kept?.stale && data.kept.as_of ? ` · Jira as of ${waited(data.kept.as_of)} ago, updating` : data?.kept?.updating ? " · updating" : ""}
-            </span>
-            <button type="button" onClick={() => setHelp(true)} className={`${buttonClass("secondary", "sm")} max-md:hidden`} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-testid="fy-keys">
-              ?
-            </button>
-            <button type="button" onClick={() => setCustomize(true)} className={`${buttonClass("secondary", "sm")} gap-1.5 max-md:hidden`} data-testid="fy-customize-open">
-              <SlidersIcon /> Customize
-            </button>
-            <Popover>
-              <PopoverTrigger asChild>
-                <button type="button" className={`${buttonClass("secondary", "sm")} md:hidden`} aria-label="More" data-testid="fy-more">
-                  <MoreIcon />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-48 p-1">
-                <button type="button" onClick={() => setCustomize(true)} className={`flex w-full items-center gap-2 rounded px-3 py-2.5 text-left hover:bg-control ${focusRing}`} data-testid="fy-more-customize">
-                  <SlidersIcon /> Customize
-                </button>
-              </PopoverContent>
-            </Popover>
+            {data?.synced_at && (
+              <span className="text-xs text-fg-muted max-sm:hidden" data-testid="fy-synced">
+                Updated {ago(data.synced_at)}
+                {updating2 ? ", reading again" : ""}
+              </span>
+            )}
+            <MoreMenu
+              compact
+              buttonLabel="More for this page"
+              items={[
+                { label: "Customize", onSelect: () => setCustomize(true) },
+                { label: "Connected accounts", onSelect: () => setAccountsOpen(true) },
+                { label: "Keyboard keys", hint: "?", onSelect: () => setHelp(true) },
+              ]}
+            />
           </span>
         }
       />
       <div ref={root} className="min-w-0">
-        {status && (
-          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-secondary" data-testid="fy-status" aria-live="polite">
-            {status.map((p, i) => (
-              <li key={i} className="flex items-center gap-2">
-                <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${p.tone}`} />
-                <span>{p.text}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {summary && summary.count > 0 && (
-          <div className="mt-2" data-testid="fy-summary">
-            <p className="text-sm leading-7 text-fg-secondary">
-              <span className="whitespace-nowrap">
-                <Mark className="h-4 w-4 align-[-3px]" /> <span className="font-semibold text-accent">Suggested</span>
-              </span>
-              {summary.kinds.map((k) => (
-                <span key={k.kind} className="whitespace-nowrap">
-                  {" "}
-                  <span aria-hidden="true">·</span>{" "}
-                  <button type="button" onClick={() => jump(k.kind)} className={`rounded underline decoration-line-emphasis underline-offset-4 hover:decoration-accent ${focusRing}`} data-testid="fy-summary-kind" data-kind={k.kind}>
-                    <span className="sm:hidden">{k.kind === "give" ? `${k.count} ${k.count === 1 ? "ticket" : "tickets"}` : `${k.count} ${k.count === 1 ? "review" : "reviews"}`}</span>
-                    <span className="max-sm:hidden">{k.text}</span>
-                  </button>
-                </span>
-              ))}
-              <span className="whitespace-nowrap">
-                {" "}
-                <span aria-hidden="true">·</span>{" "}
-                <button type="button" onClick={() => setSumOpen((v) => !v)} aria-expanded={sumOpen} className={`rounded underline underline-offset-4 hover:text-fg-strong ${focusRing}`} data-testid="fy-summary-all">
-                  {sumOpen ? "Hide" : "See all"}
-                </button>
-              </span>
-            </p>
-            {sumOpen && (
-              <ul className="mt-2 max-w-3xl divide-y divide-line rounded-r-lg border-l-2 border-dashed border-accent-line bg-accent-soft" data-testid="fy-summary-list">
-                {(data?.suggestions ?? []).slice(0, 3).map((x) => (
-                  <li key={x.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
-                    <span className="min-w-0 flex-1 basis-56 text-fg-strong">
-                      {x.text} <span className="text-fg-muted">{x.reason}</span>
-                    </span>
-                    <button type="button" onClick={() => jump(x.kind)} className={buttonClass("ghost", "sm")}>
-                      Show
-                    </button>
-                  </li>
-                ))}
-                {summary.batch && (
-                  <li className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm text-fg-muted">
-                    <span className="flex-1">Batch, with a preview before anything starts</span>
-                    <button type="button" onClick={() => setGive({ keys: summary.batch!.keys, planFirst: false })} className={`${buttonClass("secondary", "sm")} border-accent-line text-accent`} data-testid="fy-batch">
-                      {summary.batch.text}…
-                    </button>
-                  </li>
-                )}
-              </ul>
-            )}
-          </div>
-        )}
-
         {loading && !data && <Loading />}
         {error && !data && (
-          <div className="mt-6">
-            <Problem title="For you couldn't be loaded" onRetry={() => void load()} testId="fy-error">
-              {error}
-            </Problem>
-          </div>
+          <Problem title="For you couldn't be read" onRetry={() => void load()} testId="fy-error">
+            {error} Nothing was changed. It usually works on the next try.
+          </Problem>
         )}
-        {data?.fallback && (
-          <p className="mt-3 flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-1.5 text-xs text-fg-muted" data-testid="fy-fallback">
-            <span aria-hidden="true" className="shrink-0 text-fg-muted">
-              <InfoIcon />
-            </span>
-            <span className="min-w-0">This CoderHelm is an older version: what needs you is read from its other pages. Your sprint, CoderHelm&rsquo;s work and your numbers arrive with the next update.</span>
-          </p>
-        )}
-        {data && !data.fallback && (stuck === null || decisions === null) && (
-          <div className="mt-3 flex items-center gap-3" aria-busy="true" data-testid="fy-more-loading">
-            <Skeleton className="h-4 w-64" />
-            <span className="sr-only">Checking Navigator, plans and security findings</span>
-          </div>
-        )}
-        {data && stuck && stuck !== "failed" && stuck.stale && stuck.as_of && (
-          <p className="mt-3 text-xs text-fg-muted" data-testid="fy-stuck-age">
-            Navigator&rsquo;s stuck work is as of {waited(stuck.as_of)} ago, updating.
-          </p>
-        )}
-        {data && data.sources.filter((x) => x.read === "failed").length > 0 && (
-          <p className="mt-3 text-sm text-warn" data-testid="fy-sources">
-            Not everything could be read: {data.sources.filter((x) => x.read === "failed").map((x) => (/in time|slow to answer/i.test(x.detail) ? `${x.name} (GitHub is slow to answer, retrying)` : `${x.name} (${x.detail})`)).join("; ")}.
-          </p>
-        )}
-
-        {linkNote && (
-          <p role={linkNote.ok ? "status" : "alert"} className={`mt-4 text-sm ${linkNote.ok ? "text-good" : "text-warn"}`} data-testid="fy-link-note" data-ok={linkNote.ok ? "1" : "0"}>
-            {linkNote.text}
-          </p>
-        )}
-        {data && notConnected ? (
-          <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
-            <div className="min-w-0 space-y-6">
-              <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state === "linked"} onJira={() => void connectJira()} jiraCard={jiraLinkNode} />
-              <div>
-                <h2 className="mb-2 text-base font-semibold text-fg-strong">After you connect</h2>
-                <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-secondary">
-                  Needs you now, grouped by whose turn it is · Your sprint, with a CoderHelm fit on each ticket · CoderHelm&rsquo;s live work for you · Your PRs waiting on others
-                </p>
+        {data && (
+          <div className="space-y-6">
+            {(data.fallback || failed.length > 0 || linkNote) && (
+              <div className="space-y-1">
+                {data.fallback && (
+                  <p className="text-xs text-fg-muted" data-testid="fy-fallback">
+                    This CoderHelm is an older version: what needs you is read from its other pages. Your sprint, CoderHelm&rsquo;s work and your numbers arrive with the next update.
+                  </p>
+                )}
+                {failed.length > 0 && (
+                  <p className="text-xs text-fg-muted" data-testid="fy-sources">
+                    {sourceNames(failed.map((x) => x.name))} couldn&rsquo;t be read just now, so something may be missing. This page looks again by itself.
+                  </p>
+                )}
+                {linkNote && (
+                  <p role={linkNote.ok ? "status" : "alert"} className={`text-sm ${linkNote.ok ? "text-good" : "text-warn"}`} data-testid="fy-link-note" data-ok={linkNote.ok ? "1" : "0"}>
+                    {linkNote.text}
+                  </p>
+                )}
               </div>
-            </div>
-            <SectionBoundary name="foryou:rail">{rail}</SectionBoundary>
-          </div>
-        ) : (
-          data && (
-            <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
-              <div className="min-w-0 space-y-8">
-                {askFirst && (
+            )}
+            <div className="grid min-w-0 items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="flex min-w-0 flex-col gap-4">
+                {githubOff && (
                   <SectionBoundary name="foryou:connect">
-                    <ConnectCards github={data.accounts.github.state === "linked"} jira={data.accounts.jira.state !== "not_linked"} onJira={() => void connectJira()} jiraCard={jiraLinkNode} />
+                    <ConnectGitHub />
                   </SectionBoundary>
                 )}
-                {order.map((k) => (
+                {leftKeys.map((k) => (
                   <SectionBoundary key={k} name={`foryou:${k}`}>
-                    {sections[k]}
+                    {k === "needs" && githubOff && !moves?.count ? null : left(k)}
                   </SectionBoundary>
                 ))}
                 {data.unowned && data.unowned.count > 0 && <UnownedLine u={data.unowned} />}
               </div>
-              <SectionBoundary name="foryou:rail">{rail}</SectionBoundary>
+              <aside aria-label="CoderHelm's work, your sprint and your numbers" className="flex min-w-0 flex-col gap-8">
+                {rightKeys.map((k) => (
+                  <SectionBoundary key={k} name={`foryou:${k}`}>
+                    {right(k)}
+                  </SectionBoundary>
+                ))}
+                {layout.rail.filter(show).map((r) => (
+                  <SectionBoundary key={r} name={`foryou:${r}`}>
+                    {r === "accounts" ? (
+                      <AccountsLine accounts={data.accounts} onManage={() => setAccountsOpen(true)} />
+                    ) : githubOff || data.fallback ? null : (
+                      <SideSection id="stats" title="Your numbers">
+                        <NumbersCard stats={data.stats} />
+                      </SideSection>
+                    )}
+                  </SectionBoundary>
+                ))}
+              </aside>
             </div>
-          )
+          </div>
         )}
       </div>
 
+      <Modal open={accountsOpen} onOpenChange={setAccountsOpen} title="Connected accounts" sheet testId="fy-accounts-sheet">
+        {data && (
+          <AccountsCard
+            accounts={data.accounts}
+            fallback={!!data.fallback}
+            onLinkJira={() => { setAccountsOpen(false); void connectJira(); }}
+            onUnlinkJira={() => void unlinkJira()}
+            onChangeJira={() => { setAccountsOpen(false); setChangeOpen(true); }}
+            onNotMe={(id) => void notMeMatch(id)}
+          />
+        )}
+      </Modal>
       <ChangeJiraSheet open={changeOpen} onClose={() => setChangeOpen(false)} onPicked={jiraPicked} onUseCode={() => { setChangeOpen(false); void connectJira(); }} />
       <PlanSheet run={planRun} onClose={() => setPlanRun(null)} onAnswered={onPlanAnswered} />
       <GiveSheet target={give} tickets={data?.sprint.tickets ?? []} onClose={() => setGive(null)} onGiven={onGiven} />
@@ -1124,7 +903,7 @@ function ForYouPageBody() {
         onChange={(l) => void saveLayout(l)}
         onUnmute={(k) => void foryouApi.prefs({ unmute: [k] }).then(() => load(true))}
       />
-      <Modal open={help} onOpenChange={setHelp} title="Keyboard shortcuts" sheet testId="fy-help">
+      <Modal open={help} onOpenChange={setHelp} title="Keyboard keys" sheet testId="fy-help">
         <dl className="grid grid-cols-[6rem_1fr] gap-y-2 text-sm">
           {[
             ["j / k", "Next or previous row"],
@@ -1148,119 +927,145 @@ function ForYouPageBody() {
   );
 }
 
-/** One private number. With nothing to count it says so in words, quietly, never a big zero. */
-function Stat({ label, value, sub, testId }: { label: string; value: string | null; sub: string; testId: string }) {
+/** Next Monday at 9:00, the person's own time. */
+function nextMonday(now = new Date()): string {
+  const d = new Date(now);
+  d.setDate(d.getDate() + (((8 - d.getDay()) % 7) || 7));
+  d.setHours(9, 0, 0, 0);
+  return d.toISOString();
+}
+
+/** A stuck ticket is sent with only its key for a title: its real one, when the sprint has it. */
+function named(d: ForYou): ForYou {
+  if (!d.needs.fix?.some((i) => i.ticket && i.title === i.ticket)) return d;
+  const titles = new Map(d.sprint.tickets.map((t) => [t.key, t.title]));
+  return { ...d, needs: { ...d.needs, fix: d.needs.fix.map((i) => (i.ticket && i.title === i.ticket ? { ...i, title: titles.get(i.ticket) ?? i.title } : i)) } };
+}
+
+/** Narrower than `md:`; false on the server and the first paint. */
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(max-width: 767px)");
+    const on = () => setPhone(q.matches);
+    on();
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
+
+/** Nothing is your move: said once, with the one thing that may be worth a nudge. */
+function Quiet({ failed, off, longest, who, onNudge }: { failed: boolean; off: boolean; longest: WaitingItem | null; who: string; onNudge?: () => void }) {
+  if (off) return null;
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 py-3" data-testid={testId}>
-      <dt className="min-w-0 flex-1 text-sm text-fg-secondary">{label}</dt>
-      {value ? <dd className="shrink-0 whitespace-nowrap text-lg font-semibold text-numeric text-fg-strong">{value}</dd> : <dd className="shrink-0 whitespace-nowrap text-sm text-fg-muted">None</dd>}
-      {sub && <dd className="mt-0.5 basis-full text-xs text-fg-muted">{sub}</dd>}
+    <div className="rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="fy-quiet">
+      {failed ? (
+        <>
+          <h2 className="text-lg font-semibold text-fg-strong">Your pull requests couldn&rsquo;t be checked just now</h2>
+          <p className="mt-1 text-sm text-fg-secondary">GitHub is slow to answer. This page looks again by itself.</p>
+        </>
+      ) : (
+        <>
+          <h2 className="text-lg font-semibold text-fg-strong">You&rsquo;re clear</h2>
+          <p className="mt-1 text-sm text-fg-secondary">No reviews asked of you, no pull requests sent back, no questions from CoderHelm.</p>
+        </>
+      )}
+      {longest && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4 text-sm text-fg-secondary">
+          <span className="min-w-0 flex-1 basis-64 [overflow-wrap:anywhere]">
+            Your oldest pull request out for someone else:{" "}
+            <a href={longest.href} target="_blank" rel="noreferrer" className={`rounded font-medium text-fg-strong underline underline-offset-4 ${focusRing}`}>
+              {longest.title}
+            </a>
+            , {waited(longest.since)} on {who}.
+          </span>
+          {onNudge && (
+            <button type="button" onClick={onNudge} className={buttonClass("secondary", "sm")} data-testid="fy-quiet-nudge">
+              Nudge {who}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
+function LaterRow({ l, onBack }: { l: LaterItem; onBack: () => void }) {
+  return (
+    <div data-testid="fy-later-item" data-later={l.later} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      <div className="min-w-0 flex-1 basis-56">
+        {l.href ? (
+          <a href={l.href} {...(l.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})} className={`rounded text-sm text-fg-strong hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
+            {l.title}
+          </a>
+        ) : (
+          <span className="text-sm text-fg-strong [overflow-wrap:anywhere]">{l.title}</span>
+        )}
+        <p className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs text-fg-muted">
+          {l.where !== l.title && <span className="[overflow-wrap:anywhere]">{l.where}</span>}
+          <span>
+            {l.later === "snoozed"
+              ? l.snoozed_until
+                ? `Back ${new Date(l.snoozed_until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}`
+                : "Snoozed"
+              : l.later === "fyi"
+                ? l.why || "For your information"
+                : "Not in this sprint"}
+          </span>
+        </p>
+      </div>
+      {l.later === "snoozed" && (
+        <button type="button" className={buttonClass("ghost", "sm")} onClick={onBack}>
+          Bring back
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The page's own shape while it loads: the real section names where they will be. */
 function Loading() {
   return (
-    <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]" aria-busy="true" data-testid="fy-loading">
-      <div className="space-y-4">
-        <Skeleton className="h-5 w-48" />
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-40 w-full" />
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]" aria-busy="true" data-testid="fy-loading">
+      <div className="space-y-8">
+        <div className="rounded-lg border border-line bg-surface p-4 sm:p-5">
+          <SectionHeading>Up next</SectionHeading>
+          <Skeleton className="mt-3 h-5 w-4/5" />
+          <Skeleton className="mt-2 h-4 w-3/5" />
+          <Skeleton className="mt-4 h-9 w-24" />
+        </div>
+        <div>
+          <SectionHeading>Also waiting on you</SectionHeading>
+          <Skeleton className="mt-3 h-72 w-full" />
+        </div>
       </div>
-      <Skeleton className="h-64 w-full" />
+      <div className="space-y-8">
+        <div>
+          <SectionHeading>CoderHelm is working for you</SectionHeading>
+          <Skeleton className="mt-3 h-32 w-full" />
+        </div>
+        <div>
+          <SectionHeading>Your sprint</SectionHeading>
+          <Skeleton className="mt-3 h-56 w-full" />
+        </div>
+      </div>
     </div>
   );
 }
 
-/** Asks first: what each missing account unlocks, one click to start the real flow. */
-function ConnectCards({ github, jira, onJira, jiraCard }: { github: boolean; jira: boolean; onJira: () => void; jiraCard?: React.ReactNode }) {
-  const both = !github && !jira;
+/** Reviews and pull requests need the person's own GitHub login: what it unlocks, and the button. */
+function ConnectGitHub() {
   return (
-    <div className="rounded-lg border border-line bg-surface p-5" data-testid="fy-not-connected">
-      <h2 className="text-lg font-semibold text-fg-strong">{both ? "Connect your accounts to fill this page" : !github ? "Connect GitHub to fill the rest of this page" : "Connect Jira to see your sprint"}</h2>
-      <p className="mt-1 max-w-2xl text-sm text-fg-secondary">For you shows the reviews, PRs and sprint tickets that belong to you. CoderHelm needs to know which accounts are yours. Only you can see this page. Only links you: your team&rsquo;s GitHub and Jira connections don&rsquo;t change.</p>
-      <div className={`mt-4 grid gap-3 ${both ? "sm:grid-cols-2" : ""}`}>
-        {!github && (
-          <div className="rounded-lg border border-line p-4 text-sm" data-testid="fy-ask-github">
-            <p className="flex items-center gap-2 font-semibold text-fg-strong">
-              <GitHubIcon /> GitHub
-            </p>
-            <p className="mt-2 text-fg-secondary">Sign in to GitHub once. CoderHelm keeps your GitHub user id and login and drops the sign-in token.</p>
-            <p className="mt-2 text-fg-muted">Unlocks: reviews requested of you, your PRs, failing checks, your review numbers.</p>
-            <a href={githubLinkHref(apiBase())} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-github">
-              Connect GitHub
-            </a>
-          </div>
-        )}
-        {!jira && (
-          <div className="rounded-lg border border-line p-4 text-sm" data-testid="fy-ask-jira">
-            <p className="flex items-center gap-2 font-semibold text-fg-strong">
-              <AtlassianIcon /> Jira
-            </p>
-            <p className="mt-2 text-fg-secondary">Linked by your Atlassian account, with a one-time code from a Jira issue.</p>
-            <p className="mt-2 text-fg-muted">Unlocks: your open sprint, and giving tickets to CoderHelm.</p>
-            {jiraCard ? (
-              <div className="mt-3">{jiraCard}</div>
-            ) : (
-              <button type="button" onClick={onJira} className={`${buttonClass("primary", "sm")} mt-3`} data-testid="fy-connect-jira">
-                Connect Jira
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+    <div className="rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="fy-ask-github">
+      <h2 className="flex items-center gap-2 text-lg font-semibold text-fg-strong">
+        <GitHubIcon /> Link your GitHub account
+      </h2>
+      <p className="mt-1 max-w-prose text-sm text-fg-secondary">Then this page shows the reviews asked of you, your pull requests and what is holding them up.</p>
+      <p className="mt-1 max-w-prose text-xs text-fg-muted">It only links you. CoderHelm keeps your GitHub name and drops the sign-in. Your team&rsquo;s connection doesn&rsquo;t change.</p>
+      <a href={githubLinkHref(apiBase())} className={`${buttonClass("primary")} mt-4`} data-testid="fy-connect-github">
+        Link GitHub
+      </a>
     </div>
   );
-}
-
-/** Kinds only a team admin is sent; shown only when the item says so. */
-const ADMIN_KINDS = new Set(["update_held", "merge_blocked"]);
-
-/**
- * Each thing in one section only, in the page's order: Needs a fix, reviews,
- * returned, asks, then Waiting on others. The server already sends each once;
- * this keeps the page from repeating a pull request if it ever doesn't.
- */
-function oneSection(d: ForYou): { needs: ForYou["needs"] & { fix: NeedItem[] }; waiting: WaitingItem[] } {
-  const seen = new Set<string>();
-  const once = (i: { key: string; pr?: { repo: string; number: number } | null }) => {
-    const ids = [i.key, i.pr ? `pr:${i.pr.repo}#${i.pr.number}` : ""].filter(Boolean);
-    if (ids.some((x) => seen.has(x))) return false;
-    ids.forEach((x) => seen.add(x));
-    return true;
-  };
-  const admitted = (i: NeedItem) => !ADMIN_KINDS.has(i.kind) || i.admin === true;
-  const pick = (l: NeedItem[] | undefined) => (l ?? []).filter(admitted).filter(once);
-  const fix = pick(d.needs.fix);
-  const reviews = pick(d.needs.reviews);
-  const suggested_reviews = pick(d.needs.suggested_reviews);
-  const returned = pick(d.needs.returned);
-  const asks = pick(d.needs.asks);
-  return { needs: { fix, reviews, suggested_reviews, returned, asks }, waiting: d.waiting.filter(once) };
-}
-
-/** Past this many days without a move, a row is old, probably abandoned. */
-const STALE_DAYS = 30;
-
-function isStale(since: string | null | undefined, now = Date.now()): boolean {
-  const t = since ? Date.parse(since) : NaN;
-  return Number.isFinite(t) && now - t > STALE_DAYS * 86_400_000;
-}
-
-/** Rows that are copies of one thing (same kind and title): the first stands for them, with the rest under it. */
-function groupAlike(items: NeedItem[]): { item: NeedItem; more: NeedItem[] }[] {
-  const out: { item: NeedItem; more: NeedItem[] }[] = [];
-  const byTitle = new Map<string, { item: NeedItem; more: NeedItem[] }>();
-  for (const i of items) {
-    const k = `${i.kind}|${i.title.trim().toLowerCase()}`;
-    const g = byTitle.get(k);
-    if (g) g.more.push(i);
-    else {
-      const n = { item: i, more: [] as NeedItem[] };
-      byTitle.set(k, n);
-      out.push(n);
-    }
-  }
-  return out;
 }

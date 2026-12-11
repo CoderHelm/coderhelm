@@ -79,7 +79,7 @@ test("an admin sees one collapsed Unowned line with a reason for each run", asyn
   const line = page.getByTestId("fy-unowned");
   await expect(line).toBeVisible();
   await expect(page.getByTestId("fy-unowned-toggle")).toContainText(
-    "Unowned (2)",
+    "2 runs with no owner",
   );
   await expect(page.getByTestId("fy-unowned-item")).toHaveCount(0);
   await page.getByTestId("fy-unowned-toggle").click();

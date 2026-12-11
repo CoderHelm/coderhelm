@@ -11,10 +11,10 @@ import { Drawer } from "@/components/drawer";
 import { CheckIcon } from "@/components/icons";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
-import { buttonClass, focusRing } from "@/components/ui";
+import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { foryouApi, type RunPlan } from "@/lib/foryou";
-import { Mark } from "./parts";
+import { Inline, Mark } from "./parts";
 
 function usePlan(run: string | null) {
   const [plan, setPlan] = useState<RunPlan | null>(null);
@@ -50,7 +50,7 @@ export function StepList({ plan, compact = false }: { plan: RunPlan["plan"]; com
                 </span>
                 <span className={`min-w-0 [overflow-wrap:anywhere] ${s.done ? "text-fg-muted" : "text-fg"}`}>
                   <span className="sr-only">{s.done ? "Done: " : "To do: "}</span>
-                  {s.text}
+                  <Inline text={s.text} />
                   {s.test && !compact && <span className="ml-1.5 rounded border border-line-strong px-1 text-xs text-fg-muted">test</span>}
                 </span>
               </li>
@@ -67,8 +67,8 @@ export function PlanSteps({ run }: { run: string }) {
   const [open, setOpen] = useState(false);
   const { plan, error } = usePlan(open ? run : null);
   return (
-    <div className="mt-3">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`${buttonClass("ghost", "sm")} -ml-2`} data-testid="fy-steps-toggle">
+    <div className="mt-1">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`${linkButton} text-xs`} data-testid="fy-steps-toggle">
         {open ? "Hide the plan's steps" : "Show the plan's steps"}
       </button>
       {open && (
@@ -204,7 +204,7 @@ export function PlanSheet({ run, onClose, onAnswered, startChanging = false }: {
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-fg-secondary" data-testid="fy-plan-tests">
                   {plan.plan.tests.map((t) => (
                     <li key={t} className="[overflow-wrap:anywhere]">
-                      {t}
+                      <Inline text={t} />
                     </li>
                   ))}
                 </ul>

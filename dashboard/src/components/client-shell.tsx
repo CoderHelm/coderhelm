@@ -712,7 +712,7 @@ function phoneItems(user: User | null, pluginsOn: boolean, pathname: string, cou
 }
 
 function sectionCount(section: NavSection, counts: NavCounts): PhoneBarItem["count"] {
-  if (section.countKey === "foryou") return { n: counts.foryou, text: badgeText(counts.foryou), label: counts.foryou === 1 ? "thing needs you" : "things need you", tone: "danger" };
+  if (section.countKey === "foryou") return { n: counts.foryou, text: exactCount(counts.foryou), label: counts.foryou === 1 ? "thing needs you" : "things need you", tone: "danger" };
   if (section.countKey === "securityUrgent") return { n: counts.securityUrgent, label: "urgent security findings", tone: "danger" };
   if (section.countKey === "setupTodo") return { n: counts.setupTodo, text: badgeText(counts.setupTodo), label: counts.setupTodo === 1 ? "thing to set up" : "things to set up", tone: "info" };
   return undefined;
@@ -816,6 +816,9 @@ function TeamSwitcher({
 const FORYOU_COUNT_DELAY_MS = 1500;
 
 /** The counts beside menu items: the Menu sheet and the phone's bottom bar show the same numbers. */
+/** For you says its own number, so the menu does too; only past 99 is it "99+". */
+const exactCount = (n: number) => (n > 99 ? "99+" : String(n));
+
 interface NavCounts {
   support: { waiting: number; queue_open: number | null };
   securityUrgent: number;
@@ -1021,7 +1024,7 @@ function Sidebar({
               section.countKey === "securityUrgent" ? (
                 <CountBadge n={securityUrgent} label="urgent security findings" tone="danger" />
               ) : section.countKey === "foryou" ? (
-                <CountBadge n={foryou} text={badgeText(foryou)} label={foryou === 1 ? "thing needs you" : "things need you"} tone="danger" />
+                <CountBadge n={foryou} text={exactCount(foryou)} label={foryou === 1 ? "thing needs you" : "things need you"} tone="danger" />
               ) : section.countKey === "setupTodo" ? (
                 <CountBadge n={setupTodo} text={badgeText(setupTodo)} label={setupTodo === 1 ? "thing to set up" : "things to set up"} tone="info" />
               ) : null

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openForYou, type Sent } from "./foryou-data";
+import { openAccounts, openForYou, type Sent } from "./foryou-data";
 
 // Linking your own Jira account with one click: "Link with Atlassian" leads
 // the dialog, starts this install's own Atlassian sign-in with the page you
@@ -21,6 +21,7 @@ async function stubAtlassian(page: Page, seen: string[]) {
 test("the dialog leads with one button, says it links only you, and the code is a small link", async ({ page }) => {
   const sent: Sent[] = [];
   await openForYou(page, "partial", DESKTOP, sent, { atlassian: true });
+  await openAccounts(page);
   await page.getByTestId("fy-connect-jira-rail").click();
   const dialog = page.getByTestId("fy-link-code");
   await expect(dialog).toBeVisible();
@@ -39,6 +40,7 @@ test("the button starts Atlassian's sign-in carrying the page and query you are 
   await openForYou(page, "partial", DESKTOP, [], { atlassian: true });
   await stubAtlassian(page, seen);
   await page.goto("/foryou/?tab=sprint");
+  await openAccounts(page);
   await page.getByTestId("fy-connect-jira-rail").click();
   const to = page.waitForRequest((r) => r.url().startsWith("https://auth.atlassian.com/authorize"));
   await page.getByTestId("fy-link-atlassian-button").click();
@@ -50,6 +52,7 @@ test("the button starts Atlassian's sign-in carrying the page and query you are 
 
 test("an install with no Atlassian sign-in shows the code flow alone, no dead button", async ({ page }) => {
   await openForYou(page, "partial", DESKTOP, [], { atlassian: false });
+  await openAccounts(page);
   await page.getByTestId("fy-connect-jira-rail").click();
   const dialog = page.getByTestId("fy-link-code");
   await expect(dialog.getByTestId("fy-code")).toBeVisible();
@@ -68,6 +71,7 @@ test("coming back linked: the same page and query, who you are linked as, and th
   await expect(page.getByTestId("fy-link-note")).toContainText("Linked as Dana Ortiz (Atlassian)");
   await expect(page.getByTestId("fy-link-note")).toHaveAttribute("data-ok", "1");
   await expect.poll(() => new URL(page.url()).search).toBe("?tab=sprint");
+  await openAccounts(page);
   await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Linked as Dana Ortiz (Atlassian)");
 });
 
@@ -84,6 +88,7 @@ for (const [word, text] of [
     await expect(page.getByTestId("fy-link-note")).toContainText(text);
     await expect(page.getByTestId("fy-link-note")).toHaveAttribute("data-ok", "0");
     await expect.poll(() => new URL(page.url()).search).toBe("?tab=sprint");
+    await openAccounts(page);
     await page.getByTestId("fy-connect-jira-rail").click();
     await page.getByTestId("fy-link-use-code").click();
     await expect(page.getByTestId("fy-code")).toBeVisible();

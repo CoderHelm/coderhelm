@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
-import { openForYou, type Sent } from "./foryou-data";
+import { openAccounts, openForYou, type Sent } from "./foryou-data";
 
 // For you's type and content, round two: one small label style for group
 // headers, one primary button (the top row), code shown as code, old rows
@@ -23,32 +23,36 @@ test("one primary button, on the top row only; group headers in one small label 
   await expect(page.getByTestId("fy-need").first()).toBeVisible();
   const primaries = await page.locator("[data-testid=fy-need-action]").evaluateAll((els) => els.filter((e) => e.className.includes("bg-inverse")).length);
   expect(primaries).toBe(1);
-  const head = page.getByTestId("fy-needs").getByText("Reviews requested of you", { exact: true });
-  const style = await head.evaluate((e) => {
-    const s = getComputedStyle(e.parentElement as HTMLElement);
-    return { size: s.fontSize, transform: s.textTransform, weight: s.fontWeight };
-  });
-  expect(style).toEqual({ size: "15px", transform: "none", weight: "600" });
-  const title = page.getByTestId("fy-need").first().locator("div.text-sm.font-medium").first();
-  expect(await title.evaluate((e) => getComputedStyle(e).fontSize)).toBe("15px");
+  await expect(page.getByTestId("fy-section-next").locator(".bg-inverse")).toHaveCount(1);
+  // Every heading on the page, whichever column it is in, looks the same.
+  const styles = await page.locator("#h-next, #h-also, #h-working, #h-sprint, #h-stats, [data-testid=fy-group] h3").evaluateAll((els) =>
+    els.map((e) => {
+      const s = getComputedStyle(e);
+      return `${s.fontSize} ${s.textTransform}`;
+    }),
+  );
+  expect(styles.length).toBeGreaterThanOrEqual(8);
+  expect(new Set(styles).size).toBe(1);
 });
 
-test("old rows fold into one group with Dismiss all; copies sit under one row; code shows as code", async ({ page }) => {
+test("old rows fold away, with one button to put them all away; copies sit under one row; code shows as code", async ({ page }) => {
   const sent: Sent[] = [];
   await openForYou(page, "busy", DESKTOP, sent, { staleAndAlike: true });
   const stale = page.getByTestId("fy-stale");
-  await expect(stale).toContainText("Old, probably abandoned");
-  await expect(stale).not.toHaveAttribute("open", "");
+  // Folded, named in its line, and never in the count.
+  await expect(stale).toHaveCount(0);
+  await expect(page.getByTestId("fy-later-toggle")).toContainText("1 quiet for over 30 days");
+  await expect(page.getByTestId("fy-status")).toContainText("10 things are your move");
   const alike = page.getByTestId("fy-need").filter({ hasText: "Save the weekly stock report" });
   await expect(alike).toHaveCount(1);
   await expect(alike.getByTestId("fy-alike")).toContainText("2 more like it");
   const coded = page.getByTestId("fy-need").filter({ hasText: "Fix CI after" });
-  await expect(coded.locator("code").first()).toHaveText("cd381bd");
+  await expect(coded.locator("code")).toHaveText(["@coderhelm fix ci", "cd381bd"]);
   await expect(coded).not.toContainText("`");
   await shot(page, "stale-alike-1440");
-  await stale.locator("summary").click();
+  await page.getByTestId("fy-later-toggle").click();
   await stale.getByTestId("fy-stale-dismiss").click();
-  await expect(page.getByText("1 old item dismissed.")).toBeVisible();
+  await expect(page.getByText("1 old item put away.")).toBeVisible();
   expect(sent.filter((s) => s.path === "/api/foryou/items").map((s) => JSON.parse(s.body).key)).toEqual(["plan:old-1"]);
 });
 
@@ -59,6 +63,7 @@ test("the accounts card: one plain status per account, never a badge beside a co
     ["partial", "Linked as @dana-ortiz", "Not linked", "accounts-mixed"],
   ] as const) {
     await openForYou(page, state, DESKTOP);
+    await openAccounts(page);
     const card = page.getByTestId("fy-accounts");
     await expect(page.getByTestId("fy-acct-github-status")).toHaveText(gh);
     await expect(page.getByTestId("fy-acct-jira-status")).toHaveText(jira);
@@ -75,6 +80,7 @@ test("the accounts card: one plain status per account, never a badge beside a co
 test("Link Jira: three steps, the code with Copy, and Waiting for Jira turns into Linked as", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openForYou(page, "partial", DESKTOP, [], { linkFlips: true });
+  await openAccounts(page);
   await page.getByTestId("fy-connect-jira-rail").click();
   const sheet = page.getByTestId("fy-link-code");
   await expect(sheet).toContainText("Open any Jira issue.");
@@ -89,6 +95,7 @@ test("Link Jira: three steps, the code with Copy, and Waiting for Jira turns int
 test("an older backend offers no Jira button and never raises a 404 toast", async ({ page }) => {
   await openForYou(page, "old", DESKTOP);
   await expect(page.getByTestId("fy-fallback")).toBeVisible();
+  await openAccounts(page);
   await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Arrives with the next update");
   await expect(page.getByTestId("fy-connect-jira-rail")).toHaveCount(0);
   await expect(page.getByTestId("jira-link-card")).toHaveCount(0);
