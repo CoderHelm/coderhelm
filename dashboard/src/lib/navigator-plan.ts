@@ -9,10 +9,9 @@ import { isWorkday, workdaysBetween } from "./workdays";
 
 /**
  * The sprint's working days: how many it has and how many are left. Today is
- * one of the days left until it is over, here and in the forecast's sum, so a
- * reader who multiplies the pace by the days shown gets the count shown. The
- * server's own count wins: it is the one the forecast used. Null when the
- * dates are unknown or the sprint hasn't started.
+ * one of the days left until it is over. The server's own count wins, so every
+ * page shows the same one. Null when the dates are unknown or the sprint
+ * hasn't started.
  */
 export function sprintDays(d: Pick<CourseData, "sprint" | "forecast">, now = Date.now()): { total: number; left: number; ended: boolean } | null {
   const a = d.sprint?.start ? Date.parse(d.sprint.start) : NaN;
@@ -39,7 +38,7 @@ export interface Verdict {
   badge: string | null;
   /** The answer, in one sentence. */
   say: string;
-  /** The sum behind it, in one line. */
+  /** What it rests on, in the server's words. */
   why: string | null;
 }
 

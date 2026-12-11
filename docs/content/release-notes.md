@@ -9,6 +9,15 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Navigator forecasts your sprint from your own past sprints
+
+- **Your own history on Mine.** The forecast counts how many tickets you went on to finish after this same point in your last sprints, instead of taking a share of the whole team's average day. If you finish most of your work late in a sprint, the forecast allows for it. **Everyone** does the same with the team's finishes.
+- **Numbers you can check.** The line under the headline says what past sprints did from here, such as "you went on to finish 5 to 9 more", and **Sprint by sprint** lists each one. The headline, the range, **At risk** and **Likely late** all come from those numbers.
+- **Only what was there.** A ticket that was pulled into a past sprint after this point of it isn't counted, and no sprint counts for more than the tickets open now.
+- **Only your team's sprints.** Sprints that end in a nickname, such as "Web sprint 12 - Heron", are now matched to your team's earlier ones, so a sprint another team runs beside yours stays out.
+- **Ask Chat or an AI tool about your own sprint.** Both can now answer for your tickets alone. Your finishes are never shown to anyone else.
+- **Dates from Jira.** Each ticket's finish date comes with version 7.22 of the CoderHelm Jira app, which asks for no new permission. Until your site has it, the forecast uses your merged pull requests and says so. See [Navigator](/getting-started/navigator). ([coderhelm-platform#1077](https://github.com/CoderHelm/coderhelm-platform/pull/1077))
+
 ## December 11, 2026: A CI fix is held back only by its own failures
 
 - **Browser tests run in CI, not the sandbox.** Before pushing a CI fix, CoderHelm no longer runs a Playwright or Cypress suite in its sandbox, where screenshot and browser tests can't pass. The package's type check and lint still run, and so do unit tests kept beside the browser tests. A fix that only browser tests can judge is pushed to the draft pull request, and CI decides.
