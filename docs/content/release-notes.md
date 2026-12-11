@@ -9,6 +9,12 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Emails that say what went wrong, and look the same everywhere
+
+- **The weekly check only writes when something went wrong.** Its subject names the change ("A CoderHelm change was reverted: #223 Cache the price lookup for a minute"). Each change gets its own card: a red label, its title linked to the pull request, what happened ("Reverted on Dec 9 by #230") and what CoderHelm did about it. The changes that were fine are one line. No more method paragraphs or "held up" labels. See [Earned budget](/concepts/earned-budget) ([#1089](https://github.com/CoderHelm/coderhelm-platform/pull/1089)).
+- **One email when budgets are held.** The hold's email carries that week's changes, so admins don't get a second one.
+- **Every email in one design.** Invites, the welcome email, plugin approvals, knowledge source alerts, skill run results, token limit and spend alerts, webhook alerts and the test email now go out in the same layout as the rest, in light and dark mode and on phones, instead of plain text or the old dark template. One button each; facts the first line already says are gone.
+
 ## December 11, 2026: For you says the one thing to do next
 
 - **Do this next.** For you opens on one thing to do, with the page's only filled button, **Not now**, and why it is first. Everything else follows in one column by whose turn it is: **Yours now**, **Waiting on others** (with **Nudge**) and **With CoderHelm**, which is status only.
