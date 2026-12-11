@@ -28,13 +28,14 @@ import { SETTINGS_ITEMS, offered } from "./settings-items";
 import { isSelfHosted } from "@/lib/runtime-config";
 import { hybridGithubSetupTarget, hybridOAuthHandoff, maybeHybridOAuthCallback } from "@/lib/hybrid";
 import { Menu } from "./menu";
+import { AccountMenu } from "./account-menu";
 import { SectionTabs } from "./section-tabs";
 import { inSettings, SettingsPageTabs, SettingsSidebarNav, useRememberSettingsReturn } from "./settings-nav";
 import { ChatSidebarNav, inChat, useChatShortcut } from "./chat-nav";
 import { useSettingsStatus } from "@/app/settings/use-settings-status";
 import { buttonClass } from "./ui";
 import { AlertCircleIcon, InfoIcon, LogFindingsIcon, WarningIcon, XIcon } from "./icons";
-import { apiBase, githubAppUrl, runtimeConfig, siteUrl } from "@/lib/runtime-config";
+import { apiBase, githubAppUrl, siteUrl } from "@/lib/runtime-config";
 import { SetupBanner } from "@/components/setup-banner";
 import { UpdateReady } from "@/components/update-ready";
 import { CopyButton } from "./copy-button";
@@ -68,6 +69,8 @@ interface User {
   github_login: string | null;
   email: string;
   avatar_url: string;
+  /** The name their sign-in gave, when it gave one. */
+  name?: string | null;
   role: string;
   status?: string;
   /** The capability keys this person holds (lib/capabilities.ts). */
@@ -371,6 +374,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
     document.body.style.overflow = "hidden";
 
     const onKeyDown = (e: KeyboardEvent) => {
+      // A menu open inside the sheet (the account menu) took this Escape: it closes only that.
+      if (e.defaultPrevented) return;
       if (e.key === "Escape") {
         e.preventDefault();
         closeRef.current();
@@ -1001,7 +1006,7 @@ function Sidebar({
     // One scroll area for the brand, team, search and every menu group, with a
     // fade at whichever edge has more; help and the person stay pinned below.
     // h-dvh, not h-screen: on a phone 100vh is taller than the visible window,
-    // so the pinned footer (help, the person, Sign out) sat under the
+    // so the pinned footer (help, the person) sat under the
     // browser's toolbar.
     // On a phone it is the Menu sheet: the whole screen, rows at least 48px
     // tall in 18px type, clear of the notch and the home indicator.
@@ -1093,52 +1098,11 @@ function Sidebar({
           with the menu instead (above), so the rows keep the screen. */}
       <UsageMeters usage={usage} testId="sidebar-token-meter" className="mt-2 max-md:hidden" />
 
+      {/* The person: one row that opens the account menu (email, their
+          settings, the version, Sign out), on a computer and in the phone's sheet. */}
       {user && (
-        <div className="mt-3 pt-3 border-t border-line shrink-0">
-          <div className="flex items-start gap-2">
-          {user.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={user.avatar_url}
-              alt=""
-              className="w-6 h-6 shrink-0 rounded-full"
-            />
-          ) : (
-            <span aria-hidden="true" className="w-6 h-6 shrink-0 rounded-full bg-control text-fg-muted text-xs flex items-center justify-center">
-              {(user.github_login || user.email || "?").charAt(0).toUpperCase()}
-            </span>
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-fg [overflow-wrap:anywhere] leading-snug" title={user.email}>{user.email || user.github_login}</p>
-            {user.github_login && <p className="text-xs text-fg-muted truncate">@{user.github_login}</p>}
-            {runtimeConfig().version && (
-              <p className="text-xs text-fg-muted truncate" data-testid="install-version" title="This install's CoderHelm version">
-                CoderHelm {runtimeConfig().version}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={signOut}
-            title="Sign out"
-            aria-label="Sign out"
-            data-testid="sign-out-icon"
-            className={`hidden md:inline-flex rounded p-1 text-fg-muted hover:text-fg transition-colors cursor-pointer ${focusRing}`}
-          >
-            <SignOutIcon />
-          </button>
-          </div>
-          {/* On a phone the menu is a sheet: Sign out is a full row with its
-              name, where people look for it, not a small icon. */}
-          <button
-            type="button"
-            onClick={signOut}
-            data-testid="sign-out"
-            className={`md:hidden mt-2 flex w-full min-h-12 items-center gap-2.5 rounded-md px-3 text-base text-fg-secondary hover:bg-raised hover:text-fg cursor-pointer ${focusRing}`}
-          >
-            <span className="w-4 flex items-center justify-center" aria-hidden="true"><SignOutIcon /></span>
-            Sign out
-          </button>
+        <div className="mt-2 pt-2 border-t border-line">
+          <AccountMenu person={user} onSignOut={signOut} />
         </div>
       )}
       </div>
@@ -1200,16 +1164,6 @@ function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; te
         </Link>
       )}
     </div>
-  );
-}
-
-function SignOutIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
-      <polyline points="16 17 21 12 16 7" />
-      <line x1="21" y1="12" x2="9" y2="12" />
-    </svg>
   );
 }
 

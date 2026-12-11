@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 export interface MenuAction {
@@ -13,6 +13,8 @@ export interface MenuAction {
   disabled?: boolean;
   /** Red text, for "Forget" and other destructive choices. */
   danger?: boolean;
+  /** A line above the item, to set it apart from the ones before. */
+  divider?: boolean;
 }
 
 /**
@@ -26,7 +28,10 @@ export function Menu({
   label,
   items,
   align = "end",
+  side,
   width = "w-60",
+  header,
+  footer,
 }: {
   /** The button; it gets `aria-haspopup="menu"` and `aria-expanded`. */
   trigger: ReactElement;
@@ -34,7 +39,13 @@ export function Menu({
   label: string;
   items: MenuAction[];
   align?: "start" | "end";
+  /** Which side of the button it opens on; it still flips when there is no room. */
+  side?: "top" | "bottom";
   width?: string;
+  /** Words above the items (who is signed in), outside the list arrow keys move through. */
+  header?: ReactNode;
+  /** A quiet line below the items. */
+  footer?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const list = useRef<HTMLDivElement>(null);
@@ -80,6 +91,7 @@ export function Menu({
       </PopoverTrigger>
       <PopoverContent
         align={align}
+        side={side}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           enabled()[0]?.focus();
@@ -96,8 +108,10 @@ export function Menu({
         }}
         className={`${width} max-w-[calc(100vw-1rem)] overflow-y-auto py-1`}
       >
+        {header}
         <div ref={list} role="menu" aria-label={label} onKeyDown={onKey}>
-          {items.map((item) => (
+          {items.map((item) => [
+            item.divider && <div key={`${item.label}-divider`} role="separator" className="my-1 border-t border-line" />,
             <button
               key={item.label}
               type="button"
@@ -116,9 +130,10 @@ export function Menu({
                 {item.note && <span className="mt-0.5 block text-xs text-fg-muted">{item.note}</span>}
               </span>
               {item.hint && <span className="shrink-0 text-xs text-fg-muted">{item.hint}</span>}
-            </button>
-          ))}
+            </button>,
+          ])}
         </div>
+        {footer}
       </PopoverContent>
     </Popover>
   );
