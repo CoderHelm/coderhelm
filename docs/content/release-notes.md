@@ -9,6 +9,12 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: A finished run's pull request leaves draft
+
+- **Ready when the run finishes.** CoderHelm's own review never keeps a finished run's pull request a draft. What it still raises is listed under **Review notes** and the pull request is marked ready for your reviewer. Pull requests already left a draft this way are marked ready on the first check after the update ([#1096](https://github.com/CoderHelm/coderhelm-platform/pull/1096)).
+- **Only what is true.** A run page never says CoderHelm is fixing something, or waiting on a check, when nothing is running. A draft that waits on CoderHelm says what it waits on, and never shows an empty "What to do".
+- **Reviews follow what blocks.** A review that approves and finds nothing blocking no longer asks for changes because of an earlier comment alone. When two reviews ask for opposite changes, CoderHelm stops going back and forth and leaves the choice to your team.
+
 ## December 11, 2026: The Learning page answers whether CoderHelm is getting better
 
 - **Plain answers first.** Learning opens on an overview: the share of CoderHelm's work that landed well (kept by the team) against the period before, then one card per agent (reviewer, coding agent, planner, follow-up work, plan chat, alert and log fixes, security fixes) with **Better**, **Worse**, **No clear change** or **Too early to say**, said only with enough outcomes on both sides.
