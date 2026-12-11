@@ -9,6 +9,12 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: A CI fix is held back only by its own failures
+
+- **Browser tests run in CI, not the sandbox.** Before pushing a CI fix, CoderHelm no longer runs a Playwright or Cypress suite in its sandbox, where screenshot and browser tests can't pass. The package's type check and lint still run, and so do unit tests kept beside the browser tests. A fix that only browser tests can judge is pushed to the draft pull request, and CI decides.
+- **A check that was already red doesn't hold a fix.** When a check fails in the sandbox, CoderHelm compares it with the same check on the code before the fix. A check that failed the same way before is pushed with an `Unverified:` line that says so. A new failure, or the one CI reported, still holds the fix.
+- **A held fix is kept, and the run says so.** The next attempt starts from the held fix. When a fix stays held, the run and the pull request say a fix was made and what holds it, never that no change was made. A failing test's output now keeps the failing tests and their errors. See [Your first run](/getting-started/first-run#before-a-ci-fix-is-pushed). ([coderhelm-platform#1078](https://github.com/CoderHelm/coderhelm-platform/pull/1078))
+
 ## December 10, 2026: For you puts the one thing to do first on top
 
 - **Up next.** The page opens on one thing to do, with its button and the reason it comes first. Everything else that is your move follows in four groups: answer CoderHelm, fix your pull requests, review for others, and decide on a security finding. Each row has one button, and the rest is in its menu.
