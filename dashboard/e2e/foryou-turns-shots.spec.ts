@@ -27,10 +27,10 @@ async function shot(page: Page, name: string) {
 }
 
 const CASES: { name: string; state: ForYouState; mutate?: Parameters<typeof openForYou>[4] }[] = [
-  { name: "heavy", state: "busy", mutate: { mutate: heavyWeek } },
-  { name: "busy", state: "busy", mutate: { mutate: (b) => fullWeek(b, { sizes: true }) } },
-  { name: "sparse", state: "sparse" },
-  { name: "quiet", state: "quiet" },
+  { name: "heavy", state: "busy", mutate: { open: [], mutate: heavyWeek } },
+  { name: "busy", state: "busy", mutate: { open: [], mutate: (b) => fullWeek(b, { sizes: true }) } },
+  { name: "sparse", state: "sparse", mutate: { open: [] } },
+  { name: "quiet", state: "quiet", mutate: { open: [] } },
 ];
 
 for (const [w, size] of Object.entries(SIZES)) {

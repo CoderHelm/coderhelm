@@ -85,7 +85,14 @@ export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; 
           ) : (
             <Inline text={title} />
           )}
-          {detail && <span className="sr-only">. {detail}</span>}
+          {detail && (
+            <>
+              <span className="sr-only">: </span>
+              <span className="sr-only" data-testid="fy-why">
+                {detail}
+              </span>
+            </>
+          )}
         </div>
         <div className={META}>
           <span className="text-xs">

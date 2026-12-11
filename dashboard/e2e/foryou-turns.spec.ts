@@ -21,7 +21,7 @@ const keysOn = (page: Page) =>
 
 for (const [name, size] of [["wide", DESKTOP], ["phone", PHONE]] as const) {
   test(`one thing to do next, on top, with the only filled button (${name})`, async ({ page }) => {
-    await openForYou(page, "busy", size, [], { mutate: (b) => fullWeek(b) });
+    await openForYou(page, "busy", size, [], { open: [], mutate: (b) => fullWeek(b) });
     const next = page.getByTestId("fy-section-next");
     await expect(next).toBeVisible();
     await expect(next.getByRole("heading", { name: "Do this next" })).toBeVisible();
@@ -39,7 +39,7 @@ for (const [name, size] of [["wide", DESKTOP], ["phone", PHONE]] as const) {
 }
 
 test("the rest is grouped by whose turn it is, in a fixed order", async ({ page }) => {
-  await openForYou(page, "busy", DESKTOP, [], { mutate: (b) => fullWeek(b) });
+  await openForYou(page, "busy", DESKTOP, [], { open: [], mutate: (b) => fullWeek(b) });
   const ids = await page.locator('section[data-testid^="fy-section-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
   expect(ids.slice(0, 4)).toEqual(["fy-section-next", "fy-section-needs", "fy-section-waiting", "fy-section-working"]);
   await expect(page.locator("#h-needs")).toContainText("Yours now");
@@ -52,7 +52,7 @@ test("the rest is grouped by whose turn it is, in a fixed order", async ({ page 
 });
 
 test("each thing shows once across the page", async ({ page }) => {
-  await openForYou(page, "busy", DESKTOP, [], { mutate: (b) => fullWeek(b) });
+  await openForYou(page, "busy", DESKTOP, [], { open: [], mutate: (b) => fullWeek(b) });
   await expect(page.getByTestId("fy-section-next")).toBeVisible();
   for (const more of await page.getByTestId("fy-show-more").all()) await more.click();
   const keys = (await keysOn(page)).filter(Boolean);
@@ -108,7 +108,7 @@ test("nothing needs you and nothing at work says that too", async ({ page }) => 
 });
 
 test("every capability is still one or two clicks away", async ({ page }) => {
-  await openForYou(page, "busy", DESKTOP, [], { mutate: (b) => fullWeek(b) });
+  await openForYou(page, "busy", DESKTOP, [], { open: [], mutate: (b) => fullWeek(b) });
   // Give to CoderHelm, from the sprint.
   await page.getByTestId("fy-sprint-toggle").click();
   await expect(page.getByTestId("fy-batch")).toBeVisible();

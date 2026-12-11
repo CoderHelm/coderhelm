@@ -111,10 +111,18 @@ function ForYouPageBody() {
   const [give, setGive] = useState<GiveTarget | null>(null);
   const [customize, setCustomize] = useState(false);
   const [help, setHelp] = useState(false);
-  const [laterOpen, setLaterOpen] = useState(false);
-  const [sprintOpen, setSprintOpen] = useState(false);
-  const [suggestedOpen, setSuggestedOpen] = useState(false);
-  const [statsOpen, setStatsOpen] = useState(false);
+  // Which folds are open: remembered on this device, so a person who keeps the sprint open finds it open.
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  useEffect(() => setOpened(readOpenFolds()), []);
+  const isOpen = (id: string) => opened.has(id);
+  const toggle = (id: string) =>
+    setOpened((o) => {
+      const n = new Set(o);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      saveOpenFolds(n);
+      return n;
+    });
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [code, setCode] = useState<{ code: string; expires_at?: string; atlassian?: boolean } | null>(null);
@@ -678,19 +686,19 @@ function ForYouPageBody() {
   const folds = data && moves && (
     <div className="flex flex-col gap-3" data-testid="fy-more">
       {show("sprint") && (
-        <Fold id="sprint" title="Your sprint" aside={sprintAside} open={sprintOpen || (data.sprint.state === "not_linked" && !!data.accounts.jira.suggestion)} onToggle={() => setSprintOpen((v) => !v)}>
+        <Fold id="sprint" title="Your sprint" aside={sprintAside} open={isOpen("sprint") || (data.sprint.state === "not_linked" && !!data.accounts.jira.suggestion)} onToggle={() => toggle("sprint")}>
           <div className="p-3">
             <SprintCard sprint={data.sprint} shownAbove={shownAbove} gives={gives} said={local} a={sugActions} onGive={(keys, planFirst) => setGive({ keys, planFirst })} link={jiraLinkNode} />
           </div>
         </Fold>
       )}
       {suggestedRows.length > 0 && (
-        <Fold id="suggested" title="Reviews you could pick up" aside={`${suggestedRows.length} with no reviewer yet`} open={suggestedOpen} onToggle={() => setSuggestedOpen((v) => !v)}>
+        <Fold id="suggested" title="Reviews you could pick up" aside={`${suggestedRows.length} with no reviewer yet`} open={isOpen("suggested")} onToggle={() => toggle("suggested")}>
           {suggestedRows.map(suggestedRow)}
         </Fold>
       )}
       {show("later") && (moves.later.length > 0 || moves.stale.length > 0) && (
-        <Fold id="later" title="Older and snoozed" aside={laterParts.join(", ")} open={laterOpen} onToggle={() => setLaterOpen((v) => !v)}>
+        <Fold id="later" title="Older and snoozed" aside={laterParts.join(", ")} open={isOpen("later")} onToggle={() => toggle("later")}>
           {moves.stale.length > 0 && (
             <div data-testid="fy-stale">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 text-xs text-fg-muted">
@@ -713,7 +721,7 @@ function ForYouPageBody() {
       )}
       {data.unowned && data.unowned.count > 0 && <UnownedLine u={data.unowned} />}
       {show("stats") && !githubOff && !data.fallback && (
-        <Fold id="stats" title="Your numbers" aside="Only you see them" open={statsOpen} onToggle={() => setStatsOpen((v) => !v)}>
+        <Fold id="stats" title="Your numbers" aside="Only you see them" open={isOpen("stats")} onToggle={() => toggle("stats")}>
           <div className="p-3">
             <NumbersCard stats={data.stats} />
           </div>
@@ -760,7 +768,7 @@ function ForYouPageBody() {
           </span>
         }
       />
-      <div ref={root} className="min-w-0 max-w-3xl">
+      <div ref={root} className="min-w-0 max-w-4xl">
         {loading && !data && <Loading />}
         {error && !data && (
           <Problem title="For you couldn't be read" onRetry={() => void load()} testId="fy-error">
@@ -801,7 +809,7 @@ function ForYouPageBody() {
                   failed={prsFailed}
                   off={githubOff}
                   working={runsAtWork}
-                  longest={longest ?? null}
+                  longest={waitingNode ? null : longest ?? null}
                   who={longest ? whoHas(longest) : ""}
                   onNudge={longest?.pr && longest.nudge?.to && !longest.nudge.sent ? () => void nudge(longest) : undefined}
                 />
@@ -869,6 +877,26 @@ function ForYouPageBody() {
       <LinkSheet code={code} onClose={() => setCode(null)} onLinked={onJiraLinked} />
     </Page>
   );
+}
+
+const FOLDS_KEY = "coderhelm.foryou.open";
+
+/** The folds this person left open on this device. */
+function readOpenFolds(): Set<string> {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(FOLDS_KEY) ?? "[]");
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveOpenFolds(s: Set<string>) {
+  try {
+    window.localStorage.setItem(FOLDS_KEY, JSON.stringify([...s]));
+  } catch {
+    // A private window keeps them for this visit only.
+  }
 }
 
 /** Next Monday at 9:00, the person's own time. */
