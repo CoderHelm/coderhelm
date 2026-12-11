@@ -9,6 +9,13 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: A ticket's details, and how CoderHelm would do it when you ask
+
+- **Details, always.** A ticket in Navigator and in For you's give sheet shows its Jira description, acceptance criteria, newest comments, linked tickets, pull requests and runs. Nothing is inferred and no model is asked. See [Navigator](/getting-started/navigator).
+- **How CoderHelm would do it, only on request.** **Show how CoderHelm would do it** makes a summary, the steps, the files it expects to change (only ones its code map or app map shows), the tests, the risks and questions for you. It is saved with when it was made; a ticket that changed since says so, with **Redo**. It counts against a new daily limit, **Ticket approaches**, on the Token limit page.
+- **The run starts from it.** Once one is saved, **Give to CoderHelm** uses it: the run's plan starts from the saved approach.
+- **In AI tools.** Two new MCP tools: `ticket_details` reads a ticket in full and never makes anything; `ticket_approach` makes the approach on request and answers the saved one after that. `for_you` and `navigator_item` point each ticket at `ticket_details`. See [MCP](/mcp).
+
 ## December 11, 2026: Daily limits for each feature and for the whole team
 
 - **Set them on the Token limit page.** A new **Daily limits** section lists every kind of automatic work (ticket runs, PR reviews, follow-ups, security fixes, the App map and the rest) with what it spent today against its limit. Type a limit in dollars, leave it empty for the default (four times a usual day, at least $25), or turn a feature's automatic work off. A limit for the whole team holds all automatic work together. Every save is in the audit log.
