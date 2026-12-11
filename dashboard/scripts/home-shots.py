@@ -38,6 +38,7 @@ JOBS = {
     "prs-aging": ("prs-aging.png", "app"),
     "prs-kept": ("prs-kept.png", "app"),
     "strategies": ("strategies.png", "app"),
+    "learning": ("learning.png", "app"),
     "token-limits": ("token-limits.png", "app"),
     "token-prices": ("token-prices.png", "app"),
     "phone-navigator": ("phone-navigator.png", "phone"),
