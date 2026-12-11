@@ -23,6 +23,27 @@ async function snap(page: Page, testId: string, name: string) {
   await page.screenshot({ path: path.join(DIR!, `${TAG}-${name}.png`), fullPage: true, clip: { x: Math.max(0, b.x - 24), y: Math.max(0, b.y + (await page.evaluate(() => window.scrollY)) - 32), width: Math.min(vp.width, b.width + 48), height: b.height + 56 } });
 }
 
+// The docs pictures (docs/public/images/pull-requests-overview), with
+// E2E_DOCS_SHOTS_DIR set: the first screen, the headline and the trend cards.
+test("docs pictures of the overview", async ({ page }) => {
+  const docs = process.env.E2E_DOCS_SHOTS_DIR;
+  test.skip(!docs, "E2E_DOCS_SHOTS_DIR is not set");
+  fs.mkdirSync(docs!, { recursive: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockOverview(page, "normal");
+  await page.goto("/prs/overview?org=acme");
+  await expect(page.getByTestId("overview-body")).toBeVisible();
+  await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(docs!, "org-desktop.png") });
+  for (const [id, name] of [["overview-kept", "kept-desktop.png"], ["overview-better", "trends-desktop.png"]] as const) {
+    const el = page.getByTestId(id);
+    await el.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await el.screenshot({ path: path.join(docs!, name) });
+  }
+});
+
 for (const [w, size] of Object.entries(SIZES)) {
   test(`trend cards at ${w}`, async ({ page }) => {
     test.skip(!DIR, "E2E_SHOTS_DIR is not set");

@@ -46,6 +46,7 @@ export type ShotId =
   | "homeNavigatorGive"
   | "homeNavigatorMine"
   | "homePrsAging"
+  | "homePrsKept"
   | "homeStrategies"
   | "homeTokenLimits"
   | "homeTokenPrices"

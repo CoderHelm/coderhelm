@@ -69,20 +69,25 @@ The same definition is used everywhere a merge rate appears: this page, the week
 
 ## Merged and kept
 
+![Merged and kept for the acme org: 15 a week, CoderHelm's share, each week stacked, what was reverted or fixed and how long merging takes](/images/pull-requests-overview/kept-desktop.png)
+
 A pull request counts when it merged, was written by a person or by CoderHelm (dependency bots and reverts are left out), and was not reverted or fixed by a later pull request within 21 days of its merge.
 
+- **What counts** beside the title says how the number is made.
 - **The number** is the average a week over the last 4 weeks that have settled, that is, weeks that ended more than 21 days ago. It says **Better** or **Worse** only when it moved by at least 15% and at least one a week against the 4 weeks before; otherwise **Steady**.
 - **CoderHelm wrote N% of it** is CoderHelm's pull requests out of everything kept, with its change in points. It counts pull requests, never lines of code.
 - **The chart** shows each week for up to 14 months, people and CoderHelm stacked. The last weeks are drawn lighter and marked "still settling": a fix can still come. Weeks before CoderHelm has history are not drawn, and the page says "Not measured before" that date. Hover a week, or move to it with the keyboard, to read its counts; click it to see what merged that week, the reverted or fixed first, each opening on GitHub.
 - **Reverted or fixed within 21 days** puts people and CoderHelm side by side for the same 4 weeks. Each count opens its pull requests and what reverted or fixed them.
-- **From ready for review to merged** gives how long half take, people and CoderHelm apart, with the wait for a first review as the lighter part of the bar. Hover for 9 in 10.
+- **Ready to merged** gives how long half take, people and CoderHelm apart, with the wait for a first review as the lighter part of the bar. Hover for 9 in 10.
 - A quiet line under them says how many of people's pull requests in the last 30 days had only CoderHelm's review, and what CoderHelm's runs cost for each kept pull request it wrote, when CoderHelm knows.
 
 **How a revert or a fix is found.** A revert is a later merged pull request whose description says "Reverts owner/repo#n" (GitHub's revert button) or whose title is `Revert "<the title>"`. A fix is a later merged pull request, within 21 days, whose title says it fixes something ("fix", "hotfix", "follow-up") and that names the pull request or carries the same ticket and was opened after it merged. Touching the same files is not enough. This is worked out from your whole history every time the page is read.
 
 ## How fast, and how many
 
-- **Merge rate:** each count opens its pull requests: the merged ones (the newest 50) and each kind of closed without merging.
+![The three trend cards for the acme org: the merge rate, how fast pull requests merge month by month, and open pull requests week by week](/images/pull-requests-overview/trends-desktop.png)
+
+- **Merge rate:** one sentence holds the counts, and each count opens its pull requests: the merged ones (the newest 50) and each kind of closed without merging.
 - **How fast pull requests merge:** "Half of pull requests merge within 9 hours. It was 14 hours in August." Time starts when a pull request is ready for review (when it leaves draft, or when it was opened if it never was a draft). Each of the last months with 10 or more merges is shown beside the last 30 days. Open a month to see its 10 slowest, each with how long it took and a link to GitHub.
 - **Open pull requests:** how many are open now against 12 weeks ago, with a chart of each week. The count opens the list of open pull requests. Hover a week for its count ("Week of Dec 7: 46 open"), and click it to see the oldest 10 open that week.
 
