@@ -9,6 +9,13 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: For you says the one thing to do next
+
+- **Do this next.** For you opens on one thing to do, with the page's only filled button, **Not now**, and why it is first. Everything else follows in one column by whose turn it is: **Yours now**, **Waiting on others** (with **Nudge**) and **CoderHelm is working**, which is status only.
+- **One line each, and once.** Every row is one line with one button. A pull request, run or ticket shows in one place only, and many open security findings are one row, such as "12 security findings to decide", that opens Security and counts once. The number beside For you in the menu is the same.
+- **The rest is folded.** Your sprint (with **Give to CoderHelm**), reviews you could pick up, older and snoozed things and your numbers are one line each under the lists, and stay open on your device if you leave them open.
+- **Nothing needs you** says so, with what CoderHelm is doing for you. **Customize** shows or hides parts; the order stays the same every day. See [For you](/getting-started/for-you).
+
 ## December 11, 2026: Daily limits for each feature and for the whole team
 
 - **Set them on the Token limit page.** A new **Daily limits** section lists every kind of automatic work (ticket runs, PR reviews, follow-ups, security fixes, the App map and the rest) with what it spent today against its limit. Type a limit in dollars, leave it empty for the default (four times a usual day, at least $25), or turn a feature's automatic work off. A limit for the whole team holds all automatic work together. Every save is in the audit log.
