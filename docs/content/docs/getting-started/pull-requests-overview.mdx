@@ -15,9 +15,10 @@ The overview counts **every** pull request in your installed repos, whether a pe
 2. **What to do next** lists the groups a person can move, the biggest lever first: ready to merge, an answer CoderHelm needs, then whatever is stuck or waits for a review, the largest first. Each group says why its pull requests are there and what to do, and names its oldest pull requests with who has to act and how long they have waited.
 3. **Nothing for you to do yet** folds what moves on its own (checks running, merging on its own, CoderHelm working on it), the drafts and anything not read from GitHub yet into one line each.
 4. **Forgotten** puts pull requests nobody has touched for a month or more in one line, with a way to look through them and to close old ones in bulk.
-5. **Is it getting better** gives the merge rate, how fast pull requests merge and how many are open, a sentence each.
-6. **How long they have been open** puts every open pull request on one row per group, by age, with how long most pull requests here take to merge.
-7. **Details** holds the exact figures.
+5. **Merged and kept** is the one number to watch: how many pull requests a week merge and stay merged, whether that changed, and how much of it CoderHelm wrote.
+6. **Is it getting better** gives the merge rate, how fast pull requests merge and how many are open, a sentence each.
+7. **How long they have been open** puts every open pull request on one row per group, by age, with how long most pull requests here take to merge.
+8. **Details** holds the exact figures.
 
 The groups and the forgotten line always add up to the number of open pull requests, and each count opens the list showing exactly those pull requests.
 
@@ -66,12 +67,26 @@ Open pull requests aren't counted. For example: "90% of finished work was merged
 
 The same definition is used everywhere a merge rate appears: this page, the weekly summary, **Analytics** (for CoderHelm's pull requests) and the API.
 
+## Merged and kept
+
+A pull request counts when it merged, was written by a person or by CoderHelm (dependency bots and reverts are left out), and was not reverted or fixed by a later pull request within 21 days of its merge.
+
+- **The number** is the average a week over the last 4 weeks that have settled, that is, weeks that ended more than 21 days ago. It says **Better** or **Worse** only when it moved by at least 15% and at least one a week against the 4 weeks before; otherwise **Steady**.
+- **CoderHelm wrote N% of it** is CoderHelm's pull requests out of everything kept, with its change in points. It counts pull requests, never lines of code.
+- **The chart** shows each week for up to 14 months, people and CoderHelm stacked. The last weeks are drawn lighter and marked "still settling": a fix can still come. Weeks before CoderHelm has history are not drawn, and the page says "Not measured before" that date. Hover a week, or move to it with the keyboard, to read its counts; click it to see what merged that week, the reverted or fixed first, each opening on GitHub.
+- **Reverted or fixed within 21 days** puts people and CoderHelm side by side for the same 4 weeks. Each count opens its pull requests and what reverted or fixed them.
+- **From ready for review to merged** gives how long half take, people and CoderHelm apart, with the wait for a first review as the lighter part of the bar. Hover for 9 in 10.
+- A quiet line under them says how many of people's pull requests in the last 30 days had only CoderHelm's review, and what CoderHelm's runs cost for each kept pull request it wrote, when CoderHelm knows.
+
+**How a revert or a fix is found.** A revert is a later merged pull request whose description says "Reverts owner/repo#n" (GitHub's revert button) or whose title is `Revert "<the title>"`. A fix is a later merged pull request, within 21 days, whose title says it fixes something ("fix", "hotfix", "follow-up") and that names the pull request or carries the same ticket and was opened after it merged. Touching the same files is not enough. This is worked out from your whole history every time the page is read.
+
 ## How fast, and how many
 
-- **How fast pull requests merge:** "Half of pull requests merge within 9 hours. It was 14 hours in August." Time starts when a pull request is ready for review (when it leaves draft, or when it was opened if it never was a draft). Each of the last months with 10 or more merges is shown beside the last 30 days.
-- **Open pull requests:** how many are open now against 12 weeks ago, with a line for each week.
+- **Merge rate:** each count opens its pull requests: the merged ones (the newest 50) and each kind of closed without merging.
+- **How fast pull requests merge:** "Half of pull requests merge within 9 hours. It was 14 hours in August." Time starts when a pull request is ready for review (when it leaves draft, or when it was opened if it never was a draft). Each of the last months with 10 or more merges is shown beside the last 30 days. Open a month to see its 10 slowest, each with how long it took and a link to GitHub.
+- **Open pull requests:** how many are open now against 12 weeks ago, with a chart of each week. The count opens the list of open pull requests. Hover a week for its count ("Week of Dec 7: 46 open"), and click it to see the oldest 10 open that week.
 
-Each says **Better**, **Worse** or **About the same**.
+Each says **Better**, **Worse** or **About the same**. Every pull request named opens on GitHub in a new tab; every list stays in CoderHelm.
 
 ## How long they have been open
 

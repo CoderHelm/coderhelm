@@ -113,51 +113,85 @@
       "series": [
         {
           "day": "2026-10-30",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2026-11-06",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2026-11-13",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2026-11-20",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2026-11-27",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2026-12-04",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2026-12-11",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2026-12-18",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2026-12-25",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2027-01-01",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2027-01-08",
-          "open": 0
+          "more": 0,
+          "open": 0,
+          "prs": []
         },
         {
           "day": "2027-01-15",
-          "open": 1
+          "more": 0,
+          "open": 1,
+          "prs": [
+            {
+              "key": "acme/mobile#7",
+              "number": 7,
+              "open_secs": 21600,
+              "repo": "acme/mobile",
+              "still_open": true,
+              "title": "Round the cart total per currency",
+              "url": "https://github.com/acme/mobile/pull/7"
+            }
+          ]
         }
       ],
       "text": "1 is open. 12 weeks ago it was 0.",
@@ -175,8 +209,427 @@
       },
       "burst": null,
       "closed": [],
-      "coderhelm": null,
+      "coderhelm": {
+        "before": {
+          "cleaned_up": 0,
+          "closed": 0,
+          "dropped": 0,
+          "merged": 0,
+          "rate": null,
+          "replaced": 0
+        },
+        "now": {
+          "cleaned_up": 0,
+          "closed": 19,
+          "dropped": 0,
+          "merged": 19,
+          "rate": 1.0,
+          "replaced": 0
+        }
+      },
       "days": 30,
+      "merged_prs": [
+        {
+          "author_type": "coderhelm",
+          "key": "acme/checkout#5001",
+          "merged_at": "2027-01-15T08:00:00Z",
+          "number": 5001,
+          "repo": "acme/checkout",
+          "secs": 16200,
+          "title": "Send the shipping email in the buyer's language",
+          "url": "https://github.com/acme/checkout/pull/5001"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/api#5002",
+          "merged_at": "2027-01-15T08:00:00Z",
+          "number": 5002,
+          "repo": "acme/api",
+          "secs": 95400,
+          "title": "Show delivery dates by postcode",
+          "url": "https://github.com/acme/api/pull/5002"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/mobile#5003",
+          "merged_at": "2027-01-15T08:00:00Z",
+          "number": 5003,
+          "repo": "acme/mobile",
+          "secs": 50400,
+          "title": "Let staff refund part of an order",
+          "url": "https://github.com/acme/mobile/pull/5003"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/storefront#5004",
+          "merged_at": "2027-01-14T08:00:00Z",
+          "number": 5004,
+          "repo": "acme/storefront",
+          "secs": 118800,
+          "title": "Paginate the order history",
+          "url": "https://github.com/acme/storefront/pull/5004"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/checkout#5005",
+          "merged_at": "2027-01-14T08:00:00Z",
+          "number": 5005,
+          "repo": "acme/checkout",
+          "secs": 73800,
+          "title": "Hide sold out sizes in the picker",
+          "url": "https://github.com/acme/checkout/pull/5005"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/api#5006",
+          "merged_at": "2027-01-14T08:00:00Z",
+          "number": 5006,
+          "repo": "acme/api",
+          "secs": 28800,
+          "title": "Add a wish list to the account page",
+          "url": "https://github.com/acme/api/pull/5006"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/mobile#5007",
+          "merged_at": "2027-01-13T08:00:00Z",
+          "number": 5007,
+          "repo": "acme/mobile",
+          "secs": 97200,
+          "title": "Log slow database queries in the API",
+          "url": "https://github.com/acme/mobile/pull/5007"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/storefront#5008",
+          "merged_at": "2027-01-13T08:00:00Z",
+          "number": 5008,
+          "repo": "acme/storefront",
+          "secs": 52200,
+          "title": "Upgrade the image library",
+          "url": "https://github.com/acme/storefront/pull/5008"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/checkout#5009",
+          "merged_at": "2027-01-13T08:00:00Z",
+          "number": 5009,
+          "repo": "acme/checkout",
+          "secs": 131400,
+          "title": "Bump the test runner",
+          "url": "https://github.com/acme/checkout/pull/5009"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/api#5010",
+          "merged_at": "2027-01-12T08:00:00Z",
+          "number": 5010,
+          "repo": "acme/api",
+          "secs": 75600,
+          "title": "Store the last viewed products",
+          "url": "https://github.com/acme/api/pull/5010"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/mobile#5011",
+          "merged_at": "2027-01-12T08:00:00Z",
+          "number": 5011,
+          "repo": "acme/mobile",
+          "secs": 30600,
+          "title": "Warn before the session expires",
+          "url": "https://github.com/acme/mobile/pull/5011"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/storefront#5012",
+          "merged_at": "2027-01-12T08:00:00Z",
+          "number": 5012,
+          "repo": "acme/storefront",
+          "secs": 109800,
+          "title": "Add the store pickup option",
+          "url": "https://github.com/acme/storefront/pull/5012"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/checkout#5013",
+          "merged_at": "2027-01-11T08:00:00Z",
+          "number": 5013,
+          "repo": "acme/checkout",
+          "secs": 54000,
+          "title": "Sort reviews by most helpful",
+          "url": "https://github.com/acme/checkout/pull/5013"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/api#5014",
+          "merged_at": "2027-01-11T08:00:00Z",
+          "number": 5014,
+          "repo": "acme/api",
+          "secs": 9000,
+          "title": "Fix the price filter on mobile",
+          "url": "https://github.com/acme/api/pull/5014"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/mobile#5015",
+          "merged_at": "2027-01-11T08:00:00Z",
+          "number": 5015,
+          "repo": "acme/mobile",
+          "secs": 88200,
+          "title": "Show a banner for free shipping",
+          "url": "https://github.com/acme/mobile/pull/5015"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/storefront#5016",
+          "merged_at": "2027-01-08T08:00:00Z",
+          "number": 5016,
+          "repo": "acme/storefront",
+          "secs": 32400,
+          "title": "Show stock per warehouse on the product page",
+          "url": "https://github.com/acme/storefront/pull/5016"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/checkout#5017",
+          "merged_at": "2027-01-08T08:00:00Z",
+          "number": 5017,
+          "repo": "acme/checkout",
+          "secs": 111600,
+          "title": "SHOP-517: Round the cart total per currency",
+          "url": "https://github.com/acme/checkout/pull/5017"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/api#5018",
+          "merged_at": "2027-01-08T08:00:00Z",
+          "number": 5018,
+          "repo": "acme/api",
+          "secs": 66600,
+          "title": "Keep the cart after signing in",
+          "url": "https://github.com/acme/api/pull/5018"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/mobile#5019",
+          "merged_at": "2027-01-07T08:00:00Z",
+          "number": 5019,
+          "repo": "acme/mobile",
+          "secs": 10800,
+          "title": "Move the returns form to the new layout",
+          "url": "https://github.com/acme/mobile/pull/5019"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/storefront#5020",
+          "merged_at": "2027-01-07T08:00:00Z",
+          "number": 5020,
+          "repo": "acme/storefront",
+          "secs": 90000,
+          "title": "Cache the bestseller list for an hour",
+          "url": "https://github.com/acme/storefront/pull/5020"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/checkout#5021",
+          "merged_at": "2027-01-07T08:00:00Z",
+          "number": 5021,
+          "repo": "acme/checkout",
+          "secs": 45000,
+          "title": "Add a gift note to the order",
+          "url": "https://github.com/acme/checkout/pull/5021"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/api#5022",
+          "merged_at": "2027-01-06T08:00:00Z",
+          "number": 5022,
+          "repo": "acme/api",
+          "secs": 113400,
+          "title": "Fix the search box losing focus",
+          "url": "https://github.com/acme/api/pull/5022"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/mobile#5023",
+          "merged_at": "2027-01-06T08:00:00Z",
+          "number": 5023,
+          "repo": "acme/mobile",
+          "secs": 68400,
+          "title": "Split the checkout into three steps",
+          "url": "https://github.com/acme/mobile/pull/5023"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/storefront#5024",
+          "merged_at": "2027-01-06T08:00:00Z",
+          "number": 5024,
+          "repo": "acme/storefront",
+          "secs": 23400,
+          "title": "Retry the payment call once on a timeout",
+          "url": "https://github.com/acme/storefront/pull/5024"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/checkout#5025",
+          "merged_at": "2027-01-05T08:00:00Z",
+          "number": 5025,
+          "repo": "acme/checkout",
+          "secs": 91800,
+          "title": "Send the shipping email in the buyer's language",
+          "url": "https://github.com/acme/checkout/pull/5025"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/api#5026",
+          "merged_at": "2027-01-05T08:00:00Z",
+          "number": 5026,
+          "repo": "acme/api",
+          "secs": 46800,
+          "title": "Show delivery dates by postcode",
+          "url": "https://github.com/acme/api/pull/5026"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/mobile#5027",
+          "merged_at": "2027-01-05T08:00:00Z",
+          "number": 5027,
+          "repo": "acme/mobile",
+          "secs": 126000,
+          "title": "Let staff refund part of an order",
+          "url": "https://github.com/acme/mobile/pull/5027"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/storefront#5028",
+          "merged_at": "2027-01-04T08:00:00Z",
+          "number": 5028,
+          "repo": "acme/storefront",
+          "secs": 70200,
+          "title": "Paginate the order history",
+          "url": "https://github.com/acme/storefront/pull/5028"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/checkout#5029",
+          "merged_at": "2027-01-04T08:00:00Z",
+          "number": 5029,
+          "repo": "acme/checkout",
+          "secs": 25200,
+          "title": "Hide sold out sizes in the picker",
+          "url": "https://github.com/acme/checkout/pull/5029"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/api#5030",
+          "merged_at": "2027-01-04T08:00:00Z",
+          "number": 5030,
+          "repo": "acme/api",
+          "secs": 104400,
+          "title": "Add a wish list to the account page",
+          "url": "https://github.com/acme/api/pull/5030"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/mobile#5031",
+          "merged_at": "2027-01-01T08:00:00Z",
+          "number": 5031,
+          "repo": "acme/mobile",
+          "secs": 48600,
+          "title": "Log slow database queries in the API",
+          "url": "https://github.com/acme/mobile/pull/5031"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/storefront#5032",
+          "merged_at": "2027-01-01T08:00:00Z",
+          "number": 5032,
+          "repo": "acme/storefront",
+          "secs": 127800,
+          "title": "Upgrade the image library",
+          "url": "https://github.com/acme/storefront/pull/5032"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/checkout#5033",
+          "merged_at": "2027-01-01T08:00:00Z",
+          "number": 5033,
+          "repo": "acme/checkout",
+          "secs": 82800,
+          "title": "Bump the test runner",
+          "url": "https://github.com/acme/checkout/pull/5033"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/api#5034",
+          "merged_at": "2026-12-31T08:00:00Z",
+          "number": 5034,
+          "repo": "acme/api",
+          "secs": 27000,
+          "title": "Store the last viewed products",
+          "url": "https://github.com/acme/api/pull/5034"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/mobile#5035",
+          "merged_at": "2026-12-31T08:00:00Z",
+          "number": 5035,
+          "repo": "acme/mobile",
+          "secs": 106200,
+          "title": "Warn before the session expires",
+          "url": "https://github.com/acme/mobile/pull/5035"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/storefront#5036",
+          "merged_at": "2026-12-31T08:00:00Z",
+          "number": 5036,
+          "repo": "acme/storefront",
+          "secs": 61200,
+          "title": "Add the store pickup option",
+          "url": "https://github.com/acme/storefront/pull/5036"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/checkout#5037",
+          "merged_at": "2026-12-30T08:00:00Z",
+          "number": 5037,
+          "repo": "acme/checkout",
+          "secs": 5400,
+          "title": "Sort reviews by most helpful",
+          "url": "https://github.com/acme/checkout/pull/5037"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/api#5038",
+          "merged_at": "2026-12-30T08:00:00Z",
+          "number": 5038,
+          "repo": "acme/api",
+          "secs": 84600,
+          "title": "Fix the price filter on mobile",
+          "url": "https://github.com/acme/api/pull/5038"
+        },
+        {
+          "author_type": "person",
+          "key": "acme/mobile#5039",
+          "merged_at": "2026-12-30T08:00:00Z",
+          "number": 5039,
+          "repo": "acme/mobile",
+          "secs": 39600,
+          "title": "Show a banner for free shipping",
+          "url": "https://github.com/acme/mobile/pull/5039"
+        },
+        {
+          "author_type": "coderhelm",
+          "key": "acme/storefront#5040",
+          "merged_at": "2026-12-29T08:00:00Z",
+          "number": 5040,
+          "repo": "acme/storefront",
+          "secs": 108000,
+          "title": "Show stock per warehouse on the product page",
+          "url": "https://github.com/acme/storefront/pull/5040"
+        }
+      ],
       "merged_week": 9,
       "merged_week_before": 0,
       "now": {
@@ -198,16 +651,16 @@
         },
         "now": {
           "cleaned_up": 0,
-          "closed": 32,
+          "closed": 21,
           "dropped": 0,
-          "merged": 32,
+          "merged": 21,
           "rate": 1.0,
           "replaced": 0
         }
       },
       "rest": "",
       "rule": "Merged out of merged and dropped. Dropped means closed without merging while people were still working on it. Cleaned up means nobody had touched it for two weeks. Replaced means the same work merged through another pull request. Open pull requests aren't counted.",
-      "split": "",
+      "split": "People's: 100%. CoderHelm's: 100%.",
       "text": "100% of finished work was merged.",
       "weekly": "9 merges a week. It was 0 a week before that."
     },
@@ -217,6 +670,108 @@
         {
           "label": "Last 30 days",
           "merged": 40,
+          "prs": [
+            {
+              "coderhelm": false,
+              "key": "acme/checkout#5009",
+              "merged_at": "2027-01-13T08:00:00Z",
+              "number": 5009,
+              "repo": "acme/checkout",
+              "secs": 131400,
+              "title": "Bump the test runner",
+              "url": "https://github.com/acme/checkout/pull/5009"
+            },
+            {
+              "coderhelm": false,
+              "key": "acme/storefront#5032",
+              "merged_at": "2027-01-01T08:00:00Z",
+              "number": 5032,
+              "repo": "acme/storefront",
+              "secs": 127800,
+              "title": "Upgrade the image library",
+              "url": "https://github.com/acme/storefront/pull/5032"
+            },
+            {
+              "coderhelm": false,
+              "key": "acme/mobile#5027",
+              "merged_at": "2027-01-05T08:00:00Z",
+              "number": 5027,
+              "repo": "acme/mobile",
+              "secs": 126000,
+              "title": "Let staff refund part of an order",
+              "url": "https://github.com/acme/mobile/pull/5027"
+            },
+            {
+              "coderhelm": true,
+              "key": "acme/storefront#5004",
+              "merged_at": "2027-01-14T08:00:00Z",
+              "number": 5004,
+              "repo": "acme/storefront",
+              "secs": 118800,
+              "title": "Paginate the order history",
+              "url": "https://github.com/acme/storefront/pull/5004"
+            },
+            {
+              "coderhelm": true,
+              "key": "acme/api#5022",
+              "merged_at": "2027-01-06T08:00:00Z",
+              "number": 5022,
+              "repo": "acme/api",
+              "secs": 113400,
+              "title": "Fix the search box losing focus",
+              "url": "https://github.com/acme/api/pull/5022"
+            },
+            {
+              "coderhelm": false,
+              "key": "acme/checkout#5017",
+              "merged_at": "2027-01-08T08:00:00Z",
+              "number": 5017,
+              "repo": "acme/checkout",
+              "secs": 111600,
+              "title": "SHOP-517: Round the cart total per currency",
+              "url": "https://github.com/acme/checkout/pull/5017"
+            },
+            {
+              "coderhelm": false,
+              "key": "acme/storefront#5012",
+              "merged_at": "2027-01-12T08:00:00Z",
+              "number": 5012,
+              "repo": "acme/storefront",
+              "secs": 109800,
+              "title": "Add the store pickup option",
+              "url": "https://github.com/acme/storefront/pull/5012"
+            },
+            {
+              "coderhelm": true,
+              "key": "acme/storefront#5040",
+              "merged_at": "2026-12-29T08:00:00Z",
+              "number": 5040,
+              "repo": "acme/storefront",
+              "secs": 108000,
+              "title": "Show stock per warehouse on the product page",
+              "url": "https://github.com/acme/storefront/pull/5040"
+            },
+            {
+              "coderhelm": true,
+              "key": "acme/mobile#5035",
+              "merged_at": "2026-12-31T08:00:00Z",
+              "number": 5035,
+              "repo": "acme/mobile",
+              "secs": 106200,
+              "title": "Warn before the session expires",
+              "url": "https://github.com/acme/mobile/pull/5035"
+            },
+            {
+              "coderhelm": true,
+              "key": "acme/api#5030",
+              "merged_at": "2027-01-04T08:00:00Z",
+              "number": 5030,
+              "repo": "acme/api",
+              "secs": 104400,
+              "title": "Add a wish list to the account page",
+              "url": "https://github.com/acme/api/pull/5030"
+            }
+          ],
           "secs": 68400
         }
       ],
@@ -269,8 +824,8 @@
     "reviewed": {
       "coderhelm": 0,
       "merged": 40,
-      "nobody": 0,
-      "people": 40,
+      "nobody": 3,
+      "people": 37,
       "unknown": 0
     },
     "usual": [
@@ -288,8 +843,8 @@
         "label": "From ready for review to a person's first review",
         "usual": {
           "half_secs": 22800,
-          "most_secs": 36600,
-          "of": 40
+          "most_secs": 37200,
+          "of": 37
         }
       }
     ]
@@ -337,6 +892,253 @@
     "unknown": 0
   },
   "history_read": true,
+  "kept": {
+    "ai": null,
+    "avg": null,
+    "avg_before": null,
+    "change": "",
+    "detail": "14% of people's pull requests merged in the last 30 days had only CoderHelm's review.",
+    "measured_from": "2027-01-04",
+    "rework": null,
+    "speed": {
+      "coderhelm": {
+        "first_review_secs": 600,
+        "half_secs": 75600,
+        "merged": 19,
+        "p90_secs": 113400
+      },
+      "days": 28,
+      "people": {
+        "first_review_secs": 16800,
+        "half_secs": 61200,
+        "merged": 21,
+        "p90_secs": 126000
+      }
+    },
+    "text": "Not enough history yet: a week counts once 21 days have passed after it, and the average needs 4 of them.",
+    "tone": null,
+    "weeks": [
+      {
+        "coderhelm": 7,
+        "more": 3,
+        "people": 7,
+        "prs": [
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#5017",
+            "merged_at": "2027-01-08T08:00:00Z",
+            "title": "SHOP-517: Round the cart total per currency",
+            "undone": {
+              "at": "2027-01-11T08:00:00Z",
+              "key": "acme/checkout#5453",
+              "reason": "a fix for the same ticket, SHOP-517",
+              "revert": false,
+              "url": "https://github.com/acme/checkout/pull/5453"
+            },
+            "url": "https://github.com/acme/checkout/pull/5017"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#5016",
+            "merged_at": "2027-01-08T08:00:00Z",
+            "title": "Show stock per warehouse on the product page",
+            "undone": null,
+            "url": "https://github.com/acme/storefront/pull/5016"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/api#5018",
+            "merged_at": "2027-01-08T08:00:00Z",
+            "title": "Keep the cart after signing in",
+            "undone": null,
+            "url": "https://github.com/acme/api/pull/5018"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/mobile#5019",
+            "merged_at": "2027-01-07T08:00:00Z",
+            "title": "Move the returns form to the new layout",
+            "undone": null,
+            "url": "https://github.com/acme/mobile/pull/5019"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#5020",
+            "merged_at": "2027-01-07T08:00:00Z",
+            "title": "Cache the bestseller list for an hour",
+            "undone": null,
+            "url": "https://github.com/acme/storefront/pull/5020"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#5021",
+            "merged_at": "2027-01-07T08:00:00Z",
+            "title": "Add a gift note to the order",
+            "undone": null,
+            "url": "https://github.com/acme/checkout/pull/5021"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/api#5022",
+            "merged_at": "2027-01-06T08:00:00Z",
+            "title": "Fix the search box losing focus",
+            "undone": null,
+            "url": "https://github.com/acme/api/pull/5022"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/mobile#5023",
+            "merged_at": "2027-01-06T08:00:00Z",
+            "title": "Split the checkout into three steps",
+            "undone": null,
+            "url": "https://github.com/acme/mobile/pull/5023"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/storefront#5024",
+            "merged_at": "2027-01-06T08:00:00Z",
+            "title": "Retry the payment call once on a timeout",
+            "undone": null,
+            "url": "https://github.com/acme/storefront/pull/5024"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/checkout#5025",
+            "merged_at": "2027-01-05T08:00:00Z",
+            "title": "Send the shipping email in the buyer's language",
+            "undone": null,
+            "url": "https://github.com/acme/checkout/pull/5025"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/api#5026",
+            "merged_at": "2027-01-05T08:00:00Z",
+            "title": "Show delivery dates by postcode",
+            "undone": null,
+            "url": "https://github.com/acme/api/pull/5026"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/mobile#5027",
+            "merged_at": "2027-01-05T08:00:00Z",
+            "title": "Let staff refund part of an order",
+            "undone": null,
+            "url": "https://github.com/acme/mobile/pull/5027"
+          }
+        ],
+        "settled": false,
+        "start": "2027-01-04",
+        "undone": 1
+      },
+      {
+        "coderhelm": 7,
+        "more": 3,
+        "people": 8,
+        "prs": [
+          {
+            "coderhelm": true,
+            "key": "acme/checkout#5001",
+            "merged_at": "2027-01-15T08:00:00Z",
+            "title": "Send the shipping email in the buyer's language",
+            "undone": null,
+            "url": "https://github.com/acme/checkout/pull/5001"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/api#5002",
+            "merged_at": "2027-01-15T08:00:00Z",
+            "title": "Show delivery dates by postcode",
+            "undone": null,
+            "url": "https://github.com/acme/api/pull/5002"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/mobile#5003",
+            "merged_at": "2027-01-15T08:00:00Z",
+            "title": "Let staff refund part of an order",
+            "undone": null,
+            "url": "https://github.com/acme/mobile/pull/5003"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#5004",
+            "merged_at": "2027-01-14T08:00:00Z",
+            "title": "Paginate the order history",
+            "undone": null,
+            "url": "https://github.com/acme/storefront/pull/5004"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/checkout#5005",
+            "merged_at": "2027-01-14T08:00:00Z",
+            "title": "Hide sold out sizes in the picker",
+            "undone": null,
+            "url": "https://github.com/acme/checkout/pull/5005"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/api#5006",
+            "merged_at": "2027-01-14T08:00:00Z",
+            "title": "Add a wish list to the account page",
+            "undone": null,
+            "url": "https://github.com/acme/api/pull/5006"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/mobile#5007",
+            "merged_at": "2027-01-13T08:00:00Z",
+            "title": "Log slow database queries in the API",
+            "undone": null,
+            "url": "https://github.com/acme/mobile/pull/5007"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/storefront#5008",
+            "merged_at": "2027-01-13T08:00:00Z",
+            "title": "Upgrade the image library",
+            "undone": null,
+            "url": "https://github.com/acme/storefront/pull/5008"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#5009",
+            "merged_at": "2027-01-13T08:00:00Z",
+            "title": "Bump the test runner",
+            "undone": null,
+            "url": "https://github.com/acme/checkout/pull/5009"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/api#5010",
+            "merged_at": "2027-01-12T08:00:00Z",
+            "title": "Store the last viewed products",
+            "undone": null,
+            "url": "https://github.com/acme/api/pull/5010"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/mobile#5011",
+            "merged_at": "2027-01-12T08:00:00Z",
+            "title": "Warn before the session expires",
+            "undone": null,
+            "url": "https://github.com/acme/mobile/pull/5011"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/storefront#5012",
+            "merged_at": "2027-01-12T08:00:00Z",
+            "title": "Add the store pickup option",
+            "undone": null,
+            "url": "https://github.com/acme/storefront/pull/5012"
+          }
+        ],
+        "settled": false,
+        "start": "2027-01-11",
+        "undone": 0
+      }
+    ],
+    "window_days": 21
+  },
   "missing": [],
   "scope": {
     "org": "acme",

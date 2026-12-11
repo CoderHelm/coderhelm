@@ -1,0 +1,51 @@
+import { expect, test, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { mockOverview } from "./prs-overview-mock";
+
+// Screenshots of the overview's headline figure and trend cards, at 1440 and
+// 390 wide: as opened, and with a week, a month and a list opened. Written
+// only when E2E_SHOTS_DIR is set (E2E_SHOTS_TAG names them, "after" by
+// default); the checks are in prs-overview.spec.ts.
+
+const DIR = process.env.E2E_SHOTS_DIR;
+const TAG = process.env.E2E_SHOTS_TAG || "after";
+const SIZES = { 1440: { width: 1440, height: 900 }, 390: { width: 390, height: 844 } } as const;
+
+async function snap(page: Page, testId: string, name: string) {
+  const el = page.getByTestId(testId);
+  if (!(await el.count())) return;
+  await el.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await el.screenshot({ path: path.join(DIR!, `${TAG}-${name}.png`) });
+}
+
+for (const [w, size] of Object.entries(SIZES)) {
+  test(`trend cards at ${w}`, async ({ page }) => {
+    test.skip(!DIR, "E2E_SHOTS_DIR is not set");
+    fs.mkdirSync(DIR!, { recursive: true });
+    await page.setViewportSize(size);
+    await mockOverview(page, "normal");
+    await page.goto("/prs/overview?org=acme");
+    await expect(page.getByTestId("overview-body")).toBeVisible();
+    await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+    await snap(page, "overview-kept", `kept-${w}`);
+    await snap(page, "overview-better", `cards-${w}`);
+    if (TAG === "before") return;
+    // A week of the headline chart, hovered and opened.
+    const weeks = page.getByTestId("kept-week");
+    const n = await weeks.count();
+    await weeks.nth(n - 6).hover();
+    await snap(page, "overview-kept", `kept-${w}-hover`);
+    await weeks.nth(n - 6).click();
+    await snap(page, "overview-kept", `kept-${w}-week`);
+    await page.getByTestId("rework-people").click();
+    await snap(page, "kept-rework", `rework-${w}-open`);
+    // A month of the speed card and a week of the open chart.
+    await page.getByTestId("speed-month").last().click();
+    const open = page.getByTestId("open-week");
+    await open.nth((await open.count()) - 4).click();
+    await open.nth((await open.count()) - 4).hover();
+    await snap(page, "overview-better", `cards-${w}-open`);
+  });
+}

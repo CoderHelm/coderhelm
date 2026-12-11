@@ -80,9 +80,140 @@ test("the merge rate says what it leaves out, and each count opens its list", as
   await page.getByTestId("fate-cleaned_up").click();
   await expect(page.getByTestId("fate-list-cleaned_up")).toContainText("stale clean-up");
   if (r.burst) await expect(page.getByTestId("rate-burst")).toContainText("one clean-up, not a trend");
-  // The three cards stay one height whatever is opened.
-  const hs = await Promise.all(["better-rate", "better-speed", "better-open"].map(async (t) => (await page.getByTestId(t).boundingBox())!.height));
-  expect(Math.max(...hs) - Math.min(...hs)).toBeLessThanOrEqual(1);
+  // The merged count opens the newest merged, each on GitHub.
+  await page.getByTestId("fate-merged").click();
+  const merged = page.getByTestId("merged-list").getByTestId("trend-pr");
+  await expect(merged).toHaveCount(r.merged_prs!.length);
+  await expect(merged.first()).toHaveAttribute("href", r.merged_prs![0].url);
+  await expect(merged.first()).toHaveAttribute("target", "_blank");
+});
+
+/** How far a card runs past what is in it: a stretched card leaves empty space below its content. */
+async function deadSpace(page: Page, testId: string): Promise<number> {
+  return page.getByTestId(testId).evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const bottom = Math.max(...Array.from(el.querySelectorAll("*")).map((c) => c.getBoundingClientRect().bottom));
+    return box.bottom - bottom;
+  });
+}
+
+for (const w of [1440, 390] as const) {
+  test(`the trend cards size to what is in them at ${w}, the three aligned at the top`, async ({ page }) => {
+    await open(page, "normal", SIZES[w]);
+    for (const t of ["better-rate", "better-speed", "better-open"]) expect(await deadSpace(page, t), t).toBeLessThanOrEqual(24);
+    if (w === 1440) {
+      const tops = await Promise.all(["better-rate", "better-speed", "better-open"].map(async (t) => (await page.getByTestId(t).boundingBox())!.y));
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+    }
+  });
+}
+
+test("open pull requests: the count opens the list, each week says its count and who was open", async ({ page }) => {
+  const p = overview("normal").better.open!;
+  await open(page, "normal");
+  const card = page.getByTestId("better-open");
+  await expect(card.getByTestId("open-link")).toHaveText(`${p.open} are open`);
+  await expect(card.getByTestId("open-link")).toHaveAttribute("href", /\/prs\/?\?org=acme$/);
+  await expect(card.getByTestId("open-end")).toHaveCount(2);
+  await expect(card.getByTestId("open-tick")).toHaveCount(3);
+  const weeks = card.getByTestId("open-week");
+  await expect(weeks).toHaveCount(p.series.length);
+  const i = p.series.length - 4;
+  const wk = p.series[i];
+  const day = new Date(`${wk.day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  await weeks.nth(i).focus();
+  await expect(page.getByTestId("open-tip")).toContainText(`Week of ${day}: ${wk.open} open`);
+  await page.keyboard.press("Enter");
+  const prs = page.getByTestId("open-week-prs").getByTestId("trend-pr");
+  await expect(prs).toHaveCount(wk.prs!.length);
+  await expect(prs.first()).toHaveAttribute("href", wk.prs![0].url);
+  await expect(prs.first()).toHaveAttribute("target", "_blank");
+  if (wk.more) await expect(page.getByTestId("open-week-prs")).toContainText(`and ${wk.more} more`);
+  await card.getByTestId("open-link").click();
+  await expect(page).toHaveURL(/\/prs\/?\?org=acme$/);
+});
+
+test("how fast: each month opens its slowest pull requests, each on GitHub with how long it took", async ({ page }) => {
+  const s = overview("normal").better.speed!;
+  await open(page, "normal");
+  const months = page.getByTestId("better-speed").getByTestId("speed-month");
+  await expect(months).toHaveCount(s.series.length);
+  const last = s.series[s.series.length - 1];
+  await months.last().click();
+  await expect(months.last()).toHaveAttribute("aria-expanded", "true");
+  const prs = page.getByTestId("speed-prs").getByTestId("trend-pr");
+  await expect(prs).toHaveCount(last.prs!.length);
+  await expect(prs.first()).toHaveText(last.prs![0].title);
+  await expect(prs.first()).toHaveAttribute("href", last.prs![0].url);
+  await expect(prs.first()).toHaveAttribute("target", "_blank");
+  await expect(page.getByTestId("speed-prs")).toContainText(last.prs![0].key);
+});
+
+test("merged and kept: the number, the change, CoderHelm's share, each week on hover and opened", async ({ page }) => {
+  const k = overview("normal").kept!;
+  await open(page, "normal");
+  const sec = page.getByTestId("overview-kept");
+  await expect(sec.getByTestId("kept-number")).toHaveText(String(k.avg! < 10 ? Math.round(k.avg! * 10) / 10 : Math.round(k.avg!)));
+  await expect(sec.getByTestId("kept-text")).toHaveText(k.text);
+  await expect(sec.getByTestId("kept-change")).toHaveText(k.change);
+  await expect(sec.getByTestId("kept-ai")).toHaveText(k.ai!.text);
+  await expect(sec.getByTestId("kept-tone")).toHaveText(k.tone === "better" ? "Better" : k.tone === "worse" ? "Worse" : "Steady");
+  await expect(sec.getByTestId("kept-settling")).toBeVisible();
+  await expect(sec.getByTestId("kept-measured")).toContainText("Not measured before");
+  const weeks = sec.getByTestId("kept-week");
+  await expect(weeks).toHaveCount(k.weeks.length);
+  const i = k.weeks.findIndex((w) => w.undone > 0 && w.settled);
+  const wk = k.weeks[i];
+  await weeks.nth(i).hover();
+  await expect(page.getByTestId("kept-tip")).toContainText(`${wk.people + wk.coderhelm} kept`);
+  await expect(page.getByTestId("kept-tip")).toContainText(`${wk.people} by people, ${wk.coderhelm} by CoderHelm`);
+  await weeks.nth(i).click();
+  const prs = page.getByTestId("kept-week-prs").getByTestId("trend-pr");
+  await expect(prs).toHaveCount(wk.prs.length);
+  await expect(prs.first()).toHaveAttribute("href", wk.prs[0].url);
+  await expect(prs.first()).toHaveAttribute("target", "_blank");
+  // The undone come first, with what undid them.
+  await expect(page.getByTestId("kept-week-prs").locator("li").first()).toContainText(wk.prs[0].undone!.key);
+  // The rework counts open their pull requests.
+  const r = k.rework!;
+  await expect(page.getByTestId("rework-text")).toHaveText(r.text);
+  await page.getByTestId("rework-people").click();
+  await expect(page.getByTestId("rework-prs").getByTestId("trend-pr")).toHaveCount(r.people.prs.length);
+  await expect(page.getByTestId("kept-detail")).toHaveText(k.detail);
+  await expect(page.getByTestId("speed-people")).toHaveAttribute("title", /9 in 10 within/);
+});
+
+test("merged and kept, too little history: it says so and draws the weeks it has", async ({ page }) => {
+  const k = overview("one").kept!;
+  await open(page, "one");
+  await expect(page.getByTestId("kept-text")).toHaveText(k.text);
+  await expect(page.getByTestId("kept-number")).toHaveCount(0);
+  await expect(page.getByTestId("kept-tone")).toHaveCount(0);
+  await expect(page.getByTestId("kept-week")).toHaveCount(k.weeks.length);
+});
+
+test("an older server without the new fields: no headline, plain months and weeks, nothing broken", async ({ page }) => {
+  await mockOverview(page, () => {
+    const o = overview("normal");
+    delete o.kept;
+    delete o.better.rate!.merged_prs;
+    for (const x of o.better.speed!.series) delete x.prs;
+    for (const x of o.better.open!.series) {
+      delete x.prs;
+      delete x.more;
+    }
+    return o;
+  });
+  await page.goto("/prs/overview?org=acme");
+  await expect(page.getByTestId("overview-body")).toBeVisible();
+  await expect(page.getByTestId("overview-kept")).toHaveCount(0);
+  await expect(page.getByTestId("fate-merged")).toHaveCount(0);
+  await expect(page.getByTestId("speed-month")).toHaveCount(0);
+  await expect(page.getByTestId("open-link")).toBeVisible();
+  await page.getByTestId("open-week").last().focus();
+  await expect(page.getByTestId("open-tip")).toContainText("open");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("open-week-panel")).toHaveCount(0);
 });
 
 test("nothing a person reads says p85, cycle time, stage or scope", async ({ page }) => {
