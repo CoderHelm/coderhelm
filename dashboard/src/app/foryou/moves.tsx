@@ -96,8 +96,11 @@ const GOOD = new Set(["ready_to_merge", "approved_not_merged"]);
 /** The group's own title already says it. */
 const SAID = new Set(["needs_review"]);
 
+/** Whether a row has a tag of its own (the group already says the rest). */
+export const hasBadge = (item: NeedItem) => !(item.suggested || SAID.has(item.kind) || !item.label || item.label === "Review requested");
+
 export function Badge({ item }: { item: NeedItem }) {
-  if (item.suggested || SAID.has(item.kind) || !item.label || item.label === "Review requested") return null;
+  if (!hasBadge(item)) return null;
   const tone = BAD.has(item.kind) ? "border-bad-line bg-bad-soft text-bad" : GOOD.has(item.kind) ? "border-good-line bg-good-soft text-good" : "border-line-strong bg-control text-fg-secondary";
   return <span className={`rounded-sm border px-1.5 ${tone}`}>{item.label}</span>;
 }

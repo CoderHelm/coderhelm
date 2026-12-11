@@ -18,7 +18,7 @@ import { headline } from "@/lib/foryou-moves";
 import type { AtWork, Bundle, YourRow } from "@/lib/foryou-turns";
 import { courseHref } from "@/lib/navigator";
 import { changeStart } from "@/lib/start";
-import { Badge, choicesOf, Confirm, MainButton, menuOf, Wait, type MoveActions } from "./moves";
+import { Badge, choicesOf, Confirm, hasBadge, MainButton, menuOf, Wait, type MoveActions } from "./moves";
 import { ago, Inline } from "./parts";
 
 const isExternal = (href: string | null | undefined) => !!href && href.startsWith("http");
@@ -95,10 +95,11 @@ export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; 
           )}
         </div>
         <div className={META}>
-          <span className="text-xs">
+          <span className="shrink-0 text-xs">
             <Badge item={item} />
           </span>
-          <span className="max-w-40 truncate" title={item.where}>
+          {/* On a phone the tag says enough; the place is in the title's link. */}
+          <span className={`max-w-40 truncate ${hasBadge(item) ? "max-sm:hidden" : ""}`} title={item.where}>
             {item.where}
           </span>
           {extra > 0 && <span className="whitespace-nowrap">and {extra} like it</span>}
@@ -151,10 +152,10 @@ export function WaitLine({ w, onNudge, onUnnudge }: { w: WaitingItem; onNudge?: 
         </a>
       </div>
       <div className={META}>
-        <span className="max-w-56 truncate" title={what}>
+        <span className="max-w-56 shrink-0 truncate" title={what}>
           on <span className="text-fg">{whoHas(w)}</span>
         </span>
-        <span className="max-w-40 truncate">{w.where}</span>
+        <span className="max-w-40 truncate max-sm:hidden">{w.where}</span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <Wait since={w.since} />

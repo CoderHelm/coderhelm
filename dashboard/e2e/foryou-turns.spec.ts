@@ -40,6 +40,7 @@ for (const [name, size] of [["wide", DESKTOP], ["phone", PHONE]] as const) {
 
 test("the rest is grouped by whose turn it is, in a fixed order", async ({ page }) => {
   await openForYou(page, "busy", DESKTOP, [], { open: [], mutate: (b) => fullWeek(b) });
+  await expect(page.getByTestId("fy-section-working")).toBeVisible();
   const ids = await page.locator('section[data-testid^="fy-section-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
   expect(ids.slice(0, 4)).toEqual(["fy-section-next", "fy-section-needs", "fy-section-waiting", "fy-section-working"]);
   await expect(page.locator("#h-needs")).toContainText("Yours now");
