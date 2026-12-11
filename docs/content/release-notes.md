@@ -9,6 +9,13 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Rules your team states are kept where you say them
+
+- **Say it in Chat.** A standing rule ("from now on, always ...") or a pasted list of rules shows under Chat's answer as separate rules, each set to the repositories it names, and **Keep** saves them in one click. No settings box to copy them into, and no extra model call.
+- **From an app, or from a review.** Connected AI tools keep, list and remove rules with `add_team_rules`, `list_team_rules` and `remove_team_rule`, under the same permission as the Instructions page. A general rule in someone's review comment on a CoderHelm pull request is proposed on the run's page and on For you, kept only when someone clicks **Keep as a rule**.
+- **Every agent follows them.** Kept rules are read with your instructions by the planner, the coder, the reviewer and the fix rounds, in the repositories each holds in. They are listed in **Settings**, **Instructions** and on **Learning** with who stated them, where, and a link back, to edit or remove.
+- **Data fixes go where the data is written.** For a ticket about records showing where they should not, the planner looks up on the app map which repository writes them and plans the fix there; when the map doesn't say, the plan asks instead of adding a filter to the website. See [Rules your team states](/concepts/agents#rules-your-team-states).
+
 ## December 11, 2026: The Learning page answers whether CoderHelm is getting better
 
 - **Plain answers first.** Learning opens on an overview: the share of CoderHelm's work that landed well (kept by the team) against the period before, then one card per agent (reviewer, coding agent, planner, follow-up work, plan chat, alert and log fixes, security fixes) with **Better**, **Worse**, **No clear change** or **Too early to say**, said only with enough outcomes on both sides.

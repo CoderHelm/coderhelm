@@ -21,6 +21,7 @@ import { usePaletteActions, type PageAction } from "@/components/command-palette
 import type { CloseRunRequest } from "@/lib/api";
 import { TeamAgentAsks } from "./team-asks";
 import { RunOutputs } from "./run-outputs";
+import { RuleProposals } from "@/components/team-rules";
 import { RunPreviewPanel } from "./run-preview";
 import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
 import { RunAnswered, RunQuestions } from "./run-questions";
@@ -1380,6 +1381,7 @@ function RunDetailInner() {
             </div>
           </div>
           <RunPreviewPanel preview={run.preview} />
+          <RuleProposals runId={runId} title="Rules from the review of this run" />
           <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
         </div>
       )}

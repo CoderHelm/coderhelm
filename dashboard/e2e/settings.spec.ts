@@ -116,6 +116,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     if (p === "/api/recommendations") return json(route, { recommendations: [] });
     if (p === "/api/recommendations/notify") return json(route, { notify_mode: "off", webhooks: { teams: { set: false, hint: "" }, slack: { set: false, hint: "" } } });
     if (p === "/api/rules/global") return json(route, { rules: [] });
+    if (p === "/api/team-rules") return json(route, { rules: [] });
     if (p === "/api/voice/global" || p === "/api/instructions/global" || p === "/api/agents/global") return json(route, { content: "" });
     if (p === "/api/skills") return json(route, { repos: [], items: [], can_manage: atLeast(db.role, "admin") });
     if (p === "/api/skills/stats") return json(route, { error: "not found" }, 404);

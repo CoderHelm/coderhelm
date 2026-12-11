@@ -855,6 +855,21 @@ export const api = {
       body: JSON.stringify({ content }),
     }),
 
+  // Rules people stated (Chat, apps, review comments), kept with the instructions
+  listTeamRules: () => request<{ rules: TeamRule[] }>("/api/team-rules"),
+  addTeamRules: (rules: { text: string; repos: string[] }[], source: { kind: TeamRuleSourceKind; place?: string; link?: string }) =>
+    request<{ added: TeamRule[]; already: TeamRule[] }>("/api/team-rules", {
+      method: "POST",
+      body: JSON.stringify({ rules, source }),
+    }),
+  updateTeamRule: (id: string, change: { text?: string; repos?: string[]; status?: "kept" }) =>
+    request<{ rule: TeamRule }>(`/api/team-rules/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(change),
+    }),
+  removeTeamRule: (id: string) =>
+    request<{ removed: string }>(`/api/team-rules/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
   // Regenerate (re-run onboard for a repo)
   regenerateRepo: (repo: string) =>
     request<{ status: string }>(`/api/repos/${repo}/regenerate`, {
@@ -7706,3 +7721,28 @@ export interface AppMapResponse {
   overlays?: import("./app-map-load").AppMapOverlays;
 }
 
+
+/** Where a team rule was stated. */
+export type TeamRuleSourceKind = "chat" | "mcp" | "review" | "settings";
+
+/** A rule people stated for CoderHelm, kept with the team's instructions (or proposed from a review comment). */
+export interface TeamRule {
+  id: string;
+  text: string;
+  /** The repositories it holds in; empty for every repository. */
+  repos: string[];
+  status: "kept" | "proposed";
+  source: {
+    kind: TeamRuleSourceKind;
+    /** Who stated it: an email, or a GitHub login for a review comment. */
+    by: string;
+    /** Where, in words: Chat, owner/repo#12, an app's name. */
+    place: string;
+    /** Back to where it was said: a dashboard path or a URL. */
+    link: string;
+    run_id?: string;
+  };
+  created_at: string;
+  updated_at?: string;
+  updated_by?: string;
+}

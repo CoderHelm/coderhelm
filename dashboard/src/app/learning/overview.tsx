@@ -12,7 +12,9 @@ import {
   type OutcomeLesson,
   type StrategyBoard,
   type StrategyRow,
+  type TeamRule,
 } from "@/lib/api";
+import { scopeWords, statedBy } from "@/components/team-rules";
 import { prUrl } from "@/lib/links";
 import { Callout } from "@/components/callout";
 import { InlineCode } from "@/components/inline-code";
@@ -446,14 +448,43 @@ export function lessonsOf(lessons: OutcomeLesson[], changes: LearningChange[], m
   return out.slice(0, max);
 }
 
+/** Rules people stated (Chat, apps, review comments), as lessons: what they said, who said it where, and the link back. */
+export function statedLessons(rules: TeamRule[]): Lesson[] {
+  return rules
+    .filter((r) => r.status === "kept")
+    .map((r) => ({
+      key: `r-${r.id}`,
+      text: r.text,
+      from: `Stated by ${statedBy(r)}, for ${r.repos.length ? scopeWords(r.repos) : "every repository"}.`,
+      at: r.created_at,
+      links: r.source.link ? [{ href: r.source.link, label: r.source.kind === "review" ? r.source.place || "The comment" : "Where it was said" }] : [],
+      more: 0,
+    }));
+}
+
 function Learned({ data, lessons }: { data: Learning; lessons: OutcomeLesson[] | null }) {
-  const items = useMemo(() => lessonsOf(lessons ?? [], data.changes), [lessons, data.changes]);
-  const total = (lessons?.length ?? 0) + data.changes.filter((c) => !c.reverted).length;
+  const [rules, setRules] = useState<TeamRule[]>([]);
+  useEffect(() => {
+    let live = true;
+    api
+      .listTeamRules()
+      .then((r) => live && setRules(r.rules))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const items = useMemo(() => {
+    // What people said in so many words comes first, then what CoderHelm worked out.
+    const stated = statedLessons(rules);
+    return [...stated.slice(0, 4), ...lessonsOf(lessons ?? [], data.changes, Math.max(2, 6 - Math.min(4, stated.length)))];
+  }, [rules, lessons, data.changes]);
+  const total = statedLessons(rules).length + (lessons?.length ?? 0) + data.changes.filter((c) => !c.reverted).length;
   return (
     <Section
       title="What it learned from your team"
       id="learned"
-      description="Each lesson with the pull requests that taught it. CoderHelm checks its next work against these."
+      description="Rules people stated, and lessons with the pull requests that taught them. CoderHelm checks its next work against these."
       actions={
         total > items.length ? (
           <Link href="/learning?view=details#changes" className={`text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline ${focusRing}`}>
@@ -464,7 +495,7 @@ function Learned({ data, lessons }: { data: Learning; lessons: OutcomeLesson[] |
     >
       {items.length === 0 ? (
         <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">
-          Nothing learned yet. The first lesson appears when someone edits, closes or reverts CoderHelm&apos;s work and the reason is clear, or after two pull requests point the same way.
+          Nothing learned yet. The first lesson appears when someone states a rule in Chat or a review, edits, closes or reverts CoderHelm&apos;s work and the reason is clear, or after two pull requests point the same way.
         </p>
       ) : (
         <ul className="space-y-3" data-testid="learned-list">

@@ -46,10 +46,12 @@ import {
   linkCitations,
   withoutCitations,
   type ChatMap,
+  type StatedRules,
   type Citation,
   type Rating,
   type SourceDoc,
 } from "@/lib/brain";
+import { StatedRulesCard } from "@/components/team-rules";
 
 // The mini map's frame, loaded only when an answer has a map.
 const AnswerMapFrame = dynamic(() => import("./answer-map"), {
@@ -570,6 +572,7 @@ export function AnswerView({
   startedAt,
   after,
   map,
+  rules,
 }: {
   text: string;
   citations: Citation[];
@@ -589,6 +592,8 @@ export function AnswerView({
   after?: ReactNode;
   /** The parts its app map lookups touched, when it used the map. */
   map?: ChatMap | null;
+  /** Standing rules the question stated, to keep as team rules. */
+  rules?: StatedRules | null;
 }) {
   const [open, setOpen] = useState<SourceDoc | null>(null);
   const [copied, setCopied] = useState(false);
@@ -633,6 +638,7 @@ export function AnswerView({
       {content}
       {after}
       {!streaming && map && map.parts.length > 0 && <AnswerMap map={map} />}
+      {!streaming && rules && rules.items.length > 0 && <StatedRulesCard card={rules} />}
       {!streaming && grounded && <SourceList docs={docs} onOpen={setOpen} />}
       {!streaming && text && (
         <div className="-ml-2 mt-3 flex items-center gap-0.5" data-testid="answer-actions">
