@@ -43,9 +43,11 @@ test("docs pictures of the overview", async ({ page }) => {
   // Insights, the first one opened on its pull requests.
   const ins = page.getByTestId("overview-insights");
   await ins.getByTestId("insight-toggle").first().click();
-  await ins.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await ins.screenshot({ path: path.join(docs!, "insights-desktop.png") });
+  // The whole page with a clip, so the sticky bar at the top never covers the heading.
+  const b = (await ins.boundingBox())!;
+  const top = b.y + (await page.evaluate(() => window.scrollY));
+  await page.screenshot({ path: path.join(docs!, "insights-desktop.png"), fullPage: true, clip: { x: b.x - 16, y: top - 16, width: b.width + 32, height: b.height + 32 } });
 });
 
 for (const [w, size] of Object.entries(SIZES)) {
