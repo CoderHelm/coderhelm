@@ -46,9 +46,9 @@ function tickets(): CourseItem[] {
       stage,
       assignee: dana ? { kind: "person" as const, name: PEOPLE[0] } : ch ? { kind: "coderhelm" as const, name: null } : nobody ? { kind: "nobody" as const, name: null } : { kind: "person" as const, name: PEOPLE[1 + (n % 7)] },
       run: ch && stage === "building" ? { id: `run_${n}`, state: "running", step: 3, steps_total: 7 } : null,
-      pr: ["in_review", "merged", "deployed"].includes(stage) ? { number: pr, repo: "acme/web", state: stage === "in_review" ? "open" : "merged", review: "no review yet", checks: "checks green", url: `https://github.com/acme/web/pull/${pr}` } : null,
-      deploy: stage === "deployed" ? { production: "deployed" } : null,
-      waits_on: n === 16 ? [{ rule_id: "r1", text: "Starts after ACME-426 merges", met: false }] : n === 18 ? [{ rule_id: "r2", text: "Starts after ACME-416 merges", met: false }] : [],
+      pr: ["in_review", "merged", "deployed"].includes(stage) ? { number: pr, repo: "acme/web", state: stage === "in_review" ? "open" : "merged", review: "none", checks: "passing", url: `https://github.com/acme/web/pull/${pr}` } : null,
+      deploy: stage === "deployed" ? { production: { state: "deployed" as const, reason: null } } : null,
+      waits_on: n === 16 ? [{ rule_id: "r1", text: "Waits on ACME-426 to merge", met: false, holds_start: true, waits_for: "ACME-426 to merge", unknown_reason: null }] : n === 18 ? [{ rule_id: "r2", text: "Waits on ACME-416 to merge", met: false, holds_start: true, waits_for: "ACME-416 to merge", unknown_reason: null }] : [],
       status_line: stage === "building" ? (ch ? "Writing tests, 3 of 7 steps" : "Branch pushed yesterday") : stage === "in_review" ? `PR #${pr}, waiting for a review` : stage === "merged" ? "Merged, not deployed yet" : stage === "deployed" ? "In production" : stage === "ready" ? "Ready to build" : "Not started",
       touches: n % 13 === 5 ? ["Checkout journey", "Orders API"] : null,
     };

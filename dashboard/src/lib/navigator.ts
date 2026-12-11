@@ -19,7 +19,8 @@ export interface Evidence {
 
 export type RuleKind = "start_after" | "deploy_after" | "parallel_with" | "after_sprint_out";
 export type Condition = "merged" | "on_staging" | "in_production";
-export type RuleSource = "person" | "coderhelm_suggested" | "jira_link";
+/** `plan` is a task of a split plan and `change_wait` a change a run found it needs: CoderHelm keeps both itself. */
+export type RuleSource = "person" | "coderhelm_suggested" | "jira_link" | "plan" | "change_wait";
 
 export interface Rule {
   id: string;
@@ -34,11 +35,33 @@ export interface Rule {
   created_at?: string | number | null;
   /** What happened to the Jira "blocks" link, on the answer to adding a rule (older servers send none). */
   jira?: { written: boolean; note?: string | null } | null;
+  /** On the answer to adding a rule: what it did, and whether it reaches a run already at work (older servers send none). */
+  message?: string | null;
 }
 
 export interface Assignee {
   kind: "coderhelm" | "person" | "nobody";
   name?: string | null;
+}
+
+/** Where a ticket's merged change is, for one environment. */
+export interface DeployFact {
+  state: "deployed" | "not_deployed" | "failed" | "unknown";
+  /** Why it isn't known. */
+  reason?: string | null;
+}
+
+/** One thing a ticket waits on, met or not. */
+export interface WaitsOn {
+  rule_id: string;
+  text: string;
+  met: boolean;
+  /** CoderHelm holds the ticket's start for it (older servers send none). */
+  holds_start?: boolean;
+  /** To follow "Waiting for": "ACME-9 to merge" (older servers send none). */
+  waits_for?: string;
+  /** Why CoderHelm can't tell whether it is met. */
+  unknown_reason?: string | null;
 }
 
 export interface CourseItem {
@@ -49,10 +72,11 @@ export interface CourseItem {
   stage: Stage;
   assignee: Assignee;
   run?: { id: string; state: string; step?: number | null; steps_total?: number | null } | null;
+  /** `state` is open, draft, merged or closed; `review` none, requested, approved or changes_requested; `checks` none, pending, passing or failing. */
   pr?: { number: number; repo: string; state: string; review?: string | null; checks?: string | null; url?: string | null } | null;
-  /** Deploy state per environment, as the server knows it ("staging": "deployed"). */
-  deploy?: Record<string, string> | null;
-  waits_on: { rule_id: string; text: string; met: boolean }[];
+  /** Deploy state per environment ("staging", "production"). */
+  deploy?: Record<string, DeployFact> | null;
+  waits_on: WaitsOn[];
   status_line: string;
   /** Why a person should do it, by the same rule as For you ("Security work is a judgment call."). Such a ticket is not in `unplanned`. */
   for_person?: string | null;
@@ -252,6 +276,8 @@ export function rulePhrase(r: Pick<Rule, "subject_key" | "kind" | "object_key" |
 /** Where a rule came from, in a few words. */
 export function sourceWords(r: Rule): string {
   if (r.source === "jira_link") return "From a Jira link";
+  if (r.source === "plan") return "From the plan CoderHelm split into tickets";
+  if (r.source === "change_wait") return "CoderHelm’s plan needs it";
   if (r.source === "coderhelm_suggested") return r.created_by ? `Suggested by CoderHelm, accepted by ${r.created_by}` : "Suggested by CoderHelm";
   return r.created_by ? `Added by ${r.created_by}` : "Added by a person";
 }
@@ -270,7 +296,11 @@ export function toMs(v: string | number | null | undefined): number {
  * never a zero.
  */
 export function settle(answer: CourseData): CourseData {
-  const d = { ...answer, suggestions: answer.suggestions.map(orderWords) };
+  // The server's word for a ticket closed in Jira without a code change.
+  const stage = (s: string) => (s === "done_no_code" ? "done" : s) as Stage;
+  const by: Forecast["by_stage"] = {};
+  for (const [k, n] of Object.entries(answer.forecast.by_stage)) by[stage(k)] = (by[stage(k)] ?? 0) + (n ?? 0);
+  const d = { ...answer, items: answer.items.map((i) => ({ ...i, stage: stage(i.stage) })), forecast: { ...answer.forecast, by_stage: by }, suggestions: answer.suggestions.map(orderWords) };
   const f = d.forecast;
   if (d.board.kind !== "scrum" || f.done_read != null || f.pace || f.done || f.likely_done || !f.total) return d;
   return { ...d, forecast: { ...f, done: null, done_read: false, likely_done: null, range: null, at_risk: [], basis: undefined } };

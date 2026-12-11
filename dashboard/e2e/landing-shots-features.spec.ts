@@ -35,6 +35,16 @@ test("navigator-mine: is your sprint on track, what to decide and what is next",
   await capture(page, "navigator-mine", undefined, end + 24);
 });
 
+// Giving a ticket to CoderHelm to start after another one merges, as
+// CoderHelm suggests: the sheet's start choice and the button that says it.
+test("navigator-give: give a ticket, start after another merges", async ({ page }) => {
+  await openCourse(page, "scrum", { width: 1440, height: 1100 }, [], {}, "/navigator?item=ACME-251");
+  await page.getByTestId("navigator-give").click();
+  const sheet = page.getByTestId("fy-give-sheet");
+  await expect(sheet.getByTestId("fy-start-why")).toBeVisible();
+  await capture(page, "navigator-give", sheet);
+});
+
 // The aging chart of the Pull requests overview: one mark per open pull
 // request, with the p50, p85 and p95 lines.
 test("prs-aging: how old every open pull request is", async ({ page }) => {

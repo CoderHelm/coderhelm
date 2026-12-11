@@ -12,8 +12,13 @@ import { SectionHeading } from "@/components/page";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { Problem } from "@/components/problem";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
-import { duration, type Fit, type ForYou, type Sprint, type Suggestion, type Ticket, type Work } from "@/lib/foryou";
+import { duration, forYouChanged, type Fit, type ForYou, type Sprint, type Suggestion, type Ticket, type Work } from "@/lib/foryou";
 import { runHref } from "@/lib/links";
+import { api } from "@/lib/api";
+import { courseHref } from "@/lib/navigator";
+import { changeStart } from "@/lib/start";
+import { useConfirm } from "@/components/confirm-dialog";
+import { useToast } from "@/components/toast";
 import { SuggestionAnswer, SuggestionWhy, type SuggestionActions, type SuggestionSaid } from "./moves";
 import { FIT_WORDS, Inline } from "./parts";
 import { PlanSteps } from "./plan";
@@ -43,6 +48,7 @@ const stageWords = (w: Work) => (w.stage_label || STEPS[STEP_OF[w.stage] ?? 0]).
 function WorkRow({ w }: { w: Work }) {
   const at = STEP_OF[w.stage] ?? 0;
   const paused = w.stage === "waiting";
+  const held = w.waiting_for;
   return (
     <li data-testid="fy-work" data-run={w.run_id} className="px-4 py-3">
       <Link href={w.href} className={`rounded text-sm font-medium text-fg-strong hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
@@ -60,14 +66,58 @@ function WorkRow({ w }: { w: Work }) {
       {/* A bar, not a list: the sentence under it says the same in words. */}
       <div className="mt-2.5 grid grid-cols-5 gap-1" aria-hidden="true">
         {STEPS.map((s, i) => (
-          <span key={s} className={`h-1 rounded-full ${i < at ? "bg-accent-solid" : i === at ? (paused ? "bg-warn-solid" : "bg-accent") : "bg-control"}`} />
+          <span key={s} className={`h-1 rounded-full ${held ? (i === 0 ? "border-t-4 border-dotted border-warn-solid" : "bg-control") : i < at ? "bg-accent-solid" : i === at ? (paused ? "bg-warn-solid" : "bg-accent") : "bg-control"}`} />
         ))}
       </div>
-      <p className={`mt-2 text-xs [overflow-wrap:anywhere] ${paused ? "text-warn" : "text-fg-secondary"}`} data-testid="fy-work-now" aria-label={`Step ${at + 1} of 5`}>
-        <span className={`font-medium ${paused ? "" : "text-fg"}`}>{paused ? "Paused" : stageWords(w)}.</span> {w.note}
-      </p>
-      {!paused && w.stage !== "planning" && <PlanSteps run={w.run_id} />}
+      {held ? (
+        <>
+          <p className="mt-2 text-xs text-fg-secondary [overflow-wrap:anywhere]" data-testid="fy-work-now">
+            <span className="font-medium text-warn-strong">Waiting for {held.what}, then CoderHelm starts.</span> {w.note}
+          </p>
+          {held.by_order && w.ticket && <WaitActions ticket={w.ticket} />}
+        </>
+      ) : (
+        <p className={`mt-2 text-xs [overflow-wrap:anywhere] ${paused ? "text-warn" : "text-fg-secondary"}`} data-testid="fy-work-now" aria-label={`Step ${at + 1} of 5`}>
+          <span className={`font-medium ${paused ? "" : "text-fg"}`}>{paused ? "Paused" : stageWords(w)}.</span> {w.note}
+        </p>
+      )}
+      {!held && !paused && w.stage !== "planning" && <PlanSteps run={w.run_id} />}
     </li>
+  );
+}
+
+/** A ticket waiting for another one: start it now, change what it waits for (in Navigator), or cancel. */
+function WaitActions({ ticket }: { ticket: string }) {
+  const { toast } = useToast();
+  const { confirm } = useConfirm();
+  const [busy, setBusy] = useState(false);
+  const act = async (fn: () => Promise<string>) => {
+    setBusy(true);
+    try {
+      toast(await fn());
+      forYouChanged();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That couldn't be done. Try again.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const cancel = async () => {
+    const ok = await confirm({ title: `Cancel ${ticket}?`, message: `CoderHelm won't start ${ticket}, and it goes back to you. Its order rules stay.`, confirmLabel: "Cancel it", cancelLabel: "Keep waiting" });
+    if (ok) await act(async () => (await api.courseGiveBack(ticket))?.message || `Cancelled: CoderHelm won't start ${ticket}.`);
+  };
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="fy-wait-actions">
+      <button type="button" disabled={busy} onClick={() => void act(() => changeStart(ticket, { kind: "now" }))} className={buttonClass("secondary", "sm")} data-testid="fy-start-now-btn">
+        Start now
+      </button>
+      <Link href={courseHref({ item: ticket })} className={buttonClass("ghost", "sm")} data-testid="fy-start-change">
+        Change
+      </Link>
+      <button type="button" disabled={busy} onClick={() => void cancel()} className={buttonClass("ghost", "sm")} data-testid="fy-start-cancel">
+        Cancel
+      </button>
+    </div>
   );
 }
 
@@ -194,7 +244,7 @@ function TicketLine({ t, s, said, onGive, onPlanFirst, a }: { t: Ticket; s: Sugg
         <span className="whitespace-nowrap">{t.key}</span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className={`h-2 w-2 rounded-full ${PARTS.find((p) => p.key === part)?.color}`} />
-          {d ? (d.stage === "not_started" ? d.label : "CoderHelm is on it") : part === "merged" ? `Merged, Jira still says ${t.status}` : part === "todo" ? "Not started" : t.status}
+          {d ? (d.waiting_for ? `Waiting for ${d.waiting_for.what}, then CoderHelm starts` : d.stage === "not_started" ? d.label : "CoderHelm is on it") : part === "merged" ? `Merged, Jira still says ${t.status}` : part === "todo" ? "Not started" : t.status}
         </span>
         {d?.run_id && (
           <Link href={runHref(d.run_id)} className={`rounded underline underline-offset-4 hover:text-fg ${focusRing}`} data-testid="fy-delegated">

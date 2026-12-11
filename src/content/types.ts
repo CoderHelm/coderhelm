@@ -43,6 +43,7 @@ export type ShotId =
   | "homeForYou"
   | "homeNavigator"
   | "homeNavigatorOrder"
+  | "homeNavigatorGive"
   | "homeNavigatorMine"
   | "homePrsAging"
   | "homeStrategies"

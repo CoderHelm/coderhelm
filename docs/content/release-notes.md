@@ -9,6 +9,12 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Give a ticket to CoderHelm to start after another one merges
+
+- **One step.** Giving a ticket asks when CoderHelm should start: now, or after another ticket merges, is in staging or is in production. What its order already says, or what CoderHelm suggests, is picked for you with the reason, and the button says what will happen. Saving the order and giving the ticket are one action, so a refused rule starts nothing.
+- **Waiting, said plainly.** The ticket, its card and For you say what it waits for, then that CoderHelm starts by itself, with **Start now**, **Change** and **Cancel**. Each takes effect at once on a run that is already waiting.
+- **Plain words on the ticket.** Deploys say where the change is, such as "Not in staging or production yet". A closed pull request says "Closed without merging". A step shows as done only when it happened, a ticket with no work at CoderHelm says "In progress", and more evidence opens with a click. See [Navigator](/getting-started/navigator#give-a-ticket-after-another-one-merges). ([coderhelm-platform#1076](https://github.com/CoderHelm/coderhelm-platform/pull/1076))
+
 ## December 10, 2026: For you puts the one thing to do first on top
 
 - **Up next.** The page opens on one thing to do, with its button and the reason it comes first. Everything else that is your move follows in four groups: answer CoderHelm, fix your pull requests, review for others, and decide on a security finding. Each row has one button, and the rest is in its menu.

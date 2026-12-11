@@ -105,7 +105,7 @@ test("every ticket is in a column by stage, with who has it and what it waits on
   const c = card(page, "ACME-246");
   await expect(c).toContainText("CoderHelm");
   await expect(c).toContainText("Pick a saved address at checkout");
-  await expect(c.getByTestId("navigator-wait")).toHaveText("Starts after ACME-241 merges");
+  await expect(c.getByTestId("navigator-wait")).toHaveText("Waiting for ACME-241 to merge, then CoderHelm starts");
   // A rule that is met holds nothing, so it is not on the card.
   await expect(card(page, "ACME-244").getByTestId("navigator-wait")).toHaveCount(0);
   await expect(card(page, "ACME-249")).toContainText("Nobody yet");
@@ -157,7 +157,7 @@ test("what to start next: what can start comes first, each row says why, and ope
   await expect(rows).toHaveCount(5);
   await expect(rows.first()).toHaveAttribute("data-key", "ACME-244");
   await expect(rows.first()).toContainText("Can start now.");
-  await expect(page.locator('[data-testid=navigator-next-row][data-key="ACME-246"]')).toContainText("Starts after ACME-241 merges");
+  await expect(page.locator('[data-testid=navigator-next-row][data-key="ACME-246"]')).toContainText("Waits on ACME-241 to merge");
   await rows.first().focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/item=ACME-244/);
@@ -203,7 +203,7 @@ test("accepting a suggestion does it at once, and Undo takes a rule back", async
   await expect(s.getByTestId("navigator-suggestion-done")).toContainText("Rule added");
   expect(bodies(sent, "/api/navigator/suggestions/sg-order-251/accept")).toHaveLength(1);
   // The card for ACME-251 now says what it waits on.
-  await expect(card(page, "ACME-251").getByTestId("navigator-wait")).toContainText("Starts after ACME-246 merges");
+  await expect(card(page, "ACME-251").getByTestId("navigator-wait")).toContainText("Waits on ACME-246 to merge");
   await s.getByTestId("navigator-undo").click();
   await expect(s).toBeHidden();
   expect(sent.filter((x) => x.method === "DELETE" && x.path.startsWith("/api/navigator/rules/"))).toHaveLength(1);
@@ -277,7 +277,7 @@ test("a ticket opens from its address, shows where it is and its rules, and Back
   await expect(steps.nth(0)).toHaveAttribute("data-state", "done");
   await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
   await expect(steps.nth(1)).toContainText("Waiting");
-  await expect(d.getByTestId("navigator-waiting")).toContainText("Starts after ACME-241 merges. ACME-241: Writing tests, 6 of 9 steps");
+  await expect(d.getByTestId("navigator-start-wait")).toContainText("Waiting for ACME-241 to merge, then CoderHelm starts");
   const rules = d.getByTestId("navigator-rule");
   await expect(rules.first()).toContainText("Starts after ACME-241 merges");
   await expect(rules.first()).toContainText("Waiting: ACME-241");
@@ -320,6 +320,7 @@ test("a ticket that is not on the board says so", async ({ page }) => {
 test("the other ticket starts on one with no rule yet, and never offers a cycle", async ({ page }) => {
   await open(page, "scrum", {}, "/navigator?item=ACME-246");
   const d = page.getByTestId("navigator-ticket");
+  await d.getByTestId("navigator-rule-toggle").click();
   // ACME-246 has rules with ACME-241 and ACME-249; ACME-251 is the first with none.
   await expect(d.getByRole("combobox", { name: "Other ticket" })).toContainText("ACME-251");
   await expect(d.getByTestId("navigator-rule-preview")).toHaveText("Starts after ACME-251 merges");
@@ -338,6 +339,10 @@ test("the other ticket starts on one with no rule yet, and never offers a cycle"
 test("a rule is added, and one the server refuses shows its words inline", async ({ page }) => {
   const sent = await open(page, "scrum", {}, "/navigator?item=ACME-246");
   const d = page.getByTestId("navigator-ticket");
+  // Ordinary use doesn't need the form: it opens on request.
+  await expect(d.getByTestId("navigator-rule-form")).toHaveCount(0);
+  await expect(d.getByTestId("navigator-rule-toggle")).toHaveAttribute("aria-expanded", "false");
+  await d.getByTestId("navigator-rule-toggle").click();
   const form = d.getByTestId("navigator-rule-form");
   await d.getByRole("combobox", { name: "Other ticket" }).click();
   await page.getByRole("option", { name: /ACME-244/ }).click();
@@ -352,6 +357,7 @@ test("a rule is added, and one the server refuses shows its words inline", async
   const page2 = await page.context().newPage();
   await open(page2, "scrum", { refuseRule: "That would be a cycle: ACME-241 waits for ACME-246. Remove one of those rules first." }, "/navigator?item=ACME-241");
   const d2 = page2.getByTestId("navigator-ticket");
+  await d2.getByTestId("navigator-rule-toggle").click();
   await d2.getByTestId("navigator-rule-add").click();
   const err = d2.getByTestId("navigator-rule-error");
   await expect(err).toContainText("That would be a cycle");
@@ -377,10 +383,11 @@ test("CoderHelm's suggestions for this ticket are in its panel and share their s
   const sent = await open(page, "scrum", {}, "/navigator?item=ACME-251");
   const d = page.getByTestId("navigator-ticket");
   const s = d.getByTestId("navigator-ticket-suggestions").getByTestId("navigator-suggestion");
-  await expect(s).toHaveCount(2);
-  await s.filter({ hasText: "Start ACME-251 after ACME-246" }).getByTestId("navigator-accept").click();
-  await expect(d.getByTestId("navigator-rule").filter({ hasText: "Starts after ACME-246 merges" })).toBeVisible();
-  expect(bodies(sent, "/api/navigator/suggestions/sg-order-251/accept")).toHaveLength(1);
+  // The order CoderHelm suggests is carried by the give button, so it isn't a card here too.
+  await expect(s).toHaveCount(1);
+  await expect(d.getByTestId("navigator-give")).toHaveText("Give to CoderHelm, start after ACME-246 merges");
+  await s.getByTestId("navigator-accept").click();
+  await expect.poll(() => bodies(sent, "/api/navigator/suggestions/sg-give-251/accept")).toHaveLength(1);
 });
 
 test("the plan opens in For you's plan sheet, and Plan more opens it ready to change", async ({ page }) => {
@@ -397,20 +404,20 @@ test("the plan opens in For you's plan sheet, and Plan more opens it ready to ch
 });
 
 test("giving a ticket to CoderHelm shows the preview first, and giving it back asks", async ({ page }) => {
-  const sent = await open(page, "scrum", {}, "/navigator?item=ACME-251");
+  const sent = await open(page, "scrum", {}, "/navigator?item=ACME-238");
   await page.getByTestId("navigator-give").click();
   await expect(page.getByTestId("fy-give-sheet")).toBeVisible();
   await page.getByTestId("fy-give-confirm").click();
-  await expect.poll(() => bodies(sent, "/api/foryou/give")).toEqual([{ key: "ACME-251", plan_first: false }]);
+  await expect.poll(() => bodies(sent, "/api/foryou/give")).toEqual([{ key: "ACME-238", plan_first: false }]);
 
-  await page.goto("/navigator?item=ACME-246");
+  await page.goto("/navigator?item=ACME-241");
   await page.getByTestId("navigator-give-back").click();
   await page.getByRole("button", { name: "Give it back" }).click();
-  await expect.poll(() => sent.filter((x) => x.path === "/api/navigator/items/ACME-246/give-back").length).toBe(1);
+  await expect.poll(() => sent.filter((x) => x.path === "/api/navigator/items/ACME-241/give-back").length).toBe(1);
 });
 
 test("giving back on a server without it says so and hides the button", async ({ page }) => {
-  await open(page, "scrum", { noGiveBack: true }, "/navigator?item=ACME-246");
+  await open(page, "scrum", { noGiveBack: true }, "/navigator?item=ACME-241");
   await page.getByTestId("navigator-give-back").click();
   await page.getByRole("button", { name: "Give it back" }).click();
   await expect(page.getByText("isn't available on this install yet")).toBeVisible();
@@ -419,7 +426,7 @@ test("giving back on a server without it says so and hides the button", async ({
 
 test("a missing give-back on one ticket does not hide it on the next", async ({ page }) => {
   await open(page, "scrum", { noGiveBack: true });
-  await card(page, "ACME-246").click();
+  await card(page, "ACME-247").click();
   await page.getByTestId("navigator-give-back").click();
   await page.getByRole("button", { name: "Give it back" }).click();
   await expect(page.getByTestId("navigator-give-back")).toHaveCount(0);

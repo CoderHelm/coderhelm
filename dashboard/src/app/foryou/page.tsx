@@ -450,9 +450,9 @@ function ForYouPageBody() {
     }
   };
 
-  const onGiven = (keys: string[], planFirst: boolean, message: string) => {
+  const onGiven = (_keys: string[], _planFirst: boolean, message: string) => {
     setGive(null);
-    toast(planFirst ? `${message} It writes the plan first and waits for your OK.` : message);
+    toast(message);
     forYouChanged();
     void load(true);
   };

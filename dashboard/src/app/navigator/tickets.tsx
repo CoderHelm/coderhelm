@@ -10,6 +10,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/icons";
 import { InlineCode } from "@/components/inline-code";
 import { inShort, waitingOn, type CourseItem } from "@/lib/navigator";
+import { waitingFor, waitingOnOrder } from "@/lib/start";
 import { forPersonWords, groupsOf, type Group, type Filter, type Show } from "@/lib/navigator-plan";
 import { itemLink, type Where } from "./parts";
 
@@ -118,6 +119,7 @@ const FLAG = "rounded-sm border px-1.5 text-xs";
 
 export const TicketCard = memo(function TicketCard({ item, mine = false, where, stuck, late, noplan, boxed, onOpen }: { item: CourseItem; mine?: boolean; where: Where; stuck: boolean; late: string; noplan: boolean; boxed: boolean; onOpen: (el: HTMLElement) => void }) {
   const wait = waitingOn(item);
+  const held = waitingOnOrder(item);
   const started = item.stage !== "to_plan" && item.stage !== "ready";
   const who = item.assignee;
   // Said until someone starts it, as For you does.
@@ -153,7 +155,11 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
           )}
         </span>
       )}
-      {wait ? (
+      {held.length ? (
+        <span data-testid="navigator-wait" className="mt-1.5 block text-xs text-warn-strong [overflow-wrap:anywhere]">
+          Waiting for {waitingFor(held)}, then CoderHelm starts
+        </span>
+      ) : wait ? (
         <span data-testid="navigator-wait" className="mt-1.5 block text-xs text-warn-strong [overflow-wrap:anywhere]">
           {wait.text}
         </span>
