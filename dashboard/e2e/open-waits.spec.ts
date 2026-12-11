@@ -28,7 +28,7 @@ function wait(over: Partial<Wait> = {}): Wait {
   };
 }
 
-async function mockApi(page: Page, role: string, waits: Wait[] | number) {
+async function mockApi(page: Page, role: string, waits: Wait[] | number, replay: unknown = null) {
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
@@ -40,7 +40,7 @@ async function mockApi(page: Page, role: string, waits: Wait[] | number) {
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "your-team", status: "active", current: true }] });
     if (p === "/api/repos") return json(route, { repos: [] });
     if (p === "/api/plugins/catalog") return json(route, { plugins: [] });
-    if (p === "/api/runs/waits") return typeof waits === "number" ? json(route, { error: "boom" }, waits) : json(route, { waits });
+    if (p === "/api/runs/waits") return typeof waits === "number" ? json(route, { error: "boom" }, waits) : json(route, { waits, replay });
     return json(route, { error: `Not mocked: ${p}` }, 404);
   });
 }
@@ -92,4 +92,23 @@ test("a failed load says so and offers to try again", async ({ page }) => {
   await mockApi(page, "admin", 500);
   await page.goto("/runs/waits");
   await expect(page.getByText("Could not load the open waits")).toBeVisible();
+});
+
+test("the nightly check says it has not run yet, then that every overdue run ends", async ({ page }) => {
+  await mockApi(page, "admin", [], null);
+  await page.goto("/runs/waits");
+  await expect(page.getByTestId("wait-replay-none")).toContainText("has not run yet");
+  await mockApi(page, "admin", [wait()], { at: nowS - 3600, replayed: 4, settled: 4, hangs: [] });
+  await page.goto("/runs/waits");
+  await expect(page.getByTestId("wait-replay-ok")).toContainText("4 runs that waited past their deadline all end under the current rules");
+});
+
+test("a run the nightly check says would still hang is named with why", async ({ page }) => {
+  await mockApi(page, "admin", [wait()], { at: nowS - 3600, replayed: 3, settled: 2, hangs: [{ run_id: "01RUNZ", title: "", why: "a check wait stays on a run that is not running checks" }] });
+  await page.goto("/runs/waits");
+  await expect(page.getByTestId("wait-replay-hangs")).toContainText("1 of 3 runs that waited past their deadline would still hang");
+  const row = page.getByTestId("wait-replay-hang-row");
+  await expect(row).toContainText("Untitled run");
+  await expect(row).toContainText("a check wait stays on a run that is not running checks");
+  await noSideways(page);
 });

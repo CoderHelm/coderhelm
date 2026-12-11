@@ -14,8 +14,15 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **The answer first.** One sentence says how many tickets should finish by the end of the sprint and how many probably won't. Under it is the sum, so you can check it: what is done, plus the team's pace times the working days left. Press any number to see its tickets.
 - **What to decide.** The next part is a short list of what needs a person: a blocked ticket, a review nobody picked up, work that should drop or wait. Each row names who has the turn and opens the exact ticket, pull request or run.
 - **Every ticket is counted once.** The tickets are in one list by where they are now, with titles in full. The whole order is one click away, and so is the way back.
+- **Mine is only yours.** On Mine, every count, decision and "needs a plan" comes from your own tickets. When two tickets change the same files, the decision says which goes first, and the files are under **Why**.
+- **Work for a person stays with a person.** A ticket For you calls **Better for you**, such as security work, says so here too. It is not counted as missing a plan, and **Plan them** leaves it out.
 - **It remembers your view.** It opens on Mine, or on Everyone if that is what you picked last. Switching sprints or boards always has a way back to your team's.
 - **No false zero.** When finished tickets are not known yet, the page says so and gives no done count and no forecast. Until a Jira site has the newest CoderHelm app, "added since the sprint started" is left out. See [Navigator](/getting-started/navigator). ([coderhelm-platform#1071](https://github.com/CoderHelm/coderhelm-platform/pull/1071))
+
+## December 10, 2026: a plan's section menu opens what you click
+
+- **On this page opens the section.** On a plan, clicking Spec, Details or What done means opens that part if it is folded, brings it into view and highlights it for a moment, even on a short plan that has nothing to scroll. A link to one section opens it too.
+- **File names in What done means read as code** instead of showing their backticks.
 
 ## December 10, 2026: Set the limits on one run from the Token limit page
 
