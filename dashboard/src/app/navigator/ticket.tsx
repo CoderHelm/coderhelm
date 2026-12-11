@@ -8,6 +8,7 @@
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { Drawer } from "@/components/drawer";
 import { XIcon } from "@/components/icons";
+import { InlineCode } from "@/components/inline-code";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -276,7 +277,7 @@ export function TicketDrawer({
   const title = item ? (
     <>
       <span className="mr-2 text-data font-normal text-fg-muted">{item.key}</span>
-      {item.title}
+      <InlineCode text={item.title} />
     </>
   ) : (
     itemKey

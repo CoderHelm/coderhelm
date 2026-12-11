@@ -118,8 +118,9 @@ export function EvidenceLines({ lines }: { lines: Evidence[] }) {
         {(e.repo || e.path) && (
           <span className="mt-0.5 block text-fg-muted">
             {e.repo && <span className="text-data">{e.repo}</span>}
-            {e.repo && e.path && <span aria-hidden="true"> · </span>}
-            {e.path && <FilePath path={e.line ? `${e.path}:${e.line}` : e.path} />}
+            {/* A line that names the file already doesn't name it twice. */}
+            {e.repo && e.path && !e.text.includes(e.path) && <span aria-hidden="true"> · </span>}
+            {e.path && !e.text.includes(e.path) && <FilePath path={e.line ? `${e.path}:${e.line}` : e.path} />}
           </span>
         )}
       </span>

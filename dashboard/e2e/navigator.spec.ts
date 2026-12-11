@@ -251,7 +251,7 @@ test("stuck work says why and offers the next step", async ({ page }) => {
   const rows = page.getByTestId("navigator-stuck");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("Waiting for a review");
-  await expect(rows.first()).toContainText("for 2d");
+  await expect(rows.first()).toContainText("has waited 2 days");
   await expect(rows.first()).toContainText("nobody has been asked");
   // Its action is the suggestion the server linked, so it lives in one place.
   await expect(sug(page, "sg-review-245")).toHaveCount(0);

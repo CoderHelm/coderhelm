@@ -55,11 +55,96 @@ test("until the finished tickets are read there is no done count and no forecast
   await openCourse(page, "week", undefined, [], { week: { forecast: "undone" } }, "/navigator?view=everyone");
   const card = page.getByTestId("navigator-forecast");
   await expect(page.getByTestId("navigator-badge")).toHaveText("No forecast yet");
-  await expect(page.getByTestId("navigator-headline")).toHaveText("42 tickets still open, with 3 of 9 working days left.");
+  await expect(page.getByTestId("navigator-headline")).toHaveText("42 tickets are still open, with 3 of 9 working days left.");
   await expect(page.getByTestId("navigator-basis")).toHaveText("Done tickets aren't counted yet, so there is no forecast.");
   await expect(card).toContainText("42 open");
   await expect(card).not.toContainText(/\b0\b/);
   const done = page.locator('[data-testid="navigator-column"][data-stage="done"]');
   await expect(done).toContainText("Done tickets aren\u2019t counted yet.");
   await expect(done.locator("h3")).toHaveText(/\?$/);
+});
+
+test("an answer from a server that never read the finished tickets says so, never 0 of them", async ({ page }) => {
+  await openCourse(page, "week", { width: 1440, height: 900 }, [], {
+    tweak: (d) => {
+      d.items = d.items.filter((i) => ["to_plan", "ready", "building", "in_review"].includes(i.stage));
+      const total = d.items.length;
+      d.forecast = { total, done: 0, likely_done: 0, at_risk: [], by_stage: { building: total }, basis: "Building takes about unknown." } as never;
+    },
+  }, "/navigator?view=everyone");
+  await expect(page.getByTestId("navigator-badge")).toHaveText("No forecast yet");
+  await expect(page.getByTestId("navigator-headline")).toContainText(/^\d+ tickets are still open/);
+  const card = page.getByTestId("navigator-forecast");
+  await expect(card).not.toContainText(/\b0 of\b|probably won|unknown/);
+  await expect(page.locator('[data-fact="late"]')).toContainText("?");
+});
+
+test("real words: code in a title, one length for a wait, short repository names, and no own name on Mine", async ({ page }) => {
+  const tweak: CourseOpts["tweak"] = (d) => {
+    const i = d.items.find((x) => x.assignee.kind === "person")!;
+    i.title = "Add a check to `shop doctor`";
+    i.stage = "in_review";
+    i.waits_on = [];
+    i.status_line = "acme/web#482 has waited 130 working days for a review since it was opened (reviews here usually start within 4 working days (for this team, 85% within 3.8 days)). No one has been asked to review it.";
+    d.stuck = [{ key: i.key, kind: "review_waiting", since: "2026-01-05T09:00:00Z", reason: i.status_line } as never];
+    d.suggestions = [];
+  };
+  await openCourse(page, "week", { width: 1440, height: 900 }, [], { tweak }, "/navigator?view=everyone");
+  const row = page.getByTestId("navigator-stuck");
+  await expect(row.locator("h3 code")).toHaveText("shop doctor");
+  await expect(row).toContainText("web#482 has waited 130 working days");
+  await expect(row).not.toContainText(/acme\/web#482|for \d+d/);
+  const key = await row.getAttribute("data-key");
+  const card = page.locator(`[data-testid="navigator-card"][data-key="${key}"]`);
+  await page.locator('[data-testid="navigator-filter"][data-filter="stuck"]').click();
+  await expect(card).toContainText("web#482 has waited 130 working days for a review since it was opened.");
+  await expect(card).not.toContainText("No one has been asked");
+  await openCourse(page, "week", { width: 1440, height: 900 }, [], {}, "/navigator?view=mine");
+  const mine = page.getByTestId("navigator-card").filter({ hasNotText: "CoderHelm" }).first();
+  await expect(mine).toBeVisible();
+  await expect(page.getByTestId("navigator-main")).not.toContainText("Dana Ortiz");
+});
+
+test("Mine counts plans from your tickets everywhere, even when the answer holds the team's list", async ({ page }) => {
+  let mine: string[] = [];
+  await openCourse(page, "week", { width: 1440, height: 900 }, [], {
+    tweak: (d) => {
+      const waiting = d.items.filter((i) => i.stage === "to_plan" || i.stage === "ready").slice(0, 2);
+      mine = waiting.map((i) => i.key);
+      for (const i of waiting) Object.assign(i, { stage: "to_plan", waits_on: [] });
+      d.items = [...waiting, ...d.items.filter((i) => i.stage === "building").slice(0, 1)];
+      d.unplanned = [...mine, ...Array.from({ length: 26 }, (_, n) => `ACME-${900 + n}`)];
+      d.unplanned_count = d.unplanned.length;
+      d.stuck = [];
+      d.suggestions = [];
+    },
+  }, "/navigator?view=mine");
+  await expect(page.locator('[data-fact="noplan"]')).toContainText("2");
+  expect(mine).toHaveLength(2);
+  await expect(page.getByTestId("navigator-unplanned").locator("h3")).toHaveText("2 of 3 tickets have no plan yet");
+  await expect(page.locator("main")).not.toContainText("28");
+  await expect(page.getByText("Needs a plan first.")).toHaveCount(2);
+});
+
+test("a conflict's title is the two tickets and which goes first; the files are under Why, each once", async ({ page }) => {
+  const files = ["infra/prod.tf", "infra/staging.tf", "infra/dns.tf"];
+  await openCourse(page, "week", { width: 1440, height: 900 }, [], {
+    tweak: (d) => {
+      const [a, b] = d.items.map((i) => i.key);
+      d.stuck = [];
+      // As an older server words it, one file twice.
+      d.suggestions = [{
+        id: "sg-conflict", kind: "order", keys: [a, b], text: `${a} and ${b} both change ${[...files, files[0]].join(", ")}: do ${b} first`,
+        why: `${a} and ${b} both change ${files[0]}.`, evidence: files.map((path) => ({ text: `${a} and ${b} both change ${path}`, repo: "acme/infra", path })),
+        action: { kind: "add_rule", label: `Do ${b} first`, payload: {} },
+      } as never];
+    },
+  }, "/navigator?view=everyone");
+  const row = page.locator('[data-testid="navigator-suggestion"][data-id="sg-conflict"]');
+  await expect(row.locator("h3")).toHaveText(/^Do ACME-\d+ before ACME-\d+$/);
+  await expect(row.getByTestId("navigator-why")).toHaveText("Both change the same 3 files.");
+  await expect(row.getByText(files[0])).toBeHidden();
+  await row.getByText("Why", { exact: true }).click();
+  await expect(row.getByText(files[0])).toHaveCount(1);
+  await expect(row.getByText(files[0])).toBeVisible();
 });

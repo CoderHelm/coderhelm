@@ -8,7 +8,8 @@ import Link from "next/link";
 import { memo, useState } from "react";
 import { buttonClass, focusRing } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/icons";
-import { waitingOn, type CourseItem } from "@/lib/navigator";
+import { InlineCode } from "@/components/inline-code";
+import { inShort, waitingOn, type CourseItem } from "@/lib/navigator";
 import { groupsOf, type Group, type Filter, type Show } from "@/lib/navigator-plan";
 import { itemLink, type Where } from "./parts";
 
@@ -16,7 +17,7 @@ import { itemLink, type Where } from "./parts";
 const FIRST = 6;
 const FIRST_FILTERED = 12;
 
-export function AllTickets({ items, doneRead, filters, show, phone, where, onShow, onOpen }: { items: CourseItem[]; doneRead: boolean; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void }) {
+export function AllTickets({ items, mine, doneRead, filters, show, phone, where, onShow, onOpen }: { items: CourseItem[]; mine: boolean; doneRead: boolean; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void }) {
   const on = filters.find((f) => f.key === show && f.keys);
   const list = on ? items.filter((i) => on.keys!.has(i.key)) : items;
   const lateLabel = filters.find((f) => f.key === "late")?.label ?? "Likely late";
@@ -25,7 +26,7 @@ export function AllTickets({ items, doneRead, filters, show, phone, where, onSho
   const chips = filters.filter((f) => f.key === on?.key || (f.keys?.size ?? 0) > 0);
   const groups = groupsOf(list, doneRead);
   const first = on ? FIRST_FILTERED : FIRST;
-  const props = { where, flags, onOpen, first };
+  const props = { mine, where, flags, onOpen, first };
   return (
     <>
       {chips.length > 0 && (
@@ -84,6 +85,8 @@ interface Flags {
 }
 interface CardsProps {
   items: CourseItem[];
+  /** The viewer's own tickets: their name on each says nothing. */
+  mine: boolean;
   where: Where;
   flags: Flags;
   onOpen: (el: HTMLElement) => void;
@@ -92,7 +95,7 @@ interface CardsProps {
 }
 
 /** The first few tickets of a stage, and a button for the rest. */
-function Cards({ items, where, flags, onOpen, first, boxed = false }: CardsProps) {
+function Cards({ items, mine, where, flags, onOpen, first, boxed = false }: CardsProps) {
   const [all, setAll] = useState(false);
   const rest = items.length - first;
   // One over is shown: "Show 1 more" would take its place.
@@ -100,7 +103,7 @@ function Cards({ items, where, flags, onOpen, first, boxed = false }: CardsProps
   return (
     <>
       {list.map((i) => (
-        <TicketCard key={i.key} item={i} where={where} stuck={!!flags.stuck?.has(i.key)} late={flags.late?.has(i.key) ? flags.lateLabel : ""} noplan={!!flags.noplan?.has(i.key)} onOpen={onOpen} boxed={boxed} />
+        <TicketCard key={i.key} item={i} mine={mine} where={where} stuck={!!flags.stuck?.has(i.key)} late={flags.late?.has(i.key) ? flags.lateLabel : ""} noplan={!!flags.noplan?.has(i.key)} onOpen={onOpen} boxed={boxed} />
       ))}
       {!all && rest > 1 && (
         <button type="button" onClick={() => setAll(true)} data-testid="navigator-show-more" className={boxed ? `${buttonClass("ghost", "sm")} w-full` : `block min-h-11 w-full px-4 text-left text-sm text-accent ${focusRing}`}>
@@ -113,7 +116,7 @@ function Cards({ items, where, flags, onOpen, first, boxed = false }: CardsProps
 
 const FLAG = "rounded-sm border px-1.5 text-xs";
 
-export const TicketCard = memo(function TicketCard({ item, where, stuck, late, noplan, boxed, onOpen }: { item: CourseItem; where: Where; stuck: boolean; late: string; noplan: boolean; boxed: boolean; onOpen: (el: HTMLElement) => void }) {
+export const TicketCard = memo(function TicketCard({ item, mine = false, where, stuck, late, noplan, boxed, onOpen }: { item: CourseItem; mine?: boolean; where: Where; stuck: boolean; late: string; noplan: boolean; boxed: boolean; onOpen: (el: HTMLElement) => void }) {
   const wait = waitingOn(item);
   const started = item.stage !== "to_plan" && item.stage !== "ready";
   const who = item.assignee;
@@ -127,10 +130,10 @@ export const TicketCard = memo(function TicketCard({ item, where, stuck, late, n
       data-stage={item.stage}
       className={`block min-w-0 ${boxed ? "rounded-md border border-line bg-surface p-3 hover:border-line-emphasis" : "px-4 py-3 hover:bg-hover"} ${focusRing}`}
     >
-      <span className="block text-sm font-medium text-fg-strong text-pretty [overflow-wrap:anywhere]">{item.title}</span>
+      <span className="block text-sm font-medium text-fg-strong text-pretty [overflow-wrap:anywhere]"><InlineCode text={item.title} /></span>
       <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-fg-muted">
         <span className="text-data whitespace-nowrap">{item.key}</span>
-        <span className={who.kind === "coderhelm" ? "text-accent" : "[overflow-wrap:anywhere]"}>{who.kind === "coderhelm" ? "CoderHelm" : who.kind === "nobody" ? "Nobody yet" : who.name || "A person"}</span>
+        {!(mine && who.kind === "person") && <span className={who.kind === "coderhelm" ? "text-accent" : "[overflow-wrap:anywhere]"}>{who.kind === "coderhelm" ? "CoderHelm" : who.kind === "nobody" ? "Nobody yet" : who.name || "A person"}</span>}
       </span>
       {(stuck || late || noplan) && (
         <span className="mt-1.5 flex flex-wrap gap-1.5">
@@ -149,7 +152,7 @@ export const TicketCard = memo(function TicketCard({ item, where, stuck, late, n
         </span>
       ) : (
         started &&
-        item.status_line && <span className="mt-1.5 block text-xs text-fg-secondary [overflow-wrap:anywhere]">{item.status_line}</span>
+        item.status_line && <span className="mt-1.5 block text-xs text-fg-secondary [overflow-wrap:anywhere]">{inShort(item.status_line)}</span>
       )}
       {item.touches && item.touches.length > 0 && (
         <span data-testid="navigator-touches" className="mt-1 block text-xs text-fg-muted [overflow-wrap:anywhere]">

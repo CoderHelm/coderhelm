@@ -262,6 +262,45 @@ export function toMs(v: string | number | null | undefined): number {
   return t;
 }
 
+/**
+ * An answer from a server that counted only open tickets: it says 0 done and
+ * 0 likely done because it never read the finished ones. That is "not known",
+ * never a zero.
+ */
+export function settle(answer: CourseData): CourseData {
+  const d = { ...answer, suggestions: answer.suggestions.map(orderWords) };
+  const f = d.forecast;
+  if (d.board.kind !== "scrum" || f.done_read != null || f.pace || f.done || f.likely_done || !f.total) return d;
+  return { ...d, forecast: { ...f, done: null, done_read: false, likely_done: null, range: null, at_risk: [], basis: undefined } };
+}
+
+/**
+ * An older server puts every file of a conflict in the suggestion's title, and
+ * one it read under two spellings of a repository twice. The title says the
+ * two tickets and which goes first, and the files are behind Why, each once.
+ */
+function orderWords(s: CourseSuggestion): CourseSuggestion {
+  const m = s.kind === "order" ? /^(\S+) and (\S+) both change (.+): do (\S+) first$/.exec(s.text) : null;
+  if (!m) return s;
+  const files = [...new Set(m[3].split(/, | and /))];
+  const repo = s.evidence.find((e) => e.repo)?.repo;
+  return {
+    ...s,
+    text: `Do ${m[4]} before ${m[4] === m[1] ? m[2] : m[1]}`,
+    why: files.length === 1 ? `Both change ${files[0]}.` : `Both change the same ${files.length} files.`,
+    evidence: files.map((path) => ({ text: path, path, repo: s.evidence.find((e) => e.path === path)?.repo ?? repo })),
+  };
+}
+
+/** "acme/web#482" as "web#482", where the words are small and the team knows its own repositories. */
+export const shortRefs = (text: string) => text.replace(/\b[\w.-]+\/([\w.-]+#\d+)/g, "$1");
+
+/** The first sentence of a reason, without what it says in brackets: what a card has room for. */
+export function inShort(text: string): string {
+  const bare = shortRefs(text).replace(/\s*\((?:[^()]|\([^()]*\))*\)/g, "");
+  return /^.*?[.!?](?=\s+[A-Z@]|$)/.exec(bare)?.[0] ?? bare;
+}
+
 /** "2d 4h" since a time, or "" when it is not known. */
 export function since(v: string | number | null | undefined, now = Date.now()): string {
   const t = toMs(v);

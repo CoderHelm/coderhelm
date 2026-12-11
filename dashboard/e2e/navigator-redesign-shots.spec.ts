@@ -35,7 +35,7 @@ const CASES: [name: string, state: CourseState, testId: string, opts?: CourseOpt
   ["unlinked", "week", "navigator-who", { unlinked: true, suggestion: guess }],
   ["othersprint", "week", "navigator-back-to-team", {}, "/navigator?view=everyone&sprint=s31"],
   ["kanban", "kanban", "navigator-forecast"],
-  ["empty", "empty", "navigator-mine-empty"],
+  ["empty", "empty", "navigator-no-items"],
   ["nosprint", "no_sprint", "navigator-no-sprint"],
   ["notconnected", "not_connected", "navigator-not-connected"],
   ["appold", "app_old", "navigator-app-old"],

@@ -3,10 +3,9 @@
 // can start next, and which tickets a filter holds. Pure, so the page only draws.
 
 import { endDay, toMs, waitingOn, type CourseData, type CourseItem, type CourseSuggestion, type Stuck } from "./navigator";
+import { isWorkday, workdaysBetween } from "./workdays";
 
 // ── The sprint's days ──────────────────────────────────────────────────
-
-const isWorkday = (d: Date) => d.getDay() !== 0 && d.getDay() !== 6;
 
 /**
  * The sprint's working days: how many it has and how many are left. Today is
@@ -22,25 +21,8 @@ export function sprintDays(d: Pick<CourseData, "sprint" | "forecast">, now = Dat
   const ended = now > b;
   const { workdays_left: left, workdays_total: total } = d.forecast;
   if (left != null && total) return { total, left: ended ? 0 : Math.min(left, total), ended };
-  const at = (ms: number) => {
-    const x = new Date(ms);
-    x.setHours(12, 0, 0, 0);
-    return x;
-  };
-  const day = at(a);
-  const last = at(b - 1);
-  const today = at(now);
-  let all = 0;
-  let rest = 0;
-  // A sprint with wild dates stops at two years.
-  for (let n = 0; day <= last && n < 730; n++) {
-    if (isWorkday(day)) {
-      all++;
-      if (day >= today) rest++;
-    }
-    day.setDate(day.getDate() + 1);
-  }
-  return all ? { total: all, left: ended ? 0 : rest, ended } : null;
+  const all = workdaysBetween(a, b);
+  return all ? { total: all, left: ended ? 0 : workdaysBetween(now, b), ended } : null;
 }
 
 /** "3 of 9 left, today included". */
@@ -96,7 +78,7 @@ export function verdictOf(d: CourseData, now = Date.now()): Verdict {
   if (f.likely_done == null) {
     const when = days ? `, with ${days.left} of ${plural(days.total, "working day")} left` : "";
     if (!doneKnown(f)) {
-      return { state: "early", badge: "No forecast yet", say: `${mine ? "Your " : ""}${plural(total, "ticket")} still open${when}.`, why: f.basis || "Done tickets aren\u2019t counted yet, so there is no forecast." };
+      return { state: "early", badge: "No forecast yet", say: `${mine ? "Your " : ""}${plural(total, "ticket")} ${total === 1 ? "is" : "are"} still open${when}.`, why: f.basis || "Done tickets aren\u2019t counted yet, so there is no forecast." };
     }
     const tail = (f.basis ?? "").replace(/^Not enough history to forecast yet:\s*/i, "").replace(/^./, (c) => c.toUpperCase());
     return {
@@ -130,6 +112,9 @@ export interface Filter {
   keys: Set<string> | null;
 }
 
+/** The tickets with no plan, of those on the page; null when the server didn't say. */
+export const noPlanOf = (d: CourseData): Set<string> | null => (d.unplanned ? new Set(d.unplanned.filter((k) => d.items.some((i) => i.key === k))) : null);
+
 /** Every set the page counts, from one place, so a number and its list always agree. */
 export function filtersOf(d: CourseData): Filter[] {
   const here = new Set(d.items.map((i) => i.key));
@@ -139,7 +124,7 @@ export function filtersOf(d: CourseData): Filter[] {
   return [
     { key: "stuck", label: "Stuck", keys: only(d.stuck.map((s) => s.key)) },
     { key: "late", label: d.board.kind === "kanban" ? "At risk" : "Likely late", keys: forecastKnown ? only(d.forecast.at_risk.map((r) => r.key)) : null },
-    { key: "noplan", label: "No plan yet", keys: d.unplanned ? only(d.unplanned) : null },
+    { key: "noplan", label: "No plan yet", keys: noPlanOf(d) },
     { key: "coderhelm", label: "With CoderHelm", keys: new Set(d.items.filter((i) => i.assignee.kind === "coderhelm").map((i) => i.key)) },
     ...(added ? [{ key: "added" as const, label: "Added late", keys: only(added.keys ?? []) }] : []),
   ];
@@ -197,8 +182,9 @@ export function decisionsOf(d: CourseData): Decision[] {
       if (s) used.add(s.id);
       return { id: `stuck:${st.key}:${st.kind}`, type: "stuck" as const, st, item: byKey.get(st.key), s };
     });
-  const count = d.unplanned_count ?? d.unplanned?.length ?? 0;
-  const plan: Decision[] = count > 0 ? [{ id: "plan", type: "plan", count, total: Math.max(d.items.length, count), s: d.suggestions.find((x) => x.kind === "plan_more") }] : [];
+  // Counted from the page's own tickets, so on Mine it is yours and agrees with the filter.
+  const count = noPlanOf(d)?.size ?? 0;
+  const plan: Decision[] = count > 0 ? [{ id: "plan", type: "plan", count, total: d.items.length, s: d.suggestions.find((x) => x.kind === "plan_more") }] : [];
   // The no-plan row carries the plan suggestion's action, so it is not a row of its own.
   const rest = d.suggestions.filter((s) => !used.has(s.id) && !(count > 0 && s.kind === "plan_more")).map((s) => ({ id: s.id, type: "suggestion" as const, s }));
   return [...stuck, ...rest.filter((r) => r.s.kind === "unblock"), ...plan, ...rest.filter((r) => r.s.kind !== "unblock")];
@@ -214,14 +200,14 @@ export interface Next {
 /** Tickets that haven't started, in the order of work, each with why it is there. */
 export function startNext(d: CourseData): Next[] {
   const open = new Map(d.items.filter((i) => i.stage === "to_plan" || i.stage === "ready").map((i) => [i.key, i]));
-  const noplan = new Set(d.unplanned ?? []);
+  const noplan = noPlanOf(d);
   const out: Next[] = [];
   const add = (i: CourseItem, ordered: boolean) => {
     open.delete(i.key);
     const wait = waitingOn(i);
     out.push({
       item: i,
-      why: wait ? wait.text : noplan.has(i.key) || i.stage === "to_plan" ? "Needs a plan first." : ordered ? "Can start now." : "Nothing blocks it.",
+      why: wait ? wait.text : noplan?.has(i.key) ? "Needs a plan first." : ordered ? "Can start now." : "Nothing blocks it.",
     });
   };
   for (const [n, w] of d.waves.entries()) for (const k of w.keys) {

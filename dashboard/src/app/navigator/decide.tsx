@@ -7,10 +7,11 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { MoreMenu } from "@/components/list/list";
+import { InlineCode } from "@/components/inline-code";
 import type { MenuAction } from "@/components/menu";
 import { buttonClass, focusRing } from "@/components/ui";
 import { runHref } from "@/lib/links";
-import { KIND_LOOK, since, type CourseItem, type CourseSuggestion } from "@/lib/navigator";
+import { KIND_LOOK, shortRefs, since, type CourseItem, type CourseSuggestion } from "@/lib/navigator";
 import type { Decision, Next } from "@/lib/navigator-plan";
 import { EvidenceLines, itemLink, stuckWords, type Local, type Where } from "./parts";
 
@@ -77,18 +78,19 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
     const { st, item } = r;
     title = (
       <Link href={itemLink(a.where, st.key)} scroll={false} onClick={(e) => a.onOpen(e.currentTarget, "")} className={`rounded hover:underline ${focusRing}`}>
-        {item?.title || st.key}
+        <InlineCode text={item?.title || st.key} />
       </Link>
     );
     badge = { label: stuckWords(st.kind), tone: BAD.has(st.kind) ? "border-bad-line bg-bad-soft text-bad" : "border-warn-line bg-warn-soft text-warn-strong" };
-    const age = since(st.since);
+    // The reason often says how long itself, in working days: one number, not two.
+    const age = /\b\d[\d.]* (?:working )?(?:days?|h|min)\b/.test(st.reason) ? "" : since(st.since);
     meta = (
       <>
         <span className="text-data">{st.key}</span>
         {age && <span>for {age}</span>}
       </>
     );
-    detail = st.reason;
+    detail = shortRefs(st.reason);
     const pr = item?.pr?.url ? { href: item.pr.url, label: "Open the pull request" } : null;
     const run = item?.run ? runHref(item.run.id) : null;
     if (s) {
@@ -135,7 +137,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
     // About one ticket: it is named like every other row, and the button says what to do.
     title = only ? (
       <Link href={itemLink(a.where, only.key)} scroll={false} onClick={(e) => a.onOpen(e.currentTarget, "")} className={`rounded hover:underline ${focusRing}`}>
-        {only.title || only.key}
+        <InlineCode text={only.title || only.key} />
       </Link>
     ) : (
       r.s.text
@@ -147,7 +149,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
     else if (named.length > 0 && named.length <= 2) {
       meta = named.map((i) => (
         <Link key={i.key} href={itemLink(a.where, i.key)} scroll={false} onClick={(e) => a.onOpen(e.currentTarget, "")} className={`min-w-0 rounded hover:underline max-md:py-1 [overflow-wrap:anywhere] ${focusRing}`}>
-          <span className="text-data">{i.key}</span> {i.title}
+          <span className="text-data">{i.key}</span> <InlineCode text={i.title} />
         </Link>
       ));
     }
@@ -213,7 +215,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
 }
 
 /** The next few tickets to start, each with why it is there. */
-export function StartNext({ rows, where, onOpen }: { rows: Next[]; where: Where; onOpen: (el: HTMLElement) => void }) {
+export function StartNext({ rows, mine, where, onOpen }: { rows: Next[]; mine: boolean; where: Where; onOpen: (el: HTMLElement) => void }) {
   if (rows.length === 0) {
     return (
       <p data-testid="navigator-next-empty" className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-secondary">
@@ -226,11 +228,11 @@ export function StartNext({ rows, where, onOpen }: { rows: Next[]; where: Where;
       {rows.map(({ item: i, why }) => (
         <li key={i.key}>
           <Link href={itemLink(where, i.key)} scroll={false} onClick={(e) => onOpen(e.currentTarget)} data-testid="navigator-next-row" data-key={i.key} className={`block px-4 py-3 hover:bg-hover ${focusRing} focus-visible:outline-offset-[-2px]`}>
-            <span className="block text-sm font-medium text-fg-strong text-pretty [overflow-wrap:anywhere]">{i.title}</span>
+            <span className="block text-sm font-medium text-fg-strong text-pretty [overflow-wrap:anywhere]"><InlineCode text={i.title} /></span>
             <span className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs text-fg-muted">
               <span className="text-data">{i.key}</span>
               <span className="text-fg-secondary [overflow-wrap:anywhere]">{why}</span>
-              <span>{i.assignee.kind === "coderhelm" ? "CoderHelm has it" : i.assignee.kind === "nobody" ? "Nobody has it yet" : i.assignee.name || "Someone has it"}</span>
+              {!(mine && i.assignee.kind === "person") && <span>{i.assignee.kind === "coderhelm" ? "CoderHelm has it" : i.assignee.kind === "nobody" ? "Nobody has it yet" : i.assignee.name || "Someone has it"}</span>}
             </span>
           </Link>
         </li>

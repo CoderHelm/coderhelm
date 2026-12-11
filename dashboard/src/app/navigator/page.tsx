@@ -33,11 +33,11 @@ import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
 import { api, ApiError } from "@/lib/api";
-import { courseHref, doneWords, endDay, type BoardChoice, type CourseData, type CourseSuggestion, type Rule } from "@/lib/navigator";
+import { courseHref, doneWords, endDay, settle, type BoardChoice, type CourseData, type CourseSuggestion, type Rule } from "@/lib/navigator";
 import { forYouChanged, waited } from "@/lib/foryou";
 import { PlanSheet } from "../foryou/plan";
 import { GiveSheet, type GiveTarget } from "../foryou/give-sheet";
-import { decisionsOf, filtersOf, startNext, type Decision, type Show } from "@/lib/navigator-plan";
+import { decisionsOf, filtersOf, noPlanOf, startNext, type Decision, type Show } from "@/lib/navigator-plan";
 import { Decisions, StartNext } from "./decide";
 import { SuggestionCard, Unknowns, ViewSwitch, type Local } from "./parts";
 import { AllTickets } from "./tickets";
@@ -176,7 +176,7 @@ function CoursePage() {
       const mine = ++seq.current;
       if (!quiet) setStatus("loading");
       try {
-        const d = await api.course(board || undefined, sprint || undefined, who, refresh);
+        const d = settle(await api.course(board || undefined, sprint || undefined, who, refresh));
         if (mine !== seq.current) return;
         // Not matched in Jira, and they never picked a view: Mine would be
         // empty or thin, so show everyone's, with the card that asks who they are.
@@ -846,7 +846,7 @@ function CoursePage() {
                   onDismiss: dismiss,
                   onUndo: undoDismiss,
                   onOpen: openHere,
-                  onPlanAll: () => setGive({ keys: data.unplanned ?? [], planFirst: true }),
+                  onPlanAll: () => setGive({ keys: [...(noPlanOf(data) ?? [])], planFirst: true }),
                   onShowUnplanned: () => showOnly("noplan"),
                 }}
               />
@@ -860,7 +860,7 @@ function CoursePage() {
               </Link>
             </div>
             <div className="mt-3">
-              <StartNext rows={next} where={where} onOpen={onOpenItem} />
+              <StartNext rows={next} mine={data.view === "mine"} where={where} onOpen={onOpenItem} />
             </div>
           </section>
         </div>
@@ -869,7 +869,7 @@ function CoursePage() {
             {data.view === "mine" ? "Your tickets" : "All tickets"}
           </SectionHeading>
           <div className="mt-3">
-            <AllTickets items={data.items} doneRead={data.forecast.done_read !== false} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} />
+            <AllTickets items={data.items} mine={data.view === "mine"} doneRead={data.forecast.done_read !== false} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} />
           </div>
         </section>
       </div>
