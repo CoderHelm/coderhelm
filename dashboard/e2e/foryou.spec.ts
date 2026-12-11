@@ -34,7 +34,7 @@ async function giveOf(page: Page, ticket: string) {
 
 test("one thing first, then what else is your move in groups, and one count everywhere", async ({ page }) => {
   await openForYou(page);
-  await expect(page.getByTestId("fy-status")).toHaveText("6 things are your move. CoderHelm is working on 1 of your tickets.");
+  await expect(page.getByTestId("fy-status")).toHaveText("6 things need you · 3 wait on others · 1 with CoderHelm.");
   // A question CoderHelm stopped on leads, with what is asked as its title and why it is first.
   const next = page.getByTestId("fy-section-next");
   await expect(next).toContainText("Should counts stored as 2.5 round down to 2 or up to 3?");
@@ -43,7 +43,7 @@ test("one thing first, then what else is your move in groups, and one count ever
   await expect(next.getByTestId("fy-need-action")).toHaveAttribute("href", /^\/foryou\/answer\/?\?run=run_101a$/);
   const rows = await page.getByTestId("fy-need").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-group")}:${e.getAttribute("data-kind")}`));
   expect(rows).toEqual(["null:question", "answer:approval", "fix:checks_failing", "fix:changes_requested", "reviews:needs_review", "reviews:re_review"]);
-  await expect(page.locator("#h-also")).toContainText("5");
+  await expect(page.locator("#h-needs")).toContainText("5");
   const review = page.getByTestId("fy-need").filter({ hasText: "acme/web#482" });
   await expect(review).toContainText("@theo asked for your review. The repo needs 1 approval.");
   await expect(review).toContainText("1d 4h");
@@ -54,25 +54,25 @@ test("one thing first, then what else is your move in groups, and one count ever
   await expect(stats.getByTestId("fy-stat-turnaround")).toHaveText("4h 10m");
   await expect(stats).toContainText("Only you see this.");
   await expect(stats).not.toContainText(/saved|streak|rank/i);
-  // What waits on others and what is put aside are one line each until opened.
-  await expect(page.getByTestId("fy-waiting")).toHaveCount(0);
-  const waiting = page.getByTestId("fy-waiting-toggle");
-  await expect(waiting).toContainText("3 of your pull requests wait on someone else");
-  await expect(waiting).toContainText("Longest: 1d 6h on @mara");
-  await waiting.click();
+  // What waits on others is its own group, each with who has it and for how long.
+  await expect(page.locator("#h-waiting")).toContainText("3");
   await expect(page.getByTestId("fy-waiting")).toHaveCount(3);
-  await expect(page.getByTestId("fy-waiting").first()).toContainText("Next: @mara, review requested");
-  await expect(page.getByTestId("fy-later-item")).toHaveCount(0);
-  await page.getByTestId("fy-later-toggle").click();
+  await expect(page.getByTestId("fy-waiting").first()).toContainText("on @mara");
+  await expect(page.getByTestId("fy-waiting").first()).toContainText("1d 6h");
+  // What is put aside is folded (left open on this device here).
   await expect(page.getByTestId("fy-later-item")).toHaveCount(3);
+  await page.getByTestId("fy-later-toggle").click();
+  await expect(page.getByTestId("fy-later-item")).toHaveCount(0);
 });
 
 test("CoderHelm's work holds only the runs at work: one paused on you is your move and nowhere else", async ({ page }) => {
   await openForYou(page);
-  await expect(page.locator("#h-working")).toHaveText(/CoderHelm is working for you\s*1$/);
+  await expect(page.locator("#h-working")).toHaveText(/With CoderHelm\s*1$/);
   await expect(page.getByTestId("fy-work")).toHaveCount(1);
-  await expect(page.locator('[data-run="run_097a"]').getByTestId("fy-work-now")).toHaveText("Checks, round 2. Round 1 failed one snapshot test. CoderHelm is updating it.");
-  await expect(page.getByTestId("fy-status")).toContainText("CoderHelm is working on 1 of your tickets");
+  const now = page.locator('[data-run="run_097a"]').getByTestId("fy-work-now");
+  await expect(now).toHaveText("Checks, round 2");
+  await expect(now).toHaveAttribute("title", "Round 1 failed one snapshot test. CoderHelm is updating it.");
+  await expect(page.getByTestId("fy-status")).toContainText("1 with CoderHelm");
   await expect(page.getByTestId("fy-section-next")).toContainText("Store stock counts as whole numbers");
   await expect(page.getByText("Store stock counts as whole numbers")).toHaveCount(1);
 });
@@ -81,10 +81,10 @@ test("with every run paused on you there is no list of work at all", async ({ pa
   await openForYou(page, "busy", DESKTOP, [], { mutate: (b) => { b.working = b.working.filter((w) => w.waiting_on_you); } });
   await expect(page.getByTestId("fy-section-next")).toContainText("Store stock counts as whole numbers");
   await expect(page.getByTestId("fy-section-working")).toHaveCount(0);
-  await expect(page.getByTestId("fy-status")).not.toContainText("CoderHelm is working");
+  await expect(page.getByTestId("fy-status")).not.toContainText("with CoderHelm");
 });
 
-test("a run stopped by something other than you is under Paused with why, and asks nothing", async ({ page }) => {
+test("a run stopped by something other than you says Paused with why, and asks nothing", async ({ page }) => {
   await openForYou(page, "busy", DESKTOP, [], {
     mutate: (b) => {
       b.needs.asks = [];
@@ -94,9 +94,11 @@ test("a run stopped by something other than you is under Paused with why, and as
       w.note = "The team reached its monthly token limit.";
     },
   });
-  await expect(page.getByTestId("fy-section-paused").locator('[data-run="run_101a"]').getByTestId("fy-work-now")).toHaveText("Paused. The team reached its monthly token limit.");
-  await expect(page.getByTestId("fy-section-working").getByTestId("fy-work")).toHaveCount(1);
-  await expect(page.getByTestId("fy-status")).toContainText("4 things are your move");
+  const paused = page.getByTestId("fy-section-working").locator('[data-run="run_101a"]').getByTestId("fy-work-now");
+  await expect(paused).toHaveText("Paused");
+  await expect(paused).toHaveAttribute("title", "The team reached its monthly token limit.");
+  await expect(page.getByTestId("fy-section-working").getByTestId("fy-work")).toHaveCount(2);
+  await expect(page.getByTestId("fy-status")).toContainText("4 things need you");
   await expect(page.getByTestId("fy-need").filter({ hasText: "Store stock counts" })).toHaveCount(0);
 });
 
@@ -123,6 +125,7 @@ test("a long review says over an hour, never 60 min for any size", async ({ page
       b.needs.reviews = [[240, 24], [600, 60], [1200, 60], [0, 0]].map(([lines, minutes], i) => ({ ...r, key: `pr:acme/web#${700 + i}`, where: `acme/web#${700 + i}`, href: `https://github.com/acme/web/pull/${700 + i}`, pr: { repo: "acme/web", number: 700 + i }, size: lines ? { lines, minutes } : null })) as never;
     },
   });
+  await page.getByTestId("fy-section-needs").getByTestId("fy-show-more").click();
   const sizes = page.getByTestId("fy-size");
   await expect(sizes).toHaveCount(3);
   expect((await sizes.allInnerTexts()).sort()).toEqual(["1200 lines, over an hour", "240 lines, about 24 min", "600 lines, about an hour"]);
@@ -162,7 +165,7 @@ test("your own pull requests: a draft comes last, and the words speak to you", a
   const rows = page.getByTestId("fy-need");
   await expect(rows).toHaveCount(4);
   expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")))).toEqual(["needs_merge_main", "ready_to_merge", "needs_reviewer", "draft"]);
-  await expect(page.getByRole("heading", { name: /^Finish your pull requests/ })).toBeVisible();
+  expect(await page.getByTestId("fy-section-needs").getByTestId("fy-need").evaluateAll((els) => els.map((e) => e.getAttribute("data-group")))).toEqual(["fix", "fix", "fix"]);
   // The files are listed once, under a sentence that counts them.
   await expect(rows.nth(0).getByTestId("fy-why")).toHaveText("It conflicts with main in 4 files. Merge main into your branch to resolve it.");
   await expect(rows.nth(0).locator("code").first()).toHaveText("cart total");
@@ -188,9 +191,9 @@ test("the sprint counts every ticket once and says which ones CoderHelm can do, 
   await openForYou(page);
   const sprint = page.getByTestId("fy-section-sprint");
   await expect(sprint).toContainText(/Sprint 24, \d working days? left/);
-  const total = Number((await page.locator("#h-sprint").innerText()).match(/(\d+)\s*$/)![1]);
   const parts = (await page.getByTestId("fy-sprint-counts").locator("li").allInnerTexts()).map((t) => Number(t.match(/\d+/)![0]));
-  expect(parts.reduce((a, b) => a + b, 0)).toBe(total);
+  const total = parts.reduce((a, b) => a + b, 0);
+  expect(total).toBe(8);
   // Tickets already listed as your move or with CoderHelm are counted, not repeated.
   await expect(page.getByTestId("fy-ticket")).toHaveCount(total - 2);
   await expect(page.getByTestId("fy-sprint-above")).toHaveText("2 more are shown above.");
@@ -314,7 +317,7 @@ test("a review nobody asked of you is apart and never counted; accepting adds yo
   const sent: Sent[] = [];
   await openForYou(page, "busy", DESKTOP, sent);
   const part = page.getByTestId("fy-section-suggested");
-  await expect(part).toContainText("You could also review");
+  await expect(part).toContainText("Reviews you could pick up");
   const row = part.getByTestId("fy-suggested");
   await expect(row).toContainText("Split tax calculation by region");
   await expect(row).toContainText("Suggested");
@@ -333,7 +336,7 @@ test("snooze and done take a row away with undo, and the count follows", async (
   await pickFromMenu(page, row("acme/web#470"), /^Snooze until tomorrow/);
   await expect(row("acme/web#470")).toHaveCount(0);
   expect(body(sent, "/api/foryou/items")[0]).toMatchObject({ key: "pr:acme/web#470", action: "snooze" });
-  await expect(page.getByTestId("fy-status")).toContainText("5 things are your move");
+  await expect(page.getByTestId("fy-status")).toContainText("5 things need you");
   await page.getByTestId("toast").getByRole("button", { name: "Undo" }).click();
   await expect(row("acme/web#470")).toHaveCount(1);
   expect(body(sent, "/api/foryou/items").at(-1)).toEqual({ key: "pr:acme/web#470", action: "undo" });
@@ -365,25 +368,25 @@ test("the keyboard: j/k move, H snoozes, ? lists the keys, G then F comes back",
   await expect(page).toHaveURL(/\/foryou\/?$/);
 });
 
-test("Customize hides and orders sections, picks the landing page, and turns muted kinds back on", async ({ page }) => {
+test("Customize hides parts, keeps the order, picks the landing page, and turns muted kinds back on", async ({ page }) => {
   const sent: Sent[] = [];
   await openForYou(page, "busy", DESKTOP, sent);
   await pickFromMenu(page, page, "Customize", "More for this page");
   const dlg = page.getByTestId("fy-customize");
-  await expect(dlg.getByTestId("fy-customize-row")).toHaveCount(7);
-  await dlg.getByTestId("fy-customize-row").filter({ hasText: "Your pull requests waiting on others" }).getByRole("checkbox").uncheck();
-  await dlg.getByRole("button", { name: "Move Snoozed and old up" }).click();
+  await expect(dlg.getByTestId("fy-customize-row")).toHaveCount(6);
+  await expect(dlg.getByTestId("fy-customize-row").filter({ hasText: "Yours now" })).toHaveCount(0);
+  await dlg.getByTestId("fy-customize-row").filter({ hasText: "Waiting on others" }).getByRole("checkbox").uncheck();
+  await expect(dlg.getByRole("button", { name: /^Move / })).toHaveCount(0);
   await dlg.getByTestId("fy-landing-foryou").check();
   await axe(page, "customize");
   await dlg.getByRole("button", { name: "Done" }).click();
   await expect(page.getByTestId("fy-section-waiting")).toHaveCount(0);
   const last = body(sent, "/api/foryou/prefs").at(-1);
   expect(last.layout.hidden).toEqual(["waiting"]);
-  expect(last.layout.order).toEqual(["needs", "sprint", "working", "later", "waiting"]);
   expect(last.layout.landing).toBe("foryou");
-  // The order they chose holds in the right column too: the sprint before CoderHelm's work.
-  const order = await page.locator("aside [data-testid^=fy-section-]").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
-  expect(order.slice(0, 2)).toEqual(["fy-section-sprint", "fy-section-working"]);
+  // The order stays the same: Do this next, Yours now, With CoderHelm, then the folds.
+  const order = await page.locator("section[data-testid^=fy-section-]").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+  expect(order.slice(0, 4)).toEqual(["fy-section-next", "fy-section-needs", "fy-section-working", "fy-section-sprint"]);
   expect(await page.evaluate(() => localStorage.getItem("ch-landing"))).toBe("foryou");
 });
 
@@ -407,12 +410,14 @@ test("unset, a wide screen opens on Runs and a phone on For you", async ({ page 
   await expect(page).toHaveURL(/\/foryou\/?$/);
 });
 
-test("quiet: says you are clear once, with the one pull request worth a nudge", async ({ page }) => {
+test("quiet: says nothing needs you once, and what waits on others is listed below it", async ({ page }) => {
   await openForYou(page, "quiet");
-  await expect(page.getByTestId("fy-status")).toContainText("Nothing is your move right now.");
-  await expect(page.getByTestId("fy-quiet")).toContainText("You’re clear");
-  await expect(page.getByTestId("fy-quiet")).toContainText("Your oldest pull request out for someone else: Paginate the orders export, 1d 6h on @mara.");
-  await expect(page.getByTestId("fy-quiet-nudge")).toHaveText("Nudge @mara");
+  await expect(page.getByTestId("fy-status")).toContainText("Nothing needs you");
+  await expect(page.getByTestId("fy-quiet")).toContainText("Nothing needs you");
+  // The oldest pull request out is the first of Waiting on others, not said twice.
+  await expect(page.getByTestId("fy-quiet")).not.toContainText("Your oldest pull request");
+  await expect(page.getByTestId("fy-waiting").first()).toContainText("Paginate the orders export");
+  await expect(page.getByTestId("fy-waiting").first().getByTestId("fy-nudge")).toBeVisible();
   await expect(page.getByTestId("fy-section-next")).toHaveCount(0);
   await expect(page.getByTestId("fy-offer")).toContainText("CoderHelm can do 2 of your tickets");
   await axe(page, "quiet");
@@ -421,7 +426,7 @@ test("quiet: says you are clear once, with the one pull request worth a nudge", 
 test("GitHub on, Jira not: one click on the suggestion, or search, or a code from Jira", async ({ page }) => {
   const sent: Sent[] = [];
   await openForYou(page, "partial", DESKTOP, sent);
-  await expect(page.getByTestId("fy-status")).toContainText("4 things are your move");
+  await expect(page.getByTestId("fy-status")).toContainText("4 things need you");
   const link = page.getByTestId("fy-link-jira");
   await expect(link.getByTestId("jira-link-question")).toContainText("Are you Dana Ortiz in Jira?");
   await expect(link.getByTestId("fy-seen-on")).toHaveText("Seen on BOOK-112, BOOK-115");
@@ -485,9 +490,10 @@ test("an empty sprint and an older Jira app each say so", async ({ page }) => {
 
 test("plans and security findings that wait on you are in the list and the count", async ({ page }) => {
   await openForYou(page, "busy", DESKTOP, [], { decisions: true });
+  await page.getByTestId("fy-section-needs").getByTestId("fy-show-more").click();
   await expect(page.locator("[data-testid=fy-need][data-kind=plan]")).toHaveCount(2);
   await expect(page.locator("[data-testid=fy-need][data-kind=security]")).toHaveCount(1);
-  await expect(page.getByTestId("fy-status")).toContainText("9 things are your move");
+  await expect(page.getByTestId("fy-status")).toContainText("9 things need you");
 });
 
 test("plans and findings already in the first answer are not asked for again, and one that failed is", async ({ page }) => {
@@ -499,13 +505,15 @@ test("plans and findings already in the first answer are not asked for again, an
   const plan = { key: "plan:p1", group: "asks", kind: "plan", label: "Plan", where: "acme/api", title: "Move book search to its own service", why: "A plan waits for your OK.", since: null, who: null, by_coderhelm: true, action: { label: "Read plan", href: "/plans/detail?id=p1" }, href: "/plans/detail?id=p1" } as never;
   await openForYou(page, "busy", DESKTOP, [], { decisions: true, mutate: (b) => { b.needs.asks.push(plan); b.decisions_read = { plans: true, security: true }; } });
   await expect(page.locator("[data-testid=fy-need][data-kind=plan]")).toHaveCount(1);
-  await expect(page.getByTestId("fy-status")).toContainText("7 things are your move");
+  await expect(page.getByTestId("fy-status")).toContainText("7 things need you");
   await expect(page.getByTestId("fy-more-loading")).toHaveCount(0);
   expect(asked).toEqual([]);
   // The findings were too slow for the first answer: they come from their own endpoint.
   await openForYou(page, "busy", DESKTOP, [], { decisions: true, mutate: (b) => { b.needs.asks.push(plan); b.decisions_read = { plans: true, security: false }; } });
+  await expect(page.getByTestId("fy-status")).toContainText("8 things need you");
+  await page.getByTestId("fy-section-needs").getByTestId("fy-show-more").click();
   await expect(page.locator("[data-testid=fy-need][data-kind=security]")).toHaveCount(1);
-  await expect(page.getByTestId("fy-status")).toContainText("8 things are your move");
+  await expect(page.getByTestId("fy-status")).toContainText("8 things need you");
   expect(new Set(asked)).toEqual(new Set(["/api/security/findings"]));
 });
 
@@ -536,18 +544,19 @@ for (const state of ["busy", "partial", "nc"] as const) {
   });
 }
 
-test("phone: each group shows three rows and a way to the rest, and Customize is in the page's menu", async ({ page }) => {
+test("phone: Yours now shows five rows and a way to the rest, and Customize is in the page's menu", async ({ page }) => {
   await openForYou(page, "busy", PHONE);
   await pickFromMenu(page, page, "Customize", "More for this page");
   await expect(page.getByTestId("fy-customize")).toBeVisible();
   await page.keyboard.press("Escape");
   await openForYou(page, "big", PHONE);
-  const reviews = page.locator('[data-testid="fy-group"][data-group="reviews"]');
-  await expect(reviews.getByTestId("fy-need")).toHaveCount(3);
-  await reviews.getByTestId("fy-show-more").click();
-  await expect(reviews.getByTestId("fy-need")).toHaveCount(8);
-  await reviews.getByTestId("fy-show-more").click();
-  await expect(reviews.getByTestId("fy-need")).toHaveCount(3);
+  const yours = page.getByTestId("fy-section-needs");
+  await expect(yours.getByTestId("fy-need")).toHaveCount(5);
+  const all = Number((await page.locator("#h-needs").innerText()).match(/(\d+)\s*$/)![1]);
+  await yours.getByTestId("fy-show-more").click();
+  await expect(yours.getByTestId("fy-need")).toHaveCount(all);
+  await yours.getByTestId("fy-show-more").click();
+  await expect(yours.getByTestId("fy-need")).toHaveCount(5);
 });
 
 test("phone: the give sheet and suggestions pass at 375 with no sideways scroll", async ({ page }) => {

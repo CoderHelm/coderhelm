@@ -15,6 +15,13 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **One email when budgets are held.** The hold's email carries that week's changes, so admins don't get a second one.
 - **Every email in one design.** Invites, the welcome email, plugin approvals, knowledge source alerts, skill run results, token limit and spend alerts, webhook alerts and the test email now go out in the same layout as the rest, in light and dark mode and on phones, instead of plain text or the old dark template. One button each; facts the first line already says are gone.
 
+## December 11, 2026: For you says the one thing to do next
+
+- **Do this next.** For you opens on one thing to do, with the page's only filled button, **Not now**, and why it is first. Everything else follows in one column by whose turn it is: **Yours now**, **Waiting on others** (with **Nudge**) and **With CoderHelm**, which is status only.
+- **One line each, and once.** Every row is one line with one button. A pull request, run or ticket shows in one place only, and many open security findings are one row, such as "12 security findings to decide", that opens Security and counts once. The number beside For you in the menu is the same.
+- **The rest is folded.** Your sprint (with **Give to CoderHelm**), reviews you could pick up, older and snoozed things and your numbers are one line each under the lists, and stay open on your device if you leave them open.
+- **Nothing needs you** says so, with what CoderHelm is doing for you. **Customize** shows or hides parts; the order stays the same every day. See [For you](/getting-started/for-you).
+
 ## December 11, 2026: You, at the foot of the menu, in one row
 
 - **One row.** The bottom of the menu shows your picture (or your initials), your name and your GitHub login, each on one line, cut short instead of wrapping. Your name comes from your Google, Microsoft, Okta or GitHub sign-in; without one it shows the start of your email. See [coderhelm-platform#1087](https://github.com/CoderHelm/coderhelm-platform/pull/1087).
