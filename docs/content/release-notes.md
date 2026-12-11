@@ -15,6 +15,12 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **One line each, and once.** Every row is one line with one button. A pull request, run or ticket shows in one place only, and many open security findings are one row, such as "12 security findings to decide", that opens Security and counts once. The number beside For you in the menu is the same.
 - **The rest is folded.** Your sprint (with **Give to CoderHelm**), reviews you could pick up, older and snoozed things and your numbers are one line each under the lists, and stay open on your device if you leave them open.
 - **Nothing needs you** says so, with what CoderHelm is doing for you. **Customize** shows or hides parts; the order stays the same every day. See [For you](/getting-started/for-you).
+## December 11, 2026: A ticket's details, and how CoderHelm would do it when you ask
+
+- **Details, always.** A ticket in Navigator and in For you's give sheet shows its Jira description, acceptance criteria, newest comments, linked tickets, pull requests and runs. Nothing is inferred and no model is asked. See [Navigator](/getting-started/navigator).
+- **How CoderHelm would do it, only on request.** **Show how CoderHelm would do it** makes a summary, the steps, the files it expects to change (only ones its code map or app map shows), the tests, the risks and questions for you. It is saved with when it was made; a ticket that changed since says so, with **Redo**. It counts against a new daily limit, **Ticket approaches**, on the Token limit page.
+- **The run starts from it.** Once one is saved, **Give to CoderHelm** uses it: the run's plan starts from the saved approach.
+- **In AI tools.** Two new MCP tools: `ticket_details` reads a ticket in full and never makes anything; `ticket_approach` makes the approach on request and answers the saved one after that. `for_you` and `navigator_item` point each ticket at `ticket_details`. See [MCP](/mcp).
 
 ## December 11, 2026: Daily limits for each feature and for the whole team
 
