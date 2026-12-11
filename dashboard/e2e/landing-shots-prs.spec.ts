@@ -44,15 +44,13 @@ test.describe("desktop", () => {
     await capture(page, "prs", undefined, Math.max(group, timeline - 16) + 14);
   });
 
-  // The busy fixture: Needs a fix, reviews, CoderHelm's questions, and on the
-  // right the private numbers and the connected accounts, all whole.
-  test("foryou: what needs you, the sprint and the private numbers", async ({ page }) => {
-    await openForYou(page, "busy", { width: 1440, height: 2400 }, [], { mutate: forYouTop });
-    await expect(page.getByTestId("fy-need").first()).toBeVisible();
+  // The busy fixture: the one thing to do next, then what else is yours,
+  // what waits on others and what CoderHelm is doing, ending under that group.
+  test("foryou: do this next, then the rest by whose turn it is", async ({ page }) => {
+    await openForYou(page, "busy", { width: 1440, height: 2400 }, [], { open: [], mutate: forYouTop });
+    await expect(page.getByTestId("fy-section-next")).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
-    const left = await bottomOf(page.getByTestId("fy-need").last());
-    const rail = await bottomOf(page.getByTestId("fy-accounts"));
-    await capture(page, "foryou", undefined, Math.max(left, rail) + 16);
+    await capture(page, "foryou", undefined, (await bottomOf(page.getByTestId("fy-section-working"))) + 16);
   });
 
   // The headline and the groups a person can move first.

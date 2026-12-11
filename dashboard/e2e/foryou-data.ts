@@ -452,8 +452,12 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
   });
 }
 
-export async function openForYou(page: Page, state: ForYouState = "busy", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; atlassian?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void; stuck?: StuckSlice | "fail" | "old"; stuckDelay?: number } = {}) {
+export async function openForYou(page: Page, state: ForYouState = "busy", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: { giveStarting?: boolean; decisions?: boolean; planAsk?: boolean; planWritten?: boolean; linkFlips?: boolean; atlassian?: boolean; staleAndAlike?: boolean; mutate?: (b: ForYou) => void; stuck?: StuckSlice | "fail" | "old"; stuckDelay?: number; open?: string[] } = {}) {
   await mockForYou(page, state, sent, opts);
+  // Folds the person left open on this device. The checks of what is inside
+  // a fold start with them all open; `open: []` is the page as a first visit shows it.
+  const open = opts.open ?? ["sprint", "suggested", "later", "stats"];
+  await page.addInitScript((ids) => window.localStorage.setItem("coderhelm.foryou.open", JSON.stringify(ids)), open);
   await hideDevOverlay(page);
   await skipLanding(page);
   await page.setViewportSize(viewport);

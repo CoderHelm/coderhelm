@@ -24,28 +24,28 @@ test("one primary button, on the top row only; group headers in one small label 
   const primaries = await page.locator("[data-testid=fy-need-action]").evaluateAll((els) => els.filter((e) => e.className.includes("bg-inverse")).length);
   expect(primaries).toBe(1);
   await expect(page.getByTestId("fy-section-next").locator(".bg-inverse")).toHaveCount(1);
-  // Every heading on the page, whichever column it is in, looks the same.
-  const styles = await page.locator("#h-next, #h-also, #h-working, #h-sprint, #h-stats, [data-testid=fy-group] h3").evaluateAll((els) =>
+  // Every heading on the page looks the same.
+  const styles = await page.locator("#h-next, #h-needs, #h-waiting, #h-working").evaluateAll((els) =>
     els.map((e) => {
       const s = getComputedStyle(e);
       return `${s.fontSize} ${s.textTransform}`;
     }),
   );
-  expect(styles.length).toBeGreaterThanOrEqual(8);
+  expect(styles.length).toBe(4);
   expect(new Set(styles).size).toBe(1);
 });
 
 test("old rows fold away, with one button to put them all away; copies sit under one row; code shows as code", async ({ page }) => {
   const sent: Sent[] = [];
-  await openForYou(page, "busy", DESKTOP, sent, { staleAndAlike: true });
+  await openForYou(page, "busy", DESKTOP, sent, { staleAndAlike: true, open: [] });
   const stale = page.getByTestId("fy-stale");
   // Folded, named in its line, and never in the count.
   await expect(stale).toHaveCount(0);
   await expect(page.getByTestId("fy-later-toggle")).toContainText("1 quiet for over 30 days");
-  await expect(page.getByTestId("fy-status")).toContainText("10 things are your move");
+  await expect(page.getByTestId("fy-status")).toContainText("10 things need you");
   const alike = page.getByTestId("fy-need").filter({ hasText: "Save the weekly stock report" });
   await expect(alike).toHaveCount(1);
-  await expect(alike.getByTestId("fy-alike")).toContainText("2 more like it");
+  await expect(alike).toContainText("and 2 like it");
   const coded = page.getByTestId("fy-need").filter({ hasText: "Fix CI after" });
   await expect(coded.locator("code")).toHaveText(["@coderhelm fix ci", "cd381bd"]);
   await expect(coded).not.toContainText("`");

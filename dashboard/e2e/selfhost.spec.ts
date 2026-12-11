@@ -362,7 +362,7 @@ test("hosted: no System or Setup, no banner, and no install calls", async ({ pag
   // The hosted dashboard: an API it can reach, and no self-hosted flag.
   const { calls } = await setup(page, { apiUrl: "", streamUrl: "" }, { signedIn: true });
   await page.goto("/settings/");
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await expect(page.getByText("This install")).toHaveCount(0);
   await expect(page.getByTestId("setup-banner")).toHaveCount(0);
   // Pages only a self-hosted install has send a hosted team back to Settings.
