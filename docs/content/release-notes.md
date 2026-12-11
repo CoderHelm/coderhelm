@@ -14,6 +14,12 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **The weekly check only writes when something went wrong.** Its subject names the change ("A CoderHelm change was reverted: #223 Cache the price lookup for a minute"). Each change gets its own card: a red label, its title linked to the pull request, what happened ("Reverted on Dec 9 by #230") and what CoderHelm did about it. The changes that were fine are one line. No more method paragraphs or "held up" labels. See [Earned budget](/concepts/earned-budget) ([#1089](https://github.com/CoderHelm/coderhelm-platform/pull/1089)).
 - **One email when budgets are held.** The hold's email carries that week's changes, so admins don't get a second one.
 - **Every email in one design.** Invites, the welcome email, plugin approvals, knowledge source alerts, skill run results, token limit and spend alerts, webhook alerts and the test email now go out in the same layout as the rest, in light and dark mode and on phones, instead of plain text or the old dark template. One button each; facts the first line already says are gone.
+## December 11, 2026: A calmer sprint forecast, with a chart of the sprint day by day
+
+- **One headline, then how sure.** Navigator's forecast card now says "Likely 6 of your 8 tickets done by Mon, Dec 21", and under it what is very likely, counted in past sprints: "At least 5 is very likely: 5 of your last 6 sprints did that well from this point." The At risk and On track badges, the range and the colored bar are gone.
+- **A chart of tickets done by working day.** This sprint so far, and from today how your past sprints went on, with the band from the fewest to the most they finished. A late finisher sees the late climb. When most finishes come in the second half of a sprint, the card says so in one line.
+- **What would help, and only counts worth opening.** The ticket most likely to slip is named with why, and opens. Stuck, likely late, no plan, with CoderHelm and added after the start show only when there is something in them.
+- **How this is worked out** sits behind one disclosure: the sprints, what each finished from this point and what it counts as.
 
 ## December 11, 2026: A ticket's details, and how CoderHelm would do it when you ask
 

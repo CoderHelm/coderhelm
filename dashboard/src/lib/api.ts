@@ -2682,6 +2682,30 @@ export interface OverviewMergeRate {
   burst: { count: number; at: string } | null;
   rule: string;
   closed: ClosedPr[];
+  /** The newest merged ones (at most 50); absent from older servers. */
+  merged_prs?: MergedPr[];
+}
+
+/** A merged pull request named by a trend: how long it took from ready for review to merged. */
+export interface MergedPr {
+  key: string;
+  repo?: string;
+  number?: number;
+  title: string;
+  url: string;
+  secs?: number | null;
+  merged_at?: string | null;
+  author_type?: string;
+  coderhelm?: boolean;
+}
+
+/** One pull request open at the end of a week of the open trend. */
+export interface WeekOpenPr {
+  key: string;
+  title: string;
+  url: string;
+  open_secs: number;
+  still_open: boolean;
 }
 
 export type TrendTone = "better" | "worse" | "same";
@@ -2690,7 +2714,8 @@ export interface OverviewSpeed {
   text: string;
   tone: TrendTone;
   half_secs: number;
-  series: { label: string; secs: number; merged: number }[];
+  /** `prs`: the month's slowest (at most 10); absent from older servers. */
+  series: { label: string; secs: number; merged: number; prs?: MergedPr[] }[];
 }
 
 export interface OverviewOpenTrend {
@@ -2699,7 +2724,66 @@ export interface OverviewOpenTrend {
   open: number;
   before: number;
   weeks: number;
-  series: { day: string; open: number }[];
+  /** `prs`: the oldest open that week (at most 10), `more` the rest; absent from older servers. */
+  series: { day: string; open: number; prs?: WeekOpenPr[]; more?: number }[];
+}
+
+/** How a kept-looking merge was undone: reverted, or fixed by a later pull request within the window. */
+export interface KeptUndone {
+  revert: boolean;
+  key: string;
+  url: string;
+  at: string | null;
+  reason: string;
+}
+
+export interface KeptPr {
+  key: string;
+  title: string;
+  url: string;
+  coderhelm: boolean;
+  merged_at: string | null;
+  undone: KeptUndone | null;
+}
+
+export interface KeptWeek {
+  start: string;
+  people: number;
+  coderhelm: number;
+  undone: number;
+  settled: boolean;
+  prs: KeptPr[];
+  more: number;
+}
+
+export interface KeptSide {
+  merged: number;
+  undone: number;
+  rate: number | null;
+  prs: KeptPr[];
+}
+
+export interface KeptSpeedSide {
+  merged: number;
+  half_secs: number | null;
+  p90_secs: number | null;
+  first_review_secs: number | null;
+}
+
+/** The headline figure: pull requests merged and kept, a week (`common::pr_kept`). */
+export interface OverviewKept {
+  window_days: number;
+  measured_from: string;
+  weeks: KeptWeek[];
+  avg: number | null;
+  avg_before: number | null;
+  tone: "better" | "worse" | "steady" | null;
+  text: string;
+  change: string;
+  ai: { share: number; share_before: number | null; text: string } | null;
+  rework: { weeks: number; from: string; to: string; people: KeptSide; coderhelm: KeptSide; text: string } | null;
+  speed: { days: number; people: KeptSpeedSide | null; coderhelm: KeptSpeedSide | null } | null;
+  detail: string;
 }
 
 export interface OverviewAlert {
@@ -2745,6 +2829,8 @@ export interface PrsOverview {
     longer: number | null;
     text: string;
   };
+  /** Absent from older servers. */
+  kept?: OverviewKept | null;
   better: {
     rate: OverviewMergeRate | null;
     speed: OverviewSpeed | null;
