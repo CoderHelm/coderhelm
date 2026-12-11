@@ -4,11 +4,11 @@ import path from "node:path";
 import { openForYou, type ForYouState } from "./foryou-data";
 import { fullWeek } from "./foryou-week";
 
-// Screenshots of For you, first screen and whole page, at 1440 and 390 wide.
+// Screenshots of For you, first screen and whole page, at 1440, 1024 and 390 wide.
 // Written only when E2E_SHOTS_DIR is set; the checks are in foryou.spec.ts.
 
 const DIR = process.env.E2E_SHOTS_DIR;
-const SIZES = { 1440: { width: 1440, height: 900 }, 390: { width: 390, height: 844 } } as const;
+const SIZES = { 1440: { width: 1440, height: 900 }, 1024: { width: 1024, height: 768 }, 390: { width: 390, height: 844 } } as const;
 
 async function shot(page: Page, name: string) {
   fs.mkdirSync(DIR!, { recursive: true });

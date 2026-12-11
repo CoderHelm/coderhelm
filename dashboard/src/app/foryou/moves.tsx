@@ -278,7 +278,7 @@ export function MoveRow({ move, group, focused, a }: { move: Move; group: MoveGr
       data-kind={item.kind}
       data-on-it={item.on_it ? "" : undefined}
       tabIndex={-1}
-      className={`grid min-w-0 gap-x-4 gap-y-3 px-4 py-3 outline-none md:grid-cols-[minmax(0,1fr)_auto] ${focused ? focusedLook : ""}`}
+      className={`grid min-w-0 gap-x-4 gap-y-3 px-4 py-3 outline-none ${SIDE_BY_SIDE} ${focused ? focusedLook : ""}`}
     >
       <div className="min-w-0">
         <Title item={item} title={title} className="text-sm font-medium" />
@@ -286,7 +286,7 @@ export function MoveRow({ move, group, focused, a }: { move: Move; group: MoveGr
         <Alike more={move.more} />
         {confirm && <Confirm op={confirm} onNo={() => setConfirm(null)} onYes={() => { const op = confirm; setConfirm(null); a.onAct?.(item, op); }} />}
       </div>
-      <div className="flex items-center gap-2 md:self-start">
+      <div className="flex items-center gap-2 md:max-lg:self-start xl:self-start">
         <Wait since={item.since} />
         {main && <MainButton item={item} main={main} primary={false} a={a} />}
         <MoreMenu compact buttonLabel={`More for ${item.where}`} items={menuOf(item, more, a, ask)} />
@@ -295,10 +295,17 @@ export function MoveRow({ move, group, focused, a }: { move: Move; group: MoveGr
   );
 }
 
+/**
+ * A row's button sits beside its text where the list is wide enough. From lg
+ * to xl the sprint takes a column of its own, so there it goes under the text,
+ * as on a phone.
+ */
+const SIDE_BY_SIDE = "md:max-lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_auto]";
+
 function Wait({ since }: { since: string | null | undefined }) {
   const w = waited(since);
   return (
-    <span className="whitespace-nowrap text-xs text-fg-muted text-numeric max-md:mr-auto md:min-w-16 md:text-right">
+    <span className="whitespace-nowrap text-xs text-fg-muted text-numeric mr-auto md:max-lg:mr-0 md:max-lg:min-w-16 md:max-lg:text-right xl:mr-0 xl:min-w-16 xl:text-right">
       {w && <span className="sr-only">Waiting </span>}
       {w}
     </span>
@@ -392,7 +399,7 @@ export function SuggestedRow({ item, s, said, focused, a }: { item: NeedItem | n
     );
   }
   return (
-    <div data-fy-row="" data-key={key} data-testid="fy-suggested" data-kind="review" tabIndex={-1} className={`grid min-w-0 gap-x-4 gap-y-3 px-4 py-3 outline-none md:grid-cols-[minmax(0,1fr)_auto] ${focused ? focusedLook : ""}`}>
+    <div data-fy-row="" data-key={key} data-testid="fy-suggested" data-kind="review" tabIndex={-1} className={`grid min-w-0 gap-x-4 gap-y-3 px-4 py-3 outline-none ${SIDE_BY_SIDE} ${focused ? focusedLook : ""}`}>
       <div className="min-w-0">
         <div className="text-sm font-medium text-fg-strong [overflow-wrap:anywhere]">
           {href ? (
@@ -418,7 +425,7 @@ export function SuggestedRow({ item, s, said, focused, a }: { item: NeedItem | n
           </div>
         )}
       </div>
-      <div className="flex items-center gap-2 md:self-start">
+      <div className="flex items-center gap-2 md:max-lg:self-start xl:self-start">
         <Wait since={item?.since} />
         {s ? (
           <>

@@ -557,3 +557,14 @@ test("phone: the give sheet and suggestions pass at 375 with no sideways scroll"
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await axe(page, "phone give sheet");
 });
+
+test("a row keeps room for its words at every laptop width: the button goes under the text when the list is narrow", async ({ page }) => {
+  for (const [width, under] of [[1440, false], [1280, false], [1100, true], [1024, true], [900, false]] as const) {
+    await openForYou(page, "busy", { width, height: 900 });
+    const row = page.getByTestId("fy-suggested").first();
+    const words = (await row.locator("> div").first().boundingBox())!;
+    const button = (await row.getByTestId("fy-sug-accept").boundingBox())!;
+    expect(words.width, `the words at ${width}`).toBeGreaterThan(260);
+    expect(button.y >= words.y + words.height, `the button at ${width}`).toBe(under);
+  }
+});
