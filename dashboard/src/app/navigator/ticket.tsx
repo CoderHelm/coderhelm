@@ -1,8 +1,9 @@
 "use client";
 
-// One ticket, beside the board (/navigator?item=KEY): where it is, giving it
-// to CoderHelm (now, or after another ticket) and what it waits for once
-// given, the order rules it is in (with their evidence), what CoderHelm
+// One ticket, beside the board (/navigator?item=KEY): where it is, its
+// details (description, acceptance criteria, comments, links) and how
+// CoderHelm would do it (made only on request), giving it to CoderHelm (now,
+// or after another ticket) and what it waits for once given, the order rules it is in (with their evidence), what CoderHelm
 // suggests for it, and its plan. The address holds the ticket, so it can be
 // shared, and Back closes it.
 
@@ -23,6 +24,7 @@ import { deployWords, prWords, runActive, stageWords } from "@/lib/ticket-words"
 import { AssigneeChip, Chip, EvidenceLines } from "./parts";
 import { RuleForm } from "./rule-form";
 import { StartPicker, type After } from "./start-picker";
+import { TicketDetailsSections } from "./ticket-details";
 
 const STEPS = ["Planned", "Building", "In review", "Merged", "Deployed"] as const;
 type StepState = "done" | "current" | "upcoming" | "skipped";
@@ -366,11 +368,11 @@ export function TicketDrawer({
   );
 
   const footer = !item ? undefined : givable ? (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex flex-col gap-2.5">
       <p className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="navigator-give-why">
         {holds.length ? `Its order says to wait for ${waitingFor(holds)}.` : suggested ? `CoderHelm suggests waiting for ${suggested.ticket}: ${suggested.s.why}` : "You see what it will do before anything starts."}
       </p>
-      <button type="button" onClick={() => onGive(item.key, startAfter)} className={`${buttonClass("primary", "md")} shrink-0`} data-testid="navigator-give">
+      <button type="button" onClick={() => onGive(item.key, startAfter)} className={`${buttonClass("primary", "md")} shrink-0 sm:self-end`} data-testid="navigator-give">
         {startAfter ? `Give to CoderHelm, start after ${afterWords(startAfter.ticket, startAfter.condition)}` : "Give to CoderHelm"}
       </button>
     </div>
@@ -427,6 +429,8 @@ export function TicketDrawer({
           {waiting.length > 0 && !backMissing && <Waiting item={item} data={data} onChanged={onChanged} onCancel={() => void giveBack()} busy={backing} />}
 
           <WhereItIs item={item} data={data} />
+
+          <TicketDetailsSections ticketKey={item.key} open={open} givable={givable} />
 
           <section aria-labelledby="ticket-rules" className="space-y-3" data-testid="navigator-rules">
             <div className="flex items-baseline justify-between gap-3">
