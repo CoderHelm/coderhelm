@@ -176,7 +176,7 @@ const home: Page = {
           items: [
             "What is stuck comes with the fact behind it, such as a pull request that has waited two days for a review, and the next step as a button.",
             "It opens on Mine: your tickets, your pull requests and what waits on your review. Everyone is one click away, and a switcher lists your active sprints with your team's marked.",
-            "Order rules hold the work: start after a ticket merges, deploy after another. Suggestions come with the files they rest on, and a forecast says how much of the sprint is likely done.",
+            "Order rules hold the work: start after a ticket merges, deploy after another. Suggestions come with the files they rest on, and a forecast says how much of the sprint is likely done, from how your past sprints went on from the same point.",
             "It matches your Jira sprint or kanban board, and you can ask about it in Chat or from the Navigator tools in Claude and other AI tools.",
           ],
         },
@@ -191,7 +191,7 @@ const home: Page = {
           type: "cards",
           items: [
             { title: "Mine, the sprint switcher and what is stuck", text: "The page opens on your own work, with the sprint's forecast and each stuck item with its fact and the next step.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigatorMine" },
-            { title: "The board and the forecast", text: "How much of the sprint is likely to be done, from your team's own finished work. What has stopped moving is listed with the reason and the next step as a button, and each suggestion shows the file it rests on.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigator" },
+            { title: "The board and the forecast", text: "How much of the sprint is likely to be done: what is finished, plus what your past sprints went on to finish from the same point, yours on Mine and the team's on Everyone. What has stopped moving is listed with the reason and the next step as a button, and each suggestion shows the file it rests on.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigator" },
             { title: "The order of work", text: "Start after a ticket merges, is on staging or is in production. Deploy after another. Run alongside. A rule holds the work until it is met, saying why, and a rule that would close a loop is refused. Open a ticket to see its rules, who it waits on and what CoderHelm read in the code to say so.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigatorOrder" },
             { title: "On a phone, and in Chat", text: "On a phone the items to decide come first. Ask Chat what is stuck, or use the Navigator tools from Claude and other AI tools.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homePhoneNavigator" },
           ],
@@ -1620,7 +1620,7 @@ const navigatorPage: Page = {
           items: [
             "It opens on Mine: tickets assigned to you, tickets you gave to CoderHelm, tickets with your pull request, and what waits on your review. Everyone is one click away for that visit.",
             "A switcher lists your active sprints by their full names, marks your team's own and takes you back to it in one click.",
-            "A forecast says how much of the sprint is likely to be done by its end date, from your team's own finished work.",
+            "A forecast says how much of the sprint is likely to be done by its end date, from how many tickets were finished after the same point in your last sprints. On Mine it is your own history, so someone who finishes late in a sprint is forecast that way.",
             "The board shows each ticket by stage: to plan, ready, building, in review, merged and deployed.",
             "It follows your Jira sprint or kanban board. A kanban board shows throughput and how old the work in progress is instead of a forecast.",
           ],
