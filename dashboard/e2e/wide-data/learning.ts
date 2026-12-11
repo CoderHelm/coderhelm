@@ -36,6 +36,8 @@ export interface LearningOpts {
   reverted?: Set<string>;
   pinned?: string;
   weights?: Record<string, number>;
+  /** A gateway from before the overview's figures (no weekly, outcomes or cost). */
+  legacy?: boolean;
 }
 
 const DAY = 24 * 60;
@@ -112,6 +114,7 @@ export function learningFixture(o: LearningOpts) {
           change("chg_naming", o.repo2, "calibration", "naming", "none", "downgrade", "Dismissed 5 of 10 naming comments in this repository."),
         ],
     exemplars: o.empty ? [] : exemplarsFixture(o),
+    ...(o.legacy ? {} : progressFixture(o)),
     bandit: [
       {
         agent: "reviewer",
@@ -125,6 +128,74 @@ export function learningFixture(o: LearningOpts) {
         ],
       },
     ],
+  };
+}
+
+/** The Monday `weeksAgo` weeks before this week's, as the gateway keys weeks. */
+export function mondayOf(weeksAgo: number): string {
+  const d = new Date();
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back - 7 * weeksAgo)).toISOString().slice(0, 10);
+}
+
+/**
+ * The overview's figures, invented: the reviewer clearly better than the
+ * period before, the coding agent about the same, the planner with too few
+ * outcomes for a verdict, the rest with nothing yet.
+ */
+export function progressFixture(o: Pick<LearningOpts, "repo" | "repo2" | "empty">) {
+  if (o.empty) return { weekly: [], outcomes: [{ agent: "all", now: tally(0, 0, 0), before: tally(0, 0, 0), verdict: "too_early", first_at: "" }], cost: [], verdict_min: 20 };
+  const weekly = Array.from({ length: 10 }).flatMap((_, i) => {
+    const week = mondayOf(9 - i);
+    const rows = [
+      { week, agent: "reviewer", repo: o.repo, good: 18 + i * 2, bad: 12 - Math.min(i, 8), neutral: 4 },
+      { week, agent: "reviewer", repo: o.repo2, good: 6 + (i % 3), bad: 3, neutral: 1 },
+      { week, agent: "coder", repo: o.repo2, good: 5 + (i % 3), bad: 4 - (i % 2), neutral: 2 },
+    ];
+    if (i >= 8) rows.push({ week, agent: "planner", repo: o.repo, good: 2, bad: 1, neutral: 0 });
+    return rows;
+  });
+  return {
+    weekly,
+    outcomes: [
+      { agent: "all", now: tally(188, 64, 40), before: tally(150, 98, 38), verdict: "better", first_at: iso(70 * DAY) },
+      { agent: "reviewer", now: tally(150, 46, 30), before: tally(118, 78, 30), verdict: "better", first_at: iso(70 * DAY) },
+      { agent: "coder", now: tally(32, 15, 10), before: tally(30, 17, 8), verdict: "steady", first_at: iso(70 * DAY) },
+      { agent: "planner", now: tally(4, 2, 0), before: tally(0, 0, 0), verdict: "too_early", first_at: iso(12 * DAY) },
+      { agent: "security_fix", now: tally(2, 1, 0), before: tally(0, 0, 0), verdict: "too_early", first_at: iso(5 * DAY) },
+    ],
+    cost: [
+      { agent: "coder", dollars: 184.4, units: 41, units_costed: 41, good: 32 },
+      { agent: "reviewer", dollars: 12.6, units: 120, units_costed: 96, good: 150 },
+      { agent: "planner", dollars: 9.1, units: 6, units_costed: 6, good: 4 },
+    ],
+    verdict_min: 20,
+  };
+}
+
+function tally(good: number, bad: number, neutral: number) {
+  return { good, bad, neutral, landed_well: good + bad > 0 ? Math.round((good / (good + bad)) * 1000) / 1000 : null };
+}
+
+/** GET /api/learning/strategies for the overview: tried, too early, stopped and never tried. */
+export function strategyBoardFixture() {
+  const row = (key: string, label: string, over: Record<string, unknown> = {}) => ({
+    key, label, proposed: false, retired: false, pinned: false, factor: 1, per_dollar: 0.4, spread: 0.1, settled: 20, provisional: 3, tries: 26, dollars: 18.5, under_sampled: false, why: "", model: null, chance_better: 0.5, verdict: "no_clear_difference", ...over,
+  });
+  return {
+    agents: [
+      { agent: "reviewer", frozen: false, strategies: [row("standard", "Standard"), row("evidence_first", "Evidence first", { factor: 1.6, per_dollar: 0.9, chance_better: 0.97, verdict: "better", tries: 60 }), row("focused", "Focused", { settled: 2, provisional: 1, tries: 4, under_sampled: true, chance_better: null, verdict: "too_early" })] },
+      { agent: "coder", frozen: false, strategies: [row("standard", "Standard"), row("smallest_change", "Smallest change", { tries: 31 }), row("read_first", "Read first", { retired: true, factor: 0.5, verdict: "stopped", chance_better: 0.02, why: "Less kept per dollar over 14 results.", tries: 14 }), row("read_callers_first", "Read callers first", { tries: 0, settled: 0, provisional: 0, under_sampled: true, verdict: "too_early", chance_better: null })] },
+      { agent: "planner", frozen: false, strategies: [row("standard", "Standard"), row("fewest_tasks", "Fewest tasks", { tries: 0, settled: 0, provisional: 0, under_sampled: true, verdict: "too_early", chance_better: null })] },
+    ],
+    frozen: false,
+    freeze: { change: "", reason: "" },
+    can_manage: true,
+    check: { judged: 30, checked: 30, disagreed: 3, outranked: 1, contradicted: 0, rate: 0.1, tolerance: 0.25, sample_share: 0.1, judge: { enabled: true, daily_usd: 2, spent_today_usd: 0.3, line: "Judged by a separate Claude model in a clean context." } },
+    attempts: { off: false, supported: false, lighter: { settled: 0, per_dollar: null }, stronger: { settled: 0, per_dollar: null }, line: "Two attempts: on when the record supports it. No pair has finished yet.", last: [] },
+    rescore: { done: true, changed: 40 },
+    proposals: [],
+    ranges: { min_factor: 0.5, max_factor: 2 },
   };
 }
 

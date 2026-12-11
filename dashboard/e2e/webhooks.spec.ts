@@ -243,7 +243,7 @@ test("turning a failing endpoint back on, and deleting one", async ({ page }) =>
   await page.getByTestId("toggle-endpoint").click();
   await expect(page.getByTestId("endpoint-health")).toHaveCount(0);
   expect(db.calls.find((c) => c.method === "PUT")?.body).toEqual({ enabled: true });
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name: "Delete endpoint" }).click();
   await page.getByTestId("confirm-dialog").getByRole("button", { name: "Delete endpoint" }).click();
   await expect(page).toHaveURL(/\/settings\/webhooks\/?$/);

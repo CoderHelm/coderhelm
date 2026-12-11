@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   api,
   errorStatus,
@@ -11,11 +11,13 @@ import {
   type LearningChange,
 } from "@/lib/api";
 import { CardSkeleton, ChartSkeleton } from "@/components/skeleton";
+import { Tabs } from "@/components/tabs";
+import { LearningOverview } from "./overview";
 import { Examples } from "./examples";
+import { ADJUST, agentLabel, changeSentence, keyWords } from "./words";
 import { LearningHealthSection } from "./health";
 import { StrategyBoardSection } from "./strategies";
 import { OutcomeLessonsSection, ReviewerAsksSection, ScorecardSection } from "./outcomes";
-import { StatGrid, StatTile } from "@/components/stat-tile";
 import { DataTable, type Column } from "@/components/data-table";
 import { Problem } from "@/components/problem";
 import { Segmented } from "@/components/segmented";
@@ -29,41 +31,19 @@ import { SaveBar } from "@/components/settings";
 import { useCan } from "@/hooks/use-can";
 import { cardClass, Page, PageHeader, Section } from "@/components/page";
 import { buttonClass, focusRing, inputClass, smallSecondaryButton } from "@/components/ui";
-import { CHART, TOKENS } from "@/lib/tokens";
 
 // What CoderHelm learned from how its work was received (comments acted on
 // or dismissed, ratings, merges, reverts, CI), and every change in its
 // behavior that came from it, with the evidence and a way to turn it off.
 
-// Categorical slots for the dark chart surface (the first two match
-// Analytics). Text never takes a series color.
-const SERIES = [TOKENS["chart-1"], TOKENS["chart-2"], TOKENS["chart-3"], TOKENS["chart-4"], TOKENS["chart-5"]];
-const MAX_SERIES = 4;
-
+// Back as far as outcomes are kept (a little over a year).
 const DAYS = [
-  { value: "7", label: "7 days" },
   { value: "30", label: "30 days" },
   { value: "90", label: "90 days" },
+  { value: "182", label: "6 months" },
+  { value: "400", label: "All" },
 ] as const;
 type Days = (typeof DAYS)[number]["value"];
-
-const AGENTS: Record<string, string> = {
-  reviewer: "Reviewer",
-  coder: "Coding agent",
-  planner: "Planner",
-  plan_chat: "Plan chat",
-  feedback: "Follow-up work",
-  alert_fix: "Alert and log fixes",
-  security_fix: "Security fixes",
-};
-const agentLabel = (a: string) => AGENTS[a] ?? a;
-
-const ADJUST: Record<string, { label: string; tone: "neutral" | "success" | "warning" | "error"; says: string }> = {
-  suppress: { label: "Held back", tone: "warning", says: "Only raised when it blocks the merge" },
-  downgrade: { label: "Softened", tone: "warning", says: "Raised as a note, not a request for changes" },
-  raise: { label: "Looked for more", tone: "success", says: "The team acts on these, so the reviewer looks harder" },
-  none: { label: "No change", tone: "neutral", says: "" },
-};
 
 const KIND_LABEL: Record<string, string> = { calibration: "Finding category", variant: "Variant", lesson: "Lesson", retire: "Retired strategy", freeze: "Budget hold" };
 
@@ -81,10 +61,6 @@ const when = (at: string) => {
 };
 
 // ── Pieces ─────────────────────────────────────────────────────────────────
-
-function Tile({ label, value, basis, testId }: { label: string; value: string; basis?: string; testId?: string }) {
-  return <StatTile testId={testId} label={label} value={value} note={basis} />;
-}
 
 /** A table on the shared DataTable: first column wraps, numbers stay narrow, one card per row on a phone. */
 function Table({ head, rows, empty, label }: { head: string[]; rows: ReactNode[][]; empty: string; label: string }) {
@@ -111,116 +87,6 @@ function Table({ head, rows, empty, label }: { head: string[]; rows: ReactNode[]
   return (
     <div className="min-w-0 overflow-x-auto">
       <div className={min}>{table}</div>
-    </div>
-  );
-}
-
-function ChartTip({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-lg border border-line bg-canvas/95 px-3 py-2 shadow-popover">
-      <p className="mb-1 text-xs text-fg-muted">{label ? shortDay(label) : ""}</p>
-      {payload.map((p) => (
-        <div key={p.name} className="flex items-center gap-2 text-xs">
-          <span className="h-2 w-2 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-          <span className="text-fg-muted">{p.name}</span>
-          <span className="ml-auto pl-3 font-medium tabular-nums text-fg">{signed(p.value)}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-const axis = { stroke: "transparent", tick: { fill: CHART.tick, fontSize: CHART.fontSize }, tickLine: false, axisLine: false };
-
-/** Average reward per day for each agent or repository (the busiest few; the rest as "Other"). */
-function trendSeries(trend: Learning["trend"], by: "agent" | "repo") {
-  const volume = new Map<string, number>();
-  for (const t of trend) volume.set(t[by], (volume.get(t[by]) ?? 0) + t.events);
-  const ranked = [...volume.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
-  const keep = new Set(ranked.slice(0, MAX_SERIES));
-  const name = (k: string) => (keep.has(k) ? (by === "agent" ? agentLabel(k) : k) : "Other");
-  const names = [...new Set(ranked.map(name))];
-  const days = new Map<string, Map<string, { sum: number; n: number }>>();
-  for (const t of trend) {
-    const day = days.get(t.date) ?? new Map();
-    const s = day.get(name(t[by])) ?? { sum: 0, n: 0 };
-    s.sum += t.reward * t.events;
-    s.n += t.events;
-    day.set(name(t[by]), s);
-    days.set(t.date, day);
-  }
-  const rows = [...days.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([date, m]) => {
-      const row: Record<string, string | number | null> = { date };
-      for (const n of names) {
-        const s = m.get(n);
-        row[n] = s && s.n > 0 ? Math.round((s.sum / s.n) * 100) / 100 : null;
-      }
-      return row;
-    });
-  return { rows, names };
-}
-
-function TrendCard({ data }: { data: Learning }) {
-  const [by, setBy] = useState<"agent" | "repo">("agent");
-  const [showTable, setShowTable] = useState(false);
-  const { rows, names } = useMemo(() => trendSeries(data.trend, by), [data.trend, by]);
-  return (
-    <div className={cardClass}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-medium text-fg">Average reward per day</h3>
-        <div className="flex flex-wrap items-center gap-3">
-          <Segmented
-            label="Show reward by"
-            options={[
-              { value: "agent", label: "By agent" },
-              { value: "repo", label: "By repository" },
-            ]}
-            value={by}
-            onChange={setBy}
-          />
-          <button
-            type="button"
-            onClick={() => setShowTable((v) => !v)}
-            aria-label={`${showTable ? "Show chart" : "Show table"}: Average reward per day`}
-            className={`rounded text-xs text-fg-muted underline-offset-2 hover:text-fg hover:underline ${focusRing}`}
-          >
-            {showTable ? "Show chart" : "Show table"}
-          </button>
-        </div>
-      </div>
-      {rows.length === 0 ? (
-        <p className="text-sm text-fg-muted">No outcomes in this period.</p>
-      ) : showTable ? (
-        <div className="max-h-64 overflow-auto">
-          <Table
-            label="Average reward per day"
-            head={["Day", ...names]}
-            rows={rows.map((r) => [shortDay(String(r.date)), ...names.map((n) => (r[n] == null ? "—" : signed(Number(r[n]))))])}
-            empty="No outcomes in this period."
-          />
-        </div>
-      ) : (
-        <div className="h-[260px]" data-testid="reward-chart">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={rows}>
-              <CartesianGrid vertical={false} stroke={CHART.grid} />
-              <XAxis dataKey="date" tickFormatter={shortDay} {...axis} minTickGap={24} />
-              <YAxis domain={[-1, 1]} tickFormatter={(v: number) => signed(v)} {...axis} width={44} />
-              <Tooltip cursor={{ stroke: CHART.cursorLine }} content={<ChartTip />} />
-              <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} />
-              {names.map((n, i) => (
-                <Line key={n} type="monotone" dataKey={n} name={n} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-      <p className="mt-3 text-xs text-fg-muted">
-        Each outcome scores between −1 and +1 by the weights below; the line is the average for the day. Volume never raises it: more comments do not mean more reward.
-      </p>
     </div>
   );
 }
@@ -288,27 +154,6 @@ function Categories({ data }: { data: Learning }) {
 }
 
 /** "style" becomes "Style comments"; other keys are read as words. */
-function keyWords(key: string): string {
-  const words = key.replace(/[_:]/g, " ").trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-/** A change in plain sentences: what CoderHelm does now, and what it did before. */
-function changeSentence(change: LearningChange): { now: string; before: string } {
-  const to = ADJUST[change.to];
-  const from = ADJUST[change.from || "none"];
-  if (change.kind === "calibration" && to) {
-    const subject = `${keyWords(change.key)} comments`;
-    const now = to.says ? `${subject}: ${to.says.charAt(0).toLowerCase()}${to.says.slice(1)}.` : `${subject}: back to the default.`;
-    const before = from && change.from && change.from !== "none" ? `Before: ${from.label.toLowerCase()}.` : "Before: raised as usual.";
-    return { now, before };
-  }
-  return {
-    now: `${keyWords(change.key)} is now ${change.to || "off"}.`,
-    before: `Before: ${change.from || "not set"}.`,
-  };
-}
-
 function ChangeItem({
   change,
   labels,
@@ -524,6 +369,15 @@ function Weights({
 // ── Page ───────────────────────────────────────────────────────────────────
 
 export default function LearningPage() {
+  return (
+    <Suspense fallback={null}>
+      <LearningView />
+    </Suspense>
+  );
+}
+
+function LearningView() {
+  const view = useSearchParams().get("view") === "details" ? "details" : "overview";
   const [days, setDays] = useState<Days>("30");
   const [repo, setRepo] = useState("");
   const [repoNames, setRepoNames] = useState<string[]>([]);
@@ -590,21 +444,57 @@ export default function LearningPage() {
     if (ok === "primary") await act(() => api.revertRepo(repo), `Turned off every change for ${repo}.`);
   };
 
+  const filters = (
+    <div className="flex flex-wrap items-center gap-3">
+      <Segmented label="Period" options={[...DAYS]} value={days} onChange={setDays} />
+      <RepoFilter value={repo} onChange={setRepo} repos={repoNames} />
+    </div>
+  );
+
   return (
     <Page>
       <PageHeader
         title="Learning"
-        lead="What CoderHelm learned from how its work was received: review comments acted on or dismissed, ratings, merges, reverts and CI. Every change it made because of that is listed with its evidence, and can be turned off."
+        lead="Whether CoderHelm is getting better at your team's work, what it learned from your team, what it is trying now and what it costs. It learns only from what people and CI did with its work, never from what it says about itself."
       />
 
+      <Tabs
+        label="Learning views"
+        className="mt-2"
+        items={[
+          { value: "overview", label: "Overview", href: "/learning" },
+          { value: "details", label: "Details and settings", href: "/learning?view=details" },
+        ]}
+        value={view}
+      />
+
+      {view === "overview" ? (
+        error ? (
+          <div className="mt-6">
+            <Problem title="Couldn't load what CoderHelm learned" onRetry={() => void load()} details={error}>
+              Nothing has changed. Check your connection and try again.
+            </Problem>
+          </div>
+        ) : loading && !data ? (
+          <div className="mt-6 space-y-4" aria-busy="true">
+            <CardSkeleton />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
+            </div>
+            <ChartSkeleton />
+          </div>
+        ) : data ? (
+          <div className="mt-6" aria-busy={loading}>
+            <LearningOverview data={data} controls={filters} />
+          </div>
+        ) : null
+      ) : (
+      <>
       <LearningHealthSection />
 
       <StrategyBoardSection />
 
-      <div className="mt-10 flex flex-wrap items-center gap-3">
-        <Segmented label="Period" options={[...DAYS]} value={days} onChange={setDays} />
-        <RepoFilter value={repo} onChange={setRepo} repos={repoNames} />
-      </div>
+      <div className="mt-10">{filters}</div>
 
       <ScorecardSection repo={repo} />
 
@@ -648,31 +538,7 @@ export default function LearningPage() {
             </div>
           ) : (
             <>
-              <StatGrid className="mt-6">
-                <Tile label="Outcomes" value={count(data.totals.events)} basis={`in the last ${data.days} days`} testId="tile-events" />
-                <Tile label="Average reward" value={signed(data.totals.reward)} basis="How well work landed, from −1 to +1" testId="tile-reward" />
-                <Tile label="Changes in use" value={count(active)} basis="each with its evidence below" />
-                <Tile label="Examples in use" value={count(data.exemplars.length)} basis="to follow or to avoid" />
-              </StatGrid>
-
-              <Section title="Reward over time" id="trend">
-                <TrendCard data={data} />
-                <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-2">
-                  <Table
-                    label="Reward by agent"
-                    head={["Agent", "Outcomes", "Good", "Bad", "Average"]}
-                    empty="No outcomes."
-                    rows={data.agents.map((a) => [agentLabel(a.agent), count(a.events), count(a.positive), count(a.negative), signed(a.reward)])}
-                  />
-                  <Table
-                    label="Reward by repository"
-                    head={["Repository", "Outcomes", "Good", "Bad", "Average"]}
-                    empty="No outcomes."
-                    rows={data.repos.map((r) => [r.repo, count(r.events), count(r.positive), count(r.negative), signed(r.reward)])}
-                  />
-                </div>
-              </Section>
-
+              <div className="mt-6" />
               <Categories data={data} />
             </>
           )}
@@ -755,6 +621,8 @@ export default function LearningPage() {
           <Weights key={JSON.stringify(data.weights)} open={weightsOpen} onOpenChange={setWeightsOpen} data={data} canManage={canManage} onSaved={(w) => setData((d) => (d ? { ...d, weights: w } : d))} />
         </div>
       ) : null}
+      </>
+      )}
     </Page>
   );
 }
