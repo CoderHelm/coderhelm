@@ -15,7 +15,7 @@ import { Page, PageHeader, SectionHeading } from "@/components/page";
 import { MoreMenu } from "@/components/list/list";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
-import { GitHubIcon } from "@/components/icons";
+import { CheckIcon, GitHubIcon } from "@/components/icons";
 import { JiraLinkCard } from "@/components/jira-link-card";
 import { Modal } from "@/components/modal";
 import { SectionBoundary } from "@/components/section-boundary";
@@ -24,6 +24,7 @@ import { useToast } from "@/components/toast";
 import { ApiError } from "@/lib/api";
 import { loadDecisions } from "@/lib/foryou-sources";
 import { arrangeMoves, STALE_DAYS } from "@/lib/foryou-moves";
+import { arrangeTurns, statusWords } from "@/lib/foryou-turns";
 import { apiBase } from "@/lib/runtime-config";
 import {
   atlassianLinkWords,
@@ -54,10 +55,11 @@ import { daysLeftWords } from "@/lib/workdays";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
 import { Customize } from "./customize";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
-import { Fold, MoveGroupCard, MoveRow, SuggestedRow, UpNext, type MoveActions, type SuggestionActions, type SuggestionSaid } from "./moves";
-import { ago, UnownedLine, WaitingRow, WaitingSummaryRow } from "./parts";
+import { Fold, SuggestedRow, UpNext, type MoveActions, type SuggestionActions, type SuggestionSaid } from "./moves";
+import { BundleLine, SummaryLine, TurnSection, WaitLine, WorkLine, YourLine } from "./turns";
+import { ago, UnownedLine } from "./parts";
 import { PlanSheet } from "./plan";
-import { AccountsLine, NumbersCard, SideSection, SprintCard, WorkCard } from "./side";
+import { AccountsLine, NumbersCard, SprintCard } from "./side";
 
 type Local = SuggestionSaid;
 
@@ -110,7 +112,9 @@ function ForYouPageBody() {
   const [customize, setCustomize] = useState(false);
   const [help, setHelp] = useState(false);
   const [laterOpen, setLaterOpen] = useState(false);
-  const [waitingOpen, setWaitingOpen] = useState(false);
+  const [sprintOpen, setSprintOpen] = useState(false);
+  const [suggestedOpen, setSuggestedOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [code, setCode] = useState<{ code: string; expires_at?: string; atlassian?: boolean } | null>(null);
@@ -519,11 +523,7 @@ function ForYouPageBody() {
   useEffect(() => {
     nextKey.current = moves?.next?.move.item.key ?? null;
   }, [moves]);
-  useEffect(() => {
-    if (moves) rememberCount(moves.count);
-  }, [moves]);
 
-  const phone = usePhone();
   const gives = (data?.suggestions ?? []).filter((s) => s.kind === "give");
   const reviewSuggestions = (data?.suggestions ?? []).filter((s) => s.kind === "review");
   const suggestedRows = moves
@@ -595,14 +595,16 @@ function ForYouPageBody() {
     onUndo: (s) => void undoSuggestion(s),
   };
 
-  // A run paused on you is in the list of your moves, not here; one paused for
-  // another reason is not at work either, and says why.
-  const atWork = data?.working.filter((w) => !w.waiting_on_you && w.stage !== "waiting") ?? [];
-  const pausedRuns = data?.working.filter((w) => !w.waiting_on_you && w.stage === "waiting") ?? [];
+  // By whose turn it is: each thing once, the first on top.
+  const turns = useMemo(() => (data && moves ? arrangeTurns(data, moves) : null), [data, moves]);
   const shownAbove = new Set<string>([
     ...(data?.working ?? []).flatMap((w) => (w.ticket ? [w.ticket] : [])),
     ...allMoves.flatMap((i) => (i.ticket ? [i.ticket] : [])),
   ]);
+  useEffect(() => {
+    if (turns) rememberCount(turns.count);
+  }, [turns]);
+  const runsAtWork = turns?.working.filter((w) => w.kind === "run").length ?? 0;
 
   const dismissStale = async () => {
     const list = moves?.stale ?? [];
@@ -618,175 +620,118 @@ function ForYouPageBody() {
   };
 
   const show = (k: string) => !layout.hidden.includes(k);
-  const leftKeys = layout.order.filter((k): k is "needs" | "waiting" | "later" => (k === "needs" || k === "waiting" || k === "later") && show(k));
-  // The saved order is the person's; untouched, CoderHelm's work leads the column.
-  const untouched = layout.order.join() === DEFAULT_LAYOUT.order.join();
-  const rightKeys = (untouched ? (["working", "sprint"] as const) : layout.order.filter((k): k is "working" | "sprint" => k === "working" || k === "sprint")).filter(show);
 
   const snoozed = moves?.later.filter((l) => l.later === "snoozed") ?? [];
   const otherLater = moves?.later.filter((l) => l.later !== "snoozed") ?? [];
-  const longest = moves?.waiting.filter((w) => w.since).sort((a, b) => Date.parse(a.since as string) - Date.parse(b.since as string))[0];
+  const longest = turns?.waiting.filter((w) => w.since).sort((a, b) => Date.parse(a.since as string) - Date.parse(b.since as string))[0];
   const whoHas = (w: WaitingItem) => (w.next?.who ? `@${w.next.who}` : w.next?.turn === "coderhelm" ? "CoderHelm" : w.next?.turn === "machines" ? "checks" : "someone");
-
-  const left = (k: "needs" | "waiting" | "later") => {
-    if (!data || !moves) return null;
-    if (k === "needs") {
-      const quiet = !moves.next;
-      return (
-        <div className="space-y-8">
-          {moves.next && <UpNext move={moves.next.move} reason={moves.next.reason} focused={focusKey === moves.next.move.item.key} a={rowActions} />}
-          {quiet && (
-            <Quiet
-              failed={prsFailed}
-              off={githubOff}
-              longest={longest ?? null}
-              who={longest ? whoHas(longest) : ""}
-              onNudge={longest?.pr && longest.nudge?.to && !longest.nudge.sent ? () => void nudge(longest) : undefined}
-            />
-          )}
-          {moves.groups.length > 0 && (
-            <section aria-labelledby="h-also" data-testid="fy-section-needs" className="min-w-0">
-              <SectionHeading id="h-also" count={moves.count - 1 - (moves.next?.move.more.length ?? 0)}>
-                Also waiting on you
-              </SectionHeading>
-              <div className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="fy-needs">
-                {moves.groups.map((g) => (
-                  <MoveGroupCard
-                    key={g.id}
-                    id={g.id}
-                    title={g.title}
-                    count={g.items.reduce((n, m) => n + 1 + m.more.length, 0)}
-                    cap={phone ? 3 : 5}
-                    rows={[
-                      ...g.items.map((m) => <MoveRow key={m.item.key} move={m} group={g.id} focused={focusKey === m.item.key} a={rowActions} />),
-                    ]}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-          {suggestedRows.length > 0 && (
-            <section aria-labelledby="h-could" data-testid="fy-section-suggested" className="min-w-0">
-              <SectionHeading id="h-could" count={suggestedRows.length}>
-                You could also review
-              </SectionHeading>
-              <div className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{suggestedRows.map(suggestedRow)}</div>
-            </section>
-          )}
-          {!data.fallback && (stuck === null || decisions === null) && (
-            <p className="text-xs text-fg-muted" aria-busy="true" data-testid="fy-more-loading">
-              {data.decisions_read?.plans && data.decisions_read.security ? "Still reading what Navigator finds stuck. It arrives in its own group." : "Still reading plans, security findings and Navigator. They arrive in their own group."}
-            </p>
-          )}
-        </div>
-      );
-    }
-    if (k === "waiting") {
-      const blocked = data.waiting_summary ?? [];
-      if (!moves.waiting.length && !blocked.length) return null;
-      const n = moves.waiting.length;
-      return (
-        <Fold
-          id="waiting"
-          title={n ? `${n} of your pull requests ${n === 1 ? "waits" : "wait"} on someone else` : "A broken main is holding your pull requests"}
-          aside={longest ? `${n > 1 ? "Longest: " : ""}${waited(longest.since)} on ${whoHas(longest)}` : undefined}
-          open={waitingOpen}
-          onToggle={() => setWaitingOpen((v) => !v)}
-        >
-          {blocked.map((x) => (
-            <WaitingSummaryRow key={x.key} s={x} />
-          ))}
-          {moves.waiting.map((w) => (
-            <WaitingRow key={w.key} w={w} onNudge={(x) => void nudge(x)} onUnnudge={(x) => void unnudge(x)} />
-          ))}
-        </Fold>
-      );
-    }
-    if (!moves.later.length && !moves.stale.length) return null;
-    const parts = [
-      snoozed.length ? `${snoozed.length} snoozed` : "",
-      moves.stale.length ? `${moves.stale.length} quiet for over ${STALE_DAYS} days` : "",
-      otherLater.length ? `${otherLater.length} for later` : "",
-    ].filter(Boolean);
-    return (
-      <Fold id="later" title="Snoozed and old" aside={parts.join(", ")} open={laterOpen} onToggle={() => setLaterOpen((v) => !v)}>
-        {moves.stale.length > 0 && (
-          <div data-testid="fy-stale">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 text-xs text-fg-muted">
-              <span>Nothing has moved on {moves.stale.length === 1 ? "this one" : `these ${moves.stale.length}`} for a month or more.</span>
-              <button type="button" onClick={() => void dismissStale()} className={buttonClass("secondary", "sm")} data-testid="fy-stale-dismiss">
-                Put {moves.stale.length === 1 ? "it" : "them all"} away
-              </button>
-            </div>
-            <div className="divide-y divide-line border-t border-line">
-              {moves.stale.map((i) => (
-                <MoveRow key={i.key} move={{ item: i, more: [] }} group="answer" focused={focusKey === i.key} a={rowActions} />
-              ))}
-            </div>
-          </div>
-        )}
-        {[...snoozed, ...otherLater].map((l) => (
-          <LaterRow key={l.key} l={l} onBack={() => void foryouApi.mark({ key: l.key, action: "undo" }).then(() => { forYouChanged(); return load(true); }, () => toast("That couldn't be saved. Try again.", "error"))} />
-        ))}
-      </Fold>
-    );
-  };
 
   const suggestedRow = (r: { key: string; item: NeedItem | null; s: Suggestion | null }) => <SuggestedRow key={`s:${r.key}`} item={r.item} s={r.s} said={r.s ? local[r.s.key] ?? null : null} focused={focusKey === r.key} a={sugActions} />;
 
-  const meta = data?.sprint.meta;
-  const right = (k: "working" | "sprint") => {
-    if (!data) return null;
-    if (k === "working")
-      return atWork.length || pausedRuns.length ? (
-        <div className="space-y-6">
-          {atWork.length > 0 && (
-            <SideSection id="working" title="CoderHelm is working for you" count={atWork.length}>
-              <WorkCard working={atWork} />
-            </SideSection>
-          )}
-          {pausedRuns.length > 0 && (
-            <SideSection id="paused" title="Paused" count={pausedRuns.length} lead="CoderHelm has no question for you about these.">
-              <WorkCard working={pausedRuns} />
-            </SideSection>
-          )}
-        </div>
-      ) : null;
+  // ── The three groups ──────────────────────────────────────────────
+  const yoursNode = (() => {
+    if (!turns || (!turns.yours.length && !turns.bundles.length)) return null;
+    const n = turns.count - (turns.next ? 1 + turns.next.move.more.length : 0);
     return (
-      <SideSection
-        id="sprint"
-        title="Your sprint"
-        count={data.sprint.state === "ok" && data.sprint.tickets.length ? data.sprint.tickets.length : undefined}
-        lead={meta?.name ? [meta.name, daysLeftWords(meta.end_date)].filter(Boolean).join(", ") : undefined}
-      >
-        <SprintCard
-          sprint={data.sprint}
-          shownAbove={shownAbove}
-          gives={gives}
-          said={local}
-          a={sugActions}
-          onGive={(keys, planFirst) => setGive({ keys, planFirst })}
-          link={jiraLinkNode}
-        />
-      </SideSection>
+      <TurnSection
+        id="needs"
+        title="Yours now"
+        count={n}
+        cap={5}
+        rows={turns.yours.map((r) => <YourLine key={r.move.item.key} row={r} focused={focusKey === r.move.item.key} a={rowActions} />)}
+        tail={turns.bundles.map((b) => <BundleLine key={b.id} b={b} />)}
+      />
     );
-  };
+  })();
+  const waitingNode =
+    turns && show("waiting") && (turns.waiting.length > 0 || turns.summaries.length > 0) ? (
+      <TurnSection
+        id="waiting"
+        title="Waiting on others"
+        count={turns.waiting.length}
+        cap={3}
+        rows={[...turns.summaries.map((s) => <SummaryLine key={s.key} s={s} />), ...turns.waiting.map((w) => <WaitLine key={w.key} w={w} onNudge={(x) => void nudge(x)} onUnnudge={(x) => void unnudge(x)} />)]}
+      />
+    ) : null;
+  const workingNode =
+    turns && show("working") && turns.working.length > 0 ? (
+      <TurnSection id="working" title="CoderHelm is working" count={turns.working.length} cap={3} lead="Nothing to do here. It asks above when it needs you." rows={turns.working.map((w) => <WorkLine key={w.kind === "run" ? w.work.run_id : w.item.key} at={w} />)} />
+    ) : null;
+
+  // ── Folded at the bottom: everything that isn't a turn ──────────────
+  const meta = data?.sprint.meta;
+  const offers = (data?.suggestions ?? []).filter((s) => s.kind === "give" && !local[s.key]).length;
+  const sprintAside = (() => {
+    if (!data) return "";
+    const s = data.sprint;
+    if (s.state === "not_linked") return "Link Jira to see it";
+    if (s.state !== "ok") return s.state === "unavailable" ? "Not here yet" : "Couldn't be read";
+    const open = s.tickets.filter((t) => t.status_category !== "done").length;
+    return [open ? `${open} open` : "No open tickets", offers ? `CoderHelm can take ${offers}` : "", meta?.name ? [meta.name, daysLeftWords(meta.end_date)].filter(Boolean).join(", ") : ""].filter(Boolean).join(" · ");
+  })();
+  const laterParts = [
+    snoozed.length ? `${snoozed.length} snoozed` : "",
+    moves?.stale.length ? `${moves.stale.length} quiet for over ${STALE_DAYS} days` : "",
+    otherLater.length ? `${otherLater.length} for later` : "",
+  ].filter(Boolean);
+
+  const folds = data && moves && (
+    <div className="flex flex-col gap-3" data-testid="fy-more">
+      {show("sprint") && (
+        <Fold id="sprint" title="Your sprint" aside={sprintAside} open={sprintOpen || (data.sprint.state === "not_linked" && !!data.accounts.jira.suggestion)} onToggle={() => setSprintOpen((v) => !v)}>
+          <div className="p-3">
+            <SprintCard sprint={data.sprint} shownAbove={shownAbove} gives={gives} said={local} a={sugActions} onGive={(keys, planFirst) => setGive({ keys, planFirst })} link={jiraLinkNode} />
+          </div>
+        </Fold>
+      )}
+      {suggestedRows.length > 0 && (
+        <Fold id="suggested" title="Reviews you could pick up" aside={`${suggestedRows.length} with no reviewer yet`} open={suggestedOpen} onToggle={() => setSuggestedOpen((v) => !v)}>
+          {suggestedRows.map(suggestedRow)}
+        </Fold>
+      )}
+      {show("later") && (moves.later.length > 0 || moves.stale.length > 0) && (
+        <Fold id="later" title="Older and snoozed" aside={laterParts.join(", ")} open={laterOpen} onToggle={() => setLaterOpen((v) => !v)}>
+          {moves.stale.length > 0 && (
+            <div data-testid="fy-stale">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 text-xs text-fg-muted">
+                <span>Nothing has moved on {moves.stale.length === 1 ? "this one" : `these ${moves.stale.length}`} for a month or more.</span>
+                <button type="button" onClick={() => void dismissStale()} className={buttonClass("secondary", "sm")} data-testid="fy-stale-dismiss">
+                  Put {moves.stale.length === 1 ? "it" : "them all"} away
+                </button>
+              </div>
+              <ul className="divide-y divide-line border-t border-line">
+                {moves.stale.map((i) => (
+                  <YourLine key={i.key} row={{ move: { item: i, more: [] }, group: "answer" }} focused={focusKey === i.key} a={rowActions} />
+                ))}
+              </ul>
+            </div>
+          )}
+          {[...snoozed, ...otherLater].map((l) => (
+            <LaterRow key={l.key} l={l} onBack={() => void foryouApi.mark({ key: l.key, action: "undo" }).then(() => { forYouChanged(); return load(true); }, () => toast("That couldn't be saved. Try again.", "error"))} />
+          ))}
+        </Fold>
+      )}
+      {data.unowned && data.unowned.count > 0 && <UnownedLine u={data.unowned} />}
+      {show("stats") && !githubOff && !data.fallback && (
+        <Fold id="stats" title="Your numbers" aside="Only you see them" open={statsOpen} onToggle={() => setStatsOpen((v) => !v)}>
+          <div className="p-3">
+            <NumbersCard stats={data.stats} />
+          </div>
+        </Fold>
+      )}
+      {show("accounts") && (
+        <div className="px-1 pt-2">
+          <AccountsLine accounts={data.accounts} onManage={() => setAccountsOpen(true)} />
+        </div>
+      )}
+    </div>
+  );
 
   const line = (() => {
-    if (!data || !moves) return null;
-    if (githubOff && !moves.count) return <>Link your GitHub account to see what is waiting on you.</>;
-    const working = atWork.length > 0 && (
-      <>
-        {" "}
-        CoderHelm is working on <b className="font-semibold text-fg-strong">{atWork.length}</b> of your tickets.
-      </>
-    );
-    if (!moves.count) return prsFailed ? <>Your pull requests couldn&rsquo;t be checked just now.{working}</> : <>Nothing is your move right now.{working}</>;
-    return (
-      <>
-        <b className="font-semibold text-fg-strong">{moves.count}</b> {moves.count === 1 ? "thing is" : "things are"} your move.{working}
-      </>
-    );
+    if (!data || !turns) return null;
+    if (githubOff && !turns.count) return <>Link your GitHub account to see what is waiting on you.</>;
+    if (!turns.count && prsFailed) return <>Your pull requests couldn&rsquo;t be checked just now.</>;
+    return <>{statusWords(turns)}</>;
   })();
   const updating2 = !!data?.kept?.updating || !!data?.kept?.stale;
 
@@ -815,15 +760,15 @@ function ForYouPageBody() {
           </span>
         }
       />
-      <div ref={root} className="min-w-0">
+      <div ref={root} className="min-w-0 max-w-3xl">
         {loading && !data && <Loading />}
         {error && !data && (
           <Problem title="For you couldn't be read" onRetry={() => void load()} testId="fy-error">
             {error} Nothing was changed. It usually works on the next try.
           </Problem>
         )}
-        {data && (
-          <div className="space-y-6">
+        {data && moves && turns && (
+          <div className="flex flex-col gap-8">
             {(data.fallback || failed.length > 0 || linkNote) && (
               <div className="space-y-1">
                 {data.fallback && (
@@ -843,39 +788,38 @@ function ForYouPageBody() {
                 )}
               </div>
             )}
-            <div className="grid min-w-0 items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-              <div className="flex min-w-0 flex-col gap-4">
-                {githubOff && (
-                  <SectionBoundary name="foryou:connect">
-                    <ConnectGitHub />
-                  </SectionBoundary>
-                )}
-                {leftKeys.map((k) => (
-                  <SectionBoundary key={k} name={`foryou:${k}`}>
-                    {k === "needs" && githubOff && !moves?.count ? null : left(k)}
-                  </SectionBoundary>
-                ))}
-                {data.unowned && data.unowned.count > 0 && <UnownedLine u={data.unowned} />}
+            {githubOff && (
+              <SectionBoundary name="foryou:connect">
+                <ConnectGitHub />
+              </SectionBoundary>
+            )}
+            <SectionBoundary name="foryou:next">
+              {turns.next ? (
+                <UpNext move={turns.next.move} reason={turns.next.reason} focused={focusKey === turns.next.move.item.key} a={rowActions} />
+              ) : (
+                <Quiet
+                  failed={prsFailed}
+                  off={githubOff}
+                  working={runsAtWork}
+                  longest={longest ?? null}
+                  who={longest ? whoHas(longest) : ""}
+                  onNudge={longest?.pr && longest.nudge?.to && !longest.nudge.sent ? () => void nudge(longest) : undefined}
+                />
+              )}
+            </SectionBoundary>
+            {(yoursNode || waitingNode || workingNode) && (
+              <div className="flex flex-col gap-8">
+                <SectionBoundary name="foryou:needs">{yoursNode}</SectionBoundary>
+                <SectionBoundary name="foryou:waiting">{waitingNode}</SectionBoundary>
+                <SectionBoundary name="foryou:working">{workingNode}</SectionBoundary>
               </div>
-              <aside aria-label="CoderHelm's work, your sprint and your numbers" className="flex min-w-0 flex-col gap-8">
-                {rightKeys.map((k) => (
-                  <SectionBoundary key={k} name={`foryou:${k}`}>
-                    {right(k)}
-                  </SectionBoundary>
-                ))}
-                {layout.rail.filter(show).map((r) => (
-                  <SectionBoundary key={r} name={`foryou:${r}`}>
-                    {r === "accounts" ? (
-                      <AccountsLine accounts={data.accounts} onManage={() => setAccountsOpen(true)} />
-                    ) : githubOff || data.fallback ? null : (
-                      <SideSection id="stats" title="Your numbers">
-                        <NumbersCard stats={data.stats} />
-                      </SideSection>
-                    )}
-                  </SectionBoundary>
-                ))}
-              </aside>
-            </div>
+            )}
+            {!data.fallback && (stuck === null || decisions === null) && (
+              <p className="text-xs text-fg-muted" aria-busy="true" data-testid="fy-more-loading">
+                {data.decisions_read?.plans && data.decisions_read.security ? "Still reading what Navigator finds stuck. It arrives in its place." : "Still reading plans, security findings and Navigator. They arrive in their place."}
+              </p>
+            )}
+            <SectionBoundary name="foryou:more">{folds}</SectionBoundary>
           </div>
         )}
       </div>
@@ -942,33 +886,28 @@ function named(d: ForYou): ForYou {
   return { ...d, needs: { ...d.needs, fix: d.needs.fix.map((i) => (i.ticket && i.title === i.ticket ? { ...i, title: titles.get(i.ticket) ?? i.title } : i)) } };
 }
 
-/** Narrower than `md:`; false on the server and the first paint. */
-function usePhone(): boolean {
-  const [phone, setPhone] = useState(false);
-  useEffect(() => {
-    const q = window.matchMedia("(max-width: 767px)");
-    const on = () => setPhone(q.matches);
-    on();
-    q.addEventListener("change", on);
-    return () => q.removeEventListener("change", on);
-  }, []);
-  return phone;
-}
-
-/** Nothing is your move: said once, with the one thing that may be worth a nudge. */
-function Quiet({ failed, off, longest, who, onNudge }: { failed: boolean; off: boolean; longest: WaitingItem | null; who: string; onNudge?: () => void }) {
+/** Nothing is your move: said plainly, with what CoderHelm is doing and the one thing that may be worth a nudge. */
+function Quiet({ failed, off, working, longest, who, onNudge }: { failed: boolean; off: boolean; working: number; longest: WaitingItem | null; who: string; onNudge?: () => void }) {
   if (off) return null;
   return (
-    <div className="rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="fy-quiet">
+    <section aria-labelledby="h-quiet" className="rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="fy-quiet">
       {failed ? (
         <>
-          <h2 className="text-lg font-semibold text-fg-strong">Your pull requests couldn&rsquo;t be checked just now</h2>
+          <h2 id="h-quiet" className="text-lg font-semibold text-fg-strong">Your pull requests couldn&rsquo;t be checked just now</h2>
           <p className="mt-1 text-sm text-fg-secondary">GitHub is slow to answer. This page looks again by itself.</p>
         </>
       ) : (
         <>
-          <h2 className="text-lg font-semibold text-fg-strong">You&rsquo;re clear</h2>
-          <p className="mt-1 text-sm text-fg-secondary">No reviews asked of you, no pull requests sent back, no questions from CoderHelm.</p>
+          <h2 id="h-quiet" className="flex items-center gap-2 text-lg font-semibold text-fg-strong">
+            <span aria-hidden="true" className="text-good">
+              <CheckIcon />
+            </span>
+            Nothing needs you
+          </h2>
+          <p className="mt-1 text-sm text-fg-secondary" data-testid="fy-quiet-working">
+            No reviews asked of you, no pull requests sent back, no questions from CoderHelm.{" "}
+            {working > 0 ? `CoderHelm is working on ${working} ${working === 1 ? "thing" : "things"} for you, listed below.` : "CoderHelm isn't working on anything for you right now."}
+          </p>
         </>
       )}
       {longest && (
@@ -987,7 +926,7 @@ function Quiet({ failed, off, longest, who, onNudge }: { failed: boolean; off: b
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -1027,28 +966,16 @@ function LaterRow({ l, onBack }: { l: LaterItem; onBack: () => void }) {
 /** The page's own shape while it loads: the real section names where they will be. */
 function Loading() {
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]" aria-busy="true" data-testid="fy-loading">
-      <div className="space-y-8">
-        <div className="rounded-lg border border-line bg-surface p-4 sm:p-5">
-          <SectionHeading>Up next</SectionHeading>
-          <Skeleton className="mt-3 h-5 w-4/5" />
-          <Skeleton className="mt-2 h-4 w-3/5" />
-          <Skeleton className="mt-4 h-9 w-24" />
-        </div>
-        <div>
-          <SectionHeading>Also waiting on you</SectionHeading>
-          <Skeleton className="mt-3 h-72 w-full" />
-        </div>
+    <div className="space-y-8" aria-busy="true" data-testid="fy-loading">
+      <div className="rounded-lg border border-line bg-surface p-4 sm:p-5">
+        <SectionHeading>Do this next</SectionHeading>
+        <Skeleton className="mt-3 h-5 w-4/5" />
+        <Skeleton className="mt-2 h-4 w-3/5" />
+        <Skeleton className="mt-4 h-9 w-24" />
       </div>
-      <div className="space-y-8">
-        <div>
-          <SectionHeading>CoderHelm is working for you</SectionHeading>
-          <Skeleton className="mt-3 h-32 w-full" />
-        </div>
-        <div>
-          <SectionHeading>Your sprint</SectionHeading>
-          <Skeleton className="mt-3 h-56 w-full" />
-        </div>
+      <div>
+        <SectionHeading>Yours now</SectionHeading>
+        <Skeleton className="mt-3 h-40 w-full" />
       </div>
     </div>
   );

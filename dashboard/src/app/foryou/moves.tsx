@@ -36,7 +36,7 @@ interface Choice {
 }
 
 /** The row's one button and the rest, after a fix someone already started takes the lead. */
-function choicesOf(item: NeedItem, canAct: boolean): { main: Choice | null; more: Choice[] } {
+export function choicesOf(item: NeedItem, canAct: boolean): { main: Choice | null; more: Choice[] } {
   const main = item.on_it ? { label: "Open their fix", href: item.on_it.href } : item.action;
   const more = [...(item.on_it && item.action ? [item.action] : []), ...(item.more ?? [])].filter((m: Choice) => m.href || (m.op && canAct));
   return { main, more };
@@ -44,7 +44,7 @@ function choicesOf(item: NeedItem, canAct: boolean): { main: Choice | null; more
 
 const open = (href: string) => (isExternal(href) ? window.open(href, "_blank", "noopener") : window.location.assign(href));
 
-function menuOf(item: NeedItem, more: Choice[], a: MoveActions, ask: (op: ActOp) => void): MenuAction[] {
+export function menuOf(item: NeedItem, more: Choice[], a: MoveActions, ask: (op: ActOp) => void): MenuAction[] {
   const items: MenuAction[] = more.map((m) => ({
     label: m.label,
     disabled: !!a.acting,
@@ -62,7 +62,7 @@ function menuOf(item: NeedItem, more: Choice[], a: MoveActions, ask: (op: ActOp)
 }
 
 /** The one button: a link to the exact thing, or the sheet that does it here. */
-function MainButton({ item, main, primary, a }: { item: NeedItem; main: Choice; primary: boolean; a: MoveActions }) {
+export function MainButton({ item, main, primary, a }: { item: NeedItem; main: Choice; primary: boolean; a: MoveActions }) {
   const cls = `${buttonClass(primary ? "primary" : "secondary", primary ? "md" : "sm")} whitespace-nowrap`;
   const shared = { "data-testid": "fy-need-action", "data-primary": "", className: cls } as const;
   const give = !item.on_it && item.kind === "sprint_risk" && !!a.onGive && /give/i.test(main.label);
@@ -77,7 +77,7 @@ function MainButton({ item, main, primary, a }: { item: NeedItem; main: Choice; 
 }
 
 /** Revert and Merge ask once more before anything happens. */
-function Confirm({ op, onYes, onNo }: { op: ActOp; onYes: () => void; onNo: () => void }) {
+export function Confirm({ op, onYes, onNo }: { op: ActOp; onYes: () => void; onNo: () => void }) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-fg-secondary" data-testid="fy-confirm" role="group" aria-label={op === "revert" ? "Open a revert?" : "Merge now?"}>
       <span className="min-w-0 basis-full">{op === "revert" ? "Open a revert pull request? It is never merged for you." : "Merge this pull request now?"}</span>
@@ -96,7 +96,7 @@ const GOOD = new Set(["ready_to_merge", "approved_not_merged"]);
 /** The group's own title already says it. */
 const SAID = new Set(["needs_review"]);
 
-function Badge({ item }: { item: NeedItem }) {
+export function Badge({ item }: { item: NeedItem }) {
   if (item.suggested || SAID.has(item.kind) || !item.label || item.label === "Review requested") return null;
   const tone = BAD.has(item.kind) ? "border-bad-line bg-bad-soft text-bad" : GOOD.has(item.kind) ? "border-good-line bg-good-soft text-good" : "border-line-strong bg-control text-fg-secondary";
   return <span className={`rounded-sm border px-1.5 ${tone}`}>{item.label}</span>;
@@ -233,7 +233,7 @@ export function UpNext({ move, reason, focused, a }: { move: Move; reason: strin
         className={`min-w-0 rounded-lg border border-accent-line bg-accent-soft p-4 outline-none sm:p-5 ${focused ? "ring-1 ring-inset ring-line-emphasis" : ""}`}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <SectionHeading id="h-next">Up next</SectionHeading>
+          <SectionHeading id="h-next">Do this next</SectionHeading>
           {item.since && (
             <span className="text-xs text-fg-muted">
               Waiting <b className="font-medium text-fg">{waited(item.since)}</b>
@@ -249,6 +249,11 @@ export function UpNext({ move, reason, focused, a }: { move: Move; reason: strin
           {second && (
             <button type="button" onClick={() => ask(second.op as ActOp)} disabled={!!a.acting} aria-busy={a.acting?.key === item.key || undefined} data-testid="fy-act" data-op={second.op} className={`${buttonClass("secondary", "md")} whitespace-nowrap`}>
               {a.acting?.key === item.key ? `${second.label}…` : second.label}
+            </button>
+          )}
+          {!second && (
+            <button type="button" onClick={() => a.onSnooze(item, "tomorrow")} className={`${buttonClass("ghost", "md")} whitespace-nowrap`} data-testid="fy-next-later">
+              Not now
             </button>
           )}
           <MoreMenu compact buttonLabel={`More for ${item.where}`} items={menuOf(item, more.filter((m) => m !== second), a, ask)} />
@@ -302,7 +307,7 @@ export function MoveRow({ move, group, focused, a }: { move: Move; group: MoveGr
  */
 const SIDE_BY_SIDE = "md:max-lg:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_auto]";
 
-function Wait({ since }: { since: string | null | undefined }) {
+export function Wait({ since }: { since: string | null | undefined }) {
   const w = waited(since);
   return (
     <span className="whitespace-nowrap text-xs text-fg-muted text-numeric mr-auto md:max-lg:mr-0 md:max-lg:min-w-16 md:max-lg:text-right xl:mr-0 xl:min-w-16 xl:text-right">

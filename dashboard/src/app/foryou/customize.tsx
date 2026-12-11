@@ -1,55 +1,14 @@
 "use client";
 
-// Customize For you: which sections show and in what order, the right side's
-// cards, where CoderHelm opens, and the suggestion kinds you turned off.
-// Changes apply as they are made; only this person's page changes.
+// Customize For you: which parts show, where CoderHelm opens, and the
+// suggestion kinds you turned off. The order is fixed, so the page reads the
+// same way every day: Do this next, Yours now, Waiting on others, CoderHelm is
+// working, then the folded parts. Changes apply as they are made; only this
+// person's page changes.
 
-import { ChevronRightIcon } from "@/components/icons";
 import { Modal, ModalFooter } from "@/components/modal";
 import { buttonClass, focusRing } from "@/components/ui";
-import { DEFAULT_LAYOUT, LANDINGS, RAIL, SECTIONS, type Layout } from "@/lib/foryou";
-
-function move<T>(list: T[], i: number, by: number): T[] {
-  const j = i + by;
-  if (j < 0 || j >= list.length) return list;
-  const next = [...list];
-  [next[i], next[j]] = [next[j], next[i]];
-  return next;
-}
-
-function Rows<K extends string>({ list, labels, layout, onChange, group }: { list: K[]; labels: { key: K; label: string }[]; layout: Layout; onChange: (order: K[], hidden: string[]) => void; group: string }) {
-  return (
-    <ul className="space-y-2">
-      {list.map((k, i) => {
-        const label = labels.find((l) => l.key === k)?.label ?? k;
-        const shown = !layout.hidden.includes(k);
-        return (
-          <li key={k} data-testid="fy-customize-row" data-section={k} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2">
-            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-              <input
-                type="checkbox"
-                checked={shown}
-                onChange={(e) => onChange(list, e.target.checked ? layout.hidden.filter((h) => h !== k) : [...layout.hidden, k])}
-                className={`h-4 w-4 ${focusRing}`}
-              />
-              <span className="text-sm text-fg-strong">{label}</span>
-            </label>
-            <button type="button" aria-label={`Move ${label} up`} disabled={i === 0} onClick={() => onChange(move(list, i, -1), layout.hidden)} className={buttonClass("ghost", "sm")} data-testid={`fy-up-${group}`}>
-              <span aria-hidden="true" className="inline-block -rotate-90">
-                <ChevronRightIcon />
-              </span>
-            </button>
-            <button type="button" aria-label={`Move ${label} down`} disabled={i === list.length - 1} onClick={() => onChange(move(list, i, 1), layout.hidden)} className={buttonClass("ghost", "sm")} data-testid={`fy-down-${group}`}>
-              <span aria-hidden="true" className="inline-block rotate-90">
-                <ChevronRightIcon />
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+import { DEFAULT_LAYOUT, HIDEABLE, LANDINGS, type Layout } from "@/lib/foryou";
 
 export function Customize({
   open,
@@ -86,12 +45,26 @@ export function Customize({
     >
       <div className="space-y-5">
         <div>
-          <h3 className="mb-2 text-section-title text-fg">Sections</h3>
-          <Rows list={layout.order} labels={SECTIONS} layout={layout} group="sections" onChange={(order, hidden) => onChange({ ...layout, order, hidden })} />
-        </div>
-        <div>
-          <h3 className="mb-2 text-section-title text-fg">Right side</h3>
-          <Rows list={layout.rail} labels={RAIL} layout={layout} group="rail" onChange={(rail, hidden) => onChange({ ...layout, rail, hidden })} />
+          <h3 className="mb-1 text-section-title text-fg">Show on your page</h3>
+          <p className="mb-2 text-xs text-fg-muted">Do this next and Yours now always show. The order stays the same so the page reads the same way every day.</p>
+          <ul className="space-y-2">
+            {HIDEABLE.map(({ key, label }) => {
+              const shown = !layout.hidden.includes(key);
+              return (
+                <li key={key} data-testid="fy-customize-row" data-section={key} className="rounded-lg border border-line px-3 py-2">
+                  <label className="flex min-w-0 cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={shown}
+                      onChange={(e) => onChange({ ...layout, hidden: e.target.checked ? layout.hidden.filter((h) => h !== key) : [...layout.hidden, key] })}
+                      className={`h-4 w-4 ${focusRing}`}
+                    />
+                    <span className="text-sm text-fg-strong">{label}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
         </div>
         <fieldset>
           <legend className="mb-2 text-section-title text-fg">Open CoderHelm on</legend>

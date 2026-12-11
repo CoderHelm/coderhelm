@@ -87,7 +87,7 @@ function WorkRow({ w }: { w: Work }) {
 }
 
 /** A ticket waiting for another one: start it now, change what it waits for (in Navigator), or cancel. */
-function WaitActions({ ticket }: { ticket: string }) {
+export function WaitActions({ ticket }: { ticket: string }) {
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const [busy, setBusy] = useState(false);
