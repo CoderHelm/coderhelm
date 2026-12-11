@@ -428,6 +428,7 @@ export default function Home() {
       <ShotSection id="pull-requests" />
       <ShotSection id="navigator" />
       <ShotSection id="rewards" />
+      <ShotSection id="token-limits" />
       <HowItWorks />
       <ARealOne />
       <AfterThePullRequest />

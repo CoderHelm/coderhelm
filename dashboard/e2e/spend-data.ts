@@ -113,6 +113,19 @@ export const TODAY = spend(
   [["review", "PR reviews", 48, limit({ spent_usd: 7, usual_day_usd: 5.5 })], ["run", "Ticket runs", 37, limit({ usd: 40, set_by_team: true, spent_usd: 5.2 })], ["memory", "Memory", 6], ["navigator", "Navigator", 5], ["reward_judge", "Reward judge", 4]],
 );
 
+/** The website's picture: the app map paused at its limit, ticket runs on the team's own. */
+export const SITE = spend(
+  {
+    period: "today", from: "2026-12-10T05:00:00+00:00", utc_days: null, month: null, compare: null,
+    top: [
+      spender({ repo: "acme/web", usd: 4.8, calls: 64 }),
+      spender({ kind: "run", repo: null, number: null, ticket: "ACME-123", title: "Let shoppers save a delivery note", run_id: "01JEXAMPLERUN0000000000001", session_id: null, features: ["Ticket runs"], usd: 4.2, calls: 81 }),
+    ],
+  },
+  [model("claude-opus-5-5", 612, [1.3, 0.65, 48, 2.6, 0.3]), model("claude-sonnet-5-5", 148, [0.2, 0.1, 5, 0.36, 0])],
+  [["app_map", "App map", 25.1, limit({ paused: true })], ["review", "PR reviews", 9.8], ["run", "Ticket runs", 8.2, limit({ usd: 40, set_by_team: true })], ["feedback", "PR follow-ups", 2.1], ["alert", "Alerts", 1.3]],
+);
+
 /** A busy day: seventeen features, most of them cents, one near its limit and a small one paused. */
 export const MANY = spend(
   {

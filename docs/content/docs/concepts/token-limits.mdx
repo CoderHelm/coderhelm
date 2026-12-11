@@ -1,6 +1,6 @@
 ---
 title: Token limits
-description: Monthly caps on new tokens, cache reads and cache writes, so a busy month never surprises you.
+description: Monthly caps for the team, limits on a single run, a daily limit for each feature, and where the tokens went in dollars.
 ---
 
 Your team pays Anthropic directly for the tokens CoderHelm uses. **Token limit** (under Account) sets monthly caps so usage can't run away.
@@ -19,7 +19,7 @@ A run re-reads the same code and instructions many times, so most of its input i
 
 - Leave a limit blank (or 0) for no limit.
 - Each limit is checked on its own. The first one reached pauses new work until the next month starts (UTC).
-- CoderHelm sends a warning email when a limit reaches 80%, and again at 100%.
+- CoderHelm sends a warning email when a limit reaches 80%, and again at 95% and 100%.
 - The status at the top of the page reads **Under the limits**, **Near a limit** or **Limit reached**.
 
 When a limit stops a ticket, CoderHelm comments on it. The comment names the limit that was reached (for example **cache write**), shows how much was used, and points to **Settings**, then **Token Limit**, where an admin can raise or clear it.
