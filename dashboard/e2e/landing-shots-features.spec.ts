@@ -56,6 +56,17 @@ test("prs-aging: how old every open pull request is", async ({ page }) => {
   await capture(page, "prs-aging", panel);
 });
 
+// The overview's headline figure: merged and kept a week, people and
+// CoderHelm stacked, the settling weeks lighter, and its two supporting cards.
+test("prs-kept: merged and kept, a week", async ({ page }) => {
+  await mockOverview(page, "normal");
+  await page.goto("/prs/overview");
+  const panel = page.getByTestId("overview-kept");
+  await expect(panel).toBeVisible();
+  await panel.scrollIntoViewIfNeeded();
+  await capture(page, "prs-kept", panel);
+});
+
 // The Strategies and earned budget board on the Learning page.
 const row = (key: string, label: string, over: Record<string, unknown> = {}) => ({
   key, label, proposed: false, retired: false, pinned: false, factor: 1, per_dollar: 0.6, spread: 0.1, settled: 20, provisional: 2, tries: 24, dollars: 40, under_sampled: false, why: "", ...over,
