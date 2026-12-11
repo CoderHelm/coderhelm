@@ -121,3 +121,60 @@ export function fateCounts(t: MergeTally): { fate: "dropped" | "cleaned_up" | "r
     ] as const
   ).filter((x) => x.n > 0).map((x) => ({ ...x }));
 }
+
+const COMMIT_TYPES = "feat|fix|chore|docs|refactor|test|tests|perf|build|ci|style|revert|deps";
+const TICKET = /^\[?([A-Z][A-Z0-9]+-\d+)\]?[:\s-]+/;
+const CONVENTIONAL = new RegExp(`^(?:${COMMIT_TYPES})(?:\\([^)]*\\))?!?:\\s*`, "i");
+
+/** A title as a person reads it: a "fix(cart):" prefix dropped, a ticket key kept apart to show muted. */
+export function cleanTitle(title: string): { ticket: string | null; text: string } {
+  let t = title.trim();
+  let ticket: string | null = null;
+  for (let i = 0; i < 3; i++) {
+    const k = TICKET.exec(t);
+    if (k && !ticket) {
+      ticket = k[1];
+      t = t.slice(k[0].length);
+      continue;
+    }
+    const c = CONVENTIONAL.exec(t);
+    if (c && c[0].length < t.length) {
+      t = t.slice(c[0].length);
+      continue;
+    }
+    break;
+  }
+  return { ticket, text: t ? t[0].toUpperCase() + t.slice(1) : title };
+}
+
+/** The org every key here shares, when there is exactly one: rows then say "web#12", not "acme/web#12". */
+export function sharedOrg(keys: string[]): string | null {
+  const orgs = new Set(keys.map((k) => k.split("/")[0]));
+  return orgs.size === 1 ? [...orgs][0] : null;
+}
+
+/** "web#12" when the org is shared, else the whole key. */
+export function shortKey(key: string, org: string | null): string {
+  return org && key.startsWith(`${org}/`) ? key.slice(org.length + 1) : key;
+}
+
+/** The one thing to do on a pull request of a group, and where it is done on GitHub. */
+export function actionOf(code: string, url: string | null | undefined): { words: string; href: string } | null {
+  if (!url) return null;
+  switch (code) {
+    case "ready":
+      return { words: "Merge", href: url };
+    case "needs_answer":
+      return { words: "Answer", href: url };
+    case "conflicts":
+      return { words: "Update branch", href: url };
+    case "checks_failing":
+      return { words: "Open checks", href: `${url}/checks` };
+    case "review":
+      return { words: "Review", href: `${url}/files` };
+    case "changes":
+      return { words: "Open", href: url };
+    default:
+      return { words: "Open", href: url };
+  }
+}

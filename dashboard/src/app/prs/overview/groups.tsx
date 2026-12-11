@@ -6,12 +6,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { OverviewGroup, OverviewPr, PrsOverview } from "@/lib/api";
+import { api, type OverviewGroup, type OverviewPr, type PrRow, type PrsOverview } from "@/lib/api";
 import { cardClass, SectionHeading } from "@/components/page";
 import { ShapeIcon } from "@/components/list";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { InlineCode } from "@/components/inline-code";
-import { durWords, listHref, lookOf, prHref, type Scope, waitedWords } from "./model";
+import { actionOf, cleanTitle, durWords, listHref, lookOf, prHref, type Scope, sharedOrg, shortKey, waitedWords } from "./model";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -97,7 +97,7 @@ export function Headline({ o, scope }: { o: PrsOverview; scope: Scope }) {
   );
 }
 
-function Copy({ text }: { text: string }) {
+function Copy({ text, keyText }: { text: string; keyText: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -109,92 +109,189 @@ function Copy({ text }: { text: string }) {
           window.setTimeout(() => setDone(false), 2000);
         });
       }}
-      aria-label={`Copy the comment ${text}`}
+      title={`Copies the comment ${text}: post it on ${keyText} and CoderHelm fixes it`}
+      aria-label={`Copy the comment ${text} for ${keyText}`}
       data-testid="copy-ask"
     >
-      {done ? "Copied" : "Copy the comment"}
+      {done ? "Copied" : "Ask CoderHelm"}
     </button>
   );
 }
 
-/** One pull request: its title, who has to act, how long it has waited, and what is special about it. */
-export function PrLine({ p, scope, code }: { p: OverviewPr; scope: Scope; code: string }) {
-  const waited = p.waited_secs != null ? durWords(p.waited_secs) : waitedWords(p.waiting_since);
-  const who = p.owner ? `@${p.owner}` : p.who ?? "";
+/** One row, the same shape whichever group it is in. */
+export interface RowData {
+  key: string;
+  title: string;
+  url?: string | null;
+  /** One short status: "Nobody has reviewed it", "test fails". */
+  note?: string | null;
+  who?: string | null;
+  waited?: string | null;
+  ask?: string | null;
+}
+
+/** An overview pull request as a row. */
+export function rowOf(p: OverviewPr): RowData {
+  return {
+    key: p.key,
+    title: p.title,
+    url: p.url,
+    note: p.note || null,
+    who: p.owner ? `@${p.owner}` : p.who ?? null,
+    waited: p.waited_secs != null ? durWords(p.waited_secs) : waitedWords(p.waiting_since),
+    ask: p.ask,
+  };
+}
+
+/** A list row as an overview row, for the ones past the first few. */
+export function rowOfList(r: PrRow): RowData {
+  const status = String(r.status ?? "");
+  const from = r.next?.from?.find((f) => f.startsWith("person:") || f.startsWith("team:"));
+  const note =
+    status === "ready"
+      ? r.approval?.text
+      : status === "checks_failing"
+        ? r.checks?.required_failed?.length
+          ? `${r.checks.required_failed[0]} fails`
+          : "A check fails"
+        : status === "conflicts"
+          ? `Clashes with ${r.base || "its base"}`
+          : status === "review"
+            ? r.reviews?.requested?.length
+              ? `Asked @${r.reviews.requested[0]}`
+              : "Nobody was asked"
+            : null;
+  return {
+    key: r.key,
+    title: r.title,
+    url: r.url,
+    note: note || null,
+    who: from ? `@${from.replace(/^(person|team):/, "")}` : null,
+    waited: waitedWords(r.waiting_since),
+  };
+}
+
+/** The row's layout: one line wide; on a phone the title, then its meta and button. */
+const LINE = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:flex-nowrap";
+const TITLE = "min-w-0 flex-1 basis-full truncate text-sm sm:basis-auto";
+const META = "flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-fg-muted sm:flex-none";
+
+/** One pull request on one line: its title (a ticket key muted before it), where it is, one status, who it waits on, how long, and one button. */
+export function PrLine({ p, scope, code, org }: { p: RowData; scope: Scope; code: string; org: string | null }) {
+  const { ticket, text } = cleanTitle(p.title);
+  const where = shortKey(p.key, org);
+  const act = actionOf(code, p.url);
   return (
-    <li className="flex min-w-0 flex-col gap-1 py-2.5" data-testid="group-pr">
-      <div className="min-w-0">
-        <Link href={prHref(p.key, scope)} className={`text-sm font-medium text-fg [overflow-wrap:anywhere] hover:underline ${focusRing}`}>
-          {p.title}
+    <li className={LINE} data-testid="group-pr">
+      <div className={TITLE} title={p.title}>
+        <Link href={prHref(p.key, scope)} className={`rounded font-medium text-fg-strong hover:underline ${focusRing}`}>
+          {ticket && <span className="mr-1.5 font-normal text-fg-muted">{ticket}</span>}
+          {text}
         </Link>
-        <p className="mt-0.5 text-xs text-fg-muted [overflow-wrap:anywhere]">
-          <span>{p.key}</span>
-          {p.note && <span> · {p.note}</span>}
-          {p.ask && (
-            <span>
-              {" "}
-              · Ask CoderHelm: <InlineCode text={`\`${p.ask}\``} />
-            </span>
-          )}
-        </p>
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        {who && (
-          <span className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]" data-testid="pr-who">
-            {code === "ready" ? `Merge: ${who}` : who}
+      <div className={META}>
+        <span className="shrink-0 tabular-nums" title={p.key} data-testid="pr-key">
+          {where}
+        </span>
+        {p.note && (
+          <span className="min-w-0 max-w-64 truncate rounded-sm border border-line-strong px-1.5 text-fg-secondary max-sm:order-last" title={p.note} data-testid="pr-note">
+            {p.note}
           </span>
         )}
-        {waited && <span className="tabular-nums text-fg-muted">waited {waited}</span>}
-        {p.url && (
-          <a href={p.url} target="_blank" rel="noreferrer" className={linkButton} aria-label={`${code === "ready" ? "Merge" : "Open"} ${p.key} on GitHub`}>
-            {code === "ready" ? "Merge on GitHub" : "GitHub"}
-          </a>
+        {p.who && (
+          <span className="min-w-0 max-w-32 truncate text-fg-secondary max-sm:hidden" title={code === "ready" ? `${p.who} can merge it` : `Waiting on ${p.who}`} data-testid="pr-who">
+            {p.who}
+          </span>
         )}
-        {p.ask && <Copy text={p.ask} />}
+        {p.waited && <span className="shrink-0 tabular-nums">{p.waited}</span>}
+      </div>
+      <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
+        {p.ask ? (
+          <Copy text={p.ask} keyText={p.key} />
+        ) : (
+          act && (
+            <a href={act.href} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")} aria-label={`${act.words === "Merge" ? "Merge" : act.words} ${p.key} on GitHub`} data-testid="pr-action">
+              {act.words}
+            </a>
+          )
+        )}
       </div>
     </li>
   );
 }
 
-function GroupCard({ g, scope }: { g: OverviewGroup; scope: Scope }) {
+/** One group: its heading on one line, its first pull requests, and the rest opened in place. */
+function GroupBlock({ g, scope, org }: { g: OverviewGroup; scope: Scope; org: string | null }) {
   const look = lookOf(g.code);
+  const [rest, setRest] = useState<RowData[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const shown = new Set(g.prs.map((p) => p.key));
+  const more = async () => {
+    if (rest) {
+      setRest(null);
+      return;
+    }
+    setLoading(true);
+    setFailed(false);
+    try {
+      const page = await api.listPrs({ org: scope.org || undefined, repo: scope.repo || undefined, status: g.code, limit: 200 });
+      setRest(page.prs.filter((r) => !shown.has(r.key)).map(rowOfList));
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  };
   return (
-    <section id={`group-${g.code}`} aria-labelledby={`group-${g.code}-title`} className={`${cardClass} scroll-mt-20`} data-testid={`group-${g.code}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 id={`group-${g.code}-title`} className="flex items-center gap-2 text-base font-semibold text-fg-strong">
+    <section id={`group-${g.code}`} aria-labelledby={`group-${g.code}-title`} className="scroll-mt-20" data-testid={`group-${g.code}`}>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-line bg-canvas/40 px-4 pb-1.5 pt-3">
+        <h3 id={`group-${g.code}-title`} className="flex items-center gap-2 text-sm font-semibold text-fg-strong">
           <ShapeIcon shape={look.shape} tone={look.tone} />
           {g.label}
           <span className="font-normal tabular-nums text-fg-muted" data-testid="group-count">
             {g.count}
           </span>
         </h3>
-        {g.act && <p className="text-sm text-fg-secondary">{g.act}</p>}
+        <p className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="group-why">
+          {g.why}
+        </p>
       </div>
-      <p className="mt-1 text-sm text-fg-muted [overflow-wrap:anywhere]">{g.why}</p>
-      <ul className="mt-2 divide-y divide-line">
+      <ul className="divide-y divide-line">
         {g.prs.map((p) => (
-          <PrLine key={p.key} p={p} scope={scope} code={g.code} />
+          <PrLine key={p.key} p={rowOf(p)} scope={scope} code={g.code} org={org} />
+        ))}
+        {rest?.map((p) => (
+          <PrLine key={p.key} p={p} scope={scope} code={g.code} org={org} />
         ))}
       </ul>
       {g.more > 0 && (
-        <Link href={listHref(scope, [g.code])} className={`mt-2 inline-block ${linkButton}`} data-testid="group-more">
-          {g.more} more in the list
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-sm">
+          <button type="button" onClick={() => void more()} aria-expanded={!!rest} disabled={loading} className={`text-accent hover:underline disabled:opacity-60 ${focusRing}`} data-testid="group-more">
+            {loading ? "Reading…" : rest ? "Show fewer" : `${g.more} more`}
+          </button>
+          {(rest || failed) && (
+            <Link href={listHref(scope, [g.code])} className={`text-xs text-fg-muted underline decoration-line-emphasis underline-offset-4 hover:text-fg ${focusRing}`} data-testid="group-list">
+              {failed ? "Couldn't read them here: open them in the list" : "Open them in the list"}
+            </Link>
+          )}
+        </div>
       )}
     </section>
   );
 }
 
-/** The groups a person moves, biggest lever first: ready, an answer CoderHelm needs, then what is stuck or waits for a review. */
+/** The groups a person moves, biggest lever first, as one list: each group's heading inline, then its pull requests one per line. */
 export function Groups({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const mine = o.groups.filter((g) => !g.moving && g.code !== "draft" && g.code !== "unknown");
   if (!mine.length) return null;
+  const org = sharedOrg(o.groups.flatMap((g) => g.prs.map((p) => p.key)).concat(o.forgotten?.prs.map((p) => p.key) ?? []));
   return (
     <section aria-labelledby="groups-title" data-testid="overview-groups">
       <SectionHeading id="groups-title">What to do next</SectionHeading>
-      <div className="mt-3 grid gap-4 lg:grid-cols-2">
+      <div className="mt-3 overflow-hidden rounded-lg border border-line bg-surface" data-testid="groups-list">
         {mine.map((g) => (
-          <GroupCard key={g.code} g={g} scope={scope} />
+          <GroupBlock key={g.code} g={g} scope={scope} org={org} />
         ))}
       </div>
     </section>
@@ -221,7 +318,7 @@ export function Moving({ o, scope }: { o: PrsOverview; scope: Scope }) {
             </summary>
             <ul className="mt-1 divide-y divide-line">
               {g.prs.map((p) => (
-                <PrLine key={p.key} p={p} scope={scope} code={g.code} />
+                <PrLine key={p.key} p={rowOf(p)} scope={scope} code={g.code} org={sharedOrg(g.prs.map((x) => x.key))} />
               ))}
             </ul>
             {g.more > 0 && (
@@ -260,7 +357,7 @@ export function Forgotten({ o, scope }: { o: PrsOverview; scope: Scope }) {
           <summary className={`cursor-pointer rounded text-xs text-fg-muted hover:text-fg ${focusRing}`}>Show the oldest {Math.min(f.prs.length, f.count)}</summary>
           <ul className="mt-1 divide-y divide-line">
             {f.prs.map((p) => (
-              <PrLine key={p.key} p={p} scope={scope} code="forgotten" />
+              <PrLine key={p.key} p={rowOf(p)} scope={scope} code="forgotten" org={sharedOrg(f.prs.map((x) => x.key))} />
             ))}
           </ul>
         </details>
