@@ -839,6 +839,7 @@ function CoursePage() {
               <Decisions
                 rows={rows}
                 a={{
+                  mine: data.view === "mine",
                   where,
                   local,
                   byKey,

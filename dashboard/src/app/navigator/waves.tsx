@@ -31,7 +31,7 @@ export function Waves({ data, where, filters, onOpen, onAddRule }: { data: Cours
                 <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">{w.why}</p>
                 <div className="mt-3 grid items-start gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(16rem,100%),1fr))]">
                   {items.map((i) => (
-                    <TicketCard key={i.key} item={i} where={where} stuck={has("stuck", i.key)} late={has("late", i.key) ? (filters.find((x) => x.key === "late")?.label ?? "") : ""} noplan={has("noplan", i.key)} boxed onOpen={onOpen} />
+                    <TicketCard key={i.key} item={i} mine={data.view === "mine"} where={where} stuck={has("stuck", i.key)} late={has("late", i.key) ? (filters.find((x) => x.key === "late")?.label ?? "") : ""} noplan={has("noplan", i.key)} boxed onOpen={onOpen} />
                   ))}
                 </div>
               </div>

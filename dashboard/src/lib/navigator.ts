@@ -54,6 +54,8 @@ export interface CourseItem {
   deploy?: Record<string, string> | null;
   waits_on: { rule_id: string; text: string; met: boolean }[];
   status_line: string;
+  /** Why a person should do it, by the same rule as For you ("Security work is a judgment call."). Such a ticket is not in `unplanned`. */
+  for_person?: string | null;
   /** What the app map says the ticket touches ("Checkout journey", "Orders API"). */
   touches?: string[] | null;
 }

@@ -126,6 +126,35 @@ test("Mine counts plans from your tickets everywhere, even when the answer holds
   await expect(page.getByText("Needs a plan first.")).toHaveCount(2);
 });
 
+test("a ticket better for a person says so as For you does, and Plan them leaves it out", async ({ page }) => {
+  let keys: string[] = [];
+  await openCourse(page, "week", { width: 1440, height: 900 }, [], {
+    tweak: (d) => {
+      const three = d.items.filter((i) => i.stage === "to_plan" || i.stage === "ready").slice(0, 3);
+      keys = three.map((i) => i.key);
+      for (const i of three) Object.assign(i, { stage: "to_plan", waits_on: [] });
+      three[0].for_person = "Security work is a judgment call.";
+      Object.assign(d, { items: three, unplanned: keys.slice(1), unplanned_count: 2, stuck: [], suggestions: [], waves: [] });
+    },
+  }, "/navigator?view=mine");
+  await expect(page.locator('[data-fact="noplan"]')).toContainText("2");
+  const row = page.getByTestId("navigator-unplanned");
+  await expect(row.locator("h3")).toHaveText("2 of 3 tickets have no plan yet");
+  await expect(row).toContainText("1 more is better for you, so it is left out.");
+  const card = page.locator(`[data-testid=navigator-card][data-key="${keys[0]}"]`);
+  await expect(card.getByTestId("navigator-for-person")).toHaveText("Better for you");
+  await expect(card.getByTestId("navigator-noplan")).toHaveCount(0);
+  await expect(page.getByText("Better for you.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Needs a plan first.")).toHaveCount(2);
+  await page.getByTestId("navigator-unplanned-plan").click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText(keys[1]);
+  await expect(sheet).not.toContainText(keys[0]);
+  await page.keyboard.press("Escape");
+  await card.click();
+  await expect(page.getByTestId("navigator-plan")).toContainText("Better for a person. Security work is a judgment call.");
+});
+
 test("a conflict's title is the two tickets and which goes first; the files are under Why, each once", async ({ page }) => {
   const files = ["infra/prod.tf", "infra/staging.tf", "infra/dns.tf"];
   await openCourse(page, "week", { width: 1440, height: 900 }, [], {

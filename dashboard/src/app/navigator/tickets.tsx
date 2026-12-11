@@ -10,7 +10,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/icons";
 import { InlineCode } from "@/components/inline-code";
 import { inShort, waitingOn, type CourseItem } from "@/lib/navigator";
-import { groupsOf, type Group, type Filter, type Show } from "@/lib/navigator-plan";
+import { forPersonWords, groupsOf, type Group, type Filter, type Show } from "@/lib/navigator-plan";
 import { itemLink, type Where } from "./parts";
 
 /** Cards a column starts with, and more once a filter has narrowed the list. */
@@ -120,6 +120,8 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
   const wait = waitingOn(item);
   const started = item.stage !== "to_plan" && item.stage !== "ready";
   const who = item.assignee;
+  // Said until someone starts it, as For you does.
+  const person = !started && !!item.for_person;
   return (
     <Link
       href={itemLink(where, item.key)}
@@ -135,13 +137,18 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
         <span className="text-data whitespace-nowrap">{item.key}</span>
         {!(mine && who.kind === "person") && <span className={who.kind === "coderhelm" ? "text-accent" : "[overflow-wrap:anywhere]"}>{who.kind === "coderhelm" ? "CoderHelm" : who.kind === "nobody" ? "Nobody yet" : who.name || "A person"}</span>}
       </span>
-      {(stuck || late || noplan) && (
+      {(stuck || late || noplan || person) && (
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {stuck && <span className={`${FLAG} border-warn-line bg-warn-soft text-warn-strong`}>Stuck</span>}
           {late && <span className={`${FLAG} border-line-strong bg-control text-fg-secondary`}>{late}</span>}
           {noplan && (
             <span className={`${FLAG} border-line-strong text-fg-muted`} data-testid="navigator-noplan">
               No plan yet
+            </span>
+          )}
+          {person && (
+            <span className={`${FLAG} border-line-strong text-fg-muted`} data-testid="navigator-for-person">
+              {forPersonWords(mine)}
             </span>
           )}
         </span>

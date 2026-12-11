@@ -115,6 +115,9 @@ export interface Filter {
 /** The tickets with no plan, of those on the page; null when the server didn't say. */
 export const noPlanOf = (d: CourseData): Set<string> | null => (d.unplanned ? new Set(d.unplanned.filter((k) => d.items.some((i) => i.key === k))) : null);
 
+/** For you's own words for a ticket CoderHelm leaves to people. */
+export const forPersonWords = (mine: boolean) => (mine ? "Better for you" : "Better for a person");
+
 /** Every set the page counts, from one place, so a number and its list always agree. */
 export function filtersOf(d: CourseData): Filter[] {
   const here = new Set(d.items.map((i) => i.key));
@@ -162,7 +165,7 @@ export function groupsOf(items: CourseItem[], doneRead = true): Group[] {
 export type Decision =
   | { id: string; type: "stuck"; st: Stuck; item: CourseItem | undefined; s: CourseSuggestion | undefined }
   | { id: string; type: "suggestion"; s: CourseSuggestion }
-  | { id: string; type: "plan"; count: number; total: number; s: CourseSuggestion | undefined };
+  | { id: string; type: "plan"; count: number; total: number; forPeople: number; s: CourseSuggestion | undefined };
 
 /** Most urgent first: what a person holds up, then what is broken, then what only waits. */
 const STUCK_ORDER = ["needs_input", "checks_red", "merge_queue_failed", "run_stalled", "review_waiting", "approved_unmerged", "no_activity", "blocked_chain", "chain_at_risk"];
@@ -184,7 +187,7 @@ export function decisionsOf(d: CourseData): Decision[] {
     });
   // Counted from the page's own tickets, so on Mine it is yours and agrees with the filter.
   const count = noPlanOf(d)?.size ?? 0;
-  const plan: Decision[] = count > 0 ? [{ id: "plan", type: "plan", count, total: d.items.length, s: d.suggestions.find((x) => x.kind === "plan_more") }] : [];
+  const plan: Decision[] = count > 0 ? [{ id: "plan", type: "plan", count, total: d.items.length, forPeople: d.items.filter((i) => i.for_person).length, s: d.suggestions.find((x) => x.kind === "plan_more") }] : [];
   // The no-plan row carries the plan suggestion's action, so it is not a row of its own.
   const rest = d.suggestions.filter((s) => !used.has(s.id) && !(count > 0 && s.kind === "plan_more")).map((s) => ({ id: s.id, type: "suggestion" as const, s }));
   return [...stuck, ...rest.filter((r) => r.s.kind === "unblock"), ...plan, ...rest.filter((r) => r.s.kind !== "unblock")];
@@ -207,7 +210,7 @@ export function startNext(d: CourseData): Next[] {
     const wait = waitingOn(i);
     out.push({
       item: i,
-      why: wait ? wait.text : noplan?.has(i.key) ? "Needs a plan first." : ordered ? "Can start now." : "Nothing blocks it.",
+      why: wait ? wait.text : i.for_person ? `${forPersonWords(d.view === "mine")}.` : noplan?.has(i.key) ? "Needs a plan first." : ordered ? "Can start now." : "Nothing blocks it.",
     });
   };
   for (const [n, w] of d.waves.entries()) for (const k of w.keys) {

@@ -404,7 +404,7 @@ export function TicketDrawer({
           <section aria-labelledby="ticket-plan" className="space-y-2.5" data-testid="navigator-plan">
             <Heading id="ticket-plan">Plan</Heading>
             {!item.run ? (
-              <p className="text-sm text-fg-secondary">No plan yet. CoderHelm writes one when it takes the ticket.</p>
+              <p className="text-sm text-fg-secondary">{item.for_person ? `Better for a person. ${item.for_person}` : "No plan yet. CoderHelm writes one when it takes the ticket."}</p>
             ) : planError ? (
               <p className="text-sm text-fg-secondary">{planError}</p>
             ) : !plan ? (

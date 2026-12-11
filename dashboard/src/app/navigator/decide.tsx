@@ -21,6 +21,8 @@ const CAP = 5;
 const BAD = new Set(["checks_red", "merge_queue_failed", "run_stalled"]);
 
 export interface DecisionActions {
+  /** The viewer's own tickets are the ones shown. */
+  mine: boolean;
   where: Where;
   local: Record<string, Local>;
   byKey: Map<string, CourseItem>;
@@ -124,7 +126,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
   } else if (r.type === "plan") {
     title = r.count === r.total ? (r.total === 1 ? "This ticket has no plan yet" : `None of the ${r.total} tickets has a plan yet`) : `${r.count} of ${r.total} tickets ${r.count === 1 ? "has" : "have"} no plan yet`;
     badge = { label: "Planning", tone: plain };
-    detail = `${r.count === 1 ? "Its" : "Their"} place in the order is a guess until then. CoderHelm writes the plan and asks for your OK before it codes.`;
+    detail = `${r.count === 1 ? "Its" : "Their"} place in the order is a guess until then. CoderHelm writes the plan and asks for your OK before it codes.${r.forPeople ? ` ${r.forPeople} more ${r.forPeople === 1 ? "is" : "are"} better for ${a.mine ? "you" : "a person"}, so ${r.forPeople === 1 ? "it is" : "they are"} left out.` : ""}`;
     main = (
       <button type="button" onClick={() => (s ? a.onAccept(s) : a.onPlanAll())} data-testid="navigator-unplanned-plan" className={cls}>
         {r.count === 1 ? "Plan it" : "Plan them"}
