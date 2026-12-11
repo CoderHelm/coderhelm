@@ -319,6 +319,8 @@ test("insights: a headline, its evidence and what would help, each opening its p
     await expect(items.nth(i).getByTestId("insight-evidence")).toHaveText(it.evidence);
     await expect(items.nth(i).getByTestId("insight-help")).toContainText(it.help);
   }
+  // No person is named as the cause of a change.
+  await expect(page.getByTestId("overview-insights")).not.toContainText(" gave ");
   // No scorecards and no verdict chips on the face of the section.
   await expect(page.getByTestId("better-rate")).toHaveCount(0);
   await expect(page.getByTestId("overview-insights")).not.toContainText("Worse");

@@ -9585,7 +9585,7 @@
     "items": [
       {
         "count": 14,
-        "evidence": "Half of the 14 reviewed in the last 30 days waited longer than 20 hours; 3 waited more than a day. mei gave 11 first reviews in the 30 days before and 3 in the last 30.",
+        "evidence": "Half of the 14 reviewed in the last 30 days waited longer than 20 hours; 3 waited more than a day. One regular first reviewer went from 11 first reviews to 3.",
         "headline": "Pull requests in checkout now wait 20 hours for a first review, up from 3 hours.",
         "help": "Name who reviews checkout (a CODEOWNERS entry or a review rotation), so each new pull request has someone asked the day it opens.",
         "key": "repo_review_wait:acme/checkout",
