@@ -125,6 +125,7 @@ test("a long review says over an hour, never 60 min for any size", async ({ page
       b.needs.reviews = [[240, 24], [600, 60], [1200, 60], [0, 0]].map(([lines, minutes], i) => ({ ...r, key: `pr:acme/web#${700 + i}`, where: `acme/web#${700 + i}`, href: `https://github.com/acme/web/pull/${700 + i}`, pr: { repo: "acme/web", number: 700 + i }, size: lines ? { lines, minutes } : null })) as never;
     },
   });
+  await page.getByTestId("fy-section-needs").getByTestId("fy-show-more").click();
   const sizes = page.getByTestId("fy-size");
   await expect(sizes).toHaveCount(3);
   expect((await sizes.allInnerTexts()).sort()).toEqual(["1200 lines, over an hour", "240 lines, about 24 min", "600 lines, about an hour"]);
@@ -489,6 +490,7 @@ test("an empty sprint and an older Jira app each say so", async ({ page }) => {
 
 test("plans and security findings that wait on you are in the list and the count", async ({ page }) => {
   await openForYou(page, "busy", DESKTOP, [], { decisions: true });
+  await page.getByTestId("fy-section-needs").getByTestId("fy-show-more").click();
   await expect(page.locator("[data-testid=fy-need][data-kind=plan]")).toHaveCount(2);
   await expect(page.locator("[data-testid=fy-need][data-kind=security]")).toHaveCount(1);
   await expect(page.getByTestId("fy-status")).toContainText("9 things need you");
@@ -508,6 +510,8 @@ test("plans and findings already in the first answer are not asked for again, an
   expect(asked).toEqual([]);
   // The findings were too slow for the first answer: they come from their own endpoint.
   await openForYou(page, "busy", DESKTOP, [], { decisions: true, mutate: (b) => { b.needs.asks.push(plan); b.decisions_read = { plans: true, security: false }; } });
+  await expect(page.getByTestId("fy-status")).toContainText("8 things need you");
+  await page.getByTestId("fy-section-needs").getByTestId("fy-show-more").click();
   await expect(page.locator("[data-testid=fy-need][data-kind=security]")).toHaveCount(1);
   await expect(page.getByTestId("fy-status")).toContainText("8 things need you");
   expect(new Set(asked)).toEqual(new Set(["/api/security/findings"]));
