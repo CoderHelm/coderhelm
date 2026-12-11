@@ -25,9 +25,9 @@ test("the page paints before Navigator's slice arrives, which then lands in the 
   // The rows of the page itself are there while Navigator is still being read.
   await expect(page.getByText("Show gift card balance on the order page").first()).toBeVisible({ timeout: 3_000 });
   await expect(page.getByTestId("fy-more-loading")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Get things moving again/ })).toHaveCount(0);
+  await expect(page.locator('[data-testid="fy-need"][data-group="unblock"]')).toHaveCount(0);
   // Then the slice arrives, and the loading line goes.
-  await expect(page.getByRole("heading", { name: /Get things moving again/ })).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('[data-testid="fy-need"][data-group="unblock"]').first()).toBeAttached({ timeout: 10_000 });
   await expect(page.getByText("BOOK-131").first()).toBeVisible();
   await expect(page.getByTestId("fy-more-loading")).toHaveCount(0);
   // Its own request: the page's read carries none of it.

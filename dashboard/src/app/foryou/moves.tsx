@@ -106,7 +106,7 @@ export function Badge({ item }: { item: NeedItem }) {
 }
 
 /** The server's estimate stops at 60 minutes, which is 600 lines: past that only "over an hour" is true. */
-const readingTime = (s: { lines: number; minutes: number }) => (s.minutes < 60 ? `about ${s.minutes} min` : s.lines > 600 ? "over an hour" : "about an hour");
+export const readingTime = (s: { lines: number; minutes: number }) => (s.minutes < 60 ? `about ${s.minutes} min` : s.lines > 600 ? "over an hour" : "about an hour");
 
 /** The same for an older server, which says "2000 lines, about 60 min" itself. */
 const effortWords = (t: string) => t.replace(/^(\d+) lines, about 60 min$/, (_, n) => `${n} lines, ${readingTime({ lines: Number(n), minutes: 60 })}`);

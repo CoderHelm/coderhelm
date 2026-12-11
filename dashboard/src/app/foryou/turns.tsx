@@ -18,7 +18,7 @@ import { headline } from "@/lib/foryou-moves";
 import type { AtWork, Bundle, YourRow } from "@/lib/foryou-turns";
 import { courseHref } from "@/lib/navigator";
 import { changeStart } from "@/lib/start";
-import { Badge, choicesOf, Confirm, hasBadge, MainButton, menuOf, Wait, type MoveActions } from "./moves";
+import { Badge, choicesOf, Confirm, hasBadge, MainButton, menuOf, readingTime, Wait, type MoveActions } from "./moves";
 import { ago, Inline } from "./parts";
 
 const isExternal = (href: string | null | undefined) => !!href && href.startsWith("http");
@@ -53,7 +53,7 @@ export function TurnSection({ id, title, count, lead, rows, tail, cap }: { id: s
 
 /** The row's layout: on a wide screen one line, on a phone the title over its meta and button. */
 const LINE = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:flex-nowrap";
-const TITLE = "min-w-0 flex-1 basis-full truncate text-sm font-medium text-fg-strong sm:basis-auto";
+const TITLE = "relative min-w-0 flex-1 basis-full truncate text-sm font-medium text-fg-strong sm:basis-auto";
 const META = "flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-fg-muted max-sm:flex-1 sm:shrink-0";
 
 /** One thing that is yours: its tag, its title, where it is, how long it has waited, its button and its menu. */
@@ -102,7 +102,17 @@ export function YourLine({ row, focused, a }: { row: YourRow; focused: boolean; 
           <span className={`max-w-40 truncate ${hasBadge(item) ? "max-sm:hidden" : ""}`} title={item.where}>
             {item.where}
           </span>
+          {item.size && (
+            <span className="whitespace-nowrap max-sm:hidden" data-testid="fy-size">
+              {item.size.lines} {item.size.lines === 1 ? "line" : "lines"}, {readingTime(item.size)}
+            </span>
+          )}
           {extra > 0 && <span className="whitespace-nowrap">and {extra} like it</span>}
+          {item.admin && (
+            <span className="shrink-0 rounded-sm border border-line-strong px-1.5" data-testid="fy-admin">
+              Team admin
+            </span>
+          )}
           {item.on_it && <span className="whitespace-nowrap" data-testid="fy-on-it">{item.on_it.who} is on it</span>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -156,13 +166,18 @@ export function WaitLine({ w, onNudge, onUnnudge }: { w: WaitingItem; onNudge?: 
           on <span className="text-fg">{whoHas(w)}</span>
         </span>
         <span className="max-w-40 truncate max-sm:hidden">{w.where}</span>
+        {(w.notes ?? []).map((n) => (
+          <span key={n.text} className="max-w-48 truncate max-sm:hidden" title={n.text} data-testid="fy-note">
+            {n.text}
+          </span>
+        ))}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <Wait since={w.since} />
         {sent ? (
-          <span className="flex items-center gap-1 text-xs text-fg-muted" data-testid="fy-nudged">
-            <a href={sent.comment_url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-              {sent.mine ? "Nudged" : `@${sent.by} nudged`} {ago(new Date(sent.at * 1000).toISOString())}
+          <span className="flex min-w-0 items-center gap-1 text-xs text-fg-muted" data-testid="fy-nudged" title="One nudge a day at most.">
+            <a href={sent.comment_url} target="_blank" rel="noreferrer" className="truncate underline underline-offset-4">
+              {sent.mine ? "You nudged" : `@${sent.by} nudged`} @{sent.to} {ago(new Date(sent.at * 1000).toISOString())}
             </a>
             {sent.mine && onUnnudge && (
               <button type="button" onClick={() => onUnnudge(w)} className={buttonClass("ghost", "sm")} data-testid="fy-unnudge">

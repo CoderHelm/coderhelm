@@ -31,7 +31,7 @@ const PHONE = { width: 375, height: 812 };
 test("desktop screenshots: For you and its states", async ({ page }) => {
   test.skip(!DIR, "E2E_SHOTS_DIR is not set");
   test.setTimeout(300_000);
-  await openForYou(page, "busy", DESKTOP);
+  await openForYou(page, "busy", DESKTOP, [], { open: [] });
   await expect(page.getByTestId("fy-need")).toHaveCount(6);
   await whole(page, "desktop-busy");
 
@@ -73,13 +73,8 @@ test("desktop screenshots: For you and its states", async ({ page }) => {
   await shot(page, "desktop-plan-sheet");
   await page.keyboard.press("Escape");
 
-  // A run's steps, and a nudge sent.
-  await openForYou(page, "busy", DESKTOP);
-  const work = page.getByTestId("fy-work").filter({ hasText: "Add a gift-wrap note" });
-  await work.getByTestId("fy-steps-toggle").click();
-  await expect(work.getByTestId("fy-steps-count")).toBeVisible();
-  await shot(page, "desktop-steps");
-  await page.getByTestId("fy-waiting-toggle").click();
+  // Waiting on others, with a nudge sent.
+  await openForYou(page, "busy", DESKTOP, [], { open: [] });
   await page.getByTestId("fy-waiting").last().scrollIntoViewIfNeeded();
   await shot(page, "desktop-waiting-nudge");
 

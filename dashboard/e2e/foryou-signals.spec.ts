@@ -57,8 +57,6 @@ test("1 main is red: everyone else gets one line with what waits on others", asy
   await open(page, [S.reReview as Need], { waiting_summary: summary });
   await ready(page);
   await expect(page.locator('[data-testid="fy-need"][data-kind="main_red"]')).toHaveCount(0);
-  await expect(page.getByTestId("fy-waiting-toggle")).toContainText("A broken main is holding your pull requests");
-  await page.getByTestId("fy-waiting-toggle").click();
   const line = page.getByTestId("fy-waiting-summary");
   await expect(line).toHaveCount(1);
   await expect(line).toContainText("3 of your PRs wait on red main in acme/api");
@@ -70,11 +68,10 @@ test("2 checks failed after your last push is a task; 3 a flaky check is only a 
   await ready(page);
   await expect(kind(page, "checks_failing")).toHaveCount(1);
   await expect(kind(page, "checks_failing").getByTestId("fy-need-action")).toHaveText("Open checks");
-  await page.getByTestId("fy-waiting-toggle").click();
   const w = page.getByTestId("fy-waiting").first();
   await expect(w.getByTestId("fy-note")).toContainText("known flaky");
   await expect(page.locator('[data-kind="flaky"]')).toHaveCount(0);
-  await expect(page.getByTestId("fy-status")).toContainText("1 thing is your move");
+  await expect(page.getByTestId("fy-status")).toContainText("1 thing needs you");
 });
 
 test("4 a conflict with main names the files", async ({ page }) => {
@@ -125,8 +122,7 @@ test("8, 9, 10 a failed deploy leads, sprint risk needs moving, a late security 
   await expect(kind(page, "deploy_failed").getByTestId("fy-need-action")).toHaveText("Open the deploy");
   await expect(kind(page, "security_sla").getByTestId("fy-need-action")).toHaveText("Open the alert");
   await expect(kind(page, "sprint_risk").getByTestId("fy-need-action")).toHaveText("Open ticket");
-  await expect(page.getByRole("heading", { name: /^Get things moving again/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^Decide on a security finding/ })).toBeVisible();
+  expect(await page.getByTestId("fy-section-needs").getByTestId("fy-need").evaluateAll((els) => els.map((e) => e.getAttribute("data-group")))).toEqual(["unblock", "reviews", "security"]);
 });
 
 test("10 sprint risk offers Give to CoderHelm when its fit is good", async ({ page }) => {
