@@ -97,12 +97,12 @@ export function Headline({ o, scope }: { o: PrsOverview; scope: Scope }) {
   );
 }
 
-function Copy({ text, keyText }: { text: string; keyText: string }) {
+function Copy({ text, keyText, className }: { text: string; keyText: string; className?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
       type="button"
-      className={buttonClass("secondary", "sm")}
+      className={className ?? buttonClass("secondary", "sm")}
       onClick={() => {
         void navigator.clipboard?.writeText(text).then(() => {
           setDone(true);
@@ -172,9 +172,12 @@ export function rowOfList(r: PrRow): RowData {
 }
 
 /** The row's layout: one line wide; on a phone the title, then its meta and button. */
-const LINE = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:flex-nowrap";
+/** The row's layout: on a phone the title, then its meta and button; from sm up a grid, so every column lines up down a group. */
+const LINE =
+  "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:grid sm:grid-cols-[minmax(0,1fr)_7.5rem_minmax(0,13rem)_8.5rem_4.5rem_8.5rem] sm:gap-x-4";
 const TITLE = "min-w-0 flex-1 basis-full truncate text-sm sm:basis-auto";
-const META = "flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-fg-muted sm:flex-none";
+/** On a phone one flexible line; from sm up its parts are the grid's columns. */
+const META = "flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-fg-muted sm:contents";
 
 /** One pull request on one line: its title (a ticket key muted before it), where it is, one status, who it waits on, how long, and one button. */
 export function PrLine({ p, scope, code, org }: { p: RowData; scope: Scope; code: string; org: string | null }) {
@@ -190,27 +193,27 @@ export function PrLine({ p, scope, code, org }: { p: RowData; scope: Scope; code
         </Link>
       </div>
       <div className={META}>
-        <span className="shrink-0 tabular-nums" title={p.key} data-testid="pr-key">
+        <span className="shrink-0 truncate tabular-nums sm:min-w-0 sm:text-xs sm:text-fg-muted" title={p.key} data-testid="pr-key">
           {where}
         </span>
-        {p.note && (
-          <span className="min-w-0 max-w-64 truncate rounded-sm border border-line-strong px-1.5 text-fg-secondary max-sm:order-last" title={p.note} data-testid="pr-note">
-            {p.note}
-          </span>
-        )}
-        {p.who && (
-          <span className="min-w-0 max-w-32 truncate text-fg-secondary max-sm:hidden" title={code === "ready" ? `${p.who} can merge it` : `Waiting on ${p.who}`} data-testid="pr-who">
-            {p.who}
-          </span>
-        )}
-        {p.waited && <span className="shrink-0 tabular-nums">{p.waited}</span>}
+        <span className="flex min-w-0 max-sm:order-last sm:text-xs">
+          {p.note && (
+            <span className="min-w-0 max-w-64 truncate rounded-sm border border-line-strong px-1.5 text-fg-secondary" title={p.note} data-testid="pr-note">
+              {p.note}
+            </span>
+          )}
+        </span>
+        <span className="min-w-0 truncate text-fg-secondary max-sm:hidden sm:text-xs" title={p.who ? (code === "ready" ? `${p.who} can merge it` : `Waiting on ${p.who}`) : undefined}>
+          {p.who && <span data-testid="pr-who">{p.who}</span>}
+        </span>
+        <span className="shrink-0 tabular-nums sm:text-right sm:text-xs sm:text-fg-muted">{p.waited}</span>
       </div>
-      <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
+      <div className="flex shrink-0 items-center gap-2 sm:justify-self-stretch">
         {p.ask ? (
-          <Copy text={p.ask} keyText={p.key} />
+          <Copy text={p.ask} keyText={p.key} className={`${buttonClass("secondary", "sm")} sm:w-full sm:justify-center`} />
         ) : (
           act && (
-            <a href={act.href} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")} aria-label={`${act.words === "Merge" ? "Merge" : act.words} ${p.key} on GitHub`} data-testid="pr-action">
+            <a href={act.href} target="_blank" rel="noreferrer" className={`${buttonClass("secondary", "sm")} sm:w-full sm:justify-center`} aria-label={`${act.words} ${p.key} on GitHub`} data-testid="pr-action">
               {act.words}
             </a>
           )
@@ -244,9 +247,9 @@ function GroupBlock({ g, scope, org }: { g: OverviewGroup; scope: Scope; org: st
     }
   };
   return (
-    <section id={`group-${g.code}`} aria-labelledby={`group-${g.code}-title`} className="scroll-mt-20" data-testid={`group-${g.code}`}>
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-line bg-canvas/40 px-4 pb-1.5 pt-3">
-        <h3 id={`group-${g.code}-title`} className="flex items-center gap-2 text-sm font-semibold text-fg-strong">
+    <section id={`group-${g.code}`} aria-labelledby={`group-${g.code}-title`} className="scroll-mt-20 border-line-strong not-first:mt-6 not-first:border-t" data-testid={`group-${g.code}`}>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-line bg-hover/40 px-4 pb-2 pt-3">
+        <h3 id={`group-${g.code}-title`} className="flex items-center gap-2 text-base font-semibold text-fg-strong">
           <ShapeIcon shape={look.shape} tone={look.tone} />
           {g.label}
           <span className="font-normal tabular-nums text-fg-muted" data-testid="group-count">
