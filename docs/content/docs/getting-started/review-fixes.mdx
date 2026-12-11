@@ -25,7 +25,7 @@ Changing a log's level or wording is a change in behaviour, so the fix includes 
 
 ## The whole test suite, the repository's way
 
-Before pushing, CoderHelm runs the repository's full test suite, not only the tests the fix touched. It finds out how the repository runs it from the repository itself: the CI workflow's test job, AGENTS.md or CONTRIBUTING, a Makefile target, package scripts, tox or nox, or a script that loops over test files with its environment (such as `PYTHONHASHSEED`). The suite runs in the sandbox against the held files, under your team's [agent permissions](/concepts/agent-permissions).
+Before pushing, CoderHelm runs the repository's full test suite, not only the tests the fix touched. It finds out how the repository runs it from the repository itself: the CI workflow's test job, AGENTS.md or CONTRIBUTING, a Makefile target, package scripts, tox or nox, or a script that loops over test files with its environment (such as `PYTHONHASHSEED`). The suite runs in the sandbox against the held files, under your team's [agent permissions](/concepts/agent-permissions). A suite that drives a browser, such as Playwright or Cypress, runs in CI instead; its package's type check and lint still run in the sandbox.
 
 Every test must pass. When something fails, CoderHelm gets one more turn to fix it and checks again. If the suite still fails, nothing is pushed and the reply on the comment says why. The exact command, where it came from and the counts (passed, failed, skipped) are recorded in the pull request description.
 
