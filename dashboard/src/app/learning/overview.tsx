@@ -21,6 +21,7 @@ import { Segmented } from "@/components/segmented";
 import { StatusPill } from "@/components/status-pill";
 import { cardClass, Section } from "@/components/page";
 import { focusRing } from "@/components/ui";
+import { ChevronRightIcon } from "@/components/icons";
 import { CHART, TOKENS } from "@/lib/tokens";
 import { agentLabel, changeSentence } from "./words";
 
@@ -126,9 +127,20 @@ function Headline({ data }: { data: Learning }) {
         <VerdictPill verdict={all.verdict} />
       </div>
       <p className="mt-2 text-sm text-fg-muted" title={`${all.now.good} landed well, ${all.now.bad} landed badly, ${all.now.neutral} said neither way. The period before: ${all.before.good} well, ${all.before.bad} badly.`}>
-        {plural(all.now.good, "outcome")} landed well and {all.now.bad.toLocaleString()} badly. Landed well means your team kept it: a review comment acted on, a pull request merged and still in place, a thumbs up. Landed badly means a comment dismissed, a pull request closed or reverted, a thumbs down.
+        {plural(all.now.good, "outcome")} landed well and {all.now.bad.toLocaleString()} badly.
         {all.verdict === "too_early" ? ` ${tooEarlyWords(all, data.verdict_min ?? 20)}` : ""}
       </p>
+      <details className="group mt-1 text-xs text-fg-muted" data-testid="what-counts">
+        <summary className={`inline-flex cursor-pointer list-none items-center gap-1 rounded hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
+          <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90 motion-reduce:transition-none">
+            <ChevronRightIcon />
+          </span>
+          What counts
+        </summary>
+        <p className="mt-1">
+          Landed well means your team kept it: a review comment acted on, a pull request merged and still in place, a thumbs up. Landed badly means a comment dismissed, a pull request closed or reverted, a thumbs down. Outcomes that say neither, such as a comment left open, are not counted.
+        </p>
+      </details>
     </div>
   );
 }
@@ -138,7 +150,9 @@ function AgentCard({ agent, o, min }: { agent: string; o: LearningOutcome | unde
   return (
     <li className={`${cardClass} flex flex-col gap-2`} data-testid={`agent-${agent}`}>
       <h3 className="min-w-0 text-sm font-medium text-fg">{agentLabel(agent)}</h3>
-      <div>{o && signed(o.now) + signed(o.before) > 0 ? <VerdictPill verdict={o.verdict} /> : <StatusPill tone="neutral">Nothing yet</StatusPill>}</div>
+      <div>
+        <VerdictPill verdict={o?.verdict ?? "too_early"} />
+      </div>
       {has ? (
         <>
           <p
@@ -319,7 +333,7 @@ function WeeklyChart({ data }: { data: Learning }) {
                   x={wk}
                   stroke={CHART.cursorLine}
                   strokeDasharray="3 3"
-                  label={{ value: String(list.length), position: "top", fill: CHART.tick, fontSize: CHART.fontSize }}
+                  aria-label={`${plural(list.length, "change")} went live the week of ${day(wk)}`}
                 />
               ))}
               {names.map((n, i) => (
@@ -331,12 +345,10 @@ function WeeklyChart({ data }: { data: Learning }) {
       )}
       {thin.length > 0 && !showTable && (
         <p className="mt-2 text-xs text-fg-muted" data-testid="chart-thin">
-          Not drawn yet, too few outcomes in any one week: {thin.join(", ")}. Show table has their counts.
+          Too few outcomes a week to draw yet: {thin.join(", ")}.
         </p>
       )}
-      <p className="mt-3 text-xs text-fg-muted">
-        Each point is one week: of the outcomes that landed well or badly, the share that landed well. Weeks with fewer than {MIN_WEEK} are left out. A dashed line marks a week when CoderHelm changed how it works because of what your team did; the number on it is how many changes, and hovering shows them.
-      </p>
+      <p className="mt-3 text-xs text-fg-muted">Weekly share that landed well. Dashed lines: weeks CoderHelm changed how it works; hover to see what.</p>
     </div>
   );
 }
@@ -392,7 +404,9 @@ const SOURCE: Record<string, string> = {
 export function lessonsOf(lessons: OutcomeLesson[], changes: LearningChange[], max = 6): Lesson[] {
   const out: Lesson[] = [];
   const fromPeople = lessons
-    .filter((l) => l.status !== "off" && l.status !== "faded" && l.status !== "contradicted")
+    // A rule CoderHelm now follows has a way to check work against it; an
+    // entry without one only records what happened, and is not shown here.
+    .filter((l) => l.check.trim() !== "" && l.status !== "off" && l.status !== "faded" && l.status !== "contradicted")
     .sort((a, b) => Number(!!b.source) - Number(!!a.source) || b.seen - a.seen);
   for (const l of fromPeople) {
     const links = l.prs
@@ -513,7 +527,6 @@ function Trying({ board }: { board: StrategyBoard | null }) {
     a.strategies.filter((s) => s.key !== "standard" && (s.tries > 0 || s.retired)).map((s) => ({ agent: a.agent, s })),
   );
   rows.sort((x, y) => y.s.tries - x.s.tries);
-  const idle = board.agents.reduce((n, a) => n + a.strategies.filter((s) => s.key !== "standard" && s.tries === 0 && !s.retired).length, 0);
   return (
     <Section
       title="What it's trying now"
@@ -549,22 +562,15 @@ function Trying({ board }: { board: StrategyBoard | null }) {
           })}
         </ul>
       )}
-      {(idle > 0 || board.attempts?.line) && (
-        <p className="mt-3 text-xs text-fg-muted">
-          {idle > 0 ? `${plural(idle, "other way")} not tried yet. ` : ""}
-          {board.attempts?.line ?? ""}
-        </p>
-      )}
     </Section>
   );
 }
 
 // ── What it costs ──────────────────────────────────────────────────────────
 
-function Cost({ data, board }: { data: Learning; board: StrategyBoard | null }) {
+function Cost({ data }: { data: Learning }) {
   const rows = (data.cost ?? []).filter((c) => c.units > 0).sort((a, b) => b.dollars - a.dollars);
   const total = rows.reduce((n, c) => n + c.dollars, 0);
-  const check = board?.check;
   return (
     <Section title="What it costs" id="cost" description={`What the work behind ${rangeWords(data.days)}'s outcomes cost, each run or review counted once.`}>
       {rows.length === 0 ? (
@@ -585,9 +591,6 @@ function Cost({ data, board }: { data: Learning; board: StrategyBoard | null }) 
       )}
       <p className="mt-3 text-xs text-fg-muted">
         {rows.length > 0 ? `${usd(total)} in all where the cost is known. ` : ""}
-        {check
-          ? `A separate Claude model rechecks one in ${Math.round(1 / (check.sample_share || 0.1))} results it counted: it disagreed with ${check.disagreed} of ${check.judged}${check.judged > 0 ? ` (${Math.round(check.rate * 100)}%)` : ""}. Past ${Math.round(check.tolerance * 100)}%, every budget goes back to its base. `
-          : ""}
         <Link href="/analytics" className={`underline-offset-2 hover:text-fg hover:underline ${focusRing}`}>
           All spend is under Analytics
         </Link>
@@ -624,6 +627,12 @@ export function LearningOverview({ data, controls }: { data: Learning; controls:
   const min = data.verdict_min ?? 20;
   const byAgent = new Map((data.outcomes ?? []).map((o) => [o.agent, o]));
   const extra = (data.outcomes ?? []).map((o) => o.agent).filter((a) => a !== "all" && !(AGENT_ORDER as readonly string[]).includes(a));
+  const any = (a: string) => {
+    const o = byAgent.get(a);
+    return !!o && signed(o.now) + signed(o.before) > 0;
+  };
+  const withOutcomes = [...AGENT_ORDER, ...extra].filter(any);
+  const without = [...AGENT_ORDER, ...extra].filter((a) => !any(a));
 
   if (!data.outcomes) {
     return (
@@ -648,18 +657,25 @@ export function LearningOverview({ data, controls }: { data: Learning; controls:
       <Headline data={data} />
       {controls}
       <Section title="Is each agent getting better?" id="agents" description={`${data.days >= 400 ? "Everything recorded, against nothing before it" : `${rangeWords(data.days).replace(/^the/, "The")} against the same length of time before`}. Better or worse is said only with ${min} outcomes on each side and a gap larger than chance.`}>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="agent-cards">
-          {[...AGENT_ORDER, ...extra].map((a) => (
-            <AgentCard key={a} agent={a} o={byAgent.get(a)} min={min} />
-          ))}
-        </ul>
+        {withOutcomes.length > 0 && (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="agent-cards">
+            {withOutcomes.map((a) => (
+              <AgentCard key={a} agent={a} o={byAgent.get(a)} min={min} />
+            ))}
+          </ul>
+        )}
+        {without.length > 0 && (
+          <p className={`${withOutcomes.length > 0 ? "mt-3" : ""} text-sm text-fg-muted`} data-testid="agents-without">
+            No outcomes yet: {without.map(agentLabel).join(", ")}. They appear here once their work merges, closes, is reverted or is rated.
+          </p>
+        )}
         <div className="mt-4">
           <WeeklyChart data={data} />
         </div>
       </Section>
       <Learned data={data} lessons={lessons} />
       <Trying board={board} />
-      <Cost data={data} board={board} />
+      <Cost data={data} />
     </div>
   );
 }

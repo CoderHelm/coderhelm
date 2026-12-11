@@ -57,6 +57,11 @@ test("the headline says how much landed well, against the period before, in plai
   await expect(head).toContainText("75% of CoderHelm's work landed well in the last 30 days, up from 61%.");
   await expect(head).toContainText("Better");
   await expect(head).toContainText("188 outcomes landed well and 64 badly.");
+  // What counts folds away.
+  const counts = page.getByTestId("what-counts");
+  await expect(counts.getByText(/Landed well means your team kept it/)).toBeHidden();
+  await counts.getByText("What counts").click();
+  await expect(counts.getByText(/Landed well means your team kept it/)).toBeVisible();
   // No internal words on the face of the page.
   const overview = page.getByTestId("learning-overview");
   for (const word of ["reward", "arm", "credited", "bandit", "+0."]) await expect(overview).not.toContainText(new RegExp(`\\b${word.replace("+", "\\+")}`, "i"));
@@ -74,12 +79,10 @@ test("every agent has its own card, with a verdict or one line on why it is too 
   const planner = page.getByTestId("agent-planner");
   await expect(planner).toContainText("Too early to say");
   await expect(planner).toContainText(/6 outcomes since .+; a verdict needs 20 this period and 20 the period before\./);
-  await expect(page.getByTestId("agent-feedback")).toContainText("Nothing recorded yet.");
-  await expect(page.getByTestId("agent-feedback")).toContainText("Nothing yet");
-  await expect(page.getByTestId("agent-feedback")).not.toContainText("Too early to say");
   await expect(page.getByTestId("agent-security_fix")).toContainText("Too early to say");
-  await expect(page.getByTestId("agent-plan_chat")).toBeVisible();
-  await expect(page.getByTestId("agent-alert_fix")).toBeVisible();
+  // Agents with nothing yet are one quiet line, not empty cards.
+  for (const a of ["feedback", "plan_chat", "alert_fix"]) await expect(page.getByTestId(`agent-${a}`)).toHaveCount(0);
+  await expect(page.getByTestId("agents-without")).toContainText("No outcomes yet: Follow-up work, Plan chat, Alert and log fixes.");
 });
 
 test("the weekly chart switches to repositories and to a table, with the changes that went live", async ({ page }) => {
@@ -88,6 +91,8 @@ test("the weekly chart switches to repositories and to a table, with the changes
   await expect(page.getByTestId("weekly-chart")).toBeVisible();
   // A dashed marker for the week the changes went live.
   await expect(page.getByTestId("weekly-chart").locator(".recharts-reference-line")).not.toHaveCount(0);
+  // Marker counts are in the hover only, never a bare number on the chart.
+  await expect(page.getByTestId("weekly-chart").locator(".recharts-reference-line text")).toHaveCount(0);
   // The planner has no week with enough outcomes: named under the chart, never an empty legend entry.
   await expect(page.getByTestId("chart-thin")).toContainText("Planner");
   await expect(page.getByTestId("weekly-chart").locator(".recharts-legend-wrapper")).not.toContainText("Planner");
@@ -123,6 +128,8 @@ test("what it learned shows each lesson with the pull requests that taught it", 
   const pr = list.getByRole("link", { name: "web #12345" }).first();
   await expect(pr).toHaveAttribute("href", `https://github.com/${REPO}/pull/12345`);
   await expect(list).toContainText("Tests comments: the team acts on these, so the reviewer looks harder.");
+  // An entry that only records what happened is not a lesson.
+  await expect(list).not.toContainText("was closed without merging");
   await expect(page.getByRole("link", { name: /All \d+ lessons and changes/ })).toHaveAttribute("href", /\/learning\/?\?view=details#changes$/);
 });
 
@@ -139,8 +146,8 @@ test("what it is trying says better, worse, too early or stopped, with the numbe
   await expect(list.getByRole("listitem").filter({ hasText: "Read first" })).toContainText("Stopped");
   // Never tried: one line, not a row each.
   await expect(list).not.toContainText("Read callers first");
-  await expect(page.locator("#trying")).toContainText("2 other ways not tried yet.");
-  await expect(page.locator("#trying")).toContainText("No pair has finished yet.");
+  await expect(page.locator("#trying")).not.toContainText("Two attempts");
+  await expect(page.locator("#trying")).not.toContainText("not tried yet");
 });
 
 test("what it costs is per agent, with how much of it is known and the independent check", async ({ page }) => {
@@ -150,7 +157,8 @@ test("what it costs is per agent, with how much of it is known and the independe
   await expect(cost.getByRole("listitem").filter({ hasText: "Coding agent" })).toContainText("$184");
   await expect(cost.getByRole("listitem").filter({ hasText: "Coding agent" })).toContainText("41 runs and reviews; $5.76 for each outcome that landed well.");
   await expect(cost.getByRole("listitem").filter({ hasText: "Reviewer" })).toContainText("Cost known for 96 of 120 runs and reviews");
-  await expect(page.locator("#cost")).toContainText("A separate Claude model rechecks one in 10 results it counted: it disagreed with 3 of 30 (10%).");
+  await expect(page.locator("#cost")).toContainText("$206 in all where the cost is known.");
+  await expect(page.locator("#cost")).not.toContainText("separate Claude model");
   await expect(page.locator("#cost").getByRole("link", { name: "All spend is under Analytics" })).toHaveAttribute("href", /\/analytics\/?$/);
 });
 
@@ -165,7 +173,8 @@ test("with nothing recorded yet, every section says what will appear and when", 
   await mockApi(page, { empty: true });
   await page.goto("/learning");
   await expect(page.getByTestId("learning-headline")).toContainText("Nothing to judge yet in the last 30 days.");
-  await expect(page.getByTestId("agent-reviewer")).toContainText("Nothing recorded yet.");
+  await expect(page.getByTestId("agent-cards")).toHaveCount(0);
+  await expect(page.getByTestId("agents-without")).toContainText("No outcomes yet: Reviewer, Coding agent, Planner");
   await expect(page.getByText(/No week in this period has an outcome yet/)).toBeVisible();
   await expect(page.getByText(/Nothing learned yet. The first lesson appears/)).toBeVisible();
   await expect(page.getByText(/No work with an outcome in this period yet/)).toBeVisible();
