@@ -26878,6 +26878,563 @@
     ],
     "window_days": 21
   },
+  "insights": {
+    "days": 30,
+    "empty": "",
+    "items": [
+      {
+        "count": 14,
+        "evidence": "Half of the 14 reviewed in the last 30 days waited longer than 20 hours; 3 waited more than a day. mei gave 11 first reviews in the 30 days before and 3 in the last 30.",
+        "headline": "Pull requests in checkout now wait 20 hours for a first review, up from 3 hours.",
+        "help": "Name who reviews checkout (a CODEOWNERS entry or a review rotation), so each new pull request has someone asked the day it opens.",
+        "key": "repo_review_wait:acme/checkout",
+        "kind": "repo_review_wait",
+        "more": 0,
+        "prs": [
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#454",
+            "note": "26 hours to a first review",
+            "number": 454,
+            "repo": "acme/checkout",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/checkout/pull/454"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#450",
+            "note": "25 hours to a first review",
+            "number": 450,
+            "repo": "acme/checkout",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/checkout/pull/450"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#446",
+            "note": "24 hours to a first review",
+            "number": 446,
+            "repo": "acme/checkout",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/checkout/pull/446"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#442",
+            "note": "23 hours to a first review",
+            "number": 442,
+            "repo": "acme/checkout",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/checkout/pull/442"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#438",
+            "note": "23 hours to a first review",
+            "number": 438,
+            "repo": "acme/checkout",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/checkout/pull/438"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#434",
+            "note": "22 hours to a first review",
+            "number": 434,
+            "repo": "acme/checkout",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/checkout/pull/434"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#430",
+            "note": "21 hours to a first review",
+            "number": 430,
+            "repo": "acme/checkout",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/checkout/pull/430"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#426",
+            "note": "20 hours to a first review",
+            "number": 426,
+            "repo": "acme/checkout",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/checkout/pull/426"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#422",
+            "note": "19 hours to a first review",
+            "number": 422,
+            "repo": "acme/checkout",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/checkout/pull/422"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#418",
+            "note": "18 hours to a first review",
+            "number": 418,
+            "repo": "acme/checkout",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/checkout/pull/418"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#414",
+            "note": "18 hours to a first review",
+            "number": 414,
+            "repo": "acme/checkout",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/checkout/pull/414"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#410",
+            "note": "17 hours to a first review",
+            "number": 410,
+            "repo": "acme/checkout",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/checkout/pull/410"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#406",
+            "note": "16 hours to a first review",
+            "number": 406,
+            "repo": "acme/checkout",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/checkout/pull/406"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/checkout#402",
+            "note": "15 hours to a first review",
+            "number": 402,
+            "repo": "acme/checkout",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/checkout/pull/402"
+          }
+        ],
+        "spark": [
+          {
+            "label": "2026-11-21",
+            "n": 3,
+            "secs": 11400
+          },
+          {
+            "label": "2026-11-28",
+            "n": 4,
+            "secs": 9000
+          },
+          {
+            "label": "2026-12-05",
+            "n": 3,
+            "secs": 7200
+          },
+          {
+            "label": "2026-12-12",
+            "n": 2,
+            "secs": 5400
+          },
+          {
+            "label": "2026-12-19",
+            "n": 3,
+            "secs": 90000
+          },
+          {
+            "label": "2026-12-26",
+            "n": 4,
+            "secs": 78000
+          },
+          {
+            "label": "2027-01-02",
+            "n": 3,
+            "secs": 69000
+          },
+          {
+            "label": "2027-01-09",
+            "n": 4,
+            "secs": 57000
+          }
+        ]
+      },
+      {
+        "count": 13,
+        "evidence": "Over the last 30 days, half of CoderHelm's 10 waited longer than 33 hours for a person's first review; half of people's 38 got one within 10 hours. 3 of its open ones have waited over a day with nobody asked to review, all in storefront.",
+        "headline": "CoderHelm's pull requests wait 33 hours for a first review; people's wait 10 hours.",
+        "help": "Ask a named reviewer on CoderHelm's pull requests as they open; the ones nobody is asked on wait the longest.",
+        "key": "coderhelm_wait",
+        "kind": "coderhelm_wait",
+        "more": 0,
+        "prs": [
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#702",
+            "note": "open 4 days, nobody asked",
+            "number": 702,
+            "repo": "acme/storefront",
+            "title": "Split the cart page into sections",
+            "url": "https://github.com/acme/storefront/pull/702"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#701",
+            "note": "open 3 days, nobody asked",
+            "number": 701,
+            "repo": "acme/storefront",
+            "title": "Cache shipping quotes for an hour",
+            "url": "https://github.com/acme/storefront/pull/701"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#700",
+            "note": "open 2 days, nobody asked",
+            "number": 700,
+            "repo": "acme/storefront",
+            "title": "Add gift notes to orders",
+            "url": "https://github.com/acme/storefront/pull/700"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#476",
+            "note": "36 hours to a first review",
+            "number": 476,
+            "repo": "acme/storefront",
+            "title": "Cache shipping quotes for an hour",
+            "url": "https://github.com/acme/storefront/pull/476"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#475",
+            "note": "35 hours to a first review",
+            "number": 475,
+            "repo": "acme/storefront",
+            "title": "Add gift notes to orders",
+            "url": "https://github.com/acme/storefront/pull/475"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#474",
+            "note": "35 hours to a first review",
+            "number": 474,
+            "repo": "acme/storefront",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/storefront/pull/474"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#473",
+            "note": "34 hours to a first review",
+            "number": 473,
+            "repo": "acme/storefront",
+            "title": "Retry card payments once on timeout",
+            "url": "https://github.com/acme/storefront/pull/473"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#472",
+            "note": "34 hours to a first review",
+            "number": 472,
+            "repo": "acme/storefront",
+            "title": "Show delivery windows at checkout",
+            "url": "https://github.com/acme/storefront/pull/472"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#471",
+            "note": "33 hours to a first review",
+            "number": 471,
+            "repo": "acme/storefront",
+            "title": "Fix rounding on discounted totals",
+            "url": "https://github.com/acme/storefront/pull/471"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#470",
+            "note": "33 hours to a first review",
+            "number": 470,
+            "repo": "acme/storefront",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/storefront/pull/470"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#469",
+            "note": "32 hours to a first review",
+            "number": 469,
+            "repo": "acme/storefront",
+            "title": "Split the cart page into sections",
+            "url": "https://github.com/acme/storefront/pull/469"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#468",
+            "note": "32 hours to a first review",
+            "number": 468,
+            "repo": "acme/storefront",
+            "title": "Cache shipping quotes for an hour",
+            "url": "https://github.com/acme/storefront/pull/468"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#467",
+            "note": "31 hours to a first review",
+            "number": 467,
+            "repo": "acme/storefront",
+            "title": "Add gift notes to orders",
+            "url": "https://github.com/acme/storefront/pull/467"
+          }
+        ],
+        "spark": []
+      },
+      {
+        "count": 10,
+        "evidence": "10 of the 38 merged in the last 30 days changed 500 lines or more. They waited 10 hours for a first review, against 2 hours.",
+        "headline": "Pull requests of 500 lines or more take 24 hours to merge here; smaller ones take 4 hours.",
+        "help": "Where the work allows, split it into smaller pull requests; in this team's history they get reviewed sooner.",
+        "key": "big_prs",
+        "kind": "big_prs",
+        "more": 0,
+        "prs": [
+          {
+            "coderhelm": false,
+            "key": "acme/web#466",
+            "note": "1070 lines, 27 hours to merge",
+            "number": 466,
+            "repo": "acme/web",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/web/pull/466"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/web#465",
+            "note": "1030 lines, 26 hours to merge",
+            "number": 465,
+            "repo": "acme/web",
+            "title": "Retry card payments once on timeout",
+            "url": "https://github.com/acme/web/pull/465"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/web#464",
+            "note": "990 lines, 26 hours to merge",
+            "number": 464,
+            "repo": "acme/web",
+            "title": "Show delivery windows at checkout",
+            "url": "https://github.com/acme/web/pull/464"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/web#463",
+            "note": "950 lines, 25 hours to merge",
+            "number": 463,
+            "repo": "acme/web",
+            "title": "Fix rounding on discounted totals",
+            "url": "https://github.com/acme/web/pull/463"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/web#462",
+            "note": "910 lines, 25 hours to merge",
+            "number": 462,
+            "repo": "acme/web",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/web/pull/462"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/web#461",
+            "note": "870 lines, 24 hours to merge",
+            "number": 461,
+            "repo": "acme/web",
+            "title": "Split the cart page into sections",
+            "url": "https://github.com/acme/web/pull/461"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/web#460",
+            "note": "830 lines, 24 hours to merge",
+            "number": 460,
+            "repo": "acme/web",
+            "title": "Cache shipping quotes for an hour",
+            "url": "https://github.com/acme/web/pull/460"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/web#459",
+            "note": "790 lines, 23 hours to merge",
+            "number": 459,
+            "repo": "acme/web",
+            "title": "Add gift notes to orders",
+            "url": "https://github.com/acme/web/pull/459"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/web#458",
+            "note": "750 lines, 23 hours to merge",
+            "number": 458,
+            "repo": "acme/web",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/web/pull/458"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/web#457",
+            "note": "710 lines, 22 hours to merge",
+            "number": 457,
+            "repo": "acme/web",
+            "title": "Retry card payments once on timeout",
+            "url": "https://github.com/acme/web/pull/457"
+          }
+        ],
+        "spark": []
+      },
+      {
+        "count": 7,
+        "evidence": "1 of the 7 had a reviewer asked.",
+        "headline": "7 of CoderHelm's pull requests closed without merging, and no person had reviewed them, all in storefront.",
+        "help": "Agree who reviews CoderHelm's work in storefront before it opens more there, and close the ones nobody will take.",
+        "key": "coderhelm_unreviewed",
+        "kind": "coderhelm_unreviewed",
+        "more": 0,
+        "prs": [
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#600",
+            "note": "closed after 14 days",
+            "number": 600,
+            "repo": "acme/storefront",
+            "title": "Show delivery windows at checkout",
+            "url": "https://github.com/acme/storefront/pull/600"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#601",
+            "note": "closed after 14 days",
+            "number": 601,
+            "repo": "acme/storefront",
+            "title": "Retry card payments once on timeout",
+            "url": "https://github.com/acme/storefront/pull/601"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#602",
+            "note": "closed after 14 days",
+            "number": 602,
+            "repo": "acme/storefront",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/storefront/pull/602"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#603",
+            "note": "closed after 14 days",
+            "number": 603,
+            "repo": "acme/storefront",
+            "title": "Add gift notes to orders",
+            "url": "https://github.com/acme/storefront/pull/603"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#604",
+            "note": "closed after 14 days",
+            "number": 604,
+            "repo": "acme/storefront",
+            "title": "Cache shipping quotes for an hour",
+            "url": "https://github.com/acme/storefront/pull/604"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#605",
+            "note": "closed after 14 days",
+            "number": 605,
+            "repo": "acme/storefront",
+            "title": "Split the cart page into sections",
+            "url": "https://github.com/acme/storefront/pull/605"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#606",
+            "note": "closed after 14 days",
+            "number": 606,
+            "repo": "acme/storefront",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/storefront/pull/606"
+          }
+        ],
+        "spark": []
+      },
+      {
+        "count": 6,
+        "evidence": "The oldest was last touched 165 days ago. 4 were opened by a bot.",
+        "headline": "6 pull requests in legacy-api have sat untouched for over three months, all drafts.",
+        "help": "Close the ones nobody plans to finish; each one still counts as open work and hides the pull requests that need a person.",
+        "key": "stale_pile:acme/legacy-api",
+        "kind": "stale_pile",
+        "more": 0,
+        "prs": [
+          {
+            "coderhelm": false,
+            "key": "acme/legacy-api#45",
+            "note": "untouched 165 days",
+            "number": 45,
+            "repo": "acme/legacy-api",
+            "title": "Bump the build image to 19",
+            "url": "https://github.com/acme/legacy-api/pull/45"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/legacy-api#44",
+            "note": "untouched 156 days",
+            "number": 44,
+            "repo": "acme/legacy-api",
+            "title": "Bump the build image to 18",
+            "url": "https://github.com/acme/legacy-api/pull/44"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/legacy-api#43",
+            "note": "untouched 147 days",
+            "number": 43,
+            "repo": "acme/legacy-api",
+            "title": "Bump the build image to 17",
+            "url": "https://github.com/acme/legacy-api/pull/43"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/legacy-api#42",
+            "note": "untouched 138 days",
+            "number": 42,
+            "repo": "acme/legacy-api",
+            "title": "Bump the build image to 16",
+            "url": "https://github.com/acme/legacy-api/pull/42"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/legacy-api#41",
+            "note": "untouched 129 days",
+            "number": 41,
+            "repo": "acme/legacy-api",
+            "title": "Bump the build image to 15",
+            "url": "https://github.com/acme/legacy-api/pull/41"
+          },
+          {
+            "coderhelm": false,
+            "key": "acme/legacy-api#40",
+            "note": "untouched 120 days",
+            "number": 40,
+            "repo": "acme/legacy-api",
+            "title": "Bump the build image to 14",
+            "url": "https://github.com/acme/legacy-api/pull/40"
+          }
+        ],
+        "spark": []
+      }
+    ]
+  },
   "missing": [],
   "scope": {
     "org": "acme",

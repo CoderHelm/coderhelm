@@ -9,6 +9,14 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Insights on the Pull requests overview, in place of "Is it getting better"
+
+- **What changed, why, and what would help.** The overview's three scorecards with Better and Worse chips are replaced by a short list of insights. Each says what changed over the last 30 days against the 30 before, the reason behind it with its numbers, and one thing that would help. For example: "Pull requests in checkout now wait 20 hours for a first review, up from 3 hours", with the reviewer who gave far fewer first reviews than before, and "Name who reviews checkout" as the next step.
+- **Six things CoderHelm looks for.** A repo's wait for a first review moving a lot; the org's time to merge moving, and the repo behind it; CoderHelm's pull requests waiting much longer for a first review than people's; CoderHelm's pull requests closing with nobody having reviewed them; big pull requests taking far longer in your own history; and old open pull requests piling up in one repo.
+- **Quiet unless it matters.** An insight shows only when the change is large and enough pull requests back it, at most five, the strongest first. Otherwise the page says "Nothing unusual in the last 30 days." Insights are worked out by fixed rules from your history; no AI model writes them.
+- **The pull requests behind each one.** "See the N pull requests" opens them in place, each with how long it waited or took, and each opening on GitHub.
+- **Trends one click away.** The merge rate, how fast pull requests merge and how many are open are under **Trends**, unchanged except that they no longer say Better or Worse. See [the docs](/getting-started/pull-requests-overview/#insights).
+
 ## December 11, 2026: You, at the foot of the menu, in one row
 
 - **One row.** The bottom of the menu shows your picture (or your initials), your name and your GitHub login, each on one line, cut short instead of wrapping. Your name comes from your Google, Microsoft, Okta or GitHub sign-in; without one it shows the start of your email. See [coderhelm-platform#1087](https://github.com/CoderHelm/coderhelm-platform/pull/1087).

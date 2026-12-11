@@ -2772,6 +2772,40 @@ export interface KeptSpeedSide {
   first_review_secs: number | null;
 }
 
+/** One pull request behind an insight, with what to say beside it. */
+export interface InsightPr {
+  key: string;
+  repo: string;
+  number: number;
+  title: string;
+  url: string;
+  coderhelm: boolean;
+  note: string;
+}
+
+/** What changed, why, and what would help (`common::pr_insights`). */
+export interface InsightItem {
+  kind: "repo_review_wait" | "merge_time" | "coderhelm_wait" | "coderhelm_unreviewed" | "big_prs" | "stale_pile" | string;
+  key: string;
+  headline: string;
+  evidence: string;
+  help: string;
+  /** How many pull requests stand behind it; `prs` lists at most 20, `more` the rest. */
+  count: number;
+  prs: InsightPr[];
+  more: number;
+  /** A small supporting line, oldest week first; empty when it wouldn't help. */
+  spark?: { label: string; secs: number; n: number }[];
+}
+
+export interface OverviewInsights {
+  days: number;
+  /** At most five, the strongest first; empty when nothing stands out. */
+  items: InsightItem[];
+  /** "Nothing unusual in the last 30 days." when `items` is empty. */
+  empty: string;
+}
+
 /** The headline figure: pull requests merged and kept, a week (`common::pr_kept`). */
 export interface OverviewKept {
   window_days: number;
@@ -2833,6 +2867,8 @@ export interface PrsOverview {
   };
   /** Absent from older servers. */
   kept?: OverviewKept | null;
+  /** Absent from older servers; null while the history is still being read. */
+  insights?: OverviewInsights | null;
   better: {
     rate: OverviewMergeRate | null;
     speed: OverviewSpeed | null;

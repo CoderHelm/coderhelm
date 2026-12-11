@@ -3,7 +3,8 @@
 // The Pull requests overview: where every open pull request is, in plain
 // words, and what moves it. Read top to bottom it answers, in order: what can
 // be merged and what is stuck (the headline), what to do about each group,
-// what has been forgotten, and whether things are getting better. The exact
+// what has been forgotten, and what changed and why (Insights, with the
+// trends behind a click). The exact
 // figures wait behind "Details". Every sentence and count is the server's
 // (`common::pr_overview`); this page only lays them out.
 
@@ -18,7 +19,7 @@ import { EmptyState } from "@/components/empty-state";
 import { linkButton } from "@/components/ui";
 import { NotAvailable, RepoScope, scopeWords, SettingUp, useInstalledRepos, ownersOf } from "../scope";
 import { Alerts, Details, Forgotten, Groups, Headline, Moving } from "./groups";
-import { Better } from "./better";
+import { Insights } from "./insights";
 import { Kept } from "./kept";
 import { Ages } from "./ages";
 import { type Scope, when } from "./model";
@@ -96,7 +97,7 @@ function Overview() {
   const header = (
     <PageHeader
       title={params.repo ? params.repo : "Pull requests"}
-      lead="What can be merged, what is stuck and on whom, and whether it is getting better."
+      lead="What can be merged, what is stuck and on whom, and what changed and why."
       actions={
         <>
           <Link href="/prs/overview/settings" className={linkButton} data-testid="overview-settings-link">
@@ -191,7 +192,7 @@ function OverviewBody({ o, scope }: { o: PrsOverview; scope: Scope }) {
       <Moving o={o} scope={scope} />
       <Forgotten o={o} scope={scope} />
       <Kept o={o} />
-      <Better o={o} scope={scope} />
+      <Insights o={o} scope={scope} />
       <Ages o={o} scope={scope} />
       <Details o={o} />
     </div>

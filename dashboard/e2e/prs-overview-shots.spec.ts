@@ -38,6 +38,8 @@ for (const [w, size] of Object.entries(SIZES)) {
       await page.waitForTimeout(500);
       await page.screenshot({ path: path.join(DIR!, `after-overview-${s}-${w}-opened.png`) });
       if (s === "normal") {
+        await page.getByTestId("insight-toggle").first().click();
+        await page.getByTestId("trends-toggle").click();
         await page.getByTestId("fate-dropped").click();
         await page.getByTestId("overview-details").locator("summary").click();
       }

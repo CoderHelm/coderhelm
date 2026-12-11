@@ -4,7 +4,7 @@ import { oldAnswer, overview, rows, SCENARIOS, type Scenario } from "./prs-overv
 import { countsAgree } from "../src/app/prs/overview/model";
 
 // The Pull requests overview: one headline, the groups biggest lever first,
-// the forgotten in one line, whether it is getting better, the age chart and
+// the forgotten in one line, the insights (trends behind a click), the age chart and
 // the details. Every count agrees with every other one and with the list.
 
 const SIZES = { 1440: { width: 1440, height: 900 }, 1024: { width: 1024, height: 768 }, 390: { width: 390, height: 844 } } as const;
@@ -15,6 +15,13 @@ async function open(page: Page, s: Scenario, size: { width: number; height: numb
   await page.goto("/prs/overview?org=acme");
   await expect(page.getByTestId(s === "empty" ? "overview-empty" : "overview-body")).toBeVisible();
   return db;
+}
+
+/** The trend cards wait behind "Trends" under the insights. */
+async function openTrends(page: Page) {
+  const t = page.getByTestId("trends-toggle");
+  await t.click();
+  await expect(t).toHaveAttribute("aria-expanded", "true");
 }
 
 test("the fixtures, written by the server, agree with themselves and with the list", () => {
@@ -71,6 +78,7 @@ test("a group's count opens the list at the same pull requests", async ({ page }
 test("the merge rate says what it leaves out, and each count opens its list", async ({ page }) => {
   const r = overview("normal").better.rate!;
   await open(page, "normal");
+  await openTrends(page);
   await expect(page.getByTestId("rate-text")).toHaveText(r.text);
   await expect(page.getByTestId("rate-rest")).toContainText(`${r.now.dropped} were dropped (${r.before.dropped} before)`);
   await expect(page.getByTestId("rate-weekly")).toHaveCount(0);
@@ -101,6 +109,7 @@ async function deadSpace(page: Page, testId: string): Promise<number> {
 for (const w of [1440, 390] as const) {
   test(`the trend cards size to what is in them at ${w}, the three aligned at the top`, async ({ page }) => {
     await open(page, "normal", SIZES[w]);
+    await openTrends(page);
     for (const t of ["better-rate", "better-speed", "better-open"]) expect(await deadSpace(page, t), t).toBeLessThanOrEqual(24);
     if (w === 1440) {
       const tops = await Promise.all(["better-rate", "better-speed", "better-open"].map(async (t) => (await page.getByTestId(t).boundingBox())!.y));
@@ -112,6 +121,7 @@ for (const w of [1440, 390] as const) {
 test("open pull requests: the count opens the list, each week says its count and who was open", async ({ page }) => {
   const p = overview("normal").better.open!;
   await open(page, "normal");
+  await openTrends(page);
   const card = page.getByTestId("better-open");
   await expect(card.getByTestId("open-link")).toHaveText(`${p.open} are open`);
   await expect(card.getByTestId("open-link")).toHaveAttribute("href", /\/prs\/?\?org=acme$/);
@@ -137,6 +147,7 @@ test("open pull requests: the count opens the list, each week says its count and
 test("how fast: each month opens its slowest pull requests, each on GitHub with how long it took", async ({ page }) => {
   const s = overview("normal").better.speed!;
   await open(page, "normal");
+  await openTrends(page);
   const months = page.getByTestId("better-speed").getByTestId("speed-month");
   await expect(months).toHaveCount(s.series.length);
   const last = s.series[s.series.length - 1];
@@ -200,6 +211,7 @@ test("an older server without the new fields: no headline, plain months and week
   await mockOverview(page, () => {
     const o = overview("normal");
     delete o.kept;
+    delete o.insights;
     delete o.better.rate!.merged_prs;
     for (const x of o.better.speed!.series) delete x.prs;
     for (const x of o.better.open!.series) {
@@ -290,7 +302,67 @@ test("landmarks and names for a screen reader", async ({ page }) => {
   await open(page, "normal");
   await expect(page.getByRole("heading", { level: 2, name: overview("normal").headline.text })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What to do next" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Is it getting better" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Open pull requests by where they are" })).toBeVisible();
   await expect(page.getByRole("group", { name: /how long they have been open/i })).toBeVisible();
 });
+
+test("insights: a headline, its evidence and what would help, each opening its pull requests in place", async ({ page }) => {
+  const ins = overview("normal").insights!;
+  expect(ins.items.length).toBeGreaterThan(0);
+  expect(ins.items.length).toBeLessThanOrEqual(5);
+  await open(page, "normal");
+  const items = page.getByTestId("insight");
+  await expect(items).toHaveCount(ins.items.length);
+  for (const [i, it] of ins.items.entries()) {
+    await expect(items.nth(i).getByTestId("insight-headline")).toHaveText(it.headline);
+    await expect(items.nth(i).getByTestId("insight-evidence")).toHaveText(it.evidence);
+    await expect(items.nth(i).getByTestId("insight-help")).toContainText(it.help);
+  }
+  // No scorecards and no verdict chips on the face of the section.
+  await expect(page.getByTestId("better-rate")).toHaveCount(0);
+  await expect(page.getByTestId("overview-insights")).not.toContainText("Worse");
+  const first = ins.items[0];
+  const toggle = items.first().getByTestId("insight-toggle");
+  await expect(toggle).toHaveText(`See the ${first.count} pull requests`);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const prs = items.first().getByTestId("insight-prs").getByTestId("trend-pr");
+  await expect(prs).toHaveCount(first.prs.length);
+  await expect(prs.first()).toHaveText(first.prs[0].title);
+  await expect(prs.first()).toHaveAttribute("href", first.prs[0].url);
+  await expect(prs.first()).toHaveAttribute("target", "_blank");
+  await expect(items.first().getByTestId("insight-prs")).toContainText(first.prs[0].note);
+  await toggle.click();
+  await expect(items.first().getByTestId("insight-prs")).toHaveCount(0);
+  // The wait that grew carries its small week by week line.
+  const spark = ins.items.findIndex((x) => (x.spark?.length ?? 0) > 2);
+  if (spark >= 0) await expect(items.nth(spark).getByTestId("insight-spark")).toHaveAttribute("aria-label", /latest week/);
+  // The trends are one click away, closed until asked.
+  await expect(page.getByTestId("trends-panel")).toHaveCount(0);
+  await openTrends(page);
+  await expect(page.getByTestId("better-rate")).toBeVisible();
+});
+
+test("insights: nothing unusual is said in one line, with the trends still behind a click", async ({ page }) => {
+  await mockOverview(page, () => ({ ...overview("normal"), insights: { days: 30, items: [], empty: "Nothing unusual in the last 30 days." } }));
+  await page.goto("/prs/overview?org=acme");
+  await expect(page.getByTestId("insights-empty")).toHaveText("Nothing unusual in the last 30 days.");
+  await expect(page.getByTestId("insight")).toHaveCount(0);
+  await expect(page.getByTestId("trends-toggle")).toBeVisible();
+});
+
+for (const w of [1440, 390] as const) {
+  test(`insights fit the width at ${w}, nothing cut or overflowing`, async ({ page }) => {
+    await open(page, "normal", SIZES[w]);
+    const sec = page.getByTestId("overview-insights");
+    await sec.scrollIntoViewIfNeeded();
+    await sec.getByTestId("insight-toggle").first().click();
+    const over = await sec.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return Array.from(el.querySelectorAll("*")).filter((c) => c.getBoundingClientRect().right > r.right + 1).length;
+    });
+    expect(over).toBe(0);
+  });
+}
