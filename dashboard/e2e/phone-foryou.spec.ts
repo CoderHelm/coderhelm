@@ -57,6 +57,7 @@ test("phone: a visit opens on For you, and the bar is For you, Runs, PRs, Chat, 
 test("phone: on an older backend For you lists the Inbox's decisions, what blocks work first, each opening its item", async ({ page }) => {
   await open(page, "/foryou");
   await expect(page.getByTestId("fy-fallback")).toBeVisible();
+  await page.getByTestId("fy-section-needs").getByTestId("fy-show-more").click();
   await expect(page.getByTestId("fy-need")).toHaveCount(8);
   await expect(page.getByTestId("fy-need").filter({ hasText: "Should a gift card pay for shipping too" }).getByTestId("fy-need-action")).toHaveAttribute("href", /^\/foryou\/answer\/?\?run=run_q1$/);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
@@ -85,6 +86,9 @@ test("phone: answer CoderHelm's question on one screen", async ({ page }) => {
 
 test("phone: approve or merge leads with what it does, its checks and the verdict, and merge asks first in a sheet", async ({ page }) => {
   await open(page, "/foryou");
+  await expect(page.getByTestId("fy-section-next")).toBeVisible();
+  const more = page.getByTestId("fy-section-needs").getByTestId("fy-show-more");
+  if (await more.count()) await more.click();
   await page.getByTestId("fy-need").filter({ hasText: "Fix the flaky retry" }).getByTestId("fy-need-action").click();
   await expect(page).toHaveURL(/\/foryou\/pr\/?\?repo=acme%2Fweb&number=812/);
   // The summary, the checks and the verdict come before the diff.

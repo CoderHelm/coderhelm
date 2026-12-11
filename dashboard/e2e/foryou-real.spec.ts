@@ -52,14 +52,12 @@ test("changing the plan sends the words and asks for another OK", async ({ page 
   expect(JSON.parse(answer?.body ?? "{}").answers[0].answer).toBe("Change the plan first (say how): Keep the old empty text for the mobile app");
 });
 
-test("a run at work shows its plan's real steps, ticked as it goes", async ({ page }) => {
+test("a run at work is one line: its step, and the run page for the rest", async ({ page }) => {
   await openForYou(page);
   const work = page.getByTestId("fy-work").filter({ hasText: "Add a gift-wrap note" });
-  await work.getByTestId("fy-steps-toggle").click();
-  await expect(work.getByTestId("fy-steps-count")).toHaveText("2 of 4 steps done");
-  await expect(work.getByTestId("fy-plan-step")).toHaveCount(4);
-  await expect(work.locator("[data-testid=fy-plan-step][data-done]")).toHaveCount(2);
-  await axe(page, "steps open");
+  await expect(work.getByTestId("fy-work-now")).toHaveText("Checks, round 2");
+  await expect(work.getByRole("link", { name: "Add a gift-wrap note to the order confirmation" })).toHaveAttribute("href", /\/runs\/detail\/?\?id=run_097a$/);
+  await expect(work.getByRole("button")).toHaveCount(0);
 });
 
 test("Give shows the plan the ticket's run already wrote", async ({ page }) => {
@@ -74,7 +72,6 @@ test("Give shows the plan the ticket's run already wrote", async ({ page }) => {
 test("Nudge reminds the one person on GitHub, says it was sent, and can be undone", async ({ page }) => {
   const sent: Sent[] = [];
   await openForYou(page, "busy", DESKTOP, sent);
-  await page.getByTestId("fy-waiting-toggle").click();
   const row = page.getByTestId("fy-waiting").filter({ hasText: "Paginate the orders export" });
   await row.getByTestId("fy-nudge").click();
   await expect(page.getByText("Reminded @mara on GitHub. Undo takes the comment back.")).toBeVisible();
@@ -88,16 +85,15 @@ test("Nudge reminds the one person on GitHub, says it was sent, and can be undon
 
 test("a nudge sent today shows instead of the button, at most one a day", async ({ page }) => {
   await openForYou(page);
-  await page.getByTestId("fy-waiting-toggle").click();
   const row = page.getByTestId("fy-waiting").filter({ hasText: "Show proration when a plan changes" });
-  await expect(row.getByTestId("fy-nudged")).toContainText(/You nudged @theo \d+ min ago\. One a day\./);
+  await expect(row.getByTestId("fy-nudged")).toContainText(/You nudged @theo \d+ min ago/);
+  await expect(row.getByTestId("fy-nudged")).toHaveAttribute("title", "One nudge a day at most.");
   await expect(row.getByTestId("fy-nudge")).toHaveCount(0);
   await axe(page, "nudged row");
 });
 
 test("on a phone the plan sheet and nudges fit without sideways scroll", async ({ page }) => {
   await openForYou(page, "busy", PHONE, [], { planAsk: true });
-  await page.getByTestId("fy-waiting-toggle").click();
   await expect(page.getByTestId("fy-waiting").first()).toBeVisible();
   expect(await sideways(page)).toBe(0);
   await page.getByTestId("fy-need").filter({ hasText: "Add an empty state" }).getByTestId("fy-need-action").click();
