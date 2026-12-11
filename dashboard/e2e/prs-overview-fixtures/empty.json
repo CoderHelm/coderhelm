@@ -84,6 +84,11 @@
   },
   "history_read": true,
   "kept": null,
+  "insights": {
+    "days": 30,
+    "items": [],
+    "empty": "Nothing unusual in the last 30 days."
+  },
   "missing": [],
   "scope": {
     "org": "acme",

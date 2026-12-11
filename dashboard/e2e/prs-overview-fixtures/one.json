@@ -1139,6 +1139,11 @@
     ],
     "window_days": 21
   },
+  "insights": {
+    "days": 30,
+    "items": [],
+    "empty": "Nothing unusual in the last 30 days."
+  },
   "missing": [],
   "scope": {
     "org": "acme",
