@@ -40,12 +40,13 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
-test("390 wide: Sign out is a named row in the menu sheet, ends the session and returns to sign-in", async ({ page }) => {
+test("390 wide: Sign out is a named row in the account menu of the sheet, ends the session and returns to sign-in", async ({ page }) => {
   const api = await mockApi(page, { signedIn: true });
   await page.goto("/");
   await page.getByRole("button", { name: "Menu" }).click();
   const sheet = page.getByRole("dialog", { name: "Menu" });
-  const signOut = sheet.getByRole("button", { name: "Sign out" });
+  await sheet.getByTestId("account-button").click();
+  const signOut = page.getByRole("menu", { name: "Account" }).getByRole("menuitem", { name: "Sign out" });
   await expect(signOut).toBeVisible();
   await expect(signOut).toBeInViewport({ ratio: 1 });
   // A full row with its name, big enough to tap.
@@ -62,12 +63,13 @@ test("390 wide: Sign out is a named row in the menu sheet, ends the session and 
   expect(api.logouts).toBe(1);
 });
 
-test("1280 wide: the sidebar's icon button signs out the same way", async ({ page }) => {
+test("1280 wide: the sidebar's account menu signs out the same way", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const api = await mockApi(page, { signedIn: true });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("button", { name: "Sign out" }).click();
+  await nav.getByTestId("account-button").click();
+  await page.getByRole("menu", { name: "Account" }).getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Continue with GitHub" })).toBeVisible();
   expect(api.logouts).toBe(1);
 });

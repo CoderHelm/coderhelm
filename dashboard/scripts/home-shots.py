@@ -36,6 +36,7 @@ JOBS = {
     "navigator-give": ("navigator-give.png", "app"),
     "navigator-mine": ("navigator-mine.png", "app"),
     "prs-aging": ("prs-aging.png", "app"),
+    "prs-kept": ("prs-kept.png", "app"),
     "strategies": ("strategies.png", "app"),
     "token-limits": ("token-limits.png", "app"),
     "token-prices": ("token-prices.png", "app"),
