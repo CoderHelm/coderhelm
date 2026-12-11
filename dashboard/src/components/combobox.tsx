@@ -152,7 +152,8 @@ export function Combobox({
       aria-label={o.title ?? (o.sub ? `${o.label} · ${o.sub}` : o.label)}
       className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg data-[selected=true]:bg-control data-[selected=true]:text-fg sm:min-h-8"
     >
-      <span className="min-w-0 truncate">{o.label}</span>
+      {/* The label is what is picked: the muted part gives way first. */}
+      <span className={`min-w-0 truncate ${o.sub ? "max-w-[60%] shrink-0" : ""}`}>{o.label}</span>
       {o.sub && <span className="min-w-0 shrink truncate text-xs text-fg-muted">{o.sub}</span>}
       <span className="ml-auto flex shrink-0 items-center gap-2">
         {o.hint && <span className="text-xs text-fg-muted">{o.hint}</span>}

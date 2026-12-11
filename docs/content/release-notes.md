@@ -16,6 +16,12 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Resume is one more day's limit.** Resuming a paused feature gives it its limit again from what it had spent, instead of no limit for the rest of the day.
 - **The App map rebuilds less often.** Merges that land close together are one rebuild, after a quiet spell and at most every few hours, and only the repositories that moved are worked on again. Its new **Settings** tab sets both and shows what a rebuild cost this week. See [Token limits](/concepts/token-limits).
 
+## December 11, 2026: Give a ticket to CoderHelm to start after another one merges
+
+- **One step.** Giving a ticket asks when CoderHelm should start: now, or after another ticket merges, is in staging or is in production. What its order already says, or what CoderHelm suggests, is picked for you with the reason, and the button says what will happen. Saving the order and giving the ticket are one action, so a refused rule starts nothing.
+- **Waiting, said plainly.** The ticket, its card and For you say what it waits for, then that CoderHelm starts by itself, with **Start now**, **Change** and **Cancel**. Each takes effect at once on a run that is already waiting.
+- **Plain words on the ticket.** Deploys say where the change is, such as "Not in staging or production yet". A closed pull request says "Closed without merging". A step shows as done only when it happened, a ticket with no work at CoderHelm says "In progress", and more evidence opens with a click. See [Navigator](/getting-started/navigator#give-a-ticket-after-another-one-merges). ([coderhelm-platform#1076](https://github.com/CoderHelm/coderhelm-platform/pull/1076))
+
 ## December 11, 2026: Navigator forecasts your sprint from your own past sprints
 
 - **Your own history on Mine.** The forecast counts how many tickets you went on to finish after this same point in your last sprints, instead of taking a share of the whole team's average day. If you finish most of your work late in a sprint, the forecast allows for it. **Everyone** does the same with the team's finishes.
@@ -24,6 +30,12 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Only your team's sprints.** Sprints that end in a nickname, such as "Web sprint 12 - Heron", are now matched to your team's earlier ones, so a sprint another team runs beside yours stays out.
 - **Ask Chat or an AI tool about your own sprint.** Both can now answer for your tickets alone. Your finishes are never shown to anyone else.
 - **Dates from Jira.** Each ticket's finish date comes with version 7.22 of the CoderHelm Jira app, which asks for no new permission. Until your site has it, the forecast uses your merged pull requests and says so. See [Navigator](/getting-started/navigator). ([coderhelm-platform#1077](https://github.com/CoderHelm/coderhelm-platform/pull/1077))
+
+## December 11, 2026: A CI fix is held back only by its own failures
+
+- **Browser tests run in CI, not the sandbox.** Before pushing a CI fix, CoderHelm no longer runs a Playwright or Cypress suite in its sandbox, where screenshot and browser tests can't pass. The package's type check and lint still run, and so do unit tests kept beside the browser tests. A fix that only browser tests can judge is pushed to the draft pull request, and CI decides.
+- **A check that was already red doesn't hold a fix.** When a check fails in the sandbox, CoderHelm compares it with the same check on the code before the fix. A check that failed the same way before is pushed with an `Unverified:` line that says so. A new failure, or the one CI reported, still holds the fix.
+- **A held fix is kept, and the run says so.** The next attempt starts from the held fix. When a fix stays held, the run and the pull request say a fix was made and what holds it, never that no change was made. A failing test's output now keeps the failing tests and their errors. See [Your first run](/getting-started/first-run#before-a-ci-fix-is-pushed). ([coderhelm-platform#1078](https://github.com/CoderHelm/coderhelm-platform/pull/1078))
 
 ## December 10, 2026: For you puts the one thing to do first on top
 

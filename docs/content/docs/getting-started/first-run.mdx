@@ -39,6 +39,15 @@ After the pull request is open, two more stages can run:
 
 CoderHelm does the work around the code itself where it can: reading workflow runs, running checks of the pages it changed, and starting a staging deploy when the repository has a deploy workflow it can start or a label that starts one. When a tool fails, it is tried again where that helps, then set aside for ten minutes while the run takes another way, and the run page says so once.
 
+## Before a CI fix is pushed
+
+A CI fix is pushed only after its own checks run in the sandbox: the type check, lint and unit tests of each package the fix touches, and the whole unit suite when shared code changes.
+
+- **Browser tests run in CI.** A suite that drives a browser, such as Playwright or Cypress, is never run in the sandbox. The package's type check and lint still run, and so do unit tests kept beside the browser tests. A fix that only browser tests can judge is pushed to the draft pull request when its other checks pass, and CI decides.
+- **Only the fix's own failures hold it.** When a check fails in the sandbox, CoderHelm compares it with the same check on the code before the fix, using a result it already has or running that check once. A check that failed the same way before is not blamed on the fix: the fix is pushed with an `Unverified:` line in its commit that says so. A new failure, or the failure CI reported, keeps the fix back.
+- **A held fix is kept.** The next attempt starts from it and is told what held it. When the same failures hold it twice, the round stops, and the run and the pull request say a fix was made and what keeps it from being pushed. They never say no change was made.
+- **Two fixes per failing test.** After two pushed fixes for the same failing test, CoderHelm stops and names the test and its error.
+
 ## The description
 
 Every pull request description is built from the code on the pull request's head, and rebuilt whenever the head changes. Before it is posted, a final review removes repeated lines, filler and raw ids, and keeps checks that are still running apart from results.
