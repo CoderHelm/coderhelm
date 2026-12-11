@@ -130,20 +130,24 @@ export interface Forecast {
   done?: number | null;
   /** Calendar days until the sprint ends (0 once it has). */
   days_left?: number;
-  /** Working days until the sprint ends, today included, and how many it has in all: `done + pace.per_day x workdays_left` is `likely_done`. */
+  /** Working days until the sprint ends, today included, and how many it has in all. */
   workdays_left?: number;
   workdays_total?: number | null;
   /** False until the sprint's finished tickets were read from Jira: then neither "done" nor a forecast can be said. */
   done_read?: boolean;
-  /** The pace the forecast uses: the team's, or (`yours`) the viewer's part of it. `thin` when there was too little history to forecast. */
-  pace?: { state: "ok" | "thin"; per_day?: number; sprints?: number; finished?: number; yours?: boolean } | null;
+  /**
+   * What the forecast rests on. `past` is how many more tickets were finished in each past sprint after the point this one is at,
+   * newest first: the viewer's own on Mine, the team's otherwise. Null when only the sprints' totals are known. `thin` when there
+   * was too little history to forecast.
+   */
+  pace?: { state: "ok" | "thin"; sprints?: number; finished?: number; yours?: boolean; past?: { name: string; more: number }[] | null } | null;
   /** How the forecast was worked out, in one plain line. */
   basis?: string;
   /** Kanban boards: finished work in a window of days. */
   throughput?: { done: number; days: number } | null;
   /** Kanban boards: how long work in progress has been open. */
   wip_age?: { median_days?: number | null; oldest?: { key: string; days: number } | null } | null;
-  /** Where `likely_done` most likely lands, from how much past sprints differed. Older servers send none. */
+  /** `done` plus the fewest and the most any of those sprints went on to finish, of what is open now. Older servers send none. */
   range?: { low: number; high: number } | null;
   /** Tickets put in the sprint after it started, and their points. Absent when that isn't known. */
   added?: { tickets: number; points?: number | null; keys?: string[] } | null;

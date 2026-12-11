@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openCourse, type CourseOpts } from "./navigator-data";
+import { fromHere } from "./navigator-week";
 
-// The count in the headline is a sum anyone can do from what the page shows:
-// what is done, plus the pace times the working days left. These tests do it
-// from the words on the page, the way a reader would.
+// The count in the headline is an average anyone can check from what the page
+// shows: what is done, plus what past sprints went on to finish from this
+// point, no more than what is open now. These tests do it from the words on
+// the page, the way a reader would.
 
 const text = (page: Page, id: string) => page.getByTestId(id).innerText();
 const num = (s: string, re: RegExp) => {
@@ -12,44 +14,76 @@ const num = (s: string, re: RegExp) => {
   return Number(m![1]);
 };
 
-async function doTheSum(page: Page) {
+async function checkTheForecast(page: Page, whose: RegExp) {
   const card = page.getByTestId("navigator-forecast");
   const basis = await text(page, "navigator-basis");
   const all = await card.innerText();
   const done = num(all, /(\d+) of \d+ done/);
   const total = num(all, /\d+ of (\d+) done/);
-  const days = num(all, /(\d+) of \d+ left/);
-  const pace = num(basis, /about ([\d.]+) a day/);
-  // The line under the headline uses the same numbers as the bars.
+  // The line under the headline uses the same numbers as the bars, in words
+  // and whole tickets.
   expect(num(basis, /^(\d+) done/)).toBe(done);
-  expect(num(basis, /(\d+) working days? left/)).toBe(days);
-  const reached = Math.min(total, done + Math.round(pace * days));
-  const late = Number((await page.locator('[data-fact="late"]').innerText()).match(/\d+/)?.[0] ?? "0");
-  expect(late, "what is likely late is the rest").toBe(total - reached);
-  return { done, total, reached };
+  expect(num(basis, /(\d+) still open/)).toBe(total - done);
+  expect(basis).toMatch(whose);
+  expect(basis).not.toMatch(/a day|\d\.\d/);
+  await card.getByText("Sprint by sprint").click();
+  const each = (await page.getByTestId("navigator-past").locator("li").allInnerTexts()).map((s) => num(s, /(\d+) more$/));
+  expect(num(basis, /last (\d+) sprints/)).toBe(each.length);
+  expect([Math.min(...each), Math.max(...each)]).toEqual([num(basis, /finish (\d+)/), num(basis, /(\d+) more/)]);
+  const counted = each.map((n) => Math.min(n, total - done));
+  const reached = done + Math.round(counted.reduce((a, b) => a + b, 0) / counted.length);
+  const late = page.locator('[data-fact="late"]');
+  expect(num(await late.innerText(), /(\d+)/), "what is likely late is the rest").toBe(total - reached);
+  const headline = await text(page, "navigator-headline");
+  if (reached === total) {
+    expect(headline).toMatch(new RegExp(`^All ${total}\\b`));
+    await expect(page.getByTestId("navigator-badge")).toHaveText("On track");
+  } else {
+    expect(num(headline, /^About (\d+) of/)).toBe(reached);
+    expect(num(headline, /(\d+) probably won/)).toBe(total - reached);
+    await expect(page.getByTestId("navigator-badge")).toHaveText("At risk");
+    // The list of late tickets holds as many as the headline says.
+    await late.click();
+    const main = page.getByTestId("navigator-main");
+    // A long column folds: open every one.
+    while (await main.getByTestId("navigator-show-more").count()) await main.getByTestId("navigator-show-more").first().click();
+    await expect(main.getByTestId("navigator-card")).toHaveCount(total - reached);
+  }
+  const range = page.getByTestId("navigator-range");
+  if (Math.min(...counted) < Math.max(...counted)) {
+    await expect(range).toHaveText(`Most likely between ${done + Math.min(...counted)} and ${done + Math.max(...counted)}.`);
+  } else {
+    await expect(range).toHaveCount(0);
+  }
 }
 
-const CASES: [string, CourseOpts, string][] = [
-  ["everyone's sprint at risk", {}, "/navigator?view=everyone"],
-  ["the viewer's own tickets", {}, "/navigator?view=mine"],
-  ["a sprint on track", { week: { forecast: "ok" } }, "/navigator?view=everyone"],
+const CASES: [string, CourseOpts, string, RegExp][] = [
+  ["everyone's sprint at risk", {}, "/navigator?view=everyone", /in its last \d+ sprints the team went on to finish/],
+  ["the viewer's own tickets", {}, "/navigator?view=mine", /in your last \d+ sprints you went on to finish/],
+  ["a sprint on track, with more finished before than is open now", { week: { forecast: "ok" } }, "/navigator?view=everyone", /the team went on/],
+  ["the viewer's own, some sprints past what is open", { tweak: (d) => Object.assign(d.forecast, fromHere(2, 6, [9, 11, 4, 1, 7, 8], true), { at_risk: d.forecast.at_risk.slice(0, 1) }) }, "/navigator?view=mine", /you went on to finish 1 to 11 more/],
 ];
 
-for (const [name, opts, path] of CASES) {
-  test(`the count shown is reached from the pace and the days shown: ${name}`, async ({ page }) => {
-    await openCourse(page, "week", undefined, [], opts, path);
-    const { total, reached } = await doTheSum(page);
-    const headline = await text(page, "navigator-headline");
-    if (reached === total) expect(headline).toMatch(new RegExp(`^All ${total}\\b`));
-    else expect(num(headline, /^About (\d+) of/)).toBe(reached);
-    const range = page.getByTestId("navigator-range");
-    if (await range.count()) {
-      const words = await range.innerText();
-      expect(num(words, /between (\d+)/)).toBeLessThanOrEqual(reached);
-      expect(num(words, /and (\d+)\.$/)).toBeGreaterThanOrEqual(reached);
-    }
-  });
+for (const [name, opts, path, whose] of CASES) {
+  for (const width of [1440, 390]) {
+    test(`the headline, the words, the bar and the late list agree: ${name}, ${width} wide`, async ({ page }) => {
+      await openCourse(page, "week", { width, height: 900 }, [], opts, path);
+      await checkTheForecast(page, whose);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "nothing runs off the side").toBeLessThanOrEqual(0);
+    });
+  }
 }
+
+test("without each ticket's date there is no list of sprints, only the words", async ({ page }) => {
+  await openCourse(page, "week", undefined, [], {
+    tweak: (d) => {
+      d.forecast.pace = { state: "ok", sprints: 3, past: null };
+      d.forecast.basis = "6 done and 42 still open. The team finished 28 to 41 tickets in each of its last 3 sprints. Spread evenly over a sprint, that is 9 to 14 more from here.";
+    },
+  }, "/navigator?view=everyone");
+  await expect(page.getByTestId("navigator-basis")).toContainText("Spread evenly over a sprint");
+  await expect(page.getByTestId("navigator-past")).toHaveCount(0);
+});
 
 test("until the finished tickets are read there is no done count and no forecast, never a zero", async ({ page }) => {
   await openCourse(page, "week", undefined, [], { week: { forecast: "undone" } }, "/navigator?view=everyone");

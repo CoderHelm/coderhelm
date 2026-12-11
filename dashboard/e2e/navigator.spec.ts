@@ -55,7 +55,7 @@ test("the first screen says whether the sprint is on track, and each number show
   await expect(page.getByTestId("navigator-synced")).toHaveText("Jira read 2 min ago");
   await expect(page.getByTestId("navigator-badge")).toHaveText("At risk");
   await expect(page.getByTestId("navigator-headline")).toHaveText(/^About 8 of 12 tickets should finish by .+\. 4 probably won\u2019t\.$/);
-  await expect(page.getByTestId("navigator-basis")).toHaveText("3 done, plus about 1.7 a day for the 3 working days left, today included (the team's pace over its last 3 sprints).");
+  await expect(page.getByTestId("navigator-basis")).toHaveText("3 done and 9 still open. At this point in its last 3 sprints the team went on to finish 4 to 6 more. Tickets that joined a sprint later aren't counted.");
   await expect(page.getByTestId("navigator-stagebar")).toHaveAttribute("aria-label", "3 done, 2 in review, 2 in progress, 5 not started");
   await expect(page.getByTestId("navigator-legend")).toContainText("5 not started");
   expect(await sideways(page)).toBeLessThanOrEqual(1);
