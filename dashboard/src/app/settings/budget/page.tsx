@@ -12,6 +12,7 @@ import { Problem } from "@/components/problem";
 import { Disclosure } from "@/components/disclosure";
 import { TokenMeters } from "@/components/token-meters";
 import { WhereTokensWent } from "@/components/where-tokens-went";
+import { DailyLimitsSection } from "@/components/daily-limits";
 import { SaveBar, SettingsRow, SettingsSection, useDirtyForm } from "@/components/settings";
 import { inputClass } from "@/components/ui";
 import { cacheHitRate, featureLabel, formatTokens, LIMIT_HELP, LIMIT_LABELS, limitsTone, USAGE_CHANGED, usageBreakdown, usageLimits, usageParts, usageTotal } from "@/lib/usage";
@@ -155,7 +156,7 @@ function TokenLimitPage() {
       <div className="mb-6">
         <PageHeader
           title="Token limit"
-          lead="Monthly caps on the tokens your team uses: one for new tokens, one for cache reads and one for cache writes. When any limit is reached, new runs pause until the next month starts."
+          lead="Daily limits on each feature's automatic work and on the whole team's, and monthly caps on the tokens your team uses. Work that reaches a daily limit pauses until the day turns; when a monthly limit is reached, new runs pause until the next month starts."
         />
       </div>
 
@@ -175,6 +176,7 @@ function TokenLimitPage() {
       {load.state === "ready" && (
         <div className="max-w-3xl space-y-8">
           <UsageCard usage={load.usage} />
+          <DailyLimitsSection canEdit={load.canEdit} />
           <WhereTokensWent canEdit={load.canEdit} />
 
           {allTokens && (

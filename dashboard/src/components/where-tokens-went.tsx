@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/skeleton";
 import { StatusPill } from "@/components/status-pill";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
+import { DAILY_LIMITS_CHANGED } from "@/components/daily-limits";
 
 /** Features shown before the fold: a day can have close to twenty, most of them cents. */
 const ROWS = 6;
@@ -56,6 +57,13 @@ export function WhereTokensWent({ canEdit }: { canEdit: boolean }) {
   useEffect(() => {
     if (canEdit) load(period);
   }, [canEdit, load, period]);
+  // A limit changed in the daily limits above: the rows say the same.
+  useEffect(() => {
+    if (!canEdit) return;
+    const again = () => load(period);
+    window.addEventListener(DAILY_LIMITS_CHANGED, again);
+    return () => window.removeEventListener(DAILY_LIMITS_CHANGED, again);
+  }, [canEdit, load, period]);
 
   if (!canEdit || state.at === "absent") return null;
   const { data } = state;
@@ -67,7 +75,8 @@ export function WhereTokensWent({ canEdit }: { canEdit: boolean }) {
       await api.updateUsageWatch(body);
       toast(done);
       setEditing(null);
-      load(period);
+      // The daily limits above read it again, and so does this panel.
+      window.dispatchEvent(new Event(DAILY_LIMITS_CHANGED));
     } catch {
       toast("That wasn't saved. Check your connection and try again.");
     } finally {
@@ -219,12 +228,12 @@ function ShareBar({ share, muted }: { share: number; muted: boolean }) {
 
 /** A limit is about today, so it belongs on Today; a pause that is on right now shows everywhere. */
 function limitHere(f: UsageSpendFeature, today: boolean): UsageDailyLimit | null {
-  return f.daily_limit && (today || f.daily_limit.paused) ? f.daily_limit : null;
+  return f.daily_limit && (today || f.daily_limit.paused || f.daily_limit.off) ? f.daily_limit : null;
 }
 
 /** Paused, close to its limit or far over a usual day: never behind the fold. */
 function needsEyes(l: UsageDailyLimit | null): boolean {
-  return !!l && (l.paused || l.over_usual || l.spent_usd >= l.usd * NEAR);
+  return !!l && (!!l.off || l.paused || l.over_usual || l.spent_usd >= l.usd * NEAR);
 }
 
 function Features({ data, open, onOpen, onLimit, onResume, busy }: { data: UsageSpend; open: boolean; onOpen: (open: boolean) => void; onLimit: (f: UsageSpendFeature) => void; onResume: (f: UsageSpendFeature) => void; busy: boolean }) {
@@ -292,6 +301,7 @@ function Money({ usd: dollars, total, muted }: { usd: number; total: number; mut
 
 /** What a row says about its daily limit: only when it is paused, close, or today is far over a usual day. One the team set is on the row's button. */
 function limitNote(l: UsageDailyLimit): string | null {
+  if (l.off) return "Turned off";
   if (l.paused) return `Paused at ${usdShort(l.usd)}`;
   if (l.resumed && l.spent_usd >= l.usd) return `Over its ${usdShort(l.usd)} daily limit, resumed for today`;
   if (l.spent_usd >= l.usd * NEAR) return `${usd(l.spent_usd)} of its ${usdShort(l.usd)} daily limit used`;
