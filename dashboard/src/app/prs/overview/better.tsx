@@ -80,6 +80,28 @@ function ClosedList({ prs }: { prs: ClosedPr[] }) {
   );
 }
 
+const FATE_WORDS: Record<string, (n: number) => string> = {
+  dropped: (n) => `${n} ${n === 1 ? "was" : "were"} dropped`,
+  cleaned_up: (n) => `${n} old ${n === 1 ? "one was" : "ones were"} cleaned up`,
+  replaced: (n) => `${n} ${n === 1 ? "was" : "were"} replaced by another pull request`,
+};
+
+/** A count inside the sentence that opens its pull requests below the cards. */
+function CountLink({ n, words, fate, open, onOpen }: { n: number; words: string; fate: string; open: string | null; onOpen: (f: string | null) => void }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open === fate}
+      aria-controls="closed-panel"
+      onClick={() => onOpen(open === fate ? null : fate)}
+      className={`font-medium underline decoration-line-emphasis underline-offset-2 hover:decoration-fg ${open === fate ? "text-fg decoration-fg" : "text-fg"} ${focusRing}`}
+      data-testid={`fate-${fate}`}
+    >
+      {words.replace(/^\d+/, String(n))}
+    </button>
+  );
+}
+
 function burstWords(b: { count: number; at: string }): string {
   const d = new Date(b.at);
   const day = Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -101,48 +123,26 @@ function MergeRate({ r, open, onOpen }: { r: OverviewMergeRate; open: string | n
       <p className="mt-1 text-sm text-fg" data-testid="rate-text">
         {r.text}
       </p>
-      {r.rest && (
+      {(merged > 0 || counts.length > 0) && (
         <p className="mt-1 text-sm text-fg-secondary" data-testid="rate-rest">
-          {r.rest}
-        </p>
-      )}
-      {(counts.length > 0 || merged > 0) && (
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Merged and closed without merging: open the list">
           {merged > 0 && (
-            <button
-              type="button"
-              aria-expanded={open === "merged"}
-              aria-controls="closed-panel"
-              onClick={() => onOpen(open === "merged" ? null : "merged")}
-              className={`rounded-md border px-2 py-1 text-xs ${open === "merged" ? "border-line-emphasis bg-hover text-fg" : "border-line-strong text-fg-secondary hover:bg-hover"} ${focusRing}`}
-              data-testid="fate-merged"
-            >
-              <span className="tabular-nums">{r.now.merged}</span> merged
-            </button>
+            <>
+              <CountLink n={r.now.merged} words={`${r.now.merged} merged`} fate="merged" open={open} onOpen={onOpen} />
+              {counts.length ? ", " : "."}
+            </>
           )}
-          {counts.map((c) => (
-            <button
-              key={c.fate}
-              type="button"
-              aria-expanded={open === c.fate}
-              aria-controls="closed-panel"
-              onClick={() => onOpen(open === c.fate ? null : c.fate)}
-              className={`rounded-md border px-2 py-1 text-xs ${open === c.fate ? "border-line-emphasis bg-hover text-fg" : "border-line-strong text-fg-secondary hover:bg-hover"} ${focusRing}`}
-              data-testid={`fate-${c.fate}`}
-            >
-              <span className="tabular-nums">{c.n}</span> {c.words}
-            </button>
+          {counts.map((c, i) => (
+            <span key={c.fate}>
+              <CountLink n={c.n} words={FATE_WORDS[c.fate](c.n)} fate={c.fate} open={open} onOpen={onOpen} />
+              {c.fate === "dropped" ? ` (${r.before.dropped} before)` : ""}
+              {i === counts.length - 1 ? "." : i === counts.length - 2 ? " and " : ", "}
+            </span>
           ))}
-        </div>
+        </p>
       )}
       {r.burst && (
         <p className="mt-2 text-xs text-fg-muted" data-testid="rate-burst">
           {burstWords(r.burst)}
-        </p>
-      )}
-      {r.weekly && (
-        <p className="mt-2 text-sm text-fg-secondary" data-testid="rate-weekly">
-          {r.weekly}
         </p>
       )}
       {r.split && (

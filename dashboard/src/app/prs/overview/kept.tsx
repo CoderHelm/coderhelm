@@ -240,11 +240,11 @@ function SpeedRow({ who, s, max, color }: { who: string; s: KeptSpeedSide | null
         <span className="tabular-nums text-fg">{durWords(s.half_secs)}</span>
       </div>
       <div className="mt-1 flex h-2.5 overflow-hidden rounded-full bg-hover" style={{ width: `${Math.max(6, (s.half_secs / max) * 100)}%` }}>
-        {first != null && <span className="h-full" style={{ width: `${(first / s.half_secs) * 100}%`, background: color, opacity: 0.45 }} />}
+        {first != null && <span className="h-full border-r-2 border-surface" style={{ width: `max(10px, ${(first / s.half_secs) * 100}%)`, background: color, opacity: 0.4 }} data-testid="speed-first" />}
         <span className="h-full flex-1" style={{ background: color }} />
       </div>
       <p className="mt-1 text-xs text-fg-muted">
-        {first != null ? `First review within ${durWords(s.first_review_secs)}. ` : ""}9 in 10 within {durWords(s.p90_secs)}.
+        {first != null ? `Waited ${durWords(s.first_review_secs)} for a first review (the lighter part). ` : ""}9 in 10 within {durWords(s.p90_secs)}.
       </p>
     </div>
   );
@@ -254,8 +254,7 @@ function Speed({ s }: { s: NonNullable<OverviewKept["speed"]> }) {
   const max = Math.max(s.people?.half_secs ?? 0, s.coderhelm?.half_secs ?? 0, 1);
   return (
     <div className={cardClass} data-testid="kept-speed">
-      <h3 className="text-sm font-medium text-fg-muted">From ready for review to merged</h3>
-      <p className="mt-1 text-sm text-fg">Half merge within, the last {s.days} days. The lighter part is the wait for a first review.</p>
+      <h3 className="text-sm font-medium text-fg-muted">Ready to merged, last {s.days} days (median)</h3>
       <div className="mt-1 divide-y divide-line">
         <SpeedRow who="People" s={s.people} max={max} color={SERIES.first} />
         <SpeedRow who="CoderHelm" s={s.coderhelm} max={max} color={SERIES.second} />
@@ -270,21 +269,32 @@ export function Kept({ o }: { o: PrsOverview }) {
   const tone = k.tone ? TONE[k.tone] : null;
   return (
     <section aria-labelledby="kept-title" data-testid="overview-kept">
-      <SectionHeading id="kept-title">Merged and kept</SectionHeading>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <SectionHeading id="kept-title">Merged and kept</SectionHeading>
+        <details className="group text-xs text-fg-muted" data-testid="kept-what">
+          <summary className={`cursor-pointer list-none underline decoration-line-emphasis underline-offset-2 hover:text-fg ${focusRing}`}>What counts</summary>
+          <p className="mt-1 max-w-prose text-fg-secondary" data-testid="kept-text">
+            {k.avg != null ? `${k.text} ` : `Merged and not reverted or fixed within ${k.window_days} days, the average of the last 4 weeks that have settled. `}
+            Reverts and dependency bots are left out.
+          </p>
+        </details>
+      </div>
       <div className={`${cardClass} mt-3`}>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
             {k.avg != null && (
-              <p className="flex items-baseline gap-2">
+              <p className="flex flex-wrap items-baseline gap-x-2">
                 <span className="text-4xl font-semibold tabular-nums text-fg-strong" data-testid="kept-number">
                   {num(k.avg)}
                 </span>
-                <span className="text-sm text-fg-secondary">pull requests a week</span>
+                <span className="text-base text-fg-secondary">pull requests a week, merged and kept</span>
               </p>
             )}
-            <p className="mt-1 max-w-prose text-sm text-fg-secondary" data-testid="kept-text">
-              {k.text}
-            </p>
+            {k.avg == null && (
+              <p className="max-w-prose text-sm text-fg-secondary" data-testid="kept-empty">
+                {k.text}
+              </p>
+            )}
             {k.change && (
               <p className="mt-1 text-sm text-fg" data-testid="kept-change">
                 {k.change}
@@ -312,9 +322,11 @@ export function Kept({ o }: { o: PrsOverview }) {
         </div>
       )}
       {k.detail && (
-        <p className="mt-3 text-xs text-fg-muted" data-testid="kept-detail">
-          {k.detail}
-        </p>
+        <div className="mt-3 space-y-0.5 text-xs text-fg-muted" data-testid="kept-detail">
+          {k.detail.split(/(?<=\.) (?=[A-Z0-9])/).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
       )}
     </section>
   );

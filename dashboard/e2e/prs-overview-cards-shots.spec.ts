@@ -17,7 +17,10 @@ async function snap(page: Page, testId: string, name: string) {
   if (!(await el.count())) return;
   await el.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  await el.screenshot({ path: path.join(DIR!, `${TAG}-${name}.png`) });
+  // With a margin, so the section's place on the page shows.
+  const b = (await el.boundingBox())!;
+  const vp = page.viewportSize()!;
+  await page.screenshot({ path: path.join(DIR!, `${TAG}-${name}.png`), fullPage: true, clip: { x: Math.max(0, b.x - 24), y: Math.max(0, b.y + (await page.evaluate(() => window.scrollY)) - 32), width: Math.min(vp.width, b.width + 48), height: b.height + 56 } });
 }
 
 for (const [w, size] of Object.entries(SIZES)) {

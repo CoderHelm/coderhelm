@@ -6281,7 +6281,7 @@
     },
     "avg": 14.75,
     "avg_before": 14.5,
-    "change": "About the same as the 4 weeks before (15 a week).",
+    "change": "About the same as the 4 weeks before (15).",
     "detail": "11% of people's pull requests merged in the last 30 days had only CoderHelm's review. CoderHelm's runs cost $1.94 for each pull request it wrote that was kept.",
     "measured_from": "2026-06-29",
     "rework": {

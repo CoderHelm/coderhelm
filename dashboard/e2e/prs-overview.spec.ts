@@ -72,7 +72,8 @@ test("the merge rate says what it leaves out, and each count opens its list", as
   const r = overview("normal").better.rate!;
   await open(page, "normal");
   await expect(page.getByTestId("rate-text")).toHaveText(r.text);
-  await expect(page.getByTestId("rate-rest")).toHaveText(r.rest);
+  await expect(page.getByTestId("rate-rest")).toContainText(`${r.now.dropped} were dropped (${r.before.dropped} before)`);
+  await expect(page.getByTestId("rate-weekly")).toHaveCount(0);
   await page.getByTestId("overview-details").locator("summary").click();
   await expect(page.getByTestId("details-rate-rule")).toContainText(r.rule);
   await page.getByTestId("fate-dropped").click();
@@ -154,7 +155,8 @@ test("merged and kept: the number, the change, CoderHelm's share, each week on h
   await open(page, "normal");
   const sec = page.getByTestId("overview-kept");
   await expect(sec.getByTestId("kept-number")).toHaveText(String(k.avg! < 10 ? Math.round(k.avg! * 10) / 10 : Math.round(k.avg!)));
-  await expect(sec.getByTestId("kept-text")).toHaveText(k.text);
+  await sec.getByTestId("kept-what").locator("summary").click();
+  await expect(sec.getByTestId("kept-text")).toContainText(k.text);
   await expect(sec.getByTestId("kept-change")).toHaveText(k.change);
   await expect(sec.getByTestId("kept-ai")).toHaveText(k.ai!.text);
   await expect(sec.getByTestId("kept-tone")).toHaveText(k.tone === "better" ? "Better" : k.tone === "worse" ? "Worse" : "Steady");
@@ -179,14 +181,16 @@ test("merged and kept: the number, the change, CoderHelm's share, each week on h
   await expect(page.getByTestId("rework-text")).toHaveText(r.text);
   await page.getByTestId("rework-people").click();
   await expect(page.getByTestId("rework-prs").getByTestId("trend-pr")).toHaveCount(r.people.prs.length);
-  await expect(page.getByTestId("kept-detail")).toHaveText(k.detail);
+  await expect(page.getByTestId("kept-detail").locator("p")).toHaveCount(2);
+  await expect(page.getByTestId("kept-detail")).toContainText(k.detail.split(". ")[0]);
+  await expect(page.getByTestId("speed-first").first()).toBeVisible();
   await expect(page.getByTestId("speed-people")).toHaveAttribute("title", /9 in 10 within/);
 });
 
 test("merged and kept, too little history: it says so and draws the weeks it has", async ({ page }) => {
   const k = overview("one").kept!;
   await open(page, "one");
-  await expect(page.getByTestId("kept-text")).toHaveText(k.text);
+  await expect(page.getByTestId("kept-empty")).toHaveText(k.text);
   await expect(page.getByTestId("kept-number")).toHaveCount(0);
   await expect(page.getByTestId("kept-tone")).toHaveCount(0);
   await expect(page.getByTestId("kept-week")).toHaveCount(k.weeks.length);
