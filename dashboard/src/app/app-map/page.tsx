@@ -47,6 +47,7 @@ import { MapFrame, type MapContext } from "./map-frame";
 import { Building, BuiltBar, Failed, serverNow } from "./build-status";
 import { Tabs } from "@/components/tabs";
 import { UsageTab } from "./usage";
+import { SettingsTab } from "./settings";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : "The request failed.");
 
@@ -94,21 +95,35 @@ const HEADER = (
   <PageHeader title="App map" lead="How your app fits together across all its repositories: its parts, what calls what, and the outside services it uses, in plain words." />
 );
 
-/** The Map and Usage tabs: Usage reads kept rows only and never loads the map. */
+/** The Map, Usage and (admins) Settings tabs: Usage and Settings never load the map. */
 function AppMapTabs() {
   const params = useSearchParams();
-  const usage = params.get("tab") === "usage";
+  const { can } = useCan();
+  const admin = can("repos");
+  const tab = params.get("tab");
+  const usage = tab === "usage";
+  const settings = tab === "settings" && admin;
   const tabs = (
     <Tabs
       label="App map views"
       className="mt-4"
-      value={usage ? "usage" : "map"}
+      value={settings ? "settings" : usage ? "usage" : "map"}
       items={[
         { value: "map", label: "Map", href: "/app-map" },
         { value: "usage", label: "Usage", href: "/app-map?tab=usage" },
+        ...(admin ? [{ value: "settings", label: "Settings", href: "/app-map?tab=settings" }] : []),
       ]}
     />
   );
+  if (settings) {
+    return (
+      <Page testId="app-map-page">
+        {HEADER}
+        {tabs}
+        <SettingsTab canEdit={admin} />
+      </Page>
+    );
+  }
   if (usage) {
     return (
       <Page testId="app-map-page">

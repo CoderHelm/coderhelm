@@ -9,6 +9,13 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Daily limits for each feature and for the whole team
+
+- **Set them on the Token limit page.** A new **Daily limits** section lists every kind of automatic work (ticket runs, PR reviews, follow-ups, security fixes, the App map and the rest) with what it spent today against its limit. Type a limit in dollars, leave it empty for the default (four times a usual day, at least $25), or turn a feature's automatic work off. A limit for the whole team holds all automatic work together. Every save is in the audit log.
+- **Every automatic call asks first.** The App map's build and descriptions, its journeys, reviews, follow-ups, security fixes and runs all check the daily limits before a model call. At a limit the work pauses until midnight UTC and goes on by itself; the run page and the App map page say why and until when, and admins see a banner. Chat and questions to a team agent are never paused.
+- **Resume is one more day's limit.** Resuming a paused feature gives it its limit again from what it had spent, instead of no limit for the rest of the day.
+- **The App map rebuilds less often.** Merges that land close together are one rebuild, after a quiet spell and at most every few hours, and only the repositories that moved are worked on again. Its new **Settings** tab sets both and shows what a rebuild cost this week. See [Token limits](/concepts/token-limits).
+
 ## December 11, 2026: Give a ticket to CoderHelm to start after another one merges
 
 - **One step.** Giving a ticket asks when CoderHelm should start: now, or after another ticket merges, is in staging or is in production. What its order already says, or what CoderHelm suggests, is picked for you with the reason, and the button says what will happen. Saving the order and giving the ticket are one action, so a refused rule starts nothing.
