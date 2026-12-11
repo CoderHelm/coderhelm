@@ -32,7 +32,7 @@ export const SITE = {
     "Models: Claude. Hosted teams use their own Anthropic API key; self-hosted installs use Amazon Bedrock in their own account or each team's Anthropic API key. Admins can set monthly token limits: one for new tokens, one for cache reads and one for cache writes. A single run is capped too: 4 million tokens across all its rounds and resumes, then it waits for a person and only Retry restarts it; a daily cap per run; a stop when a round finds the same problems twice; no automatic rounds on a pull request untouched for 14 days; and an email to admins when a day's use is several times the usual. Each feature with automatic work also has a daily limit in dollars, set by an admin or four times its usual day and never under $25, and the whole team can have one on all automatic work together: at the limit it pauses until midnight UTC, admins are emailed, and an admin can resume it, change the limit or turn the feature off. Admins see each month's spend by feature and model, and the runs and pull requests that spent most, as an estimate from Anthropic's published prices.",
     "Navigator: CoderHelm as a project manager. It reads the team's Jira sprint, pull requests and deploys and shows where every ticket is, the order of work (start after another ticket merges, is on staging or is in production; deploy after another; run alongside), what is stuck and why, and suggestions with the files they rest on. It is also in Chat and in the MCP tools navigator_overview, navigator_item, navigator_stuck, navigator_suggestions, navigator_add_rule, navigator_remove_rule, navigator_accept_suggestion and navigator_dismiss_suggestion. A ticket shows its details (description, acceptance criteria, comments, links, pull requests and runs), and how CoderHelm would do it is made only when someone asks: in the ticket, or with the MCP tools ticket_details and ticket_approach.",
     "Pull requests: every open pull request in the installed repositories, people's, bots' and CoderHelm's. The overview says in plain words what can be merged right now, what is stuck and on whom, and what has been forgotten, with the pull requests themselves and what to do about each group. Every pull request has one plain status, the same on every page, and \"Ready to merge\" always says who approved it. Insights say what changed in how pull requests move, why, and what would help, each with the pull requests behind it: a repo whose wait for a first review grew, big pull requests that take far longer, CoderHelm's pull requests nobody reviewed. The merge rate, merge speed and open count sit under Trends.",
-    "Rewards and earned budget: CoderHelm scores its own work only by what people, CI and time did (merged and still in place after 14 days, reverts, CI, replies), never by its own claims. Each agent has ways of working that compete on value per dollar, the better ones earn up to twice the base budget and the clearly worse ones are retired. A run is told its budget and what it has left, and may stop and ask at no penalty. A separate model in a clean context checks a random tenth of credited results, and budgets return to base if credit and outcomes drift apart. Risky tickets may get two cheaper attempts, picked between by CI and people. The Strategies board on the Learning page shows every strategy, its budget and why it moved.",
+    "Rewards and earned budget: CoderHelm scores its own work only by what people, CI and time did (merged and still in place after 14 days, reverts, CI, replies), never by its own claims. Each agent has ways of working that compete on value per dollar, the better ones earn up to twice the base budget and the clearly worse ones are retired. A run is told its budget and what it has left, and may stop and ask at no penalty. A separate model in a clean context checks a random tenth of credited results, and budgets return to base if credit and outcomes drift apart. Risky tickets may get two cheaper attempts, picked between by CI and people. The Learning page opens on plain answers: the share of CoderHelm's work that landed well against the period before, per agent and per week, what it learned with the pull requests that taught it, what it is trying and whether that worked, and what it costs. The Strategies board under its details shows every strategy, its budget and why it moved.",
     "Chat: answers questions about the team's repositories and knowledge. It reads the code itself (overview, files, code search, code graph) and cites real file paths and lines. It looks up Jira tickets, pull requests and runs, and \"what needs my answer?\" lists everything waiting on you.",
     "App map: a plain-English map of how a team's app fits together across all its repositories, made with the open-source Floorplan project (MIT): its parts, the screens and what is behind each one, web requests matched to the endpoints that answer them across repositories, and the outside services each part uses. CoderHelm adds its recent runs and its open findings to the map, answers questions about it in numbered steps, and keeps it current with every push, describing only new or changed files again.",
     "Knowledge sources: Notion, Confluence, Google Drive, Sanity, GitHub, websites and uploaded files, kept in sync. Import the knowledge base you already have: an S3 bucket, a Bedrock knowledge base's documents, or a Notion or Confluence export. Or connect it in place, searched live with nothing copied: an Amazon Bedrock knowledge base in your AWS account, or any search tool your team runs through its MCP server.",
@@ -216,7 +216,7 @@ const home: Page = {
             "Each run is told its budget plainly, sees what it has used and what is left after every step, and can stop and ask a person at no penalty.",
             "A separate model in a clean context checks a random tenth of credited results. If claims and outcomes drift apart, every budget returns to its base and admins are emailed.",
             "On risky tickets, when the record shows it pays, CoderHelm makes two cheaper attempts, and CI and people pick the winner.",
-            "A strategy board shows every strategy, its budget and why it moved.",
+            "The Learning page says in plain words whether each agent is getting better, what it learned from your team with the pull requests that taught it, what it is trying and what it costs.",
           ],
         },
         {
@@ -229,7 +229,7 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "The strategy board", text: "Each agent's strategies with their budget, value per dollar, settled and provisional results, and why each one moved. Admins can retire a strategy, bring it back, turn the independent check off or turn the two attempts off.", href: `${SITE.docsUrl}/concepts/earned-budget/`, shot: "homeStrategies" },
+            { title: "Is it getting better?", text: "The share of CoderHelm's work your team kept, against the period before, for every agent and every week, with Better, Worse or Too early to say. Then what it learned from your team, linked to the pull requests that taught it, what it is trying now and whether that worked, and what it costs.", href: `${SITE.docsUrl}/concepts/earned-budget/`, shot: "homeLearning" },
           ],
         },
       ],
@@ -1876,13 +1876,24 @@ const rewards: Page = {
       ],
     },
     {
+      id: "learning",
+      heading: "Is it getting better?",
+      blocks: [
+        { type: "shot", shot: "homeLearning", caption: "The Learning overview for an example team: the share of its work the team kept against the period before, a card per agent with a verdict, and the share by week with the weeks CoderHelm changed how it works." },
+        {
+          type: "p",
+          text: "Open Learning. The headline says what share of CoderHelm's work your team kept in the period (a review comment acted on, a pull request merged and still in place) against the period before. Each agent gets a card with Better, Worse, No clear change or Too early to say, said only with enough outcomes on both sides. A weekly chart, by agent or by repository, marks the weeks CoderHelm changed how it works. Below it: what it learned from your team with links to the pull requests that taught it, each experiment in one line with whether it is working, and what the work cost. The period goes back as far as outcomes are kept.",
+        },
+      ],
+    },
+    {
       id: "board",
       heading: "The strategy board",
       blocks: [
         { type: "shot", shot: "homeStrategies", caption: "The Strategies and earned budget board for an example team: each strategy with its budget, value per dollar, results and why it moved." },
         {
           type: "p",
-          text: "Open Learning, then Strategies and earned budget. Every agent's strategies are listed with their budget factor, value per dollar, settled and provisional results and a sentence on why they moved. Admins can retire or bring back a strategy, set the independent check's daily budget or turn it off, and turn the two attempts off. The same page shows the check's results.",
+          text: "Open Learning, then Details and settings, then Strategies and earned budget. Every agent's strategies are listed with their budget factor, value per dollar, settled and provisional results and a sentence on why they moved. Admins can retire or bring back a strategy, set the independent check's daily budget or turn it off, and turn the two attempts off. The same page shows the check's results.",
         },
         {
           type: "actions",

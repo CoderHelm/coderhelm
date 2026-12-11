@@ -156,7 +156,7 @@ async function noSideways(page: Page) {
 
 test("shows every agent's strategies with their budget, value per dollar and results", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const b = page.getByTestId("strategy-board");
   await expect(b).toBeVisible();
   for (const name of ["Coding agent", "Reviewer", "Planner", "Plan chat", "Follow-up work", "Alert and log fixes", "Security fixes"]) {
@@ -179,7 +179,7 @@ test("shows every agent's strategies with their budget, value per dollar and res
 
 test("the board shows the model each strategy runs on, and the step's own route for the rest", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("model-coder-model_lighter")).toHaveText("claude-sonnet-5-5");
   await expect(page.getByTestId("model-coder-model_stronger")).toHaveText("claude-opus-5-5");
   await expect(page.getByTestId("model-coder-standard")).toHaveText("The step's own route");
@@ -189,7 +189,7 @@ test("the board shows the model each strategy runs on, and the step's own route 
 
 test("the judge is described plainly and an admin turns it off and sets its budget", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const j = page.getByTestId("judge-setting");
   await expect(j).toContainText("Judged by a separate Claude model in a clean context.");
   await expect(j).toContainText("$2.00 a day; $0.40 used today");
@@ -205,7 +205,7 @@ test("the judge is described plainly and an admin turns it off and sets its budg
 
 test("two cheap attempts say they are not used without evidence, and an admin can switch them off", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const a = page.getByTestId("attempts-setting");
   await expect(a).toContainText("not used yet");
   await expect(page.getByTestId("attempts-line")).toContainText("Two attempts: on when the record supports it. Last pairs: ABC-12 kept #41");
@@ -217,7 +217,7 @@ test("two cheap attempts say they are not used without evidence, and an admin ca
 
 test("a member sees the judge and attempts lines without the controls", async ({ page }) => {
   await mockApi(page, { board: board({ can_manage: false }) });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("judge-setting")).toBeVisible();
   await expect(page.getByRole("button", { name: "Turn the judge off" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Turn two attempts off" })).toHaveCount(0);
@@ -225,7 +225,7 @@ test("a member sees the judge and attempts lines without the controls", async ({
 
 test("an admin retires a strategy and brings it back, each after asking", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const s = page.getByTestId("strategy-coder-standard");
   await s.getByRole("button", { name: "Retire" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("Retire Standard?");
@@ -245,7 +245,7 @@ test("a hold on every budget says why and an admin lifts it", async ({ page }) =
   const db = await mockApi(page, {
     board: board({ frozen: true, freeze: { change: "01HZ", reason: "9 of 24 independently checked results disagreed with the credit" } }),
   });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("strategy-board")).toHaveAttribute("data-frozen", "yes");
   await expect(page.getByText("Every budget is held at 1x")).toBeVisible();
   await expect(page.getByText("9 of 24 independently checked results disagreed")).toBeVisible();
@@ -257,21 +257,21 @@ test("a hold on every budget says why and an admin lifts it", async ({ page }) =
 
 test("a member sees the board without the controls, and a gateway without it shows nothing", async ({ page }) => {
   await mockApi(page, { board: board({ can_manage: false }) });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("strategy-board")).toBeVisible();
   await expect(page.getByRole("button", { name: "Retire" })).toHaveCount(0);
 });
 
 test("a gateway from before the board shows no board", async ({ page }) => {
   await mockApi(page, { board: null });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByRole("heading", { level: 1, name: "Learning" })).toBeVisible();
   await expect(page.getByTestId("strategy-board")).toHaveCount(0);
 });
 
 test("the history is being scored again: budgets wait and the page says so", async ({ page }) => {
   await mockApi(page, { board: board({ rescore: { done: false, changed: 120, left: 98 } }) });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByText("Scoring the history again")).toBeVisible();
   await expect(page.getByText("120 past results re-scored so far")).toBeVisible();
 });
@@ -283,7 +283,7 @@ for (const [width, height, name] of [
   test(`the board fits at ${name} width`, async ({ page }) => {
     await mockApi(page);
     await page.setViewportSize({ width, height });
-    await page.goto("/learning");
+    await page.goto("/learning?view=details");
     const b = page.getByTestId("strategy-board");
     await expect(b).toBeVisible();
     await noSideways(page);

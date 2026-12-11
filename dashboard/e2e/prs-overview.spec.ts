@@ -50,27 +50,81 @@ test("the headline, the bar, the groups and the age chart say the same counts", 
   for (const g of o.groups) await expect(page.locator(`[data-testid="age-dot"][data-status="${g.code}"]`)).toHaveCount(g.count);
 });
 
-test("each group names its pull requests, who has to act and how long they waited", async ({ page }) => {
+test("what to do next is one list: each group's heading inline, its pull requests one line each", async ({ page }) => {
   const o = overview("normal");
   await open(page, "normal");
-  const first = o.groups[0];
+  const list = page.getByTestId("groups-list");
+  // No grid of boxes: one list, the groups in the server's order.
+  const mine = o.groups.filter((g) => !g.moving && g.code !== "draft" && g.code !== "unknown");
+  await expect(list.locator("section h3")).toHaveText(mine.map((g) => new RegExp(`^${g.label}\\s*${g.count}$`)));
+  const first = mine[0];
   expect(first.code).toBe("ready");
-  const card = page.getByTestId("group-ready");
-  await expect(card).toContainText(first.why);
-  await expect(card.getByTestId("group-pr")).toHaveCount(first.prs.length);
-  await expect(card).toContainText(first.prs[0].title);
-  await expect(card.getByRole("link", { name: /^Merge .* on GitHub$/ }).first()).toHaveAttribute("href", first.prs[0].url!);
+  const ready = page.getByTestId("group-ready");
+  await expect(ready.getByTestId("group-why")).toHaveText(first.why);
+  // The instruction isn't said twice: the group's "act" sentence is gone.
+  if (first.act) await expect(ready).not.toContainText(first.act);
   // "Ready to merge" never reads as approved when nobody approved it.
-  await expect(card).toContainText("reviewed by nobody");
-  // CoderHelm's own pull request with conflicts says the comment that asks it to fix them.
-  await expect(page.getByTestId("group-conflicts")).toContainText("@coderhelm fix conflicts");
+  await expect(ready).toContainText("reviewed by nobody");
+  const rows = ready.getByTestId("group-pr");
+  await expect(rows).toHaveCount(first.prs.length);
+  const p = first.prs[0];
+  const row = rows.first();
+  await expect(row).toContainText(p.title);
+  // The org is shared, so the key drops it; the whole key is on hover.
+  await expect(row.getByTestId("pr-key")).toHaveText(p.key.replace(/^acme\//, ""));
+  await expect(row.getByTestId("pr-key")).toHaveAttribute("title", p.key);
+  await expect(row.getByTestId("pr-note")).toHaveText(p.note!);
+  await expect(row.getByTestId("pr-who")).toHaveText(`@${p.owner}`);
+  // One button, opening GitHub in a new tab.
+  const merge = row.getByRole("link", { name: `Merge ${p.key} on GitHub` });
+  await expect(merge).toHaveText("Merge");
+  await expect(merge).toHaveAttribute("href", p.url!);
+  await expect(merge).toHaveAttribute("target", "_blank");
+  // Each group's button says what to do there.
+  await expect(page.getByTestId("group-review").getByTestId("pr-action").first()).toHaveText("Review");
+  await expect(page.getByTestId("group-checks_failing").getByTestId("pr-action").first()).toHaveAttribute("href", /\/checks$/);
+  // CoderHelm's own pull request with conflicts copies the comment that asks it to fix them.
+  await expect(page.getByTestId("group-conflicts").getByTestId("copy-ask").first()).toHaveAttribute("aria-label", /@coderhelm fix conflicts/);
+  // Every row is one line wide: as tall as a single row of text and its button.
+  for (const h of await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(56);
 });
 
-test("a group's count opens the list at the same pull requests", async ({ page }) => {
+test("on a phone each row is two lines at most", async ({ page }) => {
+  await open(page, "big", SIZES[390]);
+  const rows = page.getByTestId("groups-list").getByTestId("group-pr");
+  for (const h of await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeLessThan(100);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBeLessThanOrEqual(1);
+});
+
+test("titles lose their commit prefixes and keep the ticket key, muted", async ({ page }) => {
+  await mockOverview(page, () => {
+    const o = overview("normal");
+    o.groups[0].prs[0].title = "SHOP-12: fix(cart): round the total per currency";
+    o.groups[0].prs[1].title = "feat(search)!: Keep the query after a reload";
+    return o;
+  });
+  await page.goto("/prs/overview?org=acme");
+  const rows = page.getByTestId("group-ready").getByTestId("group-pr");
+  await expect(rows.nth(0).getByRole("link").first()).toHaveText("SHOP-12Round the total per currency");
+  await expect(rows.nth(0).getByRole("link").first().locator("span")).toHaveText("SHOP-12");
+  await expect(rows.nth(1).getByRole("link").first()).toHaveText("Keep the query after a reload");
+  // The full title stays on hover.
+  await expect(rows.nth(1).locator("div").first()).toHaveAttribute("title", "feat(search)!: Keep the query after a reload");
+});
+
+test("N more opens the rest of a group in place, and the list stays one link away", async ({ page }) => {
   const o = overview("big");
   await open(page, "big");
-  const g = o.groups.find((x) => x.more > 0)!;
-  await page.getByTestId(`group-${g.code}`).getByTestId("group-more").click();
+  const g = o.groups.find((x) => x.more > 0 && !x.moving)!;
+  const group = page.getByTestId(`group-${g.code}`);
+  await expect(group.getByTestId("group-pr")).toHaveCount(g.prs.length);
+  await expect(group.getByTestId("group-more")).toHaveText(`${g.more} more`);
+  await group.getByTestId("group-more").click();
+  await expect(group.getByTestId("group-pr")).toHaveCount(g.count);
+  await expect(page).toHaveURL(/\/prs\/overview/);
+  await expect(group.getByTestId("group-more")).toHaveText("Show fewer");
+  await group.getByTestId("group-list").click();
   await expect(page).toHaveURL(new RegExp(`/prs/?\\?.*status=${g.code}`));
   await expect(page.getByTestId("prs-filter-chip")).toContainText(g.label);
 });

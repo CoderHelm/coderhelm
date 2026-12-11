@@ -112,17 +112,12 @@ async function noSideways(page: Page) {
   expect(overflow, "the page scrolls sideways").toBeLessThanOrEqual(0);
 }
 
-test("shows rewards, categories, changes with evidence, examples and variants", async ({ page }) => {
+test("the details show categories, changes with evidence, examples and variants", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByRole("heading", { level: 1, name: "Learning" })).toBeVisible();
-  await expect(page.getByTestId("tile-events")).toContainText("312");
-  await expect(page.getByTestId("tile-reward")).toContainText("+0.31");
-  await expect(page.getByTestId("reward-chart")).toBeVisible();
-  // By repository, then the table view of the same numbers.
-  await page.getByRole("button", { name: "By repository" }).click();
-  await page.getByRole("button", { name: "Show table: Average reward per day" }).click();
-  await expect(page.getByRole("table", { name: "Average reward per day" })).toContainText(REPO);
+  // The details view keeps every control; the overview has its own spec.
+  await expect(page.getByRole("link", { name: "Details and settings" })).toHaveAttribute("aria-current", "page");
 
   // One table, sorted by most acted on or most dismissed.
   const categories = page.getByRole("table", { name: "Review comment categories" });
@@ -157,7 +152,7 @@ test("shows rewards, categories, changes with evidence, examples and variants", 
 
 test("the category table sorts by most acted on or most dismissed", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const sort = page.getByRole("group", { name: "Sort categories" });
   const table = page.getByRole("table", { name: "Review comment categories" });
   await expect(sort.getByRole("button", { name: "Most acted on" })).toHaveAttribute("aria-pressed", "true");
@@ -172,7 +167,7 @@ test("the category table sorts by most acted on or most dismissed", async ({ pag
 
 test("an admin pins and unpins a variant", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const card = page.getByTestId("bandit-reviewer");
   await card.getByRole("button", { name: "Pin Evidence first for Reviewer" }).click();
   await expect(page.getByText("Pinned Evidence first for Reviewer.")).toBeVisible();
@@ -186,7 +181,7 @@ test("an admin pins and unpins a variant", async ({ page }) => {
 
 test("an admin turns a change off and back on", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const style = page.getByTestId("change-chg_style");
   // Undo asks first; red only inside the dialog.
   await style.getByRole("button", { name: "Undo this change" }).click();
@@ -200,7 +195,7 @@ test("an admin turns a change off and back on", async ({ page }) => {
 
 test("turning off everything for a repository asks first", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByRole("button", { name: "Turn off all for this repository" })).toHaveCount(0);
   await page.getByTestId("repo-filter").click();
   await page.getByTestId("combo-popover").getByRole("option", { name: REPO, exact: true }).first().click();
@@ -221,7 +216,7 @@ test("turning off everything for a repository asks first", async ({ page }) => {
 
 test("an admin changes a weight and goes back to the defaults", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await page.getByText("Advanced: scoring rules").click();
   const input = page.getByRole("spinbutton", { name: "Weight for Merged change reverted" });
   await input.fill("-3");
@@ -239,7 +234,7 @@ test("an admin changes a weight and goes back to the defaults", async ({ page })
 
 test("a member sees everything but cannot change it, and is told why", async ({ page }) => {
   const db = await mockApi(page, { role: "member", canManage: false });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByText("You can see everything here")).toBeVisible();
   await expect(page.getByText(/Only an admin or the owner can pin a variant/)).toBeVisible();
   const off = page.getByTestId("change-chg_style").getByRole("button", { name: "Undo this change" });
@@ -262,7 +257,7 @@ test("a custom role is gated by its capabilities, not its name", async ({ page }
   await page.route("**/api/me", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ user_id: "u_2", team_id: "t_1", github_login: "a-captain", email: "captain@example.com", avatar_url: "", role: "release-captain", capabilities: ["view", "view_team", "own_account", "learning"] }) }),
   );
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("change-chg_style").getByRole("button", { name: "Undo this change" })).toBeEnabled();
   await expect(page.getByText("You can see everything here")).toHaveCount(0);
 });
@@ -272,14 +267,14 @@ test("an admin without the learning capability cannot change anything", async ({
   await page.route("**/api/me", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ user_id: "u_3", team_id: "t_1", github_login: "an-admin", email: "admin@example.com", avatar_url: "", role: "admin", capabilities: ["view", "view_team", "own_account", "repos"] }) }),
   );
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByText("You can see everything here")).toBeVisible();
   await expect(page.getByTestId("change-chg_style").getByRole("button", { name: "Undo this change" })).toBeDisabled();
 });
 
 test("a refused action is said in words and changes nothing", async ({ page }) => {
   await mockApi(page, { writeStatus: 403 });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await page.getByTestId("change-chg_style").getByRole("button", { name: "Undo this change" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Undo change" }).click();
   const alert = page.getByRole("main").getByRole("alert");
@@ -290,7 +285,7 @@ test("a refused action is said in words and changes nothing", async ({ page }) =
 
 test("with no outcomes yet it says what it needs", async ({ page }) => {
   await mockApi(page, { empty: true });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByText("Nothing learned yet")).toBeVisible();
   await expect(page.getByText(/needs 8 outcomes in a repository before anything changes/)).toBeVisible();
   await expect(page.getByText(/No changes yet/)).toBeVisible();
@@ -306,11 +301,11 @@ test("a failed load offers a retry", async ({ page }) => {
   await page.route("**/api/learning?*", (route) =>
     fail ? route.fulfill({ status: 500, contentType: "application/json", body: "{}" }) : route.fallback(),
   );
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByText("Couldn't load what CoderHelm learned")).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByTestId("tile-events")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What changed and why" })).toBeVisible();
 });
 
 test("fits a phone without sideways scroll, and pictures at both widths", async ({ page }) => {
@@ -318,8 +313,8 @@ test("fits a phone without sideways scroll, and pictures at both widths", async 
   fs.mkdirSync(SHOTS_DIR, { recursive: true });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width > 500 ? 900 : 844 });
-    await page.goto("/learning");
-    await expect(page.getByTestId("tile-events")).toBeVisible();
+    await page.goto("/learning?view=details");
+    await expect(page.getByTestId("change-chg_style")).toBeVisible();
     await page.getByTestId("change-chg_style").getByText("Evidence (3 outcomes)").click();
     await page.waitForTimeout(300);
     await noSideways(page);
@@ -331,7 +326,7 @@ test("fits a phone without sideways scroll, and pictures at both widths", async 
 
 test("examples are one compact row each, most used first, ten at a time", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const section = page.locator("#exemplars");
   const toggles = section.getByRole("group", { name: "Show examples" });
   await expect(toggles.getByRole("button", { name: /To follow/ })).toHaveAttribute("aria-pressed", "true");
@@ -367,7 +362,7 @@ test("examples are one compact row each, most used first, ten at a time", async 
 
 test("examples to avoid read clean, even ones kept with GitHub markup", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const section = page.locator("#exemplars");
   await section.getByRole("group", { name: "Show examples" }).getByRole("button", { name: /To avoid/ }).click();
   const list = section.getByRole("list", { name: "Examples to avoid" });
@@ -384,7 +379,7 @@ test("examples to avoid read clean, even ones kept with GitHub markup", async ({
 
 test("search, repository and kind narrow the examples and can be cleared", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const section = page.locator("#exemplars");
   const toggles = section.getByRole("group", { name: "Show examples" });
   await section.getByRole("searchbox", { name: "Search examples" }).fill("idempotency");
@@ -407,7 +402,7 @@ test("search, repository and kind narrow the examples and can be cleared", async
 
 test("a row opens the whole example beside the list", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await page.getByTestId("example-ex1").getByRole("button").click();
   const panel = page.getByTestId("example-panel");
   await expect(panel.getByRole("heading", { name: "Ask for a test of the retry path in the payments client." })).toBeVisible();
@@ -440,7 +435,7 @@ test("examples at 1440 and 390, list and panel", async ({ page }) => {
   for (const width of [1440, 390]) {
     const name = width > 500 ? "desktop" : "phone";
     await page.setViewportSize({ width, height: width > 500 ? 900 : 844 });
-    await page.goto("/learning");
+    await page.goto("/learning?view=details");
     const section = page.locator("#exemplars");
     await expect(page.getByTestId("example-ex2")).toBeVisible();
     await noSideways(page);
@@ -465,7 +460,7 @@ test("examples show a skeleton while another repository loads", async ({ page })
   await mockApi(page);
   let release: () => void = () => {};
   const held = new Promise<void>((r) => (release = r));
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("example-ex2")).toBeVisible();
   await page.route("**/api/learning?*", async (route) => {
     if (route.request().url().includes("repo=")) await held;
@@ -482,7 +477,7 @@ test("examples show a skeleton while another repository loads", async ({ page })
 
 test("a quiet loop turns the health check red and says what to check", async ({ page }) => {
   await mockApi(page, { health: learningHealthFixture({ repo: REPO, text: "", quiet: ["pr_outcomes"], idle: ["coder_lessons", "stop_outcomes"] }) });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const health = page.getByTestId("learning-health");
   await expect(health).toHaveAttribute("data-state", "red");
   await expect(health.getByText("1 loop stopped learning")).toBeVisible();
@@ -526,7 +521,7 @@ test("a quiet loop turns the health check red and says what to check", async ({ 
 
 test("every loop learning reads as fine, with no red", async ({ page }) => {
   await mockApi(page, { health: learningHealthFixture({ repo: REPO, text: "", quiet: [], idle: ["stop_outcomes"] }) });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const health = page.getByTestId("learning-health");
   await expect(health).toHaveAttribute("data-state", "ok");
   await expect(health).toContainText("Every loop that had something to learn from learned from it.");
@@ -537,7 +532,7 @@ test("every loop learning reads as fine, with no red", async ({ page }) => {
 
 test("a loop retrying by itself is not red and says when it tries next", async ({ page }) => {
   await mockApi(page, { health: learningHealthFixture({ repo: REPO, text: "", quiet: [], retrying: ["pr_outcomes"], idle: ["stop_outcomes"] }) });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const health = page.getByTestId("learning-health");
   await expect(health).toHaveAttribute("data-state", "ok");
   await expect(health.getByText(/stopped learning/)).toHaveCount(0);
@@ -553,16 +548,16 @@ test("a loop retrying by itself is not red and says when it tries next", async (
 test("a quiet loop shows the gateway's own words on what to check", async ({ page }) => {
   const check = "GitHub's pull request events did not arrive for some closes. Check that the GitHub App still gets pull request events (Settings, Integrations, GitHub).";
   await mockApi(page, { health: learningHealthFixture({ repo: REPO, text: "", quiet: ["pr_outcomes"], checks: { pr_outcomes: check } }) });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("loop-pr_outcomes-check")).toContainText(`What to check: ${check}`);
   await expect(page.getByTestId("loop-pr_outcomes-check")).not.toContainText("Look in the worker's log");
 });
 
 test("a health check that fails says so and retries, and the rest of the page still loads", async ({ page }) => {
   const db = await mockApi(page, { health: 500 });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByText("Couldn't check the learning loops")).toBeVisible();
-  await expect(page.getByTestId("tile-events")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What changed and why" })).toBeVisible();
   db.health = learningHealthFixture({ repo: REPO, text: "" });
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("learning-health")).toHaveAttribute("data-state", "red");
@@ -570,15 +565,15 @@ test("a health check that fails says so and retries, and the rest of the page st
 
 test("a gateway without the health check shows no health section", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
-  await expect(page.getByTestId("tile-events")).toBeVisible();
+  await page.goto("/learning?view=details");
+  await expect(page.getByRole("heading", { name: "What changed and why" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Is it still learning?" })).toHaveCount(0);
 });
 
 test("the health check fits a phone at 375 wide", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 844 });
   await mockApi(page, { health: learningHealthFixture({ repo: "your-team/payments-reconciliation-ledger-service", text: "packages/payments-reconciliation-ledger/src/adapters/stripe/webhooks/handlers/charge-refunded-partially.ts" }) });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("loop-pr_outcomes-check")).toBeVisible();
   await noSideways(page);
   fs.mkdirSync(SHOTS_DIR, { recursive: true });
@@ -587,7 +582,7 @@ test("the health check fits a phone at 375 wide", async ({ page }) => {
 
 test("a loop this dashboard has no title for reads as its id in words", async ({ page }) => {
   await mockApi(page, { health: learningHealthFixture({ repo: REPO, text: "", quiet: [], extra: true }) });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const extra = page.getByTestId("loop-planner_lessons");
   await expect(extra.getByRole("heading")).toHaveText("Planner lessons");
   await expect(page.getByText("Planner lessons (API name)")).toHaveCount(0);
@@ -598,7 +593,7 @@ test("a loop this dashboard has no title for reads as its id in words", async ({
 
 test("the scorecard says what became of CoderHelm's pull requests, for the team and each repository", async ({ page }) => {
   const db = await mockApi(page, { outcomes: "full" });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const card = page.getByTestId("scorecard");
   await expect(card).toBeVisible();
   await expect(page.getByTestId("score-opened")).toContainText("24");
@@ -631,7 +626,7 @@ test("the scorecard says what became of CoderHelm's pull requests, for the team 
 
 test("lessons say how they are checked, show their evidence, and name the guide pull request", async ({ page }) => {
   await mockApi(page, { outcomes: "full" });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const ready = page.getByTestId("lesson-les_ready");
   await expect(ready).toContainText("Build image addresses with the shared `imageUrl` helper");
   await expect(ready).toContainText("How it is checked: Search the diff under apps/web/src");
@@ -656,7 +651,7 @@ test("lessons say how they are checked, show their evidence, and name the guide 
 
 test("an admin forgets one ask, then everything kept about a reviewer", async ({ page }) => {
   const db = await mockApi(page, { outcomes: "full" });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const reviewer = page.getByTestId("reviewer-a-reviewer");
   await expect(reviewer.getByTestId("ask-ask_tests")).toContainText("Add a test for the empty state of every new block.");
   await expect(reviewer.getByTestId("ask-ask_tests")).toContainText("Tests · on 3 pull requests");
@@ -680,7 +675,7 @@ test("an admin forgets one ask, then everything kept about a reviewer", async ({
 
 test("a member sees what reviewers ask for and cannot forget it", async ({ page }) => {
   const db = await mockApi(page, { role: "member", canManage: false, outcomes: "full" });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("reviewer-a-reviewer")).toContainText("Add a test for the empty state");
   await expect(page.locator("#reviewers").getByRole("button", { name: /Forget/ })).toHaveCount(0);
   expect(db.calls.filter((c) => c.method !== "GET")).toHaveLength(0);
@@ -688,7 +683,7 @@ test("a member sees what reviewers ask for and cannot forget it", async ({ page 
 
 test("a refused forget is said in words and nothing goes", async ({ page }) => {
   await mockApi(page, { outcomes: "full", writeStatus: 403 });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await page.getByTestId("reviewer-a-reviewer").getByRole("button", { name: "Forget a-reviewer" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Forget" }).click();
   await expect(page.locator("#reviewers").getByRole("alert")).toContainText("Only an admin or the owner can forget what was learned (error 403)");
@@ -697,7 +692,7 @@ test("a refused forget is said in words and nothing goes", async ({ page }) => {
 
 test("before anything is counted or learned, each section says what fills it", async ({ page }) => {
   await mockApi(page, { outcomes: "empty" });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("scorecard-empty")).toContainText("The scorecard fills in as pull requests open, merge and close from now on.");
   await expect(page.getByTestId("lessons-empty")).toContainText("No lessons yet");
   await expect(page.getByTestId("reviewers-empty")).toContainText("Nothing kept yet");
@@ -706,24 +701,24 @@ test("before anything is counted or learned, each section says what fills it", a
 
 test("a gateway without the scorecard shows none of the three sections, and one that fails says so", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/learning");
-  await expect(page.getByTestId("tile-events")).toBeVisible();
+  await page.goto("/learning?view=details");
+  await expect(page.getByRole("heading", { name: "What changed and why" })).toBeVisible();
   for (const name of ["Pull request scorecard", "Lessons from pull requests", "What reviewers ask for"]) {
     await expect(page.getByRole("heading", { name })).toHaveCount(0);
   }
   await mockApi(page, { outcomes: 500 });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByText("Couldn't load the scorecard")).toBeVisible();
   await expect(page.getByText("Couldn't load the lessons")).toBeVisible();
   await expect(page.getByText("Couldn't load what reviewers ask for")).toBeVisible();
   // The rest of the page still loads.
-  await expect(page.getByTestId("tile-events")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What changed and why" })).toBeVisible();
 });
 
 test("the scorecard, lessons and reviewer asks fit a phone at 375 wide", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 844 });
   await mockApi(page, { outcomes: "full" });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("scorecard")).toBeVisible();
   await page.getByTestId("lesson-les_ready").getByText(/Evidence \(3 lines\)/).click();
   await expect(page.getByTestId("reviewer-a-reviewer")).toBeVisible();
@@ -740,7 +735,7 @@ const guideSaves = (db: Backend) => db.calls.filter((c) => c.path === "/api/sett
 
 test("an admin turns guide pull requests off for the team, then on for one repository", async ({ page }) => {
   const db = await mockApi(page, { outcomes: "full" });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const team = page.getByTestId("guide-setting-team");
   const toggle = page.getByRole("switch", { name: "Open guide pull requests" });
   // On unless a team turns it off.
@@ -773,14 +768,14 @@ test("an admin turns guide pull requests off for the team, then on for one repos
 
 test("repositories set apart are named, and the setting survives a reload", async ({ page }) => {
   await mockApi(page, { outcomes: "full", guide: { enabled: true, repos: { [REPO_2]: false } } });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByRole("switch", { name: "Open guide pull requests" })).toBeChecked();
   await expect(page.getByTestId("guide-setting-apart")).toContainText(`Set apart from the team: ${REPO_2} (off).`);
 });
 
 test("a member sees how guide pull requests are set and cannot change it", async ({ page }) => {
   const db = await mockApi(page, { role: "member", canManage: false, outcomes: "full" });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const toggle = page.getByRole("switch", { name: "Open guide pull requests" });
   await expect(toggle).toBeChecked();
   await expect(toggle).toBeDisabled();
@@ -793,7 +788,7 @@ test("a member sees how guide pull requests are set and cannot change it", async
 
 test("a refused save of the guide setting is said in words and the switch stays", async ({ page }) => {
   const db = await mockApi(page, { outcomes: "full", writeStatus: 403 });
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const toggle = page.getByRole("switch", { name: "Open guide pull requests" });
   await toggle.click();
   await expect(page.getByTestId("guide-setting").getByRole("alert")).toContainText("Only an admin or the owner can change it (error 403)");
@@ -804,14 +799,14 @@ test("a refused save of the guide setting is said in words and the switch stays"
 test("a gateway without the guide setting shows no switch, and the switch fits a phone", async ({ page }) => {
   await mockApi(page, { outcomes: "full" });
   await page.route("**/api/settings/guide-prs", (route) => route.fulfill({ status: 404, contentType: "application/json", body: "{}" }));
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await expect(page.getByTestId("lesson-les_ready")).toBeVisible();
   await expect(page.getByTestId("guide-setting")).toHaveCount(0);
 
   // The repository is picked at desktop width (the filter is the page's own,
   // tested elsewhere), then the rows are looked at on a phone.
   await page.unroute("**/api/settings/guide-prs");
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   await page.getByTestId("repo-filter").click();
   await page.getByTestId("combo-popover").getByRole("option", { name: REPO, exact: true }).first().click();
   await expect(page.getByTestId("guide-setting-repo")).toBeVisible();

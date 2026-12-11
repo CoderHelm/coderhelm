@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { bottomOf, capture, prepare, SHOTS_DIR } from "./landing-shots-kit";
-import { learningFixture } from "./wide-data/learning";
+import { learningFixture, learningHealthFixture, outcomeLessonsFixture, strategyBoardFixture } from "./wide-data/learning";
 import { openCourse } from "./navigator-data";
 import { mockOverview } from "./prs-overview-mock";
 import { SITE } from "./spend-data";
@@ -122,11 +122,35 @@ async function mockLearning(page: Page) {
 
 test("strategies: every strategy, its budget and why it moved", async ({ page }) => {
   await mockLearning(page);
-  await page.goto("/learning");
+  await page.goto("/learning?view=details");
   const board = page.getByTestId("strategy-board");
   await expect(board).toBeVisible();
   // The first row of agents: the coder and the reviewer, ending on a whole card.
   await capture(page, "strategies", undefined, (await bottomOf(page.getByTestId("strategy-agent-coder"))) + 16);
+});
+
+// The Learning overview: the share of its work the team kept against the
+// period before, a card per agent, and the share by week with the weeks
+// CoderHelm changed how it works.
+test("learning: is CoderHelm getting better, per agent and per week", async ({ page }) => {
+  const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
+  await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
+    const p = new URL(route.request().url()).pathname;
+    if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: "a-person", email: "person@example.com", avatar_url: "", role: "admin" });
+    if (p === "/api/usage") return json(route, { month: "2026-01", tokens_in: 0, tokens_out: 0, total_runs: 0, total_tokens: 0, max_tokens: 0 });
+    if (p === "/api/banners") return json(route, { banners: [] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "acme", status: "active", current: true }] });
+    if (p === "/api/learning") return json(route, learningFixture({ repo: "acme/web", repo2: "acme/api", text: "", file: "src/payments/client.ts", canManage: true }));
+    if (p === "/api/learning/strategies") return json(route, strategyBoardFixture());
+    if (p === "/api/learning/health") return json(route, learningHealthFixture({ repo: "acme/web", text: "", quiet: [], idle: [] }));
+    if (p === "/api/learning/lessons") return json(route, outcomeLessonsFixture({ repo: "acme/web", text: "", file: "apps/web/src" }));
+    return json(route, { error: "Not mocked" }, 404);
+  });
+  await page.goto("/learning");
+  await expect(page.getByTestId("weekly-chart")).toBeVisible();
+  // Ends under the weekly chart's card, a whole card.
+  await capture(page, "learning", undefined, (await bottomOf(page.getByTestId("weekly-chart").locator("xpath=.."))) + 24);
 });
 
 // Where tokens went, on Today: one feature paused at its daily limit, one on a

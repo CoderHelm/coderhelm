@@ -17,6 +17,13 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **The pull requests behind each one.** "See the N pull requests" opens them in place, each with how long it waited or took, and each opening on GitHub.
 - **Trends one click away.** The merge rate, how fast pull requests merge and how many are open are under **Trends**, unchanged except that they no longer say Better or Worse. See [the docs](/getting-started/pull-requests-overview/#insights) and [coderhelm-platform#1092](https://github.com/CoderHelm/coderhelm-platform/pull/1092).
 
+## December 11, 2026: The Learning page answers whether CoderHelm is getting better
+
+- **Plain answers first.** Learning opens on an overview: the share of CoderHelm's work that landed well (kept by the team) against the period before, then one card per agent (reviewer, coding agent, planner, follow-up work, plan chat, alert and log fixes, security fixes) with **Better**, **Worse**, **No clear change** or **Too early to say**, said only with enough outcomes on both sides.
+- **Weeks, not noisy days, and further back.** The chart shows the share by week, by agent or by repository, with a marker for each week CoderHelm changed how it works and **Show table**. The period goes to 90 days, 6 months or all of it.
+- **Lessons with their receipts, experiments in one line, and cost.** What it learned links the pull requests that taught it; what it is trying says whether each alternative is working; what it costs is per agent. The previous sections are under **Details and settings**.
+- **The planner is credited for older work too.** A pull request from before per-run strategies now credits the planner's standard way when it settles, so the planner's record is not limited to runs started since then.
+
 ## December 11, 2026: Emails that say what went wrong, and look the same everywhere
 
 - **The weekly check only writes when something went wrong.** Its subject names the change ("A CoderHelm change was reverted: #223 Cache the price lookup for a minute"). Each change gets its own card: a red label, its title linked to the pull request, what happened ("Reverted on Dec 9 by #230") and what CoderHelm did about it. The changes that were fine are one line. No more method paragraphs or "held up" labels. See [Earned budget](/concepts/earned-budget) ([#1089](https://github.com/CoderHelm/coderhelm-platform/pull/1089)).
