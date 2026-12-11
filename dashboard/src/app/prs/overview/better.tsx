@@ -1,48 +1,27 @@
 "use client";
 
-// Is it getting better: the merge rate (one definition, `common::merge_rate`),
-// how fast pull requests merge, and whether open ones pile up. A sentence
-// each, the server's; the small charts only show the same numbers. Every
-// number that stands for pull requests opens them: a list in the app, or
-// each one on GitHub.
+// Trends, behind the Insights list: the merge rate (one definition,
+// `common::merge_rate`), how fast pull requests merge, and whether open ones
+// pile up. A sentence each, the server's; the small charts only show the same
+// numbers. No better or worse verdicts: what changed and why is the
+// Insights list's job. Every number that stands for pull requests opens them:
+// a list in the app, or each one on GitHub.
 
 import Link from "next/link";
 import { useState } from "react";
-import type { ClosedPr, MergedPr, OverviewMergeRate, PrsOverview, TrendTone } from "@/lib/api";
-import { cardClass, SectionHeading } from "@/components/page";
+import type { ClosedPr, MergedPr, OverviewMergeRate, PrsOverview } from "@/lib/api";
+import { cardClass } from "@/components/page";
 import { focusRing } from "@/components/ui";
 import { dayWords, PrList, Tip, useWidth } from "./bits";
 import { durWords, fateCounts, listHref, pct, type Scope } from "./model";
 
-const TONE: Record<TrendTone, { words: string; cls: string }> = {
-  better: { words: "Better", cls: "border-good-line bg-good-soft text-good" },
-  worse: { words: "Worse", cls: "border-warn-line bg-warn-soft text-warn" },
-  same: { words: "About the same", cls: "border-line-strong bg-hover text-fg-secondary" },
-};
-
-function ToneChip({ tone }: { tone: TrendTone }) {
-  const t = TONE[tone] ?? TONE.same;
-  return <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${t.cls}`}>{t.words}</span>;
-}
-
-function Card({ title, tone, children, testId }: { title: string; tone?: TrendTone | null; children: React.ReactNode; testId: string }) {
+function Card({ title, children, testId }: { title: string; children: React.ReactNode; testId: string }) {
   return (
     <div className={`${cardClass} flex min-w-0 flex-col [overflow-wrap:anywhere]`} data-testid={testId}>
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-medium text-fg-muted">{title}</h3>
-        {tone && <ToneChip tone={tone} />}
-      </div>
+      <h3 className="text-sm font-medium text-fg-muted">{title}</h3>
       <div className="mt-2">{children}</div>
     </div>
   );
-}
-
-function rateTone(r: OverviewMergeRate): TrendTone | null {
-  const a = r.now.rate;
-  const b = r.before.rate;
-  if (a == null || b == null) return null;
-  if (Math.round(a * 100) === Math.round(b * 100) || Math.abs(a - b) < 0.03) return "same";
-  return a > b ? "better" : "worse";
 }
 
 const FATE_RULE: Record<string, string> = {
@@ -114,7 +93,7 @@ function MergeRate({ r, open, onOpen }: { r: OverviewMergeRate; open: string | n
   // An older server sends no merged list: the count stays plain text.
   const merged = r.merged_prs?.length ? r.now.merged : 0;
   return (
-    <Card title={`Merge rate, last ${r.days} days`} tone={rateTone(r)} testId="better-rate">
+    <Card title={`Merge rate, last ${r.days} days`} testId="better-rate">
       {r.now.rate != null && (
         <p className="text-3xl font-semibold tabular-nums text-fg-strong" data-testid="rate-number">
           {pct(r.now.rate)}
@@ -165,7 +144,7 @@ function Speed({ s }: { s: NonNullable<PrsOverview["better"]["speed"]> }) {
   const last = s.series[s.series.length - 1];
   const lastPrs = !!last?.prs?.length;
   return (
-    <Card title="How fast pull requests merge" tone={s.tone} testId="better-speed">
+    <Card title="How fast pull requests merge" testId="better-speed">
       <p className="text-sm text-fg" data-testid="speed-text">
         {s.text}
       </p>
@@ -260,7 +239,7 @@ function Pile({ p, scope }: { p: NonNullable<PrsOverview["better"]["open"]>; sco
   const shown = picked ?? null;
   const step = n > 1 ? plot / (n - 1) : plot;
   return (
-    <Card title="Open pull requests" tone={p.tone} testId="better-open">
+    <Card title="Open pull requests" testId="better-open">
       <p className="text-sm text-fg" data-testid="open-text">
         <OpenText text={p.text} href={href} />
       </p>
@@ -348,14 +327,13 @@ function Pile({ p, scope }: { p: NonNullable<PrsOverview["better"]["open"]>; sco
   );
 }
 
-export function Better({ o, scope }: { o: PrsOverview; scope: Scope }) {
+export function Trends({ o, scope }: { o: PrsOverview; scope: Scope }) {
   const b = o.better;
   const [open, setOpen] = useState<string | null>(null);
   if (!b.rate && !b.speed && !b.open) return null;
   return (
-    <section aria-labelledby="better-title" data-testid="overview-better">
-      <SectionHeading id="better-title">Is it getting better</SectionHeading>
-      <div className="mt-3 grid items-start gap-4 lg:grid-cols-3">
+    <div data-testid="overview-better">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         {b.rate && <MergeRate r={b.rate} open={open} onOpen={setOpen} />}
         {b.speed && <Speed s={b.speed} />}
         {b.open && <Pile p={b.open} scope={scope} />}
@@ -381,6 +359,6 @@ export function Better({ o, scope }: { o: PrsOverview; scope: Scope }) {
           )}
         </div>
       )}
-    </section>
+    </div>
   );
 }
