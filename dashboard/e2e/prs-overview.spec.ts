@@ -123,7 +123,7 @@ test("the age chart: every dot names its pull request and opens it, by keyboard 
   const o = overview("normal");
   await open(page, "normal");
   const d = o.ages.dots[0];
-  const dot = page.locator(`[data-testid="age-dot"][aria-label^="${d.title.replace(/"/g, '\\"')}, ${d.key}"]`).first();
+  const dot = page.getByTestId("age-dot").filter({ has: page.locator("circle") }).and(page.getByLabel(`${d.title}, ${d.key}`, { exact: false })).first();
   await dot.focus();
   await expect(page.getByTestId("age-tip")).toContainText(d.title);
   await expect(page.getByTestId("age-tip")).toContainText(d.label);
