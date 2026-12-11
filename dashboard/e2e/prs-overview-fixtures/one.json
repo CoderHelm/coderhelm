@@ -1,0 +1,358 @@
+{
+  "_rows": [
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "ines"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-15T02:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-7",
+      "key": "acme/mobile#7",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "needs_review",
+        "from": [
+          "person:theo"
+        ],
+        "rule": "repo_rule",
+        "since": "2027-01-15T02:00:00Z",
+        "text": "Needs 1 approval (repo rule): @theo is asked to review."
+      },
+      "number": 7,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "ines",
+          "roles": [
+            "author"
+          ]
+        },
+        {
+          "coderhelm": false,
+          "login": "theo",
+          "roles": [
+            "requested"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-15T03:00:00Z",
+      "repo": "acme/mobile",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [
+          "theo"
+        ],
+        "required": 1
+      },
+      "size": {
+        "additions": 299,
+        "deletions": 6
+      },
+      "state": "needs_review",
+      "state_label": "Waiting for a review",
+      "status": "review",
+      "title": "Round the cart total per currency",
+      "turn": "person",
+      "updated_at": "2027-01-15T03:00:00Z",
+      "url": "https://github.com/acme/mobile/pull/7",
+      "waiting_since": "2027-01-15T02:00:00Z"
+    }
+  ],
+  "ages": {
+    "dots": [
+      {
+        "age_secs": 18000,
+        "coderhelm": false,
+        "key": "acme/mobile#7",
+        "label": "Waiting for a review",
+        "number": 7,
+        "repo": "acme/mobile",
+        "status": "review",
+        "title": "Round the cart total per currency",
+        "url": "https://github.com/acme/mobile/pull/7"
+      }
+    ],
+    "longer": 0,
+    "shown": 1,
+    "text": "Most pull requests here merge within 31 hours. None of the open ones has been open longer.",
+    "usual": {
+      "half_secs": 68400,
+      "most_secs": 109800,
+      "of": 40
+    }
+  },
+  "alerts": [],
+  "better": {
+    "open": {
+      "before": 0,
+      "open": 1,
+      "series": [
+        {
+          "day": "2026-10-30",
+          "open": 0
+        },
+        {
+          "day": "2026-11-06",
+          "open": 0
+        },
+        {
+          "day": "2026-11-13",
+          "open": 0
+        },
+        {
+          "day": "2026-11-20",
+          "open": 0
+        },
+        {
+          "day": "2026-11-27",
+          "open": 0
+        },
+        {
+          "day": "2026-12-04",
+          "open": 0
+        },
+        {
+          "day": "2026-12-11",
+          "open": 0
+        },
+        {
+          "day": "2026-12-18",
+          "open": 0
+        },
+        {
+          "day": "2026-12-25",
+          "open": 0
+        },
+        {
+          "day": "2027-01-01",
+          "open": 0
+        },
+        {
+          "day": "2027-01-08",
+          "open": 0
+        },
+        {
+          "day": "2027-01-15",
+          "open": 1
+        }
+      ],
+      "text": "1 is open. 12 weeks ago it was 0.",
+      "tone": "worse",
+      "weeks": 12
+    },
+    "rate": {
+      "before": {
+        "cleaned_up": 0,
+        "closed": 0,
+        "dropped": 0,
+        "merged": 0,
+        "rate": null,
+        "replaced": 0
+      },
+      "burst": null,
+      "closed": [],
+      "coderhelm": null,
+      "days": 30,
+      "merged_week": 9,
+      "merged_week_before": 0,
+      "now": {
+        "cleaned_up": 0,
+        "closed": 40,
+        "dropped": 0,
+        "merged": 40,
+        "rate": 1.0,
+        "replaced": 0
+      },
+      "people": {
+        "before": {
+          "cleaned_up": 0,
+          "closed": 0,
+          "dropped": 0,
+          "merged": 0,
+          "rate": null,
+          "replaced": 0
+        },
+        "now": {
+          "cleaned_up": 0,
+          "closed": 32,
+          "dropped": 0,
+          "merged": 32,
+          "rate": 1.0,
+          "replaced": 0
+        }
+      },
+      "rest": "",
+      "rule": "Merged out of merged and dropped. Dropped means closed without merging while people were still working on it. Cleaned up means nobody had touched it for two weeks. Replaced means the same work merged through another pull request. Open pull requests aren't counted.",
+      "split": "",
+      "text": "100% of finished work was merged.",
+      "weekly": "9 merges a week. It was 0 a week before that."
+    },
+    "speed": {
+      "half_secs": 68400,
+      "series": [
+        {
+          "label": "Last 30 days",
+          "merged": 40,
+          "secs": 68400
+        }
+      ],
+      "text": "Half of pull requests merge within 19 hours.",
+      "tone": "same"
+    }
+  },
+  "details": {
+    "borrowed": false,
+    "checks": [],
+    "days": 30,
+    "repos": [
+      {
+        "forgotten": 0,
+        "half_secs": 50400,
+        "merged": 10,
+        "open": 1,
+        "ready": 0,
+        "repo": "acme/mobile",
+        "stuck": 0
+      },
+      {
+        "forgotten": 0,
+        "half_secs": 66600,
+        "merged": 10,
+        "open": 0,
+        "ready": 0,
+        "repo": "acme/api",
+        "stuck": 0
+      },
+      {
+        "forgotten": 0,
+        "half_secs": 54000,
+        "merged": 10,
+        "open": 0,
+        "ready": 0,
+        "repo": "acme/checkout",
+        "stuck": 0
+      },
+      {
+        "forgotten": 0,
+        "half_secs": 70200,
+        "merged": 10,
+        "open": 0,
+        "ready": 0,
+        "repo": "acme/storefront",
+        "stuck": 0
+      }
+    ],
+    "reviewed": {
+      "coderhelm": 0,
+      "merged": 40,
+      "nobody": 0,
+      "people": 40,
+      "unknown": 0
+    },
+    "usual": [
+      {
+        "days": 90,
+        "label": "From ready for review to merged",
+        "usual": {
+          "half_secs": 68400,
+          "most_secs": 109800,
+          "of": 40
+        }
+      },
+      {
+        "days": 90,
+        "label": "From ready for review to a person's first review",
+        "usual": {
+          "half_secs": 22800,
+          "most_secs": 36600,
+          "of": 40
+        }
+      }
+    ]
+  },
+  "forgotten": null,
+  "generated_at": "2027-01-15T08:00:00Z",
+  "groups": [
+    {
+      "act": "Review one, or ask someone to.",
+      "code": "review",
+      "count": 1,
+      "label": "Waiting for a review",
+      "more": 0,
+      "moving": false,
+      "prs": [
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/mobile#7",
+          "note": "",
+          "number": 7,
+          "owner": "theo",
+          "owner_kind": "person",
+          "repo": "acme/mobile",
+          "title": "Round the cart total per currency",
+          "url": "https://github.com/acme/mobile/pull/7",
+          "waited_secs": 21600,
+          "waiting_since": "2027-01-15T02:00:00Z",
+          "who": null
+        }
+      ],
+      "stuck": false,
+      "why": "Someone was asked to review and hasn't yet."
+    }
+  ],
+  "headline": {
+    "detail": "",
+    "draft": 0,
+    "forgotten": 0,
+    "moving": 0,
+    "ready": 0,
+    "review": 1,
+    "stuck": 0,
+    "text": "Nothing is stuck. 1 pull request waits for a review.",
+    "unknown": 0
+  },
+  "history_read": true,
+  "missing": [],
+  "scope": {
+    "org": "acme",
+    "orgs": [
+      "acme"
+    ],
+    "repo": null
+  },
+  "sources": [
+    {
+      "detail": "",
+      "name": "records",
+      "read": "ok"
+    }
+  ],
+  "synced_at": "2027-01-15T07:58:00Z",
+  "total": 1,
+  "unavailable": []
+}

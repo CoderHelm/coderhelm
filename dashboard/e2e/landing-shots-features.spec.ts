@@ -35,13 +35,13 @@ test("navigator-mine: is your sprint on track, what to decide and what is next",
   await capture(page, "navigator-mine", undefined, end + 24);
 });
 
-// The aging chart of the Pull requests overview: one mark per open pull
-// request, with the p50, p85 and p95 lines.
+// How long the open pull requests have been open: one row per group, one dot
+// per pull request, and how long most take to merge.
 test("prs-aging: how old every open pull request is", async ({ page }) => {
   await mockOverview(page, "normal");
   await page.goto("/prs/overview");
-  await expect(page.getByTestId("aging-chart")).toBeVisible();
-  const panel = page.locator("section").filter({ has: page.getByTestId("aging-chart") }).last();
+  await expect(page.getByTestId("overview-ages")).toBeVisible();
+  const panel = page.getByTestId("overview-ages");
   await panel.scrollIntoViewIfNeeded();
   await capture(page, "prs-aging", panel);
 });

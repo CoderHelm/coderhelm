@@ -31,7 +31,7 @@ export const SITE = {
     "Self-hosting: runs in your own AWS account as one CloudFormation stack, installed from the browser at https://docs.coderhelm.com/self-host/install/ or from a terminal. Releases are published at https://github.com/CoderHelm/coderhelm-platform/releases. One press of Update installs the newest release, or it installs itself in a maintenance window, on the Stable channel or the nightly Beta channel. Updates never wait for an AWS admin: extra permissions a release can use are a separate, optional step. Admins are emailed only when they need to act or something went wrong, plus an optional weekly digest. A hybrid install makes one choice for the whole install: CoderHelm's apps (easiest, the default) or fully private. With CoderHelm's apps, Jira, Notion, Confluence, Google Drive, Figma and every app CoderHelm adds later work with no setup; a tool with its own app set up always uses it, and GitHub has its own choice. License: FSL-1.1-ALv2 (each release becomes Apache 2.0 two years after it ships).",
     "Models: Claude. Hosted teams use their own Anthropic API key; self-hosted installs use Amazon Bedrock in their own account or each team's Anthropic API key. Admins can set monthly token limits: one for new tokens, one for cache reads and one for cache writes. A single run is capped too: 4 million tokens across all its rounds and resumes, then it waits for a person and only Retry restarts it; a daily cap per run; a stop when a round finds the same problems twice; no automatic rounds on a pull request untouched for 14 days; and an email to admins when a day's use is several times the usual. Each feature with automatic work also has a daily limit in dollars, set by an admin or four times its usual day and never under $25: at the limit it pauses until midnight UTC, admins are emailed, and an admin can resume it or change the limit. Admins see each month's spend by feature and model, and the runs and pull requests that spent most, as an estimate from Anthropic's published prices.",
     "Navigator: CoderHelm as a project manager. It reads the team's Jira sprint, pull requests and deploys and shows where every ticket is, the order of work (start after another ticket merges, is on staging or is in production; deploy after another; run alongside), what is stuck and why, and suggestions with the files they rest on. It is also in Chat and in the MCP tools navigator_overview, navigator_item, navigator_stuck, navigator_suggestions, navigator_add_rule, navigator_remove_rule, navigator_accept_suggestion and navigator_dismiss_suggestion.",
-    "Pull requests: every open pull request in the installed repositories, people's, bots' and CoderHelm's, grouped by whose turn it is. The overview has an aging chart of each open pull request with the org's own p50, p85 and p95 lines (a click opens the pull request), CoderHelm's review status, CI and stale work.",
+    "Pull requests: every open pull request in the installed repositories, people's, bots' and CoderHelm's. The overview says in plain words what can be merged right now, what is stuck and on whom, and what has been forgotten, with the pull requests themselves and what to do about each group. Every pull request has one plain status, the same on every page, and \"Ready to merge\" always says who approved it. It also says whether things are getting better: a merge rate that leaves out old pull requests cleaned up and ones replaced by another, how fast pull requests merge, and how many are open.",
     "Rewards and earned budget: CoderHelm scores its own work only by what people, CI and time did (merged and still in place after 14 days, reverts, CI, replies), never by its own claims. Each agent has ways of working that compete on value per dollar, the better ones earn up to twice the base budget and the clearly worse ones are retired. A run is told its budget and what it has left, and may stop and ask at no penalty. A separate model in a clean context checks a random tenth of credited results, and budgets return to base if credit and outcomes drift apart. Risky tickets may get two cheaper attempts, picked between by CI and people. The Strategies board on the Learning page shows every strategy, its budget and why it moved.",
     "Chat: answers questions about the team's repositories and knowledge. It reads the code itself (overview, files, code search, code graph) and cites real file paths and lines. It looks up Jira tickets, pull requests and runs, and \"what needs my answer?\" lists everything waiting on you.",
     "App map: a plain-English map of how a team's app fits together across all its repositories, made with the open-source Floorplan project (MIT): its parts, the screens and what is behind each one, web requests matched to the endpoints that answer them across repositories, and the outside services each part uses. CoderHelm adds its recent runs and its open findings to the map, answers questions about it in numbered steps, and keeps it current with every push, describing only new or changed files again.",
@@ -54,7 +54,7 @@ export const SITE = {
     "GitHub issue to pull request",
     "Jira ticket to pull request",
     "AI code review on any GitHub pull request",
-    "Every open pull request across repositories, grouped by whose turn it is, with an aging chart, review status, CI and stale work",
+    "Every open pull request across repositories in plain words: what can be merged, what is stuck and on whom, and whether it is getting better",
     "Navigator: your sprint in order, what is stuck and why, order rules, suggestions and a forecast",
     "Rewards: budget that follows what actually happened, with a strategy board",
     "Stale pull request cleanup that warns before it closes and never counts bot noise",
@@ -138,9 +138,10 @@ const home: Page = {
           type: "list",
           items: [
             "Every open pull request across your repositories in one list, grouped by whose turn it is, with one sentence on what each one waits for and who it waits on.",
-            "An aging chart puts each open pull request at its age, with your own p50, p85 and p95 lines. Click a mark to open that pull request.",
+            "The overview opens with one sentence, such as \"5 pull requests can be merged right now. 12 are stuck.\", then each group with its pull requests, who has to act and how long they have waited.",
+            "A merge rate that counts what was dropped, not old pull requests cleaned up or ones replaced by another, with each count opening its pull requests.",
             "Each pull request shows CoderHelm's review and the state of its checks, and an open one has its path to merge and where its time went.",
-            "Stale work is called out with an owner and an age, measured against your org's own history and not someone else's.",
+            "Pull requests nobody has touched for a month are folded into one line, with a way to look through them or close old ones together.",
           ],
         },
         {
@@ -153,8 +154,8 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "The aging chart", text: "One mark for every open pull request at its age since it was ready for review, with a shape for who opened it. Marks past your p85 are orange and past your p95 darker. Drag across a cluster to see what it has more of, or click a mark to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
-            { title: "Pull requests overview", text: "A written summary of your org's pull requests: what went stale, what failed, whether review happened, and what needs attention, with an owner and an age for each. Waits are compared with your org's own history, not someone else's. Drag across a trend chart to zoom into those dates.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsOverview" },
+            { title: "How long they have been open", text: "One row per group and one dot per open pull request at its age, in the same colours as the groups, with how long most pull requests take to merge here. Hover a dot for its title, or click it to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
+            { title: "Pull requests overview", text: "What can be merged right now and what is stuck, in one sentence, then each group with its pull requests, who has to act, how long they have waited and what to do. Below it: what was forgotten, and whether things are getting better.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsOverview" },
             { title: "Pull requests list", text: "Every open pull request grouped by whose turn it is, with one sentence on what it needs and from whom. Open one for its path to merge, where its time went and its timeline. Saved views and keyboard shortcuts keep it quick.", href: `${SITE.docsUrl}/getting-started/pull-requests/`, shot: "homePrs" },
             { title: "For you", text: "Your own page, first in the menu and the first screen on a phone. It shows what needs you: a red main you caused, reviews asked of you, your pull requests that came back, and CoderHelm's questions. Below that is your sprint, with the tickets CoderHelm can take. The numbers beside it are private and only you can see them.", href: `${SITE.docsUrl}/getting-started/for-you/`, shot: "homeForYou" },
             { title: "From your phone", text: "Answer CoderHelm's questions, approve and merge from your phone, or hand a failing check back to CoderHelm. The bottom bar keeps For you, runs, pull requests and Chat in reach.", href: `${SITE.docsUrl}/concepts/phone/`, shot: "homePhonePrs", also: "homePhoneMerge" },
@@ -1722,7 +1723,7 @@ const openPullRequests: Page = {
   navLabel: "Open pull requests",
   title: "Every open pull request, and whose turn it is",
   description:
-    "CoderHelm lists every open pull request across your repositories, people's, bots' and its own, grouped by whose turn it is, with an aging chart, its review status, CI and stale work.",
+    "CoderHelm says in plain words what can be merged, what is stuck and on whom across every open pull request in your repositories, people's, bots' and its own, and whether it is getting better.",
   h1: "Every open pull request, and whose turn it is",
   lede:
     "People's, bots' and CoderHelm's pull requests, in every repository it is installed on, each with what it needs next and from whom. Nothing is narrowed to CoderHelm's own.",
@@ -1746,13 +1747,13 @@ const openPullRequests: Page = {
     },
     {
       id: "aging",
-      heading: "An aging chart with your own lines",
+      heading: "What can be merged, and what is stuck",
       blocks: [
         {
           type: "p",
-          text: "The overview puts one mark for every open pull request at its age since it was ready for review, in six stages: draft, first review, in review, blocked, CoderHelm working and approved. A shape says who opened it, and dashed lines show your own p50, p85 and p95 cycle times from the last 90 days. Drag across a cluster, or press Select past p85, and the chart says what the selection has more of than the rest. Click a mark to open that pull request.",
+          text: "The overview starts with one sentence: how many pull requests can be merged right now and how many are stuck. Below it, every open pull request is in one group, the biggest lever first: ready to merge, an answer CoderHelm needs, then has conflicts, checks failing, changes asked for and waiting for a review. Each group says why, names its pull requests with who has to act and how long they have waited, and what to do. Ready to merge always says who approved it, or that nobody did. The groups add up to every open pull request, and each one opens the list at exactly those.",
         },
-        { type: "shot", shot: "homePrsAging", caption: "The aging chart for an example team: 50 open pull requests by stage, with p50, p85 and p95 lines and the marks past p85 in orange." },
+        { type: "shot", shot: "homePrsAging", caption: "How long the open pull requests of an example team have been open: one row per group, one dot each, and how long most take to merge here." },
       ],
     },
     {
@@ -1763,16 +1764,16 @@ const openPullRequests: Page = {
           type: "p",
           text: "A pull request shows whether it is approved, whether CoderHelm's review has run, and what its required checks are doing. When a check fails and CoderHelm is working on it, the row says so with the round it is on. An open pull request has a Path to merge that lists what still stands between it and a merge, and a wait ledger of where its time went.",
         },
-        { type: "shot", shot: "homePrsOverview", caption: "The overview for an example team: the verdict, tiles for stale, failures and reviewed, and three pull requests that need attention, each with an owner and an age." },
+        { type: "shot", shot: "homePrsOverview", caption: "The overview for an example team: what can be merged right now and what is stuck, then each group with its pull requests, who has to act and how long they have waited." },
       ],
     },
     {
       id: "stale",
-      heading: "Stale work, with an owner and an age",
+      heading: "Forgotten work, and whether it is getting better",
       blocks: [
         {
           type: "p",
-          text: "A pull request is stale when it is open, not a draft or blocked, and whoever holds the turn has done nothing for longer than the p85 time in that stage, with a floor of one day. Only people's actions reset the clock: bot pushes, label changes and CI updates do not, so a pull request that only bots touch cannot look fresh. The Stale tile counts them, and each one on the attention list has an owner and an age. A team can turn on private nudges to whoever holds the turn. To close old pull requests after a warning, see [stale pull requests](/stale-pull-requests/).",
+          text: "A pull request nobody has worked on for a month is forgotten: they are folded into one line with a way to look through them, or to close old ones together with the [stale pull requests](/stale-pull-requests/) clean-up. Bot pushes, labels and CI don't count as work, so a pull request only bots touch can't look fresh. Then three trends, a sentence each: the merge rate, which counts pull requests dropped while still worked on and leaves out old ones cleaned up and ones replaced by another (each count opens its pull requests), how fast half of pull requests merge against the months before, and how many are open against 12 weeks ago. A team can turn on a weekly summary and private nudges to whoever holds the turn.",
         },
         {
           type: "actions",

@@ -259,7 +259,7 @@ function Body({ data, loading, stats, tab }: { data: Analytics; loading: boolean
       <Section title="Is it worth it" id="worth">
         <StatGrid>
           <Tile testId="tile-merged" label="PRs merged" value={count(s.prs_merged)} change={delta(s.prs_merged, p.prs_merged, "count", vs)} basis={`${plural(s.prs_opened, "PR")} opened, ${count(s.prs_open)} still open`} />
-          <Tile testId="tile-merge-rate" label="Merge rate" value={pct(s.merge_rate)} change={delta(s.merge_rate, p.merge_rate, "rate", vs)} basis="Merged out of opened" />
+          <Tile testId="tile-merge-rate" label="Merge rate" value={pct(s.merge_rate)} change={delta(s.merge_rate, p.merge_rate, "rate", vs)} basis={s.prs_dropped == null ? "Merged out of opened" : `Merged out of merged and dropped. ${count(s.prs_cleaned_up ?? 0)} old ones cleaned up and ${count(s.prs_replaced ?? 0)} replaced aren't counted.`} />
           <Tile testId="tile-time-to-merge" label="Median time to merge" value={hours(s.median_hours_to_merge)} change={delta(s.median_hours_to_merge, p.median_hours_to_merge, "hours", vs)} basis={s.time_to_merge_known ? `From ${plural(s.time_to_merge_known, "merged PR")}` : "Recorded for PRs merged from now on"} />
           {data.token_use ? (
             <TokenTiles tu={data.token_use} span={span} vs={vs} />

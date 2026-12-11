@@ -1,0 +1,103 @@
+{
+  "_rows": [],
+  "ages": {
+    "dots": [],
+    "longer": null,
+    "shown": 0,
+    "text": "",
+    "usual": null
+  },
+  "alerts": [],
+  "better": {
+    "open": null,
+    "rate": {
+      "before": {
+        "cleaned_up": 0,
+        "closed": 0,
+        "dropped": 0,
+        "merged": 0,
+        "rate": null,
+        "replaced": 0
+      },
+      "burst": null,
+      "closed": [],
+      "coderhelm": null,
+      "days": 30,
+      "merged_week": 0,
+      "merged_week_before": 0,
+      "now": {
+        "cleaned_up": 0,
+        "closed": 0,
+        "dropped": 0,
+        "merged": 0,
+        "rate": null,
+        "replaced": 0
+      },
+      "people": null,
+      "rest": "",
+      "rule": "Merged out of merged and dropped. Dropped means closed without merging while people were still working on it. Cleaned up means nobody had touched it for two weeks. Replaced means the same work merged through another pull request. Open pull requests aren't counted.",
+      "split": "",
+      "text": "No pull request was closed in the last 30 days.",
+      "weekly": ""
+    },
+    "speed": null
+  },
+  "details": {
+    "borrowed": false,
+    "checks": [],
+    "days": 30,
+    "repos": [],
+    "reviewed": {
+      "coderhelm": 0,
+      "merged": 0,
+      "nobody": 0,
+      "people": 0,
+      "unknown": 0
+    },
+    "usual": [
+      {
+        "days": 90,
+        "label": "From ready for review to merged",
+        "usual": null
+      },
+      {
+        "days": 90,
+        "label": "From ready for review to a person's first review",
+        "usual": null
+      }
+    ]
+  },
+  "forgotten": null,
+  "generated_at": "2027-01-15T08:00:00Z",
+  "groups": [],
+  "headline": {
+    "detail": "",
+    "draft": 0,
+    "forgotten": 0,
+    "moving": 0,
+    "ready": 0,
+    "review": 0,
+    "stuck": 0,
+    "text": "No pull requests are open.",
+    "unknown": 0
+  },
+  "history_read": true,
+  "missing": [],
+  "scope": {
+    "org": "acme",
+    "orgs": [
+      "acme"
+    ],
+    "repo": null
+  },
+  "sources": [
+    {
+      "detail": "",
+      "name": "records",
+      "read": "ok"
+    }
+  ],
+  "synced_at": "2027-01-15T07:58:00Z",
+  "total": 0,
+  "unavailable": []
+}

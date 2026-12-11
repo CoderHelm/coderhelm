@@ -55,15 +55,14 @@ test.describe("desktop", () => {
     await capture(page, "foryou", undefined, Math.max(left, rail) + 16);
   });
 
-  // The summary card (verdict, tiles, what needs attention, what changed) and
-  // the open pull requests under it, ending above the next section.
-  test("prs-overview: the written summary of the org's pull requests", async ({ page }) => {
+  // The headline and the groups a person can move first.
+  test("prs-overview: what can be merged, what is stuck and on whom", async ({ page }) => {
     await mockOverview(page, "normal");
     await page.goto("/prs/overview");
-    await expect(page.getByTestId("overview-summary")).toBeVisible();
-    // Down through "Open now", ending just above the Repos table.
-    const end = await topOf(page.getByRole("heading", { name: "Repos", exact: true }));
-    await capture(page, "prs-overview", undefined, end - 18);
+    await expect(page.getByTestId("overview-headline")).toBeVisible();
+    // Ends under the first row of groups: ready to merge and the largest one beside it.
+    const end = Math.max(await bottomOf(page.getByTestId("group-ready")), await bottomOf(page.getByTestId("group-review")));
+    await capture(page, "prs-overview", undefined, end + 16);
   });
 });
 

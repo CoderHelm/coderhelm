@@ -1547,15 +1547,15 @@ export const api = {
   getPr: (repo: string, number: number) =>
     request<PrDetail>(`/api/prs/detail?repo=${encodeURIComponent(repo)}&number=${number}`),
   /**
-   * The state of the org's pull requests in one answer: the written summary,
-   * the stage strip, the aging dots, the repos and review load, and
-   * CoderHelm's part. Computed facts only; a 404 means this backend doesn't
+   * Where every open pull request is, in plain words: the headline, the
+   * groups by plain status, the forgotten ones, whether things are getting
+   * better and alerts when there are any. A 404 means this backend doesn't
    * serve it yet.
    */
   prsSettings: () => request<PrSettings>("/api/prs/settings"),
   savePrSettings: (body: PrSettings) =>
     request<PrSettings>("/api/prs/settings", { method: "PUT", body: JSON.stringify(body) }),
-  prsOverview: (q: { org?: string; repo?: string; window?: string } = {}) => {
+  prsOverview: (q: { org?: string; repo?: string } = {}) => {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
     const s = params.toString();
@@ -2411,7 +2411,9 @@ export interface PrsQuery {
   person?: string;
   q?: string;
   view?: PrView | "";
-  /** One of the overview's six stages. */
+  /** Plain statuses, comma separated: what an overview group opens. */
+  status?: string;
+  /** A link from the old overview: one of its stages. */
   stage?: PrStage | "";
   /** Open past the scope's cycle-time percentile: `p85` or `p95`. */
   past?: "p85" | "p95" | "";
@@ -2478,7 +2480,11 @@ export interface PrRow {
   updated_at?: string;
   state: PrState | string;
   state_label?: string;
-  /** The overview's stage; null once merged or closed. */
+  /** The one plain status (`PrStatus`); null once merged or closed. Older backends send `stage` instead. */
+  status?: PrStatus | string | null;
+  /** Who approved it, and what to say when nobody did. */
+  approval?: PrApproval | null;
+  /** Sent by backends before the plain statuses. */
   stage?: PrStage | string | null;
   /** Left draft, else created: every age starts here. */
   ready_at?: string | null;
@@ -2536,20 +2542,26 @@ export interface PrsPage {
   backfill?: PrBackfill[];
 }
 
-/** The six stages of an open pull request, in the strip's order. */
+/** A pull request's one plain status (`common::pr_needs::Status` on the
+ * server): the same code and label on the overview, the list, the detail,
+ * For you, Chat and the API. */
+export type PrStatus =
+  | "ready" | "needs_answer" | "review" | "changes" | "checks_failing" | "conflicts" | "waiting_on_pr"
+  | "checks_running" | "coderhelm" | "merging" | "draft" | "forgotten" | "unknown";
+
+/** The old overview's stages: links made before the plain statuses still carry one. */
 export type PrStage = "draft" | "first_review" | "in_review" | "blocked" | "coderhelm_working" | "approved";
 
-/** Where a number goes: the list with a filter, the overview with a scope, or GitHub for closed work. */
-export interface OverviewLink {
-  list?: string;
-  overview?: string;
-  github?: string;
+/** Who stands behind a pull request: said beside "Ready to merge" so it never reads as approved when nobody approved it. */
+export interface PrApproval {
+  /** people, coderhelm, github, reviewed, nobody, unknown */
+  by: string;
+  text: string;
 }
 
 /** A metric the backend can't give yet, and why. Nothing is estimated in its place. */
 export interface OverviewMissing {
   path: string;
-  /** `history`: recorded going forward and not reported yet; `few`: too few events to rate; `not_recorded`: not stored yet; `unavailable`: GitHub didn't return what it is built from. */
   reason: "history" | "not_recorded" | "few" | "unavailable" | string;
   text: string;
 }
@@ -2558,29 +2570,57 @@ export interface OverviewMissing {
 export interface OverviewUnavailable {
   what: "reviews" | "checks" | "rules" | string;
   label: string;
-  /** Pull requests, and the repos they are in, without it. */
   prs: number;
   repos: number;
-  repo_names: string[];
-  /** The GitHub App permission an admin adds, "Pull requests: read". */
+  repo_names?: string[];
   needs: string;
   text: string;
 }
 
-export interface OverviewPercentiles {
-  p50: number;
-  p85: number;
-  p95?: number;
+/** One open pull request named in a group. */
+export interface OverviewPr {
+  key: string;
+  repo: string;
+  number: number;
+  title: string;
+  url?: string;
+  coderhelm?: boolean;
+  /** Who has to act: the only place a login appears. */
+  owner?: string | null;
+  owner_kind?: "person" | "team" | null;
+  /** Said where a name would be when no one person holds it. */
+  who?: string | null;
+  note?: string;
+  waiting_since?: string | null;
+  /** How long it has waited where it is, when the answer was made. */
+  waited_secs?: number;
+  /** The comment that asks CoderHelm to fix it, on its own pull requests. */
+  ask?: string | null;
 }
 
-export interface OverviewStripCell {
-  stage: PrStage | string;
+/** Every open pull request of one plain status. */
+export interface OverviewGroup {
+  code: PrStatus | string;
   label: string;
   count: number;
-  delta: number | null;
-  spark: number[] | null;
-  past_p85: number | null;
-  link: OverviewLink;
+  stuck?: boolean;
+  moving?: boolean;
+  why: string;
+  act?: string;
+  prs: OverviewPr[];
+  more: number;
+}
+
+export interface OverviewForgotten extends OverviewGroup {
+  drafts: number;
+  text: string;
+}
+
+/** Half within `half_secs`, most (85 in 100) within `most_secs`. */
+export interface OverviewUsual {
+  half_secs: number;
+  most_secs: number;
+  of: number;
 }
 
 export interface OverviewDot {
@@ -2588,261 +2628,137 @@ export interface OverviewDot {
   repo: string;
   number: number;
   title: string;
-  stage: PrStage | string;
-  state: string;
-  state_label: string;
+  url?: string;
+  status: PrStatus | string;
+  label: string;
   age_secs: number;
-  coderhelm: boolean;
-  /** Who wrote it: a person, CoderHelm, or another bot (Dependabot and the like). */
-  author_type?: "person" | "coderhelm" | "bot";
-  band: "p50" | "p85" | "p95" | null;
-  /** The turn-holder has taken no human action for longer than the stage's p85 (drawn hollow). */
-  idle?: boolean;
-  /** Its required checks fail on the same check that fails on main (drawn with a ring). */
-  main_blocked?: boolean;
+  coderhelm?: boolean;
 }
 
-/** The ordered scale, with Quiet its own grey state. */
-export type RepoHealth = "healthy" | "at_risk" | "slipping" | "quiet";
+export interface MergeTally {
+  rate: number | null;
+  merged: number;
+  dropped: number;
+  cleaned_up: number;
+  replaced: number;
+  closed: number;
+}
+
+export type ClosedFate = "dropped" | "cleaned_up" | "replaced";
+
+export interface ClosedPr {
+  key: string;
+  repo: string;
+  number: number;
+  title: string;
+  url: string;
+  fate: ClosedFate | string;
+  why: string;
+  by?: { repo: string; number: number; url: string } | null;
+  author_type: string;
+  closed_at: string;
+}
+
+/** The merge rate, one definition (`common::merge_rate`). */
+export interface OverviewMergeRate {
+  days: number;
+  now: MergeTally;
+  before: MergeTally;
+  people: { now: MergeTally; before: MergeTally } | null;
+  coderhelm: { now: MergeTally; before: MergeTally } | null;
+  merged_week: number;
+  merged_week_before: number;
+  text: string;
+  rest: string;
+  weekly: string;
+  split: string;
+  burst: { count: number; at: string } | null;
+  rule: string;
+  closed: ClosedPr[];
+}
+
+export type TrendTone = "better" | "worse" | "same";
+
+export interface OverviewSpeed {
+  text: string;
+  tone: TrendTone;
+  half_secs: number;
+  series: { label: string; secs: number; merged: number }[];
+}
+
+export interface OverviewOpenTrend {
+  text: string;
+  tone: TrendTone;
+  open: number;
+  before: number;
+  weeks: number;
+  series: { day: string; open: number }[];
+}
+
+export interface OverviewAlert {
+  kind: "main_red" | "security_late" | "security_unfixed" | "around_rules" | string;
+  text: string;
+  detail?: string;
+  url?: string;
+  prs: { key: string; repo: string; number: number; title: string; url: string }[];
+}
 
 export interface OverviewRepo {
   repo: string;
   open: number;
-  stages: Partial<Record<PrStage, number>>;
-  past_p85: number;
-  past_p85_delta: number | null;
-  first_review: OverviewPercentiles | null;
-  arrivals: number;
-  merges: number;
-  spark: number[] | null;
-  oldest_secs: number | null;
-  reworked: number | null;
-  /** Idle past the stage p85, and abandoned candidates. */
-  stale?: number | null;
-  abandoned?: number | null;
-  /** Human-approved share of merges, 7 days; null under 10 merges. */
-  human_reviewed?: number | null;
-  human_reviewed_delta?: number | null;
-  /** First required-check rollup green on the first head, no rerun; null under 10 PRs. */
-  ci_first_try?: number | null;
-  /** Hours (in seconds) the default branch's required checks sat red this week; null when not recorded. */
-  main_red_secs?: number | null;
-  reverts?: number | null;
-  large_share?: number | null;
-  security_past_sla?: { count: number; worst: "critical" | "high" | "medium" | "low" } | null;
-  bypasses_unreviewed?: number | null;
-  /** Merged PRs in the window whose reviews GitHub didn't return. */
-  reviews_unavailable?: number;
-  /** Short words for what drove the health word: "2 crit past SLA", "main red 3h". */
-  flags?: string[];
-  health: RepoHealth | string;
-  why: string;
-  inherited: boolean;
-  link: OverviewLink;
+  ready: number;
+  stuck: number;
+  forgotten: number;
+  merged: number;
+  half_secs: number | null;
 }
 
-/** One part of a summary line: words, or a number that comes from a fact and links to what produced it. */
-export type SummaryPart = { t: string } | { n: number; unit?: "count" | "secs" | "share"; fact: string; link: OverviewLink };
-
-export interface SummaryLine {
-  /** The fact the line is written from. */
-  fact: string;
-  parts: SummaryPart[];
-}
-
-/** One "Needs attention" item: a specific pull request or a group of them, with its owner (an item's owner, never a count per person) and age. */
-export interface SummaryItem extends SummaryLine {
-  rank: number;
-  /** Who owns the item: a team or CODEOWNERS entry, or a GitHub login only as the owner of that one item. */
-  owner: string | null;
-  owner_kind?: "person" | "team" | "codeowners" | null;
-  /** Why there is no owner: "no reviewer assigned", "several repos". */
-  owner_note?: string | null;
-  age_secs: number | null;
-  link: OverviewLink;
-}
-
-export interface SummaryTile {
-  /** The three fixed tiles: stale, failures, reviewed. */
-  fact: "stale" | "failures" | "reviewed" | string;
-  label: string;
-  value: number | null;
-  unit: "count" | "secs" | "share";
-  delta: number | null;
-  /** What the delta is against, in words: "was 95%", "+4". */
-  delta_words?: string | null;
-  /** A second number in the same tile (Failures: reverts beside main red time). */
-  second?: { value: number; unit: "count" | "secs" | "share"; label: string; link: OverviewLink } | null;
-  link: OverviewLink;
-}
-
-/**
- * The summary block: a verdict, up to three numbers each with its change, up
- * to five ranked items that need attention, what changed, and the stability
- * and CoderHelm lines (always there, failures included). Every number in it
- * comes from `facts`; a quiet week says what was checked.
- */
-export interface OverviewSummary {
-  window: { from: string; to: string };
-  computed_at: string;
-  verdict: { state: "healthy" | "at_risk" | "slipping" | "quiet"; word: string; parts: SummaryPart[]; rule: string };
-  tiles: SummaryTile[];
-  attention: SummaryItem[];
-  /** More items past the five shown, in the list. */
-  more: { count: number; link: OverviewLink } | null;
-  quiet: { repos: number; open: number; parts: SummaryPart[] } | null;
-  changed: SummaryLine | null;
-  stability: SummaryLine;
-  coderhelm: SummaryLine & { link: OverviewLink };
-  /** How the block was made, for "view source". */
-  method: string;
-}
-
-export interface OverviewFact {
-  id: string;
-  kind: string;
-  scope: string;
-  value: number;
-  prev?: number | null;
-  delta?: number | null;
-  unusual?: boolean;
-  weight: number;
-  link: OverviewLink;
-}
-
+/** `GET /api/prs/overview`: where every open pull request is, in plain words. */
 export interface PrsOverview {
-  scope: { org: string | null; repo: string | null; window: string; vs: string; repos: number; repos_read: number; orgs?: string[] };
-  synced_at?: string | null;
-  generated_at?: string | null;
-  history: {
+  scope: { org: string | null; repo: string | null; orgs?: string[] };
+  generated_at?: string;
+  total: number;
+  headline: {
+    text: string;
+    detail: string;
+    ready: number;
+    stuck: number;
+    review: number;
+    moving: number;
+    draft: number;
+    forgotten: number;
+    unknown: number;
+  };
+  groups: OverviewGroup[];
+  forgotten: OverviewForgotten | null;
+  ages: {
+    dots: OverviewDot[];
+    shown: number;
+    usual: OverviewUsual | null;
+    longer: number | null;
+    text: string;
+  };
+  better: {
+    rate: OverviewMergeRate | null;
+    speed: OverviewSpeed | null;
+    open: OverviewOpenTrend | null;
+  };
+  alerts: OverviewAlert[];
+  details: {
+    usual: { label: string; usual: OverviewUsual | null; days: number }[];
+    borrowed: boolean;
+    reviewed: { merged: number; people: number; coderhelm: number; nobody: number; unknown: number };
+    checks: { check: string; repo: string; holding: number; retried: number }[];
+    repos: OverviewRepo[];
     days: number;
-    weeks: number;
-    young: boolean;
-    merged_90d: number;
-    since?: string | null;
-    /** Merged and closed PRs read back from GitHub at install, every author's, under the shared budget. */
-    backfill?: { repos: number; repos_read: number; done: boolean; days: number; held?: boolean } | null;
   };
-  thresholds: {
-    scope: "org" | "repo" | string;
-    inherited: boolean;
-    min_merged: number;
-    min_weeks: number;
-    external: boolean;
-    cycle: OverviewPercentiles | null;
-    first_review: OverviewPercentiles | null;
-    bands: { key: string; label: string; secs: number; source: string }[];
-    rule: string;
-  };
-  open: number;
-  drafts: number;
-  strip: OverviewStripCell[];
-  turns: { person: number; coderhelm: number; machines: number; nobody: number };
-  /** The staleness states over the same open PRs. Null when not computable yet (see `missing`). */
-  conditions: {
-    stale: { count: number; delta: number | null; author: number; reviewer: number } | null;
-    abandoned: number | null;
-    zombie: number | null;
-    high_drift: number | null;
-    blocked_by_main: number | null;
-  };
-  needs_decision: { count: number; oldest_secs: number | null; link: OverviewLink };
-  aging: { dots: OverviewDot[]; total: number; shown: number };
-  repos: OverviewRepo[];
-  rollup: { health: RepoHealth | string; repo: string | null; rule: string };
-  review: {
-    flow: { week: string; requests: number; done: number }[] | null;
-    gap: number | null;
-    concentration: { top_share: number | null; reviewers: number; delta: number | null; where: { repo: string; share: number }[] | null };
-    depth: { merged_without_review: number | null; rubber_stamp: number | null; median_size: number | null; median_size_delta: number | null };
-    /** Merged PRs in exactly one coverage state, 7 days. */
-    coverage: { merged: number; human: number; ai_only: number; non_owner: number; bypass: number; none: number; /** Merged PRs whose reviews GitHub didn't return: in none of the other states. */ unknown?: number } | null;
-    first_review_human: OverviewPercentiles | null;
-    first_review_any: OverviewPercentiles | null;
-    /** Share per size bucket; null under 10 qualifying PRs. */
-    rubber_stamp_by_size: { small: number | null; medium: number | null; large: number | null } | null;
-    queue: { under_4h: number; h4_24: number; d1_3: number; over_3d: number; unknown?: number } | null;
-    single_reviewer_paths: { repo: string; path: string }[] | null;
-    funnel: { raised: number; acknowledged: number; changed: number; verified: number; incorrect: number } | null;
-  };
-  stale: {
-    /** The headline: open, not draft or blocked, the turn-holder idle past the stage p85. Equals the Stale tile. */
-    stale: number | null;
-    /** A second measure, labeled apart: age since ready past the cycle-time p85, moving or not. */
-    past_usual: number | null;
-    on_author: number | null;
-    on_reviewer: number | null;
-    abandoned: { count: number; oldest_secs: number | null } | null;
-    zombie: number | null;
-    drift: { key: string; overlapping: number }[] | null;
-    draft_p85_secs: number | null;
-    archive_candidates: number | null;
-    /** Idle on the reviewers' side, but their reviews weren't returned: not judged. */
-    unknown?: number;
-  };
-  failures: {
-    ci_first_try: { share: number | null; lo: number | null; hi: number | null; n: number } | null;
-    ci_fail_rate: { share: number | null; n: number } | null;
-    flaky: { count: number; new: number; top: { check: string; repo: string; retries: number }[] } | null;
-    main_red: { episodes: number; secs: number; repo: string | null; mean_to_green_secs: number | null } | null;
-    reverts: { count: number; coderhelm: number; coderhelm_merged: number; people: number; people_merged: number } | null;
-    /** Merged PRs later reverted or hotfixed, 30 days; null under 10 merges. */
-    proxy: number | null;
-    suspects: { kind: "hotfix" | "incident"; target: string; by: string; reason: string }[] | null;
-    queue_p95_secs: number | null;
-  };
-  security: {
-    sla_days: { critical: number; high: number; medium: number; low: number };
-    open: { critical: number; high: number; medium: number; low: number } | null;
-    past_sla: { key: string; severity: string; age_secs: number }[] | null;
-    bypasses: { count: number; reviewed_after: number } | null;
-    exempt_by_coderhelm: number | null;
-    no_human_approval: { total: number; person: number; coderhelm: number; bot: number } | null;
-    sensitive_without_owner: number | null;
-    dependency: { group: string; merge_rate: number | null; superseded: number | null }[] | null;
-    /** Open security alerts no pull request addresses yet. */
-    alerts?: {
-      open_without_pr: { critical: number; high: number; medium: number; low: number };
-      past_sla_without_pr: number;
-      oldest_secs: number | null;
-      /** `on`, `off`, `no_permission`, `not_accepted` or `unknown`. */
-      dependabot: string;
-      /** CoderHelm doesn't hold the security events permission yet. */
-      code_scanning: "needs_permission" | string;
-      text: string;
-    } | null;
-  };
-  /** Notable events this week, each kind behind its floor; at most 8 here. */
-  events: { at: string; repo: string; kind: string; text: string; link: OverviewLink; severity: number }[] | null;
-  coderhelm: {
-    author: { opened: number; merged: number; closed_unmerged: number; open: number; merge_rate: number | null; p50_merge_secs: number | null; waiting_on_people: number | null; rule: string };
-    fixer: { fixed: number; merged: number; closed_unmerged: number; open: number };
-    reviewer: { reviewed: number; findings: { p0: number; p1: number; p2: number } | null; verified_rate: number | null; p50_first_look_secs: number | null };
-    /** Every run ends in exactly one state. */
-    runs: { first_try: number; after_fixes: number; rerun_only: number; gave_up: number; blocked: number; stopped: number; reasons: { reason: string; count: number }[] } | null;
-    exceptions: {
-      needs_decision: number;
-      oldest_secs: number | null;
-      reworked: { coderhelm: number; people: number; coderhelm_merged: number; people_merged: number } | null;
-      merges: { on_approval: number; own_authority: number; exempt?: number | null } | null;
-      cost_per_merged: number | null;
-    };
-  };
-  /** From history alone: open PRs per stage per day (12 weeks) and every merged PR's cycle time (90 days). */
-  trends?: {
-    flow: { day: string; stages: Partial<Record<PrStage, number>>; total: number; unknown: number }[] | null;
-    /** The first day from which every day's stage split is complete; before it, totals only. */
-    split_from: string | null;
-    merged: { key: string; repo: string; number: number; title: string; merged_at: string; cycle_secs: number; coderhelm: boolean; author_type?: "person" | "coderhelm" | "other_bot" | "bot" }[];
-    cycle_days: number;
-    flow_days: number;
-  } | null;
-  facts: OverviewFact[];
-  summary: OverviewSummary;
+  history_read: boolean;
   missing: OverviewMissing[];
-  /** What GitHub didn't return, so the numbers built from it say "Not available". */
-  unavailable?: OverviewUnavailable[];
+  unavailable: OverviewUnavailable[];
+  synced_at?: string | null;
   sources?: PrSource[];
+  /** The team's first read of every open pull request (outside the cache). */
+  first_read?: { reading?: boolean; repos_read?: number; repos_total?: number; done?: boolean; outcome?: string | null } | null;
 }
 
 /** A team's pull request settings: sensitive paths per repository, the
@@ -3743,7 +3659,6 @@ export interface Stats {
   total_cost_usd: number;
   total_tokens_in: number;
   total_tokens_out: number;
-  merge_rate: number;
   /** Calls whose reply broke off, so their output tokens are an estimate. Missing on older servers. */
   estimated_calls?: number;
   /** Calls whose usage was written later, from the fallback queue. Missing on older servers. */
@@ -5239,8 +5154,12 @@ export interface AnalyticsSummary {
   prs_merged: number;
   prs_closed: number;
   prs_open: number;
-  /** Merged out of opened, 0-1; null with no PRs. */
+  /** Merged out of merged and dropped (`common::merge_rate`), 0-1; null under 10. Older servers sent merged out of opened. */
   merge_rate: number | null;
+  /** Closed without merging while still worked on; the rest are cleaned up or replaced. Missing on older servers. */
+  prs_dropped?: number;
+  prs_cleaned_up?: number;
+  prs_replaced?: number;
   /** Failed runs, those a person then retried or started over included. */
   failed_runs: number;
   failure_rate: number | null;
@@ -6545,8 +6464,8 @@ export interface ScorecardRow {
   closed_unmerged: number;
   open: number;
   reverted: number;
-  /** Merged out of merged plus closed. */
-  merge_rate: number | null;
+  /** Sent by servers before the one merge rate definition; counts only now. */
+  merge_rate?: number | null;
   revert_rate: number | null;
   /** Merged after a person pushed a commit on top. */
   human_edited: number;

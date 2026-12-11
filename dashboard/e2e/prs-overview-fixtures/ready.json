@@ -1,0 +1,1028 @@
+{
+  "_rows": [
+    {
+      "approval": {
+        "by": "people",
+        "text": "Approved by a person"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "jun"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-14T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-20",
+      "key": "acme/storefront#20",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "ready_to_merge",
+        "from": [
+          "person:jun"
+        ],
+        "rule": null,
+        "since": "2027-01-14T07:00:00Z",
+        "text": "Ready to merge: every rule is met; @jun merges it."
+      },
+      "number": 20,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "jun",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-14T08:00:00Z",
+      "repo": "acme/storefront",
+      "reviews": {
+        "approvals": 1,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 1
+      },
+      "size": {
+        "additions": 380,
+        "deletions": 85
+      },
+      "state": "ready_to_merge",
+      "state_label": "Ready to merge",
+      "status": "ready",
+      "title": "Add the store pickup option",
+      "turn": "person",
+      "updated_at": "2027-01-14T08:00:00Z",
+      "url": "https://github.com/acme/storefront/pull/20",
+      "waiting_since": "2027-01-14T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "coderhelm",
+        "text": "Approved by CoderHelm's review"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "lena"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-13T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-21",
+      "key": "acme/checkout#21",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "ready_to_merge",
+        "from": [
+          "person:lena"
+        ],
+        "rule": null,
+        "since": "2027-01-13T07:00:00Z",
+        "text": "Ready to merge: every rule is met; @lena merges it."
+      },
+      "number": 21,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "lena",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-13T08:00:00Z",
+      "repo": "acme/checkout",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": "APPROVE",
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 417,
+        "deletions": 8
+      },
+      "state": "ready_to_merge",
+      "state_label": "Ready to merge",
+      "status": "ready",
+      "title": "Move the returns form to the new layout",
+      "turn": "person",
+      "updated_at": "2027-01-14T08:00:00Z",
+      "url": "https://github.com/acme/checkout/pull/21",
+      "waiting_since": "2027-01-13T07:00:00Z"
+    },
+    {
+      "approval": {
+        "by": "nobody",
+        "text": "Nobody has reviewed it"
+      },
+      "author": {
+        "coderhelm": false,
+        "login": "octocat"
+      },
+      "base": "main",
+      "checks": {
+        "failed": 0,
+        "known": true,
+        "passed": 2,
+        "required_failed": [],
+        "running": 0,
+        "total": 2
+      },
+      "coderhelm": null,
+      "conflict": false,
+      "created_at": "2027-01-12T07:00:00Z",
+      "draft": false,
+      "for": null,
+      "head": "change-22",
+      "key": "acme/api#22",
+      "labels": [],
+      "last_action": null,
+      "links": [],
+      "modifiers": [],
+      "next": {
+        "code": "ready_to_merge",
+        "from": [
+          "person:octocat"
+        ],
+        "rule": null,
+        "since": "2027-01-12T07:00:00Z",
+        "text": "Ready to merge: every rule is met; @octocat merges it."
+      },
+      "number": 22,
+      "open_threads": 0,
+      "org": "acme",
+      "people": [
+        {
+          "coderhelm": false,
+          "login": "octocat",
+          "roles": [
+            "author"
+          ]
+        }
+      ],
+      "ready_at": "2027-01-12T08:00:00Z",
+      "repo": "acme/api",
+      "reviews": {
+        "approvals": 0,
+        "changes_requested_by": [],
+        "coderhelm_verdict": null,
+        "requested": [],
+        "required": 0
+      },
+      "size": {
+        "additions": 54,
+        "deletions": 21
+      },
+      "state": "ready_to_merge",
+      "state_label": "Ready to merge",
+      "status": "ready",
+      "title": "Show delivery dates by postcode",
+      "turn": "person",
+      "updated_at": "2027-01-14T08:00:00Z",
+      "url": "https://github.com/acme/api/pull/22",
+      "waiting_since": "2027-01-12T07:00:00Z"
+    }
+  ],
+  "ages": {
+    "dots": [
+      {
+        "age_secs": 259200,
+        "coderhelm": false,
+        "key": "acme/api#22",
+        "label": "Ready to merge",
+        "number": 22,
+        "repo": "acme/api",
+        "status": "ready",
+        "title": "Show delivery dates by postcode",
+        "url": "https://github.com/acme/api/pull/22"
+      },
+      {
+        "age_secs": 172800,
+        "coderhelm": false,
+        "key": "acme/checkout#21",
+        "label": "Ready to merge",
+        "number": 21,
+        "repo": "acme/checkout",
+        "status": "ready",
+        "title": "Move the returns form to the new layout",
+        "url": "https://github.com/acme/checkout/pull/21"
+      },
+      {
+        "age_secs": 86400,
+        "coderhelm": false,
+        "key": "acme/storefront#20",
+        "label": "Ready to merge",
+        "number": 20,
+        "repo": "acme/storefront",
+        "status": "ready",
+        "title": "Add the store pickup option",
+        "url": "https://github.com/acme/storefront/pull/20"
+      }
+    ],
+    "longer": 1,
+    "shown": 3,
+    "text": "Most pull requests here merge within 2 days. 1 has been open longer than that.",
+    "usual": {
+      "half_secs": 97200,
+      "most_secs": 198000,
+      "of": 201
+    }
+  },
+  "alerts": [],
+  "better": {
+    "open": {
+      "before": 2,
+      "open": 3,
+      "series": [
+        {
+          "day": "2026-10-30",
+          "open": 1
+        },
+        {
+          "day": "2026-11-06",
+          "open": 13
+        },
+        {
+          "day": "2026-11-13",
+          "open": 12
+        },
+        {
+          "day": "2026-11-20",
+          "open": 13
+        },
+        {
+          "day": "2026-11-27",
+          "open": 13
+        },
+        {
+          "day": "2026-12-04",
+          "open": 12
+        },
+        {
+          "day": "2026-12-11",
+          "open": 13
+        },
+        {
+          "day": "2026-12-18",
+          "open": 12
+        },
+        {
+          "day": "2026-12-25",
+          "open": 14
+        },
+        {
+          "day": "2027-01-01",
+          "open": 14
+        },
+        {
+          "day": "2027-01-08",
+          "open": 2
+        },
+        {
+          "day": "2027-01-15",
+          "open": 3
+        }
+      ],
+      "text": "3 are open. 12 weeks ago it was 2.",
+      "tone": "worse",
+      "weeks": 12
+    },
+    "rate": {
+      "before": {
+        "cleaned_up": 0,
+        "closed": 66,
+        "dropped": 0,
+        "merged": 66,
+        "rate": 1.0,
+        "replaced": 0
+      },
+      "burst": {
+        "at": "2027-01-06T08:00:00Z",
+        "count": 19
+      },
+      "closed": [
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-12T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5451",
+          "number": 5451,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 0",
+          "url": "https://github.com/acme/mobile/pull/5451",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-11T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5452",
+          "number": 5452,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 1",
+          "url": "https://github.com/acme/storefront/pull/5452",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-10T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5453",
+          "number": 5453,
+          "repo": "acme/checkout",
+          "title": "Try a different layout for page 2",
+          "url": "https://github.com/acme/checkout/pull/5453",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-09T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/api#5454",
+          "number": 5454,
+          "repo": "acme/api",
+          "title": "Try a different layout for page 3",
+          "url": "https://github.com/acme/api/pull/5454",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-08T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5455",
+          "number": 5455,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 4",
+          "url": "https://github.com/acme/mobile/pull/5455",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-07T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5456",
+          "number": 5456,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 5",
+          "url": "https://github.com/acme/storefront/pull/5456",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:11:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/storefront#5480",
+          "number": 5480,
+          "repo": "acme/storefront",
+          "title": "Old experiment 11 for the search page",
+          "url": "https://github.com/acme/storefront/pull/5480",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:10:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/mobile#5479",
+          "number": 5479,
+          "repo": "acme/mobile",
+          "title": "Old experiment 10 for the search page",
+          "url": "https://github.com/acme/mobile/pull/5479",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:09:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/api#5478",
+          "number": 5478,
+          "repo": "acme/api",
+          "title": "Old experiment 9 for the search page",
+          "url": "https://github.com/acme/api/pull/5478",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:08:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/checkout#5477",
+          "number": 5477,
+          "repo": "acme/checkout",
+          "title": "Old experiment 8 for the search page",
+          "url": "https://github.com/acme/checkout/pull/5477",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:07:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/storefront#5476",
+          "number": 5476,
+          "repo": "acme/storefront",
+          "title": "Old experiment 7 for the search page",
+          "url": "https://github.com/acme/storefront/pull/5476",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:06:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/mobile#5475",
+          "number": 5475,
+          "repo": "acme/mobile",
+          "title": "Old experiment 6 for the search page",
+          "url": "https://github.com/acme/mobile/pull/5475",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:05:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/api#5474",
+          "number": 5474,
+          "repo": "acme/api",
+          "title": "Old experiment 5 for the search page",
+          "url": "https://github.com/acme/api/pull/5474",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:04:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/checkout#5473",
+          "number": 5473,
+          "repo": "acme/checkout",
+          "title": "Old experiment 4 for the search page",
+          "url": "https://github.com/acme/checkout/pull/5473",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:03:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/storefront#5472",
+          "number": 5472,
+          "repo": "acme/storefront",
+          "title": "Old experiment 3 for the search page",
+          "url": "https://github.com/acme/storefront/pull/5472",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:02:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/mobile#5471",
+          "number": 5471,
+          "repo": "acme/mobile",
+          "title": "Old experiment 2 for the search page",
+          "url": "https://github.com/acme/mobile/pull/5471",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:01:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/api#5470",
+          "number": 5470,
+          "repo": "acme/api",
+          "title": "Old experiment 1 for the search page",
+          "url": "https://github.com/acme/api/pull/5470",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5457",
+          "number": 5457,
+          "repo": "acme/checkout",
+          "title": "Try a different layout for page 6",
+          "url": "https://github.com/acme/checkout/pull/5457",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "cleaned_up",
+          "key": "acme/checkout#5469",
+          "number": 5469,
+          "repo": "acme/checkout",
+          "title": "Old experiment 0 for the search page",
+          "url": "https://github.com/acme/checkout/pull/5469",
+          "why": "Closed by the stale clean-up"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5481",
+          "number": 5481,
+          "repo": "acme/checkout",
+          "title": "SHOP-300: Show the order status page",
+          "url": "https://github.com/acme/checkout/pull/5481",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5483",
+          "number": 5483,
+          "repo": "acme/mobile",
+          "title": "SHOP-301: Show the order status page",
+          "url": "https://github.com/acme/mobile/pull/5483",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5485",
+          "number": 5485,
+          "repo": "acme/checkout",
+          "title": "SHOP-302: Show the order status page",
+          "url": "https://github.com/acme/checkout/pull/5485",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5487",
+          "number": 5487,
+          "repo": "acme/mobile",
+          "title": "SHOP-303: Show the order status page",
+          "url": "https://github.com/acme/mobile/pull/5487",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5489",
+          "number": 5489,
+          "repo": "acme/checkout",
+          "title": "SHOP-304: Show the order status page",
+          "url": "https://github.com/acme/checkout/pull/5489",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-06T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5491",
+          "number": 5491,
+          "repo": "acme/mobile",
+          "title": "SHOP-305: Show the order status page",
+          "url": "https://github.com/acme/mobile/pull/5491",
+          "why": "Its run was closed"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-05T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/api#5458",
+          "number": 5458,
+          "repo": "acme/api",
+          "title": "Try a different layout for page 7",
+          "url": "https://github.com/acme/api/pull/5458",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-04T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5459",
+          "number": 5459,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 8",
+          "url": "https://github.com/acme/mobile/pull/5459",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2027-01-03T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5460",
+          "number": 5460,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 9",
+          "url": "https://github.com/acme/storefront/pull/5460",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-02T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5461",
+          "number": 5461,
+          "repo": "acme/checkout",
+          "title": "Try a different layout for page 10",
+          "url": "https://github.com/acme/checkout/pull/5461",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2027-01-01T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/api#5462",
+          "number": 5462,
+          "repo": "acme/api",
+          "title": "Try a different layout for page 11",
+          "url": "https://github.com/acme/api/pull/5462",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2026-12-31T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5463",
+          "number": 5463,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 12",
+          "url": "https://github.com/acme/mobile/pull/5463",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2026-12-30T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5464",
+          "number": 5464,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 13",
+          "url": "https://github.com/acme/storefront/pull/5464",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2026-12-29T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/checkout#5465",
+          "number": 5465,
+          "repo": "acme/checkout",
+          "title": "Try a different layout for page 14",
+          "url": "https://github.com/acme/checkout/pull/5465",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "coderhelm",
+          "by": null,
+          "closed_at": "2026-12-28T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/api#5466",
+          "number": 5466,
+          "repo": "acme/api",
+          "title": "Try a different layout for page 15",
+          "url": "https://github.com/acme/api/pull/5466",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2026-12-27T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/mobile#5467",
+          "number": 5467,
+          "repo": "acme/mobile",
+          "title": "Try a different layout for page 16",
+          "url": "https://github.com/acme/mobile/pull/5467",
+          "why": "Closed by its author"
+        },
+        {
+          "author_type": "person",
+          "by": null,
+          "closed_at": "2026-12-26T08:00:00Z",
+          "fate": "dropped",
+          "key": "acme/storefront#5468",
+          "number": 5468,
+          "repo": "acme/storefront",
+          "title": "Try a different layout for page 17",
+          "url": "https://github.com/acme/storefront/pull/5468",
+          "why": "Closed by its author"
+        }
+      ],
+      "coderhelm": {
+        "before": {
+          "cleaned_up": 0,
+          "closed": 13,
+          "dropped": 0,
+          "merged": 13,
+          "rate": 1.0,
+          "replaced": 0
+        },
+        "now": {
+          "cleaned_up": 0,
+          "closed": 25,
+          "dropped": 12,
+          "merged": 13,
+          "rate": 0.52,
+          "replaced": 0
+        }
+      },
+      "days": 30,
+      "merged_week": 17,
+      "merged_week_before": 15,
+      "now": {
+        "cleaned_up": 12,
+        "closed": 108,
+        "dropped": 24,
+        "merged": 72,
+        "rate": 0.75,
+        "replaced": 0
+      },
+      "people": {
+        "before": {
+          "cleaned_up": 0,
+          "closed": 53,
+          "dropped": 0,
+          "merged": 53,
+          "rate": 1.0,
+          "replaced": 0
+        },
+        "now": {
+          "cleaned_up": 12,
+          "closed": 83,
+          "dropped": 12,
+          "merged": 59,
+          "rate": 0.831,
+          "replaced": 0
+        }
+      },
+      "rest": "24 were dropped (0 in the 30 days before), 12 old ones were cleaned up.",
+      "rule": "Merged out of merged and dropped. Dropped means closed without merging while people were still working on it. Cleaned up means nobody had touched it for two weeks. Replaced means the same work merged through another pull request. Open pull requests aren't counted.",
+      "split": "People's: 83%, from 100%. CoderHelm's: 52%, from 100%.",
+      "text": "75% of finished work was merged. It was 100% in the 30 days before.",
+      "weekly": "17 merges a week. It was 15 a week before that."
+    },
+    "speed": {
+      "half_secs": 73800,
+      "series": [
+        {
+          "label": "Jun",
+          "merged": 21,
+          "secs": 219600
+        },
+        {
+          "label": "Jul",
+          "merged": 69,
+          "secs": 219600
+        },
+        {
+          "label": "Aug",
+          "merged": 63,
+          "secs": 223200
+        },
+        {
+          "label": "Sep",
+          "merged": 66,
+          "secs": 165600
+        },
+        {
+          "label": "Oct",
+          "merged": 66,
+          "secs": 129600
+        },
+        {
+          "label": "Nov",
+          "merged": 63,
+          "secs": 129600
+        },
+        {
+          "label": "Last 30 days",
+          "merged": 72,
+          "secs": 73800
+        }
+      ],
+      "text": "Half of pull requests merge within 21 hours. It was 2 days in November.",
+      "tone": "better"
+    }
+  },
+  "details": {
+    "borrowed": false,
+    "checks": [],
+    "days": 30,
+    "repos": [
+      {
+        "forgotten": 0,
+        "half_secs": 75600,
+        "merged": 20,
+        "open": 1,
+        "ready": 1,
+        "repo": "acme/api",
+        "stuck": 0
+      },
+      {
+        "forgotten": 0,
+        "half_secs": 63000,
+        "merged": 17,
+        "open": 1,
+        "ready": 1,
+        "repo": "acme/checkout",
+        "stuck": 0
+      },
+      {
+        "forgotten": 0,
+        "half_secs": 79200,
+        "merged": 19,
+        "open": 1,
+        "ready": 1,
+        "repo": "acme/storefront",
+        "stuck": 0
+      },
+      {
+        "forgotten": 0,
+        "half_secs": 68400,
+        "merged": 16,
+        "open": 0,
+        "ready": 0,
+        "repo": "acme/mobile",
+        "stuck": 0
+      }
+    ],
+    "reviewed": {
+      "coderhelm": 0,
+      "merged": 72,
+      "nobody": 0,
+      "people": 72,
+      "unknown": 0
+    },
+    "usual": [
+      {
+        "days": 90,
+        "label": "From ready for review to merged",
+        "usual": {
+          "half_secs": 97200,
+          "most_secs": 198000,
+          "of": 201
+        }
+      },
+      {
+        "days": 90,
+        "label": "From ready for review to a person's first review",
+        "usual": {
+          "half_secs": 37800,
+          "most_secs": 74400,
+          "of": 237
+        }
+      }
+    ]
+  },
+  "forgotten": null,
+  "generated_at": "2027-01-15T08:00:00Z",
+  "groups": [
+    {
+      "act": "Open one and merge it.",
+      "code": "ready",
+      "count": 3,
+      "label": "Ready to merge",
+      "more": 0,
+      "moving": false,
+      "prs": [
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/api#22",
+          "note": "Nobody has reviewed it",
+          "number": 22,
+          "owner": "octocat",
+          "owner_kind": "person",
+          "repo": "acme/api",
+          "title": "Show delivery dates by postcode",
+          "url": "https://github.com/acme/api/pull/22",
+          "waited_secs": 262800,
+          "waiting_since": "2027-01-12T07:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/checkout#21",
+          "note": "Approved by CoderHelm's review",
+          "number": 21,
+          "owner": "lena",
+          "owner_kind": "person",
+          "repo": "acme/checkout",
+          "title": "Move the returns form to the new layout",
+          "url": "https://github.com/acme/checkout/pull/21",
+          "waited_secs": 176400,
+          "waiting_since": "2027-01-13T07:00:00Z",
+          "who": null
+        },
+        {
+          "ask": null,
+          "coderhelm": false,
+          "key": "acme/storefront#20",
+          "note": "Approved by a person",
+          "number": 20,
+          "owner": "jun",
+          "owner_kind": "person",
+          "repo": "acme/storefront",
+          "title": "Add the store pickup option",
+          "url": "https://github.com/acme/storefront/pull/20",
+          "waited_secs": 90000,
+          "waiting_since": "2027-01-14T07:00:00Z",
+          "who": null
+        }
+      ],
+      "stuck": false,
+      "why": "Nothing required is missing. 1 approved by a person, 1 approved by CoderHelm's review only and 1 reviewed by nobody."
+    }
+  ],
+  "headline": {
+    "detail": "",
+    "draft": 0,
+    "forgotten": 0,
+    "moving": 0,
+    "ready": 3,
+    "review": 0,
+    "stuck": 0,
+    "text": "All 3 open pull requests can be merged right now.",
+    "unknown": 0
+  },
+  "history_read": true,
+  "missing": [],
+  "scope": {
+    "org": "acme",
+    "orgs": [
+      "acme"
+    ],
+    "repo": null
+  },
+  "sources": [
+    {
+      "detail": "",
+      "name": "records",
+      "read": "ok"
+    }
+  ],
+  "synced_at": "2027-01-15T07:58:00Z",
+  "total": 3,
+  "unavailable": []
+}

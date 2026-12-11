@@ -38,11 +38,32 @@ export const STATE_LOOK: Record<PrState, StateLook> = {
 };
 
 /** A state's look; a code this page doesn't know yet still reads as words. */
-export function stateLook(state: string | null | undefined, label?: string): StateLook {
+export function stateLook(state: string | null | undefined, label?: string, status?: string | null): StateLook {
+  // The plain status decides the look, so a group reads the same here as
+  // on the overview; the server's label is the words.
+  const plain = status ? STATUS_LOOK[status] : undefined;
+  if (plain) return { ...plain, label: label || plain.label };
   const known = STATE_LOOK[(state ?? "unknown") as PrState];
   if (known) return label ? { ...known, label } : known;
   return { label: label || statusWords(state), tone: "neutral", shape: "square" };
 }
+
+/** The plain statuses' looks: the same tone and shape as the overview's groups. */
+export const STATUS_LOOK: Record<string, StateLook> = {
+  ready: { label: "Ready to merge", tone: "success", shape: "check" },
+  needs_answer: { label: "CoderHelm needs an answer", tone: "attention", shape: "flag" },
+  review: { label: "Waiting for a review", tone: "waiting", shape: "diamond" },
+  changes: { label: "Changes asked for", tone: "attention", shape: "return" },
+  checks_failing: { label: "Checks failing", tone: "danger", shape: "cross" },
+  conflicts: { label: "Has conflicts", tone: "danger", shape: "triangle" },
+  waiting_on_pr: { label: "Waiting on another pull request", tone: "waiting", shape: "link" },
+  checks_running: { label: "Checks running", tone: "queued", shape: "ring", live: true },
+  coderhelm: { label: "CoderHelm is working on it", tone: "live", shape: "hexagon", live: true },
+  merging: { label: "Merging on its own", tone: "merged", shape: "bars" },
+  draft: { label: "Draft", tone: "muted", shape: "ring" },
+  forgotten: { label: "Forgotten", tone: "muted", shape: "square" },
+  unknown: { label: "Not read yet", tone: "neutral", shape: "square" },
+};
 
 export const TURNS: { turn: PrTurn; label: string; tone: Tone; empty: string }[] = [
   { turn: "you", label: "Your turn", tone: "attention", empty: "Nothing needs you right now." },
