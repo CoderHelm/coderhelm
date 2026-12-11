@@ -53,7 +53,10 @@ test("pressing the button makes it, shows progress, then the approach with its f
   await expect(how.getByTestId("approach-changed")).toHaveCount(0);
   // Made once: nothing was asked for twice.
   expect(posts(sent)).toHaveLength(1);
-  await how.getByTestId("approach-give").click();
+  // One give: the drawer's own, which uses the saved approach; the card says so.
+  await expect(how.getByTestId("approach-uses")).toHaveText("Giving the ticket uses this approach.");
+  await expect(page.getByRole("button", { name: /with this approach/ })).toHaveCount(0);
+  await page.getByTestId("navigator-give").click();
   await expect(page.getByTestId("fy-give-sheet")).toBeVisible();
 });
 
@@ -111,7 +114,7 @@ test("on a phone the approach fits the width", async ({ page }) => {
   await open(page, { details: details({ approach: { state: "ready", approach: APPROACH, made_at: ago(30), changed: true } }) }, 390);
   const how = page.getByTestId("ticket-approach");
   await how.getByTestId("approach-show").click();
-  await expect(how.getByTestId("approach-give")).toBeVisible();
+  await expect(how.getByTestId("approach-uses")).toBeVisible();
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide).toBeLessThanOrEqual(0);
 });

@@ -214,16 +214,17 @@ function Made({ a }: { a: Approach }) {
 
 /**
  * How CoderHelm would do it: collapsed, one button, made only when pressed.
- * `onGive` is the drawer's give, when the ticket can be given.
+ * `givable`: the ticket can be given from here, and the give uses the
+ * saved approach (the server hands it to the run).
  */
 export function HowCoderHelmWould({
   ticketKey,
   initial,
-  onGive,
+  givable,
 }: {
   ticketKey: string;
   initial: ApproachView;
-  onGive?: () => void;
+  givable?: boolean;
 }) {
   const [view, setView] = useState<ApproachView>(initial);
   const [open, setOpen] = useState(false);
@@ -345,7 +346,7 @@ export function HowCoderHelmWould({
           )}
           {view.approach && <Made a={view.approach} />}
           {view.approach && (
-            <div className="flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1 border-t border-line pt-3">
               <p className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="approach-footer">
                 {view.made_at ? (
                   <>
@@ -368,10 +369,10 @@ export function HowCoderHelmWould({
                   "."
                 )}
               </p>
-              {onGive && (
-                <button type="button" onClick={onGive} className={`${buttonClass("primary", "sm")} shrink-0`} data-testid="approach-give">
-                  Give to CoderHelm with this approach
-                </button>
+              {givable && (
+                <p className="text-xs text-fg-muted" data-testid="approach-uses">
+                  Giving the ticket uses this approach.
+                </p>
               )}
             </div>
           )}
@@ -385,7 +386,7 @@ export function HowCoderHelmWould({
  * Both sections for one ticket: its details (always) and how CoderHelm
  * would do it (on request). Renders nothing on a server without them.
  */
-export function TicketDetailsSections({ ticketKey, open, onGive }: { ticketKey: string; open: boolean; onGive?: () => void }) {
+export function TicketDetailsSections({ ticketKey, open, givable }: { ticketKey: string; open: boolean; givable?: boolean }) {
   const [details, setDetails] = useState<TicketDetails | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "absent" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
@@ -434,7 +435,7 @@ export function TicketDetailsSections({ ticketKey, open, onGive }: { ticketKey: 
   return (
     <>
       <Details d={details} />
-      <HowCoderHelmWould ticketKey={details.key} initial={details.approach} onGive={onGive} />
+      <HowCoderHelmWould ticketKey={details.key} initial={details.approach} givable={givable} />
     </>
   );
 }

@@ -229,7 +229,7 @@ export function GiveSheet({
               {preview.points != null && <span className="rounded border border-line-strong px-1.5 text-xs text-fg-secondary">{preview.points} pt</span>}
               <span className="text-fg-muted">Nothing starts until you confirm</span>
             </p>
-            <TicketDetailsSections ticketKey={one} open={!!target} />
+            <TicketDetailsSections ticketKey={one} open={!!target} givable />
             <fieldset className="space-y-2" data-testid="fy-start">
               <legend className="mb-2 text-section-title text-fg">When should CoderHelm start?</legend>
               {!ready || !choice ? (

@@ -368,11 +368,11 @@ export function TicketDrawer({
   );
 
   const footer = !item ? undefined : givable ? (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex flex-col gap-2.5">
       <p className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="navigator-give-why">
         {holds.length ? `Its order says to wait for ${waitingFor(holds)}.` : suggested ? `CoderHelm suggests waiting for ${suggested.ticket}: ${suggested.s.why}` : "You see what it will do before anything starts."}
       </p>
-      <button type="button" onClick={() => onGive(item.key, startAfter)} className={`${buttonClass("primary", "md")} shrink-0`} data-testid="navigator-give">
+      <button type="button" onClick={() => onGive(item.key, startAfter)} className={`${buttonClass("primary", "md")} shrink-0 sm:self-end`} data-testid="navigator-give">
         {startAfter ? `Give to CoderHelm, start after ${afterWords(startAfter.ticket, startAfter.condition)}` : "Give to CoderHelm"}
       </button>
     </div>
@@ -430,7 +430,7 @@ export function TicketDrawer({
 
           <WhereItIs item={item} data={data} />
 
-          <TicketDetailsSections ticketKey={item.key} open={open} onGive={givable ? () => onGive(item.key, startAfter) : undefined} />
+          <TicketDetailsSections ticketKey={item.key} open={open} givable={givable} />
 
           <section aria-labelledby="ticket-rules" className="space-y-3" data-testid="navigator-rules">
             <div className="flex items-baseline justify-between gap-3">
