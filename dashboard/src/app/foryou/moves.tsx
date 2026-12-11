@@ -102,6 +102,12 @@ function Badge({ item }: { item: NeedItem }) {
   return <span className={`rounded-sm border px-1.5 ${tone}`}>{item.label}</span>;
 }
 
+/** The server's estimate stops at 60 minutes, which is 600 lines: past that only "over an hour" is true. */
+const readingTime = (s: { lines: number; minutes: number }) => (s.minutes < 60 ? `about ${s.minutes} min` : s.lines > 600 ? "over an hour" : "about an hour");
+
+/** The same for an older server, which says "2000 lines, about 60 min" itself. */
+const effortWords = (t: string) => t.replace(/^(\d+) lines, about 60 min$/, (_, n) => `${n} lines, ${readingTime({ lines: Number(n), minutes: 60 })}`);
+
 /** Where it is, and what the server knows about it, in small type under the title. */
 function Meta({ item, detail, long }: { item: NeedItem; detail: string; long?: boolean }) {
   const changed = item.changed;
@@ -117,7 +123,7 @@ function Meta({ item, detail, long }: { item: NeedItem; detail: string; long?: b
         <span className="min-w-0 [overflow-wrap:anywhere]">{item.where}</span>
         {item.size && (
           <span data-testid="fy-size">
-            {item.size.lines} {item.size.lines === 1 ? "line" : "lines"}, about {item.size.minutes} min
+            {item.size.lines} {item.size.lines === 1 ? "line" : "lines"}, {readingTime(item.size)}
           </span>
         )}
         {/* In a row it continues the same line and wraps as far as it needs; up top it has its own. */}
@@ -400,7 +406,7 @@ export function SuggestedRow({ item, s, said, focused, a }: { item: NeedItem | n
         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-fg-muted">
           <span className="rounded-sm border border-accent-line bg-accent-soft px-1.5 text-accent">Suggested</span>
           {item && <span className="min-w-0 [overflow-wrap:anywhere]">{item.where}</span>}
-          {s?.effort && <span>{s.effort}</span>}
+          {s?.effort && <span>{effortWords(s.effort)}</span>}
         </div>
         <p className="mt-1 text-xs text-fg-secondary [overflow-wrap:anywhere]" data-testid="fy-sug-reason">
           {s?.reason ?? item?.why}

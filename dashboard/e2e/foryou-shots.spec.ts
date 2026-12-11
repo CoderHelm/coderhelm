@@ -12,7 +12,7 @@ const DIR = process.env.E2E_SHOTS_DIR;
 /** The whole page: the shell scrolls inside <main>, so the window grows to hold it. */
 async function whole(page: Page, name: string) {
   const vp = page.viewportSize()!;
-  const h = await page.evaluate(() => Math.max(...Array.from(document.querySelectorAll("main, main *")).filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.scrollHeight)));
+  const h = await page.evaluate(() => Math.max(...Array.from(document.querySelectorAll("body, body *")).filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) || e === document.body).map((e) => e.scrollHeight)));
   await page.setViewportSize({ width: vp.width, height: Math.max(vp.height, h + 60) });
   await shot(page, name);
   await page.setViewportSize(vp);

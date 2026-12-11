@@ -41,7 +41,7 @@ export interface Moves {
 export const GROUP_TITLE: Record<MoveGroupId, string> = {
   answer: "Answer CoderHelm",
   unblock: "Get things moving again",
-  fix: "Fix your pull requests",
+  fix: "Finish your pull requests",
   reviews: "Review for others",
   security: "Decide on a security finding",
 };
@@ -121,7 +121,8 @@ function reasonFor(group: MoveGroupId, item: NeedItem): string {
   if (BROKEN_KINDS.has(item.kind)) return "First because it holds up everyone";
   if (group === "answer") return "First because CoderHelm has stopped until you answer";
   if (group === "unblock") return "First because work has stopped on it";
-  if (group === "fix") return "First because it is your own work, sent back to you";
+  if (item.kind === "draft") return "First because nothing else is waiting on you";
+  if (group === "fix") return "First because it is your own work and it waits on you";
   if (group === "reviews") return "First because it has waited on you the longest";
   return "First because nothing else is waiting on you";
 }
@@ -161,7 +162,8 @@ export function arrangeMoves(d: ForYou, opts: { hidden?: Set<string>; keep?: str
   const rows: Record<MoveGroupId, Move[]> = {
     answer: alike(fresh(asks.filter((i) => !security(i)))),
     unblock: single(fresh(fix.filter((i) => !security(i)))),
-    fix: single(fresh(returned)),
+    // A draft waits on nobody: it comes after everything that does.
+    fix: single(fresh(returned).sort((a, b) => Number(a.kind === "draft") - Number(b.kind === "draft"))),
     reviews: single(fresh(reviews).sort(oldestFirst)),
     security: alike(fresh([...fix, ...asks].filter(security))),
   };
@@ -177,7 +179,7 @@ export function arrangeMoves(d: ForYou, opts: { hidden?: Set<string>; keep?: str
   if (kept) take(kept[0], kept[1]);
   else if (broken >= 0) take("unblock", broken);
   else {
-    const g = ORDER.find((k) => rows[k].length > 0);
+    const g = ORDER.find((k) => rows[k].some((m) => m.item.kind !== "draft")) ?? ORDER.find((k) => rows[k].length > 0);
     if (g) take(g, 0);
   }
   return {
@@ -200,12 +202,26 @@ const ASKS = /^CoderHelm asks:\s*/;
 /** Says only what the group, the tag and the button already say. */
 const SAID_ALREADY = /^A plan waits for your OK\.?$/i;
 
+/**
+ * The reason, said to the person reading it. The server writes it for everyone
+ * who sees the pull request, so it names its author; here the author is you.
+ * The files it lists are the line under it, so the sentence only counts them.
+ */
+function toYou(item: NeedItem): string {
+  const why = item.why ?? "";
+  if (item.kind === "draft") return "Still a draft. Mark it ready for review when it is.";
+  if (item.kind === "needs_reviewer") return why.replace(/ and nobody is asked to review: .*$/, ", and nobody is asked to review it yet.");
+  if (item.kind === "ready_to_merge") return why.replace(/ Merging it is left to a person on this repository\.$/, " Merge it when you are ready.");
+  const n = item.files?.length ?? 0;
+  return n ? why.replace(/^(It conflicts with \S+) in .+?(?= and \d+ more\. |\. (?=Merge ))( and \d+ more)?\. /, `$1 in ${n === 1 ? "one file" : `${n} files`}. `) : why;
+}
+
 /** A row's headline and its second line: a question leads with what is asked, the ticket under it. */
 export function headline(item: NeedItem): { title: string; detail: string } {
   if (item.kind === "question" && ASKS.test(item.why ?? "")) {
     const ask = item.why.replace(ASKS, "").trim();
     if (ask && ask.length <= 220) return { title: ask.charAt(0).toUpperCase() + ask.slice(1), detail: item.title };
   }
-  const why = item.why ?? "";
+  const why = toYou(item);
   return { title: item.title, detail: SAID_ALREADY.test(why) ? "" : why.replace(ASKS, "") };
 }

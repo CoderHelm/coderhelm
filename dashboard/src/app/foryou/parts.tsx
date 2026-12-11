@@ -202,8 +202,8 @@ export function UnownedLine({ u }: { u: { count: number; items: UnownedItem[] } 
         <span aria-hidden="true" className={`text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
           <ChevronRightIcon />
         </span>
-        <span className="font-semibold text-fg-strong">Unowned ({u.count})</span>
-        <span className="ml-auto text-xs text-fg-muted">Runs waiting that nobody started and no ticket owner claims. Only admins see this.</span>
+        <span className="text-sm font-medium text-fg">{u.count} {u.count === 1 ? "run" : "runs"} with no owner</span>
+        <span className="ml-auto text-xs text-fg-muted">Waiting, and nobody started {u.count === 1 ? "it" : "them"}. Only admins see this.</span>
       </button>
       {open && (
         <ul id="fy-unowned-list" className="divide-y divide-line border-t border-line">

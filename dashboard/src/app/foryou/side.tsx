@@ -15,7 +15,7 @@ import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { duration, type Fit, type ForYou, type Sprint, type Suggestion, type Ticket, type Work } from "@/lib/foryou";
 import { runHref } from "@/lib/links";
 import { SuggestionAnswer, SuggestionWhy, type SuggestionActions, type SuggestionSaid } from "./moves";
-import { FIT_WORDS } from "./parts";
+import { FIT_WORDS, Inline } from "./parts";
 import { PlanSteps } from "./plan";
 
 /** A titled block of the column: its heading, one quiet line, then the card. */
@@ -40,13 +40,13 @@ const STEP_OF: Record<Work["stage"], number> = { planning: 0, coding: 1, ci: 2, 
 const stageWords = (w: Work) => (w.stage_label || STEPS[STEP_OF[w.stage] ?? 0]).replace(/^CI round (\d+)$/i, "Checks, round $1").replace(/^CI$/, "Checks");
 
 /** One run: what it is, how far along, and the one sentence on what happens now. */
-function WorkRow({ w, answer }: { w: Work; answer: { label: string; go: () => void } | null }) {
+function WorkRow({ w }: { w: Work }) {
   const at = STEP_OF[w.stage] ?? 0;
-  const paused = w.waiting_on_you;
+  const paused = w.stage === "waiting";
   return (
     <li data-testid="fy-work" data-run={w.run_id} className="px-4 py-3">
       <Link href={w.href} className={`rounded text-sm font-medium text-fg-strong hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
-        {w.title}
+        <Inline text={w.title} />
       </Link>
       <p className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs text-fg-muted">
         {w.ticket && <span className="whitespace-nowrap">{w.ticket}</span>}
@@ -64,45 +64,21 @@ function WorkRow({ w, answer }: { w: Work; answer: { label: string; go: () => vo
         ))}
       </div>
       <p className={`mt-2 text-xs [overflow-wrap:anywhere] ${paused ? "text-warn" : "text-fg-secondary"}`} data-testid="fy-work-now" aria-label={`Step ${at + 1} of 5`}>
-        {paused ? (
-          <>
-            Paused: waiting on your answer
-            {answer ? (
-              <>
-                {" ("}
-                <button type="button" onClick={answer.go} className={`rounded underline underline-offset-4 hover:no-underline ${focusRing}`} data-testid="fy-work-answer">
-                  {answer.label}
-                </button>
-                {")"}
-              </>
-            ) : (
-              <>
-                {". "}
-                <Link href={w.href} className={`rounded underline underline-offset-4 ${focusRing}`}>
-                  Open the run
-                </Link>
-              </>
-            )}
-          </>
-        ) : (
-          <>
-            <span className="font-medium text-fg">{stageWords(w)}.</span> {w.note}
-          </>
-        )}
+        <span className={`font-medium ${paused ? "" : "text-fg"}`}>{paused ? "Paused" : stageWords(w)}.</span> {w.note}
       </p>
       {!paused && w.stage !== "planning" && <PlanSteps run={w.run_id} />}
     </li>
   );
 }
 
-export function WorkCard({ working, answerOf }: { working: Work[]; answerOf: (w: Work) => { label: string; go: () => void } | null }) {
+export function WorkCard({ working }: { working: Work[] }) {
   const [all, setAll] = useState(false);
   const shown = all || working.length <= 4 ? working : working.slice(0, 3);
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-surface" data-testid="fy-working">
       <ul className="divide-y divide-line">
         {shown.map((w) => (
-          <WorkRow key={w.run_id} w={w} answer={answerOf(w)} />
+          <WorkRow key={w.run_id} w={w} />
         ))}
       </ul>
       {working.length > 4 && <ShowMore all={all} rest={working.length - 3} onToggle={() => setAll((v) => !v)} />}
@@ -134,9 +110,13 @@ const mergedNote = (t: Ticket) => (!t.delegated && t.status_category !== "done" 
 
 function partOf(t: Ticket): Part {
   if (t.status_category === "done") return "done";
+  // The server's own word, the one Navigator shows, wins over reading the status here.
+  if (t.stage === "in_review") return "review";
+  if (t.stage === "merged" || t.stage === "deployed") return "merged";
+  if (t.stage === "building") return "progress";
   if (mergedNote(t)) return "merged";
   if (t.delegated) return t.delegated.stage === "pr_ready" ? "review" : "progress";
-  if (t.status_category === "indeterminate") return /review|qa|test/i.test(t.status) ? "review" : "progress";
+  if (t.status_category === "indeterminate") return /\b(review|qa|test|testing|uat)\b/i.test(t.status) ? "review" : "progress";
   return "todo";
 }
 
@@ -205,10 +185,10 @@ function TicketLine({ t, s, said, onGive, onPlanFirst, a }: { t: Ticket; s: Sugg
     <li data-testid="fy-ticket" data-ticket={t.key} className="px-4 py-2.5">
       {t.url ? (
         <a href={t.url} target="_blank" rel="noreferrer" className={`rounded text-sm text-fg hover:underline [overflow-wrap:anywhere] ${focusRing}`}>
-          {t.title}
+          <Inline text={t.title} />
         </a>
       ) : (
-        <span className="text-sm text-fg [overflow-wrap:anywhere]">{t.title}</span>
+        <span className="text-sm text-fg [overflow-wrap:anywhere]"><Inline text={t.title} /></span>
       )}
       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted">
         <span className="whitespace-nowrap">{t.key}</span>
@@ -222,7 +202,8 @@ function TicketLine({ t, s, said, onGive, onPlanFirst, a }: { t: Ticket; s: Sugg
           </Link>
         )}
         {!d && t.fit && <FitLine t={t} s={s} onGive={onGive} onPlanFirst={onPlanFirst} a={a} />}
-        {!d && !t.fit && t.note && <span className="[overflow-wrap:anywhere]">{mergedNote(t) ?? t.note}</span>}
+        {/* The note may only repeat the status; a repository of the team's own needs no owner here. */}
+        {!d && !t.fit && t.note && !/^in progress$|#\d+ closed$/i.test(t.note) && <span className="[overflow-wrap:anywhere]">{(mergedNote(t) ?? t.note).replace(/\b[\w.-]+\/([\w.-]+#\d+)/g, "$1")}</span>}
       </div>
       {s && said && (
         <div className="mt-2">

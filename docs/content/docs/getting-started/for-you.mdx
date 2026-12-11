@@ -42,7 +42,7 @@ Your Jira site needs version 7.1 or later of the CoderHelm Jira app for the link
 **Also waiting on you** holds everything else that is your move, in groups:
 
 - **Answer CoderHelm**: a question a run stopped on, a tool call waiting for your approval, or a plan waiting for your OK. Team admins also see held install updates here.
-- **Fix your pull requests**: your pull requests, and CoderHelm's for your tickets, with failing checks, changes requested, conflicts or an approval that still needs your merge. Main is here too when your merge turned it red, or when you own the repository, and so is a deploy that failed after your merge.
+- **Finish your pull requests**: your pull requests, and CoderHelm's for your tickets, with failing checks, changes requested, conflicts or an approval that still needs your merge. Main is here too when your merge turned it red, or when you own the repository, and so is a deploy that failed after your merge.
 - **Review for others**: pull requests where your review was asked for, with who asked, how long they have waited, and about how long the change takes to read.
 - **Decide on a security finding**: one with no fixed version, or an urgent one nobody has started to fix.
 
@@ -87,7 +87,7 @@ When CoderHelm can do some of your tickets, your sprint card offers it once, for
 
 On **Give to CoderHelm**, CoderHelm adds your team's trigger label to the ticket in Jira, exactly as if you had added it, and the run starts the usual way. You stay the owner: the ticket stays assigned to you, the run is recorded as yours, and CoderHelm is the delegate. It opens one pull request on its own branch, and someone other than you approves it.
 
-The page answers at once, the ticket says CoderHelm is on it, and then **CoderHelm is working for you** shows the run live: which of its five steps it is on, what it is doing now, and a link to its pull request. A run that waits on you says **Paused**, and for what.
+The page answers at once, the ticket says CoderHelm is on it, and then **CoderHelm is working for you** shows the run live: which of its five steps it is on, what it is doing now, and a link to its pull request. A run that waits on you isn't in that list: it is in **Up next** or **Also waiting on you**, because it is your move. A run that stopped for another reason, such as the team's token limit, is under **Paused** with the reason.
 
 **Pause after the plan and wait for my OK before coding** (checked for you on **Draft a plan first**) makes the run plan only: it writes and saves the plan, codes nothing, and waits under **Answer CoderHelm** with **Read plan**. That opens the plan as the planner wrote it: every step per repository, the files it names and its tests. **Approve and start coding** lets the run code from exactly that plan; **Change the plan** with your words makes it plan again and ask you again.
 

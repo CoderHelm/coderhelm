@@ -161,6 +161,8 @@ export interface Ticket {
   url: string | null;
   status: string;
   status_category: string;
+  /** Where the ticket stands, as Navigator says it too (an older server sends none). */
+  stage?: "to_plan" | "ready" | "building" | "in_review" | "merged" | "deployed" | "done_no_code";
   points: number | null;
   type: string;
   repos: string[];

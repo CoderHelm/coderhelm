@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 import { openCourse, type CourseOpts, type Sent } from "./navigator-data";
-import { openForYou, type Sent as FySent } from "./foryou-data";
+import { openAccounts, openForYou, type Sent as FySent } from "./foryou-data";
 
 // Navigator's sprint switcher and its one-click Jira link (invented data).
 // The list of active sprints is the same whichever sprint is chosen, the
@@ -155,8 +155,7 @@ test("For you with a suggestion: Yes links it and the sprint fills", async ({ pa
   const sent: FySent[] = [];
   await openForYou(page, "partial", DESKTOP, sent);
   const card = page.getByTestId("fy-link-jira").getByTestId("jira-link-card");
-  await expect(page.getByTestId("fy-sprint-link-above")).toBeVisible();
-  await expect(page.getByTestId("fy-sprint-link-above")).toBeVisible();
+  await expect(card).toBeVisible();
   await expect(card.getByTestId("jira-link-question")).toHaveText(/Are you Dana Ortiz in Jira\?/);
   await shot(page, "foryou-suggestion-desktop");
   await card.getByTestId("jira-link-yes").click();
@@ -179,7 +178,7 @@ test("For you with no suggestion: search, pick, linked", async ({ page }) => {
   await shot(page, "foryou-picker-desktop");
   await box.getByTestId("fy-change-pick").first().click();
   await expect(page.getByTestId("fy-sprint")).toBeVisible();
-  await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Linked as Dana Ortiz");
+  await expect(page.getByTestId("fy-accounts-line")).toContainText("Jira: Dana Ortiz");
 });
 
 test("Navigator and For you use the same card", async ({ page }) => {
@@ -243,7 +242,7 @@ test("For you: the picker lists the likeliest people before typing", async ({ pa
   await expect(box.getByTestId("fy-change-reason").first()).toContainText("Your email dortiz looks like Dana Ortiz");
   await expect(box.getByTestId("fy-change-search")).toHaveValue("");
   await box.getByTestId("fy-change-pick").first().click();
-  await expect(page.getByTestId("fy-acct-jira-status")).toHaveText("Linked as Dana Ortiz");
+  await expect(page.getByTestId("fy-accounts-line")).toContainText("Jira: Dana Ortiz");
 });
 
 for (const [label, viewport] of [["desktop", DESKTOP], ["phone", PHONE]] as const) {
@@ -254,6 +253,7 @@ for (const [label, viewport] of [["desktop", DESKTOP], ["phone", PHONE]] as cons
         b.accounts.jira = { state: "linked", name: "Jordan Doe-Smith the Third of Northfield", account_id: "acct-jds", method: "manual", email_hint: "jdoe-smith@acme.example", suggestion: null };
       },
     });
+    await openAccounts(page);
     const jira = page.getByTestId("fy-acct-jira");
     await expect(jira.getByTestId("fy-acct-jira-status")).toHaveText("Linked as Jordan Doe-Smith the Third of Northfield");
     await expect(jira.getByTestId("fy-acct-jira-sub")).toHaveText("jdoe-smith@acme.example");

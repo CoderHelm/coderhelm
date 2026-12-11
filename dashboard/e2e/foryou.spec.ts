@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { mockForYou, openAccounts, openForYou, pickFromMenu, type Sent } from "./foryou-data";
+import { ago, mockForYou, openAccounts, openForYou, pickFromMenu, type Sent } from "./foryou-data";
 
 // For you with an invented team (the bookstore's acme/* repos, Dana Ortiz,
 // @mara, @theo, @jun, BOOK tickets): the first thing to do and the groups
@@ -34,7 +34,7 @@ async function giveOf(page: Page, ticket: string) {
 
 test("one thing first, then what else is your move in groups, and one count everywhere", async ({ page }) => {
   await openForYou(page);
-  await expect(page.getByTestId("fy-status")).toHaveText("6 things are your move. CoderHelm is working on 2 of your tickets.");
+  await expect(page.getByTestId("fy-status")).toHaveText("6 things are your move. CoderHelm is working on 1 of your tickets.");
   // A question CoderHelm stopped on leads, with what is asked as its title and why it is first.
   const next = page.getByTestId("fy-section-next");
   await expect(next).toContainText("Should counts stored as 2.5 round down to 2 or up to 3?");
@@ -67,17 +67,24 @@ test("one thing first, then what else is your move in groups, and one count ever
   await expect(page.getByTestId("fy-later-item")).toHaveCount(3);
 });
 
-test("CoderHelm's work says where each run is, and a paused one points at its question", async ({ page }) => {
+test("CoderHelm's work holds only the runs at work: one paused on you is your move and nowhere else", async ({ page }) => {
   await openForYou(page);
-  await expect(page.getByTestId("fy-work")).toHaveCount(2);
+  await expect(page.locator("#h-working")).toHaveText(/CoderHelm is working for you\s*1$/);
+  await expect(page.getByTestId("fy-work")).toHaveCount(1);
   await expect(page.locator('[data-run="run_097a"]').getByTestId("fy-work-now")).toHaveText("Checks, round 2. Round 1 failed one snapshot test. CoderHelm is updating it.");
-  const paused = page.locator('[data-testid="fy-work"][data-run="run_101a"]');
-  await expect(paused).toContainText("Paused: waiting on your answer (first in Up next)");
-  await paused.getByTestId("fy-work-answer").click();
-  await expect(page.getByTestId("fy-section-next").getByTestId("fy-need")).toBeFocused();
+  await expect(page.getByTestId("fy-status")).toContainText("CoderHelm is working on 1 of your tickets");
+  await expect(page.getByTestId("fy-section-next")).toContainText("Store stock counts as whole numbers");
+  await expect(page.getByText("Store stock counts as whole numbers")).toHaveCount(1);
 });
 
-test("a run stopped by something other than you says it is paused and why, and asks nothing", async ({ page }) => {
+test("with every run paused on you there is no list of work at all", async ({ page }) => {
+  await openForYou(page, "busy", DESKTOP, [], { mutate: (b) => { b.working = b.working.filter((w) => w.waiting_on_you); } });
+  await expect(page.getByTestId("fy-section-next")).toContainText("Store stock counts as whole numbers");
+  await expect(page.getByTestId("fy-section-working")).toHaveCount(0);
+  await expect(page.getByTestId("fy-status")).not.toContainText("CoderHelm is working");
+});
+
+test("a run stopped by something other than you is under Paused with why, and asks nothing", async ({ page }) => {
   await openForYou(page, "busy", DESKTOP, [], {
     mutate: (b) => {
       b.needs.asks = [];
@@ -87,15 +94,100 @@ test("a run stopped by something other than you says it is paused and why, and a
       w.note = "The team reached its monthly token limit.";
     },
   });
-  await expect(page.locator('[data-run="run_101a"]').getByTestId("fy-work-now")).toHaveText("Paused. The team reached its monthly token limit.");
+  await expect(page.getByTestId("fy-section-paused").locator('[data-run="run_101a"]').getByTestId("fy-work-now")).toHaveText("Paused. The team reached its monthly token limit.");
+  await expect(page.getByTestId("fy-section-working").getByTestId("fy-work")).toHaveCount(1);
   await expect(page.getByTestId("fy-status")).toContainText("4 things are your move");
   await expect(page.getByTestId("fy-need").filter({ hasText: "Store stock counts" })).toHaveCount(0);
+});
+
+test("the sprint's stages are Navigator's, and its time left is in working days", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-03-05T17:30:00Z"));
+  await openForYou(page, "busy", DESKTOP, [], {
+    mutate: (b) => {
+      b.working = [];
+      b.sprint.meta = { ...b.sprint.meta!, end_date: "2026-03-12T00:00:00Z", days_left: 7 };
+      const t = b.sprint.tickets[0];
+      const as = (key: string, status: string, status_category: string, stage?: string) => ({ ...t, key, status, status_category, stage, delegated: null, note: null }) as never;
+      b.sprint.tickets = [as("BOOK-301", "QA", "indeterminate", "in_review"), as("BOOK-302", "In Progress", "indeterminate", "in_review"), as("BOOK-303", "Latest look", "indeterminate", "building"), as("BOOK-304", "To Do", "new", "to_plan"), as("BOOK-305", "QA", "indeterminate")];
+    },
+  });
+  const sprint = page.getByTestId("fy-section-sprint");
+  await expect(sprint).toContainText("Sprint 24, 5 working days left");
+  expect(await page.getByTestId("fy-sprint-counts").locator("li").allInnerTexts()).toEqual(["3 in review", "1 in progress", "1 not started"]);
+});
+
+test("a long review says over an hour, never 60 min for any size", async ({ page }) => {
+  await openForYou(page, "busy", DESKTOP, [], {
+    mutate: (b) => {
+      const r = b.needs.reviews[0];
+      b.needs.reviews = [[240, 24], [600, 60], [1200, 60], [0, 0]].map(([lines, minutes], i) => ({ ...r, key: `pr:acme/web#${700 + i}`, where: `acme/web#${700 + i}`, href: `https://github.com/acme/web/pull/${700 + i}`, pr: { repo: "acme/web", number: 700 + i }, size: lines ? { lines, minutes } : null })) as never;
+    },
+  });
+  const sizes = page.getByTestId("fy-size");
+  await expect(sizes).toHaveCount(3);
+  expect((await sizes.allInnerTexts()).sort()).toEqual(["1200 lines, over an hour", "240 lines, about 24 min", "600 lines, about an hour"]);
+  // The same words on a suggested review, whose text an older server writes itself.
+  const old = await page.context().newPage();
+  await openForYou(old, "busy", DESKTOP, [], { mutate: (b) => { for (const s of b.suggestions ?? []) if (s.kind === "review") s.effort = "1200 lines, about 60 min"; } });
+  await expect(old.getByTestId("fy-section-suggested")).toContainText("1200 lines, over an hour");
+});
+
+test("what failed in an old kept page is not said while a new one is being made", async ({ page }) => {
+  const failed = (b: Parameters<NonNullable<NonNullable<Parameters<typeof openForYou>[4]>["mutate"]>>[0]) => { b.sources = [{ name: "Jira", read: "failed", detail: "it didn't answer in time" }] as never; };
+  await openForYou(page, "busy", DESKTOP, [], { mutate: (b) => { failed(b); b.kept = { as_of: null, stale: true, page_stale: true, updating: true }; } });
+  await expect(page.getByTestId("fy-section-next")).toBeVisible();
+  await expect(page.getByTestId("fy-sources")).toHaveCount(0);
+  const now = await page.context().newPage();
+  await openForYou(now, "busy", DESKTOP, [], { mutate: failed });
+  await expect(now.getByTestId("fy-sources")).toContainText("Jira couldn\u2019t be read just now");
+});
+
+test("your own pull requests: a draft comes last, and the words speak to you", async ({ page }) => {
+  const own = (number: number, kind: string, label: string, title: string, why: string, mins: number, files?: string[]) =>
+    ({ key: `pr:acme/web#${number}`, group: "returned", kind, label, where: `acme/web#${number}`, title, why, since: ago(mins), who: null, by_coderhelm: false, action: { label: "Open", href: `https://github.com/acme/web/pull/${number}` }, href: `https://github.com/acme/web/pull/${number}`, pr: { repo: "acme/web", number }, files }) as never;
+  await openForYou(page, "busy", DESKTOP, [], {
+    mutate: (b) => {
+      b.needs.asks = [];
+      b.needs.fix = [];
+      b.needs.reviews = [];
+      b.working = b.working.filter((w) => !w.waiting_on_you);
+      b.needs.returned = [
+        own(301, "draft", "Your turn", "Try a wider book grid", "Still a draft: @dana-ortiz marks it ready for review when it is.", 60 * 24 * 12),
+        own(302, "needs_merge_main", "Needs your merge of main", "Rename the `cart total` helper", "It conflicts with main in web/cart/total.ts, web/cart/row.tsx, web/cart/sum.ts and 1 more. Merge main into your branch to resolve it.", 60 * 30, ["web/cart/total.ts", "web/cart/row.tsx", "web/cart/sum.ts", "web/cart/tax.ts"]),
+        own(303, "ready_to_merge", "Ready to merge", "Show the delivery window", "Approved and green. Merging it is left to a person on this repository.", 60 * 3),
+        own(304, "needs_reviewer", "No reviewer yet", "Add a wish list", "Needs 1 approval (repo rule) and nobody is asked to review: @dana-ortiz asks a reviewer.", 60 * 2),
+      ];
+    },
+  });
+  const rows = page.getByTestId("fy-need");
+  await expect(rows).toHaveCount(4);
+  expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")))).toEqual(["needs_merge_main", "ready_to_merge", "needs_reviewer", "draft"]);
+  await expect(page.getByRole("heading", { name: /^Finish your pull requests/ })).toBeVisible();
+  // The files are listed once, under a sentence that counts them.
+  await expect(rows.nth(0).getByTestId("fy-why")).toHaveText("It conflicts with main in 4 files. Merge main into your branch to resolve it.");
+  await expect(rows.nth(0).locator("code").first()).toHaveText("cart total");
+  await expect(page.getByTestId("fy-next-why")).toHaveText("First because it is your own work and it waits on you");
+  await expect(rows.nth(1).getByTestId("fy-why")).toHaveText("Approved and green. Merge it when you are ready.");
+  await expect(rows.nth(2).getByTestId("fy-why")).toHaveText("Needs 1 approval (repo rule), and nobody is asked to review it yet.");
+  await expect(rows.nth(3).getByTestId("fy-why")).toHaveText("Still a draft. Mark it ready for review when it is.");
+});
+
+test("a draft never goes before a review someone waits for", async ({ page }) => {
+  await openForYou(page, "busy", DESKTOP, [], {
+    mutate: (b) => {
+      b.needs.asks = [];
+      b.needs.fix = [];
+      b.working = [];
+      b.needs.returned = [{ key: "pr:acme/web#301", group: "returned", kind: "draft", label: "Your turn", where: "acme/web#301", title: "Try a wider book grid", why: "Still a draft.", since: ago(60 * 24 * 12), who: null, by_coderhelm: false, action: { label: "Open", href: "https://github.com/acme/web/pull/301" }, href: "https://github.com/acme/web/pull/301" } as never];
+    },
+  });
+  await expect(page.getByTestId("fy-section-next").getByTestId("fy-need")).toHaveAttribute("data-kind", "needs_review");
 });
 
 test("the sprint counts every ticket once and says which ones CoderHelm can do, and why", async ({ page }) => {
   await openForYou(page);
   const sprint = page.getByTestId("fy-section-sprint");
-  await expect(sprint).toContainText("Sprint 24, 6 days left");
+  await expect(sprint).toContainText(/Sprint 24, \d working days? left/);
   const total = Number((await page.locator("#h-sprint").innerText()).match(/(\d+)\s*$/)![1]);
   const parts = (await page.getByTestId("fy-sprint-counts").locator("li").allInnerTexts()).map((t) => Number(t.match(/\d+/)![0]));
   expect(parts.reduce((a, b) => a + b, 0)).toBe(total);

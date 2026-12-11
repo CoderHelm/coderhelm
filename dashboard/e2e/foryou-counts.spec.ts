@@ -57,7 +57,8 @@ test("a run paused on you is always in the list, even when the server sent no qu
   await expect(row).toHaveCount(1);
   await expect(row.getByTestId("fy-need-action")).toHaveAttribute("href", /\/foryou\/answer\/?\?run=run_101a$/);
   await expect(page.getByTestId("fy-status")).toContainText("5 things are your move");
-  await expect(page.locator('[data-run="run_101a"]').getByTestId("fy-work-answer")).toHaveText("first in Up next");
+  await expect(page.getByTestId("fy-section-next")).toContainText("Store stock counts as whole numbers");
+  await expect(page.locator('[data-testid="fy-work"][data-run="run_101a"]')).toHaveCount(0);
 });
 
 test("a merged pull request never reads as in review", async ({ page }) => {

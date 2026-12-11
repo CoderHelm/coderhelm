@@ -50,6 +50,7 @@ import {
   type WaitingItem,
   type Work,
 } from "@/lib/foryou";
+import { daysLeftWords } from "@/lib/workdays";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
 import { Customize } from "./customize";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
@@ -69,6 +70,12 @@ const AFTER_ACTION_MS = 30_000;
 const POLL_MAX_MS = 60_000;
 /** The page's own read changes with every poll's clock: only these say it changed. */
 const sameRead = (a: ForYou | null, b: ForYou) => !!a && JSON.stringify({ ...a, synced_at: 0, kept: 0 }) === JSON.stringify({ ...b, synced_at: 0, kept: 0 });
+
+/** "Jira and repository tests": names that aren't a product's are lower case after the first. */
+function sourceNames(names: string[]): string {
+  const all = [...new Set(names)].map((n, i) => (i && /^(Repository|Pull|Approvals|Sprint|Plans|Security)\b/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n));
+  return all.length > 2 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all.join(" and ");
+}
 
 /** The page, with one more safety net: a crash anywhere in it shows a line with Retry, not the framework's error screen. */
 export default function ForYouPage() {
@@ -528,7 +535,8 @@ function ForYouPageBody() {
     : [];
   const githubOff = !!data && !data.fallback && data.accounts.github.state !== "linked";
   const prsFailed = !!data?.sources.some((x) => x.name === "Pull requests" && x.read === "failed");
-  const failed = data?.sources.filter((x) => x.read === "failed") ?? [];
+  // A kept page shown while a new one is made says what failed back then: the new one says what fails now.
+  const failed = data?.kept?.page_stale ? [] : (data?.sources.filter((x) => x.read === "failed") ?? []);
 
   // Rows in reading order, for j/k.
   const allMoves = moves ? [...(moves.next ? [moves.next.move] : []), ...moves.groups.flatMap((g) => g.items)].map((m) => m.item).concat(moves.stale) : [];
@@ -587,24 +595,10 @@ function ForYouPageBody() {
     onUndo: (s) => void undoSuggestion(s),
   };
 
-  /** The row a paused run waits on, so its card points there instead of asking again. */
-  const answerOf = (w: Work): { label: string; go: () => void } | null => {
-    const is = (i: NeedItem) => i.run_id === w.run_id || (!!w.ticket && i.ticket === w.ticket && i.by_coderhelm === true);
-    const first = !!moves?.next && is(moves.next.move.item);
-    const group = moves?.groups.find((g) => g.items.some((m) => is(m.item)));
-    if (!first && !group) return null;
-    const key = first ? moves?.next?.move.item.key : group?.items.find((m) => is(m.item))?.item.key;
-    return {
-      label: first ? "first in Up next" : `in ${group?.title}`,
-      go: () => {
-        const el = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-fy-row]") ?? []).find((r) => r.dataset.key === key);
-        if (!el || !key) return;
-        setFocusKey(key);
-        el.focus({ preventScroll: true });
-        el.scrollIntoView({ block: "center", behavior: "smooth" });
-      },
-    };
-  };
+  // A run paused on you is in the list of your moves, not here; one paused for
+  // another reason is not at work either, and says why.
+  const atWork = data?.working.filter((w) => !w.waiting_on_you && w.stage !== "waiting") ?? [];
+  const pausedRuns = data?.working.filter((w) => !w.waiting_on_you && w.stage === "waiting") ?? [];
   const shownAbove = new Set<string>([
     ...(data?.working ?? []).flatMap((w) => (w.ticket ? [w.ticket] : [])),
     ...allMoves.flatMap((i) => (i.ticket ? [i.ticket] : [])),
@@ -695,7 +689,7 @@ function ForYouPageBody() {
         <Fold
           id="waiting"
           title={n ? `${n} of your pull requests ${n === 1 ? "waits" : "wait"} on someone else` : "A broken main is holding your pull requests"}
-          aside={longest ? `Longest: ${waited(longest.since)} on ${whoHas(longest)}` : undefined}
+          aside={longest ? `${n > 1 ? "Longest: " : ""}${waited(longest.since)} on ${whoHas(longest)}` : undefined}
           open={waitingOpen}
           onToggle={() => setWaitingOpen((v) => !v)}
         >
@@ -744,17 +738,26 @@ function ForYouPageBody() {
   const right = (k: "working" | "sprint") => {
     if (!data) return null;
     if (k === "working")
-      return data.working.length ? (
-        <SideSection id="working" title="CoderHelm is working for you" count={data.working.length}>
-          <WorkCard working={data.working} answerOf={answerOf} />
-        </SideSection>
+      return atWork.length || pausedRuns.length ? (
+        <div className="space-y-6">
+          {atWork.length > 0 && (
+            <SideSection id="working" title="CoderHelm is working for you" count={atWork.length}>
+              <WorkCard working={atWork} />
+            </SideSection>
+          )}
+          {pausedRuns.length > 0 && (
+            <SideSection id="paused" title="Paused" count={pausedRuns.length} lead="CoderHelm has no question for you about these.">
+              <WorkCard working={pausedRuns} />
+            </SideSection>
+          )}
+        </div>
       ) : null;
     return (
       <SideSection
         id="sprint"
         title="Your sprint"
         count={data.sprint.state === "ok" && data.sprint.tickets.length ? data.sprint.tickets.length : undefined}
-        lead={meta?.name ? [meta.name, meta.days_left != null ? (meta.days_left <= 0 ? "ends today" : `${meta.days_left} ${meta.days_left === 1 ? "day" : "days"} left`) : ""].filter(Boolean).join(", ") : undefined}
+        lead={meta?.name ? [meta.name, daysLeftWords(meta.end_date)].filter(Boolean).join(", ") : undefined}
       >
         <SprintCard
           sprint={data.sprint}
@@ -772,10 +775,10 @@ function ForYouPageBody() {
   const line = (() => {
     if (!data || !moves) return null;
     if (githubOff && !moves.count) return <>Link your GitHub account to see what is waiting on you.</>;
-    const working = data.working.length > 0 && (
+    const working = atWork.length > 0 && (
       <>
         {" "}
-        CoderHelm is working on <b className="font-semibold text-fg-strong">{data.working.length}</b> of your tickets.
+        CoderHelm is working on <b className="font-semibold text-fg-strong">{atWork.length}</b> of your tickets.
       </>
     );
     if (!moves.count) return prsFailed ? <>Your pull requests couldn&rsquo;t be checked just now.{working}</> : <>Nothing is your move right now.{working}</>;
@@ -830,7 +833,7 @@ function ForYouPageBody() {
                 )}
                 {failed.length > 0 && (
                   <p className="text-xs text-fg-muted" data-testid="fy-sources">
-                    {[...new Set(failed.map((x) => x.name))].join(" and ")} couldn&rsquo;t be read just now, so something may be missing. This page looks again by itself.
+                    {sourceNames(failed.map((x) => x.name))} couldn&rsquo;t be read just now, so something may be missing. This page looks again by itself.
                   </p>
                 )}
                 {linkNote && (
