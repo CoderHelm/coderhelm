@@ -60,12 +60,60 @@ export function fromHere(done: number, open: number, more: number[], yours = fal
   const capped = more.map((n) => Math.min(n, open));
   const [least, most] = [Math.min(...more), Math.max(...more)];
   const span = least === most ? `${most} more each time` : `${least} to ${most} more`;
+  // As course_pace: "at least" is what all but the fewest reached, from three sprints on.
+  const k = more.length >= 3 ? 1 : 0;
+  const sorted = [...capped].sort((a, b) => a - b);
   return {
     likely_done: done + Math.round(capped.reduce((a, b) => a + b, 0) / capped.length),
     range: { low: done + Math.min(...capped), high: done + Math.max(...capped) },
-    pace: { state: "ok" as const, source: yours ? "own_jira" : "team", sprints: more.length, finished: 123, yours, past: more.map((n, i) => ({ name: `Sprint ${23 - i}`, more: n })) },
+    pace: {
+      state: "ok" as const,
+      source: (yours ? "own_jira" : "team") as "own_jira" | "team",
+      sprints: more.length,
+      finished: 123,
+      yours,
+      past: more.map((n, i) => ({ name: `Sprint ${23 - i}`, more: n })),
+      at_least: open ? { done: done + sorted[k], sprints: more.length - k, of: more.length } : null,
+      all_in: open ? capped.filter((n) => n >= open).length : null,
+      open,
+      halves: null as { second: number; all: number; mostly_second: boolean } | null,
+    },
     basis: open === 0 ? "Every ticket is done." : `${done} done and ${open} still open. At this point in ${yours ? "your" : "its"} last ${more.length} sprints ${yours ? "you" : "the team"} went on to finish ${span}. Tickets that joined a sprint later aren't counted.`,
   };
+}
+
+/** The working days of a sprint as the server counts them: the start (UTC midnight, in seconds) of each weekday. */
+export function workingDays(startIso: string, endIso: string): number[] {
+  const a = new Date(startIso);
+  const b = new Date(endIso);
+  const out: number[] = [];
+  const last = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate());
+  for (let d = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate()); d <= last; d += DAY) {
+    const counts = d < last || b.getUTCHours() >= 12;
+    const wd = new Date(d).getUTCDay();
+    if (counts && wd !== 0 && wd !== 6) out.push(d / 1000);
+  }
+  return out;
+}
+
+/**
+ * The server's day by day curve, from what each past sprint (newest first) finished on each working day from today on
+ * (`daily[s][j]`: day today + j), and the tickets done by the end of each day so far. Its `more` is what `fromHere` takes.
+ */
+export function curveOf(days: number[], today: number, doneBy: number[], open: number, daily: number[][]) {
+  const done = doneBy[today];
+  const n = daily.length;
+  const likely: number[] = [];
+  const low: number[] = [];
+  const high: number[] = [];
+  for (let j = 0; j < days.length - today; j++) {
+    const each = daily.map((d) => Math.min(open, d.slice(0, j + 1).reduce((a, b) => a + b, 0))).sort((a, b) => a - b);
+    const mean = Math.round(each.reduce((a, b) => a + b, 0) / n);
+    likely.push(done + mean);
+    low.push(done + each[0]);
+    high.push(done + each[n - 1]);
+  }
+  return { curve: { days, today, done: doneBy.slice(0, today + 1), likely, low, high }, more: daily.map((d) => d.reduce((a, b) => a + b, 0)) };
 }
 
 /** `forecast`: at risk (the default), on track, or too little history to say. */
@@ -93,7 +141,18 @@ export function week(view: "mine" | "everyone", now: number, opts: { forecast?: 
   const days = sprintDays({ sprint, forecast: { total: 0, by_stage: {}, at_risk: [] } }, now)!;
   const open = items.filter((i) => !finished(i));
   const done = items.length - open.length;
-  const f = fromHere(done, open.length, view === "mine" ? [2, 2, 3, 1, 2, 2] : [13, 12, 10, 14, 12, 11], view === "mine");
+  // Each past sprint's finishes from here, most of them in its last days, and this one's done tickets spread over its days so far.
+  const wd = workingDays(sprint.start, sprint.end);
+  const today = wd.filter((d) => d * 1000 + DAY <= now).length;
+  const left = wd.length - today;
+  const daily = (view === "mine" ? [2, 2, 3, 1, 2, 2] : [13, 12, 10, 14, 12, 11]).map((m) => {
+    const a = Array<number>(left).fill(0);
+    for (let u = 0; u < m; u++) a[left - 1 - (u % Math.min(left, 3))] += 1;
+    return a;
+  });
+  const doneBy = Array.from({ length: today + 1 }, (_, d) => (d === today ? done : Math.round((done * (d + 1)) / (today + 2))));
+  const c = curveOf(wd, today, doneBy, open.length, daily);
+  const f = fromHere(done, open.length, c.more, view === "mine");
   const none = mode === "early" || mode === "undone";
   const rank: Partial<Record<Stage, number>> = { to_plan: 0, ready: 0, building: 1, in_review: 2 };
   const at_risk = none ? [] : [...open].reverse().sort((a, b) => rank[a.stage]! - rank[b.stage]!).slice(0, items.length - f.likely_done);
@@ -118,6 +177,7 @@ export function week(view: "mine" | "everyone", now: number, opts: { forecast?: 
       at_risk: at_risk.map((i) => ({ key: i.key, reason: rank[i.stage] ? "In progress, but more is open than usually finishes from here." : "Not started, and low in the order." })),
       days_left: 4,
       pace: none ? { state: "thin" } : f.pace,
+      curve: mode === "undone" ? null : none ? { ...c.curve, likely: null, low: null, high: null } : c.curve,
       basis: mode === "undone" ? "Done tickets aren't counted yet, so there is no forecast." : mode === "early" ? "Not enough history to forecast yet: it needs at least two finished sprints about as long as this one." : f.basis,
       ...(opts.fields === false ? {} : { range: none ? null : f.range, added: view === "everyone" ? { tickets: 6, points: 11, keys: ["ACME-403", "ACME-408", "ACME-415", "ACME-424", "ACME-431", "ACME-440"] } : null }),
     },

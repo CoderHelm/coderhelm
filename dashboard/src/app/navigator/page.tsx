@@ -829,7 +829,7 @@ function CoursePage() {
       {back}
       {askWho}
       <div className={`mt-6 ${switching ? "opacity-60 transition-opacity motion-reduce:transition-none" : ""}`} aria-busy={switching}>
-        <Verdict data={data} filters={filters} show={show} onShow={showOnly} />
+        <Verdict data={data} filters={filters} show={show} onShow={showOnly} onOpen={openHere} />
         {plainUnknowns.length > 0 && (
           <div className="mt-3">
             <Unknowns lines={plainUnknowns} />

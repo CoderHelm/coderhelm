@@ -1621,7 +1621,7 @@ const navigatorPage: Page = {
           items: [
             "It opens on Mine: tickets assigned to you, tickets you gave to CoderHelm, tickets with your pull request, and what waits on your review. Everyone is one click away for that visit.",
             "A switcher lists your active sprints by their full names, marks your team's own and takes you back to it in one click.",
-            "A forecast says how much of the sprint is likely to be done by its end date, from how many tickets were finished after the same point in your last sprints. On Mine it is your own history, so someone who finishes late in a sprint is forecast that way.",
+            "A forecast says how much of the sprint is likely to be done by its end date, from how many tickets were finished after the same point in your last sprints. On Mine it is your own history, so someone who finishes late in a sprint is forecast that way, and a chart shows this sprint day by day beside how your past sprints went on from today.",
             "The board shows each ticket by stage: to plan, ready, building, in review, merged and deployed.",
             "It follows your Jira sprint or kanban board. A kanban board shows throughput and how old the work in progress is instead of a forecast.",
           ],
