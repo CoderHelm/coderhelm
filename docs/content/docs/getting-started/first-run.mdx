@@ -52,6 +52,8 @@ A CI fix is pushed only after its own checks run in the sandbox: the type check,
 
 Every pull request description is built from the code on the pull request's head, and rebuilt whenever the head changes. Before it is posted, a final review removes repeated lines, filler and raw ids, and keeps checks that are still running apart from results.
 
+A description has one shape: Problem, Changes, Risk and Verification, a few lines each, then one collapsed **Notes and open items** section with the review notes and anything still open. Surveys, run notes, test evidence and the plan are on the run page, which the description links (see [How CoderHelm works by default](/concepts/agents#how-coderhelm-works-by-default)).
+
 When the repository has a pull request template (such as `.github/pull_request_template.md`), its headings are the description's layout, in the template's order, filled with the summary, checks, risk, screenshots and ticket.
 
 Anything only a person can do, such as granting a permission or a credential, is listed once under **Needed from you**. Everything else is CoderHelm's to do, so a run that needs work outside the code still makes the change and opens the pull request.
