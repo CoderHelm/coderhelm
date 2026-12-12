@@ -131,7 +131,7 @@ export function summaryLine(pr: LivePr | undefined): string {
       return st ? `Auto-merge stopped by ${stopperName(st)} · waits for someone to re-arm it` : "Auto-merge stopped · waits for someone to re-arm it";
     }
     case "merged":
-      return "Merged by auto-merge";
+      return mergedLine(pr.gate?.merged_by);
     case "closed":
       return "Closed without merging";
     case "new_commits":
@@ -141,6 +141,14 @@ export function summaryLine(pr: LivePr | undefined): string {
     default:
       return "";
   }
+}
+
+/**
+ * Who merged it: a person (or a merge queue) by name, else auto-merge. A gate
+ * that merged by itself names nobody, so no name means auto-merge.
+ */
+export function mergedLine(by: string | undefined): string {
+  return !by || /coderhelm/i.test(by) ? "Merged by auto-merge" : `Merged by @${by}`;
 }
 
 export interface PrRow {
