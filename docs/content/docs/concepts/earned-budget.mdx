@@ -94,7 +94,7 @@ It is off until the record supports it, and an admin can turn it off from the bo
 ## Picking, retiring and trying new strategies
 
 - Strategies are drawn by their results for what they cost (Thompson sampling), per repository and kind of work.
-- While a strategy has fewer than 8 results, it may get up to a third of the agent's work, but only while the tries already waiting for a result are fewer than one and a half times the results it still needs. Past that, one try in ten is kept for it. A verdict comes in weeks rather than months, and no more tries are spent than the verdict needs. No budget passes any of the team's limits.
+- While a strategy has fewer than 8 results, it may get up to a third of the agent's work, but only while the tries already waiting for a result are fewer than one and a half times the results it still needs. Past that, one try in ten is kept for it. In a simulation of the allocator, every experiment reached enough results for a verdict in under a third of the time, for about a sixth more tries on the experiments, each of them real work. No budget passes any of the team's limits.
 - An admin can pin a strategy, and a pin wins.
 - A strategy with a 95% chance of being worse than the best one is retired. Every retirement is logged with its evidence and an admin can bring the strategy back.
 - CoderHelm proposes new variants from what the winners do. A proposal is tried only after it passes the checks for the loops and shortcuts that went wrong before. A variant can never touch how results are scored.
