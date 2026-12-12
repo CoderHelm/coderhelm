@@ -14,6 +14,7 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **A side panel for long forms.** Adding or editing a webhook endpoint, a custom role and a repository's settings now open in a panel on the right, beside the page they change, with Cancel and the main button always at the bottom. Short questions stay small dialogs in the middle. Closing a form with changes asks before it throws them away. On a phone the panel fills the screen.
 - **Webhook events in plain words.** The events are grouped (Runs, Pull requests, Reviews…) with a count picked in each, a box for a whole group, and each event's plain description first with its type beside it. **All events** is one switch.
 - **Repositories, one line each.** Each repository shows its status and its type. Click one to turn it on or off, set its type, and set up its staging content, preview access and codegen environment, each with a line on what it is for. See [Connect GitHub](/getting-started/github/#choose-repositories-and-roles).
+
 ## December 11, 2026: A finished run's pull request leaves draft
 
 - **Ready when the run finishes.** CoderHelm's own review never keeps a finished run's pull request a draft. What it still raises is listed under **Review notes** and the pull request is marked ready for your reviewer. Pull requests already left a draft this way are marked ready on the first check after the update ([#1096](https://github.com/CoderHelm/coderhelm-platform/pull/1096)).
