@@ -293,7 +293,7 @@ test("Details and settings is five tabs, each with its own address, and old link
   }
   // A deep link opens its tab, and so does an anchor from before the tabs.
   await page.goto("/learning?view=details&section=scoring");
-  await expect(page.getByText("Advanced: scoring rules")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Signal weights" })).toBeVisible();
   await page.goto("/learning?view=details#exemplars");
   await expect(tabs.getByRole("link", { name: "Lessons and examples", exact: true })).toHaveAttribute("aria-current", "page");
   await page.goto("/learning?view=details#variants");

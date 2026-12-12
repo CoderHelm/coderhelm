@@ -161,10 +161,8 @@ test("the details show categories, changes with evidence, examples and variants"
   await expect(page.getByTestId("example-ex1")).toContainText("Ask for a test of the retry path");
   await tab(page, "Strategies and budgets");
   await expect(page.getByTestId("bandit-reviewer")).toContainText("Gathering outcomes");
-  // Scoring rules fold away under Advanced.
+  // Scoring has its own tab, so its weights show at once.
   await tab(page, "Scoring");
-  await expect(page.getByRole("table", { name: "Signal weights" })).toBeHidden();
-  await page.getByText("Advanced: scoring rules").click();
   await expect(page.getByRole("table", { name: "Signal weights" })).toContainText("Merged change reverted");
 });
 
@@ -235,7 +233,6 @@ test("turning off everything for a repository asks first", async ({ page }) => {
 test("an admin changes a weight and goes back to the defaults", async ({ page }) => {
   const db = await mockApi(page);
   await page.goto("/learning?view=details&section=scoring");
-  await page.getByText("Advanced: scoring rules").click();
   const input = page.getByRole("spinbutton", { name: "Weight for Merged change reverted" });
   await input.fill("-3");
   await expect(page.getByTestId("weights-save-bar")).toContainText("1 unsaved change");

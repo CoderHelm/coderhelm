@@ -11,21 +11,19 @@ type Role = "viewer" | "member" | "billing" | "admin" | "owner";
 // Every item the Settings hub lists, the lowest role that can open it, the
 // lowest role that can change it, and the page heading it leads to. This is
 // the spec for the hub: an item added to the hub without a row here fails.
-const ITEMS: { title: string; href: string; view: Role; edit: Role; heading: string | RegExp }[] = [
-  { title: "Notifications", href: "/settings/notifications", view: "viewer", edit: "viewer", heading: "Notifications" },
-  { title: "Security", href: "/settings/security", view: "viewer", edit: "viewer", heading: "Security" },
+const ITEMS: { title: string; href: string; view: Role; edit: Role; heading: string | RegExp; crumb?: string }[] = [
+  // Your account is one entry; Notifications and Security are its tabs.
+  { title: "Your account", href: "/settings/notifications", view: "viewer", edit: "viewer", heading: "Notifications", crumb: "Notifications" },
   { title: "Members and roles", href: "/settings/team", view: "viewer", edit: "admin", heading: "Members and roles" },
   { title: "API keys", href: "/settings/api-keys", view: "admin", edit: "admin", heading: "API keys" },
+  { title: "Token limits", href: "/settings/budget", view: "member", edit: "admin", heading: "Token limits" },
   { title: "Repositories", href: "/settings/repos", view: "member", edit: "admin", heading: "Repositories" },
-  { title: "Workflow", href: "/settings/workflow", view: "admin", edit: "admin", heading: "Workflow" },
   // Rules and Voice are tabs of Instructions (see "Instructions keeps its three pages as tabs").
   { title: "Instructions", href: "/settings/instructions", view: "admin", edit: "admin", heading: "Conventions" },
+  { title: "Pull requests and plans", href: "/settings/workflow", view: "admin", edit: "admin", heading: "Pull requests and plans" },
   { title: "AI models", href: "/settings/models", view: "admin", edit: "admin", heading: "AI models" },
-  { title: "Alert routes", href: "/settings/alerts", view: "member", edit: "admin", heading: "Alert routes" },
-  { title: "Data sources", href: "/data-sources", view: "admin", edit: "admin", heading: "Data sources" },
-  { title: "Skills", href: "/skills", view: "member", edit: "member", heading: "Skills" },
   { title: "Integrations", href: "/settings/integrations", view: "member", edit: "admin", heading: "Integrations" },
-  { title: "Token limit", href: "/settings/budget", view: "member", edit: "admin", heading: "Token limit" },
+  { title: "Data sources", href: "/data-sources", view: "admin", edit: "admin", heading: "Data sources" },
 ];
 
 const LEVEL: Record<Role, number> = { viewer: 0, member: 1, billing: 2, admin: 3, owner: 4 };
@@ -169,7 +167,7 @@ for (const role of ["owner", "admin", "member"] as Role[]) {
       if (item.href.startsWith("/settings/")) {
         const crumb = page.getByRole("navigation", { name: "Breadcrumb" });
         await expect(crumb.getByRole("link", { name: "Settings" })).toHaveAttribute("href", /^\/settings\/?$/);
-        await expect(crumb.getByText(item.title, { exact: true })).toHaveAttribute("aria-current", "page");
+        await expect(crumb.getByText(item.crumb ?? item.title, { exact: true })).toHaveAttribute("aria-current", "page");
       }
       await page.goto("/settings/");
       await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
@@ -186,17 +184,18 @@ for (const role of ["owner", "admin", "member"] as Role[]) {
 test("hub shows current values at a glance", async ({ page }) => {
   await mockApi(page, { role: "admin" });
   await page.goto("/settings/");
-  await expect(hubLink(page, "Token limit")).toContainText("1.2M of 5M used this month");
+  await expect(hubLink(page, "Token limits")).toContainText("1.2M of 5M used this month");
   await expect(hubLink(page, "Repositories")).toContainText("1 of 2 repositories on");
   await expect(hubLink(page, "Integrations")).toContainText("1 needs credentials · 1 connected");
   await expect(hubLink(page, "Members and roles")).toContainText("1 person");
-  await expect(hubLink(page, "Alert routes")).toContainText("No routes yet");
-  await expect(hubLink(page, "Security")).toContainText("Two step sign in off");
+  await expect(hubLink(page, "Your account")).toContainText("Two step sign in off");
+  // An entry with tabs names them, so its pages are found from the overview.
+  await expect(hubLink(page, "Your account").getByTestId("settings-row-tabs")).toHaveText("Pages: Notifications · Security");
   // What needs someone comes first, and the menu marks the same pages.
   const attention = page.getByTestId("settings-attention");
   await expect(attention.getByRole("link")).toHaveCount(2);
   await expect(attentionLink(page, "Integrations")).toContainText("1 needs credentials · 1 connected");
-  await expect(attentionLink(page, "Security")).toContainText("Two step sign in off");
+  await expect(attentionLink(page, "Your account")).toContainText("Two step sign in off");
   const menu = page.getByRole("navigation", { name: "Settings" });
   await expect(menu.getByRole("link", { name: /^Integrations/ })).toContainText("Needs attention");
   await expect(menu.getByRole("link", { name: /^Repositories/ })).not.toContainText("Needs attention");
@@ -204,7 +203,7 @@ test("hub shows current values at a glance", async ({ page }) => {
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/settings/");
-  await expect(hubLink(page, "Token limit")).toContainText("1.2M of 5M");
+  await expect(hubLink(page, "Token limits")).toContainText("1.2M of 5M");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await shot(page, "settings-hub-admin-375.png");
 });
@@ -213,7 +212,7 @@ test("a member sees the hub with view only items", async ({ page }) => {
   await mockApi(page, { role: "member" });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/settings/");
-  await expect(hubLink(page, "Token limit")).toContainText("View only");
+  await expect(hubLink(page, "Token limits")).toContainText("View only");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await shot(page, "settings-hub-member-375.png");
 });
@@ -222,8 +221,8 @@ for (const role of ["owner", "admin"] as Role[]) {
 test(`the ${role} sets and removes each token limit on its own`, async ({ page }) => {
   const db = await mockApi(page, { role });
   await page.goto("/settings/");
-  await hubLink(page, "Token limit").click();
-  await expect(page.getByRole("heading", { level: 1, name: "Token limit" })).toBeVisible();
+  await hubLink(page, "Token limits").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Token limits" })).toBeVisible();
   // Only the new tokens limit is set: one bar on the page, one in the sidebar.
   const pageBars = page.getByTestId("usage-limits");
   await expect(pageBars.getByRole("progressbar")).toHaveCount(1);
@@ -313,7 +312,7 @@ test("an old single limit that counts every kind keeps showing until the new lim
 test("a member sees the token limits without a form", async ({ page }) => {
   const db = await mockApi(page, { role: "member", limits: { new_tokens: 5_000_000, cache_read: 0, cache_write: 8_000_000 } });
   await page.goto("/settings/budget/");
-  await expect(page.getByRole("heading", { level: 1, name: "Token limit" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Token limits" })).toBeVisible();
   await expect(page.getByTestId("limit-new_tokens")).toContainText("5M a month");
   await expect(page.getByTestId("limit-cache_read")).toContainText("No limit");
   await expect(page.getByTestId("limit-cache_write")).toContainText("8M a month");
@@ -365,7 +364,7 @@ test("each meter counts what its limit counts; the page total is all four parts"
   expect(hover).toContain("Cache hit rate 87%");
 
   // Settings hub row: the limit closest to being reached, named.
-  await expect(hubLink(page, "Token limit")).toContainText("Cache read: 61.4M of 200M used this month");
+  await expect(hubLink(page, "Token limits")).toContainText("Cache read: 61.4M of 200M used this month");
 
   // Token limit page: the total equals the four parts from the API, plus the
   // hit rate, the split by feature, and no money anywhere.
@@ -481,12 +480,12 @@ test("the Settings search finds pages and the settings on them, and / jumps to i
   const menu = page.getByRole("navigation", { name: "Settings" });
   // The page first, then the settings on pages that mention it.
   await expect(menu.getByRole("link").first()).toContainText("Integrations");
-  await expect(menu.getByRole("link", { name: /^Jira/ })).toContainText("Integrations and data, Integrations");
+  await expect(menu.getByRole("link", { name: /^Jira/ })).toContainText("Connections, Integrations");
   await expect(menu.getByRole("link", { name: /^Where plan tasks go/ })).toBeVisible();
   await filter.fill("nothing like this");
   await expect(menu.getByText("No setting matches")).toBeVisible();
   await filter.fill("");
-  await expect(menu.getByRole("link", { name: "Notifications" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Your account" })).toBeVisible();
 });
 
 test("limits on one run: saved on their own, empty is the default, and they never touch the monthly limits", async ({ page }) => {

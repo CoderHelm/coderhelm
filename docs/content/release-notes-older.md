@@ -1,24 +1,15 @@
 <!--
-Release notes for /changelog/, newest first. scripts/import-platform.mjs gives the
-page one heading per published release (its version, channel and day) and puts
-each note under the release that shipped it: the release holding the first
-coderhelm-platform pull request the note links, else the first release published
-on or after the note's date. Write what changed for the team in plain words, one
-"## <date>: <what>" heading per change, and link the pull requests that shipped
-it. Start <what> with "Breaking:" for a change that needs action from whoever
-updates; it goes first in its release. Leave out CI, pins and dependency bumps.
+Release notes written before each note became its own file. Frozen: no new
+notes here. A new note is a file in release-notes.d/ (see its README.md), so
+pull requests that each add one never conflict. scripts/import-platform.mjs
+puts these after every note in release-notes.d/, in this file's order. Fixing a
+typo in a note below is fine; a new "## <date>: <what>" heading fails CI.
 -->
 
-## December 11, 2026: Learning's details in five tabs
+## December 11, 2026: The sprint chart reads day by day
 
-- **A short index instead of one long page.** Details and settings on Learning is now five tabs: **What changed**, **Lessons and examples**, **Strategies and budgets**, **Health and scorecard** and **Scoring**. Each opens with one line on what it holds, and every control is where it was, in its tab.
-- **Each tab has its own address** (`/learning?view=details&section=strategies`), so a link opens the right part. Links from before the tabs still land in the right one. On a phone the tabs are one menu.
-
-## December 11, 2026: Learning's tables fit the page
-
-- **No sideways scrolling.** Every table on Learning, on the overview and under Details and settings, fits the page. A table with many columns becomes one card per row on narrower screens, and narrow columns wrap their headings instead of widening.
-- **The weekly table shows the last 8 weeks,** newest first, each share above its counts; **Show earlier weeks** brings back the rest.
-- **Shorter repository names.** When every repository belongs to the same organization, its name is left off in tables and the chart.
+- **Every day answers.** On Navigator's forecast chart, hover or tap any working day, or focus the chart and use the arrow keys. A guide line and a note show the date, what was done or is likely done, the range of past sprints and the sprint's tickets.
+- **Easier to see.** The likely line, the range of past sprints with its edges, and the line for the sprint's tickets all stand out more clearly against the card.
 
 ## December 11, 2026: Long forms and a repository's settings open on the right
 
@@ -38,6 +29,15 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Ready when the run finishes.** CoderHelm's own review never keeps a finished run's pull request a draft. What it still raises is listed under **Review notes** and the pull request is marked ready for your reviewer. Pull requests already left a draft this way are marked ready on the first check after the update ([#1096](https://github.com/CoderHelm/coderhelm-platform/pull/1096)).
 - **Only what is true.** A run page never says CoderHelm is fixing something, or waiting on a check, when nothing is running. A draft that waits on CoderHelm says what it waits on, and never shows an empty "What to do".
 - **Reviews follow what blocks.** A review that approves and finds nothing blocking no longer asks for changes because of an earlier comment alone. When two reviews ask for opposite changes, CoderHelm stops going back and forth and leaves the choice to your team.
+
+## December 11, 2026: Settings is shorter, with one place for each thing
+
+- **14 entries instead of 20.** Settings now has your account, then three groups: **Team**, **Agents** and **Connections**. A self-hosted install adds one entry, **This install**, in place of four.
+- **One place for each thing.** **Connected accounts** listed the MCP servers that **Integrations** already showed, so they are one list now, under **Integrations**, **MCP servers**. **Connected AI apps** listed the same apps as **AI tools**, which also shows how to set each one up, so it is one page now. People who manage API keys remove anyone's app there.
+- **What you use day to day moved to where you use it.** **Skills** is a tab of **Knowledge**. **Alert routes** is a tab of **Logs**, beside the alerts it routes.
+- **Pages that belong together are tabs of one entry.** **Your account** holds **Notifications** and **Security**. **Webhooks** holds **Endpoints** and **Deliveries**. **This install** holds **Version and updates**, **Install checks**, **Sign-in apps** and **Email**. The overview names each entry's tabs.
+- **Clearer names.** **Workflow** is now **Pull requests and plans**, **Agent permissions** is **Agent approvals**, **Token limit** is **Token limits**, **Setup checks** is **Install checks**, and **Outgoing webhooks** is **Webhooks**. **Find a setting** still finds each page by its old name.
+- **Old addresses still work.** They open the page in its new place. See [Settings](/concepts/settings/).
 
 ## December 11, 2026: Insights on the Pull requests overview, in place of "Is it getting better"
 

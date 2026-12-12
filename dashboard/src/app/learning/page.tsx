@@ -265,15 +265,10 @@ function Weights({
   data,
   canManage,
   onSaved,
-  open,
-  onOpenChange,
 }: {
   data: Learning;
   canManage: boolean;
   onSaved: (w: Record<string, number>) => void;
-  /** Kept by the page, so saving (which remounts this with the new weights) leaves it open. */
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
 }) {
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -295,18 +290,7 @@ function Weights({
   const invalid = changed.some(([, v]) => v.trim() === "" || Number.isNaN(Number(v)) || Number(v) < -3 || Number(v) > 3);
   return (
     <Section title="Scoring" id="weights">
-      <details
-        open={open}
-        onToggle={(e) => onOpenChange(e.currentTarget.open)}
-        className="group rounded-lg border border-line text-sm text-fg-muted"
-      >
-        <summary className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 text-fg-secondary hover:text-fg [&::-webkit-details-marker]:hidden ${focusRing}`}>
-          <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none">
-            <ChevronRightIcon />
-          </span>
-          Advanced: scoring rules
-        </summary>
-        <div className="flex flex-col gap-3 px-4 pb-4">
+      <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-prose text-sm text-fg-muted">
           What counts as good or bad: each signal&apos;s weight, between −3 and 3. Reverts, dismissed comments and fixes that broke CI count against; the number of comments never counts for anything.
@@ -359,7 +343,6 @@ function Weights({
         />
       )}
         </div>
-      </details>
     </Section>
   );
 }
@@ -395,7 +378,6 @@ function LearningView() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
-  const [weightsOpen, setWeightsOpen] = useState(false);
   const { confirm } = useConfirm();
 
   const load = useCallback(async () => {
@@ -647,7 +629,7 @@ function LearningView() {
                 )}
                 {section === "strategies" && variantsSection(data)}
                 {section === "scoring" && (
-                  <Weights key={JSON.stringify(data.weights)} open={weightsOpen} onOpenChange={setWeightsOpen} data={data} canManage={canManage} onSaved={(w) => setData((d) => (d ? { ...d, weights: w } : d))} />
+                  <Weights key={JSON.stringify(data.weights)} data={data} canManage={canManage} onSaved={(w) => setData((d) => (d ? { ...d, weights: w } : d))} />
                 )}
               </div>
             ) : null)}

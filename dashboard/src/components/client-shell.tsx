@@ -627,7 +627,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
             {inSettings(pathname) ? (
               <div data-settings-layout="" className={pageWidthClass}>
                 <div className="min-w-0 pb-24 md:pb-24" data-testid="settings-content">
-                  <SettingsPageTabs />
+                  <SettingsPageTabs visible={(item) => can(user, item.view) && offered(item, isSelfHosted(), user?.platform_admin === true)} />
                   {children}
                 </div>
               </div>
@@ -1157,7 +1157,7 @@ function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; te
           href="/settings/budget"
           prefetch={false}
           className={`block rounded-md px-2 pb-1.5 pt-1 hover:bg-raised ${focusRing}`}
-          aria-label="Token usage this month: open Token limit"
+          aria-label="Token usage this month: open Token limits"
         >
           <TokenMeters limits={limits} compact />
           {usage.month && <span className="mt-2 block whitespace-nowrap text-xs text-fg-muted">{resetLabel(usage.month)}</span>}

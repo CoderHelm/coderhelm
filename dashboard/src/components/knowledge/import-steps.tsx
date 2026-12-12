@@ -79,8 +79,8 @@ export function McpStep({ value, onChange }: { value: McpChoice | null; onChange
       {servers && servers.length === 0 && (
         <p className={notice} data-testid="mcp-none">
           No MCP servers yet. Add the search tool&apos;s MCP server on{" "}
-          <Link href="/connections" className={linkButton} target="_blank" rel="noopener noreferrer">
-            Connected accounts
+          <Link href="/settings/integrations#mcp-servers" className={linkButton} target="_blank" rel="noopener noreferrer">
+            Integrations
           </Link>{" "}
           first, then come back here.
         </p>
@@ -151,8 +151,8 @@ export function McpStep({ value, onChange }: { value: McpChoice | null; onChange
           {!value.server.connected && (
             <p className={notice} data-testid="mcp-not-signed-in">
               {value.server.sharing === "personal" ? "You aren't signed in to this server yet." : "The team's connection to this server isn't working."} Sign in on{" "}
-              <Link href="/connections" className={linkButton} target="_blank" rel="noopener noreferrer">
-                Connected accounts
+              <Link href="/settings/integrations#mcp-servers" className={linkButton} target="_blank" rel="noopener noreferrer">
+                Integrations
               </Link>{" "}
               so the test search can run.
             </p>
