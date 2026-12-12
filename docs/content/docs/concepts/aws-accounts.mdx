@@ -59,6 +59,8 @@ Errors are seen within minutes. Findings with one cause are one incident: one ro
 | **Watch** | It is new, or back after a quiet week. | Said once. |
 | **Act** | It is new and critical, or rising. | A card, and a fix where one is on. |
 
+Before a line counts as an error, CoderHelm reads the level it was written at and its shape, not just its words. Lines written at INFO or DEBUG (unless they carry a stack trace), upload progress from a deploy and metrics records are normal output and never become findings, so a deploy that uploads `errors/404.html` stays quiet. A 5xx response counts at any level. A finding made from normal output resolves at the next analysis, saying why.
+
 A burst of the same error is folded into one entry before any model reads it, known errors are counted without a model, and each team has an hourly cap on analyses; past it, findings are counted only. For a timeout, a refused call or a 503, the card names the host and setting the code calls, with its timeout and retries.
 
 A finding whose error stopped while the service kept logging as usual reads as **stopped**, with the evidence, and is resolved sooner instead of looking like a live emergency.
