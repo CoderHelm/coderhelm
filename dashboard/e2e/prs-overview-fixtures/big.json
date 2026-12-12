@@ -26885,8 +26885,66 @@
     "empty": "",
     "items": [
       {
+        "chart": {
+          "kind": "line",
+          "series": [
+            {
+              "name": "checkout",
+              "points": [
+                {
+                  "label": "2026-11-21",
+                  "n": 3,
+                  "value": 11400
+                },
+                {
+                  "label": "2026-11-28",
+                  "n": 4,
+                  "value": 9000
+                },
+                {
+                  "label": "2026-12-05",
+                  "n": 3,
+                  "value": 7200
+                },
+                {
+                  "label": "2026-12-12",
+                  "n": 2,
+                  "value": 5400
+                },
+                {
+                  "label": "2026-12-19",
+                  "n": 3,
+                  "value": 90000
+                },
+                {
+                  "label": "2026-12-26",
+                  "n": 4,
+                  "value": 78000
+                },
+                {
+                  "label": "2027-01-02",
+                  "n": 3,
+                  "value": 69000
+                },
+                {
+                  "label": "2027-01-09",
+                  "n": 4,
+                  "value": 57000
+                }
+              ]
+            }
+          ],
+          "unit": "secs"
+        },
         "count": 14,
-        "evidence": "Half of the 14 reviewed in the last 30 days waited longer than 20 hours; 3 waited more than a day. One regular first reviewer went from 11 first reviews to 3.",
+        "evidence": "Half of the 14 reviewed in the last 30 days waited longer than 20 hours; 3 waited more than a day. That is 72% of all the time pull requests waited for a first review, up from 26%. One regular first reviewer went from 11 first reviews to 3.",
+        "figure": {
+          "now": 72000,
+          "now_label": "to a first review",
+          "unit": "secs",
+          "was": 9000,
+          "was_label": "the 30 days before"
+        },
         "headline": "Pull requests in checkout now wait 20 hours for a first review, up from 3 hours.",
         "help": "Name who reviews checkout (a CODEOWNERS entry or a review rotation), so each new pull request has someone asked the day it opens.",
         "key": "repo_review_wait:acme/checkout",
@@ -27064,8 +27122,111 @@
         ]
       },
       {
+        "chart": {
+          "kind": "line",
+          "series": [
+            {
+              "name": "CoderHelm's",
+              "points": [
+                {
+                  "label": "2026-11-21",
+                  "n": 0,
+                  "value": null
+                },
+                {
+                  "label": "2026-11-28",
+                  "n": 2,
+                  "value": 136800
+                },
+                {
+                  "label": "2026-12-05",
+                  "n": 2,
+                  "value": 133200
+                },
+                {
+                  "label": "2026-12-12",
+                  "n": 2,
+                  "value": 129600
+                },
+                {
+                  "label": "2026-12-19",
+                  "n": 3,
+                  "value": 126000
+                },
+                {
+                  "label": "2026-12-26",
+                  "n": 2,
+                  "value": 120600
+                },
+                {
+                  "label": "2027-01-02",
+                  "n": 2,
+                  "value": 117000
+                },
+                {
+                  "label": "2027-01-09",
+                  "n": 3,
+                  "value": 113400
+                }
+              ]
+            },
+            {
+              "name": "People's",
+              "points": [
+                {
+                  "label": "2026-11-21",
+                  "n": 8,
+                  "value": 10800
+                },
+                {
+                  "label": "2026-11-28",
+                  "n": 10,
+                  "value": 8400
+                },
+                {
+                  "label": "2026-12-05",
+                  "n": 8,
+                  "value": 6600
+                },
+                {
+                  "label": "2026-12-12",
+                  "n": 6,
+                  "value": 5400
+                },
+                {
+                  "label": "2026-12-19",
+                  "n": 9,
+                  "value": 37800
+                },
+                {
+                  "label": "2026-12-26",
+                  "n": 9,
+                  "value": 36900
+                },
+                {
+                  "label": "2027-01-02",
+                  "n": 9,
+                  "value": 34200
+                },
+                {
+                  "label": "2027-01-09",
+                  "n": 9,
+                  "value": 33300
+                }
+              ]
+            }
+          ],
+          "unit": "secs"
+        },
         "count": 13,
-        "evidence": "Over the last 30 days, half of CoderHelm's 10 waited longer than 33 hours for a person's first review; half of people's 38 got one within 10 hours. 3 of its open ones have waited over a day with nobody asked to review, all in storefront.",
+        "evidence": "Over the last 30 days, half of CoderHelm's 10 waited longer than 33 hours for a person's first review; half of people's 37 got one within 10 hours. 3 of its open ones have waited over a day with nobody asked to review, all in storefront.",
+        "figure": {
+          "now": 118800,
+          "now_label": "CoderHelm's",
+          "unit": "secs",
+          "was": 36000,
+          "was_label": "people's"
+        },
         "headline": "CoderHelm's pull requests wait 33 hours for a first review; people's wait 10 hours.",
         "help": "Ask a named reviewer on CoderHelm's pull requests as they open; the ones nobody is asked on wait the longest.",
         "key": "coderhelm_wait",
@@ -27101,8 +27262,62 @@
           },
           {
             "coderhelm": true,
-            "key": "acme/storefront#476",
+            "key": "acme/storefront#482",
             "note": "36 hours to a first review",
+            "number": 482,
+            "repo": "acme/storefront",
+            "title": "Move tax rates to the pricing service",
+            "url": "https://github.com/acme/storefront/pull/482"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#481",
+            "note": "35 hours to a first review",
+            "number": 481,
+            "repo": "acme/storefront",
+            "title": "Retry card payments once on timeout",
+            "url": "https://github.com/acme/storefront/pull/481"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#480",
+            "note": "35 hours to a first review",
+            "number": 480,
+            "repo": "acme/storefront",
+            "title": "Show delivery windows at checkout",
+            "url": "https://github.com/acme/storefront/pull/480"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#479",
+            "note": "34 hours to a first review",
+            "number": 479,
+            "repo": "acme/storefront",
+            "title": "Fix rounding on discounted totals",
+            "url": "https://github.com/acme/storefront/pull/479"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#478",
+            "note": "34 hours to a first review",
+            "number": 478,
+            "repo": "acme/storefront",
+            "title": "Log refunds with their reason",
+            "url": "https://github.com/acme/storefront/pull/478"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#477",
+            "note": "33 hours to a first review",
+            "number": 477,
+            "repo": "acme/storefront",
+            "title": "Split the cart page into sections",
+            "url": "https://github.com/acme/storefront/pull/477"
+          },
+          {
+            "coderhelm": true,
+            "key": "acme/storefront#476",
+            "note": "33 hours to a first review",
             "number": 476,
             "repo": "acme/storefront",
             "title": "Cache shipping quotes for an hour",
@@ -27111,7 +27326,7 @@
           {
             "coderhelm": true,
             "key": "acme/storefront#475",
-            "note": "35 hours to a first review",
+            "note": "32 hours to a first review",
             "number": 475,
             "repo": "acme/storefront",
             "title": "Add gift notes to orders",
@@ -27120,7 +27335,7 @@
           {
             "coderhelm": true,
             "key": "acme/storefront#474",
-            "note": "35 hours to a first review",
+            "note": "32 hours to a first review",
             "number": 474,
             "repo": "acme/storefront",
             "title": "Move tax rates to the pricing service",
@@ -27129,87 +27344,127 @@
           {
             "coderhelm": true,
             "key": "acme/storefront#473",
-            "note": "34 hours to a first review",
+            "note": "31 hours to a first review",
             "number": 473,
             "repo": "acme/storefront",
             "title": "Retry card payments once on timeout",
             "url": "https://github.com/acme/storefront/pull/473"
-          },
-          {
-            "coderhelm": true,
-            "key": "acme/storefront#472",
-            "note": "34 hours to a first review",
-            "number": 472,
-            "repo": "acme/storefront",
-            "title": "Show delivery windows at checkout",
-            "url": "https://github.com/acme/storefront/pull/472"
-          },
-          {
-            "coderhelm": true,
-            "key": "acme/storefront#471",
-            "note": "33 hours to a first review",
-            "number": 471,
-            "repo": "acme/storefront",
-            "title": "Fix rounding on discounted totals",
-            "url": "https://github.com/acme/storefront/pull/471"
-          },
-          {
-            "coderhelm": true,
-            "key": "acme/storefront#470",
-            "note": "33 hours to a first review",
-            "number": 470,
-            "repo": "acme/storefront",
-            "title": "Log refunds with their reason",
-            "url": "https://github.com/acme/storefront/pull/470"
-          },
-          {
-            "coderhelm": true,
-            "key": "acme/storefront#469",
-            "note": "32 hours to a first review",
-            "number": 469,
-            "repo": "acme/storefront",
-            "title": "Split the cart page into sections",
-            "url": "https://github.com/acme/storefront/pull/469"
-          },
-          {
-            "coderhelm": true,
-            "key": "acme/storefront#468",
-            "note": "32 hours to a first review",
-            "number": 468,
-            "repo": "acme/storefront",
-            "title": "Cache shipping quotes for an hour",
-            "url": "https://github.com/acme/storefront/pull/468"
-          },
-          {
-            "coderhelm": true,
-            "key": "acme/storefront#467",
-            "note": "31 hours to a first review",
-            "number": 467,
-            "repo": "acme/storefront",
-            "title": "Add gift notes to orders",
-            "url": "https://github.com/acme/storefront/pull/467"
           }
         ],
         "spark": []
       },
       {
-        "count": 10,
-        "evidence": "10 of the 38 merged in the last 30 days changed 500 lines or more. They waited 10 hours for a first review, against 2 hours.",
+        "chart": {
+          "kind": "line",
+          "series": [
+            {
+              "name": "500+ lines",
+              "points": [
+                {
+                  "label": "2026-11-21",
+                  "n": 2,
+                  "value": 104400
+                },
+                {
+                  "label": "2026-11-28",
+                  "n": 2,
+                  "value": 100800
+                },
+                {
+                  "label": "2026-12-05",
+                  "n": 2,
+                  "value": 97200
+                },
+                {
+                  "label": "2026-12-12",
+                  "n": 2,
+                  "value": 93600
+                },
+                {
+                  "label": "2026-12-19",
+                  "n": 2,
+                  "value": 90000
+                },
+                {
+                  "label": "2026-12-26",
+                  "n": 2,
+                  "value": 86400
+                },
+                {
+                  "label": "2027-01-02",
+                  "n": 2,
+                  "value": 82800
+                },
+                {
+                  "label": "2027-01-09",
+                  "n": 2,
+                  "value": 79200
+                }
+              ]
+            },
+            {
+              "name": "Smaller",
+              "points": [
+                {
+                  "label": "2026-11-21",
+                  "n": 6,
+                  "value": 13800
+                },
+                {
+                  "label": "2026-11-28",
+                  "n": 8,
+                  "value": 12000
+                },
+                {
+                  "label": "2026-12-05",
+                  "n": 6,
+                  "value": 9600
+                },
+                {
+                  "label": "2026-12-12",
+                  "n": 4,
+                  "value": 7800
+                },
+                {
+                  "label": "2026-12-19",
+                  "n": 7,
+                  "value": 15000
+                },
+                {
+                  "label": "2026-12-26",
+                  "n": 7,
+                  "value": 118800
+                },
+                {
+                  "label": "2027-01-02",
+                  "n": 7,
+                  "value": 10800
+                },
+                {
+                  "label": "2027-01-09",
+                  "n": 7,
+                  "value": 93600
+                }
+              ]
+            }
+          ],
+          "unit": "secs"
+        },
+        "count": 9,
+        "evidence": "9 of the 37 merged in the last 30 days changed 500 lines or more. They waited 10 hours for a first review, against 2 hours.",
+        "figure": {
+          "now": 86400,
+          "now_label": "500+ lines",
+          "unit": "secs",
+          "was": 15000,
+          "was_label": "smaller ones"
+        },
         "headline": "Pull requests of 500 lines or more take 24 hours to merge here; smaller ones take 4 hours.",
         "help": "Where the work allows, split it into smaller pull requests; in this team's history they get reviewed sooner.",
         "key": "big_prs",
         "kind": "big_prs",
         "more": 0,
         "prs": [
-          {
-            "coderhelm": false,
-            "key": "acme/web#466",
-            "note": "1070 lines, 27 hours to merge",
-            "number": 466,
-            "repo": "acme/web",
-            "title": "Move tax rates to the pricing service",
-            "url": "https://github.com/acme/web/pull/466"
-          },
           {
             "coderhelm": false,
             "key": "acme/web#465",
@@ -27295,8 +27550,66 @@
         "spark": []
       },
       {
+        "chart": {
+          "kind": "bars",
+          "series": [
+            {
+              "name": "Closed, nobody reviewed",
+              "points": [
+                {
+                  "label": "2026-11-21",
+                  "n": 0,
+                  "value": 0
+                },
+                {
+                  "label": "2026-11-28",
+                  "n": 0,
+                  "value": 0
+                },
+                {
+                  "label": "2026-12-05",
+                  "n": 0,
+                  "value": 0
+                },
+                {
+                  "label": "2026-12-12",
+                  "n": 0,
+                  "value": 0
+                },
+                {
+                  "label": "2026-12-19",
+                  "n": 0,
+                  "value": 0
+                },
+                {
+                  "label": "2026-12-26",
+                  "n": 0,
+                  "value": 0
+                },
+                {
+                  "label": "2027-01-02",
+                  "n": 0,
+                  "value": 0
+                },
+                {
+                  "label": "2027-01-09",
+                  "n": 7,
+                  "value": 7
+                }
+              ]
+            }
+          ],
+          "unit": "count"
+        },
         "count": 7,
         "evidence": "1 of the 7 had a reviewer asked.",
+        "figure": {
+          "now": 7,
+          "now_label": "closed, nobody reviewed",
+          "unit": "count",
+          "was": 0,
+          "was_label": "the 30 days before"
+        },
         "headline": "7 of CoderHelm's pull requests closed without merging, and no person had reviewed them, all in storefront.",
         "help": "Agree who reviews CoderHelm's work in storefront before it opens more there, and close the ones nobody will take.",
         "key": "coderhelm_unreviewed",
@@ -27370,8 +27683,41 @@
         "spark": []
       },
       {
+        "chart": {
+          "kind": "bars",
+          "series": [
+            {
+              "name": "Untouched for",
+              "points": [
+                {
+                  "label": "3 to 6 months",
+                  "n": 6,
+                  "value": 6
+                },
+                {
+                  "label": "6 to 12 months",
+                  "n": 0,
+                  "value": 0
+                },
+                {
+                  "label": "Over a year",
+                  "n": 0,
+                  "value": 0
+                }
+              ]
+            }
+          ],
+          "unit": "count"
+        },
         "count": 6,
         "evidence": "The oldest was last touched 165 days ago. 4 were opened by a bot.",
+        "figure": {
+          "now": 6,
+          "now_label": "untouched 3 months or more",
+          "unit": "count",
+          "was": null,
+          "was_label": ""
+        },
         "headline": "6 pull requests in legacy-api have sat untouched for over three months, all drafts.",
         "help": "Close the ones nobody plans to finish; each one still counts as open work and hides the pull requests that need a person.",
         "key": "stale_pile:acme/legacy-api",
