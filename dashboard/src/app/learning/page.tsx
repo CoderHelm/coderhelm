@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   api,
   errorStatus,
@@ -41,6 +41,7 @@ const DAYS = [
   { value: "30", label: "30 days" },
   { value: "90", label: "90 days" },
   { value: "182", label: "6 months" },
+  { value: "365", label: "1 year" },
   { value: "400", label: "All" },
 ] as const;
 type Days = (typeof DAYS)[number]["value"];
@@ -369,7 +370,17 @@ function LearningView() {
     return () => window.removeEventListener("hashchange", read);
   }, []);
   const section = sectionOf(params.get("section"), hash);
-  const [days, setDays] = useState<Days>("30");
+  // The range lives in the URL (`days=`), so a view can be shared.
+  const router = useRouter();
+  const fromUrl = params.get("days");
+  const days: Days = DAYS.find((d) => d.value === fromUrl)?.value ?? "30";
+  const setDays = (d: Days) => {
+    const next = new URLSearchParams(params.toString());
+    if (d === "30") next.delete("days");
+    else next.set("days", d);
+    const q = next.toString();
+    router.replace(`/learning${q ? `?${q}` : ""}`, { scroll: false });
+  };
   const [repo, setRepo] = useState("");
   const [repoNames, setRepoNames] = useState<string[]>([]);
   const [data, setData] = useState<Learning | null>(null);

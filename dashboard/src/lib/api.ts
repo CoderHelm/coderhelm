@@ -6633,6 +6633,21 @@ export interface Learning {
   cost?: LearningCost[];
   /** Outcomes that said something each period needs before a verdict. */
   verdict_min?: number;
+  /** Per month (`2026-11`), agent and repository: the same counts as `weekly`, for long ranges and agents with few outcomes a week. */
+  monthly?: LearningMonth[];
+  /** When the team's first outcome was recorded (RFC 3339); empty before any. */
+  recorded_since?: string;
+  /** Points up to this time count only what became of CoderHelm's pull requests (merged, or closed without merging); empty when none do. */
+  history_until?: string;
+}
+
+export interface LearningMonth {
+  month: string;
+  agent: LearningAgent;
+  repo: string;
+  good: number;
+  bad: number;
+  neutral: number;
 }
 
 export interface LearningWeek {
@@ -6672,6 +6687,9 @@ export interface LearningCost {
   /** Of those, how many have a recorded cost. */
   units_costed: number;
   good: number;
+  /** Tokens of the runs and reviews with a recorded count. */
+  tokens?: number;
+  units_tokens?: number;
 }
 
 /**
