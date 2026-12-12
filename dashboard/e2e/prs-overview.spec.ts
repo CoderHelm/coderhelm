@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockOverview } from "./prs-overview-mock";
 import { oldAnswer, overview, rows, SCENARIOS, type Scenario } from "./prs-overview-data";
-import { countsAgree } from "../src/app/prs/overview/model";
+import { countsAgree, durWords } from "../src/app/prs/overview/model";
 
 // The Pull requests overview: one headline, the groups biggest lever first,
 // the forgotten in one line, the insights (trends behind a click), the age chart and
@@ -249,7 +249,15 @@ test("merged and kept: the number, the change, CoderHelm's share, each week on h
   await expect(page.getByTestId("kept-detail").locator("p")).toHaveCount(2);
   await expect(page.getByTestId("kept-detail")).toContainText(k.detail.split(". ")[0]);
   await expect(page.getByTestId("speed-first").first()).toBeVisible();
-  await expect(page.getByTestId("speed-people")).toHaveAttribute("title", /9 in 10 within/);
+  // Plain words under each bar, wrapping, never only in a tooltip.
+  const sp = k.speed!.people!;
+  const words = page.getByTestId("speed-people").getByTestId("speed-words");
+  await expect(words).toContainText(`Usually merged within ${durWords(sp.half_secs)} (the middle pull request). Most (9 in 10) within ${durWords(sp.p90_secs)}.`);
+  await expect(words).toContainText(`First review by a person: usually within ${durWords(sp.first_review_secs)}`);
+  await expect(words).toContainText(`Out of ${sp.merged} merged in the last ${k.speed!.days} days.`);
+  expect((await page.getByTestId("kept-speed").innerText()).toLowerCase()).not.toContain("half");
+  const clipped = await words.evaluate((el) => Array.from(el.querySelectorAll("p")).some((p) => p.scrollWidth > p.clientWidth + 1));
+  expect(clipped).toBe(false);
 });
 
 test("merged and kept, too little history: it says so and draws the weeks it has", async ({ page }) => {
