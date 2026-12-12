@@ -27,6 +27,21 @@ function Check() {
   );
 }
 
+// A price in the display serif. Its "$" is drawn with two bars, so the sign
+// is set in the sans (one bar), on the same baseline and sized to the
+// figures' height; the figures stay in the serif, so "$99" and "Free" match.
+function Amount({ text, className }: { text: string; className: string }) {
+  if (!text.startsWith("$")) return <p className={className}>{text}</p>;
+  return (
+    <p className={className} aria-label={text}>
+      <span aria-hidden="true" className="mr-[0.03em] font-sans text-[0.78em] font-normal tracking-normal">
+        $
+      </span>
+      <span aria-hidden="true">{text.slice(1)}</span>
+    </p>
+  );
+}
+
 function Price({ plan }: { plan: Plan }) {
   const big = "font-serif text-[2.75rem] font-medium leading-none tracking-[-0.02em] text-text-primary";
   // Two lines tall on every card, so the dividers below line up whichever
@@ -35,7 +50,7 @@ function Price({ plan }: { plan: Plan }) {
   if (!plan.annualPrice) {
     return (
       <div>
-        <p className={big}>{plan.price}</p>
+        <Amount className={big} text={plan.price} />
         <p className={note}>{plan.priceNote}</p>
       </div>
     );
@@ -43,11 +58,11 @@ function Price({ plan }: { plan: Plan }) {
   return (
     <div>
       <div data-billing="monthly" className="group-has-[#billing-annual:checked]/pricing:hidden">
-        <p className={big}>{plan.price}</p>
+        <Amount className={big} text={plan.price} />
         <p className={note}>{plan.priceNote}</p>
       </div>
       <div data-billing="annual" className="hidden group-has-[#billing-annual:checked]/pricing:block">
-        <p className={big}>{plan.annualPrice}</p>
+        <Amount className={big} text={plan.annualPrice} />
         <p className={note}>{plan.annualNote}</p>
       </div>
     </div>
