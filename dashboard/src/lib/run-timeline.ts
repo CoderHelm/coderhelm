@@ -99,7 +99,7 @@ function endStep(i: TimelineInput): Omit<TimelineStep, "key" | "notes"> | null {
   const at = i.updated_at ?? undefined;
   if (i.hold) {
     const state: StepState = i.hold === "waiting" ? "waiting" : i.hold === "failed" ? "failed" : "needs_you";
-    const t = i.hold === "waiting" ? `Holding ${pr} as a draft until a check finishes` : i.hold === "failed" ? `GitHub refused to mark ${pr} ready` : `Holding ${pr} as a draft`;
+    const t = i.hold === "waiting" ? `Holding ${pr} as a draft for now` : i.hold === "failed" ? `GitHub refused to mark ${pr} ready` : `Holding ${pr} as a draft`;
     return { pass: "end", title: t, state, started_at: at };
   }
   switch (i.status) {
