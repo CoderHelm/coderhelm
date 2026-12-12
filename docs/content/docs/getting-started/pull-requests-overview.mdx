@@ -16,7 +16,7 @@ The overview counts **every** pull request in your installed repos, whether a pe
 3. **Nothing for you to do yet** folds what moves on its own (checks running, merging on its own, CoderHelm working on it), the drafts and anything not read from GitHub yet into one line each.
 4. **Forgotten** puts pull requests nobody has touched for a month or more in one line, with a way to look through them and to close old ones in bulk.
 5. **Merged and kept** is the one number to watch: how many pull requests a week merge and stay merged, whether that changed, and how much of it CoderHelm wrote.
-6. **Insights** says what changed in how pull requests move over the last 30 days, why, and what would help, each with the pull requests behind it. The merge rate, how fast pull requests merge and how many are open wait under **Trends**.
+6. **Insights** says what changed in how pull requests move over the last 30 days, why, and what would help, each with the pull requests behind it. **Trends** under it shows the merge rate, how fast pull requests merge and how many are open.
 7. **How long they have been open** puts every open pull request on one row per group, by age, with how long most pull requests here take to merge.
 8. **Details** holds the exact figures.
 
@@ -79,13 +79,13 @@ A pull request counts when it merged, was written by a person or by CoderHelm (d
 - **The chart** shows each week for up to 14 months, people and CoderHelm stacked. The last weeks are drawn lighter and marked "still settling": a fix can still come. Weeks before CoderHelm has history are not drawn, and the page says "Not measured before" that date. Hover a week, or move to it with the keyboard, to read its counts; click it to see what merged that week, the reverted or fixed first, each opening on GitHub.
 - **Reverted or fixed within 21 days** puts people and CoderHelm side by side for the same 4 weeks. Each count opens its pull requests and what reverted or fixed them.
 - **From ready for review to merged** shows people and CoderHelm apart, over the last 28 days: how long a pull request usually takes (the middle one, so half are quicker and half slower), how long most (9 in 10) take, and how long it usually waits for its first review by a person, which is the lighter part of the bar. CoderHelm's own review never counts as a first review here, the same as in Insights. Each row says how many merged pull requests it is out of.
-- A quiet line under them says how many of people's pull requests in the last 30 days had only CoderHelm's review, and what CoderHelm's runs cost for each kept pull request it wrote, when CoderHelm knows.
+- A quiet line under them says how many of people's pull requests in the last 30 days had only CoderHelm's review, and how many tokens CoderHelm's runs used for each kept pull request it wrote, when CoderHelm knows.
 
 **How a revert or a fix is found.** A revert is a later merged pull request whose description says "Reverts owner/repo#n" (GitHub's revert button) or whose title is `Revert "<the title>"`. A fix is a later merged pull request, within 21 days, whose title says it fixes something ("fix", "hotfix", "follow-up") and that names the pull request or carries the same ticket and was opened after it merged. Touching the same files is not enough. This is worked out from your whole history every time the page is read.
 
 ## Insights
 
-![Insights for the acme org: three things that changed, each with its evidence, what would help and its pull requests](/images/pull-requests-overview/insights-desktop.png)
+![Insights for the acme org: each change leads with its figure against the one before and a small chart of the last 8 weeks, then what it means and what would help](/images/pull-requests-overview/insights-desktop.png)
 
 Insights tells you what changed in how your pull requests move, the reason behind it, and one thing that would help. Each one compares the last 30 days with the 30 days before. For example:
 
@@ -93,7 +93,7 @@ Insights tells you what changed in how your pull requests move, the reason behin
 > Half of the 14 reviewed in the last 30 days waited longer than 18 hours; 4 waited more than a day. One regular first reviewer went from 11 first reviews to 3.
 > What would help: Name who reviews checkout (a CODEOWNERS entry or a review rotation), so each new pull request has someone asked the day it opens.
 
-**See the N pull requests** opens the pull requests behind an insight right there, each one opening on GitHub. Where a week by week line helps (a wait that grew), a small one sits beside the insight.
+Each insight leads with its number set against the one it is compared with, for example **20h vs 3h**, so the size of the change is the first thing you read. Under it a small chart shows the last 8 weeks: the wait week by week with a dashed line at the 30 days before, CoderHelm's wait beside people's, big pull requests beside smaller ones, the closes nobody reviewed week by week, or how long the stale ones have sat. Point at a week to read its value. **See the N pull requests** opens the pull requests behind it right there, each one opening on GitHub.
 
 What CoderHelm looks for:
 
@@ -108,7 +108,7 @@ Insights stay quiet unless the change is large and enough pull requests back it,
 
 ## Trends
 
-**Trends** under Insights opens the merge rate, how fast pull requests merge and how many are open:
+**Trends**, under Insights, shows the merge rate, how fast pull requests merge and how many are open:
 
 - **Merge rate:** one sentence holds the counts, and each count opens its pull requests: the merged ones (the newest 50) and each kind of closed without merging.
 - **How fast pull requests merge:** "Half of pull requests merge within 9 hours. It was 14 hours in August." Time starts when a pull request is ready for review (when it leaves draft, or when it was opened if it never was a draft). Each of the last months with 10 or more merges is shown beside the last 30 days. Open a month to see its 10 slowest, each with how long it took and a link to GitHub.

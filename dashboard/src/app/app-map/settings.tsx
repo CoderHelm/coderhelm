@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type AppMapSettings } from "@/lib/api";
-import { usd, usdShort } from "@/lib/spend";
+import { tokenShort } from "@/lib/token-count";
 import { clockTime } from "@/lib/app-map-build";
 import { Callout } from "@/components/callout";
 import { Problem } from "@/components/problem";
@@ -31,6 +31,14 @@ function when(unixSecs: number): string {
 }
 
 const STATE: Record<string, string> = { ready: "Built", failed: "Stopped", held: "Held by a daily limit" };
+
+/** "40%", "under 1%", "100%": how much of today's limit is used, without the amounts (those are on Settings, Budget). */
+function limitShare(spent: number, limit: number): string {
+  if (limit <= 0) return "All";
+  const p = (spent / limit) * 100;
+  if (spent > 0 && p < 1) return "Under 1%";
+  return `${Math.min(100, Math.round(p))}%`;
+}
 
 export function SettingsTab({ canEdit }: { canEdit: boolean }) {
   const [data, setData] = useState<AppMapSettings | null>(null);
@@ -103,7 +111,7 @@ export function SettingsTab({ canEdit }: { canEdit: boolean }) {
 
       <section aria-labelledby="rebuild-cost-heading" className="rounded-lg border border-line bg-surface p-4" data-testid="app-map-rebuild-cost">
         <h2 id="rebuild-cost-heading" className="text-sm font-semibold text-fg">
-          What rebuilds cost
+          What rebuilds use
         </h2>
         <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
@@ -115,13 +123,13 @@ export function SettingsTab({ canEdit }: { canEdit: boolean }) {
           <div>
             <dt className="text-sm text-fg-muted">One rebuild, on average</dt>
             <dd className="mt-0.5 text-lg font-semibold tabular-nums text-fg" data-testid="app-map-each">
-              {week.each_usd > 0 ? usd(week.each_usd) : "Not known yet"}
+              {week.each_tokens > 0 ? `${tokenShort(week.each_tokens)} tokens` : "Not known yet"}
             </dd>
           </div>
           <div>
             <dt className="text-sm text-fg-muted">All rebuilds, 7 days</dt>
             <dd className="mt-0.5 text-lg font-semibold tabular-nums text-fg" data-testid="app-map-week-total">
-              {usd(week.total_usd)}
+              {`${tokenShort(week.total_tokens)} tokens`}
             </dd>
           </div>
         </dl>
@@ -131,7 +139,7 @@ export function SettingsTab({ canEdit }: { canEdit: boolean }) {
               <li key={`${r.started}-${r.ended}`} className="flex items-center justify-between gap-3 py-2">
                 <span className="text-fg-secondary">{when(r.ended)}</span>
                 <span className="text-fg-muted">{STATE[r.state] ?? r.state}</span>
-                <span className="min-w-16 text-right tabular-nums text-fg">{usd(r.usd)}</span>
+                <span className="min-w-16 text-right tabular-nums text-fg">{r.tokens > 0 ? tokenShort(r.tokens) : "Not counted"}</span>
               </li>
             ))}
           </ul>
@@ -197,14 +205,14 @@ export function SettingsTab({ canEdit }: { canEdit: boolean }) {
           <p className="mt-1 text-sm text-fg-secondary">
             {limit.off
               ? "The App map's automatic work is turned off."
-              : `${usd(limit.spent_usd)} of ${usdShort(limit.usd)} today, ${limit.set_usd != null ? "a limit your team set" : `the default (about ${usdShort(limit.default_usd)})`}. At the limit the map stops before its next model call and goes on by itself when the day turns.`}
+              : `${limitShare(limit.spent_usd, limit.usd)} of today's limit used, ${limit.set_usd != null ? "a limit your team set" : "the default limit"}. At the limit the map stops before its next model call and goes on by itself when the day turns.`}
           </p>
         ) : (
           <p className="mt-1 text-sm text-fg-muted">Today&apos;s use couldn&apos;t be read just now.</p>
         )}
         <p className="mt-2 text-sm">
           <Link href={data.limits_href} className={`rounded-sm text-fg-secondary underline underline-offset-4 hover:text-fg ${focusRing}`}>
-            Set it with the other daily limits on the Token limits page
+            See it in dollars and set it on Settings, Budget
           </Link>
         </p>
       </section>

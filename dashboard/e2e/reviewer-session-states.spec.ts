@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import {
   checkLook,
   checksLabel,
-  costLabel,
+  useLabel,
   countsLabel,
   decision,
   isPart,
@@ -12,6 +12,7 @@ import {
   verificationLine,
 } from "../src/app/reviewer/session/session";
 import { approved, approvedReview, changesRequested, failed, inParts, inProgress, review, REVIEW_SK, SESSION_ID, SHA, type Json } from "./reviewer-session-data";
+import { modelUseShots } from "./model-use-shots";
 
 // The review session page in each state a person meets it: approved, changes
 // requested, still running, stopped, and one part of a review read in parts.
@@ -72,10 +73,10 @@ test.describe("what the page leads with", () => {
     expect(checkLook("new_word").label).toBe("New word");
     expect(verificationLine("failed").tone).toBe("danger");
     expect(verificationLine("incomplete").text).toMatch(/CoderHelm's problem, not the change's/);
-    expect(costLabel(0.84)).toBe("$0.84");
-    expect(costLabel(0.004)).toBe("Under $0.01");
-    expect(costLabel(null)).toBeNull();
-    expect(costLabel(Number.NaN)).toBeNull();
+    expect(useLabel(84_000)).toBe("84K tokens");
+    expect(useLabel(0)).toBe("0 tokens");
+    expect(useLabel(null)).toBeNull();
+    expect(useLabel(Number.NaN)).toBeNull();
   });
 
   test("an older review's checks are read from its text", () => {
@@ -199,7 +200,9 @@ test("changes requested: what blocks comes first, with its place, why and fix", 
 
   // The run's details beside it: the cost, and where to go next. The timeline is folded.
   const facts = page.getByTestId("session-facts");
-  await expect(page.getByTestId("session-cost")).toContainText("$0.84");
+  await expect(page.getByTestId("session-cost")).toContainText("84K tokens");
+  await modelUseShots(page, "review-session");
+  await expect(facts).not.toContainText("$");
   await expect(facts).toContainText("2m 45s");
   await expect(facts.getByRole("link", { name: /The review on GitHub/ })).toHaveAttribute("href", "https://github.com/acme/bookstore/pull/412#pullrequestreview-7781");
   await expect(page.getByTestId("session-pr-link")).toHaveAttribute("href", /\/reviewer\/pr\/?\?repo=acme%2Fbookstore&pr=412/);
@@ -268,7 +271,7 @@ test("failed: why it stopped, where, and one way on", async ({ page }) => {
   await expect(page.getByTestId("session-timeline")).toBeVisible();
   await expect(page.getByTestId("session-activity").getByRole("heading", { name: "Review stopped" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Review acme/bookstore #412 again" })).toBeVisible();
-  await expect(page.getByTestId("session-cost")).toContainText("$0.31");
+  await expect(page.getByTestId("session-cost")).toContainText("31K tokens");
   await plainWords(page);
 
   // A viewer reads it but can't ask for a new review.
@@ -292,7 +295,7 @@ test("a review read in parts: this part is done and the review goes on", async (
   await expect(page.getByTestId("session-activity").getByRole("heading", { name: "Read part 1 of 3" })).toBeVisible();
   await expect(page.getByTestId("session-timeline")).toBeVisible();
   await expect(page.getByTestId("session-blocking")).toHaveCount(0);
-  await expect(page.getByTestId("session-cost")).toContainText("$0.52");
+  await expect(page.getByTestId("session-cost")).toContainText("52K tokens");
 
   // An older part, kept before `goes_on`, reads the same from its reason.
   await mockApi(page, { session: { ...inParts(), goes_on: undefined } });
@@ -320,7 +323,7 @@ test("the findings that can't load leave the decision standing and a way to GitH
 });
 
 test("a session kept before the checks were data shows them from the review's text, and checks turned off say so", async ({ page }) => {
-  await mockApi(page, { session: { ...changesRequested(), verification: null, cost_usd: null } });
+  await mockApi(page, { session: { ...changesRequested(), verification: null, cost_usd: null, tokens: null } });
   await open(page);
   const checks = page.getByTestId("session-checks");
   await expect(checks).toHaveAttribute("data-outcome", "text");

@@ -29,12 +29,12 @@ const counts = (c: Partial<Record<string, number>>) => ({ draft: 0, queued: 0, w
 const PLANS = [
   plan("PLANA", "Add an order history page", "draft", { state: "drafting", summary: "3 tasks to review, 1 dropped", counts: counts({ draft: 3, dropped: 1 }) }),
   plan("PLANB", "Retry the sync job", "executing", {
-    state: "running", summary: "1 of 3 merged, 1 in review, 1 working", counts: counts({ merged: 1, in_review: 1, working: 1 }), cost_usd: 14.2, attempts: 4, last_activity_at: NOW,
+    state: "running", summary: "1 of 3 merged, 1 in review, 1 working", counts: counts({ merged: 1, in_review: 1, working: 1 }), cost_usd: 14.2, run_tokens: 1_420_000, attempts: 4, last_activity_at: NOW,
   }),
   plan("PLANC", "Move billing to the new API", "executing", {
-    state: "needs_you", summary: "2 of 5 merged, 1 needs you, 1 failed, 1 in review", needs_count: 2, counts: counts({ merged: 2, needs_you: 1, failed: 1, in_review: 1 }), cost_usd: 61.9, attempts: 11,
+    state: "needs_you", summary: "2 of 5 merged, 1 needs you, 1 failed, 1 in review", needs_count: 2, counts: counts({ merged: 2, needs_you: 1, failed: 1, in_review: 1 }), cost_usd: 61.9, run_tokens: 6_190_000, attempts: 11,
   }),
-  plan("PLAND", "Clean up old flags", "done", { state: "done", summary: "2 of 2 merged", counts: counts({ merged: 2 }), cost_usd: 5.1, attempts: 2 }),
+  plan("PLAND", "Clean up old flags", "done", { state: "done", summary: "2 of 2 merged", counts: counts({ merged: 2 }), cost_usd: 5.1, run_tokens: 510_000, attempts: 2 }),
 ];
 
 const TEMPLATES = [
@@ -81,7 +81,7 @@ function freshTasks() {
   ];
 }
 
-const ESTIMATE = { tasks: 3, runs_low: 3, runs_high: 4, cost_low: 6.3, cost_high: 19.8, per_run_low: 2.1, per_run_high: 4.95, sample: 40 };
+const ESTIMATE = { tasks: 3, runs_low: 3, runs_high: 4, cost_low: 6.3, cost_high: 19.8, per_run_low: 2.1, per_run_high: 4.95, tokens_low: 630_000, tokens_high: 1_980_000, per_run_tokens_low: 210_000, per_run_tokens_high: 495_000, sample: 40 };
 
 const pr = (n: number, tone: string, extra: Record<string, unknown> = {}) => ({
   number: n, url: `https://github.com/your-team/web/pull/${n}`, repo: "your-team/web", state: "open", checks: "passed", review: "none", tone, run_id: `RUN${n}`, ...extra,
@@ -91,24 +91,24 @@ const pr = (n: number, tone: string, extra: Record<string, unknown> = {}) => ({
 function runningTasks() {
   return [
     task("T1", "Add the order table", "filed", 0, {
-      state: "merged", state_detail: "Pull request #41 merged", attempts: 1, cost_usd: 3.4, ticket_filed: true, covers: ["C1"],
-      runs: [{ run_id: "RUN41", status: "merged", created_at: NOW, cost_usd: 3.4 }], prs: [pr(41, "merged", { state: "merged", additions: 120, deletions: 8 })],
+      state: "merged", state_detail: "Pull request #41 merged", attempts: 1, cost_usd: 3.4, run_tokens: 340_000, ticket_filed: true, covers: ["C1"],
+      runs: [{ run_id: "RUN41", status: "merged", created_at: NOW, cost_usd: 3.4, tokens: 340_000 }], prs: [pr(41, "merged", { state: "merged", additions: 120, deletions: 8 })],
       issue_url: "https://github.com/your-team/web/issues/40", issue_number: 40,
     }),
     task("T2", "Show the orders on the page", "filed", 1, {
-      state: "in_review", state_detail: "Checks are still running on `9f1c2ab`.", attempts: 1, cost_usd: 4.1, ticket_filed: true, covers: ["C2"],
-      runs: [{ run_id: "RUN52", status: "completed", created_at: NOW, cost_usd: 4.1 }],
+      state: "in_review", state_detail: "Checks are still running on `9f1c2ab`.", attempts: 1, cost_usd: 4.1, run_tokens: 410_000, ticket_filed: true, covers: ["C2"],
+      runs: [{ run_id: "RUN52", status: "completed", created_at: NOW, cost_usd: 4.1, tokens: 410_000 }],
       prs: [pr(52, "waiting", { checks: "running", additions: 64, deletions: 3 })],
     }),
     task("T3", "Wire the orders API", "filed", 2, {
-      state: "needs_you", state_detail: "Approve pull request #53", attempts: 2, cost_usd: 9.8, ticket_filed: true,
-      runs: [{ run_id: "RUN50", status: "retried", created_at: NOW, cost_usd: 5.0 }, { run_id: "RUN53", status: "completed", created_at: NOW, cost_usd: 4.8 }],
+      state: "needs_you", state_detail: "Approve pull request #53", attempts: 2, cost_usd: 9.8, run_tokens: 980_000, ticket_filed: true,
+      runs: [{ run_id: "RUN50", status: "retried", created_at: NOW, cost_usd: 5.0, tokens: 500_000 }, { run_id: "RUN53", status: "completed", created_at: NOW, cost_usd: 4.8, tokens: 480_000 }],
       prs: [pr(53, "waiting", { review: "waiting", additions: 210, deletions: 41 }), pr(50, "closed", { state: "closed" })],
       drift: [{ kind: "scope", detail: "The pull request changes files outside the task's planned scope: src/billing/charge.ts", by: "agent" }],
     }),
     task("T4", "Write the tests", "filed", 3, {
       state: "failed", state_detail: "Run timed out (exceeded execution time limit).", state_reason: "Run timed out (exceeded execution time limit).",
-      attempts: 1, cost_usd: 2.2, ticket_filed: true, runs: [{ run_id: "RUN60", status: "failed", created_at: NOW, cost_usd: 2.2 }], prs: [],
+      attempts: 1, cost_usd: 2.2, run_tokens: 220_000, ticket_filed: true, runs: [{ run_id: "RUN60", status: "failed", created_at: NOW, cost_usd: 2.2, tokens: 220_000 }], prs: [],
     }),
     task("T5", "Add the print view", "draft", 4, { state: "draft", created_at: NOW, drift: [{ kind: "added", detail: "Added after the plan was approved", by: "person" }] }),
   ];
@@ -128,7 +128,7 @@ const RUNNING_CRITERIA = [
 
 const RUNNING_PLAN = {
   status: "executing", state: "needs_you", summary: "1 of 5 merged, 1 needs you, 1 failed, 1 in review, 1 in draft",
-  counts: counts({ merged: 1, needs_you: 1, failed: 1, in_review: 1, draft: 1 }), needs_count: 3, cost_usd: 19.5, attempts: 5,
+  counts: counts({ merged: 1, needs_you: 1, failed: 1, in_review: 1, draft: 1 }), needs_count: 3, cost_usd: 19.5, run_tokens: 1_940_000, attempts: 5,
   criteria_met: 1, criteria_count: 3, executed_at: NOW, executed_by: "a-person", last_activity_at: NOW,
 };
 
@@ -323,7 +323,8 @@ test("plans list shows each plan's progress by state, what needs you, and the co
   const first = page.getByTestId("plan-row").first();
   await expect(first).toHaveAttribute("data-status", "running");
   await expect(first).toContainText("1 of 3 merged, 1 in review, 1 working");
-  await expect(first).toContainText("$14.20");
+  await expect(first).toContainText("1.4M tokens");
+  await expect(first).not.toContainText("$");
   await expect(first.getByTestId("state-bar")).toHaveAttribute("aria-label", "Tasks: 1 merged, 1 in review, 1 working");
   // No description clutter on a row.
   await expect(list).not.toContainText("Why: retry the sync job");
@@ -410,7 +411,7 @@ test("a draft plan: one status line, the estimate before starting, criteria, tas
   await expect(summary).toContainText("Sends to GitHub issues");
   // What starting costs, before the button is pressed.
   await expect(page.getByTestId("plan-estimate")).toHaveText(
-    "Approving all 3 tasks starts 3 to 4 runs, about $6.30 to $19.80 from your team's last 40 runs.",
+    "Approving all 3 tasks starts 3 to 4 runs, about 630K to 2M tokens from your team's last 40 runs.",
   );
   const header = page.getByTestId("page-actions");
   await expect(header.getByRole("button", { name: "Approve and start" })).toBeVisible();
@@ -442,7 +443,7 @@ test("Approve and start says what it starts and costs, then starts", async ({ pa
   await page.goto("/plans/detail/?id=PLANA");
   await page.getByTestId("page-actions").getByRole("button", { name: "Approve and start" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Approve and start 3 tasks?" });
-  await expect(dialog).toContainText("3 to 4 runs, about $6.30 to $19.80");
+  await expect(dialog).toContainText("3 to 4 runs, about 630K to 2M tokens");
   await dialog.getByRole("button", { name: "Approve and start" }).click();
   await expect.poll(() => db.writes.map((w) => w.call)).toContain("POST /api/plans/PLANA/approve-and-execute");
   expect(errors).toEqual([]);
@@ -456,7 +457,7 @@ test("approving one task starts it and leaves the other drafts approvable", asyn
   await expect(heading).toBeVisible();
   await page.getByRole("list", { name: "Tasks" }).getByTestId("task").first().getByRole("button", { name: "Approve", exact: true }).click();
   const dialog = page.getByRole("alertdialog", { name: "Approve and start this task?" });
-  await expect(dialog).toContainText("Runs like it cost about $2.10 to $4.95. The plan stays open for its other tasks.");
+  await expect(dialog).toContainText("Runs like it use about 210K to 495K tokens. The plan stays open for its other tasks.");
   db.slowPlan = true;
   await dialog.getByRole("button", { name: "Approve and start" }).click();
   // While the reload is in flight, the plan stays on screen.
@@ -566,7 +567,8 @@ test("the Needs you strip names each exact ask with its button", async ({ page }
   const summary = page.getByRole("list", { name: "About this plan" });
   await expect(summary).toContainText("Needs you");
   await expect(summary).toContainText("1 of 5 merged, 1 needs you, 1 failed, 1 in review, 1 in draft");
-  await expect(summary).toContainText("$19.50 over 5 runs");
+  await expect(summary).toContainText("1.9M tokens over 5 runs");
+  await expect(summary).not.toContainText("$");
   // The top action goes to what needs you.
   await expect(page.getByTestId("page-actions").getByRole("link", { name: "3 need you" })).toHaveAttribute("href", "#needs");
   const strip = page.getByTestId("needs-strip");
@@ -580,7 +582,7 @@ test("the Needs you strip names each exact ask with its button", async ({ page }
   await expect(items.nth(1)).toContainText("Run timed out (exceeded execution time limit).");
   await items.nth(1).getByRole("button", { name: "Retry" }).click();
   const dialog = page.getByRole("alertdialog", { name: 'Retry "Write the tests"?' });
-  await expect(dialog).toContainText("It starts a new run. Runs like it cost about $2.10 to $4.95.");
+  await expect(dialog).toContainText("It starts a new run. Runs like it use about 210K to 495K tokens.");
   await dialog.getByRole("button", { name: "Retry" }).click();
   // Its ticket was filed: the run is retried, no second ticket.
   await expect.poll(() => db.writes.map((w) => w.call)).toContain("POST /api/runs/RUN60/retry");
@@ -610,7 +612,7 @@ test("each task shows its pull requests as chips coloured by checks and review, 
   await expect(chip(2, 53)).toHaveAccessibleName(/checks pass, waiting on a review/);
   await expect(chip(2, 50)).toHaveAttribute("data-tone", "closed");
   await expect(rows.nth(2)).toContainText("2 attempts");
-  await expect(rows.nth(2)).toContainText("$9.80");
+  await expect(rows.nth(2)).toContainText("980K tokens");
   await expect(rows.nth(2).getByTestId("drift-mark")).toHaveText("Out of scope");
   await expect(rows.nth(4).getByTestId("drift-mark")).toHaveText("Added");
   // A merged task is faded and marked merged; a failed one says why and offers Retry and Drop.
@@ -670,11 +672,11 @@ test("a long plan is grouped by state, finished work folded, and what is open is
 test("a plan reads Done only when every task merged or was dropped", async ({ page }) => {
   const errors = watchConsole(page);
   await mockApi(page, {
-    planExtra: { status: "done", state: "done", summary: "1 of 2 merged, 1 dropped", counts: counts({ merged: 1, dropped: 1 }), cost_usd: 3.4, attempts: 1, destination: "jira", executed_at: NOW, executed_by: "a-person" },
+    planExtra: { status: "done", state: "done", summary: "1 of 2 merged, 1 dropped", counts: counts({ merged: 1, dropped: 1 }), cost_usd: 3.4, run_tokens: 340_000, attempts: 1, destination: "jira", executed_at: NOW, executed_by: "a-person" },
     tasks: [
       task("T1", "Add the order table", "filed", 0, {
         state: "merged", state_detail: "Pull request #41 merged", ticket_filed: true, prs: [pr(41, "merged", { state: "merged" })],
-        runs: [{ run_id: "RUN41", status: "merged", created_at: NOW, cost_usd: 3.4 }], jira_ticket_key: "WEB-12", jira_ticket_url: "https://your-team.atlassian.net/browse/WEB-12",
+        runs: [{ run_id: "RUN41", status: "merged", created_at: NOW, cost_usd: 3.4, tokens: 340_000 }], jira_ticket_key: "WEB-12", jira_ticket_url: "https://your-team.atlassian.net/browse/WEB-12",
       }),
       task("T2", "Show the orders on the page", "rejected", 1, { state: "dropped" }),
     ],

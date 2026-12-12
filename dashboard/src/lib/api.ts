@@ -2815,6 +2815,25 @@ export interface InsightItem {
   more: number;
   /** A small supporting line, oldest week first; empty when it wouldn't help. */
   spark?: { label: string; secs: number; n: number }[];
+  /** The number to read first and what it is set against; absent from older servers. */
+  figure?: InsightFigure | null;
+  /** The small chart behind it; null when there is too little to draw. */
+  chart?: InsightChart | null;
+}
+
+export interface InsightFigure {
+  unit: "secs" | "count" | string;
+  now: number;
+  now_label: string;
+  was: number | null;
+  was_label: string;
+}
+
+export interface InsightChart {
+  /** `line`: one or two weekly series, oldest first; `bars`: one series of counts. */
+  kind: "line" | "bars" | string;
+  unit: "secs" | "count" | string;
+  series: { name: string; points: { label: string; value: number | null; n: number }[] }[];
 }
 
 export interface OverviewInsights {
@@ -3070,8 +3089,10 @@ export interface ReviewSession {
   review_sk?: string | null;
   /** The checks the review ran on the change; null while it runs, when it ran none, and on older sessions. */
   verification?: SessionVerification | null;
-  /** What the review's model calls cost, in US dollars; null on older sessions. */
+  /** What the review's model calls cost, in US dollars; null on older sessions. Shown only on Settings, Budget. */
   cost_usd?: number | null;
+  /** New input plus output tokens of the review's model calls; null on older sessions. */
+  tokens?: number | null;
   /** This session read one part of a large PR; the review goes on in a new session. */
   goes_on?: boolean;
 }
@@ -3920,12 +3941,13 @@ export interface DailyLimitsInput {
   features: { feature: string; usd: number | null; off: boolean }[];
 }
 
-/** The App map's settings: how often pushes rebuild it, and what that cost this week. */
+/** The App map's settings: how often pushes rebuild it, and the tokens that used this week. */
 export interface AppMapSettings {
   rebuilds: { quiet_minutes: number; every_hours: number };
   defaults: { quiet_minutes: number; every_hours: number };
-  week: { builds: number; each_usd: number; total_usd: number };
-  recent: { started: number; ended: number; state: "ready" | "failed" | "held" | string; usd: number }[];
+  /** New input plus output tokens: one rebuild on average (0 when none was counted) and all of them. */
+  week: { builds: number; each_tokens: number; total_tokens: number };
+  recent: { started: number; ended: number; state: "ready" | "failed" | "held" | string; tokens: number }[];
   /** Why a daily limit holds the map's work now (empty: none does), and until when (unix seconds). */
   held: string;
   held_until: number;
@@ -4187,6 +4209,8 @@ export interface TaskRun {
   status: string;
   created_at: string;
   cost_usd: number;
+  /** New input plus output tokens of the attempt: what the page shows. */
+  tokens?: number;
 }
 
 /** A success criterion with what the work shows for it. */
@@ -4207,6 +4231,11 @@ export interface PlanEstimate {
   cost_high: number;
   per_run_low: number;
   per_run_high: number;
+  /** The same in new input plus output tokens: what the page says. */
+  tokens_low?: number;
+  tokens_high?: number;
+  per_run_tokens_low?: number;
+  per_run_tokens_high?: number;
   /** Finished runs the numbers come from; 0 = no history yet. */
   sample: number;
 }
@@ -4225,6 +4254,8 @@ export interface Plan {
   counts?: TaskCounts | null;
   needs_count?: number;
   cost_usd?: number | null;
+  /** New input plus output tokens its tasks' runs used, every attempt counted. */
+  run_tokens?: number | null;
   attempts?: number | null;
   criteria_met?: number | null;
   criteria_count?: number | null;
@@ -4282,6 +4313,8 @@ export interface Task {
   state_reason?: string | null;
   attempts?: number | null;
   cost_usd?: number | null;
+  /** New input plus output tokens its runs used. */
+  run_tokens?: number | null;
   runs?: TaskRun[] | null;
   prs?: PrChip[] | null;
   needs?: NeedsItem | null;
@@ -6269,6 +6302,7 @@ export interface AdminOrg {
   reviews_total: number;
   reviews_month: number;
   cost_month_usd: number;
+  tokens_month?: number;
   last_active_at: string;
   created_at: string;
   plan: string;
@@ -6706,10 +6740,25 @@ export interface Learning {
   weekly?: LearningWeek[];
   /** Per agent ("all" first): this period against the one before, with a verdict. */
   outcomes?: LearningOutcome[];
-  /** Per agent: what the work behind this period's outcomes cost, each run or review once. */
+  /** Per agent: the tokens of the work behind this period's outcomes, each run or review once. */
   cost?: LearningCost[];
   /** Outcomes that said something each period needs before a verdict. */
   verdict_min?: number;
+  /** Per month (`2026-11`), agent and repository: the same counts as `weekly`, for long ranges and agents with few outcomes a week. */
+  monthly?: LearningMonth[];
+  /** When the team's first outcome was recorded (RFC 3339); empty before any. */
+  recorded_since?: string;
+  /** Points up to this time count only what became of CoderHelm's pull requests (merged, or closed without merging); empty when none do. */
+  history_until?: string;
+}
+
+export interface LearningMonth {
+  month: string;
+  agent: LearningAgent;
+  repo: string;
+  good: number;
+  bad: number;
+  neutral: number;
 }
 
 export interface LearningWeek {
@@ -6743,11 +6792,12 @@ export interface LearningOutcome {
 
 export interface LearningCost {
   agent: LearningAgent;
-  dollars: number;
+  /** New input plus output tokens of the work behind this period's outcomes. */
+  tokens: number;
   /** Runs and reviews with an outcome this period. */
   units: number;
-  /** Of those, how many have a recorded cost. */
-  units_costed: number;
+  /** Of those, how many have a recorded token count. */
+  units_tokens: number;
   good: number;
 }
 
