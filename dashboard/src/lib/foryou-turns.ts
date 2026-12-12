@@ -1,14 +1,20 @@
 // For you by whose turn it is: the one thing to do next, then what else is
-// yours now, what waits on someone else, and what CoderHelm is doing. Built
-// on arrangeMoves, so the page, the side menu's number and the keyboard all
-// count the same things.
+// yours now, what waits on someone else, and what CoderHelm is doing.
+//
+// The server orders the page (GET /api/foryou `next`, `groups`, `counts`),
+// with the same code the MCP server's for_you tool answers with, so an app
+// asking "what should I do next" hears what the page shows. The page shows
+// that order. Its own (arrangeMoves, then arrangeTurns below) is kept for an
+// older server, and for the moments the page knows more than the server's
+// answer: a row it just put away, a card it holds in place under the pointer,
+// or rows read after the answer.
 //
 // Each thing shows once. A row that is yours is never repeated under
 // Waiting on others or With CoderHelm, and many findings of one kind
 // become one row that opens the page made for them.
 
-import type { NeedItem, WaitingItem, WaitingSummary, Work, ForYou } from "@/lib/foryou";
-import { arrangeMoves, type Move, type MoveGroupId, type Moves } from "@/lib/foryou-moves";
+import type { NeedItem, WaitingItem, WaitingSummary, Work, ForYou, ServerOrder } from "@/lib/foryou";
+import { arrangeMoves, GROUP_TITLE, type Move, type MoveGroupId, type Moves } from "@/lib/foryou-moves";
 
 /** One of your rows after the first: the row and the group it came from. */
 export interface YourRow {
@@ -120,5 +126,87 @@ export function statusWords(t: Turns): string {
 
 /** How many things need you: the page's own number, for the side menu. */
 export function countTurns(d: ForYou): number {
-  return arrangeTurns(d, arrangeMoves(d)).count;
+  return usable(d, {}) ? (d.order as ServerOrder).counts.needs : arrangeTurns(d, arrangeMoves(d)).count;
+}
+
+const ORDER: MoveGroupId[] = ["answer", "unblock", "fix", "reviews", "security"];
+
+type Opts = { hidden?: Set<string>; keep?: string | null; now?: number };
+
+/** Every key the server's order shows, for checking it against what the page just put away. */
+function keysOf(o: ServerOrder): string[] {
+  const out: string[] = [];
+  const row = (r: { item: NeedItem; more: NeedItem[] }) => out.push(r.item.key, ...r.more.map((m) => m.key));
+  if (o.next) row(o.next);
+  for (const g of o.groups) {
+    if (g.key === "yours") {
+      g.items.forEach(row);
+      g.bundles.forEach((b) => out.push(...b.keys));
+    } else if (g.key === "waiting") out.push(...g.items.map((w) => w.key));
+  }
+  for (const f of o.folded) out.push(...(f.items ?? []).map((i) => i.key), ...(f.stale ?? []).map((i) => i.key));
+  return out;
+}
+
+/** The server's order fits what the page shows: nothing put away since, no card held, nothing read after it. */
+function usable(d: ForYou, opts: Opts): boolean {
+  const o = d.order;
+  if (!o || d.fallback || (d.extra_rows ?? 0) > 0) return false;
+  const keys = keysOf(o);
+  if (opts.hidden?.size && keys.some((k) => opts.hidden?.has(k))) return false;
+  // A card held first while it is still there: the page keeps it in place.
+  if (opts.keep && opts.keep !== o.next?.item.key && keys.includes(opts.keep)) return false;
+  return true;
+}
+
+/** The server's order as the page's own shapes. */
+function fromServer(d: ForYou, o: ServerOrder): { moves: Moves; turns: Turns } {
+  const yours = o.groups.find((g) => g.key === "yours") as Extract<ServerOrder["groups"][number], { key: "yours" }> | undefined;
+  const waiting = o.groups.find((g) => g.key === "waiting") as Extract<ServerOrder["groups"][number], { key: "waiting" }> | undefined;
+  const working = o.groups.find((g) => g.key === "working") as Extract<ServerOrder["groups"][number], { key: "working" }> | undefined;
+  const all = new Map<string, NeedItem>();
+  for (const l of [d.needs.fix ?? [], d.needs.asks, d.needs.returned, d.needs.reviews]) for (const i of l) if (!all.has(i.key)) all.set(i.key, i);
+  const bundles: Bundle[] = (yours?.bundles ?? []).map((b) => ({ ...b, items: b.keys.flatMap((k) => (all.has(k) ? [all.get(k) as NeedItem] : [])) }));
+  const rows: YourRow[] = (yours?.items ?? []).map((r) => ({ move: { item: r.item, more: r.more ?? [] }, group: r.group }));
+  const next: Moves["next"] = o.next ? { move: { item: o.next.item, more: o.next.more ?? [] }, group: o.next.group, reason: o.next.why } : null;
+  const fold = (k: string) => o.folded.find((f) => f.key === k);
+  const groups = ORDER.map((id) => ({
+    id,
+    title: GROUP_TITLE[id],
+    items: [...rows.filter((r) => r.group === id).map((r) => r.move), ...(id === "security" ? bundles.flatMap((b) => b.items.map((item) => ({ item, more: [] }))) : [])],
+  })).filter((g) => g.items.length > 0);
+  const moves: Moves = {
+    next,
+    groups,
+    suggested: fold("suggested")?.items ?? [],
+    count: o.counts.needs,
+    stale: fold("later")?.stale ?? [],
+    waiting: waiting?.items ?? [],
+    later: d.later,
+  };
+  const turns: Turns = {
+    next,
+    yours: rows,
+    bundles,
+    waiting: waiting?.items ?? [],
+    summaries: waiting?.summaries ?? [],
+    working: working?.items ?? [],
+    count: o.counts.needs,
+  };
+  return { moves, turns };
+}
+
+/**
+ * The page's rows and groups: the server's order when it fits what the page
+ * shows (see `usable`), else the page's own. `named` fills in a stuck
+ * ticket's title for the page's own order (the server's has it already).
+ */
+export function arrangeForYou(d: ForYou, opts: Opts = {}, named: (d: ForYou) => ForYou = (x) => x): { moves: Moves; turns: Turns; server: boolean } {
+  if (usable(d, opts)) {
+    const later = opts.hidden?.size ? d.later.filter((l) => !opts.hidden?.has(l.key)) : d.later;
+    const r = fromServer({ ...d, later }, d.order as ServerOrder);
+    return { ...r, server: true };
+  }
+  const moves = arrangeMoves(named(d), opts);
+  return { moves, turns: arrangeTurns(d, moves), server: false };
 }
