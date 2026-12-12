@@ -160,7 +160,7 @@ export function ApprovalCard({
             </div>
             <p className="text-xs text-fg-muted">
               Answer {relativeTime(a.expires_at)}, or CoderHelm stops without doing it.
-              {can.always ? " “Always allow” adds a rule you can see and remove on the Agent permissions page." : ""}
+              {can.always ? " “Always allow” adds a rule you can see and remove on the Agent approvals page in Settings." : ""}
             </p>
           </div>
         ) : (

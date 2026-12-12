@@ -39,7 +39,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { CheckIcon, GitHubIcon, MailIcon } from "@/components/icons";
 import { buttonClass, focusRing, inputClass, linkButton, primaryButton, secondaryButton } from "@/components/ui";
 import { Page, PageHeader } from "@/components/page";
-import { Modal, modalActions } from "@/components/modal";
+import { modalActions, SidePanel } from "@/components/modal";
 import { Select as SharedSelect } from "@/components/select";
 import { SectionHeading } from "@/components/page";
 import { Menu } from "@/components/menu";
@@ -784,9 +784,8 @@ function LinkDialog({
   const github = fromGithub ? from : chosen;
 
   return (
-    <Modal
+    <SidePanel
       open
-      wide
       onOpenChange={(v) => !v && onCancel()}
       title={fromGithub ? `Link ${from.github_login} to a member` : `Link a GitHub sign-in to ${displayName(from)}`}
       description="Pick the record that is the same person. They become one member who can sign in with email or GitHub. The GitHub-only record is removed and the higher of the two roles is kept."
@@ -864,7 +863,7 @@ function LinkDialog({
         </div>
       )}
     
-    </Modal>
+    </SidePanel>
   );
 }
 

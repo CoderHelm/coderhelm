@@ -23365,14 +23365,16 @@
     },
     "speed": {
       "coderhelm": {
-        "first_review_secs": 600,
+        "first_review_of": 84,
+        "first_review_secs": 27000,
         "half_secs": 81000,
         "merged": 84,
         "p90_secs": 127800
       },
       "days": 28,
       "people": {
-        "first_review_secs": 24600,
+        "first_review_of": 106,
+        "first_review_secs": 27600,
         "half_secs": 82800,
         "merged": 120,
         "p90_secs": 126000

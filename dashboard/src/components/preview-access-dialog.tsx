@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { api, type PreviewAccess, type PreviewAccessKind } from "@/lib/api";
 import { SecretInput } from "./field";
-import { Modal, ModalFooter } from "./modal";
+import { ModalFooter } from "./modal";
 import { Select } from "./select";
 import { inputClass, primaryButton, secondaryButton } from "./ui";
 
@@ -35,14 +35,30 @@ const KINDS: { value: PreviewAccessKind; label: string }[] = [
   { value: "basic", label: "A user name and password" },
 ];
 
-export function PreviewAccessDialog({
+/** What is set in a line, for the repository panel's overview. */
+export function previewSummary(a: PreviewAccess | null): string {
+  if (!a) return "";
+  if (!a.configured) return "Nothing set. CoderHelm finds each preview on its own.";
+  const by: Record<string, string> = { header: "a header", query: "a query parameter", basic: "a user name and password" };
+  const where = a.address ? "Address set" : "Found on its own";
+  return a.kind && a.kind !== "none" ? `${where}, protected by ${by[a.kind] ?? "a secret"}` : `${where}, not protected`;
+}
+
+/**
+ * The preview access form, drawn inside the repository panel: its buttons go
+ * to the panel's pinned footer. `onDone` runs after a save or a removal,
+ * `onCancel` on Cancel; `onDirtyChange` tells the panel there are changes.
+ */
+export function PreviewAccessForm({
   repo,
-  open,
-  onOpenChange,
+  onDone,
+  onCancel,
+  onDirtyChange,
 }: {
   repo: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onDone: (a: PreviewAccess) => void;
+  onCancel: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [saved, setSaved] = useState<PreviewAccess | null>(null);
   const [address, setAddress] = useState("");
@@ -57,9 +73,8 @@ export function PreviewAccessDialog({
   const [error, setError] = useState("");
   const ids = { address: useId(), kind: useId(), single: useId(), user: useId(), h0: useId(), h1: useId(), v0: useId(), v1: useId() };
 
-  // Each opening reads what is saved; the secret is never sent back.
+  // Reads what is saved; the secret is never sent back.
   useEffect(() => {
-    if (!open) return;
     setError("");
     setSaved(null);
     setNames(["", ""]);
@@ -74,7 +89,7 @@ export function PreviewAccessDialog({
         setKind(a.kind ?? "none");
       })
       .catch(() => setError("Couldn't load the preview access. Try again."));
-  }, [open, repo]);
+  }, [repo]);
 
   const problem = templateProblem(address);
   const keepsSecret = !!saved?.secret_set && saved?.kind === kind;
@@ -97,7 +112,8 @@ export function PreviewAccessDialog({
       const s = secret();
       const a = await api.savePreviewAccess(repo, { kind, address: address.trim(), secret: s || undefined });
       setSaved(a);
-      onOpenChange(false);
+      onDirtyChange?.(false);
+      onDone(a);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Couldn't save. Try again.");
     }
@@ -109,31 +125,36 @@ export function PreviewAccessDialog({
     setError("");
     try {
       await api.deletePreviewAccess(repo);
-      onOpenChange(false);
+      onDirtyChange?.(false);
+      onDone({ configured: false, repo });
     } catch {
       setError("Couldn't remove the preview access. Try again.");
     }
     setBusy(false);
   };
 
+  const dirty =
+    !!saved &&
+    (address !== (saved.address ?? "") || kind !== (saved.kind ?? "none") || !!secret());
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+
   const secretHint = keepsSecret ? "Saved. Enter a new one to replace it." : "";
 
   return (
-    <Modal
-      open={open}
-      onOpenChange={(v) => !busy && onOpenChange(v)}
-      testId="preview-access-dialog"
-      title={`Preview access for ${repo}`}
-      description="CoderHelm finds each pull request's preview on its own, in the commit's deployments, deploy statuses, preview checks and bot comments, and checks the changed pages there. Set this only when nothing publishes the preview's address, or when the preview asks for a sign-in."
-    >
       <form
         id="preview-access-form"
+        data-testid="preview-access-dialog"
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!problem) void save();
         }}
       >
+        <p className="text-sm text-fg-muted">
+          CoderHelm finds each pull request&apos;s preview on its own, in the commit&apos;s deployments, deploy statuses,
+          preview checks and bot comments, and checks the changed pages there. Set this only when nothing publishes the
+          preview&apos;s address, or when the preview asks for a sign-in.
+        </p>
         <div>
           <label htmlFor={ids.address} className="mb-1 block text-sm font-medium text-fg">
             Preview address <span className="font-normal text-fg-subtle">(optional)</span>
@@ -217,11 +238,11 @@ export function PreviewAccessDialog({
         )}
         <ModalFooter>
           {saved?.configured && (
-            <button type="button" onClick={remove} disabled={busy} className={secondaryButton}>
+            <button type="button" onClick={remove} disabled={busy} className={`${secondaryButton} sm:mr-auto`}>
               Remove
             </button>
           )}
-          <button type="button" onClick={() => onOpenChange(false)} disabled={busy} className={secondaryButton}>
+          <button type="button" onClick={onCancel} disabled={busy} className={secondaryButton}>
             Cancel
           </button>
           <button type="submit" form="preview-access-form" disabled={busy || !!problem} className={primaryButton}>
@@ -229,6 +250,5 @@ export function PreviewAccessDialog({
           </button>
         </ModalFooter>
       </form>
-    </Modal>
   );
 }

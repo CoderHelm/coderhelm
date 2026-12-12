@@ -99,7 +99,7 @@ function Setup() {
     <Page>
       <div className="mb-6">
         <PageHeader
-          title="Setup checks"
+          title="Install checks"
           lead={progress ? `${progress.done} of ${progress.total} required steps done. The install checks itself each time this page opens, and anything that needs a fix says how.` : "What is left to set up on this install. It checks itself each time this page opens, and anything that needs a fix says how."}
         />
       </div>

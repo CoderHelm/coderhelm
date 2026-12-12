@@ -6,6 +6,7 @@
 // the counts worth opening, small and only when there is something to open.
 // How it is worked out sits behind one disclosure.
 
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cardClass } from "@/components/page";
 import { focusRing } from "@/components/ui";
 import type { CourseData } from "@/lib/navigator";
@@ -150,12 +151,12 @@ export function PaceChart({ curve, total, mine, endsAt }: { curve: Curve; total:
   const donePts = [[0, 0], ...curve.done.slice(0, today).map((v, d) => [d + 1, v]), [now, doneNow]];
   const line = (pts: number[][]) => pts.map(([b, v]) => `${X(b).toFixed(2)},${Y(v).toFixed(2)}`).join(" ");
   const likelyPts = proj ? [[now, doneNow], ...proj.likely.map((v, j) => [today + j + 1, v])] : [];
-  const band = proj
-    ? [[now, doneNow], ...proj.high.map((v, j) => [today + j + 1, v]), ...proj.low.map((v, j) => [today + j + 1, v]).reverse()]
-    : [];
+  const highPts = proj ? [[now, doneNow], ...proj.high.map((v, j) => [today + j + 1, v])] : [];
+  const lowPts = proj ? [[now, doneNow], ...proj.low.map((v, j) => [today + j + 1, v])] : [];
+  const band = proj ? [...highPts, ...[...lowPts].reverse()] : [];
   const whose = mine ? "Your past sprints" : "The team\u2019s past sprints";
   const end = proj ? proj.likely[proj.likely.length - 1] : null;
-  const label = `Tickets done by working day: ${doneNow} of ${total} by today${proj ? `; past sprints went on to about ${end} by the end (${proj.low[proj.low.length - 1]} to ${proj.high[proj.high.length - 1]})` : ""}.`;
+  const label = `Tickets done by working day: ${doneNow} of ${total} by today${proj ? `; past sprints went on to about ${end} by the end (${proj.low[proj.low.length - 1]} to ${proj.high[proj.high.length - 1]})` : ""}. Use the left and right arrow keys to read each day.`;
   // The axis ends where the sprint does: its own end date when it is known.
   const endMs = endsAt ? Date.parse(endsAt) : NaN;
   const endText = Number.isFinite(endMs) ? new Date(endMs).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : shortDay(curve.days[n - 1]);
@@ -165,6 +166,37 @@ export function PaceChart({ curve, total, mine, endsAt }: { curve: Curve; total:
     { b: now, text: "Today", id: "today" },
     { b: n, text: endText, id: "last" },
   ].filter((t) => t.id === "today" || Math.abs(X(t.b) - X(now)) > 16);
+
+  // The day being read: by pointer, by touch or by the arrow keys.
+  const [at, setAt] = useState<number | null>(null);
+  const plot = useRef<SVGSVGElement>(null);
+  const dayAt = (clientX: number) => {
+    const r = plot.current?.getBoundingClientRect();
+    if (!r || r.width <= 0) return null;
+    return Math.min(n - 1, Math.max(0, Math.floor(((clientX - r.left) / r.width) * n)));
+  };
+  const onPointer = (e: PointerEvent<SVGSVGElement>) => setAt(dayAt(e.clientX));
+  const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
+    const step: Record<string, (d: number) => number> = { ArrowLeft: (d) => d - 1, ArrowRight: (d) => d + 1, Home: () => 0, End: () => n - 1 };
+    if (e.key === "Escape") return setAt(null);
+    const f = step[e.key];
+    if (!f) return;
+    e.preventDefault();
+    setAt((d) => Math.min(n - 1, Math.max(0, f(d ?? today))));
+  };
+  // Where the read day's point is, and what it says.
+  const read =
+    at == null
+      ? null
+      : at < today
+        ? { b: at + 1, v: curve.done[at] ?? 0, lines: [`${curve.done[at] ?? 0} done`] }
+        : at === today
+          ? { b: now, v: doneNow, lines: [`${doneNow} done so far`] }
+          : proj
+            ? { b: at + 1, v: proj.likely[at - today], lines: [`About ${proj.likely[at - today]} done`, `Past sprints: ${proj.low[at - today]} to ${proj.high[at - today]}`] }
+            : null;
+  const right = read ? X(read.b) > 55 : false;
+
   /** A dot on a line, with its value beside it, placed in the plot's own percentages. */
   const Dot = ({ b, v, id, side }: { b: number; v: number; id: string; side: "above" | "left" }) => (
     <span className="pointer-events-none absolute" style={{ left: `${X(b)}%`, top: `${Y(v)}%` }} data-testid={id}>
@@ -176,30 +208,59 @@ export function PaceChart({ curve, total, mine, endsAt }: { curve: Curve; total:
     <figure className="m-0" data-testid="navigator-chart">
       <p className="text-xs text-fg-muted">Tickets done, by working day</p>
       <div className="relative mr-4 mt-3 h-36">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="absolute inset-0 h-full w-full overflow-visible">
-          <line x1={0} x2={100} y1={Y(total)} y2={Y(total)} className="stroke-fg-subtle" strokeWidth={1} strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+        <svg
+          ref={plot}
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={label}
+          tabIndex={0}
+          onPointerMove={onPointer}
+          onPointerDown={onPointer}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setAt(null)}
+          onKeyDown={onKey}
+          onFocus={() => setAt((d) => d ?? today)}
+          onBlur={() => setAt(null)}
+          className={`absolute inset-0 h-full w-full cursor-crosshair touch-pan-y overflow-visible rounded-sm ${focusRing}`}
+          data-testid="navigator-chart-plot"
+        >
+          {/* Every working day is a hit area as tall as the chart. */}
+          {curve.days.map((s, d) => (
+            <rect key={s} x={X(d)} y={0} width={100 / n} height={100} fill="transparent" data-day={d} />
+          ))}
           <line x1={0} x2={100} y1={96} y2={96} className="stroke-line-strong" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-          {proj && <line x1={X(now)} x2={X(now)} y1={4} y2={96} className="stroke-line-strong" strokeWidth={1} vectorEffect="non-scaling-stroke" />}
-          {proj && <polygon points={line(band)} className="fill-chart-1" fillOpacity={0.3} data-testid="navigator-chart-band" />}
-          {proj && <polyline points={line(likelyPts)} fill="none" className="stroke-chart-1" strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" data-testid="navigator-chart-likely" />}
-          <polyline points={line(donePts)} fill="none" className="stroke-chart-1" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" data-testid="navigator-chart-done" />
-          {curve.days.map((s, d) => {
-            const v = d < today ? curve.done[d] : d === today ? doneNow : null;
-            const j = d - today;
-            const tip = v != null && d <= today ? `${day(s)}: ${v} done` : proj ? `${day(s)}: about ${proj.likely[j]} done (${proj.low[j]} to ${proj.high[j]})` : day(s);
-            return (
-              <rect key={s} x={X(d)} y={0} width={100 / n} height={100} fill="transparent">
-                <title>{tip}</title>
-              </rect>
-            );
-          })}
+          <line x1={0} x2={100} y1={Y(total)} y2={Y(total)} className="stroke-fg-muted" strokeWidth={1.5} strokeDasharray="2 3" vectorEffect="non-scaling-stroke" data-testid="navigator-chart-total-line" />
+          {proj && <line x1={X(now)} x2={X(now)} y1={4} y2={96} className="stroke-line-emphasis" strokeWidth={1} vectorEffect="non-scaling-stroke" />}
+          {proj && <polygon points={line(band)} className="fill-accent" fillOpacity={0.2} data-testid="navigator-chart-band" />}
+          {proj && <polyline points={line(highPts)} fill="none" className="stroke-accent" strokeOpacity={0.7} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
+          {proj && <polyline points={line(lowPts)} fill="none" className="stroke-accent" strokeOpacity={0.7} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
+          {proj && <polyline points={line(likelyPts)} fill="none" className="stroke-accent" strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" data-testid="navigator-chart-likely" />}
+          <polyline points={line(donePts)} fill="none" className="stroke-chart-1" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" data-testid="navigator-chart-done" />
         </svg>
-        {/* The sprint's tickets, named at the end of their line. */}
-        <span className="absolute -right-4 -translate-y-1/2 text-xs text-fg-muted text-numeric" style={{ top: `${Y(total)}%` }} data-testid="navigator-chart-total">
+        {/* Labels sit over the plot but never take the pointer from it. */}
+        <span className="pointer-events-none absolute -right-4 -translate-y-1/2 text-xs text-fg-muted text-numeric" style={{ top: `${Y(total)}%` }} data-testid="navigator-chart-total">
           {total}
         </span>
         <Dot b={now} v={doneNow} id="navigator-chart-now" side="above" />
         {proj && end != null && <Dot b={n} v={end} id="navigator-chart-end" side="left" />}
+        {read && at != null && (
+          <>
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-[4%] top-0 w-px bg-fg-muted" style={{ left: `${X(read.b)}%` }} data-testid="navigator-chart-guide" />
+            <span aria-hidden="true" className="pointer-events-none absolute -ml-1.5 -mt-1.5 h-3 w-3 rounded-full border-2 border-fg-strong bg-chart-1" style={{ left: `${X(read.b)}%`, top: `${Y(read.v)}%` }} />
+            <div
+              role="status"
+              className={`pointer-events-none absolute top-0 z-10 w-max max-w-48 rounded-md border border-line-strong bg-raised px-2.5 py-1.5 text-xs shadow-lg ${right ? "-translate-x-full -ml-2" : "ml-2"}`}
+              style={{ left: `${X(read.b)}%` }}
+              data-testid="navigator-chart-tip"
+            >
+              <p className="font-medium text-fg-strong">{day(curve.days[at])}</p>
+              {read.lines.map((l) => (
+                <p key={l} className="text-fg-secondary text-numeric">{l}</p>
+              ))}
+              <p className="text-fg-muted text-numeric">{total} tickets in the sprint</p>
+            </div>
+          </>
+        )}
       </div>
       <div className="relative mr-4 mt-1 h-4 text-xs text-fg-muted" aria-hidden="true">
         {ticks.map((t) => (
@@ -210,26 +271,30 @@ export function PaceChart({ curve, total, mine, endsAt }: { curve: Curve; total:
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted" data-testid="navigator-chart-legend">
         <li className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-chart-1" />
+          <svg aria-hidden="true" viewBox="0 0 16 8" className="h-2 w-4">
+            <line x1={0} x2={16} y1={4} y2={4} className="stroke-chart-1" strokeWidth={2.5} />
+          </svg>
           Done so far
         </li>
         {proj && (
           <li className="inline-flex items-center gap-1.5">
             <svg aria-hidden="true" viewBox="0 0 16 8" className="h-2 w-4">
-              <line x1={0} x2={16} y1={4} y2={4} className="stroke-chart-1" strokeWidth={2} strokeDasharray="4 2" />
+              <line x1={0} x2={16} y1={4} y2={4} className="stroke-accent" strokeWidth={2} strokeDasharray="5 3" />
             </svg>
             {whose} from here
           </li>
         )}
         {proj && (
           <li className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2.5 w-4 rounded-sm bg-chart-1/30" />
+            <svg aria-hidden="true" viewBox="0 0 16 10" className="h-2.5 w-4">
+              <rect x={0.5} y={0.5} width={15} height={9} rx={1.5} className="fill-accent stroke-accent" fillOpacity={0.2} strokeOpacity={0.7} strokeWidth={1} />
+            </svg>
             Range of {mine ? "your" : "the team\u2019s"} past sprints
           </li>
         )}
         <li className="inline-flex items-center gap-1.5">
           <svg aria-hidden="true" viewBox="0 0 16 8" className="h-2 w-4">
-            <line x1={0} x2={16} y1={4} y2={4} className="stroke-fg-subtle" strokeWidth={1} strokeDasharray="2 3" />
+            <line x1={0} x2={16} y1={4} y2={4} className="stroke-fg-muted" strokeWidth={1.5} strokeDasharray="2 3" />
           </svg>
           Tickets in the sprint
         </li>

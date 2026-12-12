@@ -15,6 +15,17 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **A short answer an app can act on.** `for_you` now answers with the next thing, why it is first and how to do it (the tool to call, such as `for_you_give` or `for_you_nudge`, or a link), then one line per row and a line for each folded section. See [MCP](/mcp).
 - **Stuck work in the same order.** Work Navigator finds stuck for you is ranked with everything else when the page opens, not added after it.
 
+## December 11, 2026: The sprint chart reads day by day
+
+- **Every day answers.** On Navigator's forecast chart, hover or tap any working day, or focus the chart and use the arrow keys. A guide line and a note show the date, what was done or is likely done, the range of past sprints and the sprint's tickets.
+- **Easier to see.** The likely line, the range of past sprints with its edges, and the line for the sprint's tickets all stand out more clearly against the card.
+
+## December 11, 2026: Long forms and a repository's settings open on the right
+
+- **A side panel for long forms.** Adding or editing a webhook endpoint, a custom role and a repository's settings now open in a panel on the right, beside the page they change, with Cancel and the main button always at the bottom. Short questions stay small dialogs in the middle. Closing a form with changes asks before it throws them away. On a phone the panel fills the screen.
+- **Webhook events in plain words.** The events are grouped (Runs, Pull requests, Reviews…) with a count picked in each, a box for a whole group, and each event's plain description first with its type beside it. **All events** is one switch.
+- **Repositories, one line each.** Each repository shows its status and its type. Click one to turn it on or off, set its type, and set up its staging content, preview access and codegen environment, each with a line on what it is for. See [Connect GitHub](/getting-started/github/#choose-repositories-and-roles).
+
 ## December 11, 2026: Data fixed at its source, every planned repository opened, short descriptions
 
 - **Data problems are fixed where the data comes from.** The planner and the coder exclude a record that should not show anywhere in the sync that brings it in, by its ID, never with a website filter or a guess from its shape. The reviewer holds a change that filters a page of results the API already paginated, or hides a record the ticket names by its schedule or a name pattern, and names the input that breaks it.
@@ -27,6 +38,15 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Ready when the run finishes.** CoderHelm's own review never keeps a finished run's pull request a draft. What it still raises is listed under **Review notes** and the pull request is marked ready for your reviewer. Pull requests already left a draft this way are marked ready on the first check after the update ([#1096](https://github.com/CoderHelm/coderhelm-platform/pull/1096)).
 - **Only what is true.** A run page never says CoderHelm is fixing something, or waiting on a check, when nothing is running. A draft that waits on CoderHelm says what it waits on, and never shows an empty "What to do".
 - **Reviews follow what blocks.** A review that approves and finds nothing blocking no longer asks for changes because of an earlier comment alone. When two reviews ask for opposite changes, CoderHelm stops going back and forth and leaves the choice to your team.
+
+## December 11, 2026: Settings is shorter, with one place for each thing
+
+- **14 entries instead of 20.** Settings now has your account, then three groups: **Team**, **Agents** and **Connections**. A self-hosted install adds one entry, **This install**, in place of four.
+- **One place for each thing.** **Connected accounts** listed the MCP servers that **Integrations** already showed, so they are one list now, under **Integrations**, **MCP servers**. **Connected AI apps** listed the same apps as **AI tools**, which also shows how to set each one up, so it is one page now. People who manage API keys remove anyone's app there.
+- **What you use day to day moved to where you use it.** **Skills** is a tab of **Knowledge**. **Alert routes** is a tab of **Logs**, beside the alerts it routes.
+- **Pages that belong together are tabs of one entry.** **Your account** holds **Notifications** and **Security**. **Webhooks** holds **Endpoints** and **Deliveries**. **This install** holds **Version and updates**, **Install checks**, **Sign-in apps** and **Email**. The overview names each entry's tabs.
+- **Clearer names.** **Workflow** is now **Pull requests and plans**, **Agent permissions** is **Agent approvals**, **Token limit** is **Token limits**, **Setup checks** is **Install checks**, and **Outgoing webhooks** is **Webhooks**. **Find a setting** still finds each page by its old name.
+- **Old addresses still work.** They open the page in its new place. See [Settings](/concepts/settings/).
 
 ## December 11, 2026: Insights on the Pull requests overview, in place of "Is it getting better"
 
