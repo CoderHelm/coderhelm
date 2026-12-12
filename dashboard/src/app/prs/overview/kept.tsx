@@ -222,7 +222,7 @@ function Rework({ r }: { r: NonNullable<OverviewKept["rework"]> }) {
   );
 }
 
-function SpeedRow({ who, s, max, color }: { who: string; s: KeptSpeedSide | null; max: number; color: string }) {
+function SpeedRow({ who, s, max, color, days }: { who: string; s: KeptSpeedSide | null; max: number; color: string; days: number }) {
   if (!s || s.half_secs == null) {
     return (
       <div className="py-2 text-sm">
@@ -231,21 +231,34 @@ function SpeedRow({ who, s, max, color }: { who: string; s: KeptSpeedSide | null
       </div>
     );
   }
-  const first = s.first_review_secs != null ? Math.min(s.first_review_secs, s.half_secs) : null;
-  const tip = `${who}: half merge within ${durWords(s.half_secs)}; 9 in 10 within ${durWords(s.p90_secs)}${first != null ? `; half get a first review within ${durWords(s.first_review_secs)}` : ""}. ${s.merged} merged.`;
+  const first = s.first_review_secs ?? null;
+  // The lighter part of the bar: the wait for a person's first review, never wider than the bar itself.
+  const lighter = first != null ? Math.min(first, s.half_secs) : null;
   return (
-    <div className="py-2" title={tip} data-testid={`speed-${who === "People" ? "people" : "coderhelm"}`} aria-label={tip}>
+    <div className="py-2" data-testid={`speed-${who === "People" ? "people" : "coderhelm"}`}>
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="text-fg-secondary">{who}</span>
         <span className="tabular-nums text-fg">{durWords(s.half_secs)}</span>
       </div>
-      <div className="mt-1 flex h-2.5 overflow-hidden rounded-full bg-hover" style={{ width: `${Math.max(6, (s.half_secs / max) * 100)}%` }}>
-        {first != null && <span className="h-full border-r-2 border-surface" style={{ width: `max(10px, ${(first / s.half_secs) * 100}%)`, background: color, opacity: 0.4 }} data-testid="speed-first" />}
+      <div className="mt-1 flex h-2.5 overflow-hidden rounded-full bg-hover" style={{ width: `${Math.max(6, (s.half_secs / max) * 100)}%` }} aria-hidden="true">
+        {lighter != null && <span className="h-full border-r-2 border-surface" style={{ width: `max(10px, ${(lighter / s.half_secs) * 100}%)`, background: color, opacity: 0.4 }} data-testid="speed-first" />}
         <span className="h-full flex-1" style={{ background: color }} />
       </div>
-      <p className="mt-1 text-xs text-fg-muted">
-        {first != null ? `Waited ${durWords(s.first_review_secs)} for a first review (the lighter part). ` : ""}9 in 10 within {durWords(s.p90_secs)}.
-      </p>
+      <div className="mt-1 space-y-0.5 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="speed-words">
+        <p>
+          Usually merged within <span className="text-fg-secondary">{durWords(s.half_secs)}</span> (the middle pull request). Most (9 in 10) within {durWords(s.p90_secs)}.
+        </p>
+        <p>
+          {first != null
+            ? `First review by a person: usually within ${durWords(first)} (the lighter part of the bar).`
+            : s.first_review_of != null
+              ? "Too few were reviewed by a person to say how long that takes."
+              : ""}
+        </p>
+        <p>
+          Out of {s.merged} merged in the last {days} days.
+        </p>
+      </div>
     </div>
   );
 }
@@ -254,10 +267,10 @@ function Speed({ s }: { s: NonNullable<OverviewKept["speed"]> }) {
   const max = Math.max(s.people?.half_secs ?? 0, s.coderhelm?.half_secs ?? 0, 1);
   return (
     <div className={cardClass} data-testid="kept-speed">
-      <h3 className="text-sm font-medium text-fg-muted">Ready to merged, last {s.days} days (median)</h3>
+      <h3 className="text-sm font-medium text-fg-muted">From ready for review to merged</h3>
       <div className="mt-1 divide-y divide-line">
-        <SpeedRow who="People" s={s.people} max={max} color={SERIES.first} />
-        <SpeedRow who="CoderHelm" s={s.coderhelm} max={max} color={SERIES.second} />
+        <SpeedRow who="People" s={s.people} max={max} color={SERIES.first} days={s.days} />
+        <SpeedRow who="CoderHelm" s={s.coderhelm} max={max} color={SERIES.second} days={s.days} />
       </div>
     </div>
   );

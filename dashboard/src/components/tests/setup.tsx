@@ -18,7 +18,7 @@ import { CodeBlock } from "@/components/code-block";
 import { Disclosure } from "@/components/disclosure";
 import { CheckIcon, ExternalLinkIcon } from "@/components/icons";
 import { SetupChecklist, type SetupItem as Item } from "@/components/setup-checklist";
-import { Modal, modalActions } from "@/components/modal";
+import { modalActions, SidePanel } from "@/components/modal";
 import { Segmented } from "@/components/segmented";
 import { Code } from "@/components/settings/code";
 import { StatusPill } from "@/components/status-pill";
@@ -433,9 +433,8 @@ function PreviewDialog({
   };
 
   return (
-    <Modal
+    <SidePanel
       open
-      wide
       returnFocus={returnFocus}
       onOpenChange={(o) => !o && onClose()}
       title={ask.repair ? "Fix the results upload" : "Create setup PR"}
@@ -476,7 +475,7 @@ function PreviewDialog({
           <p className="text-sm text-fg-subtle">Only these lines change. Comments, order and every other job stay as they are.</p>
         </div>
       )}
-    </Modal>
+    </SidePanel>
   );
 }
 

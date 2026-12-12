@@ -16,7 +16,7 @@ CoderHelm also receives webhooks: from its GitHub App, its Jira app, Jira webhoo
 
 ### Add an endpoint
 
-An admin opens **Settings**, then **Webhooks**, and chooses **Add endpoint**: an `https://` address, a description, and the events to send (or all of them). Or use the API with a key that has the `webhooks` scope:
+An admin opens **Settings**, then **Webhooks**, and chooses **Add endpoint**: an `https://` address, a description, and the events to send. **All events** is on at first and includes kinds added later; turn it off to pick events by group, each named in plain words with its event type beside it. Or use the API with a key that has the `webhooks` scope:
 
 ```bash
 curl -X POST https://api.coderhelm.com/api/webhooks/endpoints \

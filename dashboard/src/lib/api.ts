@@ -2769,7 +2769,10 @@ export interface KeptSpeedSide {
   merged: number;
   half_secs: number | null;
   p90_secs: number | null;
+  /** How long until a person's first review (CoderHelm's own review never counts); null on fewer than 5. */
   first_review_secs: number | null;
+  /** How many of them a person reviewed; absent from older servers. */
+  first_review_of?: number;
 }
 
 /** One pull request behind an insight, with what to say beside it. */

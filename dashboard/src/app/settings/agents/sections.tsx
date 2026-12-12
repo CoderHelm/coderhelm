@@ -9,7 +9,7 @@ import {
   actorLabel, decidedByText, ruleWhat, ruleWhere, rulesFor,
   type AgentEvent, type AgentKey, type Autonomy, type CallKind, type Decision, type PolicyView, type Risk, type Rule, type Scope, type TestResult,
 } from "@/lib/agent-policy";
-import { Modal } from "@/components/modal";
+import { Modal, SidePanel } from "@/components/modal";
 import { Segmented } from "@/components/segmented";
 import { StatusPill } from "@/components/status-pill";
 import { Callout } from "@/components/callout";
@@ -396,7 +396,7 @@ function AddRuleDialog({
   const needsRepo = s === "repo" && !repo;
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Add a rule" description="Leave a field empty to match anything." wide>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="Add a rule" description="Leave a field empty to match anything.">
       <form
         className="space-y-4"
         onSubmit={async (e) => {
@@ -510,7 +510,7 @@ function AddRuleDialog({
           <button type="submit" disabled={needsRepo || !!capped} className={buttonClass("primary")}>Add rule</button>
         </div>
       </form>
-    </Modal>
+    </SidePanel>
   );
 }
 
