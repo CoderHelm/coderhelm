@@ -115,6 +115,8 @@ A team that wants every review written on the strongest model sets `review_model
 
 When auto-merge is on, CoderHelm merges only the exact commit it reviewed and approved, and only after CI passes. A new push means a new review. If anyone stops it, it stays stopped until a person re-arms it.
 
+The **Waiting** list on the **Reviewer** page shows the pull requests auto-merge is waiting on, with what each needs next. A pull request leaves it as soon as it is merged or closed, however that happened: by auto-merge, by a person on GitHub or through a merge queue. Done shows who merged it. Every few minutes CoderHelm also checks the waiting pull requests against GitHub, so one whose merge or close it never heard about still leaves the list, and a check that passed since shows as passing. The page says when that last happened.
+
 ## It learns from pushback
 
 When someone disagrees with a review (replies under a comment, dismisses the review, merges anyway, or closes the pull request unmerged), CoderHelm waits ten quiet minutes and then decides whether the review was wrong. If it was, it writes one general lesson for that repository or the whole team, and uses it in later reviews. Admins can read and delete lessons on the **Reviewer** page. People can also rate any review with a thumbs up or down.

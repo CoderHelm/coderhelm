@@ -88,6 +88,8 @@ function ReviewerPage() {
   // False when the backend has no live status (older deploy): the page is then
   // the plain list of reviews and never polls.
   const [liveOk, setLiveOk] = useState(true);
+  // When the backend last read the waiting PRs against GitHub.
+  const [syncedAt, setSyncedAt] = useState<string | undefined>(undefined);
 
   const {
     items: reviews,
@@ -107,10 +109,11 @@ function ReviewerPage() {
   const loadLive = useCallback(() => {
     const gen = ++liveGen.current;
     return api
-      .listLivePrs(repoFilter || undefined)
-      .then((prs) => {
+      .listLive(repoFilter || undefined)
+      .then(({ prs, synced_at }) => {
         if (gen !== liveGen.current) return;
         setLive(prs);
+        setSyncedAt(synced_at);
         setLiveOk(true);
       })
       .catch((e) => {
@@ -256,6 +259,7 @@ function ReviewerPage() {
         onClear={filtered ? clear : undefined}
         summary={q && !loading ? `${matched.length} of ${rows.length} loaded pull requests match` : undefined}
       />
+      {liveOk && syncedAt !== undefined && <SyncedNote at={syncedAt} />}
 
       {loading ? (
         <ListSkeleton label="Loading reviews" />
@@ -296,6 +300,21 @@ function ReviewerPage() {
         <LoadMore hasMore={!!next} loading={loadingMore} failed={moreFailed} onClick={loadMore} />
       )}
     </Page>
+  );
+}
+
+/** When the waiting list was last checked against GitHub (merged, closed and CI). */
+function SyncedNote({ at }: { at: string }) {
+  return (
+    <p className="-mt-2 mb-4 text-xs text-fg-muted" data-testid="reviewer-synced">
+      {at ? (
+        <>
+          Checked against GitHub <Time iso={at} />
+        </>
+      ) : (
+        "Not checked against GitHub yet"
+      )}
+    </p>
   );
 }
 
