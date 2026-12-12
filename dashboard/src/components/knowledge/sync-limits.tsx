@@ -5,7 +5,7 @@ import { Modal } from "@/components/modal";
 import { useToast } from "@/components/toast";
 import { buttonClass, inputClass } from "@/components/ui";
 import { errorMessage } from "@/lib/data-sources";
-import { knowledge, shortTokens, usd, type SyncSettings } from "@/lib/knowledge";
+import { knowledge, shortTokens, type SyncSettings } from "@/lib/knowledge";
 
 // The team's sync limits: how many items one connected source keeps. The
 // number is a cost choice, so the dialog says what a full source would cost
@@ -44,7 +44,6 @@ export function SyncLimits({ open, onOpenChange, onSaved }: { open: boolean; onO
           : null;
   const items = Number.isInteger(n) && n > 0 ? n : (settings?.items_per_source ?? 0);
   const tokens = settings ? items * settings.embedding.tokens_per_item : 0;
-  const cost = settings ? (tokens / 1_000_000) * settings.embedding.usd_per_million_tokens : 0;
   const canEdit = !!settings?.can_edit;
 
   const save = async () => {
@@ -135,7 +134,7 @@ export function SyncLimits({ open, onOpenChange, onSaved }: { open: boolean; onO
           </div>
           <div className="rounded-xl border border-line bg-inset p-4 text-sm text-fg-secondary" data-testid="sync-limits-estimate">
             <p>
-              A full source of {items.toLocaleString()} items takes about {shortTokens(tokens)} tokens to embed the first time (about {usd(cost)}). Later syncs embed only what changed.
+              A full source of {items.toLocaleString()} items takes about {shortTokens(tokens)} tokens to embed the first time. Later syncs embed only what changed.
             </p>
             <p className="mt-2 text-fg-muted">
               {settings.token_budget
