@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CheckIcon, ChevronRightIcon, LockIcon, SearchIcon } from "./icons";
 import { Field } from "./field";
-import { Modal, ModalFooter } from "./modal";
+import { ModalCancel, ModalFooter, SidePanel } from "./modal";
 import { useToast } from "./toast";
 import { focusRing, inputClass, linkButton, primaryButton, secondaryButton, smallSecondaryButton } from "./ui";
 import { groupCapabilities } from "@/lib/permission-groups";
@@ -157,10 +157,16 @@ export function RoleEditor({
         ? "no changes"
         : `same as ${referenceName}`;
 
+  // Typed a name or changed an ability: closing asks before dropping it.
+  const dirty =
+    !saving &&
+    (name.trim() !== (existing?.name ?? "") || description.trim() !== (existing?.description ?? "") || added.length + removed.length > 0);
+
   return (
-    <Modal
+    <SidePanel
       open
-      side
+      size="xl"
+      dirty={dirty}
       onOpenChange={(o) => !o && onClose()}
       testId="role-editor"
       title={existing ? `Edit ${existing.name}` : "New role"}
@@ -346,15 +352,13 @@ export function RoleEditor({
           <p className="order-last text-sm text-fg-muted sm:order-none sm:mr-auto" data-testid="role-footer-summary" aria-live="polite">
             {picked.size} {picked.size === 1 ? "ability" : "abilities"} · {changes}
           </p>
-          <button type="button" className={secondaryButton} onClick={onClose}>
-            Cancel
-          </button>
+          <ModalCancel />
           <button type="submit" form="role-editor-form" className={primaryButton} disabled={saving}>
             {saving ? "Saving…" : existing ? "Save role" : "Create role"}
           </button>
         </ModalFooter>
       </form>
-    </Modal>
+    </SidePanel>
   );
 }
 

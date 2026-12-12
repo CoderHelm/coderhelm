@@ -902,14 +902,16 @@
     "rework": null,
     "speed": {
       "coderhelm": {
-        "first_review_secs": 600,
+        "first_review_of": 19,
+        "first_review_secs": 25200,
         "half_secs": 75600,
         "merged": 19,
         "p90_secs": 113400
       },
       "days": 28,
       "people": {
-        "first_review_secs": 16800,
+        "first_review_of": 18,
+        "first_review_secs": 17400,
         "half_secs": 61200,
         "merged": 21,
         "p90_secs": 126000

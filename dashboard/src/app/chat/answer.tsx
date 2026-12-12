@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { CodeBlock } from "@/components/code-block";
-import { Modal } from "@/components/modal";
+import { SidePanel } from "@/components/modal";
 import { Chip } from "@/components/list";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/popover";
 import { StreamingCursor } from "@/components/streaming-cursor";
@@ -322,7 +322,7 @@ export function SourceDialog({ doc, onClose }: { doc: SourceDoc | null; onClose:
   const open = doc ? openTarget(doc) : null;
   const code = doc ? isCode(doc) : false;
   return (
-    <Modal open={!!doc} onOpenChange={(o) => !o && onClose()} title={doc?.parts[0].title ?? ""} description={doc ? whereOf(doc) : undefined} wide>
+    <SidePanel size="lg" open={!!doc} onOpenChange={(o) => !o && onClose()} title={doc?.parts[0].title ?? ""} description={doc ? whereOf(doc) : undefined}>
       {doc && (
         <div data-testid="passage" className="space-y-3">
           {doc.parts[0].authoritative && <Chip tone="success">Source of truth</Chip>}
@@ -349,7 +349,7 @@ export function SourceDialog({ doc, onClose }: { doc: SourceDoc | null; onClose:
             ))}
         </div>
       )}
-    </Modal>
+    </SidePanel>
   );
 }
 

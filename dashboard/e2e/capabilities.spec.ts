@@ -50,11 +50,17 @@ test("a member-plus-repos custom role sees the repo settings controls and can us
   await expect(page.getByRole("heading", { name: "Repositories" })).toBeVisible();
   await expect(page.getByTestId("repos-read-only")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Refresh from GitHub" })).toBeVisible();
+  // Each repository's settings open in its side panel.
+  await page.getByRole("button", { name: /^acme\/web:/ }).click();
   await expect(page.getByRole("combobox", { name: "Role of acme/web" })).toBeVisible();
+  await page.getByTestId("repo-panel").getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: /^acme\/api:/ }).click();
   const toggle = page.getByRole("switch", { name: "Let CoderHelm work on acme/api" });
   await expect(toggle).toBeEnabled();
   await toggle.click();
   await expect.poll(() => calls.some((c) => c.path === "/api/repos/acme/api" && c.method !== "GET")).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("repo-panel")).toHaveCount(0);
   // What it doesn't hold stays hidden: admin-only pages aren't in the settings list.
   await expect(settingsNav(page).getByRole("link", { name: "Repositories" })).toBeVisible();
   await expect(settingsNav(page).getByRole("link", { name: "AI models" })).toHaveCount(0);
@@ -71,8 +77,12 @@ test("a custom role without repos sees the repos read-only", async ({ page }) =>
   await page.goto("/settings/repos");
   await expect(page.getByTestId("repos-read-only")).toBeVisible();
   await expect(page.getByRole("button", { name: "Refresh from GitHub" })).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Role of acme/web" })).toHaveCount(0);
   await expect(page.getByText("Website", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^acme\/web:/ }).click();
+  await expect(page.getByRole("combobox", { name: "Role of acme/web" })).toHaveCount(0);
+  await expect(page.getByTestId("repo-panel")).toContainText("Website");
+  await page.getByTestId("repo-panel").getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: /^acme\/api:/ }).click();
   const toggle = page.getByRole("switch", { name: "Let CoderHelm work on acme/api" });
   await expect(toggle).toBeDisabled();
   expect(calls.some((c) => c.path.startsWith("/api/repos/"))).toBe(false);

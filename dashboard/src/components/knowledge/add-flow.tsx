@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Modal } from "@/components/modal";
+import { SidePanel } from "@/components/modal";
 import { Code } from "@/components/settings/code";
 import { Select } from "@/components/select";
 import { buttonClass, focusRing, inputClass, linkButton, primaryButton, secondaryButton } from "@/components/ui";
@@ -605,7 +605,7 @@ export function AddFlow({
     );
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title={title} wide={step === "pick" && kind !== "web" ? "xl" : true} footer={footer} testId="add-flow">
+    <SidePanel size={step === "pick" && kind !== "web" ? "xl" : "md"} open={open} onOpenChange={onOpenChange} title={title} footer={footer} testId="add-flow">
       <div data-step={step} data-testid="flow-step" className="animate-[kn-fade_160ms_ease-out] motion-reduce:animate-none">
         {step === "choose" && (
           <ChooseStep connectors={connectors} loadError={loadError} onRetry={loadConnectors} onChoose={(k) => choose(k)} creating={creating} />
@@ -822,7 +822,7 @@ export function AddFlow({
           />
         )}
       </div>
-    </Modal>
+    </SidePanel>
   );
 }
 

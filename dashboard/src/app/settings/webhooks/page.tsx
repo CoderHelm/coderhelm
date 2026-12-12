@@ -9,9 +9,10 @@ import { Callout } from "@/components/callout";
 import { Problem } from "@/components/problem";
 import { EmptyState } from "@/components/empty-state";
 import { Chip, List, ListRow, formatDate, formatMs, type Tone } from "@/components/list";
-import { RepeatIcon } from "@/components/icons";
 import { Field } from "@/components/field";
-import { Modal } from "@/components/modal";
+import { ModalCancel, SidePanel, modalActions } from "@/components/modal";
+import { Switch } from "@/components/settings/switch";
+import { ChevronRightIcon, RepeatIcon } from "@/components/icons";
 import { CopyButton } from "@/components/copy-button";
 import { CodeBlock } from "@/components/code-block";
 import { Disclosure } from "@/components/disclosure";
@@ -265,6 +266,36 @@ function EndpointsPage() {
 
 // ── The events picker ───────────────────────────────────────────────
 
+/** A plain on/off line: a title, a line of help and the switch. */
+function SwitchRow({
+  title,
+  help,
+  checked,
+  onChange,
+  testId,
+}: {
+  title: string;
+  help: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  testId?: string;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3">
+      <div className="min-w-0">
+        <p id={`${id}-t`} className="text-sm font-medium text-fg">
+          {title}
+        </p>
+        <p id={`${id}-h`} className="mt-0.5 text-xs text-fg-muted">
+          {help}
+        </p>
+      </div>
+      <Switch checked={checked} onChange={onChange} labelledBy={`${id}-t`} describedBy={`${id}-h`} testId={testId} />
+    </div>
+  );
+}
+
 function EventsPicker({
   types,
   error,
@@ -280,53 +311,121 @@ function EventsPicker({
 }) {
   const all = value.includes("*");
   const errId = useId();
+  const groups = types ? groupEvents(types) : [];
+  // Groups with something picked start open; the rest show one line each.
+  const [open, setOpen] = useState<Set<string>>(() => new Set(groups.filter((g) => g.types.some((t) => value.includes(t.type))).map((g) => g.group)));
+  // The catalog can arrive after the form opens: open the picked groups then.
+  useEffect(() => {
+    if (!types) return;
+    setOpen((prev) => {
+      const next = new Set(prev);
+      for (const g of groupEvents(types)) if (g.types.some((t) => value.includes(t.type))) next.add(g.group);
+      return next;
+    });
+    // Only when the catalog arrives, not on every pick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [types]);
+  const toggleGroup = (g: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(g)) next.delete(g);
+      else next.add(g);
+      return next;
+    });
+  const picked = value.filter((v) => v !== "*").length;
   return (
-    <fieldset aria-describedby={fieldError ? errId : undefined} data-testid="events-picker">
+    <fieldset aria-describedby={fieldError ? errId : undefined} data-testid="events-picker" className="space-y-3">
       <legend className="mb-1.5 text-sm font-semibold text-fg">Events</legend>
-      <label className="flex items-start gap-2.5 text-sm text-fg-secondary">
-        <input type="checkbox" className={`mt-0.5 ${focusRing}`} checked={all} onChange={(e) => onChange(e.target.checked ? ["*"] : [])} />
-        <span>
-          All events <span className="text-fg-muted">(including types added later)</span>
-        </span>
-      </label>
-      {error && <p className="mt-2 text-sm text-bad">{error}</p>}
-      {!all && !types && !error && <Skeleton className="mt-3 h-24 w-full" />}
+      <SwitchRow
+        title="All events"
+        help="Every event CoderHelm sends, including kinds added later."
+        checked={all}
+        onChange={(on) => onChange(on ? ["*"] : [])}
+        testId="all-events"
+      />
+      {error && <p className="text-sm text-bad">{error}</p>}
+      {!all && !types && !error && <Skeleton className="h-24 w-full" />}
       {!all && types && (
-        <div className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-          {groupEvents(types).map((g) => (
-            <div key={g.group} className="min-w-0">
-              <p className="mb-1 text-xs font-semibold text-fg-muted">{g.group}</p>
-              <ul className="space-y-1.5">
-                {g.types.map((t) => (
-                  <li key={t.type}>
-                    <label className="flex items-start gap-2.5 text-sm text-fg-secondary" title={t.description}>
-                      <input
-                        type="checkbox"
-                        className={`mt-0.5 ${focusRing}`}
-                        checked={value.includes(t.type)}
-                        onChange={(e) =>
-                          onChange(e.target.checked ? [...value, t.type] : value.filter((x) => x !== t.type))
-                        }
-                      />
-                      <span className="min-w-0">
-                        <Code>{t.type}</Code> <span className="text-fg-muted">{t.summary}</span>
+        <div>
+          <p className="mb-2 text-xs text-fg-muted" aria-live="polite" data-testid="events-picked">
+            {picked === 0 ? "Pick the events to send." : `${picked} ${picked === 1 ? "event" : "events"} picked`}
+          </p>
+          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+            {groups.map((g) => {
+              const inGroup = g.types.filter((t) => value.includes(t.type)).length;
+              const isOpen = open.has(g.group);
+              const listId = `${errId}-${g.group.replace(/\W+/g, "-")}`;
+              return (
+                <li key={g.group} data-testid="event-group" data-group={g.group}>
+                  <div className="flex items-center gap-3 px-3 py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={`Every ${g.group.toLowerCase()} event`}
+                      className={`h-4 w-4 shrink-0 ${focusRing}`}
+                      checked={inGroup === g.types.length}
+                      ref={(el) => {
+                        if (el) el.indeterminate = inGroup > 0 && inGroup < g.types.length;
+                      }}
+                      onChange={(e) => {
+                        const names = g.types.map((t) => t.type);
+                        const rest = value.filter((v) => !names.includes(v));
+                        onChange(e.target.checked ? [...rest, ...names] : rest);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={listId}
+                      onClick={() => toggleGroup(g.group)}
+                      className={`flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md py-1 text-left ${focusRing}`}
+                    >
+                      <span className="truncate text-sm font-medium text-fg">{g.group}</span>
+                      <span className="flex shrink-0 items-center gap-2 text-xs text-fg-muted">
+                        <span className="text-numeric">
+                          {inGroup} of {g.types.length}
+                        </span>
+                        <span className={`inline-flex transition-transform ${isOpen ? "rotate-90" : ""}`} aria-hidden="true">
+                          <ChevronRightIcon />
+                        </span>
                       </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+                    </button>
+                  </div>
+                  {isOpen && (
+                    <ul id={listId} className="space-y-1 px-3 pb-3 pl-10">
+                      {g.types.map((t) => (
+                        <li key={t.type}>
+                          <label className="flex items-start gap-2.5 rounded-md py-1" title={t.description}>
+                            <input
+                              type="checkbox"
+                              className={`mt-1 h-4 w-4 shrink-0 ${focusRing}`}
+                              checked={value.includes(t.type)}
+                              onChange={(e) => onChange(e.target.checked ? [...value, t.type] : value.filter((x) => x !== t.type))}
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-sm text-fg">{t.summary}</span>
+                              <span className="block text-data text-fg-muted">{t.type}</span>
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
       {fieldError && (
-        <p id={errId} className="mt-2 text-sm text-bad" role="alert">
+        <p id={errId} className="text-sm text-bad" role="alert">
           {fieldError}
         </p>
       )}
     </fieldset>
   );
 }
+
+const sameEvents = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 // ── Create ──────────────────────────────────────────────────────────
 
@@ -363,6 +462,8 @@ function CreateEndpointModal({
     }
   }, [open]);
 
+  const dirty = !made && !saving && (!!url.trim() || !!description.trim() || !sameEvents(events, ["*"]) || !enabled);
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!url.trim().startsWith("https://")) return setErrors({ url: "The address must start with https://" });
@@ -381,7 +482,22 @@ function CreateEndpointModal({
 
   if (made) {
     return (
-      <Modal open={open} onOpenChange={onOpenChange} title="Endpoint added" wide testId="webhook-created">
+      <SidePanel
+        open={open}
+        onOpenChange={onOpenChange}
+        title="Endpoint added"
+        testId="webhook-created"
+        footer={
+          <div className={modalActions}>
+            <Link href={endpointHref(made.endpoint.id)} className={secondaryButton}>
+              Open the endpoint
+            </Link>
+            <button type="button" className={primaryButton} onClick={() => onOpenChange(false)}>
+              Done
+            </button>
+          </div>
+        }
+      >
         <div className="space-y-4">
           <p className="text-sm text-fg-secondary">
             Events now go to <span className="wrap-anywhere text-fg">{made.endpoint.url}</span>.
@@ -398,22 +514,30 @@ function CreateEndpointModal({
             </span>
             <span className="flex shrink-0"><CopyButton text={made.secret} label="Copy secret" /></span>
           </div>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Link href={endpointHref(made.endpoint.id)} className={`${secondaryButton} ${fullWidthOnPhone}`}>
-              Open the endpoint
-            </Link>
-            <button type="button" className={`${primaryButton} ${fullWidthOnPhone}`} onClick={() => onOpenChange(false)}>
-              Done
-            </button>
-          </div>
         </div>
-      </Modal>
+      </SidePanel>
     );
   }
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Add a webhook endpoint" description="CoderHelm sends the events you pick to this address." wide>
-      <form onSubmit={submit} className="space-y-5" noValidate>
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Add a webhook endpoint"
+      description="CoderHelm sends the events you pick to this address."
+      testId="webhook-panel"
+      dirty={dirty}
+      onSubmit={submit}
+      footer={
+        <div className={modalActions}>
+          <ModalCancel />
+          <button type="submit" className={primaryButton} disabled={saving}>
+            {saving ? "Adding…" : "Add endpoint"}
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-5">
         <Field id={`${ids}-url`} label="Address" helper="An https address on the public internet." error={errors.url}>
           {(p) => (
             <input
@@ -431,25 +555,20 @@ function CreateEndpointModal({
           {(p) => <input {...p} className={inputClass} value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} />}
         </Field>
         <EventsPicker types={types} error={typesError} value={events} onChange={setEvents} fieldError={errors.events} />
-        <label className="flex items-center gap-2.5 text-sm text-fg-secondary">
-          <input type="checkbox" className={focusRing} checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-          Send events now (turn off to set it up first)
-        </label>
+        <SwitchRow
+          title="Send events now"
+          help="Turn off to set the endpoint up first; nothing is sent until you turn it on."
+          checked={enabled}
+          onChange={setEnabled}
+          testId="send-now"
+        />
         {errors.form && (
           <Callout variant="error" title="Not added">
             <p>{errors.form}</p>
           </Callout>
         )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" className={`${secondaryButton} ${fullWidthOnPhone}`} onClick={() => onOpenChange(false)}>
-            Cancel
-          </button>
-          <button type="submit" className={`${primaryButton} ${fullWidthOnPhone}`} disabled={saving}>
-            {saving ? "Adding…" : "Add endpoint"}
-          </button>
-        </div>
-      </form>
-    </Modal>
+      </div>
+    </SidePanel>
   );
 }
 
@@ -671,9 +790,27 @@ function EditEndpointModal({
     }
   };
 
+  const dirty =
+    !saving && (url.trim() !== ep.url || description.trim() !== ep.description || !sameEvents(events, ep.events));
+
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Edit endpoint" wide>
-      <form onSubmit={submit} className="space-y-5" noValidate>
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit endpoint"
+      testId="webhook-panel"
+      dirty={dirty}
+      onSubmit={submit}
+      footer={
+        <div className={modalActions}>
+          <ModalCancel />
+          <button type="submit" className={primaryButton} disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-5">
         <Field id={`${ids}-url`} label="Address" error={errors.url}>
           {(p) => <input {...p} className={monoInputClass} value={url} spellCheck={false} onChange={(e) => setUrl(e.target.value)} />}
         </Field>
@@ -686,16 +823,8 @@ function EditEndpointModal({
             <p>{errors.form}</p>
           </Callout>
         )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" className={`${secondaryButton} ${fullWidthOnPhone}`} onClick={() => onOpenChange(false)}>
-            Cancel
-          </button>
-          <button type="submit" className={`${primaryButton} ${fullWidthOnPhone}`} disabled={saving}>
-            {saving ? "Saving…" : "Save"}
-          </button>
-        </div>
-      </form>
-    </Modal>
+      </div>
+    </SidePanel>
   );
 }
 
