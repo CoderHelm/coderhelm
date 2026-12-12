@@ -4,8 +4,8 @@ import path from "node:path";
 import { learningFixture } from "./wide-data/learning";
 
 // The strategy board on the Learning page: each agent's strategies with the
-// budget factor they earned, their value per dollar, settled and provisional
-// results, and why they moved; the admin controls to retire and bring back a
+// budget factor they earned, how much of their work was kept and the tokens
+// a result used, settled and provisional results, and why they moved; the admin controls to retire and bring back a
 // strategy and to lift the hold the independent check put on every budget.
 // Every API call is answered here. Nothing reaches a real backend.
 
@@ -17,13 +17,16 @@ const row = (key: string, label: string, over: Record<string, unknown> = {}) => 
   proposed: false,
   retired: false,
   pinned: false,
+  dimension: "way",
   factor: 1,
-  per_dollar: 0.6,
-  spread: 0.1,
   settled: 20,
   provisional: 2,
   tries: 24,
-  dollars: 40,
+  kept: 15,
+  kept_of: 20,
+  kept_rate: 0.75,
+  tokens: 8_200_000,
+  tokens_per_result: 410_000,
   under_sampled: false,
   why: "",
   ...over,
@@ -36,20 +39,20 @@ function board(over: Record<string, unknown> = {}) {
         agent: "coder",
         frozen: false,
         strategies: [
-          row("standard", "Standard", { factor: 0.62, per_dollar: 0.31, why: "Retired nothing; 0.31 value per dollar against 0.52 for the best." }),
-          row("smallest_change", "Smallest change", { factor: 1.8, per_dollar: 0.74, settled: 31, provisional: 4, why: "The best value per dollar on small tickets." }),
-          row("model_lighter", "Lighter model", { model: "claude-sonnet-5-5", per_dollar: 0.9, settled: 14 }),
-          row("model_stronger", "Stronger model", { model: "claude-opus-5-5", per_dollar: 0.3, settled: 12 }),
-          row("read_first", "Read first", { retired: true, factor: 0.5, per_dollar: 0.12, retire_change: "01HZZZZZZZZZZZZZZZZZZZZZZZ", why: "0.12 value per dollar over 14 results, against 0.74 for `smallest_change`; 97% sure it is worse" }),
+          row("standard", "Standard", { factor: 0.62, kept: 13, kept_of: 20, kept_rate: 0.65 }),
+          row("smallest_change", "Smallest change", { factor: 1.8, kept: 27, kept_of: 31, kept_rate: 0.871, tokens_per_result: 240_000, settled: 31, provisional: 4, why: "Kept the most of small tickets for the tokens it used." }),
+          row("model_lighter", "Lighter model", { dimension: "model", model: "claude-sonnet-5-5", settled: 14 }),
+          row("model_stronger", "Stronger model", { dimension: "model", model: "claude-opus-5-5", settled: 12, tokens_per_result: 1_300_000 }),
+          row("read_first", "Read first", { retired: true, factor: 0.5, retire_change: "01HZZZZZZZZZZZZZZZZZZZZZZZ", why: "Stopped: Smallest change did more of the work that lasted for the tokens it used, over 14 results against 31. 97% sure it is worse." }),
         ],
       },
       {
         agent: "reviewer",
         frozen: false,
-        strategies: [row("standard", "Standard", { factor: 1.2 }), row("focused", "Focused", { under_sampled: true, per_dollar: null, settled: 2, provisional: 0, tries: 3 })],
+        strategies: [row("standard", "Standard", { factor: 1.2 }), row("focused", "Focused", { under_sampled: true, kept: 0, kept_of: 0, kept_rate: null, tokens_per_result: null, settled: 2, provisional: 0, tries: 3 })],
       },
-      { agent: "planner", frozen: false, strategies: [row("standard", "Standard"), row("fewest_tasks", "Fewest tasks", { under_sampled: true, per_dollar: null, settled: 0, provisional: 0, tries: 0 })] },
-      { agent: "plan_chat", frozen: false, strategies: [row("standard", "Standard", { per_dollar: null, settled: 0, provisional: 0 })] },
+      { agent: "planner", frozen: false, strategies: [row("standard", "Standard"), row("fewest_tasks", "Fewest tasks", { under_sampled: true, kept_rate: null, kept_of: 0, settled: 0, provisional: 0, tries: 0 })] },
+      { agent: "plan_chat", frozen: false, strategies: [row("standard", "Standard", { kept_rate: null, kept_of: 0, settled: 0, provisional: 0 })] },
       { agent: "feedback", frozen: false, strategies: [row("standard", "Standard")] },
       { agent: "alert_fix", frozen: false, strategies: [row("standard", "Standard")] },
       { agent: "security_fix", frozen: false, strategies: [row("standard", "Standard")] },
@@ -66,9 +69,10 @@ function board(over: Record<string, unknown> = {}) {
       rate: 0.08,
       tolerance: 0.25,
       sample_share: 0.1,
-      judge: { enabled: true, daily_usd: 2, spent_today_usd: 0.4, line: "Judged by a separate Claude model in a clean context." },
+      judge: { enabled: true, daily_tokens: 133_000, spent_today_tokens: 27_000, line: "Judged by a separate Claude model in a clean context." },
     },
-    attempts: { off: false, supported: false, lighter: { settled: 14, per_dollar: 0.9 }, stronger: { settled: 12, per_dollar: 0.3 }, line: "Two attempts: on when the record supports it. Last pairs: ABC-12 kept #41; ABC-9 one stopped, the other went on.", last: [] },
+    trying: { summary: "Nothing is being tried yet.", verdict_needs: 8, agents: [], second_reading: { enabled: false, daily_tokens: 200_000, spent_today_tokens: 0, line: "Off. Experiments are judged on live results only." }, settings_link: "/settings/models" },
+    attempts: { off: false, supported: false, lighter: { settled: 14 }, stronger: { settled: 12 }, line: "Two attempts: on when the record supports it. Last pairs: ABC-12 kept #41; ABC-9 one stopped, the other went on.", last: [] },
     rescore: { done: true, changed: 218 },
     proposals: [],
     ranges: { min_factor: 0.5, max_factor: 2 },
@@ -83,7 +87,7 @@ interface Backend {
 
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
   const db: Backend = { board: board(), calls: [], ...init };
-  const setting = { judge: { enabled: true, daily_usd: 2 }, attempts_off: false };
+  const setting = { judge: { enabled: true, daily_tokens: 133_000 }, attempts_off: false, second: { enabled: false, daily_tokens: 200_000 } };
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
   await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
@@ -109,10 +113,24 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       if (db.board) {
         const b = JSON.parse(JSON.stringify(db.board));
         const line = setting.judge.enabled ? "Judged by a separate Claude model in a clean context." : "The judge is off for this team: results are checked from what people and CI did alone.";
-        b.check.judge = { ...setting.judge, spent_today_usd: 0.4, line };
+        b.check.judge = { ...setting.judge, spent_today_tokens: 27_000, line };
         db.board = b;
       }
       return json(route, setting.judge);
+    }
+    if (p === "/api/settings/second-reading" && method === "PUT") {
+      db.calls.push({ method, path: p, body });
+      setting.second = { ...setting.second, ...body };
+      if (db.board) {
+        const b = JSON.parse(JSON.stringify(db.board));
+        b.trying.second_reading = {
+          ...setting.second,
+          spent_today_tokens: 0,
+          line: setting.second.enabled ? `On: up to ${setting.second.daily_tokens.toLocaleString("en-US")} tokens a day; 0 used today.` : "Off. Experiments are judged on live results only.",
+        };
+        db.board = b;
+      }
+      return json(route, setting.second);
     }
     if (p === "/api/settings/two-attempts" && method === "PUT") {
       db.calls.push({ method, path: p, body });
@@ -154,7 +172,7 @@ async function noSideways(page: Page) {
   expect(overflow, "the page scrolls sideways").toBeLessThanOrEqual(0);
 }
 
-test("shows every agent's strategies with their budget, value per dollar and results", async ({ page }) => {
+test("shows every agent's strategies with their budget, what was kept, the tokens and the results, never dollars", async ({ page }) => {
   await mockApi(page);
   await page.goto("/learning?view=details&section=strategies");
   const b = page.getByTestId("strategy-board");
@@ -165,13 +183,17 @@ test("shows every agent's strategies with their budget, value per dollar and res
   await expect(page.getByTestId("factor-coder-smallest_change")).toHaveText("1.8x");
   await expect(page.getByTestId("factor-coder-standard")).toHaveText("0.62x");
   const best = page.getByTestId("strategy-coder-smallest_change");
-  await expect(best).toContainText("0.74 per $1");
+  await expect(page.getByTestId("kept-coder-smallest_change")).toHaveText("87% of 31");
+  await expect(best).toContainText("240k");
   await expect(best).toContainText("31 settled, 4 provisional");
-  await expect(best).toContainText("The best value per dollar on small tickets.");
+  await expect(best).toContainText("Kept the most of small tickets for the tokens it used.");
   await expect(best).toHaveAttribute("data-state", "Earning more");
   await expect(page.getByTestId("strategy-coder-standard")).toHaveAttribute("data-state", "Earning less");
   await expect(page.getByTestId("strategy-coder-read_first")).toHaveAttribute("data-state", "Retired");
-  await expect(page.getByTestId("strategy-reviewer-focused")).toContainText("no results yet");
+  await expect(page.getByTestId("strategy-reviewer-focused")).toContainText("no settled results yet");
+  // Model cost is tokens: no dollar sign and no "per dollar" on the board.
+  await expect(b).not.toContainText("$");
+  await expect(b).not.toContainText(/per dollar/i);
   await expect(page.getByTestId("strategy-reviewer-focused")).toHaveAttribute("data-state", "Trying");
   await expect(page.getByTestId("strategy-check")).toContainText("12 checked, 1 disagreed");
   await noSideways(page);
@@ -180,9 +202,9 @@ test("shows every agent's strategies with their budget, value per dollar and res
 test("the board shows the model each strategy runs on, and the step's own route for the rest", async ({ page }) => {
   await mockApi(page);
   await page.goto("/learning?view=details&section=strategies");
-  await expect(page.getByTestId("model-coder-model_lighter")).toHaveText("claude-sonnet-5-5");
-  await expect(page.getByTestId("model-coder-model_stronger")).toHaveText("claude-opus-5-5");
-  await expect(page.getByTestId("model-coder-standard")).toHaveText("The step's own route");
+  await expect(page.getByTestId("model-coder-model_lighter")).toHaveText("Sonnet 5.5");
+  await expect(page.getByTestId("model-coder-model_stronger")).toHaveText("Opus 5.5");
+  await expect(page.getByTestId("model-coder-standard")).toHaveText("Your settings' model for the step");
   await expect(page.getByTestId("strategy-coder-model_lighter")).toContainText("Lighter model");
   await noSideways(page);
 });
@@ -192,15 +214,33 @@ test("the judge is described plainly and an admin turns it off and sets its budg
   await page.goto("/learning?view=details&section=strategies");
   const j = page.getByTestId("judge-setting");
   await expect(j).toContainText("Judged by a separate Claude model in a clean context.");
-  await expect(j).toContainText("$2.00 a day; $0.40 used today");
+  await expect(j).toContainText("about 133k tokens a day; about 27k used today");
   await expect(j).toContainText("2 of its \"no\" answers were outranked");
   await j.getByRole("button", { name: "Turn the judge off" }).click();
   await expect(page.getByTestId("judge-setting")).toHaveAttribute("data-enabled", "no");
   await expect(page.getByTestId("judge-setting")).toContainText("checked from what people and CI did alone");
   expect(db.calls.find((c) => c.path === "/api/settings/judge")).toMatchObject({ method: "PUT", body: { enabled: false } });
-  await page.getByLabel("Daily budget in dollars").fill("5");
+  await page.getByLabel("Daily budget in tokens").fill("300000");
   await page.getByRole("button", { name: "Save budget" }).click();
-  expect(db.calls.filter((c) => c.path === "/api/settings/judge")[1]).toMatchObject({ body: { daily_usd: 5 } });
+  expect(db.calls.filter((c) => c.path === "/api/settings/judge")[1]).toMatchObject({ body: { daily_tokens: 300000 } });
+});
+
+test("second readings are off by default, explained, and an admin turns them on with a token cap", async ({ page }) => {
+  const db = await mockApi(page);
+  await page.goto("/learning?view=details&section=strategies");
+  const s = page.getByTestId("second-reading-setting");
+  await expect(s).toHaveAttribute("data-enabled", "no");
+  await expect(s).toContainText("Off. Experiments are judged on live results only.");
+  await expect(s).toContainText("without posting anything");
+  await expect(s).toContainText("uses your own model tokens, counts in your daily limit, and stops at its own daily cap");
+  await s.getByRole("button", { name: "Turn second readings on" }).click();
+  await expect(page.getByTestId("second-reading-setting")).toHaveAttribute("data-enabled", "yes");
+  await expect(page.getByTestId("second-reading-setting")).toContainText("On: up to 200,000 tokens a day");
+  expect(db.calls.find((c) => c.path === "/api/settings/second-reading")).toMatchObject({ method: "PUT", body: { enabled: true } });
+  await page.getByLabel("Daily cap in tokens").fill("500000");
+  await page.getByRole("button", { name: "Save cap" }).click();
+  await expect(page.getByTestId("second-reading-setting")).toContainText("On: up to 500,000 tokens a day");
+  expect(db.calls.filter((c) => c.path === "/api/settings/second-reading")[1]).toMatchObject({ body: { daily_tokens: 500000 } });
 });
 
 test("two cheap attempts say they are not used without evidence, and an admin can switch them off", async ({ page }) => {
@@ -221,6 +261,8 @@ test("a member sees the judge and attempts lines without the controls", async ({
   await expect(page.getByTestId("judge-setting")).toBeVisible();
   await expect(page.getByRole("button", { name: "Turn the judge off" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Turn two attempts off" })).toHaveCount(0);
+  await expect(page.getByTestId("second-reading-setting")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Turn second readings on" })).toHaveCount(0);
 });
 
 test("an admin retires a strategy and brings it back, each after asking", async ({ page }) => {
