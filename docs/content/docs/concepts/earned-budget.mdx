@@ -5,7 +5,7 @@ description: How CoderHelm decides which way of working each agent uses and how 
 
 Every agent that does work (the coding agent, the reviewer, the planner, plan chat, follow-up work, alert and log fixes, and security fixes) can do that work in more than one way. Each way is a **strategy**: a short addition to the agent's instructions, such as "make the smallest change that does what the ticket asks", or how much detail a plan names.
 
-CoderHelm compares strategies on one number: **value per dollar**. Open **Learning**, then **Details and settings**, then **Strategies and earned budget**, to see it for every agent.
+CoderHelm compares strategies on one number: **value per dollar**. Open **Learning**, then **Details and settings**, then **Strategies and budgets**, to see it for every agent.
 
 ## The Learning overview
 
@@ -18,7 +18,15 @@ CoderHelm compares strategies on one number: **value per dollar**. Open **Learni
 - **What it's trying now**: each alternative way of working in one line, with **Working better**, **Working worse**, **No clear difference**, **Too early to say** or **Stopped**. Hover a line for its results, tries, dollars and the chance it beats the agent's other ways.
 - **What it costs**: per agent, what the work behind the period's outcomes cost, each run or review once, and how much of that work has a recorded cost.
 
-The period goes back 30 days, 90 days, 6 months, or **All**: outcomes are kept a little over a year. Everything else (every change with its undo, the strategy board, the scorecard, examples, variants and the scoring weights) is under **Details and settings**.
+The period goes back 30 days, 90 days, 6 months, or **All**: outcomes are kept a little over a year.
+
+**Details and settings** holds everything else in five tabs, each with its own address (`/learning?view=details&section=…`):
+
+- **What changed** (`changes`): every change CoderHelm made to how it works because of your team, with its evidence and a way to undo it, and how your team answered each kind of review comment.
+- **Lessons and examples** (`lessons`): the lessons CoderHelm checks its work against, what each reviewer keeps asking for, and the examples it shows its agents.
+- **Strategies and budgets** (`strategies`): each agent's ways of working, their budgets, the independent check, the two attempts setting and the variant pins.
+- **Health and scorecard** (`health`): whether every learning loop is still hearing back, and what became of CoderHelm's pull requests.
+- **Scoring** (`scoring`): how much each kind of outcome counts.
 
 ## What counts
 

@@ -122,7 +122,7 @@ async function mockLearning(page: Page) {
 
 test("strategies: every strategy, its budget and why it moved", async ({ page }) => {
   await mockLearning(page);
-  await page.goto("/learning?view=details");
+  await page.goto("/learning?view=details&section=strategies");
   const board = page.getByTestId("strategy-board");
   await expect(board).toBeVisible();
   // The first row of agents: the coder and the reviewer, ending on a whole card.
