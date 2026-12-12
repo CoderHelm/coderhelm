@@ -24,7 +24,7 @@ async function snap(page: Page, testId: string, name: string) {
 }
 
 // The docs pictures (docs/public/images/pull-requests-overview), with
-// E2E_DOCS_SHOTS_DIR set: the first screen, the headline and the trend cards.
+// E2E_DOCS_SHOTS_DIR set: the first screen, the headline and the insights.
 test("docs pictures of the overview", async ({ page }) => {
   const docs = process.env.E2E_DOCS_SHOTS_DIR;
   test.skip(!docs, "E2E_DOCS_SHOTS_DIR is not set");
@@ -36,12 +36,18 @@ test("docs pictures of the overview", async ({ page }) => {
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(docs!, "org-desktop.png") });
-  for (const [id, name] of [["overview-kept", "kept-desktop.png"], ["overview-better", "trends-desktop.png"]] as const) {
-    const el = page.getByTestId(id);
-    await el.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(300);
-    await el.screenshot({ path: path.join(docs!, name) });
-  }
+  const kept = page.getByTestId("overview-kept");
+  await kept.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await kept.screenshot({ path: path.join(docs!, "kept-desktop.png") });
+  // Insights, the first one opened on its pull requests.
+  const ins = page.getByTestId("overview-insights");
+  await ins.getByTestId("insight-toggle").first().click();
+  await page.waitForTimeout(300);
+  // The whole page with a clip, so the sticky bar at the top never covers the heading.
+  const b = (await ins.boundingBox())!;
+  const top = b.y + (await page.evaluate(() => window.scrollY));
+  await page.screenshot({ path: path.join(docs!, "insights-desktop.png"), fullPage: true, clip: { x: b.x - 16, y: top - 16, width: b.width + 32, height: b.height + 32 } });
 });
 
 for (const [w, size] of Object.entries(SIZES)) {
@@ -54,6 +60,10 @@ for (const [w, size] of Object.entries(SIZES)) {
     await expect(page.getByTestId("overview-body")).toBeVisible();
     await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
     await snap(page, "overview-kept", `kept-${w}`);
+    await snap(page, "overview-insights", `insights-${w}`);
+    await page.getByTestId("overview-insights").getByTestId("insight-toggle").first().click();
+    await snap(page, "overview-insights", `insights-${w}-open`);
+    await page.getByTestId("trends-toggle").click();
     await snap(page, "overview-better", `cards-${w}`);
     if (TAG === "before") return;
     // A week of the headline chart, hovered and opened.
