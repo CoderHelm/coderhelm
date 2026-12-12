@@ -633,7 +633,7 @@ export function repoView(repo: string, switchedOn: string[] = []): Record<string
     }),
     feature({ feature: "code_graph", title: "Code graph", state: "off", mark: null, matches: null, short: "needs permission", why: 'Off: turning it on needs the "Manage repos" permission.', needs: "Manage repos", settings_href: "/graph" }),
     feature({ feature: "release_notes", title: "Release notes", state: "not_used", short: "no release tags", why: "Not used here: notes are written for release tags, and this repo has none.", settings_href: rc("release-notes") }),
-    feature({ feature: "alerts", title: "Alerts", state: "not_used", short: "doesn't fit", why: "Not used here: no alert source is connected for this repo.", settings_href: "/settings/alerts" }),
+    feature({ feature: "alerts", title: "Alerts", state: "not_used", short: "doesn't fit", why: "Not used here: no alert source is connected for this repo.", settings_href: "/alerts/routes" }),
     feature({ feature: "git_conventions", title: "Git conventions", state: "on", counted: false, mark: null, matches: null, value_text: "CoderHelm's default names for branches, commits and pull requests", why: "CoderHelm names its branches, commits and pull requests its own way until you set templates.", settings_href: "/settings/workflow", settings: [{ setting_id: "git_conventions.branch", title: "Branch name", value_text: "CoderHelm's default", matches: null, custom: false, scope: "team" }] }),
     feature({ feature: "agent_file", title: "Agent file", state: "on", counted: false, mark: null, matches: null, value_text: "On, refreshes by itself", why: "Always on: CoderHelm refreshes the repo's agent file by itself after merges.", settings_href: "/settings/instructions" }),
   ];

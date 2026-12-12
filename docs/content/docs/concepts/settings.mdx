@@ -1,0 +1,50 @@
+---
+title: Settings
+description: What is in Settings, what is not, and how to find any setting by name.
+---
+
+Settings holds what you set once and change now and then: your own account, the team's admin, how the agents work, and what CoderHelm connects to. What you use day to day lives where you use it.
+
+![The Settings overview: your account, then Team, Agents and Connections, each entry with its tabs and current value](/images/settings/settings-overview.png)
+
+Open **Settings** from the menu. The menu shows the Settings list in its place, with **Back to** the page you came from at the top (Escape does the same). **Settings** opens the overview, with every entry you can open, what each holds and anything that needs attention.
+
+## What is where
+
+| Group | Entry | What you do there |
+| --- | --- | --- |
+| | **Your account** | Which emails you get (**Notifications**) and your password and authenticator app (**Security**). Also in the account menu at the foot of the sidebar. |
+| Team | **Members and roles** | Invite people, set roles, make [custom roles](/concepts/roles). |
+| | **Sign-in rules** | Two-factor sign-in for everyone, single sign-on with Okta or Microsoft Entra, and how each member signs in. See [Sign-in](/concepts/sign-in). |
+| | **API keys** | Keys for your own scripts and tools. |
+| | **Token limits** | Daily and monthly limits. See [Token limits](/concepts/token-limits). |
+| | **Support access** | Let CoderHelm support look, read only, for a while. |
+| Agents | **Repositories** | Turn CoderHelm on or off for each repository and give each one a type. |
+| | **Instructions** | **Conventions**, **Rules** and **Voice** the agents follow. |
+| | **Pull requests and plans** | Branch and commit names, what goes in a pull request, and where plan tasks go. |
+| | **Agent approvals** | What agents may do alone and what waits for a person. See [Agent permissions](/concepts/agent-permissions). |
+| | **AI models** | Which AI does the work, and whose account pays. |
+| Connections | **Integrations** | GitHub, Jira, AWS, chat, and every MCP server, each with whether it works. See [Connections](/concepts/connections). |
+| | **Data sources** | Live systems CoderHelm may read while it works. See [Data sources](/concepts/data-sources). |
+| | **Webhooks** | **Endpoints** that receive CoderHelm's events, and **Deliveries**, every event in and message out. See [Webhooks](/api/webhooks). |
+| | **This install** | On a self-hosted install, for its admins: **Version and updates**, **Install checks**, **Sign-in apps** and **Email**. |
+
+An entry with more than one page shows its pages as tabs at the top. You see only the entries your role can open; an entry you can open but not change says **View only**.
+
+## What is not in Settings
+
+| Looking for | It is in |
+| --- | --- |
+| Skills | **Knowledge**, **Skills**. You write and use them every day, so they sit beside Knowledge. See [Skills](/concepts/skills). |
+| Alert routes | **Logs**, **Alert routes**, beside the alerts they route. |
+| AI tools you connected (Claude, Cursor, VS Code) | **Knowledge**, **AI tools**, also **Your AI tools** in the account menu. People who manage API keys see and remove everyone's there. See [MCP](/mcp). |
+| MCP servers | **Settings**, **Integrations**, under **MCP servers**. |
+| Recommended settings per repository | **Setup** in the menu. |
+
+Old addresses still work: they open the page in its new place.
+
+## Find a setting by name
+
+Type in **Find a setting** at the top of the Settings list, or press `/`. It finds entries, tabs and the settings inside pages (Okta, signing secret, Codegen environment), each with where it lives, such as "Team, Sign-in rules". Enter opens the first. It shows only what your role can open. Old names find the renamed pages: "workflow" finds **Pull requests and plans**, "connected accounts" finds **Integrations**.
+
+On a phone, **Settings** in the Menu opens the list; the button at the top left of a page says where it goes back to.

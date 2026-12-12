@@ -204,7 +204,7 @@ export function SettingsTab({ canEdit }: { canEdit: boolean }) {
         )}
         <p className="mt-2 text-sm">
           <Link href={data.limits_href} className={`rounded-sm text-fg-secondary underline underline-offset-4 hover:text-fg ${focusRing}`}>
-            Set it with the other daily limits on the Token limit page
+            Set it with the other daily limits on the Token limits page
           </Link>
         </p>
       </section>

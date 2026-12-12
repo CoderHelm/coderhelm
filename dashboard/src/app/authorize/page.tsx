@@ -218,8 +218,8 @@ function Consent() {
 
         <p className="text-xs text-fg-muted">
           Every call the app makes is checked against your role and written to the team&apos;s log. See and remove connected apps in{" "}
-          <Link href="/settings/connected-apps/" className="text-fg-secondary underline underline-offset-2 hover:text-fg">
-            Settings, Connected AI apps
+          <Link href="/connect/" className="text-fg-secondary underline underline-offset-2 hover:text-fg">
+            Knowledge, AI tools
           </Link>
           .
         </p>

@@ -1535,11 +1535,20 @@ export const api = {
   getReview: (sk: string) =>
     request<Review>(`/api/reviewer/review?sk=${encodeURIComponent(sk)}`),
   /** Where the reviewer is with each PR now (queued, reviewing, waiting for CI or people, merged…). */
-  listLivePrs: (repo?: string) => {
+  listLivePrs: (repo?: string) => api.listLive(repo).then((r) => r.prs),
+  /**
+   * The live rows and when the backend last read the waiting ones against
+   * GitHub (`synced_at`: "" when never, undefined from a backend that
+   * doesn't say).
+   */
+  listLive: (repo?: string) => {
     const params = new URLSearchParams();
     if (repo) params.set("repo", repo);
     const q = params.toString();
-    return request<{ prs?: LivePr[] }>(`/api/reviewer/live${q ? `?${q}` : ""}`).then((r) => r.prs ?? []);
+    return request<{ prs?: LivePr[]; synced_at?: string }>(`/api/reviewer/live${q ? `?${q}` : ""}`).then((r) => ({
+      prs: r.prs ?? [],
+      synced_at: r.synced_at,
+    }));
   },
   /**
    * Every open pull request in the team's installed repos, people's and
@@ -2408,6 +2417,10 @@ export interface LivePr {
     armed_at?: string;
     checklist?: MergeChecklistLine[];
     stopped?: GateStop | null;
+    /** Who merged the PR, once merged ("" when unknown). */
+    merged_by?: string;
+    /** When the backend last read this PR on GitHub ("" never). */
+    synced_at?: string;
   } | null;
 }
 

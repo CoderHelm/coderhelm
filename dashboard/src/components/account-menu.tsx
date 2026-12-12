@@ -5,7 +5,7 @@ import { useState } from "react";
 import { can } from "@/lib/capabilities";
 import { runtimeConfig } from "@/lib/runtime-config";
 import { Menu, type MenuAction } from "./menu";
-import { SETTINGS_GROUPS } from "./settings-items";
+import { SETTINGS_ITEMS, SETTINGS_TABS } from "./settings-items";
 import { focusRing } from "./ui";
 
 /** Who is signed in, as /api/me says. */
@@ -65,9 +65,15 @@ export function AccountMenu({ person, onSignOut }: { person: AccountPerson; onSi
   const version = runtimeConfig().version;
   const [local, domain] = splitEmail(person.email);
 
-  const own = SETTINGS_GROUPS.find((g) => g.id === "account")?.items.filter((i) => can(person, i.view)) ?? [];
+  // Your own pages, by the names they have as tabs of Your account, then the
+  // AI tools you connected (they act as you; the page is under Knowledge).
+  const own = SETTINGS_TABS.account.filter((t) => {
+    const item = SETTINGS_ITEMS.find((i) => i.href === t.href);
+    return !item || can(person, item.view);
+  });
   const items: MenuAction[] = [
-    ...own.map((i) => ({ label: i.title, onSelect: () => router.push(i.href) })),
+    ...own.map((t) => ({ label: t.label, onSelect: () => router.push(t.href) })),
+    { label: "Your AI tools", onSelect: () => router.push("/connect") },
     { label: "All settings", onSelect: () => router.push("/settings") },
     { label: "Sign out", onSelect: onSignOut, divider: true },
   ];

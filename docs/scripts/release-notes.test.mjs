@@ -24,19 +24,23 @@ const git = (cwd, ...args) =>
   });
 
 test('with no note files, the notes are exactly the single file they came from', (t) => {
-  // The change that moved the notes deleted the single file; its parent has it as it was.
+  // The newest version of the single file, and the first commit after it (on
+  // the way to HEAD) that wrote the older file: the move, with every note the
+  // single file had by then.
+  const run = (...args) => execFileSync('git', args, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 });
+  let last = '';
   let moved = '';
   try {
-    moved = execFileSync('git', ['log', '-1', '--format=%H', '--diff-filter=D', 'HEAD', '--', OLD_FILE], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    last = run('log', '-1', '--format=%H', '--diff-filter=AM', 'HEAD', '--', OLD_FILE).trim();
+    if (last) moved = run('log', '--ancestry-path', '--full-history', '--reverse', '--format=%H', `${last}..HEAD`, '--', OLDER_FILE).split('\n')[0].trim();
   } catch {}
-  if (!moved) return t.skip('no history of the single file (shallow clone)');
-  const show = (ref, file) => execFileSync('git', ['show', `${ref}:${file}`], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (!last || !moved) return t.skip('no history of the single file (shallow clone)');
   const dir = tmp('notes-older-');
   try {
     const older = path.join(dir, 'older.md');
-    fs.writeFileSync(older, show(moved, OLDER_FILE));
+    fs.writeFileSync(older, run('show', `${moved}:${OLDER_FILE}`));
     fs.mkdirSync(path.join(dir, 'none'));
-    assert.equal(assembleNotes({ dir: path.join(dir, 'none'), older }), releaseNotes(show(`${moved}^`, OLD_FILE)));
+    assert.equal(assembleNotes({ dir: path.join(dir, 'none'), older }), releaseNotes(run('show', `${last}:${OLD_FILE}`)));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
