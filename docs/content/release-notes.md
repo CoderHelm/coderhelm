@@ -9,6 +9,11 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: The sprint chart reads day by day
+
+- **Every day answers.** On Navigator's forecast chart, hover or tap any working day, or focus the chart and use the arrow keys. A guide line and a note show the date, what was done or is likely done, the range of past sprints and the sprint's tickets.
+- **Easier to see.** The likely line, the range of past sprints with its edges, and the line for the sprint's tickets all stand out more clearly against the card.
+
 ## December 11, 2026: Insights on the Pull requests overview, in place of "Is it getting better"
 
 - **What changed, why, and what would help.** The overview's three scorecards with Better and Worse chips are replaced by a short list of insights. Each says what changed over the last 30 days against the 30 before, the reason behind it with its numbers, and one thing that would help. For example: "Pull requests in checkout now wait 20 hours for a first review, up from 3 hours", with "one regular first reviewer went from 11 first reviews to 3" as the reason (never a name), and "Name who reviews checkout" as the next step.
