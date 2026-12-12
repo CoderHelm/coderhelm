@@ -62,7 +62,7 @@ export function FindingsNotify() {
       <p className="mt-1 text-fg-muted">
         After each analysis, new findings post as one message in Microsoft Teams, Slack or both, and so does each fix PR
         opened from a finding. The team channel is the one set in{" "}
-        <Link href="/settings/alerts" className={linkButton}>Alert routes</Link>.
+        <Link href="/alerts/routes" className={linkButton}>Alert routes</Link>.
       </p>
       {loadError ? (
         <div className="mt-3">

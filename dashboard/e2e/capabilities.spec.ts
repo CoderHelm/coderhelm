@@ -95,17 +95,18 @@ test("a built-in member is unchanged: repos read-only, member pages open", async
   await expect(page.getByRole("navigation", { name: "Insights pages" }).getByRole("link", { name: "Health" })).toHaveCount(0);
 });
 
-test("someone who can open only one of Logs and Alerts gets that page under Logs, with no tabs", async ({ page }) => {
+test("someone who can open only Logs, or only the alerts, gets those pages under Logs", async ({ page }) => {
   const cases = [
-    { caps: MEMBER.filter((c) => c !== "view_alerts"), href: /\/logs\/?$/, path: "/logs" },
-    { caps: MEMBER.filter((c) => c !== "recommendations"), href: /\/alerts\/?$/, path: "/alerts" },
+    { caps: MEMBER.filter((c) => c !== "view_alerts"), href: /\/logs\/?$/, path: "/logs", tabs: [] as string[] },
+    // The alerts and their routes are both "view_alerts": two tabs, no Logs.
+    { caps: MEMBER.filter((c) => c !== "recommendations"), href: /\/alerts\/?$/, path: "/alerts", tabs: ["Alerts", "Alert routes"] },
   ];
-  for (const { caps, href, path: p } of cases) {
+  for (const { caps, href, path: p, tabs } of cases) {
     await mockApi(page, { role: "member", capabilities: caps });
     await page.goto(p);
     await expect(nav(page).getByRole("link", { name: "Logs", exact: true })).toHaveAttribute("href", href);
-    await expect(page.getByRole("navigation", { name: "Logs pages" })).toHaveCount(0);
-    await expect(page.getByTestId("section-tabs")).toHaveCount(0);
+    if (tabs.length) await expect(page.getByRole("navigation", { name: "Logs pages" }).getByRole("link")).toHaveText(tabs);
+    else await expect(page.getByTestId("section-tabs")).toHaveCount(0);
     await page.unrouteAll({ behavior: "ignoreErrors" });
   }
 });
@@ -118,8 +119,8 @@ test("viewers are unchanged: member pages stay closed and out of the menu", asyn
     await expect(page.getByText(/Only a team member can open this page/)).toBeVisible();
     // Settings' own menu lists none of the member pages.
     const settings = nav(page).getByRole("navigation", { name: "Settings" });
-    await expect(settings.getByRole("link", { name: /^Notifications/ })).toBeVisible();
-    for (const name of [/^Repositories/, /^Skills/, /^Integrations/, /^Alert routes/, /^Token limit/]) {
+    await expect(settings.getByRole("link", { name: /^Your account/ })).toBeVisible();
+    for (const name of [/^Repositories/, /^Integrations/, /^Token limits/, /^Instructions/]) {
       await expect(settings.getByRole("link", { name })).toHaveCount(0);
     }
     // Back in the app, the menu holds no member destinations either.

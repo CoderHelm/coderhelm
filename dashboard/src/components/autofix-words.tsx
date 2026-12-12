@@ -38,7 +38,7 @@ export function channelNames(p: LogPostsTo | undefined): string {
 
 /** Where the posting is changed: the alerts channel, or this page's own setting. */
 export function postsToHref(p: LogPostsTo | undefined): string {
-  return p && p.mode !== "team" ? "/logs/?auto=1#findings-notify" : "/settings/alerts/#alert-settings";
+  return p && p.mode !== "team" ? "/logs/?auto=1#findings-notify" : "/alerts/routes/#alert-settings";
 }
 
 /** The state sentence: "On: critical findings get a fix PR automatically, up to 3 a day, posted to Slack." */
@@ -71,7 +71,7 @@ export function PostsTo({ p, testId = "autofix-posts-to" }: { p: LogPostsTo | un
       ) : (
         <>
           Not posting anywhere:{" "}
-          <Link href="/settings/alerts/#alert-settings" className={linkButton}>set up an alerts channel</Link>
+          <Link href="/alerts/routes/#alert-settings" className={linkButton}>set up an alerts channel</Link>
         </>
       );
     return (

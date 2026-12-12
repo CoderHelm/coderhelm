@@ -274,7 +274,7 @@ test("the permissions page shows agents, presets, rules and a working test box",
   await expect(page.getByRole("switch", { name: "Plugin runs off for the team" })).toHaveAttribute("aria-checked", "false");
 
   // Rules, the test box and the sandbox are under Advanced.
-  await page.getByRole("navigation", { name: "Agent permissions" }).getByRole("link", { name: "Advanced" }).click();
+  await page.getByRole("navigation", { name: "Agent approvals pages" }).getByRole("link", { name: "Advanced" }).click();
   await expect(page).toHaveURL(/tab=advanced/);
   await expect(page.getByTestId("rules-list").getByText("Cautious: every change asks.")).toBeVisible();
 
@@ -327,7 +327,7 @@ test("a viewer sees the page read only and can still test a call", async ({ page
 test("the page splits into Approvals, Agents and Advanced, and a switch can be undone", async ({ page }) => {
   const db = await mockApi(page, "admin");
   await page.goto("/settings/agents");
-  const tabs = page.getByRole("navigation", { name: "Agent permissions" });
+  const tabs = page.getByRole("navigation", { name: "Agent approvals pages" });
   await expect(tabs.getByRole("link", { name: /Approvals/ })).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("approval-queue")).toBeVisible();
   // Rules and the sandbox are out of the way until Advanced is opened.

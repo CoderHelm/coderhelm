@@ -141,7 +141,7 @@ function EndpointsPage() {
   return (
     <Page testId="webhooks-page">
       <PageHeader
-        title="Outgoing webhooks"
+        title="Webhooks"
         lead={
           <>
             <p>
@@ -153,9 +153,6 @@ function EndpointsPage() {
               <a href={WEBHOOK_DOCS_URL} target="_blank" rel="noreferrer" className={linkButton}>
                 Read the webhooks guide
               </a>
-              <Link href="/settings/deliveries/?source=webhook" className={linkButton}>
-                See every delivery
-              </Link>
             </p>
           </>
         }

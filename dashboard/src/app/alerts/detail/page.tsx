@@ -146,7 +146,7 @@ function AlertDetail() {
           <dd className="min-w-0 text-fg">
             {a.topic_arn ? (
               <span className="inline-flex flex-wrap items-center gap-2">
-                <Link href="/settings/alerts" title={a.topic_arn} className={linkButton}>
+                <Link href="/alerts/routes" title={a.topic_arn} className={linkButton}>
                   <span className="[overflow-wrap:anywhere]">{topicName(a.topic_arn)}</span>
                 </Link>
                 <CopyButton text={a.topic_arn} label={<>Copy<span className="sr-only"> topic address</span></>} className="!min-h-7" />
