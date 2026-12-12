@@ -23,7 +23,7 @@ import { cardClass, Section } from "@/components/page";
 import { focusRing } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/icons";
 import { CHART, TOKENS } from "@/lib/tokens";
-import { agentLabel, changeSentence } from "./words";
+import { agentLabel, changeSentence, repoShortNames } from "./words";
 
 // The Learning page's overview: is CoderHelm getting better at the team's
 // work, at what, what it learned from the team (with the pull requests that
@@ -185,7 +185,8 @@ export function weeklySeries(weekly: LearningWeek[], by: "agent" | "repo", marke
   for (const w of weekly) volume.set(w[by], (volume.get(w[by]) ?? 0) + w.good + w.bad);
   const ranked = [...volume.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([k]) => k);
   const keep = by === "agent" ? new Set(ranked) : new Set(ranked.slice(0, MAX_REPOS));
-  const name = (k: string) => (keep.has(k) ? (by === "agent" ? agentLabel(k) : k) : "Other repositories");
+  const short = repoShortNames(ranked);
+  const name = (k: string) => (keep.has(k) ? (by === "agent" ? agentLabel(k) : short(k)) : "Other repositories");
   const names = [...new Set(ranked.map(name))];
   const weeks = new Map<string, Map<string, { good: number; bad: number }>>();
   for (const w of weekly) {
@@ -315,7 +316,7 @@ function WeeklyChart({ data }: { data: Learning }) {
       {all.length === 0 ? (
         <p className="text-sm text-fg-muted">No week in this period has an outcome yet. A line appears once a week has {MIN_WEEK} outcomes that landed well or badly.</p>
       ) : showTable ? (
-        <div className="max-h-72 overflow-auto">
+        <div>
           <WeekTable rows={rows} names={all} counts={counts} changes={changesByWeek} />
         </div>
       ) : (
@@ -353,6 +354,9 @@ function WeeklyChart({ data }: { data: Learning }) {
   );
 }
 
+/** Weeks the table shows before "Show earlier weeks". */
+export const TABLE_WEEKS = 8;
+
 function WeekTable({
   rows,
   names,
@@ -364,6 +368,10 @@ function WeekTable({
   counts: Map<string, Map<string, { good: number; bad: number }>>;
   changes: Map<string, LearningChange[]>;
 }) {
+  const [all, setAll] = useState(false);
+  // Newest first; the last few weeks unless asked for the rest.
+  const newest = [...rows].reverse();
+  const shown = all ? newest : newest.slice(0, TABLE_WEEKS);
   const columns: Column<WeekRow>[] = [
     { key: "week", header: "Week of", cell: (r) => day(r.week), width: "fit" },
     ...names.map<Column<WeekRow>>((n) => ({
@@ -371,15 +379,45 @@ function WeekTable({
       header: n,
       align: "right",
       width: "fit",
+      // The share over its counts, stacked, so a column stays narrow.
       cell: (r) => {
         const t = counts.get(r.week)?.get(n);
         const total = t ? t.good + t.bad : 0;
-        return total === 0 ? "—" : `${r[n] == null ? "too few" : `${r[n]}%`} (${t!.good} of ${total})`;
+        if (total === 0) return "—";
+        return (
+          <span className="inline-flex flex-col items-end leading-tight">
+            <span>{r[n] == null ? "too few" : `${r[n]}%`}</span>
+            <span className="text-xs text-fg-muted">
+              {t!.good} of {total}
+            </span>
+          </span>
+        );
       },
     })),
     { key: "changes", header: "Changes", align: "right", width: "fit", cell: (r) => String(changes.get(r.week)?.length ?? 0) },
   ];
-  return <DataTable label="Share that landed well, by week" columns={columns} rows={rows} rowKey={(r) => r.week} empty={<p className="text-sm text-fg-muted">No weeks.</p>} />;
+  return (
+    <div>
+      <DataTable
+        label="Share that landed well, by week"
+        columns={columns}
+        rows={shown}
+        rowKey={(r) => r.week}
+        cardsBelow={names.length >= 5 ? "lg" : "sm"}
+        wrapHeaders
+        empty={<p className="text-sm text-fg-muted">No weeks.</p>}
+      />
+      {newest.length > TABLE_WEEKS && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          className={`mt-2 rounded text-xs text-fg-muted underline-offset-2 hover:text-fg hover:underline ${focusRing}`}
+        >
+          {all ? `Show the last ${TABLE_WEEKS} weeks` : `Show ${plural(newest.length - TABLE_WEEKS, "earlier week")}`}
+        </button>
+      )}
+    </div>
+  );
 }
 
 // ── What it learned ────────────────────────────────────────────────────────

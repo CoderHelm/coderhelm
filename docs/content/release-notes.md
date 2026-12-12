@@ -9,6 +9,12 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Learning's tables fit the page
+
+- **No sideways scrolling.** Every table on Learning, on the overview and under Details and settings, fits the page. A table with many columns becomes one card per row on narrower screens, and narrow columns wrap their headings instead of widening.
+- **The weekly table shows the last 8 weeks,** newest first, each share above its counts; **Show earlier weeks** brings back the rest.
+- **Shorter repository names.** When every repository belongs to the same organization, its name is left off in tables and the chart.
+
 ## December 11, 2026: A finished run's pull request leaves draft
 
 - **Ready when the run finishes.** CoderHelm's own review never keeps a finished run's pull request a draft. What it still raises is listed under **Review notes** and the pull request is marked ready for your reviewer. Pull requests already left a draft this way are marked ready on the first check after the update ([#1096](https://github.com/CoderHelm/coderhelm-platform/pull/1096)).

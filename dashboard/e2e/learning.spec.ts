@@ -611,8 +611,10 @@ test("the scorecard says what became of CoderHelm's pull requests, for the team 
   await expect(page.locator("#scorecard")).toContainText("Counting began in January 2026");
   // Each repository, and a rate with nothing behind it is said so, never a zero.
   const repos = page.getByRole("table", { name: "Scorecard by repository" });
-  await expect(repos.getByRole("row").filter({ hasText: REPO })).toContainText("12");
-  await expect(repos.getByRole("row").filter({ hasText: REPO_2 })).toContainText("No data yet");
+  // Both repositories share the organization, so the rows read "web" and "api".
+  await expect(repos).not.toContainText(REPO);
+  await expect(repos.getByRole("row").filter({ hasText: REPO.split("/")[1] })).toContainText("12");
+  await expect(repos.getByRole("row").filter({ hasText: REPO_2.split("/")[1] })).toContainText("No data yet");
   // Another period asks the gateway again.
   await page.getByRole("group", { name: "Scorecard period" }).getByRole("button", { name: "All time" }).click();
   await expect.poll(() => db.calls.some((c) => c.path === "/api/learning/scorecard?months=0")).toBe(true);
