@@ -145,18 +145,46 @@ export function mondayOf(weeksAgo: number): string {
  */
 export function progressFixture(o: Pick<LearningOpts, "repo" | "repo2" | "empty">) {
   if (o.empty) return { weekly: [], outcomes: [{ agent: "all", now: tally(0, 0, 0), before: tally(0, 0, 0), verdict: "too_early", first_at: "" }], cost: [], verdict_min: 20 };
-  const weekly = Array.from({ length: 10 }).flatMap((_, i) => {
-    const week = mondayOf(9 - i);
+  // 30 weeks: the first 8 from pull requests only (before outcomes were
+  // recorded), then the reviewer and coding agent every week, the planner
+  // every third week with a few outcomes, security fixes once.
+  const WEEKS = 30;
+  const HISTORY_WEEKS = 8;
+  const weekly = Array.from({ length: WEEKS }).flatMap((_, i) => {
+    const week = mondayOf(WEEKS - 1 - i);
+    if (i < HISTORY_WEEKS) {
+      return i % 2
+        ? []
+        : [
+            { week, agent: "coder", repo: o.repo2, good: 1, bad: 2, neutral: 0 },
+            { week, agent: "planner", repo: o.repo2, good: 1, bad: 2, neutral: 0 },
+          ];
+    }
+    const j = i - HISTORY_WEEKS;
     const rows = [
-      { week, agent: "reviewer", repo: o.repo, good: 18 + i * 2, bad: 12 - Math.min(i, 8), neutral: 4 },
-      { week, agent: "reviewer", repo: o.repo2, good: 6 + (i % 3), bad: 3, neutral: 1 },
-      { week, agent: "coder", repo: o.repo2, good: 5 + (i % 3), bad: 4 - (i % 2), neutral: 2 },
+      { week, agent: "reviewer", repo: o.repo, good: 18 + Math.min(j, 12) * 2, bad: 12 - Math.min(j, 8), neutral: 4 },
+      { week, agent: "reviewer", repo: o.repo2, good: 6 + (j % 3), bad: 3, neutral: 1 },
+      { week, agent: "coder", repo: o.repo2, good: 5 + (j % 3), bad: 4 - (j % 2), neutral: 2 },
     ];
-    if (i >= 8) rows.push({ week, agent: "planner", repo: o.repo, good: 2, bad: 1, neutral: 0 });
+    if (j % 3 === 0) rows.push({ week, agent: "planner", repo: o.repo, good: 2, bad: 1, neutral: 0 });
+    if (i === WEEKS - 2) rows.push({ week, agent: "security_fix", repo: o.repo, good: 2, bad: 1, neutral: 0 });
     return rows;
   });
+  const months = new Map<string, { month: string; agent: string; repo: string; good: number; bad: number; neutral: number }>();
+  for (const w of weekly) {
+    const k = `${w.week.slice(0, 7)}|${w.agent}|${w.repo}`;
+    const m = months.get(k) ?? { month: w.week.slice(0, 7), agent: w.agent, repo: w.repo, good: 0, bad: 0, neutral: 0 };
+    m.good += w.good;
+    m.bad += w.bad;
+    m.neutral += w.neutral;
+    months.set(k, m);
+  }
+  const monthly = [...months.values()].sort((x, y) => x.month.localeCompare(y.month));
   return {
     weekly,
+    monthly,
+    recorded_since: `${mondayOf(WEEKS - 1 - HISTORY_WEEKS)}T09:00:00Z`,
+    history_until: `${mondayOf(WEEKS - HISTORY_WEEKS)}T09:00:00Z`,
     outcomes: [
       { agent: "all", now: tally(188, 64, 40), before: tally(150, 98, 38), verdict: "better", first_at: iso(70 * DAY) },
       { agent: "reviewer", now: tally(150, 46, 30), before: tally(118, 78, 30), verdict: "better", first_at: iso(70 * DAY) },
