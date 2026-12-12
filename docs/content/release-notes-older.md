@@ -6,12 +6,6 @@ puts these after every note in release-notes.d/, in this file's order. Fixing a
 typo in a note below is fine; a new "## <date>: <what>" heading fails CI.
 -->
 
-## December 11, 2026: Learning's tables fit the page
-
-- **No sideways scrolling.** Every table on Learning, on the overview and under Details and settings, fits the page. A table with many columns becomes one card per row on narrower screens, and narrow columns wrap their headings instead of widening.
-- **The weekly table shows the last 8 weeks,** newest first, each share above its counts; **Show earlier weeks** brings back the rest.
-- **Shorter repository names.** When every repository belongs to the same organization, its name is left off in tables and the chart.
-
 ## December 11, 2026: The sprint chart reads day by day
 
 - **Every day answers.** On Navigator's forecast chart, hover or tap any working day, or focus the chart and use the arrow keys. A guide line and a note show the date, what was done or is likely done, the range of past sprints and the sprint's tickets.
