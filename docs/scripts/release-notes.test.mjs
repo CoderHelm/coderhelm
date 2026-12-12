@@ -31,7 +31,7 @@ test('with no note files, the notes are exactly the single file they came from',
   let last = '';
   let moved = '';
   try {
-    last = run('log', '-1', '--format=%H', '--diff-filter=AM', 'HEAD', '--', OLD_FILE).trim();
+    last = run('log', '-1', '--full-history', '--format=%H', '--diff-filter=AM', 'HEAD', '--', OLD_FILE).trim();
     if (last) moved = run('log', '--ancestry-path', '--full-history', '--reverse', '--format=%H', `${last}..HEAD`, '--', OLDER_FILE).split('\n')[0].trim();
   } catch {}
   if (!last || !moved) return t.skip('no history of the single file (shallow clone)');
