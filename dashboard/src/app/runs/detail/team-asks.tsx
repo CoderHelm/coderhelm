@@ -7,8 +7,8 @@ import { DetailBlock, List, ListRow, ListSection, StatusText } from "@/component
 import { agentHref, asker, skillsApi, type AgentAsk } from "@/lib/skills";
 import {
   STEP_TITLE,
-  askCost,
-  askCostText,
+  askTokens,
+  askTokensText,
   askDuration,
   isReviewAsk,
   outcomeOf,
@@ -138,7 +138,7 @@ function AskRow({
       status={{ tone: o.tone, live: o.tone === "live" }}
       title={name}
       href={agentHref(ask)}
-      meta={[`Asked by the ${asker(ask.by)}`, askDuration(ask.ms), askCostText(askCost(ask, results))]}
+      meta={[`Asked by the ${asker(ask.by)}`, askDuration(ask.ms), askTokensText(askTokens(ask, results))]}
       chips={<StatusText look={{ label: o.label, tone: o.tone, live: o.tone === "live" }} />}
       time={ask.at}
       details={<AskDetails ask={ask} gaps={o.gaps} review={review} />}

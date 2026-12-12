@@ -10,7 +10,8 @@ import { RepoCombobox } from "@/components/repo-combobox";
 import { buttonClass, focusRing, inputClass, secondaryButton, smallSecondaryButton, smallPrimaryButton } from "@/components/ui";
 import { EmptyState } from "@/components/empty-state";
 import { Select } from "@/components/select";
-import { PrChip, TASK_ORDER, money, taskFinished, taskState, taskStatusLook } from "../status";
+import { PrChip, TASK_ORDER, taskFinished, taskState, taskStatusLook } from "../status";
+import { tokenCount } from "@/lib/token-count";
 import { runHref } from "@/lib/links";
 
 // The plan's tasks: one row per task with its state, its pull requests as
@@ -261,9 +262,9 @@ function TaskRow({
           </span>
         ) : null,
         (task.attempts ?? 0) > 1 ? <span key="a">{task.attempts} attempts</span> : null,
-        (task.cost_usd ?? 0) > 0 ? (
+        (task.run_tokens ?? 0) > 0 ? (
           <span key="c" className="tabular-nums">
-            {money(task.cost_usd)}
+            {tokenCount(task.run_tokens ?? 0)}
           </span>
         ) : null,
         task.covers && task.covers.length > 0 ? <span key="cv">{task.covers.join(", ")}</span> : null,
@@ -352,7 +353,7 @@ function TaskRow({
                           Attempt {runs.length - i}
                         </Link>
                         <span>{r.status.replace(/_/g, " ")}</span>
-                        {r.cost_usd > 0 && <span className="tabular-nums">{money(r.cost_usd)}</span>}
+                        {(r.tokens ?? 0) > 0 && <span className="tabular-nums">{tokenCount(r.tokens ?? 0)}</span>}
                         <Time iso={r.created_at} className="text-fg-muted" />
                       </li>
                     ))}

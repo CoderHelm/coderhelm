@@ -90,6 +90,10 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_APP_URL: https://app.${{ vars.APP_DOMAIN }}
+          # Pricing, the terms' billing section and the billing docs go
+          # public only at billing's go-live: the repository variable
+          # PRICING_LIVE=1, set then (src/content/flags.ts).
+          NEXT_PUBLIC_PRICING_LIVE: ${{ vars.PRICING_LIVE }}
 
       - name: Build dashboard
         working-directory: dashboard
@@ -105,6 +109,8 @@ jobs:
         env:
           # Reads coderhelm-platform's published releases for the changelog.
           GITHUB_TOKEN: ${{ github.token }}
+          # The billing docs (content/go-live/), with the pricing page.
+          NEXT_PUBLIC_PRICING_LIVE: ${{ vars.PRICING_LIVE }}
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:

@@ -14,7 +14,7 @@ import type { Finding } from "../detail/findings";
 import {
   checkLook,
   checksLabel,
-  costLabel,
+  useLabel,
   type Decision,
   kindLabel,
   reviewHref,
@@ -282,11 +282,11 @@ function Fact({ label, children, testId }: { label: string; children: ReactNode;
   );
 }
 
-/** The run's facts beside the review: status, what asked for it, the commit, time, cost, and where to go next. */
+/** The run's facts beside the review: status, what asked for it, the commit, time, tokens, and where to go next. */
 export function DetailsPanel({ session, now, canRate }: { session: ReviewSession; now: number; canRate: boolean }) {
   const seconds = sessionSeconds(session, now);
   const sha = session.head_sha;
-  const cost = costLabel(session.cost_usd);
+  const used = useLabel(session.tokens);
   const prUrl = prUrlOrRepo(session.repo, session.pr_number);
   return (
     <aside className={`${cardClass} lg:sticky lg:top-20`} aria-labelledby="session-details-title" data-testid="session-facts">
@@ -319,9 +319,9 @@ export function DetailsPanel({ session, now, canRate }: { session: ReviewSession
             {seconds === null ? "Unknown" : formatDuration(seconds)}
           </span>
         </Fact>
-        {cost && (
-          <Fact label="Model cost" testId="session-cost">
-            <span className="tabular-nums">{cost}</span>
+        {used && (
+          <Fact label="Model use" testId="session-cost">
+            <span className="tabular-nums">{used}</span>
           </Fact>
         )}
       </dl>

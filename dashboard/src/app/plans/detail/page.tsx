@@ -16,7 +16,8 @@ import { SectionNav, type NavSection } from "@/components/section-nav";
 import { ChevronRightIcon, ExternalLinkIcon } from "@/components/icons";
 import { StatusText, Time, TONES } from "@/components/list";
 import { focusRing, linkButton, primaryButton, secondaryButton } from "@/components/ui";
-import { money, moneyRange, planState, planStatusLook, StateBar, taskState } from "../status";
+import { planState, planStatusLook, StateBar, taskState } from "../status";
+import { tokenCount, tokenRange } from "@/lib/token-count";
 import { TaskChecklist, type NewTask, type TaskActions } from "./tasks";
 import { NeedsStrip } from "./needs";
 import { CriteriaList } from "./criteria";
@@ -62,17 +63,17 @@ function SkeletonBody() {
   );
 }
 
-/** "about 3 to 4 runs, $6 to $14, from your last 40 runs", or what is known. */
+/** "about 3 to 4 runs, 630K to 2M tokens, from your last 40 runs", or what is known. */
 function estimateWords(e: PlanEstimate | null | undefined, tasks: number): string {
   const runs = !e || e.runs_low === e.runs_high ? `${tasks} run${tasks === 1 ? "" : "s"}` : `${e.runs_low} to ${e.runs_high} runs`;
-  if (!e || e.sample === 0) return `${runs}; there is no run history yet to estimate the cost from`;
-  return `${runs}, about ${moneyRange(e.cost_low, e.cost_high)} from your team's last ${e.sample} runs`;
+  if (!e || e.sample === 0 || !e.tokens_high) return `${runs}; there is no run history yet to estimate the tokens from`;
+  return `${runs}, about ${tokenRange(e.tokens_low ?? 0, e.tokens_high)} from your team's last ${e.sample} runs`;
 }
 
-/** One run's cost, for Retry and Start now. */
+/** One run's tokens, for Retry and Start now. */
 function perRunWords(e: PlanEstimate | null | undefined): string {
-  if (!e || e.sample === 0) return "It starts a new run.";
-  return `It starts a new run. Runs like it cost about ${moneyRange(e.per_run_low, e.per_run_high)}.`;
+  if (!e || e.sample === 0 || !e.per_run_tokens_high) return "It starts a new run.";
+  return `It starts a new run. Runs like it use about ${tokenRange(e.per_run_tokens_low ?? 0, e.per_run_tokens_high)}.`;
 }
 
 function PlanDetail() {
@@ -387,9 +388,9 @@ function PlanDetail() {
             <StatusText look={planStatusLook(state)} />
           </li>
           <li data-testid="plan-count-line">{plan.summary || `${tasks.length} task${tasks.length === 1 ? "" : "s"}`}</li>
-          {(plan.cost_usd ?? 0) > 0 && (
-            <li className="tabular-nums" title="What its runs cost so far, every attempt counted">
-              {money(plan.cost_usd)} over {plan.attempts ?? 0} run{plan.attempts === 1 ? "" : "s"}
+          {(plan.run_tokens ?? 0) > 0 && (
+            <li className="tabular-nums" title="Tokens its runs used so far, every attempt counted">
+              {tokenCount(plan.run_tokens ?? 0)} over {plan.attempts ?? 0} run{plan.attempts === 1 ? "" : "s"}
             </li>
           )}
           {repoNames.length > 0 && (
