@@ -59,6 +59,8 @@ test("a member-plus-repos custom role sees the repo settings controls and can us
   await expect(toggle).toBeEnabled();
   await toggle.click();
   await expect.poll(() => calls.some((c) => c.path === "/api/repos/acme/api" && c.method !== "GET")).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("repo-panel")).toHaveCount(0);
   // What it doesn't hold stays hidden: admin-only pages aren't in the settings list.
   await expect(settingsNav(page).getByRole("link", { name: "Repositories" })).toBeVisible();
   await expect(settingsNav(page).getByRole("link", { name: "AI models" })).toHaveCount(0);
