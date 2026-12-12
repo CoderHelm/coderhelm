@@ -148,23 +148,6 @@ test("what it learned shows each lesson with the pull requests that taught it", 
   await expect(page.getByRole("link", { name: /All \d+ lessons and changes/ })).toHaveAttribute("href", /\/learning\/?\?view=details&section=changes$/);
 });
 
-test("what it is trying says better, worse, too early or stopped, with the numbers on hover", async ({ page }) => {
-  await mockApi(page);
-  await page.goto("/learning");
-  const list = page.getByTestId("trying-list");
-  const evidence = list.getByRole("listitem").filter({ hasText: "Evidence first" });
-  await expect(evidence).toContainText("Reviewer: Evidence first");
-  await expect(evidence).toContainText("Working better");
-  await expect(evidence).toContainText("More of your team's work kept for its cost than its other ways");
-  await expect(evidence).toHaveAttribute("title", /20 settled and 3 waiting results, 60 tries, 97% chance it beats the others/);
-  await expect(list.getByRole("listitem").filter({ hasText: "Focused" })).toContainText("3 results so far; a verdict needs 8.");
-  await expect(list.getByRole("listitem").filter({ hasText: "Read first" })).toContainText("Stopped");
-  // Never tried: one line, not a row each.
-  await expect(list).not.toContainText("Read callers first");
-  await expect(page.locator("#trying")).not.toContainText("Two attempts");
-  await expect(page.locator("#trying")).not.toContainText("not tried yet");
-});
-
 test("what it costs is one row per agent in tokens, agents with no count left out", async ({ page }) => {
   await mockApi(page);
   await page.goto("/learning");

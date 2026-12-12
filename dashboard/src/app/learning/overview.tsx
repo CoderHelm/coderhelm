@@ -12,7 +12,6 @@ import {
   type LearningWeek,
   type OutcomeLesson,
   type StrategyBoard,
-  type StrategyRow,
 } from "@/lib/api";
 import { prUrl } from "@/lib/links";
 import { Callout } from "@/components/callout";
@@ -27,6 +26,7 @@ import { CHART, TOKENS } from "@/lib/tokens";
 import { tokenCount, tokenShort } from "@/lib/token-count";
 import { agentLabel, changeSentence } from "./words";
 import { TrendChart } from "./trend";
+import { Trying } from "./trying";
 
 // The Learning page's overview: is CoderHelm getting better at the team's
 // work, at what, what it learned from the team (with the pull requests that
@@ -292,77 +292,6 @@ function Learned({ data, lessons }: { data: Learning; lessons: OutcomeLesson[] |
   );
 }
 
-// ── What it is trying ──────────────────────────────────────────────────────
-
-/** A strategy's standing in one word, from the server or (an older gateway) from its counts. */
-export function strategyVerdict(s: StrategyRow): string {
-  if (s.verdict) return s.verdict;
-  if (s.retired) return "stopped";
-  return s.under_sampled ? "too_early" : "no_clear_difference";
-}
-
-const TRY: Record<string, { label: string; tone: "success" | "error" | "neutral" | "info" }> = {
-  better: { label: "Working better", tone: "success" },
-  worse: { label: "Working worse", tone: "error" },
-  no_clear_difference: { label: "No clear difference", tone: "neutral" },
-  too_early: { label: "Too early to say", tone: "info" },
-  stopped: { label: "Stopped", tone: "neutral" },
-};
-
-export function tryLine(s: StrategyRow, minTrial = 8): string {
-  const results = Math.round(s.settled + s.provisional);
-  const v = strategyVerdict(s);
-  if (v === "stopped") return `Stopped after ${plural(results, "result")}: clearly worse than the other ways.${s.why ? ` ${s.why.replace(/[.\s]+$/, "")}.` : ""}`;
-  if (v === "too_early") return `${plural(results, "result")} so far; a verdict needs ${minTrial}.`;
-  const than = v === "better" ? "More of your team's work kept for its cost than its other ways" : v === "worse" ? "Less of your team's work kept for its cost than its other ways" : "About the same for its cost as its other ways";
-  return `${than}, over ${plural(results, "result")}. ${v === "better" ? "It gets more of the work and budget." : v === "worse" ? "It gets less of the work and budget." : ""}`.trim();
-}
-
-function Trying({ board }: { board: StrategyBoard | null }) {
-  if (!board) return null;
-  const rows = board.agents.flatMap((a) =>
-    a.strategies.filter((s) => s.key !== "standard" && (s.tries > 0 || s.retired)).map((s) => ({ agent: a.agent, s })),
-  );
-  rows.sort((x, y) => y.s.tries - x.s.tries);
-  return (
-    <Section
-      title="What it's trying now"
-      id="trying"
-      description="Each agent has a standard way of working and a few alternatives, such as reading more before coding or a cheaper model. CoderHelm tries them side by side on real work and gives more of the work to whichever your team keeps more of for its cost."
-      actions={
-        <Link href="/learning?view=details&section=strategies" className={`text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline ${focusRing}`}>
-          Every way and its budget
-        </Link>
-      }
-    >
-      {rows.length === 0 ? (
-        <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">Nothing is being tried yet. Alternatives start getting work as soon as an agent has done some with its standard way.</p>
-      ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="trying-list">
-          {rows.map(({ agent, s }) => {
-            const v = TRY[strategyVerdict(s)] ?? TRY.too_early;
-            const numbers = `${Math.round(s.settled)} settled and ${Math.round(s.provisional)} waiting results, ${plural(s.tries, "try", "tries")}${s.chance_better != null ? `, ${Math.round(s.chance_better * 100)}% chance it beats the others` : ""}`;
-            return (
-              <li key={`${agent}-${s.key}`} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4" title={numbers}>
-                <div className="min-w-0">
-                  <p className="text-sm text-fg [overflow-wrap:anywhere]">
-                    <span className="font-medium">{agentLabel(agent)}:</span> {s.label}
-                  </p>
-                  <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{tryLine(s)}</p>
-                  <p className="sr-only">{numbers}</p>
-                </div>
-                <div className="shrink-0">
-                  <StatusPill tone={v.tone}>{v.label}</StatusPill>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Section>
-  );
-}
-
 // ── What it costs ──────────────────────────────────────────────────────────
 
 /** One agent's tokens this period: only agents whose work has a count. */
@@ -425,6 +354,9 @@ export function LearningOverview({ data, controls }: { data: Learning; controls:
   const [board, setBoard] = useState<StrategyBoard | null>(null);
   const [lessons, setLessons] = useState<OutcomeLesson[] | null>(null);
   const [quiet, setQuiet] = useState(0);
+  const reloadBoard = async () => {
+    setBoard(await api.getStrategies());
+  };
   useEffect(() => {
     let live = true;
     api.getStrategies().then((b) => live && setBoard(b)).catch(() => {});
@@ -493,7 +425,7 @@ export function LearningOverview({ data, controls }: { data: Learning; controls:
         </div>
       </Section>
       <Learned data={data} lessons={lessons} />
-      <Trying board={board} />
+      <Trying board={board} reload={reloadBoard} />
       <Cost data={data} />
     </div>
   );

@@ -732,7 +732,7 @@ export const api = {
   /** Pin one variant for an agent (admin), or `null` to let results choose again. */
   pinVariant: (agent: string, arm: string | null) =>
     request<{ ok: boolean }>("/api/learning/pin", { method: "POST", body: JSON.stringify({ agent, arm }) }),
-  /** The strategy board: every agent's strategies, their budget factors and results per dollar. */
+  /** The strategy board: every agent's strategies, their budget factors, how much of their work was kept and the tokens it used, and the "What it's trying now" view. */
   getStrategies: () => request<StrategyBoard>("/api/learning/strategies"),
   /** Retire a strategy (admin); the allocator stops picking it. */
   retireStrategy: (agent: string, strategy: string) =>
@@ -742,8 +742,11 @@ export const api = {
     request<{ restored: boolean }>("/api/learning/strategies/restore", { method: "POST", body: JSON.stringify({ agent, strategy }) }),
   /** Lift the hold the independent check put on every budget factor (admin). */
   /** The independent judge's setting (admin). */
-  setJudge: (body: { enabled?: boolean; daily_usd?: number }) =>
-    request<{ enabled: boolean; daily_usd: number }>("/api/settings/judge", { method: "PUT", body: JSON.stringify(body) }),
+  setJudge: (body: { enabled?: boolean; daily_tokens?: number }) =>
+    request<{ enabled: boolean }>("/api/settings/judge", { method: "PUT", body: JSON.stringify(body) }),
+  /** Second readings (admin): off by default, with a daily token cap. */
+  setSecondReading: (body: { enabled?: boolean; daily_tokens?: number }) =>
+    request<{ enabled: boolean; daily_tokens: number }>("/api/settings/second-reading", { method: "PUT", body: JSON.stringify(body) }),
   /** The two attempts switch (admin): off always wins. */
   setTwoAttempts: (off: boolean) =>
     request<{ off: boolean }>("/api/settings/two-attempts", { method: "PUT", body: JSON.stringify({ off }) }),
@@ -6575,21 +6578,26 @@ export interface StrategyRow {
   proposed: boolean;
   retired: boolean;
   pinned: boolean;
+  /** `way` (a way of working) or `model` (another model). Absent from an older gateway. */
+  dimension?: "way" | "model";
   /** Budget factor, 0.5 to 2. */
   factor: number;
-  /** Settled value per dollar; null before anything settled. */
-  per_dollar: number | null;
-  spread: number | null;
   settled: number;
   provisional: number;
   tries: number;
-  dollars: number;
+  /** Settled results that landed well, of `kept_of` settled. */
+  kept?: number;
+  kept_of?: number;
+  kept_rate?: number | null;
+  /** Tokens its results used, and per result. */
+  tokens?: number;
+  tokens_per_result?: number | null;
   under_sampled: boolean;
   why: string;
   retire_change?: string;
   /** The model a model strategy runs on; null for one that runs on the step's own route. */
   model?: string | null;
-  /** How likely it beats the agent's other ways per dollar; null with too few results. */
+  /** How likely it beats the agent's other ways for the tokens it uses; null with too few results. */
   chance_better?: number | null;
   /** That chance in one word. Absent from an older gateway. */
   verdict?: "better" | "worse" | "no_clear_difference" | "too_early" | "stopped" | (string & {});
@@ -6610,8 +6618,77 @@ export interface StrategyProposal {
   strategy: { key: string; label: string };
 }
 
+/** One experiment of "What it's trying now", in the server's words. */
+export interface TryingExperiment {
+  key: string;
+  label: string;
+  kind: "way" | "model";
+  model: string | null;
+  /** The model by name, such as "Opus 5.5". */
+  model_name: string | null;
+  proposed: boolean;
+  state: "better" | "worse" | "same" | "gathering" | "stopped" | (string & {});
+  state_label: string;
+  /** Kept and tokens against the standard way, or why it stopped. */
+  headline: string;
+  /** How sure, in words; empty while gathering. */
+  sure: string;
+  progress: { have: number; need: number };
+  /** When a verdict is likely at the current pace; null once decided. */
+  eta: string | null;
+  /** Where it differs from the standard way, when only on some work. */
+  note: string;
+  pinned: boolean;
+  retired: boolean;
+  second: { pull_requests: number; better: number; worse: number; same: number; line: string } | null;
+  numbers: {
+    results: number;
+    settled: number;
+    kept: number;
+    kept_rate: number | null;
+    tokens_per_result: number | null;
+    tries: number;
+    chance_better: number | null;
+    recent_results: number;
+  };
+  actions: { pin: boolean; unpin: boolean; stop: boolean; restore: boolean };
+}
+
+export interface TryingAgent {
+  agent: string;
+  name: string;
+  /** What runs now, in one line. */
+  now: string;
+  pinned: boolean;
+  standard: {
+    key: string;
+    pinned: boolean;
+    runs_on: string;
+    kept_rate: number | null;
+    settled: number;
+    results: number;
+    tokens_per_result: number | null;
+    line: string;
+    actions: { pin: boolean; unpin: boolean };
+  };
+  ways: TryingExperiment[];
+  models: TryingExperiment[];
+  allowed_models: string[];
+  gathering: number;
+}
+
+export interface TryingView {
+  summary: string;
+  verdict_needs: number;
+  agents: TryingAgent[];
+  second_reading?: { enabled: boolean; daily_tokens: number; spent_today_tokens: number; line: string };
+  settings_link?: string;
+}
+
 export interface StrategyBoard {
   agents: StrategyAgent[];
+  /** "What it's trying now", as the page and the MCP learning_trying tool say it. Absent from an older gateway. */
+  trying?: TryingView;
   frozen: boolean;
   freeze: { change: string; reason: string };
   can_manage: boolean;
@@ -6625,14 +6702,14 @@ export interface StrategyBoard {
     rate: number;
     tolerance: number;
     sample_share: number;
-    judge?: { enabled: boolean; daily_usd: number; spent_today_usd: number; line: string };
+    judge?: { enabled: boolean; daily_tokens: number; spent_today_tokens: number; line: string };
   };
   /** Two cheap attempts on risky tickets: the admin's switch and whether the allocator's record supports it. */
   attempts?: {
     off: boolean;
     supported: boolean;
-    lighter: { settled: number; per_dollar: number | null };
-    stronger: { settled: number; per_dollar: number | null };
+    lighter: { settled: number };
+    stronger: { settled: number };
     /** "Two attempts: on or off", then the last pairs' results. */
     line?: string;
     /** The last settled pairs, newest first. */

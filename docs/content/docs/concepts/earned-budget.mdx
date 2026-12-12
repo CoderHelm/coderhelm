@@ -1,11 +1,11 @@
 ---
 title: Strategies and earned budget
-description: How CoderHelm decides which way of working each agent uses and how much budget it gets, from what its results were worth per dollar.
+description: How CoderHelm decides which way of working and which model each agent uses and how much budget it gets, from how much of its work your team kept for the tokens it used.
 ---
 
 Every agent that does work (the coding agent, the reviewer, the planner, plan chat, follow-up work, alert and log fixes, and security fixes) can do that work in more than one way. Each way is a **strategy**: a short addition to the agent's instructions, such as "make the smallest change that does what the ticket asks", or how much detail a plan names.
 
-CoderHelm compares strategies on one number: **value per dollar**. Open **Learning**, then **Details and settings**, then **Strategies and budgets**, to see it for every agent.
+CoderHelm compares strategies on how much of their work your team kept and the tokens it took. Open **Learning** to see what each agent is trying now, or **Details and settings**, then **Strategies and budgets**, for every strategy and its budget.
 
 ## The Learning overview
 
@@ -15,7 +15,7 @@ CoderHelm compares strategies on one number: **value per dollar**. Open **Learni
 - **Is each agent getting better?** One card per agent with its share and **Better**, **Worse**, **No clear change** or **Too early to say**. Better or worse is said only when both periods have at least 20 outcomes that landed well or badly and the gap is larger than chance would make it (about 95% sure). An agent with too few says how many it has and since when; agents with no outcomes yet are named in one line under the cards.
 - **A chart** of the same share, by week, or by month from 6 months up, by agent or by repository, with **Show table**. Every agent with outcomes has a chip; pick the ones to draw. An agent with only a few outcomes a week is drawn by month as a dashed line, and the title names it; a point with fewer than 5 outcomes is hollow: hover or tap it, or use the arrow keys, for its counts. A small flag on the date axis marks a week when CoderHelm changed how it works because of what the team did; hover it to read the changes. The period, the agents and the grouping are in the address, so a view can be shared.
 - **What it learned from your team**: the rules CoderHelm now follows because of the team (lessons with a way to check work against them, and changes to what the reviewer raises), with the pull requests that taught them, linked.
-- **What it's trying now**: each alternative way of working in one line, with **Working better**, **Working worse**, **No clear difference**, **Too early to say** or **Stopped**. Hover a line for its results, tries, dollars and the chance it beats the agent's other ways.
+- **What it's trying now**: per agent, what runs now (the way of working and the model by name, such as Opus 5.5, and whether someone pinned it), then its experiments in two groups: other **ways of working** and other **models**. See [What it's trying now](#what-its-trying-now).
 - **What it costs**: one row per agent with the tokens behind the period's outcomes (each run or review counted once), how many runs and reviews that covers, and the tokens for each outcome that landed well. Agents with no counted work yet are left out. Spend in dollars is on **Settings**, then **Budget**.
 
 The period goes back 30 days, 90 days, 6 months, 1 year, or **All**: outcomes are kept a little over a year. Before the team's first recorded outcome, the chart counts only what became of CoderHelm's pull requests (merged, or closed without merging), and says so. The planner's outcome is its run's pull request, so runs from before the planner's own outcomes were recorded count for it too.
@@ -47,9 +47,23 @@ On a plan chat answer, rate it with the thumbs under the answer. The first ratin
 
 A merge is **provisional** when it lands and **settled** after 14 days. The board shows both. The weights are the team's to tune under Learning.
 
-## Value per dollar
+## What it's trying now
 
-A strategy's settled value divided by what its runs cost (the cost recorded for each run or review). A cheap correct answer beats an expensive one, and a review that sends the coding agent through five rounds pays for all five.
+Each agent has a standard way of working, run on the model your settings give that step. The section lists, per agent:
+
+- **Now**: what runs most of the time, for example "Evidence first on Sonnet 5.5", or "The standard way on Sonnet 5.5 for small and medium tickets and Opus 5.5 for large tickets". **Pinned by your team** when an admin pinned it.
+- **Ways of working**: other wordings of the agent's instructions, such as reading every file first or making the smallest change.
+- **Models**: the other models your [model settings](/concepts/settings) (**Settings**, then **AI models**) allow for the step, by name. "Lighter" is the cheapest model allowed there and "Stronger" the strongest; they change when your settings change. A model that is the step's own model is never an experiment: for the coding agent, a model is only tried on the tickets where the standard way runs on another one, and the line says which.
+
+Each experiment is shown against the standard way in two numbers: how much of its work was **kept** (a pull request merged and still in place, a review comment acted on) and how many **tokens** a result used. For example: "Kept 82% of 40 settled results, against 78% of 120 for the standard way. 40% fewer tokens per result." How sure follows in words, with the number: **Very likely better (97% sure)**, **Probably better, not sure yet**, **Too close to call**. Hover an experiment for its results, tries and the chance it beats the agent's other ways.
+
+An experiment still gathering results is one short row: how many of the 8 results a verdict needs it has, and when a verdict is likely at the pace of the last four weeks. **Pin**, **Stop** and **Restore** are on each experiment for admins (and anyone whose role holds the learning permission); a pin pauses the agent's other experiments until it is removed.
+
+The same answers come from the MCP `learning_trying` tool, and `learning_pin`, `learning_stop` and `learning_restore` do what the buttons do.
+
+## How a strategy is ranked
+
+Behind the two numbers, the allocator ranks a strategy on its settled value for what its runs cost. A cheap correct answer beats an expensive one, and a review that sends the coding agent through five rounds pays for all five. The page shows the two plain numbers, never that ratio.
 
 ## Budget
 
@@ -63,13 +77,13 @@ The agent is told its budget, what similar successful work used, how it is judge
 
 ## Choosing the model
 
-Where a cheaper and a stronger model are both allowed for a step, which one runs is a strategy too. The coding agent's implement step and the reviewer's writing each get a "Lighter model" and a "Stronger model" strategy, compared on settled value per dollar like every other. The board has a Model column that names the model each one runs on; the other strategies run on the step's own route.
+Where a cheaper and a stronger model are both allowed for a step, which one runs is a strategy too. The coding agent's implement step and the reviewer's writing each get a "Lighter model" and a "Stronger model" strategy, compared like every other. Each is named by its model (for example Sonnet 5.5 and Opus 5.5) on the overview and the board; the other strategies run on the model your settings give the step. A model strategy that would run the step's own model is not tried: on default settings the reviewer already writes on Sonnet 5.5, so only Opus 5.5 is tried beside it.
 
 The team's settings decide what is allowed. A model the team did not allow is never picked: if you chose your own heavy model in Settings, every coding route stays on it and the lighter model is not offered; if you set the review route to the strongest model, the reviewer has one model and no model strategies. The choice is checked again just before the call runs.
 
 ## Two cheap attempts on risky tickets
 
-For a kind of work where the record shows that the lighter model returns so much per dollar that two attempts on it still beat one stronger attempt, CoderHelm tries a risky ticket twice on the lighter model. Right after triage the second attempt starts as its own run, linked to the first, on its own branch (the first attempt's branch with `-a2`), with half of the earned budget each and a different strategy: the first runs the standard prompt, the second the prompt strategy with the best record. Together they never pass the earned budget, the daily and lifetime limits or the feature's daily limit.
+For a kind of work where the record shows that the lighter model does so well for the tokens it uses that two attempts on it still beat one stronger attempt, CoderHelm tries a risky ticket twice on the lighter model. Right after triage the second attempt starts as its own run, linked to the first, on its own branch (the first attempt's branch with `-a2`), with half of the earned budget each and a different strategy: the first runs the standard prompt, the second the prompt strategy with the best record. Together they never pass the earned budget, the daily and lifetime limits or the feature's daily limit.
 
 Both attempts open draft pull requests labelled `coderhelm-attempt`, so CoderHelm's reviewer and people's notifications do not read them as two finished changes. Only the attempt that is kept is marked ready and goes through the normal review and merge path. The ticket gets one comment about the pair, not one per attempt.
 
@@ -79,8 +93,8 @@ It is off until the record supports it, and an admin can turn it off from the bo
 
 ## Picking, retiring and trying new strategies
 
-- Strategies are drawn by their results per dollar (Thompson sampling), per repository and kind of work.
-- One try in ten is kept for strategies with few results.
+- Strategies are drawn by their results for what they cost (Thompson sampling), per repository and kind of work.
+- While a strategy has fewer than 8 results, it may get up to a third of the agent's work, but only while the tries already waiting for a result are fewer than one and a half times the results it still needs. Past that, one try in ten is kept for it. In a simulation of the allocator, every experiment reached enough results for a verdict in under a third of the time, for about a sixth more tries on the experiments, each of them real work. No budget passes any of the team's limits.
 - An admin can pin a strategy, and a pin wins.
 - A strategy with a 95% chance of being worse than the best one is retired. Every retirement is logged with its evidence and an admin can bring the strategy back.
 - CoderHelm proposes new variants from what the winners do. A proposal is tried only after it passes the checks for the loops and shortcuts that went wrong before. A variant can never touch how results are scored.
@@ -89,13 +103,23 @@ It is off until the record supports it, and an admin can turn it off from the bo
 
 A random tenth of credited results is read again by a separate Claude model in a clean context. Work done by Opus is judged by Sonnet, and work done by Sonnet or Haiku is judged by Opus, so the judge is never the model that did the work. It sees only the change, the finding and what people and CI did, never the agent's reasoning, its score or its strategy. CoderHelm's own wording and labels are stripped from what it reads, and it must quote the lines its answer rests on: an answer that quotes nothing, or quotes what it was not shown, is not used. CI and people's later actions outrank the judge: a "no" on a result that settled and stayed is recorded but does not count as drift.
 
-The judge runs under its own feature (reward judge) with a small daily budget, two dollars a day by default, and is on by default. An admin can turn it off or change the budget on the Strategies board. With it off, or out of budget for the day, the check reads outcomes alone and the board says so.
+The judge runs under its own feature (reward judge) with a small daily budget, shown and set in tokens on the Strategies board, and is on by default. An admin can turn it off or change the budget there. With it off, or out of budget for the day, the check reads outcomes alone and the board says so.
 
 Admins get an email only when something went wrong: a change CoderHelm made was reverted, caused an incident or was closed as wrong. It comes at most once a week. It names each change with a link to its pull request, says what happened and what CoderHelm did about it, and counts the rest in one line ("The other 11 checked were fine."). A week where every change checked was fine sends nothing.
 
 ![The email when a change was reverted: the change, what happened, what CoderHelm did, and one button to its run](/images/emails/change-reverted.png)
 
 If too many changes go wrong, every agent goes back to its standard budget and admins get one email saying so, with that week's changes in it. An admin can lift the hold from the board.
+
+## Second readings
+
+Live results come slowly: each pull request is reviewed one way only, and an experiment needs 8 results. Second readings give the reviewer's experiments a fair comparison much sooner. They are **off** unless an admin turns them on, on the Strategies board.
+
+When on, CoderHelm takes a pull request whose review already has outcomes (findings your team acted on or dismissed, problems found later) and reads the diff that review read twice: once the standard way, and once with one of the reviewer's experiments (a way of working, or another model your settings allow). Nothing is posted, and the review people saw does not change. Both readings are scored against what your team did, file by file: a reading earns for each file where people acted on a finding or a missed problem turned up and it raised something there, and loses for each file where people only dismissed what it raised. Each pull request gives one paired result, shown on the experiment as "Second readings: better on 4 of 9 pull requests, worse on 1."
+
+They use your own model tokens, under their own feature (second readings) in Where tokens went. They count in the team's daily limit, stop when the feature is paused, and stop at their own daily cap: 200,000 tokens a day by default, up to 2,000,000. A pair is only started when both readings fit under the cap. They are shown beside the live results and never mixed into them.
+
+They are for the reviewer only. Reading a past ticket again with another coding strategy would need a whole coding run per try, and the change that merged is not the only right answer to compare with.
 
 ## Memory
 

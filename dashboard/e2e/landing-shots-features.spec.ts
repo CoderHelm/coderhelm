@@ -69,7 +69,7 @@ test("prs-kept: merged and kept, a week", async ({ page }) => {
 
 // The Strategies and earned budget board on the Learning page.
 const row = (key: string, label: string, over: Record<string, unknown> = {}) => ({
-  key, label, proposed: false, retired: false, pinned: false, factor: 1, per_dollar: 0.6, spread: 0.1, settled: 20, provisional: 2, tries: 24, dollars: 40, under_sampled: false, why: "", ...over,
+  key, label, proposed: false, retired: false, pinned: false, dimension: "way", factor: 1, settled: 20, provisional: 2, tries: 24, kept: 15, kept_of: 20, kept_rate: 0.75, tokens: 8_200_000, tokens_per_result: 410_000, under_sampled: false, why: "", ...over,
 });
 const strategiesBoard = () => ({
   agents: [
@@ -77,20 +77,20 @@ const strategiesBoard = () => ({
       agent: "coder",
       frozen: false,
       strategies: [
-        row("smallest_change", "Smallest change", { factor: 1.8, per_dollar: 0.74, settled: 31, provisional: 4, why: "The best value per dollar on small tickets." }),
-        row("standard", "Standard", { factor: 0.62, per_dollar: 0.31, why: "0.31 value per dollar against 0.74 for the best." }),
-        row("model_lighter", "Lighter model", { model: "claude-sonnet-5-5", factor: 1.35, per_dollar: 0.9, settled: 14 }),
-        row("model_stronger", "Stronger model", { model: "claude-opus-5-5", factor: 0.7, per_dollar: 0.3, settled: 12 }),
-        row("read_first", "Read first", { retired: true, factor: 0.5, per_dollar: 0.12, settled: 14, why: "0.12 value per dollar over 14 results, against 0.74 for the best." }),
+        row("smallest_change", "Smallest change", { factor: 1.8, settled: 31, provisional: 4, kept: 27, kept_of: 31, kept_rate: 0.871, tokens_per_result: 240_000, why: "Kept the most of small tickets for the tokens it used." }),
+        row("standard", "Standard", { factor: 0.62, kept: 13, kept_of: 20, kept_rate: 0.65 }),
+        row("model_lighter", "Lighter model", { dimension: "model", model: "claude-sonnet-5-5", factor: 1.35, settled: 14, kept: 11, kept_of: 14, kept_rate: 0.786, tokens_per_result: 190_000 }),
+        row("model_stronger", "Stronger model", { dimension: "model", model: "claude-opus-5-5", factor: 0.7, settled: 12, kept: 10, kept_of: 12, kept_rate: 0.833, tokens_per_result: 1_200_000 }),
+        row("read_first", "Read first", { retired: true, factor: 0.5, settled: 14, kept: 6, kept_of: 14, kept_rate: 0.429, why: "Stopped: Smallest change did more of the work that lasted for the tokens it used, over 14 results against 31. 98% sure it is worse." }),
       ],
     },
     {
       agent: "reviewer",
       frozen: false,
-      strategies: [row("evidence_first", "Evidence first", { factor: 1.4, per_dollar: 0.58, why: "More of its findings were acted on." }), row("standard", "Standard"), row("focused", "Focused", { under_sampled: true, per_dollar: null, settled: 2, provisional: 0, tries: 3 })],
+      strategies: [row("evidence_first", "Evidence first", { factor: 1.4, kept: 17, kept_of: 20, kept_rate: 0.85, tokens_per_result: 44_000, why: "More of its findings were acted on." }), row("standard", "Standard", { tokens_per_result: 48_000 }), row("focused", "Focused", { under_sampled: true, kept: 1, kept_of: 2, kept_rate: 0.5, tokens_per_result: 41_000, settled: 2, provisional: 0, tries: 3 })],
     },
-    { agent: "planner", frozen: false, strategies: [row("standard", "Standard"), row("name_every_file", "Name every file", { factor: 1.25, per_dollar: 0.66, why: "Its pull requests landed more often." })] },
-    { agent: "plan_chat", frozen: false, strategies: [row("standard", "Standard", { per_dollar: null, settled: 0, provisional: 0 })] },
+    { agent: "planner", frozen: false, strategies: [row("standard", "Standard"), row("name_every_file", "Name every file", { factor: 1.25, kept: 17, kept_of: 20, kept_rate: 0.85, why: "Its pull requests landed more often." })] },
+    { agent: "plan_chat", frozen: false, strategies: [row("standard", "Standard", { kept: 0, kept_of: 0, kept_rate: null, tokens_per_result: null, settled: 0, provisional: 0 })] },
     { agent: "feedback", frozen: false, strategies: [row("standard", "Standard")] },
     { agent: "alert_fix", frozen: false, strategies: [row("standard", "Standard")] },
     { agent: "security_fix", frozen: false, strategies: [row("standard", "Standard")] },
@@ -98,8 +98,9 @@ const strategiesBoard = () => ({
   frozen: false,
   freeze: { change: "", reason: "" },
   can_manage: true,
-  check: { judged: 12, checked: 12, disagreed: 1, outranked: 2, contradicted: 0, rate: 0.08, tolerance: 0.25, sample_share: 0.1, judge: { enabled: true, daily_usd: 2, spent_today_usd: 0.4, line: "Judged by a separate Claude model in a clean context." } },
-  attempts: { off: false, supported: true, lighter: { settled: 14, per_dollar: 0.9 }, stronger: { settled: 12, per_dollar: 0.3 }, line: "Two attempts: on. Last pairs: ACME-212 kept #41; ACME-198 one stopped, the other went on.", last: [] },
+  check: { judged: 12, checked: 12, disagreed: 1, outranked: 2, contradicted: 0, rate: 0.08, tolerance: 0.25, sample_share: 0.1, judge: { enabled: true, daily_tokens: 133_000, spent_today_tokens: 27_000, line: "Judged by a separate Claude model in a clean context." } },
+  trying: { summary: "", verdict_needs: 8, agents: [], second_reading: { enabled: false, daily_tokens: 200_000, spent_today_tokens: 0, line: "Off. Experiments are judged on live results only." }, settings_link: "/settings/models" },
+  attempts: { off: false, supported: true, lighter: { settled: 14 }, stronger: { settled: 12 }, line: "Two attempts: on. Last pairs: ACME-212 kept #41; ACME-198 one stopped, the other went on.", last: [] },
   rescore: { done: true, changed: 218 },
   proposals: [],
   ranges: { min_factor: 0.5, max_factor: 2 },
