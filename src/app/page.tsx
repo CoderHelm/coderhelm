@@ -7,6 +7,7 @@ import { Inline } from "@/components/Md";
 import { PullRequestView } from "@/components/PullRequest";
 import { ProductShot } from "@/components/ProductShot";
 import { SHOTS } from "@/content/shots";
+import { PRICING_LIVE } from "@/content/flags";
 
 const page = pageBySlug("")!;
 
@@ -95,7 +96,15 @@ function Hero() {
                 Self-host it
               </Link>
             </div>
-            <p className="mt-4 text-sm text-text-muted">{SITE.ctaNote}</p>
+            {PRICING_LIVE && (
+              <p className="mt-4 text-sm text-text-secondary">
+                Free to start. $99 a month per team.{" "}
+                <Link href="/pricing/" className="underline decoration-text-muted/50 underline-offset-4 hover:decoration-text-primary">
+                  Pricing
+                </Link>
+              </p>
+            )}
+            <p className={`${PRICING_LIVE ? "mt-1" : "mt-4"} text-sm text-text-muted`}>{SITE.ctaNote}</p>
           </div>
         </div>
         <div className={`mt-12 lg:mt-16 ${frame}`}>

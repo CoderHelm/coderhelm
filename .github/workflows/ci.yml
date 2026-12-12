@@ -65,6 +65,14 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: Site end-to-end tests
         run: npm run test:e2e
+      # Pricing goes public only at billing's go-live (src/content/flags.ts):
+      # build the site again with it on and check the page and its links.
+      - name: Site with pricing on
+        env:
+          NEXT_PUBLIC_PRICING_LIVE: "1"
+        run: |
+          npm run build
+          npx playwright test e2e/pricing.spec.ts
 
   # One build, its end-to-end tests split across 4 machines, and "Dashboard"
   # (the required check) passing only when the build and every part did.

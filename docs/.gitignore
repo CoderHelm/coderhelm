@@ -14,3 +14,5 @@
 next-env.d.ts
 *.tsbuildinfo
 /public/releases.json
+# Copied from content/go-live/ by scripts/go-live.mjs in a build with pricing live.
+/content/docs/concepts/billing.mdx

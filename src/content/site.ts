@@ -3,6 +3,7 @@ import terms from "./legal/terms";
 import privacy from "./legal/privacy";
 import acceptableUse from "./legal/acceptable-use";
 import contact from "./legal/contact";
+import { PRICING_LIVE } from "./flags";
 
 // Every product statement on this site describes behavior that is live in the
 // platform today. The PR that introduced this file lists the code reference
@@ -49,6 +50,11 @@ export const SITE = {
     "Stale pull requests: off by default. Once a team turns it on, CoderHelm marks a pull request stale after 7 days with no activity from a person and closes it 7 days later if nothing happened, with a comment that says how to reopen. Its own comments and other bots never count as activity; exempt labels, drafts, chosen authors and pull requests CoderHelm is working on are never touched; it starts in Preview only and keeps the branch.",
     "Learning: it scores its own work from what happens next, counting only what people, CI, merges that stay, reverts and incidents did: a pull request merged and still in place after 14 days, closed or reverted; CI passing on the first try; review comments acted on or dismissed; ratings. Credit CoderHelm could give itself, such as its own coding agent fixing what its own reviewer asked on its own pull request, scores zero. Every agent (coding, review, planning, chat, follow-up work, alert and log fixes, security fixes) can work in more than one way; the ways compete on settled value per dollar, a way that delivers earns up to twice its base budget and one that does not earns half, and a way clearly worse than the best is retired. Each agent is told its budget truthfully and may stop and ask a person at no cost. A random tenth of credited results is checked again by a separate Claude model in a clean context; if credit and outcomes drift apart, budgets hold at their base and admins are emailed. Lessons, memories, examples and every change are listed with their evidence, and admins can delete, retire or turn off any of them.",
     "Not: a code editor or IDE plugin. It works through issues, tickets and pull requests.",
+    ...(PRICING_LIVE
+      ? [
+          "Pricing (https://coderhelm.com/pricing/): CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us. Self-hosted is free: no limits and no license key; an install that uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay) pays $19 a month per install, with the first month free and included for teams on Team.",
+        ]
+      : []),
   ],
   featureList: [
     "GitHub issue to pull request",
@@ -1976,6 +1982,161 @@ const tokenLimits: Page = {
   related: ["rewards", "reviewer", "pull-requests"],
 };
 
+// Pricing (public at billing's go-live only, see ./flags.ts). The words come
+// from the billing spec's public pricing text; nothing here is a number the
+// product doesn't enforce. Prices are before tax.
+export type Plan = {
+  id: "free" | "team" | "self-hosted";
+  name: string;
+  // The price as shown: monthly, and for Team the annual alternative.
+  price: string;
+  priceNote: string;
+  annualPrice?: string;
+  annualNote?: string;
+  tagline: string;
+  features: string[];
+  cta: { label: string; href: string };
+  highlight?: boolean;
+};
+
+export const PLANS: Plan[] = [
+  {
+    id: "free",
+    name: "Free",
+    price: "$0",
+    priceNote: "No card needed",
+    tagline: "Try it on a real project",
+    features: [
+      "2 active repositories",
+      "25 runs and 100 pull request reviews a month",
+      "Every feature, for everyone on the team",
+      "Your own Anthropic API key",
+    ],
+    cta: { label: "Start free", href: SITE.appUrl },
+  },
+  {
+    id: "team",
+    name: "Team",
+    price: "$99",
+    priceNote: "a month, plus tax where it applies",
+    annualPrice: "$79",
+    annualNote: "a month, billed $948 yearly, plus tax where it applies",
+    tagline: "For teams that use it every day",
+    features: [
+      "Unlimited repositories, runs and reviews",
+      "Any number of people, one price",
+      "Priority support",
+      "The relay included for your self-hosted installs",
+    ],
+    cta: { label: "Start free, upgrade any time", href: SITE.appUrl },
+    highlight: true,
+  },
+  {
+    id: "self-hosted",
+    name: "Self-hosted",
+    price: "Free",
+    priceNote: "Never billed by us",
+    tagline: "Run it in your own AWS account",
+    features: [
+      "No limits and no license key",
+      "Every feature",
+      "Your Anthropic API key, or Amazon Bedrock in your account",
+      "Nothing that switches off",
+    ],
+    cta: { label: "Install guide", href: SITE.installUrl },
+  },
+];
+
+export const PRICING_SUMMARY =
+  "CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us.";
+
+export const RELAY_SUMMARY =
+  "Self-hosted is free. Run CoderHelm in your own AWS account with no limits and no license key. If your install uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay), that's $19 a month per install, with the first month free and included for teams on Team. If the relay isn't paid, only the relay stops; your install keeps working, and each part can be switched to your own.";
+
+export const WHY_ONE_PRICE =
+  "CoderHelm's work is the team's work: tickets, pull requests and alerts belong to the team, not a seat. A flat price means nobody hesitates to invite a teammate.";
+
+const pricing: Page = {
+  slug: "pricing",
+  path: "/pricing/",
+  navLabel: "Pricing",
+  title: "Pricing: one price per team",
+  description:
+    "CoderHelm is free to start: every feature, 2 repositories, 25 runs and 100 reviews a month. Team is $99 a month per team, plus tax where it applies. Self-hosted is free. You bring your own model key.",
+  h1: "One price per team",
+  lede: "Bring your own model key. Pay for CoderHelm, not for seats.",
+  sections: [
+    {
+      id: "plans",
+      heading: "Plans",
+      blocks: [
+        {
+          type: "table",
+          head: ["", "Free", "Team", "Self-hosted"],
+          rows: [
+            ["Price", "$0", "$99 a month, or $948 a year ($79 a month), plus tax where it applies", "Free"],
+            ["People", "Unlimited", "Unlimited", "Unlimited"],
+            ["Active repositories", "2", "Unlimited", "Unlimited"],
+            ["Runs a month", "25", "Unlimited", "Unlimited"],
+            ["Pull request reviews a month", "100", "Unlimited", "Unlimited"],
+            ["Features", "Every feature", "Every feature", "Every feature"],
+            ["Model provider", "Your Anthropic API key", "Your Anthropic API key", "Your Anthropic API key or Amazon Bedrock"],
+            ["Support", "Support tickets", "Priority support", "Support tickets"],
+          ],
+        },
+        { type: "p", text: PRICING_SUMMARY },
+      ],
+    },
+    {
+      id: "self-hosted",
+      heading: "Self-hosted is free",
+      blocks: [{ type: "p", text: RELAY_SUMMARY }],
+    },
+    {
+      id: "faq",
+      heading: "Questions",
+      blocks: [
+        {
+          type: "faq",
+          items: [
+            { q: "Why one price per team?", a: WHY_ONE_PRICE },
+            {
+              q: "Do you charge for model usage?",
+              a: "No. You connect your own Anthropic API key, or Bedrock when self-hosted, and your provider bills you directly.",
+            },
+            {
+              q: "What happens when we hit the Free limits?",
+              a: "New runs wait until the month turns (the 1st, UTC), and pull requests past the review limit get a neutral \"Review skipped\" check that never blocks a merge. Work already running finishes and nothing is deleted. Upgrade to Team and everything waiting starts.",
+            },
+            {
+              q: "What counts as a run? A review?",
+              a: "A run is one piece of work CoderHelm starts: a ticket, a plan, an alert or security fix, a flaky test fix. Its review rounds, CI fixes and answers to comments are part of the same run. A review is one pull request reviewed in a month, however many times it is reviewed again after new pushes; it counts when it starts.",
+            },
+            {
+              q: "Can we cancel any time?",
+              a: "Yes, from Billing in the dashboard. Team keeps running until the end of the period you paid for, then the team moves to Free, and you can undo it any time before then. Nothing is deleted.",
+            },
+            {
+              q: "Refunds?",
+              a: "Monthly charges aren't refunded for unused time. An annual charge, first or renewal, is refunded in full if you ask within 14 days of it. If we charged you by mistake, we always refund it in full. Ask through support.",
+            },
+            {
+              q: "Is self-hosted really free?",
+              a: "Yes. No limits, no license key, nothing that switches off.",
+            },
+            {
+              q: "Do you add tax?",
+              a: "Prices are before tax. Where tax applies, checkout shows it before you pay and invoices list it on its own line. Businesses in the EU and UK need a valid VAT number.",
+            },
+            { q: "Which payment methods?", a: "Cards. Prices in US dollars." },
+          ],
+        },
+      ],
+    },
+  ],
+  related: ["self-host", "token-limits", "security"],
+};
+
 function legal(slug: string, navLabel: string, title: string, description: string, body: string): Page {
   return { slug, path: `/${slug}/`, navLabel, title, description, h1: title, lede: "", sections: [], kind: "legal", body };
 }
@@ -2000,6 +2161,7 @@ export const pages: Page[] = [
   knowledge,
   chat,
   selfHost,
+  ...(PRICING_LIVE ? [pricing] : []),
   security,
   legal("contact", "Contact", "Contact", "How to reach CoderHelm for support, legal, privacy, security and abuse reports.", contact),
   legal("privacy", "Privacy", "Privacy Policy", "How CoderHelm collects, uses and protects your data, and the sub processors it uses.", privacy),
@@ -2029,5 +2191,6 @@ export function featureMenu(): { title: string; pages: Page[] }[] {
 }
 
 export function navPages(): Page[] {
-  return ["reviewer", "security-fixes", "chat", "self-host", "security"].map((s) => pageBySlug(s)!);
+  const slugs = ["reviewer", "security-fixes", "chat", "self-host", "security", ...(PRICING_LIVE ? ["pricing"] : [])];
+  return slugs.map((s) => pageBySlug(s)!);
 }
