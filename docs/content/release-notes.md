@@ -15,6 +15,13 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Webhook events in plain words.** The events are grouped (Runs, Pull requests, Reviews…) with a count picked in each, a box for a whole group, and each event's plain description first with its type beside it. **All events** is one switch.
 - **Repositories, one line each.** Each repository shows its status and its type. Click one to turn it on or off, set its type, and set up its staging content, preview access and codegen environment, each with a line on what it is for. See [Connect GitHub](/getting-started/github/#choose-repositories-and-roles).
 
+## December 11, 2026: Data fixed at its source, every planned repository opened, short descriptions
+
+- **Data problems are fixed where the data comes from.** The planner and the coder exclude a record that should not show anywhere in the sync that brings it in, by its ID, never with a website filter or a guess from its shape. The reviewer holds a change that filters a page of results the API already paginated, or hides a record the ticket names by its schedule or a name pattern, and names the input that breaks it.
+- **Every repository the plan names gets its pull request.** A step the plan gives another connected repository becomes that repository's linked pull request in the same run. When it can't be opened, the description starts with **Not finished:** and what that repository still needs, the run page and **For you** say the same, and the pull request stays a draft.
+- **A formatter touches only the lines the change makes.** Formatting of other lines is put back before the commit.
+- **Short descriptions.** Problem, Changes, Risk and Verification, then one collapsed **Notes and open items** section; run notes, evidence and the plan are on the run page. See [How CoderHelm works by default](/concepts/agents#how-coderhelm-works-by-default).
+
 ## December 11, 2026: A finished run's pull request leaves draft
 
 - **Ready when the run finishes.** CoderHelm's own review never keeps a finished run's pull request a draft. What it still raises is listed under **Review notes** and the pull request is marked ready for your reviewer. Pull requests already left a draft this way are marked ready on the first check after the update ([#1096](https://github.com/CoderHelm/coderhelm-platform/pull/1096)).
