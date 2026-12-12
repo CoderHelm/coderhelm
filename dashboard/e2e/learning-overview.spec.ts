@@ -94,20 +94,26 @@ test("every agent has its own card, with a verdict or one line on why it is too 
 test("the weekly chart switches to repositories and to a table, with the changes that went live", async ({ page }) => {
   await mockApi(page);
   await page.goto("/learning");
-  await expect(page.getByTestId("weekly-chart")).toBeVisible();
-  // A dashed marker for the week the changes went live.
-  await expect(page.getByTestId("weekly-chart").locator(".recharts-reference-line")).not.toHaveCount(0);
-  // Marker counts are in the hover only, never a bare number on the chart.
-  await expect(page.getByTestId("weekly-chart").locator(".recharts-reference-line text")).toHaveCount(0);
-  // The planner has no week with enough outcomes: named under the chart, never an empty legend entry.
-  await expect(page.getByTestId("chart-thin")).toContainText("Planner");
-  await expect(page.getByTestId("weekly-chart").locator(".recharts-legend-wrapper")).not.toContainText("Planner");
-  await page.getByRole("button", { name: "Show table: Share that landed well, by week" }).click();
-  const table = page.getByRole("table", { name: "Share that landed well, by week" });
+  await expect(page.getByTestId("trend-chart")).toBeVisible();
+  await expect(page.getByTestId("trend-chart")).toHaveAttribute("data-grain", "week");
+  // A flag on the date axis for the week the changes went live, its count in the hover only;
+  // dashes are kept for lines drawn by month.
+  await expect(page.getByTestId("trend-chart").getByTestId("change-flag")).not.toHaveCount(0);
+  await expect(page.getByTestId("trend-chart").locator(".recharts-reference-line text")).toHaveCount(0);
+  await expect(page.getByTestId("trend-chart").locator(".recharts-reference-line [stroke-dasharray]")).toHaveCount(0);
+  // The title says what is drawn.
+  await expect(page.getByTestId("trend").getByRole("heading")).toHaveText(/^Share that landed well, by week; .*Planner.* by month$/);
+  // Every agent with outcomes is drawn; the planner's few a week are drawn by month.
+  await expect(page.getByTestId("trend-chart").locator(".recharts-legend-wrapper")).toContainText("Planner");
+  await expect(page.getByTestId("trend-by-month")).toContainText("Planner");
+  // Points with few outcomes are hollow, not hidden.
+  await expect(page.getByTestId("trend-chart").locator('circle[data-few="yes"]').first()).toBeAttached();
+  await page.getByRole("button", { name: /^Show table: Share that landed well, by week/ }).click();
+  const table = page.getByRole("table", { name: /^Share that landed well, by week/ });
   await expect(table).toContainText("Reviewer");
   await expect(table).toContainText("Coding agent");
-  // The planner's two weeks have 3 outcomes each: too few for a point.
-  await expect(table).toContainText(/too few\s*2 of 3/);
+  // The planner's months show their counts.
+  await expect(table).toContainText(/\d+ of \d+, [A-Z][a-z]{2} \d{4}/);
   await expect(table).toContainText("Changes");
   await page.getByRole("button", { name: "By repository" }).click();
   // Both share the organization, so the columns read "web" and "api".
@@ -148,8 +154,8 @@ test("what it is trying says better, worse, too early or stopped, with the numbe
   const evidence = list.getByRole("listitem").filter({ hasText: "Evidence first" });
   await expect(evidence).toContainText("Reviewer: Evidence first");
   await expect(evidence).toContainText("Working better");
-  await expect(evidence).toContainText("More of your team's work kept per dollar than its other ways");
-  await expect(evidence).toHaveAttribute("title", /20 settled and 3 waiting results, 60 tries, \$18.50 spent, 0.9 value per dollar, 97% chance it beats the others/);
+  await expect(evidence).toContainText("More of your team's work kept for its cost than its other ways");
+  await expect(evidence).toHaveAttribute("title", /20 settled and 3 waiting results, 60 tries, 97% chance it beats the others/);
   await expect(list.getByRole("listitem").filter({ hasText: "Focused" })).toContainText("3 results so far; a verdict needs 8.");
   await expect(list.getByRole("listitem").filter({ hasText: "Read first" })).toContainText("Stopped");
   // Never tried: one line, not a row each.
@@ -162,12 +168,14 @@ test("what it costs is per agent, with how much of it is known and the independe
   await mockApi(page);
   await page.goto("/learning");
   const cost = page.getByTestId("cost-list");
-  await expect(cost.getByRole("listitem").filter({ hasText: "Coding agent" })).toContainText("$184");
-  await expect(cost.getByRole("listitem").filter({ hasText: "Coding agent" })).toContainText("41 runs and reviews; $5.76 for each outcome that landed well.");
-  await expect(cost.getByRole("listitem").filter({ hasText: "Reviewer" })).toContainText("Cost known for 96 of 120 runs and reviews");
-  await expect(page.locator("#cost")).toContainText("$206 in all where the cost is known.");
+  await expect(cost.getByRole("listitem").filter({ hasText: "Coding agent" })).toContainText("61M tokens");
+  await expect(cost.getByRole("listitem").filter({ hasText: "Coding agent" })).toContainText("41 runs and reviews; 1.9M for each outcome that landed well.");
+  await expect(cost.getByRole("listitem").filter({ hasText: "Reviewer" })).toContainText("Tokens known for 96 of 120 runs and reviews");
+  await expect(page.locator("#cost")).toContainText("69M tokens in all where the count is known.");
+  // Model spend shows as tokens: no dollar sign anywhere on the overview.
+  await expect(page.getByTestId("learning-overview")).not.toContainText("$");
   await expect(page.locator("#cost")).not.toContainText("separate Claude model");
-  await expect(page.locator("#cost").getByRole("link", { name: "All spend is under Analytics" })).toHaveAttribute("href", /\/analytics\/?$/);
+  await expect(page.locator("#cost").getByRole("link", { name: "All token use is under Analytics" })).toHaveAttribute("href", /\/analytics\/?$/);
 });
 
 test("a quiet learning loop is said at the top, with a link to which one", async ({ page }) => {
@@ -183,7 +191,7 @@ test("with nothing recorded yet, every section says what will appear and when", 
   await expect(page.getByTestId("learning-headline")).toContainText("Nothing to judge yet in the last 30 days.");
   await expect(page.getByTestId("agent-cards")).toHaveCount(0);
   await expect(page.getByTestId("agents-without")).toContainText("No outcomes yet: Reviewer, Coding agent, Planner");
-  await expect(page.getByText(/No week in this period has an outcome yet/)).toBeVisible();
+  await expect(page.getByText(/Nothing to draw in this period yet/)).toBeVisible();
   await expect(page.getByText(/Nothing learned yet. The first lesson appears/)).toBeVisible();
   await expect(page.getByText(/No work with an outcome in this period yet/)).toBeVisible();
 });
@@ -243,16 +251,16 @@ test("no table on either view needs sideways scrolling, at 1280 and 390, with lo
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/learning");
-    await page.getByRole("button", { name: "Show table: Share that landed well, by week" }).click();
+    await page.getByRole("button", { name: /^Show table: Share that landed well, by week/ }).click();
     await noTableScrolls(page, `overview by agent at ${width}`);
     await page.getByRole("button", { name: "By repository" }).click();
     // The shared organization is dropped from every name.
-    const weeks = page.locator('[aria-label="Share that landed well, by week"]').filter({ visible: true });
+    const weeks = page.locator('[aria-label^="Share that landed well, by week"]').filter({ visible: true });
     await expect(weeks).toContainText("storefront-web-application");
     await expect(weeks).not.toContainText("acme-platform-engineering/");
     await noTableScrolls(page, `overview by repository at ${width}`);
     // The last eight weeks, then the rest on request.
-    await expect(page.getByRole("button", { name: "Show 2 earlier weeks" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Show \d+ earlier weeks/ })).toBeVisible();
     await page.screenshot({ path: path.join(SHOTS_DIR, `learning-tables-overview-${width}.png`), fullPage: true });
     // Every tab of Details and settings.
     for (const section of ["changes", "lessons", "strategies", "health", "scoring"]) {
@@ -308,4 +316,90 @@ test("Details and settings is five tabs, each with its own address, and old link
   // An unknown section falls back to the first tab.
   await page.goto("/learning?view=details&section=nope");
   await expect(page.getByRole("heading", { name: "What changed and why" })).toBeVisible();
+});
+
+test("the range goes back to the first week, and long ranges read by month", async ({ page }) => {
+  await mockApi(page);
+  // 90 days: weekly, and the table reaches the first week on request.
+  await page.goto("/learning?days=90");
+  await expect(page.getByTestId("trend-chart")).toHaveAttribute("data-grain", "week");
+  await page.getByRole("button", { name: /^Show table: Share that landed well, by week/ }).click();
+  await page.getByRole("button", { name: /Show \d+ earlier weeks/ }).click();
+  const weeks = page.locator('[aria-label^="Share that landed well, by week"]').filter({ visible: true });
+  const first = await page.evaluate(() => {
+    const d = new Date();
+    const back = (d.getUTCDay() + 6) % 7;
+    const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back - 7 * 29));
+    return m.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+  });
+  await expect(weeks).toContainText(first);
+  // Before outcomes were recorded, points count pull requests only, and the page says so.
+  await expect(page.getByTestId("trend-history")).toContainText("Outcomes are recorded since");
+  // All: by month, from the first month.
+  await page.getByRole("group", { name: "Period" }).getByRole("button", { name: "All" }).click();
+  await expect(page).toHaveURL(/days=400/);
+  // The table is still open: its heading says the points are months now.
+  await expect(page.getByText("Share that landed well, by month")).toBeVisible();
+  const more = page.getByRole("button", { name: /Show \d+ earlier months?/ });
+  if (await more.isVisible()) await more.click();
+  const firstMonth = await page.evaluate(() => {
+    const d = new Date();
+    const back = (d.getUTCDay() + 6) % 7;
+    const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back - 7 * 29));
+    return m.toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
+  });
+  await expect(page.locator('[aria-label="Share that landed well, by month"]').filter({ visible: true })).toContainText(firstMonth);
+  // 1 year sits beside All.
+  await expect(page.getByRole("group", { name: "Period" }).getByRole("button", { name: "1 year" })).toBeVisible();
+});
+
+test("choosing a sparse agent draws it, with its counts, and the URL keeps the choice", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/learning");
+  const chips = page.getByRole("group", { name: "Agents to show" });
+  for (const name of ["Reviewer", "Coding agent", "Planner", "Security fixes"]) await expect(chips.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+  // Only the planner.
+  for (const name of ["Reviewer", "Coding agent", "Security fixes"]) await chips.getByRole("button", { name }).click();
+  await expect(page).toHaveURL(/agents=planner(&|$)/);
+  await expect(chips.getByRole("button", { name: "Planner" })).toHaveAttribute("aria-pressed", "true");
+  const chart = page.getByTestId("trend-chart");
+  await expect(chart.locator(".recharts-legend-wrapper")).toContainText("Planner");
+  await expect(chart.locator(".recharts-legend-wrapper")).not.toContainText("Reviewer");
+  await expect(chart.locator("path.recharts-curve").first()).toBeAttached();
+  await expect(page.getByTestId("trend-by-month")).toContainText("Planner");
+  // Every point says its counts.
+  // Everything shown is by month, and the title says so.
+  await expect(page.getByTestId("trend").getByRole("heading")).toHaveText("Share that landed well, by month");
+  await page.getByRole("button", { name: "Show table: Share that landed well, by month" }).click();
+  await expect(page.locator('[aria-label="Share that landed well, by month"]').filter({ visible: true })).toContainText(/\d+ of \d+/);
+  // The choice and the range survive a reload, from the URL alone.
+  await page.goto("/learning?days=182&agents=planner,security_fix");
+  await expect(page.getByRole("group", { name: "Period" }).getByRole("button", { name: "6 months" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chips.getByRole("button", { name: "Planner" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chips.getByRole("button", { name: "Security fixes" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chips.getByRole("button", { name: "Reviewer" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("trend-chart")).toHaveAttribute("data-grain", "month");
+  // Show all brings every agent back.
+  await chips.getByRole("button", { name: "Show all" }).click();
+  await expect(page).not.toHaveURL(/agents=/);
+});
+
+test("trend pictures: default, the planner alone, all time, and a phone", async ({ page }) => {
+  await mockApi(page);
+  fs.mkdirSync(SHOTS_DIR, { recursive: true });
+  const shoot = async (name: string) => {
+    await expect(page.getByTestId("trend")).toBeVisible();
+    await page.waitForTimeout(300);
+    await noSideways(page);
+    await page.getByTestId("trend").screenshot({ path: path.join(SHOTS_DIR, `${name}.png`) });
+  };
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/learning");
+    await shoot(`trend-default-${width}`);
+    await page.goto("/learning?agents=planner");
+    await shoot(`trend-planner-${width}`);
+    await page.goto("/learning?days=400");
+    await shoot(`trend-all-${width}`);
+  }
 });
