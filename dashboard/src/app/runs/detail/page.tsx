@@ -944,7 +944,7 @@ function RunDetailInner() {
               hold.kind === "failed"
                 ? `${prWords} couldn't be marked ready`
                 : hold.kind === "waiting"
-                  ? `${prWords} stays a draft until a check finishes`
+                  ? `${prWords} stays a draft for now`
                   : hold.reasons.length > 1
                     ? `${prWords} is a draft: ${hold.reasons.length} things to deal with`
                     : `${prWords} is a draft: 1 thing to deal with`,
@@ -952,7 +952,7 @@ function RunDetailInner() {
             who: holdNeedsPerson(hold) ? "you" : "none",
             next:
               hold.kind === "waiting"
-                ? "CoderHelm marks it ready for review once the check passes."
+                ? "CoderHelm checks again by itself and marks it ready for review once this clears."
                 : hold.kind === "failed"
                   ? "CoderHelm asks GitHub again within the hour; nothing is needed from you."
                   : holdNeedsPerson(hold)
@@ -969,10 +969,13 @@ function RunDetailInner() {
                     <p className="font-medium text-fg">
                       <InlineMarkdown>{r.what}</InlineMarkdown>
                     </p>
-                    <p className="mt-0.5 text-fg-secondary">
-                      <span className="text-fg-muted">What to do: </span>
-                      <InlineMarkdown>{r.todo}</InlineMarkdown>
-                    </p>
+                    {/* A wait has nothing for a person to do: never an empty "What to do:". */}
+                    {r.todo?.trim() ? (
+                      <p className="mt-0.5 text-fg-secondary" data-testid="draft-hold-todo">
+                        <span className="text-fg-muted">What to do: </span>
+                        <InlineMarkdown>{r.todo}</InlineMarkdown>
+                      </p>
+                    ) : null}
                   </li>
                 ))}
                 {hold.since && (
