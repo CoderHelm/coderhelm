@@ -101,7 +101,7 @@ export default function NotificationsPage() {
 
         <p className="text-sm text-fg-muted">
           Chat messages for alerts and approvals are set up in{" "}
-          <Link href="/settings/alerts" className={linkButton}>
+          <Link href="/alerts/routes" className={linkButton}>
             Alert routes
           </Link>{" "}
           and{" "}

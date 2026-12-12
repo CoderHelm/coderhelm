@@ -1,6 +1,6 @@
 import { Redirect } from "@/components/redirect";
 
-/** MCP servers have their own page now: Connections. */
+/** MCP servers are in Integrations. */
 export default function Moved() {
-  return <Redirect to="/connections/" />;
+  return <Redirect to="/settings/integrations/" hash="#mcp-servers" />;
 }

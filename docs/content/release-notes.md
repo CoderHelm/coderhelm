@@ -28,6 +28,15 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Only what is true.** A run page never says CoderHelm is fixing something, or waiting on a check, when nothing is running. A draft that waits on CoderHelm says what it waits on, and never shows an empty "What to do".
 - **Reviews follow what blocks.** A review that approves and finds nothing blocking no longer asks for changes because of an earlier comment alone. When two reviews ask for opposite changes, CoderHelm stops going back and forth and leaves the choice to your team.
 
+## December 11, 2026: Settings is shorter, with one place for each thing
+
+- **14 entries instead of 20.** Settings now has your account, then three groups: **Team**, **Agents** and **Connections**. A self-hosted install adds one entry, **This install**, in place of four.
+- **One place for each thing.** **Connected accounts** listed the MCP servers that **Integrations** already showed, so they are one list now, under **Integrations**, **MCP servers**. **Connected AI apps** listed the same apps as **AI tools**, which also shows how to set each one up, so it is one page now. People who manage API keys remove anyone's app there.
+- **What you use day to day moved to where you use it.** **Skills** is a tab of **Knowledge**. **Alert routes** is a tab of **Logs**, beside the alerts it routes.
+- **Pages that belong together are tabs of one entry.** **Your account** holds **Notifications** and **Security**. **Webhooks** holds **Endpoints** and **Deliveries**. **This install** holds **Version and updates**, **Install checks**, **Sign-in apps** and **Email**. The overview names each entry's tabs.
+- **Clearer names.** **Workflow** is now **Pull requests and plans**, **Agent permissions** is **Agent approvals**, **Token limit** is **Token limits**, **Setup checks** is **Install checks**, and **Outgoing webhooks** is **Webhooks**. **Find a setting** still finds each page by its old name.
+- **Old addresses still work.** They open the page in its new place. See [Settings](/concepts/settings/).
+
 ## December 11, 2026: Insights on the Pull requests overview, in place of "Is it getting better"
 
 - **What changed, why, and what would help.** The overview's three scorecards with Better and Worse chips are replaced by a short list of insights. Each says what changed over the last 30 days against the 30 before, the reason behind it with its numbers, and one thing that would help. For example: "Pull requests in checkout now wait 20 hours for a first review, up from 3 hours", with "one regular first reviewer went from 11 first reviews to 3" as the reason (never a name), and "Name who reviews checkout" as the next step.

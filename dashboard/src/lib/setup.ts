@@ -687,7 +687,7 @@ export const FEATURE_HREF: Record<string, string> = {
   instructions: "/settings/instructions",
   agent_file: "/settings/instructions",
   git_conventions: "/settings/workflow",
-  alerts: "/settings/alerts",
+  alerts: "/alerts/routes",
   code_graph: "/graph",
 };
 

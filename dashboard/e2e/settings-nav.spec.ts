@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockApi, type Role } from "./settings-mock";
-import { searchSettings, SETTINGS_FINDS, SETTINGS_GROUPS, settingsGroupFor, settingsItemFor, settingsTrail } from "../src/components/settings-items";
+import { searchSettings, SETTINGS_FINDS, SETTINGS_GROUPS, SETTINGS_ITEMS, settingsGroupFor, settingsItemFor, settingsTrail } from "../src/components/settings-items";
 
 // Settings' own menu: where you are (the current page marked, the trail with
 // its group), the way back to the page you came from, search that finds the
@@ -23,14 +23,32 @@ test.describe("the list and its search, as data", () => {
   test("every page in the list has a group, and every in-page setting opens a listed page", () => {
     for (const g of SETTINGS_GROUPS) for (const i of g.items) expect(settingsGroupFor(i.href)?.id, i.href).toBe(g.id);
     for (const f of SETTINGS_FINDS) expect(settingsItemFor(f.href), f.href).toBeTruthy();
-    // No group of one: a lone page belongs in a neighbouring group.
-    for (const g of SETTINGS_GROUPS) expect(g.items.filter((i) => !i.navUnder).length, g.label).toBeGreaterThan(1);
+    // No group of one, unless the group is that one entry with tabs (Your account, This install).
+    for (const g of SETTINGS_GROUPS) {
+      const entries = g.items.filter((i) => !i.navUnder);
+      if (entries.length === 1) expect(entries[0].title, g.label).toBe(g.label);
+      else expect(entries.length, g.label).toBeGreaterThan(1);
+    }
+    // Two levels at most: a tab is never the parent of another tab.
+    for (const i of SETTINGS_ITEMS) if (i.navUnder) expect(SETTINGS_ITEMS.find((p) => p.href === i.navUnder)?.navUnder, i.href).toBeUndefined();
+    // Fewer than 15 entries for anyone (the Android and Material guidance): 14 hosted, 15 on a self-hosted install.
+    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.selfHostOnly).length).toBe(14);
+    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder).length).toBe(15);
+    // What moved out of Settings is no longer in its list.
+    for (const href of ["/skills", "/connections", "/settings/connected-apps", "/settings/alerts", "/alerts/routes"]) expect(settingsItemFor(href), href).toBeUndefined();
   });
 
   test("search matches the start of words, pages before the settings on them, and only what the person may open", () => {
     const all = () => true;
     const okta = searchSettings("okta", all);
     expect(okta[0]).toMatchObject({ label: "Sign-in rules", kind: "page" });
+    // A tab is found by its own name and says which entry it is in.
+    expect(searchSettings("deliveries", all)[0]).toMatchObject({ label: "Deliveries", where: "Connections, Webhooks", kind: "page" });
+    expect(searchSettings("password", all).map((r) => r.where)).toContain("Your account");
+    // The old names still find the renamed pages.
+    expect(searchSettings("workflow", all)[0]).toMatchObject({ label: "Pull requests and plans" });
+    expect(searchSettings("agent permissions", all)[0]).toMatchObject({ label: "Agent approvals" });
+    expect(searchSettings("connected accounts", all)[0]).toMatchObject({ label: "Integrations" });
     expect(okta).toContainEqual(expect.objectContaining({ label: "Single sign-on with Okta", href: "/settings/sign-in/okta", where: "Team, Sign-in rules", kind: "setting" }));
     expect(searchSettings("kta", all)).toEqual([]);
     expect(searchSettings("two factor", all).map((r) => r.href)).toContain("/settings/sign-in");
@@ -45,7 +63,9 @@ test.describe("the list and its search, as data", () => {
       { label: "Team", href: "/settings#settings-group-team" },
       { label: "API keys" },
     ]);
-    expect(settingsTrail("/data-sources", [{ label: "Data sources" }]).map((c) => c.label)).toEqual(["Settings", "Integrations and data", "Data sources"]);
+    expect(settingsTrail("/data-sources", [{ label: "Data sources" }]).map((c) => c.label)).toEqual(["Settings", "Connections", "Data sources"]);
+    // A tab's trail names its entry: Settings › Connections › Webhooks › Deliveries.
+    expect(settingsTrail("/settings/deliveries", [{ label: "Settings", href: "/settings" }, { label: "Webhooks", href: "/settings/webhooks" }, { label: "Deliveries" }]).map((c) => c.label)).toEqual(["Settings", "Connections", "Webhooks", "Deliveries"]);
     expect(settingsTrail("/settings", [{ label: "Settings" }])).toEqual([{ label: "Settings" }]);
     expect(settingsTrail("/navigator", [{ label: "Navigator" }])).toEqual([{ label: "Navigator" }]);
   });
@@ -54,7 +74,7 @@ test.describe("the list and its search, as data", () => {
 test("the current page is marked in the menu, and a tab page marks its item", async ({ page }) => {
   await open(page);
   await page.goto("/settings/workflow");
-  const current = menu(page).getByRole("link", { name: "Workflow" });
+  const current = menu(page).getByRole("link", { name: "Pull requests and plans" });
   await expect(current).toHaveAttribute("aria-current", "page");
   await expect(menu(page).locator('[aria-current="page"]')).toHaveCount(1);
   // Marked by a filled row and a bar on its edge, not by weight alone.
@@ -73,11 +93,11 @@ test("the trail says Settings, the group and the page; the group opens the overv
   await page.goto("/settings/workflow");
   const trail = crumbs(page);
   await expect(trail.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", /^\/settings\/?$/);
-  await expect(trail.getByRole("link", { name: "How CoderHelm works" })).toHaveAttribute("href", /^\/settings\/?#settings-group-automation$/);
-  await expect(trail.getByTestId("breadcrumb-current")).toHaveText("Workflow");
+  await expect(trail.getByRole("link", { name: "Agents" })).toHaveAttribute("href", /^\/settings\/?#settings-group-agents$/);
+  await expect(trail.getByTestId("breadcrumb-current")).toHaveText("Pull requests and plans");
   await page.goto("/data-sources");
-  await expect(trail.getByRole("link", { name: "Integrations and data" })).toBeVisible();
-  await trail.getByRole("link", { name: "Integrations and data" }).click();
+  await expect(trail.getByRole("link", { name: "Connections" })).toBeVisible();
+  await trail.getByRole("link", { name: "Connections" }).click();
   await expect(page).toHaveURL(/\/settings\/?#settings-group-connections$/);
   await expect(page.locator("#settings-group-connections")).toBeInViewport();
 });
@@ -94,7 +114,7 @@ test("Back returns to the page you came from, and so does Escape", async ({ page
   await remembered(page, "/navigator");
   await page.getByTestId("main-nav").getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/?$/);
-  await menu(page).getByRole("link", { name: "Workflow" }).click();
+  await menu(page).getByRole("link", { name: "Pull requests and plans" }).click();
   await expect(page).toHaveURL(/\/settings\/workflow\/?$/);
   const back = page.getByTestId("settings-back");
   await expect(back).toHaveText(/Back to Navigator/);
@@ -145,27 +165,29 @@ test("a member sees only the pages they can open, and search finds nothing behin
   await open(page, "member");
   await page.goto("/settings/notifications");
   const nav = menu(page);
-  for (const name of ["Notifications", "Security", "Members and roles", "Repositories", "Token limit", "Integrations", "Alert routes"]) {
+  for (const name of ["Your account", "Members and roles", "Repositories", "Token limits", "Agent approvals", "Integrations"]) {
     // A page that needs attention says so after its name.
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) }), name).toBeVisible();
   }
-  for (const name of ["API keys", "Sign-in rules", "Support access", "Workflow", "Instructions", "AI models", "Data sources", "Outgoing webhooks"]) {
+  for (const name of ["API keys", "Sign-in rules", "Support access", "Pull requests and plans", "Instructions", "AI models", "Data sources", "Webhooks"]) {
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) }), name).toHaveCount(0);
   }
   await page.getByLabel("Find a setting").fill("okta");
   await expect(nav.getByText("No setting matches")).toBeVisible();
 });
 
-test("on a short window the menu says how many more pages are below, and the current page is in view", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
+test("on a short window the menu says how many more are below, and a tab page marks its entry in view", async ({ page }) => {
   await open(page);
+  await page.setViewportSize({ width: 1280, height: 560 });
   await page.goto("/settings/notifications");
   const more = page.getByTestId("settings-more-below");
   await expect(more).toHaveText(/^\d+ more below$/);
   await more.click();
-  await expect(menu(page).getByRole("link", { name: "Deliveries" })).toBeInViewport();
+  await expect(menu(page).getByRole("link", { name: "Webhooks" })).toBeInViewport();
+  // A tab page marks its entry, and the entry is scrolled into view.
   await page.goto("/settings/deliveries");
-  await expect(menu(page).getByRole("link", { name: "Deliveries" })).toBeInViewport();
+  await expect(menu(page).getByRole("link", { name: "Webhooks" })).toHaveAttribute("aria-current", "page");
+  await expect(menu(page).getByRole("link", { name: "Webhooks" })).toBeInViewport();
 });
 
 test("390 wide: Settings is a list, each button says where it goes, and the list goes back to where you were", async ({ page }) => {
@@ -177,7 +199,7 @@ test("390 wide: Settings is a list, each button says where it goes, and the list
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   const back = page.getByTestId("topbar-back");
   await expect(back).toHaveText("Navigator");
-  await page.locator("main").getByRole("link", { name: /^Workflow/ }).click();
+  await page.locator("main").getByRole("link", { name: /^Pull requests and plans/ }).click();
   await expect(page).toHaveURL(/\/settings\/workflow\/?$/);
   // From a settings page, up to the list by name.
   await expect(back).toHaveText("Settings");
@@ -198,3 +220,87 @@ test("390 wide: Settings is a list, each button says where it goes, and the list
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("dialog", { name: "Menu" }).getByTestId("settings-back")).toHaveText(/Back to Navigator/);
 });
+
+test("entries with more than one page show them as tabs, and a tab goes up to its entry on a phone", async ({ page }) => {
+  await open(page);
+  await page.goto("/settings/notifications");
+  const tabs = page.getByRole("navigation", { name: "Your account pages" });
+  await expect(tabs.getByRole("link")).toHaveText(["Notifications", "Security"]);
+  await tabs.getByRole("link", { name: "Security" }).click();
+  await expect(page).toHaveURL(/\/settings\/security\/?$/);
+  await expect(menu(page).getByRole("link", { name: "Your account" })).toHaveAttribute("aria-current", "page");
+  await expect(crumbs(page).getByTestId("breadcrumb-current")).toHaveText("Security");
+  await page.goto("/settings/webhooks");
+  await expect(page.getByRole("navigation", { name: "Webhooks pages" }).getByRole("link")).toHaveText(["Endpoints", "Deliveries"]);
+  // A page with no siblings has no tab row.
+  await page.goto("/settings/api-keys");
+  await expect(page.getByTestId("settings-page-tabs")).toHaveCount(0);
+  // A group that is one entry of its own name has no heading over it.
+  await expect(menu(page).locator("#settings-nav-account")).toHaveClass(/sr-only/);
+  await expect(menu(page).locator("#settings-nav-team")).not.toHaveClass(/sr-only/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/settings/webhooks");
+  await page.getByRole("navigation", { name: "Webhooks pages" }).getByRole("link", { name: "Deliveries" }).click();
+  await expect(page).toHaveURL(/\/settings\/deliveries\/?$/);
+  await expect(page.getByTestId("topbar-back")).toHaveText("Webhooks");
+});
+
+test("what moved out of Settings lives where it is used, and the old addresses still work", async ({ page }) => {
+  await open(page);
+  // Skills is a tab of Knowledge, not a Settings page.
+  await page.goto("/skills");
+  await expect(page.getByTestId("main-nav")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Knowledge pages" }).getByRole("link", { name: "Skills" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("settings-nav")).toHaveCount(0);
+  // Alert routes is a tab of Logs, beside Alerts.
+  await page.goto("/alerts/routes");
+  await expect(page.getByRole("heading", { level: 1, name: "Alert routes" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Logs pages" }).getByRole("link", { name: "Alert routes" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("settings-nav")).toHaveCount(0);
+  // Old addresses go to the new place, keeping the query.
+  await page.goto("/settings/alerts/?topic=prod-alarms");
+  await expect(page).toHaveURL(/\/alerts\/routes\/?\?topic=prod-alarms$/);
+  await page.goto("/connections");
+  await expect(page).toHaveURL(/\/settings\/integrations\/?#mcp-servers$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Integrations" })).toBeVisible();
+  await page.goto("/settings/connected-apps");
+  await expect(page).toHaveURL(/\/connect\/?#connect-mine$/);
+  // The account menu leads to your own pages and your AI tools.
+  await page.goto("/settings/team");
+  await page.getByTestId("account-button").click();
+  const items = page.getByRole("menu", { name: "Account" }).getByRole("menuitem");
+  await expect(items).toHaveText(["Notifications", "Security", "Your AI tools", "All settings", "Sign out"]);
+});
+
+test("a row cut off by the window's bottom counts as below, and the page you are on is never under the line", async ({ page }) => {
+  await open(page);
+  // A monthly limit puts the usage card in the sidebar's footer, leaving the menu less room.
+  await page.route((u) => u.pathname === "/api/usage", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ month: "2026-12", total_tokens: 2_700_000, tokens_in: 2_000_000, tokens_out: 700_000, total_runs: 40, max_tokens: 40_000_000 }) }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/settings/notifications");
+  await expect(page.getByTestId("sidebar-token-meter")).toBeVisible();
+  const more = page.getByTestId("settings-more-below");
+  const last = menu(page).getByRole("link", { name: "Webhooks" });
+  // Either the last entry is wholly in view, or the menu says something is below.
+  await expect
+    .poll(async () => {
+      const box = await last.boundingBox();
+      const area = await page.getByTestId("settings-nav").locator("xpath=ancestor::*[@data-scroll-fade][1]").boundingBox().catch(() => null);
+      return (await more.count()) > 0 || (!!box && !!area && box.y + box.height <= area.y + area.height - 16);
+    })
+    .toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/settings/webhooks");
+  await expect(last).toHaveAttribute("aria-current", "page");
+  await expect
+    .poll(async () => {
+      const box = await last.boundingBox();
+      const line = (await more.count()) > 0 ? await more.boundingBox() : null;
+      return !!box && (!line || box.y + box.height <= line.y + 1);
+    })
+    .toBe(true);
+});
+

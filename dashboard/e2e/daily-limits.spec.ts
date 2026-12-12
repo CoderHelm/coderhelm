@@ -204,7 +204,7 @@ test("the App map's settings: what a rebuild costs, how often pushes rebuild it,
   await expect(tab.getByTestId("app-map-week-total")).toHaveText("$30.78");
   await expect(tab.getByTestId("app-map-settings-held")).toContainText("App map reached its daily limit ($25.00)");
   await expect(tab.getByTestId("app-map-daily-limit")).toContainText("$25.30 of $25 today, the default");
-  await expect(tab.getByRole("link", { name: /Token limit page/ })).toHaveAttribute("href", /\/settings\/budget\/?#daily-limits/);
+  await expect(tab.getByRole("link", { name: /Token limits page/ })).toHaveAttribute("href", /\/settings\/budget\/?#daily-limits/);
   await tab.getByLabel("Quiet spell").fill("45");
   await tab.getByLabel("At most every").fill("6");
   await page.getByTestId("save-bar").getByRole("button", { name: "Save changes" }).click();

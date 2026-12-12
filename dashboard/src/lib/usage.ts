@@ -180,8 +180,8 @@ export function pauseLine(p: RunPause): string {
   }
   if (p.kind === "daily_limit") {
     return p.max > 0
-      ? `Paused: ${p.limit} reached its daily limit of $${(p.max / 100).toFixed(2)}. Resumes by itself on ${when} when the day turns, or as soon as an admin resumes it or raises the limit on the Token limit page.`
-      : `Paused: ${p.limit} is turned off on the Token limit page. Goes on as soon as an admin turns it on again.`;
+      ? `Paused: ${p.limit} reached its daily limit of $${(p.max / 100).toFixed(2)}. Resumes by itself on ${when} when the day turns, or as soon as an admin resumes it or raises the limit on the Token limits page.`
+      : `Paused: ${p.limit} is turned off on the Token limits page. Goes on as soon as an admin turns it on again.`;
   }
   if (p.kind === "token_room" && p.room != null && p.need != null) {
     return `Waiting for token room: this month's limit has ${formatTokens(p.room)} left and a run like this takes about ${formatTokens(p.need)}. Starts by itself on ${when} when the month turns, or as soon as an admin raises the limit.`;
