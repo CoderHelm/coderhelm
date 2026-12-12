@@ -1,12 +1,9 @@
 <!--
-Release notes for /changelog/, newest first. scripts/import-platform.mjs gives the
-page one heading per published release (its version, channel and day) and puts
-each note under the release that shipped it: the release holding the first
-coderhelm-platform pull request the note links, else the first release published
-on or after the note's date. Write what changed for the team in plain words, one
-"## <date>: <what>" heading per change, and link the pull requests that shipped
-it. Start <what> with "Breaking:" for a change that needs action from whoever
-updates; it goes first in its release. Leave out CI, pins and dependency bumps.
+Release notes written before each note became its own file. Frozen: no new
+notes here. A new note is a file in release-notes.d/ (see its README.md), so
+pull requests that each add one never conflict. scripts/import-platform.mjs
+puts these after every note in release-notes.d/, in this file's order. Fixing a
+typo in a note below is fine; a new "## <date>: <what>" heading fails CI.
 -->
 
 ## December 11, 2026: AI apps get For you's own answer to "what should I do next"

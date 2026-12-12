@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
+import { assembleNotes } from './lib/release-notes.mjs';
 
 const REF = '0123456789abcdef0123456789abcdef01234567';
 
@@ -56,8 +57,7 @@ test("the site's own self-host pages follow the install guide in the sidebar", (
 test('release notes lose their leading comment and keep every release heading', () => {
   assert.equal(releaseNotes('<!--\nhow to write these\n-->\n\n## Nov 15: A\n\n- one\n'), '## Nov 15: A\n\n- one');
   assert.equal(releaseNotes(''), '');
-  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'content/release-notes.md');
-  const notes = releaseNotes(fs.readFileSync(file, 'utf8'));
+  const notes = assembleNotes();
   assert.ok(!notes.includes('<!--'), 'no HTML comment reaches the MDX page');
   assert.match(notes, /^## /, 'the notes start with a release heading');
   assert.ok(!/[<>{}]/.test(notes.replace(/`[^`]*`/g, '')), 'no raw MDX syntax outside code');
@@ -155,9 +155,8 @@ test('notes go under the release that shipped them, breaking ones first; pull re
   assert.ok(text.indexOf('[#unreleased]') < text.indexOf('[#v1.2.4-beta.20300303]'), 'unreleased notes on top');
 });
 
-test('the real notes file: every note lands in a release, and each version has exactly one heading', () => {
-  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'content/release-notes.md');
-  const notes = parseNotes(releaseNotes(fs.readFileSync(file, 'utf8')));
+test('the real notes: every note lands in a release, and each version has exactly one heading', () => {
+  const notes = parseNotes(assembleNotes());
   assert.ok(notes.length > 0);
   for (const n of notes) assert.match(n.date, /^\d{4}-\d{2}-\d{2}$/, `note date: ${n.title}`);
   // Invented releases, one on each day a note names, newest first.

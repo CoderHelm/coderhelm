@@ -180,6 +180,12 @@ jobs:
           node-version: lts/*
           cache: npm
           cache-dependency-path: docs/package-lock.json
+      # Release notes are one file per note in docs/content/release-notes.d/,
+      # so pull requests never conflict over one file: fails a PR that brings
+      # back docs/content/release-notes.md, adds a note to
+      # docs/content/release-notes-older.md, or has a broken note file.
+      - name: Release notes are note files
+        run: node scripts/check-release-notes.mjs
       - run: npm ci
       # The route extractor and the plugin validator.
       - name: Unit tests
