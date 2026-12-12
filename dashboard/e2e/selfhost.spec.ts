@@ -64,7 +64,7 @@ function installChecks(fixed: boolean) {
     },
     CHECK_PASS("model", "Claude", "Claude answers a test call", "us.anthropic.claude-sonnet-5-5 answered through Amazon Bedrock."),
     CHECK_PASS("dlq", "Install", "No failed events waiting", "The dead-letter queue is empty."),
-    { key: "slack", group: "Integrations", label: "Slack", status: "skip", detail: "Not connected (optional).", why: "Connect Slack to get alerts there.", fix: { text: "Paste a Slack incoming webhook URL in Settings, Alerts.", href: "/settings/alerts" } },
+    { key: "slack", group: "Integrations", label: "Slack", status: "skip", detail: "Not connected (optional).", why: "Connect Slack to get alerts there.", fix: { text: "Paste a Slack incoming webhook URL in Settings, Alerts.", href: "/alerts/routes" } },
   ];
   const n = (st: string) => checks.filter((c) => c.status === st).length;
   return { checked_at: "2026-10-25T10:00:00Z", summary: { pass: n("pass"), warn: n("warn"), fail: n("fail"), skip: n("skip"), ready: n("fail") === 0 }, checks };
@@ -395,7 +395,7 @@ for (const [name, viewport] of [["1440", { width: 1440, height: 1000 }], ["390",
       await expect(email.getByRole("button", { name: "Copy" })).toBeVisible();
       await expect(checks.locator("#check-email_sandbox")).toHaveAttribute("data-status", "warn");
       await expect(checks.locator("#check-slack")).toContainText("Not set up");
-      await expect(checks.locator("#check-slack").getByRole("link", { name: "Open in CoderHelm" })).toHaveAttribute("href", /\/settings\/alerts\/?$/);
+      await expect(checks.locator("#check-slack").getByRole("link", { name: "Open in CoderHelm" })).toHaveAttribute("href", /\/alerts\/routes\/?$/);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(width).toBeLessThanOrEqual(viewport.width);
       await page.screenshot({ path: `${SHOTS}/setup-failing-${name}.png`, fullPage: true });

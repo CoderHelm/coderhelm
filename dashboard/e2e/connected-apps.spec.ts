@@ -212,35 +212,7 @@ test("signed out, the consent link is kept for after signing in", async ({ page 
   expect(await page.evaluate(() => sessionStorage.getItem("ch_consent_return"))).toBe(`?request=${REQUEST}`);
 });
 
-test("connected apps lists your apps with the address to add, and removing one stops it", async ({ page }) => {
-  const db = await mockApi(page);
-  await page.goto("/settings/connected-apps/");
-  await expect(page.getByRole("heading", { level: 1, name: "Connected AI apps" })).toBeVisible();
-  await expect(page.getByTestId("mcp-url")).toContainText(MCP_URL);
-  const list = page.getByRole("list", { name: "Connected apps" });
-  await expect(list.getByTestId("connected-app")).toHaveCount(1);
-  await expect(list.getByText("Claude", { exact: true })).toBeVisible();
-  await expect(list.getByText("claude.ai", { exact: true })).toBeVisible();
-  await expect(list.getByText("Start runs and reviews")).toBeVisible();
-  await expect(list.getByText(/Last used/)).toBeVisible();
-  await shot(page, "connected-apps.png");
-
-  await list.getByRole("button", { name: "Remove Claude" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Remove app" }).click();
-  await expect(page.getByText("Removed Claude.")).toBeVisible();
-  expect(db.calls.some((c) => c.method === "DELETE" && c.path === "/api/mcp/connections/01jbgrant00000000000000001")).toBe(true);
-  await expect(page.getByText("No apps connected.")).toBeVisible();
-});
-
-test("people who manage API keys see everyone's apps and who connected them", async ({ page }) => {
-  await mockApi(page, { me: { role: "admin" }, teamWide: true });
-  await page.goto("/settings/connected-apps/");
-  await expect(page.getByRole("heading", { name: "Apps connected in this team" })).toBeVisible();
-  const list = page.getByRole("list", { name: "Connected apps" });
-  await expect(list.getByTestId("connected-app")).toHaveCount(2);
-  await expect(list.getByText("Connected by bob@example.com")).toBeVisible();
-  await expect(list.getByText("Not used yet")).toBeVisible();
-});
+// Listing and removing connected apps is on AI tools (/connect): see connect.spec.ts.
 
 test("an app that asks to search knowledge gets it only with the box ticked", async ({ page }) => {
   const db = await mockApi(page, { knowledgeRequested: true });

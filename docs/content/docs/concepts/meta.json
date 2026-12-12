@@ -1,4 +1,1 @@
-{
-  "title": "Concepts",
-  "pages": ["index", "agents", "agent-permissions", "skills", "memories", "earned-budget", "code-graph", "app-map", "data-sources", "aws-accounts", "test-fixes", "previews", "connections", "knowledge", "knowledge-sources", "chat", "phone", "roles", "sign-in", "token-limits", "usage-and-audit"]
-}
+{"title": "Concepts", "pages": ["index", "agents", "agent-permissions", "skills", "memories", "earned-budget", "code-graph", "app-map", "data-sources", "aws-accounts", "test-fixes", "previews", "connections", "knowledge", "knowledge-sources", "chat", "phone", "settings", "roles", "sign-in", "token-limits", "usage-and-audit"]}

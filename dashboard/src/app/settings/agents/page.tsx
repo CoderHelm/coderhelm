@@ -128,7 +128,7 @@ function AgentPermissions() {
     return (
       <Page>
         <div className="mb-6">
-          <PageHeader title="Agent permissions" />
+          <PageHeader title="Agent approvals" />
         </div>
         <Problem title="Couldn't load agent permissions" onRetry={loadPolicy} details={failed.trim() || undefined}>
           Nothing has changed. Check your connection and try again.
@@ -139,7 +139,7 @@ function AgentPermissions() {
   if (!view) {
     return (
       <Page>
-        <PageHeader title="Agent permissions" lead="What CoderHelm's agents may do on their own, and what waits for a person." />
+        <PageHeader title="Agent approvals" lead="What CoderHelm's agents may do on their own, and what waits for a person." />
         <div className="mt-6 space-y-4">
           <Skeleton className="h-24" />
           <Skeleton className="h-48" />
@@ -154,7 +154,7 @@ function AgentPermissions() {
   return (
     <Page testId="agent-permissions-page">
       <PageHeader
-        title="Agent permissions"
+        title="Agent approvals"
         lead="Every agent asks before each thing it does: allow runs it, ask waits for a person, deny stops it. Rules decide; with no rule, reads run and everything else asks."
       />
       <div className="mt-6 space-y-4">
@@ -167,7 +167,7 @@ function AgentPermissions() {
       </div>
 
       <Tabs
-        label="Agent permissions"
+        label="Agent approvals pages"
         value={tab}
         items={TABS.map((t) => ({
           value: t.value,
