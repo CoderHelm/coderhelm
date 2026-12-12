@@ -1,22 +1,19 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PLANS, pageBySlug, type Plan } from "@/content/site";
-import { PRICING_LIVE } from "@/content/flags";
 import { pageMetadata } from "@/lib/seo";
 import { Shell } from "@/components/PageView";
 import { Inline } from "@/components/Md";
+import { PRICING_LIVE } from "@/content/flags";
 
 // The pricing page: three plans, the monthly or annual switch, the relay in
-// one line, then plain questions. Built only when pricing is live (flags.ts);
-// otherwise /pricing/ is the site's not-found page.
+// one line, then plain questions. Until paid plans start (flags.ts) a note
+// under the heading says they are coming soon and everything is free.
 //
 // The switch is two radio buttons, so it works with no JavaScript: the
 // section holding them shows the annual price while "Annual" is checked.
 
-export const metadata: Metadata = PRICING_LIVE
-  ? pageMetadata(pageBySlug("pricing")!)
-  : { title: "Not found", robots: { index: false } };
+export const metadata: Metadata = pageMetadata(pageBySlug("pricing")!);
 
 const wrap = "mx-auto max-w-6xl px-4 sm:px-6";
 const primary = "inline-flex w-full items-center justify-center rounded-md border border-transparent bg-text-primary px-5 py-2.5 text-[15px] font-medium text-surface transition-opacity hover:opacity-85";
@@ -64,9 +61,14 @@ function PlanCard({ plan }: { plan: Plan }) {
       aria-labelledby={`plan-${plan.id}`}
       className={`flex flex-col rounded-xl border bg-panel p-6 sm:p-7 ${plan.highlight ? "border-accent shadow-[0_0_0_1px_var(--color-accent)]" : "border-line"}`}
     >
-      <h2 id={`plan-${plan.id}`} className="text-lg font-semibold text-text-primary">
-        {plan.name}
-      </h2>
+      <div className="flex items-center gap-2.5">
+        <h2 id={`plan-${plan.id}`} className="text-lg font-semibold text-text-primary">
+          {plan.name}
+        </h2>
+        {plan.badge && (
+          <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent-text">{plan.badge}</span>
+        )}
+      </div>
       <p className="mt-1 text-[15px] text-text-secondary">{plan.tagline}</p>
       <div className="mt-6">
         <Price plan={plan} />
@@ -115,7 +117,6 @@ function BillingSwitch() {
 }
 
 export default function PricingPage() {
-  if (!PRICING_LIVE) notFound();
   const page = pageBySlug("pricing")!;
   const faq = page.sections.find((s) => s.id === "faq")!;
   const questions = faq.blocks.find((b) => b.type === "faq");
@@ -125,6 +126,11 @@ export default function PricingPage() {
         <div className="mx-auto max-w-2xl text-center">
           <h1 className="text-balance font-serif text-4xl font-medium tracking-[-0.015em] sm:text-6xl">{page.h1}</h1>
           <p className="mt-5 text-lg leading-relaxed text-text-secondary">{page.lede}</p>
+          {page.heroNote && (
+            <p className="mx-auto mt-6 max-w-xl rounded-lg border border-accent/40 bg-accent/5 px-4 py-3 text-[15px] leading-relaxed text-text-primary">
+              {page.heroNote}
+            </p>
+          )}
           <div className="mt-8">
             <BillingSwitch />
           </div>
@@ -136,7 +142,7 @@ export default function PricingPage() {
         </ul>
         <p className="mx-auto mt-10 max-w-3xl text-center text-base leading-relaxed text-text-secondary">
           <strong className="font-semibold text-text-primary">Self-hosted is free.</strong>{" "}
-          Using CoderHelm&apos;s hosted address, GitHub App, Jira app or email from a self-hosted install? That&apos;s the relay: $19 a month per install, the first month free, included with Team.
+          Using CoderHelm&apos;s hosted address, GitHub App, Jira app or email from a self-hosted install? That&apos;s the relay: $19 a month per install{PRICING_LIVE ? "" : ", coming soon"}, the first month free, included with Team.
         </p>
       </div>
 
