@@ -86,7 +86,8 @@ export interface SkillSchedule {
   aws: AwsGrant | null;
   allow_writes: boolean;
   state_dirs: string[];
-  budget: { max_usd: number; max_minutes: number };
+  /** Model tokens (new input plus output) and minutes one run may use. */
+  budget: { max_tokens: number; max_minutes: number };
   notify: Destinations;
   instructions: string;
   created_by?: string;
@@ -148,6 +149,11 @@ export const skillRunsApi = {
 };
 
 /** The draft of a new schedule: weekly, read-only, in the viewer's time zone. */
+/** What a new schedule gets, and the most one run may use (the platform's
+ *  `skill_runs::DEFAULT_BUDGET_TOKENS` and `MAX_BUDGET_TOKENS`). */
+export const SCHEDULE_DEFAULT_TOKENS = 1_000_000;
+export const SCHEDULE_MAX_TOKENS = 10_000_000;
+
 export function newDraft(): ScheduleDraft {
   let tz = "UTC";
   try {
@@ -166,7 +172,7 @@ export function newDraft(): ScheduleDraft {
     aws: null,
     allow_writes: false,
     state_dirs: [],
-    budget: { max_usd: 5, max_minutes: 30 },
+    budget: { max_tokens: SCHEDULE_DEFAULT_TOKENS, max_minutes: 30 },
     notify: { chat: "off", issue_on_failure: false, emails: [], email_on: "off", jira_ticket: "", jira_comment_on: "off", jira_project: "" },
     instructions: "",
   };
