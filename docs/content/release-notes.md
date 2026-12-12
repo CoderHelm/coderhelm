@@ -15,6 +15,7 @@ updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 - **Every repository the plan names gets its pull request.** A step the plan gives another connected repository becomes that repository's linked pull request in the same run. When it can't be opened, the description starts with **Not finished:** and what that repository still needs, the run page and **For you** say the same, and the pull request stays a draft.
 - **A formatter touches only the lines the change makes.** Formatting of other lines is put back before the commit.
 - **Short descriptions.** Problem, Changes, Risk and Verification, then one collapsed **Notes and open items** section; run notes, evidence and the plan are on the run page. See [How CoderHelm works by default](/concepts/agents#how-coderhelm-works-by-default).
+
 ## December 11, 2026: Insights on the Pull requests overview, in place of "Is it getting better"
 
 - **What changed, why, and what would help.** The overview's three scorecards with Better and Worse chips are replaced by a short list of insights. Each says what changed over the last 30 days against the 30 before, the reason behind it with its numbers, and one thing that would help. For example: "Pull requests in checkout now wait 20 hours for a first review, up from 3 hours", with "one regular first reviewer went from 11 first reviews to 3" as the reason (never a name), and "Name who reviews checkout" as the next step.
