@@ -51,3 +51,35 @@ export function repoShortNames(names: string[]): (repo: string) => string {
   const shared = owners.size === 1 && names.every((n) => n.includes("/"));
   return (repo) => (shared && repo.includes("/") ? repo.slice(repo.indexOf("/") + 1) : repo);
 }
+
+/** The parts of Details and settings, one tab each; the URL holds the tab (`section=`). */
+export const SECTIONS = [
+  { value: "changes", label: "What changed", says: "Every change CoderHelm made to how it works because of your team, with the evidence and a way to undo it, and how your team answered each kind of review comment." },
+  { value: "lessons", label: "Lessons and examples", says: "The lessons CoderHelm checks its work against, what each reviewer keeps asking for, and the past work it shows its agents as examples to follow or avoid." },
+  { value: "strategies", label: "Strategies and budgets", says: "Each agent's ways of working, what each earns per dollar and its budget, the independent check, and which variant each agent uses." },
+  { value: "health", label: "Health and scorecard", says: "Whether every learning loop is still hearing back, and what became of the pull requests CoderHelm opened." },
+  { value: "scoring", label: "Scoring", says: "How much each kind of outcome counts for or against CoderHelm's work." },
+] as const;
+export type SectionKey = (typeof SECTIONS)[number]["value"];
+
+/** Old in-page anchors, so a link from before the tabs still lands in the right place. */
+const ANCHOR_SECTION: Record<string, SectionKey> = {
+  changes: "changes",
+  categories: "changes",
+  lessons: "lessons",
+  reviewers: "lessons",
+  exemplars: "lessons",
+  examples: "lessons",
+  strategies: "strategies",
+  variants: "strategies",
+  health: "health",
+  scorecard: "health",
+  weights: "scoring",
+  scoring: "scoring",
+};
+
+export function sectionOf(param: string | null, hash: string): SectionKey {
+  const fromParam = SECTIONS.find((x) => x.value === param)?.value;
+  if (fromParam) return fromParam;
+  return ANCHOR_SECTION[hash.replace(/^#/, "")] ?? "changes";
+}

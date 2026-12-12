@@ -494,7 +494,7 @@ function Learned({ data, lessons }: { data: Learning; lessons: OutcomeLesson[] |
       description="Each lesson with the pull requests that taught it. CoderHelm checks its next work against these."
       actions={
         total > items.length ? (
-          <Link href="/learning?view=details#changes" className={`text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline ${focusRing}`}>
+          <Link href="/learning?view=details&section=changes" className={`text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline ${focusRing}`}>
             All {total} lessons and changes
           </Link>
         ) : undefined
@@ -571,7 +571,7 @@ function Trying({ board }: { board: StrategyBoard | null }) {
       id="trying"
       description="Each agent has a standard way of working and a few alternatives, such as reading more before coding or a cheaper model. CoderHelm tries them side by side on real work and gives more of the work to whichever your team keeps more of, per dollar."
       actions={
-        <Link href="/learning?view=details#strategies" className={`text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline ${focusRing}`}>
+        <Link href="/learning?view=details&section=strategies" className={`text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline ${focusRing}`}>
           Every way and its budget
         </Link>
       }
@@ -685,7 +685,7 @@ export function LearningOverview({ data, controls }: { data: Learning; controls:
         <Callout variant="warning" title={`${plural(quiet, "learning loop")} stopped hearing back`} live={false}>
           <p>
             CoderHelm expected outcomes there and got none this week, so it is not learning from that work.{" "}
-            <Link href="/learning?view=details#health" className="underline">
+            <Link href="/learning?view=details&section=health" className="underline">
               See which and what to check
             </Link>
             .

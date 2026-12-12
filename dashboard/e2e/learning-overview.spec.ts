@@ -138,7 +138,7 @@ test("what it learned shows each lesson with the pull requests that taught it", 
   await expect(list).toContainText("Tests comments: the team acts on these, so the reviewer looks harder.");
   // An entry that only records what happened is not a lesson.
   await expect(list).not.toContainText("was closed without merging");
-  await expect(page.getByRole("link", { name: /All \d+ lessons and changes/ })).toHaveAttribute("href", /\/learning\/?\?view=details#changes$/);
+  await expect(page.getByRole("link", { name: /All \d+ lessons and changes/ })).toHaveAttribute("href", /\/learning\/?\?view=details&section=changes$/);
 });
 
 test("what it is trying says better, worse, too early or stopped, with the numbers on hover", async ({ page }) => {
@@ -174,7 +174,7 @@ test("a quiet learning loop is said at the top, with a link to which one", async
   await mockApi(page, { quiet: ["pr_outcomes"] });
   await page.goto("/learning");
   await expect(page.getByText("1 learning loop stopped hearing back")).toBeVisible();
-  await expect(page.getByRole("link", { name: "See which and what to check" })).toHaveAttribute("href", /\/learning\/?\?view=details#health$/);
+  await expect(page.getByRole("link", { name: "See which and what to check" })).toHaveAttribute("href", /\/learning\/?\?view=details&section=health$/);
 });
 
 test("with nothing recorded yet, every section says what will appear and when", async ({ page }) => {
@@ -254,12 +254,58 @@ test("no table on either view needs sideways scrolling, at 1280 and 390, with lo
     // The last eight weeks, then the rest on request.
     await expect(page.getByRole("button", { name: "Show 2 earlier weeks" })).toBeVisible();
     await page.screenshot({ path: path.join(SHOTS_DIR, `learning-tables-overview-${width}.png`), fullPage: true });
-    await page.goto("/learning?view=details");
-    await expect(page.getByRole("heading", { name: "Review comments by category" })).toBeVisible();
-    await expect(page.getByTestId("scorecard-repos")).toBeVisible();
-    await expect(page.getByTestId("scorecard-repos")).not.toContainText("acme-platform-engineering/");
-    await expect(page.locator('[aria-label="Review comment categories"]').filter({ visible: true })).not.toContainText("acme-platform-engineering/");
-    await noTableScrolls(page, `details at ${width}`);
-    await page.screenshot({ path: path.join(SHOTS_DIR, `learning-tables-details-${width}.png`), fullPage: true });
+    // Every tab of Details and settings.
+    for (const section of ["changes", "lessons", "strategies", "health", "scoring"]) {
+      await page.goto(`/learning?view=details&section=${section}`);
+      await expect(page.getByTestId("section-says")).toBeVisible();
+      if (section === "changes") {
+        await expect(page.getByRole("heading", { name: "Review comments by category" })).toBeVisible();
+        await expect(page.locator('[aria-label="Review comment categories"]').filter({ visible: true })).not.toContainText("acme-platform-engineering/");
+      }
+      if (section === "health") {
+        await expect(page.getByTestId("scorecard-repos")).toBeVisible();
+        await expect(page.getByTestId("scorecard-repos")).not.toContainText("acme-platform-engineering/");
+      }
+      if (section === "strategies") await expect(page.getByTestId("strategy-board")).toBeVisible();
+      await noTableScrolls(page, `details ${section} at ${width}`);
+      await page.screenshot({ path: path.join(SHOTS_DIR, `learning-details-${section}-${width}.png`), fullPage: true });
+    }
   }
+});
+
+test("Details and settings is five tabs, each with its own address, and old links still land", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/learning?view=details");
+  const tabs = page.getByRole("navigation", { name: "Details and settings" });
+  // The first tab opens by default.
+  await expect(tabs.getByRole("link", { name: "What changed", exact: true })).toHaveAttribute("aria-current", "page");
+  for (const [name, section, heading] of [
+    ["Lessons and examples", "lessons", "Examples in use"],
+    ["Strategies and budgets", "strategies", "Strategies and earned budget"],
+    ["Health and scorecard", "health", "Pull request scorecard"],
+    ["Scoring", "scoring", "Scoring"],
+    ["What changed", "changes", "What changed and why"],
+  ] as const) {
+    await tabs.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`section=${section}`));
+    await expect(tabs.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+  }
+  // A deep link opens its tab, and so does an anchor from before the tabs.
+  await page.goto("/learning?view=details&section=scoring");
+  await expect(page.getByRole("table", { name: "Signal weights" })).toBeVisible();
+  await page.goto("/learning?view=details#exemplars");
+  await expect(tabs.getByRole("link", { name: "Lessons and examples", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.goto("/learning?view=details#variants");
+  await expect(page.getByTestId("strategy-board")).toBeVisible();
+  // On a phone the tabs are one select that keeps the address.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/learning?view=details");
+  await page.getByRole("combobox", { name: "Details and settings" }).click();
+  await page.getByRole("option", { name: "Scoring" }).click();
+  await expect(page).toHaveURL(/section=scoring/);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // An unknown section falls back to the first tab.
+  await page.goto("/learning?view=details&section=nope");
+  await expect(page.getByRole("heading", { name: "What changed and why" })).toBeVisible();
 });
