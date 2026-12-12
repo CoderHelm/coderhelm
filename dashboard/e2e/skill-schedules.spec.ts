@@ -153,3 +153,57 @@ test("an admin picks a skill and a time, presses Run now and reads the run's rep
   await expect(runs).toContainText("Completed");
   await expect(runs.getByRole("link", { name: "View report" })).toHaveAttribute("href", /id=01RUN&output=reports%2F2026-11-30\.html#outputs/);
 });
+
+// SHOTS_DIR makes this test also write the page's screenshots.
+const SHOTS = process.env.SHOTS_DIR ?? "";
+
+test("the model budget per run is set in tokens, never dollars", async ({ page }) => {
+  const db = await mockApi(page);
+  await page.goto("/skills/schedules/");
+  await page.getByRole("button", { name: "New schedule" }).click();
+  const form = page.getByRole("form", { name: "Schedule" });
+  await form.getByRole("combobox", { name: "Skill" }).click();
+  await page.getByRole("option", { name: "visit-count (acme/skills)" }).click();
+  await form.getByRole("textbox", { name: "Schedule", exact: true }).fill("23 7 * * MON");
+  await form.getByRole("textbox", { name: "Time zone" }).fill("America/New_York");
+  await expect(form.getByTestId("tools-found")).toBeVisible();
+
+  const budget = form.getByRole("textbox", { name: "Model budget per run (tokens)" });
+  await expect(budget).toHaveValue("1M");
+  await expect(form).not.toContainText("$");
+
+  // Not a token count, or past the most a run may have: refused before saving.
+  for (const bad of ["five dollars", "$5", "20M", "0"]) {
+    await budget.fill(bad);
+    await form.getByRole("button", { name: "Save schedule" }).click();
+    await expect(form.getByText("The model budget per run is 1 to 10M tokens, like 500K or 1.5M.")).toBeVisible();
+  }
+  expect(db.posted).toHaveLength(0);
+
+  await budget.fill("500K");
+  await expect(form.getByText("The model budget per run is 1 to 10M tokens", { exact: false })).toHaveCount(0);
+  if (SHOTS) {
+    for (const [w, h] of [[1280, 900], [390, 844]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await budget.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: `${SHOTS}/schedule-form-${w}.png` });
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
+  await budget.fill("1.5M");
+  await form.getByRole("button", { name: "Save schedule" }).click();
+  await expect(page.getByText("Schedule saved")).toBeVisible();
+  expect(db.posted).toHaveLength(1);
+  expect(db.posted[0].budget).toEqual({ max_tokens: 1_500_000, max_minutes: 30 });
+
+  const card = page.getByTestId("schedule");
+  await expect(card).toContainText("1.5M tokens and 30 min per run");
+  await expect(card).not.toContainText("$");
+  if (SHOTS) {
+    await expect(page.getByText("Schedule saved")).toBeHidden({ timeout: 15_000 });
+    for (const [w, h] of [[1280, 900], [390, 844]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.screenshot({ path: `${SHOTS}/schedules-${w}.png`, fullPage: true });
+    }
+  }
+});
