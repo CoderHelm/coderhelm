@@ -9,6 +9,12 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: AI apps get For you's own answer to "what should I do next"
+
+- **One order, everywhere.** What to do first and why, the groups by whose turn it is, each thing once, three or more security findings as one line, and counts only when they aren't zero are now worked out by CoderHelm itself. For you, the number beside it in the menu and the `for_you` tool in AI apps all read that one order, so they never disagree ([coderhelm-platform#1100](https://github.com/CoderHelm/coderhelm-platform/pull/1100)).
+- **A short answer an app can act on.** `for_you` now answers with the next thing, why it is first and how to do it (the tool to call, such as `for_you_give` or `for_you_nudge`, or a link), then one line per row and a line for each folded section. See [MCP](/mcp).
+- **Stuck work in the same order.** Work Navigator finds stuck for you is ranked with everything else when the page opens, not added after it.
+
 ## December 11, 2026: A finished run's pull request leaves draft
 
 - **Ready when the run finishes.** CoderHelm's own review never keeps a finished run's pull request a draft. What it still raises is listed under **Review notes** and the pull request is marked ready for your reviewer. Pull requests already left a draft this way are marked ready on the first check after the update ([#1096](https://github.com/CoderHelm/coderhelm-platform/pull/1096)).

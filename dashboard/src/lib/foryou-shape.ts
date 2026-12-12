@@ -4,7 +4,7 @@
 // list, every object an object, and what is missing takes its empty value.
 // The page then shows what it has, and the sections that came up empty say so.
 
-import type { ForYou, Layout, LaterItem, SectionKey, RailKey, Sprint } from "@/lib/foryou";
+import type { ForYou, Layout, LaterItem, SectionKey, RailKey, ServerOrder, Sprint } from "@/lib/foryou";
 
 const SECTION_KEYS: SectionKey[] = ["needs", "sprint", "working", "waiting", "later"];
 const RAIL_KEYS: RailKey[] = ["stats", "accounts"];
@@ -132,6 +132,10 @@ export function normalizeForYou(raw: unknown): ForYou {
   };
   if (isObject(r.waiting_summary) || Array.isArray(r.waiting_summary)) out.waiting_summary = listOf(r.waiting_summary);
   if (isObject(r.unowned)) out.unowned = { count: num(r.unowned.count), items: listOf(r.unowned.items) };
+  // The server's order of the page: kept only when whole, else the page orders itself.
+  if (Array.isArray(r.groups) && isObject(r.counts) && typeof r.counts.needs === "number" && (r.next === null || isObject(r.next))) {
+    out.order = { next: (r.next ?? null) as ServerOrder["next"], groups: listOf(r.groups), counts: { needs: num(r.counts.needs), waiting: num(r.counts.waiting), working: num(r.counts.working), status: str(r.counts.status) }, folded: listOf(r.folded) };
+  }
   if (isObject(r.kept)) {
     out.kept = {
       as_of: typeof r.kept.as_of === "string" ? r.kept.as_of : null,
