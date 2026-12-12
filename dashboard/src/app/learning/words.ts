@@ -40,3 +40,14 @@ export function changeSentence(change: LearningChange): { now: string; before: s
     before: `Before: ${change.from || "not set"}.`,
   };
 }
+
+/**
+ * Repository names as a list shows them: when every name shares one
+ * organization ("acme/web", "acme/api"), the organization is dropped
+ * ("web", "api"), since it says nothing and widens every row.
+ */
+export function repoShortNames(names: string[]): (repo: string) => string {
+  const owners = new Set(names.filter((n) => n.includes("/")).map((n) => n.split("/")[0]));
+  const shared = owners.size === 1 && names.every((n) => n.includes("/"));
+  return (repo) => (shared && repo.includes("/") ? repo.slice(repo.indexOf("/") + 1) : repo);
+}

@@ -14,7 +14,7 @@ import { CardSkeleton, ChartSkeleton } from "@/components/skeleton";
 import { Tabs } from "@/components/tabs";
 import { LearningOverview } from "./overview";
 import { Examples } from "./examples";
-import { ADJUST, agentLabel, changeSentence, keyWords } from "./words";
+import { ADJUST, agentLabel, changeSentence, keyWords, repoShortNames } from "./words";
 import { LearningHealthSection } from "./health";
 import { StrategyBoardSection } from "./strategies";
 import { OutcomeLessonsSection, ReviewerAsksSection, ScorecardSection } from "./outcomes";
@@ -62,7 +62,7 @@ const when = (at: string) => {
 
 // ── Pieces ─────────────────────────────────────────────────────────────────
 
-/** A table on the shared DataTable: first column wraps, numbers stay narrow, one card per row on a phone. */
+/** A table on the shared DataTable: first column wraps, numbers stay narrow, headers wrap, cards where it would not fit. */
 function Table({ head, rows, empty, label }: { head: string[]; rows: ReactNode[][]; empty: string; label: string }) {
   const columns: Column<ReactNode[]>[] = head.map((h, i) => ({
     key: `${i}-${h}`,
@@ -71,23 +71,18 @@ function Table({ head, rows, empty, label }: { head: string[]; rows: ReactNode[]
     width: i === 0 ? "grow" : "fit",
     align: i === 0 ? "left" : "right",
   }));
-  const table = (
+  // Never wider than the page: a table with many columns becomes one card
+  // per row on narrower screens instead of scrolling sideways.
+  return (
     <DataTable
       label={label}
       columns={columns}
       rows={rows}
       rowKey={(_, i) => String(i)}
+      cardsBelow={head.length >= 6 ? "xl" : head.length >= 5 ? "lg" : "sm"}
+      wrapHeaders
       empty={<p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">{empty}</p>}
     />
-  );
-  // A wide table keeps a minimum width from sm: up and scrolls inside its own
-  // box, so no column squeezes a word in half; a phone gets one card per row.
-  if (head.length < 4) return table;
-  const min = head.length >= 7 ? "sm:min-w-[960px]" : head.length >= 5 ? "sm:min-w-[860px]" : "sm:min-w-[600px]";
-  return (
-    <div className="min-w-0 overflow-x-auto">
-      <div className={min}>{table}</div>
-    </div>
   );
 }
 
@@ -97,7 +92,7 @@ function AdjustmentPill({ c }: { c: LearningCategory }) {
   return <StatusPill tone={a.tone}>{a.label}</StatusPill>;
 }
 
-function CategoryName({ c }: { c: LearningCategory }) {
+function CategoryName({ c, short }: { c: LearningCategory; short: (repo: string) => string }) {
   return (
     <div className="min-w-0">
       <span className="font-medium">{c.category}</span>
@@ -106,15 +101,16 @@ function CategoryName({ c }: { c: LearningCategory }) {
           <StatusPill tone="success">Always kept</StatusPill>
         </span>
       )}
-      <span className="block text-xs text-fg-muted">{c.repo}</span>
+      <span className="block text-xs text-fg-muted" title={c.repo}>{short(c.repo)}</span>
       {c.reason && <span className="block text-xs text-fg-muted">{c.reason}</span>}
     </div>
   );
 }
 
 function categoryRows(list: LearningCategory[]) {
+  const short = repoShortNames(list.map((c) => c.repo));
   return list.map((c) => [
-    <CategoryName key="n" c={c} />,
+    <CategoryName key="n" c={c} short={short} />,
     count(c.accepted),
     count(c.dismissed),
     count(c.ignored),
