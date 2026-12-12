@@ -23,8 +23,8 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { useToast } from "@/components/toast";
 import { ApiError } from "@/lib/api";
 import { loadDecisions } from "@/lib/foryou-sources";
-import { arrangeMoves, STALE_DAYS } from "@/lib/foryou-moves";
-import { arrangeTurns, statusWords } from "@/lib/foryou-turns";
+import { STALE_DAYS } from "@/lib/foryou-moves";
+import { arrangeForYou, statusWords } from "@/lib/foryou-turns";
 import { apiBase } from "@/lib/runtime-config";
 import {
   atlassianLinkWords,
@@ -527,7 +527,9 @@ function ForYouPageBody() {
   // One list, ranked: the first is Up next, the rest are grouped by what you
   // do about them. What was first stays first while it is still there.
   const nextKey = useRef<string | null>(null);
-  const moves = useMemo(() => (data ? arrangeMoves(named(data), { hidden, keep: nextKey.current }) : null), [data, hidden]);
+  // The server's order when it fits what the page shows, else the page's own.
+  const arranged = useMemo(() => (data ? arrangeForYou(data, { hidden, keep: nextKey.current }, named) : null), [data, hidden]);
+  const moves = arranged?.moves ?? null;
   useEffect(() => {
     nextKey.current = moves?.next?.move.item.key ?? null;
   }, [moves]);
@@ -604,7 +606,7 @@ function ForYouPageBody() {
   };
 
   // By whose turn it is: each thing once, the first on top.
-  const turns = useMemo(() => (data && moves ? arrangeTurns(data, moves) : null), [data, moves]);
+  const turns = arranged?.turns ?? null;
   const shownAbove = new Set<string>([
     ...(data?.working ?? []).flatMap((w) => (w.ticket ? [w.ticket] : [])),
     ...allMoves.flatMap((i) => (i.ticket ? [i.ticket] : [])),
