@@ -16,7 +16,7 @@ import { buttonClass, focusRing, inputClass, linkButton, primaryButton, secondar
 import { Chip, List, ListEmpty, ListError, ListRow, ListSkeleton, ListToolbar, type Tone } from "@/components/list";
 import { Code, SettingsMore, SettingsRow } from "@/components/settings";
 import { Tabs } from "@/components/tabs";
-import { Modal, ModalFooter } from "@/components/modal";
+import { ModalFooter, SidePanel } from "@/components/modal";
 import {
   ago,
   asker,
@@ -386,9 +386,9 @@ function AgentPage() {
       )}
 
       {canTry && (
-        <Modal open={tryOpen} onOpenChange={setTryOpen} title={`Try ${agent.name}`} returnFocus={tryButton} testId="try-it" wide>
+        <SidePanel size="lg" open={tryOpen} onOpenChange={setTryOpen} title={`Try ${agent.name}`} returnFocus={tryButton} testId="try-it">
           <TryIt onClose={() => setTryOpen(false)} agent={agent} triesLeft={triesLeft} triesPerDay={triesPerDay} draft={draft} onAsked={loadAsks} />
-        </Modal>
+        </SidePanel>
       )}
     </Page>
   );

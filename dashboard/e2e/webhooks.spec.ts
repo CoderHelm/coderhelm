@@ -181,8 +181,11 @@ test("adding an endpoint shows the address error the gateway names, then the sec
 
   await dialog.getByLabel("Address").fill(LONG_URL);
   await dialog.getByLabel("Description").fill("Release dashboard");
-  await dialog.getByRole("checkbox", { name: /All events/ }).uncheck();
+  await dialog.getByRole("switch", { name: "All events" }).click();
+  // Groups start closed, one line each with their count; open one to pick in it.
+  await dialog.getByRole("button", { name: /^Reviews/ }).click();
   await dialog.getByRole("checkbox", { name: /review\.completed/ }).check();
+  await dialog.getByRole("button", { name: /^Runs/ }).click();
   await dialog.getByRole("checkbox", { name: /run\.failed/ }).check();
   await dialog.getByRole("button", { name: "Add endpoint" }).click();
   const post = db.calls.filter((c) => c.method === "POST" && c.path === "/api/webhooks/endpoints").pop();

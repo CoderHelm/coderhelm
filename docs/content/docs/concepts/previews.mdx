@@ -16,7 +16,7 @@ CoderHelm reads every place a preview's address is usually published, and only t
 | **Preview checks** | A check run on the head commit whose name or output says it deploys a preview (or that your workflows run as the preview deploy), with the address in its output. |
 | **Bot comments** | A bot's comment on the pull request, usually edited on every push. It counts when it names the head commit, or names no commit and was edited after the head commit was made. A comment that names an older commit is an older deploy and is ignored. A table with one row per app is read row by row. |
 | **The description** | A link labelled as the preview in the pull request description. It is used only when nothing on the head commit carries an address, because such a link often keeps the same address across pushes. |
-| **Your address template** | The preview address you set in **Settings**, **Repositories**, **Preview access** (see below). It is also used only when nothing on the head commit carries an address. |
+| **Your address template** | The preview address you set in the repository's **Preview access**, under **Settings**, **Repositories** (see below). It is also used only when nothing on the head commit carries an address. |
 
 When several of these answer, the most direct one wins, in the order of the table. A preview of an older commit is never used for a newer one.
 
@@ -34,7 +34,7 @@ In a monorepo each app often gets its own preview. CoderHelm picks the one named
 
 ## Protected previews
 
-If your previews ask for a sign-in, give CoderHelm a way through in **Settings**, **Repositories**, **Preview access**. Pick the kind your host uses:
+If your previews ask for a sign-in, give CoderHelm a way through: open **Settings**, then **Repositories**, click the repository and choose **Preview access**. Pick the kind your host uses:
 
 | Kind | What you enter | How it is used |
 |---|---|---|

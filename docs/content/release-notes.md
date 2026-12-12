@@ -9,6 +9,12 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Long forms and a repository's settings open on the right
+
+- **A side panel for long forms.** Adding or editing a webhook endpoint, a custom role and a repository's settings now open in a panel on the right, beside the page they change, with Cancel and the main button always at the bottom. Short questions stay small dialogs in the middle. Closing a form with changes asks before it throws them away. On a phone the panel fills the screen.
+- **Webhook events in plain words.** The events are grouped (Runs, Pull requests, Reviews…) with a count picked in each, a box for a whole group, and each event's plain description first with its type beside it. **All events** is one switch.
+- **Repositories, one line each.** Each repository shows its status and its type. Click one to turn it on or off, set its type, and set up its staging content, preview access and codegen environment, each with a line on what it is for. See [Connect GitHub](/getting-started/github/#choose-repositories-and-roles).
+
 ## December 11, 2026: Insights on the Pull requests overview, in place of "Is it getting better"
 
 - **What changed, why, and what would help.** The overview's three scorecards with Better and Worse chips are replaced by a short list of insights. Each says what changed over the last 30 days against the 30 before, the reason behind it with its numbers, and one thing that would help. For example: "Pull requests in checkout now wait 20 hours for a first review, up from 3 hours", with "one regular first reviewer went from 11 first reviews to 3" as the reason (never a name), and "Name who reviews checkout" as the next step.
