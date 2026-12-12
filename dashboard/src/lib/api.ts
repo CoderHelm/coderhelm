@@ -2812,6 +2812,25 @@ export interface InsightItem {
   more: number;
   /** A small supporting line, oldest week first; empty when it wouldn't help. */
   spark?: { label: string; secs: number; n: number }[];
+  /** The number to read first and what it is set against; absent from older servers. */
+  figure?: InsightFigure | null;
+  /** The small chart behind it; null when there is too little to draw. */
+  chart?: InsightChart | null;
+}
+
+export interface InsightFigure {
+  unit: "secs" | "count" | string;
+  now: number;
+  now_label: string;
+  was: number | null;
+  was_label: string;
+}
+
+export interface InsightChart {
+  /** `line`: one or two weekly series, oldest first; `bars`: one series of counts. */
+  kind: "line" | "bars" | string;
+  unit: "secs" | "count" | string;
+  series: { name: string; points: { label: string; value: number | null; n: number }[] }[];
 }
 
 export interface OverviewInsights {

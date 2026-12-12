@@ -1,0 +1,26 @@
+name: Leak check
+
+# Nightly over the whole tree: no Stripe key, webhook signing secret or
+# Stripe object id in any tracked file, and no name on the billing denylist
+# (an Actions secret of hashes; .github/scripts/secret_literals.py). Pull
+# requests run the same check over their added lines in CI.
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  leaks:
+    name: Leak check (whole tree)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keys, ids and listed names
+        env:
+          BILLING_DENYLIST_SHA256: ${{ secrets.BILLING_DENYLIST_SHA256 }}
+        run: python3 .github/scripts/secret_literals.py
