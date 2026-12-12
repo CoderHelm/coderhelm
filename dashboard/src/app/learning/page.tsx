@@ -14,7 +14,7 @@ import { CardSkeleton, ChartSkeleton } from "@/components/skeleton";
 import { Tabs } from "@/components/tabs";
 import { LearningOverview } from "./overview";
 import { Examples } from "./examples";
-import { ADJUST, agentLabel, changeSentence, keyWords, repoShortNames } from "./words";
+import { ADJUST, agentLabel, changeSentence, keyWords, repoShortNames, SECTIONS, sectionOf } from "./words";
 import { LearningHealthSection } from "./health";
 import { StrategyBoardSection } from "./strategies";
 import { OutcomeLessonsSection, ReviewerAsksSection, ScorecardSection } from "./outcomes";
@@ -44,6 +44,8 @@ const DAYS = [
   { value: "400", label: "All" },
 ] as const;
 type Days = (typeof DAYS)[number]["value"];
+
+
 
 const KIND_LABEL: Record<string, string> = { calibration: "Finding category", variant: "Variant", lesson: "Lesson", retire: "Retired strategy", freeze: "Budget hold" };
 
@@ -373,7 +375,17 @@ export default function LearningPage() {
 }
 
 function LearningView() {
-  const view = useSearchParams().get("view") === "details" ? "details" : "overview";
+  const params = useSearchParams();
+  const view = params.get("view") === "details" ? "details" : "overview";
+  // The hash is read after the first render (it is not part of the server's URL).
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const read = () => setHash(window.location.hash);
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  const section = sectionOf(params.get("section"), hash);
   const [days, setDays] = useState<Days>("30");
   const [repo, setRepo] = useState("");
   const [repoNames, setRepoNames] = useState<string[]>([]);
@@ -440,6 +452,80 @@ function LearningView() {
     if (ok === "primary") await act(() => api.revertRepo(repo), `Turned off every change for ${repo}.`);
   };
 
+  const changesSection = (data: Learning) => (
+          <Section
+            title="What changed and why"
+            id="changes"
+            description="Every change in behavior that came from outcomes. Turning one off puts that repository back on the default; the outcomes are kept."
+            actions={
+              repo ? (
+                <button type="button" className={buttonClass("secondary", "sm")} disabled={!canManage || busy || active === 0} title={canManage ? undefined : "Only an admin or the owner can turn changes off"} onClick={() => void revertRepo()}>
+                  Turn off all for this repository
+                </button>
+              ) : undefined
+            }
+          >
+            {!repo && data.changes.length > 0 && <p className="mb-3 text-sm text-fg-muted">To undo every change for one repository at once, pick it in the repository filter at the top.</p>}
+            {data.changes.length === 0 ? (
+              <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">
+                No changes yet. Nothing changes until a repository has {plural(data.min_samples, "outcome")} pointing the same way.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {data.changes.map((c) => (
+                  <ChangeItem
+                    key={c.id}
+                    change={c}
+                    labels={labels}
+                    canManage={canManage}
+                    busy={busy}
+                    onRevert={async (x) => {
+                      const ok = await confirm({
+                        title: "Undo this change?",
+                        message: `CoderHelm goes back to its default for ${keyWords(x.key).toLowerCase()} on ${x.repo || "all repositories"}. The outcomes are kept, and you can turn it back on.`,
+                        confirmLabel: "Undo change",
+                        destructive: true,
+                      });
+                      if (ok === "primary") await act(() => api.revertChange(x.id), `Turned off: ${keyWords(x.key)} on ${x.repo || "all repositories"}.`);
+                    }}
+                    onRestore={(x) => void act(() => api.restoreChange(x.id), `Turned back on: ${x.key} on ${x.repo || "all repositories"}.`)}
+                  />
+                ))}
+              </ul>
+            )}
+          </Section>
+  );
+
+  const variantsSection = (data: Learning) => (
+          <Section
+            title="Variants"
+            id="variants"
+            description="Where an agent has more than one way to work, it mostly uses the one with the best outcomes and sometimes tries the others. Pin one to stop the trying."
+          >
+            {data.bandit.length === 0 ? (
+              <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">No agent has variants to choose between.</p>
+            ) : (
+              <div className="space-y-4">
+                {data.bandit.map((b) => (
+                  <BanditCard
+                    key={b.agent}
+                    b={b}
+                    canManage={canManage}
+                    busy={busy}
+                    minSamples={data.min_samples}
+                    onPin={(agent, arm) =>
+                      void act(
+                        () => api.pinVariant(agent, arm),
+                        arm ? `Pinned ${b.arms.find((a) => a.key === arm)?.label ?? arm} for ${agentLabel(agent)}.` : `${agentLabel(agent)} chooses by results again.`,
+                      )
+                    }
+                  />
+                ))}
+              </div>
+            )}
+          </Section>
+  );
+
   const filters = (
     <div className="flex flex-wrap items-center gap-3">
       <Segmented label="Period" options={[...DAYS]} value={days} onChange={setDays} />
@@ -485,32 +571,20 @@ function LearningView() {
           </div>
         ) : null
       ) : (
-      <>
-      <LearningHealthSection />
+        <>
+          <Tabs
+            label="Details and settings"
+            className="mt-4"
+            // Five tabs don't fit a phone: there they are one select, never a sideways row.
+            selectAbove={4}
+            items={SECTIONS.map((x) => ({ value: x.value, label: x.label, href: `/learning?view=details&section=${x.value}` }))}
+            value={section}
+          />
+          <p className="mt-3 max-w-prose text-sm text-fg-muted" data-testid="section-says">
+            {SECTIONS.find((x) => x.value === section)?.says}
+          </p>
 
-      <StrategyBoardSection />
-
-      <div className="mt-10">{filters}</div>
-
-      <ScorecardSection repo={repo} />
-
-      {error ? (
-        <div className="mt-6">
-          <Problem title="Couldn't load what CoderHelm learned" onRetry={() => void load()} details={error}>
-            Nothing has changed. Check your connection and try again.
-          </Problem>
-        </div>
-      ) : loading && !data ? (
-        <div className="mt-6 space-y-4" aria-busy="true">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)}
-          </div>
-          <ChartSkeleton />
-          <ListSkeleton rows={4} label="Loading what CoderHelm learned" />
-        </div>
-      ) : data ? (
-        <div aria-busy={loading || busy}>
-          <div className="mt-6 space-y-3">
+          <div className="mt-4 space-y-3">
             {!canManage && (
               <Callout variant="neutral" title="You can see everything here" live={false}>
                 <p>Only an admin or the owner can pin a variant, turn a change off or on, or change how outcomes are scored. Ask one of them if something here looks wrong.</p>
@@ -524,99 +598,59 @@ function LearningView() {
             {notice && !actionError && <Callout variant="success">{notice}</Callout>}
           </div>
 
-          {data.totals.events === 0 ? (
-            <div className="mt-6">
-              <Callout variant="neutral" title="Nothing learned yet">
-                <p>
-                  CoderHelm learns from what happens to its reviews and pull requests. It needs {plural(data.min_samples, "outcome")} in a repository before anything changes how it works. Try a longer period, or another repository.
-                </p>
-              </Callout>
-            </div>
-          ) : (
+          {(section === "changes" || section === "lessons" || section === "health") && <div className="mt-6">{filters}</div>}
+
+          {section === "health" && (
             <>
-              <div className="mt-6" />
-              <Categories data={data} />
+              <LearningHealthSection />
+              <ScorecardSection repo={repo} />
             </>
           )}
+          {section === "strategies" && <StrategyBoardSection />}
 
-          <Section
-            title="What changed and why"
-            id="changes"
-            description="Every change in behavior that came from outcomes. Turning one off puts that repository back on the default; the outcomes are kept."
-            actions={
-              repo ? (
-                <button type="button" className={buttonClass("secondary", "sm")} disabled={!canManage || busy || active === 0} title={canManage ? undefined : "Only an admin or the owner can turn changes off"} onClick={() => void revertRepo()}>
-                  Turn off all for this repository
-                </button>
-              ) : undefined
-            }
-          >
-            {!repo && data.changes.length > 0 && <p className="mb-3 text-sm text-fg-muted">To undo every change for one repository at once, pick it in the repository filter at the top.</p>}
-            {data.changes.length === 0 ? (
-              <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">
-                No changes yet. Nothing changes until a repository has {plural(data.min_samples, "outcome")} pointing the same way.
-              </p>
-            ) : (
-              <ul className="space-y-3">
-                {data.changes.map((c) => (
-                  <ChangeItem
-                    key={c.id}
-                    change={c}
-                    labels={labels}
-                    canManage={canManage}
-                    busy={busy}
-                    onRevert={async (x) => {
-                      const ok = await confirm({
-                        title: "Undo this change?",
-                        message: `CoderHelm goes back to its default for ${keyWords(x.key).toLowerCase()} on ${x.repo || "all repositories"}. The outcomes are kept, and you can turn it back on.`,
-                        confirmLabel: "Undo change",
-                        destructive: true,
-                      });
-                      if (ok === "primary") await act(() => api.revertChange(x.id), `Turned off: ${keyWords(x.key)} on ${x.repo || "all repositories"}.`);
-                    }}
-                    onRestore={(x) => void act(() => api.restoreChange(x.id), `Turned back on: ${x.key} on ${x.repo || "all repositories"}.`)}
-                  />
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <OutcomeLessonsSection repo={repo} canManage={canManage} />
-          <ReviewerAsksSection canManage={canManage} />
-
-          <Examples list={data.exemplars} loading={loading && (data.repo ?? "") !== repo} />
-
-          <Section
-            title="Variants"
-            id="variants"
-            description="Where an agent has more than one way to work, it mostly uses the one with the best outcomes and sometimes tries the others. Pin one to stop the trying."
-          >
-            {data.bandit.length === 0 ? (
-              <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">No agent has variants to choose between.</p>
-            ) : (
-              <div className="space-y-4">
-                {data.bandit.map((b) => (
-                  <BanditCard
-                    key={b.agent}
-                    b={b}
-                    canManage={canManage}
-                    busy={busy}
-                    minSamples={data.min_samples}
-                    onPin={(agent, arm) =>
-                      void act(
-                        () => api.pinVariant(agent, arm),
-                        arm ? `Pinned ${b.arms.find((a) => a.key === arm)?.label ?? arm} for ${agentLabel(agent)}.` : `${agentLabel(agent)} chooses by results again.`,
-                      )
-                    }
-                  />
-                ))}
+          {section !== "health" &&
+            (error ? (
+              <div className="mt-6">
+                <Problem title="Couldn't load what CoderHelm learned" onRetry={() => void load()} details={error}>
+                  Nothing has changed. Check your connection and try again.
+                </Problem>
               </div>
-            )}
-          </Section>
-
-          <Weights key={JSON.stringify(data.weights)} open={weightsOpen} onOpenChange={setWeightsOpen} data={data} canManage={canManage} onSaved={(w) => setData((d) => (d ? { ...d, weights: w } : d))} />
-        </div>
-      ) : null}
+            ) : loading && !data ? (
+              <div className="mt-6 space-y-4" aria-busy="true">
+                <ChartSkeleton />
+                <ListSkeleton rows={4} label="Loading what CoderHelm learned" />
+              </div>
+            ) : data ? (
+              <div aria-busy={loading || busy}>
+                {section === "changes" && (
+                  <>
+                    {data.totals.events === 0 ? (
+                      <div className="mt-6">
+                        <Callout variant="neutral" title="Nothing learned yet">
+                          <p>
+                            CoderHelm learns from what happens to its reviews and pull requests. It needs {plural(data.min_samples, "outcome")} in a repository before anything changes how it works. Try a longer period, or another repository.
+                          </p>
+                        </Callout>
+                      </div>
+                    ) : (
+                      <Categories data={data} />
+                    )}
+                    {changesSection(data)}
+                  </>
+                )}
+                {section === "lessons" && (
+                  <>
+                    <OutcomeLessonsSection repo={repo} canManage={canManage} />
+                    <ReviewerAsksSection canManage={canManage} />
+                    <Examples list={data.exemplars} loading={loading && (data.repo ?? "") !== repo} />
+                  </>
+                )}
+                {section === "strategies" && variantsSection(data)}
+                {section === "scoring" && (
+                  <Weights key={JSON.stringify(data.weights)} open={weightsOpen} onOpenChange={setWeightsOpen} data={data} canManage={canManage} onSaved={(w) => setData((d) => (d ? { ...d, weights: w } : d))} />
+                )}
+              </div>
+            ) : null)}
       </>
       )}
     </Page>

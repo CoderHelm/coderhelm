@@ -1893,7 +1893,7 @@ const rewards: Page = {
         { type: "shot", shot: "homeStrategies", caption: "The Strategies and earned budget board for an example team: each strategy with its budget, value per dollar, results and why it moved." },
         {
           type: "p",
-          text: "Open Learning, then Details and settings, then Strategies and earned budget. Every agent's strategies are listed with their budget factor, value per dollar, settled and provisional results and a sentence on why they moved. Admins can retire or bring back a strategy, set the independent check's daily budget or turn it off, and turn the two attempts off. The same page shows the check's results.",
+          text: "Open Learning, then Details and settings, then Strategies and budgets. Every agent's strategies are listed with their budget factor, value per dollar, settled and provisional results and a sentence on why they moved. Admins can retire or bring back a strategy, set the independent check's daily budget or turn it off, and turn the two attempts off. The same page shows the check's results.",
         },
         {
           type: "actions",

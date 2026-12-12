@@ -9,6 +9,11 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: Learning's details in five tabs
+
+- **A short index instead of one long page.** Details and settings on Learning is now five tabs: **What changed**, **Lessons and examples**, **Strategies and budgets**, **Health and scorecard** and **Scoring**. Each opens with one line on what it holds, and every control is where it was, in its tab.
+- **Each tab has its own address** (`/learning?view=details&section=strategies`), so a link opens the right part. Links from before the tabs still land in the right one. On a phone the tabs are one menu.
+
 ## December 11, 2026: Learning's tables fit the page
 
 - **No sideways scrolling.** Every table on Learning, on the overview and under Details and settings, fits the page. A table with many columns becomes one card per row on narrower screens, and narrow columns wrap their headings instead of widening.
