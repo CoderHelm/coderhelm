@@ -96,16 +96,20 @@ test("the weekly chart switches to repositories and to a table, with the changes
   await page.goto("/learning");
   await expect(page.getByTestId("trend-chart")).toBeVisible();
   await expect(page.getByTestId("trend-chart")).toHaveAttribute("data-grain", "week");
-  // A dashed marker for the week the changes went live, its count in the hover only.
-  await expect(page.getByTestId("trend-chart").locator(".recharts-reference-line")).not.toHaveCount(0);
+  // A flag on the date axis for the week the changes went live, its count in the hover only;
+  // dashes are kept for lines drawn by month.
+  await expect(page.getByTestId("trend-chart").getByTestId("change-flag")).not.toHaveCount(0);
   await expect(page.getByTestId("trend-chart").locator(".recharts-reference-line text")).toHaveCount(0);
+  await expect(page.getByTestId("trend-chart").locator(".recharts-reference-line [stroke-dasharray]")).toHaveCount(0);
+  // The title says what is drawn.
+  await expect(page.getByTestId("trend").getByRole("heading")).toHaveText(/^Share that landed well, by week; .*Planner.* by month$/);
   // Every agent with outcomes is drawn; the planner's few a week are drawn by month.
   await expect(page.getByTestId("trend-chart").locator(".recharts-legend-wrapper")).toContainText("Planner");
   await expect(page.getByTestId("trend-by-month")).toContainText("Planner");
   // Points with few outcomes are hollow, not hidden.
   await expect(page.getByTestId("trend-chart").locator('circle[data-few="yes"]').first()).toBeAttached();
-  await page.getByRole("button", { name: "Show table: Share that landed well, by week" }).click();
-  const table = page.getByRole("table", { name: "Share that landed well, by week" });
+  await page.getByRole("button", { name: /^Show table: Share that landed well, by week/ }).click();
+  const table = page.getByRole("table", { name: /^Share that landed well, by week/ });
   await expect(table).toContainText("Reviewer");
   await expect(table).toContainText("Coding agent");
   // The planner's months show their counts.
@@ -247,11 +251,11 @@ test("no table on either view needs sideways scrolling, at 1280 and 390, with lo
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/learning");
-    await page.getByRole("button", { name: "Show table: Share that landed well, by week" }).click();
+    await page.getByRole("button", { name: /^Show table: Share that landed well, by week/ }).click();
     await noTableScrolls(page, `overview by agent at ${width}`);
     await page.getByRole("button", { name: "By repository" }).click();
     // The shared organization is dropped from every name.
-    const weeks = page.locator('[aria-label="Share that landed well, by week"]').filter({ visible: true });
+    const weeks = page.locator('[aria-label^="Share that landed well, by week"]').filter({ visible: true });
     await expect(weeks).toContainText("storefront-web-application");
     await expect(weeks).not.toContainText("acme-platform-engineering/");
     await noTableScrolls(page, `overview by repository at ${width}`);
@@ -319,9 +323,9 @@ test("the range goes back to the first week, and long ranges read by month", asy
   // 90 days: weekly, and the table reaches the first week on request.
   await page.goto("/learning?days=90");
   await expect(page.getByTestId("trend-chart")).toHaveAttribute("data-grain", "week");
-  await page.getByRole("button", { name: "Show table: Share that landed well, by week" }).click();
+  await page.getByRole("button", { name: /^Show table: Share that landed well, by week/ }).click();
   await page.getByRole("button", { name: /Show \d+ earlier weeks/ }).click();
-  const weeks = page.locator('[aria-label="Share that landed well, by week"]').filter({ visible: true });
+  const weeks = page.locator('[aria-label^="Share that landed well, by week"]').filter({ visible: true });
   const first = await page.evaluate(() => {
     const d = new Date();
     const back = (d.getUTCDay() + 6) % 7;
@@ -364,8 +368,10 @@ test("choosing a sparse agent draws it, with its counts, and the URL keeps the c
   await expect(chart.locator("path.recharts-curve").first()).toBeAttached();
   await expect(page.getByTestId("trend-by-month")).toContainText("Planner");
   // Every point says its counts.
-  await page.getByRole("button", { name: "Show table: Share that landed well, by week" }).click();
-  await expect(page.locator('[aria-label="Share that landed well, by week"]').filter({ visible: true })).toContainText(/\d+ of \d+/);
+  // Everything shown is by month, and the title says so.
+  await expect(page.getByTestId("trend").getByRole("heading")).toHaveText("Share that landed well, by month");
+  await page.getByRole("button", { name: "Show table: Share that landed well, by month" }).click();
+  await expect(page.locator('[aria-label="Share that landed well, by month"]').filter({ visible: true })).toContainText(/\d+ of \d+/);
   // The choice and the range survive a reload, from the URL alone.
   await page.goto("/learning?days=182&agents=planner,security_fix");
   await expect(page.getByRole("group", { name: "Period" }).getByRole("button", { name: "6 months" })).toHaveAttribute("aria-pressed", "true");

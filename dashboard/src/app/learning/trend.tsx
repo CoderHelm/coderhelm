@@ -223,13 +223,24 @@ function useTrendParams(available: string[]) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const by = params.get("by") === "repo" ? "repo" : "agent";
-  const raw = params.get("agents");
-  const chosen = raw == null ? available : raw.split(",").filter((a) => available.includes(a));
+  // The address last written, with the addresses it was built from: until the
+  // page reads it back, quick clicks build on each other instead of on an
+  // address not yet updated. Any other address (back, a link) wins.
+  const [written, setWritten] = useState<{ q: string; from: string[] } | null>(null);
+  const shown = params.toString();
+  const latest = written && written.q !== shown && written.from.includes(shown) ? written.q : shown;
+  const current = new URLSearchParams(latest);
+  const by = current.get("by") === "repo" ? "repo" : "agent";
+  const chosenIn = (q: URLSearchParams) => {
+    const raw = q.get("agents");
+    return raw == null ? available : raw.split(",").filter((a) => available.includes(a));
+  };
+  const chosen = chosenIn(current);
   const set = (k: string, v: string | null) => {
-    const next = new URLSearchParams(params.toString());
+    const next = new URLSearchParams(latest);
     if (v == null) next.delete(k);
     else next.set(k, v);
+    setWritten({ q: next.toString(), from: [...(written && written.from.includes(shown) ? written.from : [shown]), latest] });
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   };
   return {
@@ -242,6 +253,34 @@ function useTrendParams(available: string[]) {
     },
     all: () => set("agents", null),
   };
+}
+
+/**
+ * Says what is drawn: by week or by month, naming the agents drawn by month
+ * when the rest are drawn by week.
+ */
+export function trendTitle(grain: Grain, names: string[], sparse: Set<string>): string {
+  const monthly = names.filter((n) => sparse.has(n));
+  if (grain === "month" || (names.length > 0 && monthly.length === names.length)) return "Share that landed well, by month";
+  if (monthly.length === 0) return "Share that landed well, by week";
+  return `Share that landed well, by week; ${monthly.join(", ")} by month`;
+}
+
+/** A small flag on the date axis for a week CoderHelm changed how it works. */
+function ChangeFlag({ viewBox }: { viewBox?: { x?: number; y?: number; height?: number } }) {
+  if (viewBox?.x == null || viewBox.y == null || viewBox.height == null) return null;
+  const x = viewBox.x;
+  const base = viewBox.y + viewBox.height;
+  return (
+    <path
+      d={`M${x},${base} L${x},${base - 12} L${x + 7},${base - 9} L${x},${base - 6}`}
+      stroke={CHART.legend}
+      strokeWidth={1.5}
+      fill={CHART.legend}
+      fillOpacity={0.6}
+      data-testid="change-flag"
+    />
+  );
 }
 
 export function TrendChart({ data }: { data: Learning }) {
@@ -267,7 +306,8 @@ export function TrendChart({ data }: { data: Learning }) {
     () => trendSeries(data, by, grain, chosen, firstKey ? [...changesByKey.keys()] : []),
     [data, by, grain, chosen, changesByKey, firstKey],
   );
-  const title = `Share that landed well, by ${grain}`;
+  const title = trendTitle(grain, names, sparse);
+  const monthly = grain === "month" || (names.length > 0 && names.every((n) => sparse.has(n)));
   const tick = (k: string) => (grain === "week" ? shortDay(k) : monthWords(k));
   // An agent keeps its color whichever others are shown; repositories take
   // theirs in order.
@@ -333,7 +373,7 @@ export function TrendChart({ data }: { data: Learning }) {
             : "Nothing to draw in this period yet. A point appears once a week has an outcome that landed well or badly."}
         </p>
       ) : showTable ? (
-        <TrendTable rows={rows} names={names} counts={counts} changes={changesByKey} grain={grain} />
+        <TrendTable rows={rows} names={names} counts={counts} changes={changesByKey} grain={grain} label={title} />
       ) : (
         <div className="h-[280px]" data-testid="trend-chart" data-grain={grain}>
           <ResponsiveContainer width="100%" height="100%">
@@ -344,7 +384,13 @@ export function TrendChart({ data }: { data: Learning }) {
               <Tooltip cursor={{ stroke: CHART.cursorLine }} content={<Tip grain={grain} counts={counts} changes={changesByKey} />} />
               <Legend wrapperStyle={{ fontSize: CHART.fontSize, color: CHART.legend }} itemSorter={(item) => names.indexOf(String(item.value))} />
               {[...changesByKey.entries()].map(([k, list]) => (
-                <ReferenceLine key={k} x={k} stroke={CHART.cursorLine} strokeDasharray="3 3" aria-label={`${plural(list.length, "change")} went live, ${tick(k)}`} />
+                <ReferenceLine
+                  key={k}
+                  x={k}
+                  stroke="none"
+                  label={<ChangeFlag />}
+                  aria-label={`${plural(list.length, "change")} went live, ${tick(k)}`}
+                />
               ))}
               {names.map((n) => (
                 <Line
@@ -384,9 +430,9 @@ export function TrendChart({ data }: { data: Learning }) {
       )}
       <div className="mt-3 space-y-1 text-xs text-fg-muted" data-testid="trend-notes">
         <p>
-          {grain === "week" ? "Weekly" : "Monthly"} share that landed well. Hollow points have fewer than {MIN_POINT} outcomes; hover one for its counts. Dashed lines: {grain === "week" ? "weeks" : "months"} CoderHelm changed how it works; hover to see what.
+          {monthly ? "Monthly" : "Weekly"} share that landed well. Hollow points have fewer than {MIN_POINT} outcomes; hover one for its counts. Flags on the date axis mark {grain === "week" ? "weeks" : "months"} CoderHelm changed how it works; hover to see what.
         </p>
-        {sparse.size > 0 && <p data-testid="trend-by-month">Too few outcomes a week, so drawn by month: {[...sparse].join(", ")}.</p>}
+        {sparse.size > 0 && <p data-testid="trend-by-month">Dashed lines are drawn by month, with too few outcomes a week: {[...sparse].join(", ")}.</p>}
         {data.history_until ? (
           <p data-testid="trend-history">
             Outcomes are recorded since {day(data.recorded_since ?? "")}. Before that, a point counts only CoderHelm&apos;s pull requests: merged, or closed without merging.
@@ -403,9 +449,11 @@ function TrendTable({
   counts,
   changes,
   grain,
+  label,
 }: {
   rows: Row[];
   names: string[];
+  label: string;
   counts: Map<string, Map<string, Count>>;
   changes: Map<string, LearningChange[]>;
   grain: Grain;
@@ -437,7 +485,6 @@ function TrendTable({
     })),
     { key: "changes", header: "Changes", align: "right", width: "fit", cell: (r) => String(changes.get(r.key)?.length ?? 0) },
   ];
-  const label = `Share that landed well, by ${grain}`;
   return (
     <div>
       <DataTable label={label} columns={columns} rows={shown} rowKey={(r) => r.key} cardsBelow={names.length >= 5 ? "lg" : "sm"} wrapHeaders empty={<p className="text-sm text-fg-muted">Nothing yet.</p>} />
