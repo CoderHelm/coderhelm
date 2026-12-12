@@ -6,7 +6,7 @@
 // working, then the folded parts. Changes apply as they are made; only this
 // person's page changes.
 
-import { Modal, ModalFooter } from "@/components/modal";
+import { ModalFooter, SidePanel } from "@/components/modal";
 import { buttonClass, focusRing } from "@/components/ui";
 import { DEFAULT_LAYOUT, HIDEABLE, LANDINGS, type Layout } from "@/lib/foryou";
 
@@ -26,7 +26,7 @@ export function Customize({
   onUnmute: (kind: string) => void;
 }) {
   return (
-    <Modal
+    <SidePanel
       open={open}
       onOpenChange={onOpenChange}
       title="Customize For you"
@@ -97,6 +97,6 @@ export function Customize({
           </div>
         )}
       </div>
-    </Modal>
+    </SidePanel>
   );
 }

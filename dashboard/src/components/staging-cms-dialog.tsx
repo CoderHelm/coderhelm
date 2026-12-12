@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { api, type StagingCms } from "@/lib/api";
 import { SecretInput } from "./field";
-import { Modal, ModalFooter } from "./modal";
+import { ModalFooter } from "./modal";
 import { inputClass, primaryButton, secondaryButton } from "./ui";
 
 // A repository's staging CMS write connection. When a feature changes the CMS
@@ -21,14 +21,28 @@ export function looksLikeProduction(dataset: string): boolean {
     .some((w) => PRODUCTION_WORDS.includes(w));
 }
 
-export function StagingCmsDialog({
+/** What the connection says in a line, for the repository panel's overview. */
+export function stagingSummary(c: StagingCms | null): string {
+  if (!c) return "";
+  if (!c.configured) return "Not set up. A run that needs new content stops and lists it.";
+  return `Sanity project ${c.project_id ?? ""}, dataset ${c.dataset ?? ""}`;
+}
+
+/**
+ * The connection's form, drawn inside the repository panel: its buttons go
+ * to the panel's pinned footer. `onDone` runs after a save or a removal,
+ * `onCancel` on Cancel; `onDirtyChange` tells the panel there are changes.
+ */
+export function StagingCmsForm({
   repo,
-  open,
-  onOpenChange,
+  onDone,
+  onCancel,
+  onDirtyChange,
 }: {
   repo: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onDone: (c: StagingCms) => void;
+  onCancel: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [conn, setConn] = useState<StagingCms | null>(null);
   const [projectId, setProjectId] = useState("");
@@ -39,9 +53,8 @@ export function StagingCmsDialog({
   const [error, setError] = useState("");
   const ids = { project: useId(), dataset: useId(), prod: useId(), token: useId() };
 
-  // Each opening reads the saved connection; the token is never sent back.
+  // Reads the saved connection; the token is never sent back.
   useEffect(() => {
-    if (!open) return;
     setError("");
     setToken("");
     setConn(null);
@@ -54,7 +67,12 @@ export function StagingCmsDialog({
         setProdDataset(c.production_dataset ?? "");
       })
       .catch(() => setError("Couldn't load the connection. Try again."));
-  }, [open, repo]);
+  }, [repo]);
+
+  const dirty =
+    !!conn &&
+    (projectId !== (conn.project_id ?? "") || dataset !== (conn.dataset ?? "") || prodDataset !== (conn.production_dataset ?? "") || !!token);
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   const production = looksLikeProduction(dataset) || (!!prodDataset && prodDataset === dataset);
 
@@ -70,7 +88,8 @@ export function StagingCmsDialog({
         token: token.trim() || undefined,
       });
       setConn(c);
-      onOpenChange(false);
+      onDirtyChange?.(false);
+      onDone(c);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Couldn't save. Try again.");
     }
@@ -82,7 +101,8 @@ export function StagingCmsDialog({
     setError("");
     try {
       await api.deleteStagingCms(repo);
-      onOpenChange(false);
+      onDirtyChange?.(false);
+      onDone({ configured: false, repo });
     } catch {
       setError("Couldn't remove the connection. Try again.");
     }
@@ -90,21 +110,20 @@ export function StagingCmsDialog({
   };
 
   return (
-    <Modal
-      open={open}
-      onOpenChange={(v) => !busy && onOpenChange(v)}
-      testId="staging-cms-dialog"
-      title={`Staging content for ${repo}`}
-      description="When a new feature changes the CMS schema and the end-to-end tests read pages from the CMS, CoderHelm updates the staging content those tests read. It never writes to production. Without a connection, the run stops and lists the content to change."
-    >
       <form
         id="staging-cms-form"
+        data-testid="staging-cms-dialog"
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!production) void save();
         }}
       >
+        <p className="text-sm text-fg-muted">
+          When a new feature changes the CMS schema and the end-to-end tests read pages from the CMS, CoderHelm updates
+          the staging content those tests read. It never writes to production. Without a connection, the run stops and
+          lists the content to change.
+        </p>
         <p className="text-sm text-fg-secondary">CMS: Sanity</p>
         <div>
           <label htmlFor={ids.project} className="mb-1 block text-sm font-medium text-fg">
@@ -173,11 +192,11 @@ export function StagingCmsDialog({
         )}
         <ModalFooter>
           {conn?.configured && (
-            <button type="button" onClick={remove} disabled={busy} className={secondaryButton}>
+            <button type="button" onClick={remove} disabled={busy} className={`${secondaryButton} sm:mr-auto`}>
               Remove connection
             </button>
           )}
-          <button type="button" onClick={() => onOpenChange(false)} disabled={busy} className={secondaryButton}>
+          <button type="button" onClick={onCancel} disabled={busy} className={secondaryButton}>
             Cancel
           </button>
           <button type="submit" form="staging-cms-form" disabled={busy || production} className={primaryButton}>
@@ -185,6 +204,5 @@ export function StagingCmsDialog({
           </button>
         </ModalFooter>
       </form>
-    </Modal>
   );
 }

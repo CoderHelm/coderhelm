@@ -50,32 +50,37 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
 test("an admin saves a preview address and a header secret that is never shown again", async ({ page }) => {
   const db = await mockApi(page);
   await page.goto("/settings/repos/");
-  await page.getByRole("button", { name: "Preview access for your-team/web" }).click();
+  await page.getByRole("button", { name: /^your-team\/web:/ }).click();
+  await page.getByRole("button", { name: "Set up preview access for your-team/web" }).click();
   const dialog = page.getByTestId("preview-access-dialog");
   await expect(dialog).toBeVisible();
   // A fixed address is a shared environment, never a pull request's own.
   await dialog.getByLabel(/Preview address/).fill("https://staging.your-domain.example");
   await expect(dialog.getByText(/needs \{pr\}/)).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+  await expect(page.getByTestId("repo-panel").getByRole("button", { name: "Save" })).toBeDisabled();
   await dialog.getByLabel(/Preview address/).fill("https://pr-{pr}.preview.your-domain.example");
   await dialog.getByLabel("How the preview is protected").click();
   await page.getByRole("option", { name: /A header/ }).click();
   await dialog.getByLabel("Header name", { exact: true }).fill("X-Preview-Bypass");
   await dialog.getByLabel("Value").first().fill("s3cr3t-value");
-  await dialog.getByRole("button", { name: "Save" }).click();
+  await page.getByTestId("repo-panel").getByRole("button", { name: "Save" }).click();
+  // Saved: the panel is back on the repository's settings.
   await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("repo-panel")).toBeVisible();
   const put = db.calls.find((c) => c.method === "PUT");
   expect(put?.body).toMatchObject({ kind: "header", address: "https://pr-{pr}.preview.your-domain.example", secret: "X-Preview-Bypass: s3cr3t-value" });
-  await page.getByRole("button", { name: "Preview access for your-team/web" }).click();
+  await page.getByRole("button", { name: "Change preview access for your-team/web" }).click();
   await expect(dialog.getByLabel("Value").first()).toHaveValue("");
-  await expect(dialog.getByRole("button", { name: "Remove" })).toBeVisible();
+  await expect(page.getByTestId("repo-panel").getByRole("button", { name: "Remove" })).toBeVisible();
 });
 
 test("a member sees no preview access button", async ({ page }) => {
   await mockApi(page, { role: "member" });
   await page.goto("/settings/repos/");
   await expect(page.getByRole("list", { name: "Repositories" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByRole("button", { name: /Preview access for/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /^your-team\/web:/ }).click();
+  await expect(page.getByTestId("repo-panel")).toBeVisible();
+  await expect(page.getByRole("button", { name: /preview access for/i })).toHaveCount(0);
 });
 
 for (const width of [375, 1440]) {
@@ -83,7 +88,8 @@ for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await mockApi(page);
     await page.goto("/settings/repos/");
-    await page.getByRole("button", { name: "Preview access for your-team/web" }).click();
+    await page.getByRole("button", { name: /^your-team\/web:/ }).click();
+    await page.getByRole("button", { name: "Set up preview access for your-team/web" }).click();
     await expect(page.getByTestId("preview-access-dialog")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
