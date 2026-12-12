@@ -1,5 +1,6 @@
 import type { PassTrace } from "@/lib/api";
 import type { AgentAsk } from "@/lib/skills";
+import { tokenCount } from "@/lib/token-count";
 
 // A run's asks to the team's own agents, read for the run page: which were
 // review steps (the same framing question every time) and which were
@@ -85,13 +86,14 @@ export function gapsOf(answer: string): Gap[] {
 /** What one review step did, from its trace's detail. */
 export interface StepResult {
   revised: boolean;
-  costByAgent: Map<string, number>;
+  /** New input plus output tokens per agent asked. */
+  tokensByAgent: Map<string, number>;
 }
 
 interface ReviewDetail {
   step?: string;
   revised?: boolean;
-  reviews?: { repo?: string; path?: string; cost_usd?: number }[];
+  reviews?: { repo?: string; path?: string; input_tokens?: number; output_tokens?: number }[];
 }
 
 const agentKey = (repo: string, path: string) => `${repo}#${path}`;
@@ -102,20 +104,21 @@ export function stepResults(traces: PassTrace[]): Map<string, StepResult> {
   for (const t of traces) {
     const d = t.detail as ReviewDetail | null | undefined;
     if (!d || typeof d !== "object" || !d.step || !Array.isArray(d.reviews)) continue;
-    const costByAgent = new Map<string, number>();
+    const tokensByAgent = new Map<string, number>();
     for (const r of d.reviews) {
-      if (r.repo && r.path && typeof r.cost_usd === "number") costByAgent.set(agentKey(r.repo, r.path), r.cost_usd);
+      const used = (r.input_tokens ?? 0) + (r.output_tokens ?? 0);
+      if (r.repo && r.path && used > 0) tokensByAgent.set(agentKey(r.repo, r.path), used);
     }
     // Traces come in the order they ran: a later review of the step wins.
-    out.set(d.step, { revised: !!d.revised, costByAgent });
+    out.set(d.step, { revised: !!d.revised, tokensByAgent });
   }
   return out;
 }
 
-export function askCost(a: AgentAsk, results: Map<string, StepResult>): number | null {
+export function askTokens(a: AgentAsk, results: Map<string, StepResult>): number | null {
   const step = stepOf(a);
   if (step === "question") return null;
-  return results.get(step)?.costByAgent.get(agentKey(a.repo, a.path)) ?? null;
+  return results.get(step)?.tokensByAgent.get(agentKey(a.repo, a.path)) ?? null;
 }
 
 /** How one ask went, in words and a tone. */
@@ -185,7 +188,7 @@ export function askDuration(ms: number): string | null {
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ""}`;
 }
 
-export function askCostText(usd: number | null): string | null {
-  if (usd === null) return null;
-  return usd < 0.01 ? `$${usd.toFixed(3)}` : `$${usd.toFixed(2)}`;
+/** "12K tokens"; null when unknown. */
+export function askTokensText(tokens: number | null): string | null {
+  return tokens === null ? null : tokenCount(tokens);
 }

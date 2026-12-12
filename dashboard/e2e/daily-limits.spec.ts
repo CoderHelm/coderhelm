@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import type { AppMapSettings, DailyLimitFeature, DailyLimits } from "../src/lib/api";
 import { MANY, TODAY } from "./spend-data";
 import { mockSpendApi } from "./spend-mock";
+import { modelUseShots } from "./model-use-shots";
 
 // The Token limit page's daily limits: the whole team's, each feature's (its
 // own or the default) and features turned off, with today's use against each;
@@ -41,13 +42,13 @@ const LIMITS: DailyLimits = {
 const MAP: AppMapSettings = {
   rebuilds: { quiet_minutes: 30, every_hours: 3 },
   defaults: { quiet_minutes: 30, every_hours: 3 },
-  week: { builds: 9, each_usd: 3.42, total_usd: 30.78 },
+  week: { builds: 9, each_tokens: 342_000, total_tokens: 3_078_000 },
   recent: [
-    { started: 1_765_390_000, ended: 1_765_390_900, state: "held", usd: 1.1 },
-    { started: 1_765_370_000, ended: 1_765_371_000, state: "ready", usd: 3.95 },
-    { started: 1_765_350_000, ended: 1_765_351_200, state: "ready", usd: 3.6 },
+    { started: 1_765_390_000, ended: 1_765_390_900, state: "held", tokens: 110_000 },
+    { started: 1_765_370_000, ended: 1_765_371_000, state: "ready", tokens: 395_000 },
+    { started: 1_765_350_000, ended: 1_765_351_200, state: "ready", tokens: 0 },
   ],
-  held: "App map reached its daily limit ($25.00) and its automatic work is paused until 00:00 UTC, when it starts again by itself. An admin can resume it or change the limit on the Token limit page.",
+  held: "App map reached its daily limit and its automatic work is paused until 00:00 UTC, when it starts again by itself. An admin can resume it or change the limit on Settings, Budget.",
   held_until: 1_765_411_200,
   pushes_waiting_since: 1_765_388_000,
   daily_limit: LIMITS.features[4],
@@ -195,16 +196,21 @@ test("the whole team at its limit pauses all automatic work, and says so", async
   await expect(page.getByTestId("site-banner")).toContainText("The team's daily limit is reached");
 });
 
-test("the App map's settings: what a rebuild costs, how often pushes rebuild it, and why it is held", async ({ page }) => {
+test("the App map's settings: the tokens a rebuild uses, how often pushes rebuild it, and why it is held", async ({ page }) => {
   const calls = await mock(page);
   await page.goto("/app-map/?tab=settings");
   const tab = page.getByTestId("app-map-settings");
   await expect(tab.getByTestId("app-map-week-builds")).toHaveText("9");
-  await expect(tab.getByTestId("app-map-each")).toHaveText("$3.42");
-  await expect(tab.getByTestId("app-map-week-total")).toHaveText("$30.78");
-  await expect(tab.getByTestId("app-map-settings-held")).toContainText("App map reached its daily limit ($25.00)");
-  await expect(tab.getByTestId("app-map-daily-limit")).toContainText("$25.30 of $25 today, the default");
-  await expect(tab.getByRole("link", { name: /Token limits page/ })).toHaveAttribute("href", /\/settings\/budget\/?#daily-limits/);
+  await expect(tab.getByTestId("app-map-each")).toHaveText("342K tokens");
+  await expect(tab.getByTestId("app-map-week-total")).toHaveText("3.1M tokens");
+  // A rebuild from before tokens were kept says so, never a zero.
+  await expect(tab.getByRole("list", { name: "Recent rebuilds" })).toContainText("Not counted");
+  await expect(tab.getByTestId("app-map-settings-held")).toContainText("App map reached its daily limit and");
+  await expect(tab.getByTestId("app-map-daily-limit")).toContainText("100% of today's limit used, the default limit");
+  // Dollars only on Settings, Budget.
+  await expect(tab).not.toContainText("$");
+  await expect(tab.getByRole("link", { name: /Settings, Budget/ })).toHaveAttribute("href", /\/settings\/budget\/?#daily-limits/);
+  await modelUseShots(page, "app-map-settings");
   await tab.getByLabel("Quiet spell").fill("45");
   await tab.getByLabel("At most every").fill("6");
   await page.getByTestId("save-bar").getByRole("button", { name: "Save changes" }).click();

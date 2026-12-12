@@ -7,6 +7,7 @@ import {
   api,
   type Learning,
   type LearningChange,
+  type LearningCost,
   type LearningOutcome,
   type LearningWeek,
   type OutcomeLesson,
@@ -23,6 +24,7 @@ import { cardClass, Section } from "@/components/page";
 import { focusRing } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/icons";
 import { CHART, TOKENS } from "@/lib/tokens";
+import { tokenCount, tokenShort } from "@/lib/token-count";
 import { agentLabel, changeSentence, repoShortNames } from "./words";
 
 // The Learning page's overview: is CoderHelm getting better at the team's
@@ -606,31 +608,53 @@ function Trying({ board }: { board: StrategyBoard | null }) {
 
 // ── What it costs ──────────────────────────────────────────────────────────
 
+/** One agent's tokens this period: only agents whose work has a count. */
+type CostRow = LearningCost & { per_good: number | null };
+
+const COST_COLUMNS: Column<CostRow>[] = [
+  { key: "agent", header: "Agent", width: "grow", cell: (c) => agentLabel(c.agent) },
+  {
+    key: "tokens",
+    header: "Tokens",
+    align: "right",
+    cell: (c) => <span className="tabular-nums">{tokenShort(c.tokens)}</span>,
+  },
+  {
+    key: "units",
+    header: "Runs and reviews",
+    align: "right",
+    cell: (c) => (
+      <span className="tabular-nums" title={c.units_tokens < c.units ? `Tokens known for ${c.units_tokens} of ${c.units}` : undefined}>
+        {c.units_tokens < c.units ? `${c.units_tokens.toLocaleString()} of ${c.units.toLocaleString()}` : c.units.toLocaleString()}
+      </span>
+    ),
+  },
+  {
+    key: "per_good",
+    header: "Per outcome that landed well",
+    align: "right",
+    cell: (c) => <span className="tabular-nums">{c.per_good == null ? "None landed yet" : tokenShort(c.per_good)}</span>,
+  },
+];
+
 function Cost({ data }: { data: Learning }) {
-  const rows = (data.cost ?? []).filter((c) => c.units > 0).sort((a, b) => b.dollars - a.dollars);
-  const total = rows.reduce((n, c) => n + c.dollars, 0);
+  // Agents with no counted tokens are left out rather than shown empty.
+  const rows: CostRow[] = (data.cost ?? [])
+    .filter((c) => c.units > 0 && (c.units_tokens ?? 0) > 0 && (c.tokens ?? 0) > 0)
+    .map((c) => ({ ...c, per_good: c.good > 0 ? Math.round(c.tokens / c.good) : null }))
+    .sort((a, b) => b.tokens - a.tokens);
+  const total = rows.reduce((n, c) => n + c.tokens, 0);
   return (
-    <Section title="What it costs" id="cost" description={`What the work behind ${rangeWords(data.days)}'s outcomes cost, each run or review counted once.`}>
+    <Section title="What it costs" id="cost" description={`The tokens behind ${rangeWords(data.days)}'s outcomes, each run or review counted once.`}>
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">No work with an outcome in this period yet. Costs appear beside each agent once its work has one.</p>
+        <p className="rounded-lg border border-line bg-surface p-4 text-sm text-fg-muted">No work with an outcome in this period yet. Each agent&apos;s tokens appear here once its work has one.</p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="cost-list">
-          {rows.map((c) => (
-            <li key={c.agent} className={cardClass}>
-              <p className="text-sm text-fg-muted">{agentLabel(c.agent)}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-fg">{c.units_costed > 0 ? usd(c.dollars) : "—"}</p>
-              <p className="mt-1 text-xs text-fg-muted">
-                {c.units_costed === c.units ? `${plural(c.units, "run or review", "runs and reviews")}` : `Cost known for ${c.units_costed} of ${plural(c.units, "run or review", "runs and reviews")}`}
-                {c.units_costed > 0 && c.good > 0 ? `; ${usd(c.dollars / Math.max(1, c.good))} for each outcome that landed well` : ""}.
-              </p>
-            </li>
-          ))}
-        </ul>
+        <DataTable label="Tokens by agent" columns={COST_COLUMNS} rows={rows} rowKey={(c) => c.agent} testId="cost-list" />
       )}
       <p className="mt-3 text-xs text-fg-muted">
-        {rows.length > 0 ? `${usd(total)} in all where the cost is known. ` : ""}
-        <Link href="/analytics" className={`underline-offset-2 hover:text-fg hover:underline ${focusRing}`}>
-          All spend is under Analytics
+        {rows.length > 0 ? `${tokenCount(total)} in all where the count is known. ` : ""}
+        <Link href="/settings/budget" className={`underline-offset-2 hover:text-fg hover:underline ${focusRing}`}>
+          Spend in dollars is under Settings, Budget
         </Link>
         .
       </p>

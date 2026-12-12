@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { learningFixture, learningHealthFixture, outcomeLessonsFixture, reviewerAsksFixture, scorecardFixture, strategyBoardFixture } from "./wide-data/learning";
+import { modelUseShots } from "./model-use-shots";
 
 // The Learning overview: in plain words, whether CoderHelm is getting better
 // at the team's work, per agent and per week; what it learned from the team
@@ -158,16 +159,28 @@ test("what it is trying says better, worse, too early or stopped, with the numbe
   await expect(page.locator("#trying")).not.toContainText("not tried yet");
 });
 
-test("what it costs is per agent, with how much of it is known and the independent check", async ({ page }) => {
+test("what it costs is one row per agent in tokens, agents with no count left out", async ({ page }) => {
   await mockApi(page);
   await page.goto("/learning");
-  const cost = page.getByTestId("cost-list");
-  await expect(cost.getByRole("listitem").filter({ hasText: "Coding agent" })).toContainText("$184");
-  await expect(cost.getByRole("listitem").filter({ hasText: "Coding agent" })).toContainText("41 runs and reviews; $5.76 for each outcome that landed well.");
-  await expect(cost.getByRole("listitem").filter({ hasText: "Reviewer" })).toContainText("Cost known for 96 of 120 runs and reviews");
-  await expect(page.locator("#cost")).toContainText("$206 in all where the cost is known.");
-  await expect(page.locator("#cost")).not.toContainText("separate Claude model");
-  await expect(page.locator("#cost").getByRole("link", { name: "All spend is under Analytics" })).toHaveAttribute("href", /\/analytics\/?$/);
+  const cost = page.locator("#cost");
+  const table = page.getByTestId("cost-list").getByRole("table", { name: "Tokens by agent" });
+  await expect(table.getByRole("columnheader")).toHaveText(["Agent", "Tokens", "Runs and reviews", "Per outcome that landed well"]);
+  const coder = table.getByRole("row").filter({ hasText: "Coding agent" });
+  await expect(coder).toContainText("18.4M");
+  await expect(coder).toContainText("41");
+  // 18.44M over 32 that landed well.
+  await expect(coder).toContainText("576K");
+  await expect(table.getByRole("row").filter({ hasText: "Reviewer" })).toContainText("96 of 120");
+  await expect(table.getByRole("row").filter({ hasText: "Planner" })).toContainText("None landed yet");
+  // No dash card for an agent with nothing counted, and no box grid.
+  await expect(cost).not.toContainText("Security");
+  await expect(cost).not.toContainText("—");
+  await expect(cost.locator("ul.grid")).toHaveCount(0);
+  await expect(cost).toContainText("29.2M tokens in all where the count is known.");
+  await expect(cost).not.toContainText("$");
+  await expect(cost.getByRole("link", { name: "Spend in dollars is under Settings, Budget" })).toHaveAttribute("href", /\/settings\/budget\/?$/);
+  await modelUseShots(page, "learning-cost", (p) => p.locator("#cost"));
+  await modelUseShots(page, "learning-overview");
 });
 
 test("a quiet learning loop is said at the top, with a link to which one", async ({ page }) => {

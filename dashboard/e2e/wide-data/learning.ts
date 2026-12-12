@@ -165,9 +165,11 @@ export function progressFixture(o: Pick<LearningOpts, "repo" | "repo2" | "empty"
       { agent: "security_fix", now: tally(2, 1, 0), before: tally(0, 0, 0), verdict: "too_early", first_at: iso(5 * DAY) },
     ],
     cost: [
-      { agent: "coder", dollars: 184.4, units: 41, units_costed: 41, good: 32 },
-      { agent: "reviewer", dollars: 12.6, units: 120, units_costed: 96, good: 150 },
-      { agent: "planner", dollars: 9.1, units: 6, units_costed: 6, good: 4 },
+      { agent: "coder", tokens: 18_440_000, units: 41, units_tokens: 41, good: 32 },
+      { agent: "reviewer", tokens: 9_620_000, units: 120, units_tokens: 96, good: 150 },
+      { agent: "planner", tokens: 1_140_000, units: 6, units_tokens: 6, good: 0 },
+      // Work with an outcome and no token count yet: left out, never a dash.
+      { agent: "security_fix", tokens: 0, units: 2, units_tokens: 0, good: 1 },
     ],
     verdict_min: 20,
   };

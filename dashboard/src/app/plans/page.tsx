@@ -20,7 +20,8 @@ import {
   usePagedList,
   useTeamRepos,
 } from "@/components/list";
-import { money, planState, planStatusLook, StateBar } from "./status";
+import { planState, planStatusLook, StateBar } from "./status";
+import { tokenCount } from "@/lib/token-count";
 
 // The toggles: each is a set of plan states. A plan is Active while its work
 // runs (or sits stalled); Needs you when a task asks a person something,
@@ -150,7 +151,7 @@ function PlansPage() {
                   href={`/plans/detail?id=${plan.plan_id}`}
                   meta={[
                     plan.summary || (plan.task_count ? `${plan.task_count} task${plan.task_count === 1 ? "" : "s"}` : null),
-                    plan.cost_usd ? <span key="c" className="tabular-nums">{money(plan.cost_usd)}</span> : null,
+                    (plan.run_tokens ?? 0) > 0 ? <span key="c" className="tabular-nums">{tokenCount(plan.run_tokens ?? 0)}</span> : null,
                     !repo ? plan.repo || null : null,
                   ]}
                   chips={
