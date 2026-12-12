@@ -9,6 +9,11 @@ it. Start <what> with "Breaking:" for a change that needs action from whoever
 updates; it goes first in its release. Leave out CI, pins and dependency bumps.
 -->
 
+## December 11, 2026: The sprint chart reads day by day
+
+- **Every day answers.** On Navigator's forecast chart, hover or tap any working day, or focus the chart and use the arrow keys. A guide line and a note show the date, what was done or is likely done, the range of past sprints and the sprint's tickets.
+- **Easier to see.** The likely line, the range of past sprints with its edges, and the line for the sprint's tickets all stand out more clearly against the card.
+
 ## December 11, 2026: Long forms and a repository's settings open on the right
 
 - **A side panel for long forms.** Adding or editing a webhook endpoint, a custom role and a repository's settings now open in a panel on the right, beside the page they change, with Cancel and the main button always at the bottom. Short questions stay small dialogs in the middle. Closing a form with changes asks before it throws them away. On a phone the panel fills the screen.
