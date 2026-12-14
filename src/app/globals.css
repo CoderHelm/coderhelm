@@ -71,3 +71,24 @@ html {
 ::selection {
   background: rgb(59 130 246 / 0.22);
 }
+
+/* The cookie card (components/Consent.tsx) follows the visitor's system
+   setting: paper on a light one, ink on a dark one (the .ink values). */
+@media (prefers-color-scheme: dark) {
+  .cookie-card {
+    color-scheme: dark;
+    --color-panel: #18181b;
+    --color-surface-raised: #222226;
+    --color-line: #3a3a40;
+    --color-text-primary: #f7f6f2;
+    --color-text-secondary: #c8c7c1;
+    --color-text-muted: #a2a19b;
+    --color-accent-text: #9dbcff;
+  }
+}
+
+/* Focus lands on the card itself when it opens (a starting point, not a
+   control); its buttons and switch keep the ring. */
+.cookie-card:focus-visible {
+  outline: none;
+}

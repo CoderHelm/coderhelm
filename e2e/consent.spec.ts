@@ -27,26 +27,42 @@ async function serveAsSite(context: BrowserContext, baseURL: string) {
 
 const gaCookies = async (context: BrowserContext) => (await context.cookies()).filter((c) => c.name === "_ga" || c.name.startsWith("_ga_"));
 
-test("nothing reaches Google before a choice; Accept loads the tag with every storage denied by default", async ({ browser, baseURL }) => {
+test("nothing reaches Google before a choice; Accept all loads the tag with every storage denied by default", async ({ browser, baseURL, browserName }) => {
   const context = await browser.newContext();
   const google = await serveAsSite(context, baseURL!);
   const page = await context.newPage();
   await page.goto(`${SITE}/`);
-  const banner = page.getByTestId("cookie-banner");
-  await expect(banner).toBeVisible();
+  const card = page.getByTestId("cookie-banner");
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("heading", { name: "Cookie settings" })).toBeVisible();
   // Plain words, not a question.
-  await expect(banner).toContainText("We use optional analytics cookies to understand how people use this site. Reject them and we won't set any.");
-  await expect(banner.getByRole("link", { name: "Cookies we use" })).toHaveAttribute("href", "/privacy/#cookies");
-  const reject = banner.getByRole("button", { name: "Reject" });
-  const accept = banner.getByRole("button", { name: "Accept" });
-  // Equal: the same look, side by side.
+  await expect(card).toContainText("We use optional analytics cookies to understand how people use this site. Reject them and we won't set any.");
+  await expect(card.getByRole("link", { name: "Cookies we use" })).toHaveAttribute("href", "/privacy/#cookies");
+  // Focus starts on the card, then runs Cookies we use, Customize, Reject all, Accept all.
+  // (Safari's Tab skips links and buttons unless the visitor turns that on.)
+  await expect(card).toBeFocused();
+  if (browserName === "chromium") {
+    const order: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("Tab");
+      order.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ""));
+    }
+    expect(order).toEqual(["Cookies we use", "Customize cookie settings", "Reject all cookies", "Accept all cookies"]);
+  }
+  const reject = card.getByRole("button", { name: "Reject all cookies" });
+  const accept = card.getByRole("button", { name: "Accept all cookies" });
+  // Equal: the same look and the same size, side by side.
   expect(await reject.getAttribute("class")).toBe(await accept.getAttribute("class"));
+  const [r, a] = [await reject.boundingBox(), await accept.boundingBox()];
+  expect(Math.round(r!.width)).toBe(Math.round(a!.width));
+  expect(Math.round(r!.height)).toBe(Math.round(a!.height));
+  expect(Math.round(r!.y)).toBe(Math.round(a!.y));
   await page.waitForTimeout(1500);
   expect(google).toEqual([]);
   expect(await gaCookies(context)).toEqual([]);
 
   await accept.click();
-  await expect(banner).toBeHidden();
+  await expect(card).toBeHidden();
   await expect.poll(() => google.some((u) => u.includes("/gtag/js?id=G-T14Q1LDRC0"))).toBe(true);
   const consent = await page.evaluate(() =>
     ((window as unknown as { dataLayer: IArguments[] }).dataLayer)
@@ -63,28 +79,106 @@ test("nothing reaches Google before a choice; Accept loads the tag with every st
   await context.close();
 });
 
-test("Reject loads nothing, now or on the next visit; Cookie settings in the footer reopens the choice and a later Reject clears the cookies", async ({ browser, baseURL }) => {
+test("Reject all loads nothing, now or on the next visit; Cookie settings in the footer reopens the card at its settings", async ({ browser, baseURL, browserName }) => {
   const context = await browser.newContext();
   const google = await serveAsSite(context, baseURL!);
   const page = await context.newPage();
   await page.goto(`${SITE}/`);
-  await page.getByTestId("cookie-banner").getByRole("button", { name: "Reject" }).click();
+  await page.getByTestId("cookie-banner").getByRole("button", { name: "Reject all cookies" }).click();
   await expect(page.getByTestId("cookie-banner")).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("coderhelm.cookie-consent") ?? "{}").analytics)).toBe("denied");
   await page.goto(`${SITE}/privacy/`);
   await page.waitForTimeout(1500);
   await expect(page.getByTestId("cookie-banner")).toBeHidden();
   expect(google).toEqual([]);
   expect(await gaCookies(context)).toEqual([]);
 
-  // Change of mind, and back again.
-  await page.getByRole("contentinfo").getByRole("button", { name: "Cookie settings" }).click();
-  await expect(page.getByTestId("cookie-banner")).toBeVisible();
-  await page.getByTestId("cookie-banner").getByRole("button", { name: "Accept" }).click();
+  // Change of mind from the footer: the card opens at the two rows, analytics off.
+  const footerLink = page.getByRole("contentinfo").getByRole("button", { name: "Cookie settings" });
+  await footerLink.click();
+  const card = page.getByTestId("cookie-banner");
+  await expect(card).toHaveAttribute("data-view", "settings");
+  await expect(card).toBeFocused();
+  await expect(card).toContainText("Necessary");
+  await expect(card).toContainText("Always on");
+  const analytics = card.getByRole("switch", { name: "Analytics" });
+  await expect(analytics).toHaveAttribute("aria-checked", "false");
+  await analytics.click();
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(card).toBeHidden();
+  // Focus returns to the link that opened it (Safari does not focus a clicked button).
+  if (browserName === "chromium") await expect(footerLink).toBeFocused();
   await expect.poll(async () => (await gaCookies(context)).length).toBeGreaterThan(0);
-  await page.getByRole("contentinfo").getByRole("button", { name: "Cookie settings" }).click();
-  await page.getByTestId("cookie-banner").getByRole("button", { name: "Reject" }).click();
+
+  // And back again: the switch shows the choice in force; off and Save clears the cookies.
+  await footerLink.click();
+  await expect(analytics).toHaveAttribute("aria-checked", "true");
+  await analytics.press("Space");
+  await expect(analytics).toHaveAttribute("aria-checked", "false");
+  await card.getByRole("button", { name: "Save" }).click();
   await expect.poll(async () => (await gaCookies(context)).length).toBe(0);
   expect(await page.evaluate(() => (window as unknown as Record<string, unknown>)["ga-disable-G-T14Q1LDRC0"])).toBe(true);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("coderhelm.cookie-consent") ?? "{}").analytics)).toBe("denied");
+  await context.close();
+});
+
+test("Customize: analytics is off by default, Save with it off loads nothing, Back returns to the choice", async ({ browser, baseURL }) => {
+  const context = await browser.newContext();
+  const google = await serveAsSite(context, baseURL!);
+  const page = await context.newPage();
+  await page.goto(`${SITE}/`);
+  const card = page.getByTestId("cookie-banner");
+  await card.getByRole("button", { name: "Customize cookie settings" }).click();
+  await expect(card).toHaveAttribute("data-view", "settings");
+  const analytics = card.getByRole("switch", { name: "Analytics" });
+  await expect(analytics).toHaveAttribute("aria-checked", "false");
+  // Back: the first view again, focus on Customize.
+  await card.getByRole("button", { name: "Back" }).click();
+  await expect(card).toHaveAttribute("data-view", "choice");
+  await expect(card.getByRole("button", { name: "Customize cookie settings" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(card).toHaveAttribute("data-view", "settings");
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(card).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("coderhelm.cookie-consent") ?? "{}").analytics)).toBe("denied");
+  await page.waitForTimeout(1500);
+  expect(google).toEqual([]);
+  expect(await gaCookies(context)).toEqual([]);
+  await context.close();
+});
+
+test("Customize: analytics turned on and saved loads the tag under Consent Mode v2", async ({ browser, baseURL }) => {
+  const context = await browser.newContext();
+  const google = await serveAsSite(context, baseURL!);
+  const page = await context.newPage();
+  await page.goto(`${SITE}/`);
+  const card = page.getByTestId("cookie-banner");
+  await card.getByRole("button", { name: "Customize cookie settings" }).click();
+  await card.getByRole("switch", { name: "Analytics" }).click();
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(card).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("coderhelm.cookie-consent") ?? "{}").analytics)).toBe("granted");
+  await expect.poll(() => google.some((u) => u.includes("/gtag/js?id=G-T14Q1LDRC0"))).toBe(true);
+  await expect.poll(async () => (await gaCookies(context)).map((c) => c.name).sort()).toEqual(["_ga", "_ga_T14Q1LDRC0"]);
+  await context.close();
+});
+
+test("on a phone the card spans the width inside safe margins; on a desktop it sits bottom left", async ({ browser, baseURL }) => {
+  const context = await browser.newContext();
+  await serveAsSite(context, baseURL!);
+  const page = await context.newPage();
+  await page.goto(`${SITE}/`);
+  const card = page.getByTestId("cookie-banner");
+  await expect(card).toBeVisible();
+  for (const [viewport, phone] of [[{ width: 390, height: 844 }, true], [{ width: 1280, height: 800 }, false]] as const) {
+    await page.setViewportSize(viewport);
+    const box = (await card.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(12);
+    expect(viewport.height - (box.y + box.height)).toBeGreaterThanOrEqual(12);
+    if (phone) expect(Math.round(viewport.width - (box.x + box.width))).toBe(Math.round(box.x));
+    else expect(box.width).toBeLessThanOrEqual(400);
+  }
+  await page.waitForLoadState("networkidle");
   await context.close();
 });
 
