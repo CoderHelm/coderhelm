@@ -155,7 +155,7 @@ function TokenLimitPage() {
     <Page>
       <div className="mb-6">
         <PageHeader
-          title="Token limit"
+          title="Token limits"
           lead="Daily limits on each feature's automatic work and on the whole team's, and monthly caps on the tokens your team uses. Work that reaches a daily limit pauses until the day turns; when a monthly limit is reached, new runs pause until the next month starts."
         />
       </div>

@@ -59,7 +59,7 @@ export const SETUPS: { id: Setup; title: string; tag?: string; gets: string[]; t
   {
     id: 'private',
     title: 'Fully private',
-    gets: ['The AWS address or your own domain', 'Your own GitHub App, made in one click', 'Nothing goes through CoderHelm'],
+    gets: ['The AWS address or your own domain', 'Your own GitHub App, made in one click', 'No GitHub, Jira or app traffic goes through CoderHelm'],
     tradeoff: 'One more step: you create a GitHub App (GitHub asks you to press one button).',
   },
   {
@@ -67,7 +67,7 @@ export const SETUPS: { id: Setup; title: string; tag?: string; gets: string[]; t
     title: 'Hybrid',
     tag: 'Easiest',
     gets: ['yourname.coderhelm.com, set up for you', 'CoderHelm\u2019s GitHub App: install it and you\u2019re done', 'CoderHelm\u2019s Jira app for your Jira site, linked in a minute', 'CoderHelm\u2019s Notion, Confluence, Google Drive and Figma apps: sign in with one click', 'Your code and data still stay in your AWS account'],
-    tradeoff: 'GitHub and Jira events pass through CoderHelm on their way to you (checked, re-signed, never stored past retries).',
+    tradeoff: 'GitHub and Jira events pass through CoderHelm on their way to you: checked, re-signed and held only while a forward is retried (at most 24 hours).',
   },
 ];
 
@@ -82,7 +82,7 @@ export type AppsMode = 'coderhelm' | 'private';
 /** The two options under What CoderHelm sets up for you, one line each. */
 export const APPS_MODES: { id: AppsMode; title: string; help: string }[] = [
   { id: 'coderhelm', title: 'Use CoderHelm\u2019s apps (easiest)', help: 'Jira, Notion, Confluence, Google Drive, Figma and any app CoderHelm adds later sign in with one click. Nothing passes through CoderHelm until someone connects a tool.' },
-  { id: 'private', title: 'Fully private', help: 'Nothing goes through CoderHelm. Each tool uses your team\u2019s own app, set up on its card in Settings, Integrations.' },
+  { id: 'private', title: 'Fully private', help: 'No sign-in or tool traffic goes through CoderHelm. Each tool uses your team\u2019s own app, set up on its card in Settings, Integrations.' },
 ];
 
 /** The tools an install from an earlier release reads per tool (`apps`); it ignores `apps_mode`. */

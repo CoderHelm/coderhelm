@@ -29,9 +29,15 @@ It listens for issues, issue and review comments, pull requests and reviews, che
 
 ## Choose repositories and roles
 
-Open **Repos**. Every repository the app can see is listed. Switch on the ones CoderHelm should work on. A repository that is off is never changed.
+Open **Settings**, then **Repositories**. Every repository the app can see is listed, one line each, with whether it is on and its type. Click a repository to open its settings beside the list, and switch it on there. A repository that is off is never changed.
 
-Give each repository a **role**, such as `web` or `backend`. A Jira ticket doesn't name a repository, so CoderHelm uses the roles, the ticket's text and your code to pick the right one. A ticket about a broken checkout button goes to the repository with the `web` role, not the API.
+Give each repository a **type**, such as Website or Server. A Jira ticket doesn't name a repository, so CoderHelm uses the types, the ticket's text and your code to pick the right one. A ticket about a broken checkout button goes to the repository typed Website, not the API.
+
+The same settings hold what a run in that repository may need from you, each set only when it applies:
+
+- **Staging content**: a write connection to the staging dataset of your CMS, so CoderHelm can update the content your end-to-end tests read when a feature changes the CMS schema. It never writes to production.
+- **Preview access**: the preview's address when nothing publishes it, and the secret a protected preview takes. See [Previews](/concepts/previews).
+- **Codegen environment**: public values your code generators need in CoderHelm's sandbox, such as a CMS project id. Secrets are refused.
 
 ## Start a run from GitHub
 

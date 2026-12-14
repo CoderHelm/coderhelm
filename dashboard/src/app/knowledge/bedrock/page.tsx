@@ -21,7 +21,7 @@ import { Callout } from "@/components/callout";
 import { CopyButton } from "@/components/copy-button";
 import { CodeBlock } from "@/components/code-block";
 import { Disclosure } from "@/components/disclosure";
-import { Modal, modalActions } from "@/components/modal";
+import { Modal, modalActions, SidePanel } from "@/components/modal";
 import { useConfirm } from "@/components/confirm-dialog";
 import { ListError } from "@/components/list";
 import { Segmented } from "@/components/segmented";
@@ -779,12 +779,11 @@ function NewConnection({
   };
 
   return (
-    <Modal
+    <SidePanel
       open={open}
       onOpenChange={onOpenChange}
       title="New connection"
       description="A client ID and secret for an AgentCore Gateway (or any program) to search your knowledge. It can only search and list knowledge, never change anything."
-      wide="md"
       testId="new-key-dialog"
       onSubmit={(e) => {
         e.preventDefault();
@@ -873,7 +872,7 @@ function NewConnection({
         </p>
         {error && <Callout variant="error">{error}</Callout>}
       </div>
-    </Modal>
+    </SidePanel>
   );
 }
 

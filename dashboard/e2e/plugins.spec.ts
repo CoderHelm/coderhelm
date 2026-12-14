@@ -340,9 +340,9 @@ test("plugins on: the nav shows Plugins, Review and the audit log", async ({ pag
   await expect(tabs.getByRole("link", { name: "Plugins", exact: true })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Review", exact: true })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Audit log" })).toBeVisible();
-  // Connections is a settings page, in Settings' own list.
+  // Connections are in Integrations, in Settings' own list.
   await page.goto("/connections");
-  await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Connected accounts" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: /^Integrations/ })).toHaveAttribute("aria-current", "page");
 });
 
 test("install from the catalog waits for a second admin; the asker can't approve, another admin can", async ({ page }) => {
@@ -575,12 +575,12 @@ test("a draft being published says so and offers no decisions", async ({ page })
   await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
-test("the old Plugins address leads to Connections", async ({ page }) => {
+test("the old Plugins address leads to the MCP servers in Integrations", async ({ page }) => {
   await mockApi(page);
   await page.goto("/settings/plugins");
-  await expect(page).toHaveURL(/\/connections\/?$/);
-  await expect(page.getByTestId("connection-sentry")).toBeVisible();
-  await page.getByTestId("connection-sentry").getByRole("button", { name: "Connect" }).click();
+  await expect(page).toHaveURL(/\/settings\/integrations\/?#mcp-servers$/);
+  await expect(page.getByTestId("integration-sentry")).toBeVisible();
+  await page.getByTestId("integration-sentry").getByTestId("integration-action").click();
   await expect(page.getByLabel("Auth Token")).toBeVisible();
 });
 

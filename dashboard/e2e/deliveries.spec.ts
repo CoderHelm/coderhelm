@@ -255,10 +255,13 @@ test("empty: what will show up here, and how long it is kept", async ({ page }) 
   await expect(page.getByTestId("stat-success")).toContainText("None yet");
 });
 
-test("the Settings hub lists Deliveries", async ({ page }) => {
+test("Deliveries is a tab of Webhooks, which the Settings overview names", async ({ page }) => {
   await setup(page);
   await page.goto("/settings/");
-  await expect(page.getByRole("link", { name: /Deliveries/ }).first()).toHaveAttribute("href", /\/settings\/deliveries\/?$/);
+  const webhooks = page.locator('main section[aria-labelledby="settings-group-connections"] a[href^="/settings/webhooks"]');
+  await expect(webhooks.getByTestId("settings-row-tabs")).toContainText("Endpoints · Deliveries");
+  await page.goto("/settings/deliveries/");
+  await expect(page.getByRole("navigation", { name: "Webhooks pages" }).getByRole("link", { name: "Deliveries" })).toHaveAttribute("aria-current", "page");
 });
 
 test.describe("on a phone", () => {

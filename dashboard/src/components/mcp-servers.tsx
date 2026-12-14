@@ -8,7 +8,7 @@ import { Code } from "./settings/code";
 import { CopyButton } from "./copy-button";
 import { Disclosure } from "./disclosure";
 import { Field, SecretInput } from "./field";
-import { Modal, ModalFooter } from "./modal";
+import { ModalFooter, SidePanel } from "./modal";
 import { Segmented } from "./segmented";
 import { useConfirm } from "./confirm-dialog";
 import { useToast } from "./toast";
@@ -161,7 +161,7 @@ export function AddMcpServerDialog({
   };
 
   return (
-    <Modal
+    <SidePanel
       open={open}
       onOpenChange={onOpenChange}
       testId="add-mcp-server"
@@ -296,7 +296,7 @@ export function AddMcpServerDialog({
           )}
         </ModalFooter>
       </form>
-    </Modal>
+    </SidePanel>
   );
 }
 

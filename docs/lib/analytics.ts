@@ -154,7 +154,7 @@ export function installStepEvent(step: string): DocsEvent | null {
  */
 export const GUIDE_TRUST = {
   private:
-    'This page talks to AWS, GitHub and your own CoderHelm, and counts anonymous page views with Google Analytics. Nothing you type and nothing about your install is sent to CoderHelm or Google.',
+    'This page talks to AWS, GitHub and your own CoderHelm. If you accept analytics cookies, it also counts page views with Google Analytics. Nothing you type and nothing about your install is sent to CoderHelm or Google.',
   hybrid:
-    "This page talks to AWS, GitHub, your own CoderHelm and CoderHelm's API (to check a name is free), and counts anonymous page views with Google Analytics. Your install, not this page, registers with CoderHelm.",
+    "This page talks to AWS, GitHub, your own CoderHelm and CoderHelm's API (to check a name is free). If you accept analytics cookies, it also counts page views with Google Analytics. Your install, not this page, registers with CoderHelm.",
 };

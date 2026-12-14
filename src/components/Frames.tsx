@@ -8,7 +8,7 @@ import type { FrameId } from "@/content/types";
 
 function Window({ url, children, label }: { url: string; children: ReactNode; label: string }) {
   return (
-    <div className="screen overflow-hidden rounded-lg border border-line bg-panel">
+    <div className="screen overflow-hidden rounded-xl border border-line bg-panel">
       <div className="flex items-center gap-3 border-b border-line bg-white/[0.02] px-4 py-2.5">
         <div className="flex gap-1.5" aria-hidden="true">
           <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
@@ -512,7 +512,7 @@ export function Frame({ id, caption, priority = false, hideCaption = false }: { 
   return (
     <figure className="mx-auto w-full min-w-0 max-w-4xl" data-priority={priority || undefined}>
       <Body />
-      <figcaption className={hideCaption ? "sr-only" : "mt-3 text-center text-[13px] leading-relaxed text-text-muted"}>{caption}</figcaption>
+      <figcaption className={hideCaption ? "sr-only" : "mx-auto mt-4 max-w-2xl text-center text-[14px] leading-relaxed text-text-muted"}>{caption}</figcaption>
     </figure>
   );
 }

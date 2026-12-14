@@ -29,6 +29,7 @@ import { Switch } from "@/components/teams-webhook";
 import { pluginsApi } from "@/lib/plugins";
 import { SignInAppsPanel } from "@/components/sign-in-apps";
 import { resetPluginsFlag } from "@/hooks/use-plugins-flag";
+import { tokenCount } from "@/lib/token-count";
 import {
   List,
   ListEmpty,
@@ -44,7 +45,6 @@ import {
 } from "@/components/list";
 
 const fmtInt = (n: number) => n.toLocaleString();
-const fmtUsd = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtDate = (iso: string) => formatDate(iso);
 const plural = (n: number, one: string, many = `${one}s`) => `${fmtInt(n)} ${n === 1 ? one : many}`;
 /** "412 runs in all, 103 this month": which number is which, said every time. */
@@ -374,7 +374,7 @@ function TeamsView({
       <h2 id="teams-heading" className="sr-only">Teams</h2>
       <p className="mb-4 text-sm text-fg-subtle">
         {plural(orgs.length, "organization")} with {plural(teamTotal, "team")}. Teams on the same GitHub installation, Jira site,
-        people or company email domain sit under one organization; runs and cost this month are for {month || "this month"}.
+        people or company email domain sit under one organization; runs and tokens this month are for {month || "this month"}.
       </p>
       <ListToolbar
         className="mb-4"
@@ -463,10 +463,10 @@ function TeamLine({ team: t }: { team: AdminTeam }) {
         <span>{activity(t.runs_total, t.runs_month, "run", "runs")}</span>
         <span aria-hidden="true">·</span>
         <span>{activity(t.reviews_total, t.reviews_month, "PR reviewed", "PRs reviewed")}</span>
-        {t.cost_month_usd > 0 && (
+        {(t.tokens_month ?? 0) > 0 && (
           <>
             <span aria-hidden="true">·</span>
-            <span>{fmtUsd(t.cost_month_usd)} this month</span>
+            <span>{tokenCount(t.tokens_month ?? 0)} this month</span>
           </>
         )}
         <span aria-hidden="true">·</span>

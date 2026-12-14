@@ -400,7 +400,7 @@ test.describe("AWS role access", () => {
 test.describe("Alert routes", () => {
   test("the team channel section says whether log fix PRs are on and links to them", async ({ page }) => {
     await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     const row = page.getByTestId("log-autofix-row");
     await expect(row).toContainText("Automatic fix PRs for log findings");
     await expect(row).toContainText("On: critical findings get a fix PR automatically, up to 3 a day, posted to Slack.");
@@ -409,7 +409,7 @@ test.describe("Alert routes", () => {
 
   test("route cards, recent alerts with outcomes and recoveries paired to their alerts", async ({ page }) => {
     await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     await expect(page.getByRole("heading", { level: 1, name: "Alert routes" })).toBeVisible();
 
     const card = page.getByTestId("route-prod-alarms");
@@ -449,7 +449,7 @@ test.describe("Alert routes", () => {
 
   test("the rule builder previews which recent alerts each rule takes, and saves the route", async ({ page }) => {
     const db = await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     await page.getByTestId("route-prod-alarms").getByRole("button", { name: "Edit rules" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Edit the route for prod-alarms" })).toBeFocused();
 
@@ -479,7 +479,7 @@ test.describe("Alert routes", () => {
 
   test("a route saved before the repeat setting posts every time, and saving keeps it that way", async ({ page }) => {
     const db = await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     const card = page.getByTestId("route-prod-alarms");
     await expect(card.getByText("Repeats: every time it fires")).toBeVisible();
     await card.getByRole("button", { name: "Edit rules" }).click();
@@ -494,7 +494,7 @@ test.describe("Alert routes", () => {
 
   test("the repeat setting saves per route, an alarm can have its own, and pausing keeps both", async ({ page }) => {
     const db = await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     await page.getByTestId("route-prod-alarms").getByRole("button", { name: "Edit rules" }).click();
     const repeats = page.getByRole("region", { name: "When an alarm keeps firing" });
     await repeats.getByRole("radio", { name: /Once, then a daily reminder/ }).check();
@@ -542,7 +542,7 @@ test.describe("Alert routes", () => {
         ALERTS[3],
       ],
     });
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     const timeline = page.getByRole("list", { name: "Recent alerts" });
     // The four firings fold into one row; the OK and the other alert stay rows.
     await expect(timeline.locator(":scope > li")).toHaveCount(3);
@@ -561,7 +561,7 @@ test.describe("Alert routes", () => {
 
   test("adding a route refuses a topic in an account that isn't connected", async ({ page }) => {
     await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     await page.getByRole("button", { name: "Add route" }).click();
     await page.getByLabel("SNS topic ARN").fill(OTHER_TOPIC);
     await expect(page.getByText("Connect AWS account 999999999999 under Settings, AWS first.")).toBeVisible();
@@ -572,7 +572,7 @@ test.describe("Alert routes", () => {
 
   test("pause and remove a route", async ({ page }) => {
     const db = await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     const card = page.getByTestId("route-prod-alarms");
     await card.getByRole("switch", { name: "prod-alarms" }).click();
     await expect(card.getByText("Paused", { exact: true }).first()).toBeVisible();
@@ -586,7 +586,7 @@ test.describe("Alert routes", () => {
 
   test("members read routes and alerts without the admin cards or controls", async ({ page }) => {
     const db = await mockApi(page, { role: "member" });
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     await expect(page.getByText("Only an admin or the owner can change them.")).toBeVisible();
     const card = page.getByTestId("route-prod-alarms");
     await expect(card).toBeVisible();
@@ -601,7 +601,7 @@ test.describe("Alert routes", () => {
 
   test("empty and failed states", async ({ page }) => {
     const db = await mockApi(page, { routes: [], alerts: [] });
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     await expect(page.getByText("No alert routes yet")).toBeVisible();
     await expect(page.getByText("No alerts received yet.")).toBeVisible();
     await shot(page, "alerts-empty");
@@ -623,7 +623,7 @@ test.describe("Alert outcomes", () => {
         { id: "01JB0000000000000000000001", received_at: ago(7 * MIN), topic_arn: TOPIC, repo: "", kind: "message", title: "Strange one", outcome: "brand_new_outcome", ticket_id: "A-3" },
       ],
     });
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     const timeline = page.getByRole("list", { name: "Recent alerts" });
     const item = (t: string) => timeline.getByRole("listitem").filter({ hasText: t });
     await expect(item("Posted one")).toContainText("Posted to chat");
@@ -637,7 +637,7 @@ test.describe("Alert outcomes", () => {
 test.describe("Where alerts post", () => {
   test("the team channel posts to Teams, Slack or both, and saved webhooks are never sent back", async ({ page }) => {
     const db = await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     const picker = page.getByTestId("team-channels");
     // The saved Teams webhook shows as a hint only.
     await expect(picker.getByText(TEAMS_HINT)).toBeVisible();
@@ -660,7 +660,7 @@ test.describe("Where alerts post", () => {
 
   test("the alert channel takes alerts only unless ticked; updates and requests for a person have their own channel", async ({ page }) => {
     const db = await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     const kinds = page.getByTestId("team-channel-kinds");
     await expect(kinds.getByRole("checkbox", { name: /Requests for a person/ })).not.toBeChecked();
     await expect(kinds.getByRole("checkbox", { name: /Updates/ })).not.toBeChecked();
@@ -679,7 +679,7 @@ test.describe("Where alerts post", () => {
 
   test("a route can post to its own Slack channel and test it", async ({ page }) => {
     const db = await mockApi(page);
-    await page.goto("/settings/alerts");
+    await page.goto("/alerts/routes");
     await page.getByTestId("route-prod-alarms").getByRole("button", { name: "Edit rules" }).click();
     await page.getByRole("group", { name: "Where this route posts" }).getByRole("button", { name: "Own channel" }).click();
     const picker = page.getByTestId("route-channels");

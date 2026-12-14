@@ -3,6 +3,7 @@ import terms from "./legal/terms";
 import privacy from "./legal/privacy";
 import acceptableUse from "./legal/acceptable-use";
 import contact from "./legal/contact";
+import { PRICING_LIVE } from "./flags";
 
 // Every product statement on this site describes behavior that is live in the
 // platform today. The PR that introduced this file lists the code reference
@@ -32,7 +33,7 @@ export const SITE = {
     "Models: Claude. Hosted teams use their own Anthropic API key; self-hosted installs use Amazon Bedrock in their own account or each team's Anthropic API key. Admins can set monthly token limits: one for new tokens, one for cache reads and one for cache writes. A single run is capped too: 4 million tokens across all its rounds and resumes, then it waits for a person and only Retry restarts it; a daily cap per run; a stop when a round finds the same problems twice; no automatic rounds on a pull request untouched for 14 days; and an email to admins when a day's use is several times the usual. Each feature with automatic work also has a daily limit in dollars, set by an admin or four times its usual day and never under $25, and the whole team can have one on all automatic work together: at the limit it pauses until midnight UTC, admins are emailed, and an admin can resume it, change the limit or turn the feature off. Admins see each month's spend by feature and model, and the runs and pull requests that spent most, as an estimate from Anthropic's published prices.",
     "Navigator: CoderHelm as a project manager. It reads the team's Jira sprint, pull requests and deploys and shows where every ticket is, the order of work (start after another ticket merges, is on staging or is in production; deploy after another; run alongside), what is stuck and why, and suggestions with the files they rest on. It is also in Chat and in the MCP tools navigator_overview, navigator_item, navigator_stuck, navigator_suggestions, navigator_add_rule, navigator_remove_rule, navigator_accept_suggestion and navigator_dismiss_suggestion. A ticket shows its details (description, acceptance criteria, comments, links, pull requests and runs), and how CoderHelm would do it is made only when someone asks: in the ticket, or with the MCP tools ticket_details and ticket_approach.",
     "Pull requests: every open pull request in the installed repositories, people's, bots' and CoderHelm's. The overview says in plain words what can be merged right now, what is stuck and on whom, and what has been forgotten, with the pull requests themselves and what to do about each group. Every pull request has one plain status, the same on every page, and \"Ready to merge\" always says who approved it. Insights say what changed in how pull requests move, why, and what would help, each with the pull requests behind it: a repo whose wait for a first review grew, big pull requests that take far longer, CoderHelm's pull requests nobody reviewed. The merge rate, merge speed and open count sit under Trends.",
-    "Rewards and earned budget: CoderHelm scores its own work only by what people, CI and time did (merged and still in place after 14 days, reverts, CI, replies), never by its own claims. Each agent has ways of working that compete on value per dollar, the better ones earn up to twice the base budget and the clearly worse ones are retired. A run is told its budget and what it has left, and may stop and ask at no penalty. A separate model in a clean context checks a random tenth of credited results, and budgets return to base if credit and outcomes drift apart. Risky tickets may get two cheaper attempts, picked between by CI and people. The Learning page opens on plain answers: the share of CoderHelm's work that landed well against the period before, per agent and per week, what it learned with the pull requests that taught it, what it is trying and whether that worked, and what it costs. The Strategies board under its details shows every strategy, its budget and why it moved.",
+    "Rewards and earned budget: CoderHelm scores its own work only by what people, CI and time did (merged and still in place after 14 days, reverts, CI, replies), never by its own claims. Each agent has ways of working and models that compete on how much of their work the team keeps for the tokens they use, the better ones earn up to twice the base budget and the clearly worse ones are retired. A run is told its budget and what it has left, and may stop and ask at no penalty. A separate model in a clean context checks a random tenth of credited results, and budgets return to base if credit and outcomes drift apart. Risky tickets may get two cheaper attempts, picked between by CI and people. The Learning page opens on plain answers: the share of CoderHelm's work that landed well against the period before, per agent and per week, what it learned with the pull requests that taught it, what each agent is trying (ways of working and models, the model named, kept and tokens against the standard way, and when a verdict is likely) and whether that worked, and what it costs. The Strategies board under its details shows every strategy, its budget and why it moved.",
     "Chat: answers questions about the team's repositories and knowledge. It reads the code itself (overview, files, code search, code graph) and cites real file paths and lines. It looks up Jira tickets, pull requests and runs, and \"what needs my answer?\" lists everything waiting on you.",
     "App map: a plain-English map of how a team's app fits together across all its repositories, made with the open-source Floorplan project (MIT): its parts, the screens and what is behind each one, web requests matched to the endpoints that answer them across repositories, and the outside services each part uses. CoderHelm adds its recent runs and its open findings to the map, answers questions about it in numbered steps, and keeps it current with every push, describing only new or changed files again.",
     "Knowledge sources: Notion, Confluence, Google Drive, Sanity, GitHub, websites and uploaded files, kept in sync. Import the knowledge base you already have: an S3 bucket, a Bedrock knowledge base's documents, or a Notion or Confluence export. Or connect it in place, searched live with nothing copied: an Amazon Bedrock knowledge base in your AWS account, or any search tool your team runs through its MCP server.",
@@ -47,8 +48,15 @@ export const SITE = {
     "Previews: when a change shows in the browser, CoderHelm finds the pull request's preview wherever the host publishes it, proves each acceptance criterion with an end to end test that fails on staging and passes on the preview, and adds screenshots of the changed pages at desktop and phone width to the pull request.",
     "Sign in: email and password, Google, GitHub or Microsoft. A team can also sign in with its own Okta, set up by an admin in Settings; on CoderHelm's cloud each email domain is proved with a DNS record first. Admins can require two factor sign in.",
     "Stale pull requests: off by default. Once a team turns it on, CoderHelm marks a pull request stale after 7 days with no activity from a person and closes it 7 days later if nothing happened, with a comment that says how to reopen. Its own comments and other bots never count as activity; exempt labels, drafts, chosen authors and pull requests CoderHelm is working on are never touched; it starts in Preview only and keeps the branch.",
-    "Learning: it scores its own work from what happens next, counting only what people, CI, merges that stay, reverts and incidents did: a pull request merged and still in place after 14 days, closed or reverted; CI passing on the first try; review comments acted on or dismissed; ratings. Credit CoderHelm could give itself, such as its own coding agent fixing what its own reviewer asked on its own pull request, scores zero. Every agent (coding, review, planning, chat, follow-up work, alert and log fixes, security fixes) can work in more than one way; the ways compete on settled value per dollar, a way that delivers earns up to twice its base budget and one that does not earns half, and a way clearly worse than the best is retired. Each agent is told its budget truthfully and may stop and ask a person at no cost. A random tenth of credited results is checked again by a separate Claude model in a clean context; if credit and outcomes drift apart, budgets hold at their base and admins are emailed. Lessons, memories, examples and every change are listed with their evidence, and admins can delete, retire or turn off any of them.",
+    "Learning: it scores its own work from what happens next, counting only what people, CI, merges that stay, reverts and incidents did: a pull request merged and still in place after 14 days, closed or reverted; CI passing on the first try; review comments acted on or dismissed; ratings. Credit CoderHelm could give itself, such as its own coding agent fixing what its own reviewer asked on its own pull request, scores zero. Every agent (coding, review, planning, chat, follow-up work, alert and log fixes, security fixes) can work in more than one way; the ways compete on how much of their work was kept for the tokens they used, a way that delivers earns up to twice its base budget and one that does not earns half, and a way clearly worse than the best is retired. Each agent is told its budget truthfully and may stop and ask a person at no cost. A random tenth of credited results is checked again by a separate Claude model in a clean context; if credit and outcomes drift apart, budgets hold at their base and admins are emailed. Lessons, memories, examples and every change are listed with their evidence, and admins can delete, retire or turn off any of them.",
     "Not: a code editor or IDE plugin. It works through issues, tickets and pull requests.",
+    ...(PRICING_LIVE
+      ? [
+          "Pricing (https://coderhelm.com/pricing/): CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us. Self-hosted is free: no limits and no license key; an install that uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay) pays $19 a month per install, with the first month free and included for teams on Team.",
+        ]
+      : [
+          "Pricing (https://coderhelm.com/pricing/): paid plans are coming soon; everything is free while we finish them. The planned prices: CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us. Self-hosted is always free: no limits and no license key.",
+        ]),
   ],
   featureList: [
     "GitHub issue to pull request",
@@ -62,7 +70,7 @@ export const SITE = {
     "Fixes failing CI on its own pull requests",
     "Answers review comments and pushes fixes",
     "Learns from pull request outcomes, CI results and review feedback",
-    "Ways of working compete on results per dollar: the better ones earn more budget and the worse ones are retired",
+    "Ways of working and models compete on what the team keeps for the tokens used: the better ones earn more budget and the worse ones are retired",
     "Reads its best and worst past work in a repository before it writes",
     "Lessons and memories your admins can read, edit and delete",
     "CloudWatch alarm to pull request through SNS",
@@ -91,7 +99,7 @@ export const SITE = {
   sameAs: ["https://github.com/CoderHelm"],
   ctaNote: "CoderHelm is in open beta. Sign up and bring your own Anthropic API key.",
   updated: "2026-11-20",
-  updatedLabel: "November 20, 2026",
+  updatedLabel: "December 13, 2026",
   year: 2026,
 } as const;
 
@@ -154,7 +162,7 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "How long they have been open", text: "One row per group and one dot per open pull request at its age, in the same colours as the groups, with how long most pull requests take to merge here. Hover a dot for its title, or click it to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
+            { title: "How long they have been open", text: "One row per group and one mark per open pull request at its age, in the group's own shape and colour, with a dashed line at how long most pull requests take to merge here. Hover a mark for its title, or click it to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
             { title: "Pull requests overview", text: "What can be merged right now and what is stuck, in one sentence, then each group with its pull requests, who has to act, how long they have waited and what to do. Below it: what was forgotten, and insights on what changed, why and what would help.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsOverview" },
             { title: "Merged and kept", text: "The one number to watch: how many pull requests a week merge and stay merged, not reverted or fixed within 21 days, whether that changed, and how much of it CoderHelm wrote. Click a week to see what merged, and what was undone first.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsKept" },
             { title: "Pull requests list", text: "Every open pull request grouped by whose turn it is, with one sentence on what it needs and from whom. Open one for its path to merge, where its time went and its timeline. Saved views and keyboard shortcuts keep it quick.", href: `${SITE.docsUrl}/getting-started/pull-requests/`, shot: "homePrs" },
@@ -212,7 +220,7 @@ const home: Page = {
           type: "list",
           items: [
             "It learns from what actually happened: merged and still in place after 14 days, reverted, CI, and what people replied. It never learns from its own claims, and gets no credit when its reviewer agrees with its coder.",
-            "Every agent (coder, reviewer, planner, chat and fixes) has ways of working that compete for budget. The ones that deliver more per dollar earn up to twice the base, and the losing ones are retired.",
+            "Every agent (coder, reviewer, planner, chat and fixes) has ways of working that compete for budget. The ones whose work the team keeps more of for the tokens they use earn up to twice the base, and the losing ones are retired.",
             "Each run is told its budget plainly, sees what it has used and what is left after every step, and can stop and ask a person at no penalty.",
             "A separate model in a clean context checks a random tenth of credited results. If claims and outcomes drift apart, every budget returns to its base and admins are emailed.",
             "On risky tickets, when the record shows it pays, CoderHelm makes two cheaper attempts, and CI and people pick the winner.",
@@ -260,7 +268,7 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "Where tokens went", text: "Today for an example team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
+            { title: "Paused at its limit, resumed in one click", text: "Today for an example team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
           ],
         },
       ],
@@ -340,7 +348,7 @@ const home: Page = {
       blocks: [
         {
           type: "p",
-          text: "Self hosted, your code, tickets, logs and model calls stay in your account. The install guide sets it up from your browser and checks each step against your install as it runs.",
+          text: "Self hosted, your code, tickets, logs and model calls stay in your AWS account. The install guide sets it up from your browser and checks each step against your install as it runs.",
         },
         {
           type: "table",
@@ -1217,7 +1225,7 @@ const skills: Page = {
       blocks: [
         {
           type: "p",
-          text: "Every agent can do its work in more than one way, and CoderHelm gives more budget to the ways that deliver more per dollar, counting only what people, CI and time did. Read how it works on the [Rewards page](/rewards/).",
+          text: "Every agent can do its work in more than one way, and CoderHelm gives more budget to the ways whose work your team keeps more of for the tokens they use, counting only what people, CI and time did. Read how it works on the [Rewards page](/rewards/).",
         },
       ],
     },
@@ -1231,7 +1239,7 @@ const security: Page = {
   navLabel: "Trust",
   title: "Security and data handling",
   description:
-    "How CoderHelm handles your code and data: changes on its own branch, builds in a sandbox with no credentials, read only data access, KMS encrypted secrets, signed webhooks and team roles.",
+    "How CoderHelm handles your code and data: your own model key, changes on its own branch, builds in a sandbox with no credentials, read only data access, KMS encryption, team roles, and what passes through CoderHelm when you self-host.",
   h1: "Security and data handling",
   lede:
     "Every guard on this page is enforced by the platform itself, so it holds whatever the model writes.",
@@ -1245,13 +1253,22 @@ const security: Page = {
         {
           type: "list",
           items: [
-            "CoderHelm reads your repository through the GitHub App, only on the repositories you install it on",
-            "It does not git clone your repository; source is fetched when a run needs it",
-            "Your build, lint and tests run in a separate container that holds no credentials; the copy of the source it uses is deleted after the build (one day at most)",
-            "The code graph keeps symbol names and references, not your source files",
-            "The app map keeps names, paths and short descriptions, never your source files",
+            "CoderHelm reads your repositories through its GitHub App, only the ones you install it on, and only with the permissions you grant",
+            "Your build, lint and tests run in a separate sandbox that holds no credentials; the copy of the source it uses is deleted within one day",
+            "CoderHelm keeps no copies of your repositories. It keeps what you need to see its work: each run's log (with likely secrets masked), its pull requests and reviews, Chat, memories, and a code graph and app map of names, paths and references, not whole files",
             "Every change goes on a `coderhelm/` branch and arrives as a pull request; a pull request CoderHelm wrote never merges without a person's approval",
+            "Your content is never used to train AI models",
           ],
+        },
+      ],
+    },
+    {
+      id: "models",
+      heading: "Your model provider",
+      blocks: [
+        {
+          type: "p",
+          text: "Model calls go to your own provider under your own account: an Anthropic API key on CoderHelm cloud, or Amazon Bedrock in your AWS account when you self-host. CoderHelm doesn't pay for or resell model use. A hosted team's key is encrypted with AWS KMS and sealed again with a key tied to the team, and only its last four characters are ever shown.",
         },
       ],
     },
@@ -1262,25 +1279,56 @@ const security: Page = {
         {
           type: "cards",
           items: [
-            { title: "Encrypted with AWS KMS", text: "Stored tokens, keys and connection details are encrypted with AWS KMS. Data source secrets carry your team in the encryption context, so they cannot be read for another team." },
+            { title: "Encrypted with AWS KMS", text: "Databases and stored files are encrypted at rest with KMS keys, and traffic with TLS 1.2 or newer. Tokens, keys and connection details are sealed with KMS too; data source secrets carry your team in the encryption context, so they cannot be opened for another team." },
             { title: "Signed webhooks", text: "GitHub webhooks are checked with HMAC and SNS messages by signature before anything runs." },
-            { title: "Team scoped", text: "Every request is scoped to your team, and roles (owner, admin, billing, member, viewer) decide who can change what." },
+            { title: "Team scoped", text: "Every request is scoped to your team. Roles (owner, admin, billing, member, viewer, reader) and custom roles decide who can see and change what." },
             { title: "Sign in your way", text: "Email and password, Google, GitHub or Microsoft. A team can add its own Okta: an admin sets it up in Settings, and on CoderHelm's cloud each email domain is proved with a DNS record first. Okta signs in only the person who linked that Okta account, never anyone matched by email." },
             { title: "Two-factor sign-in", text: "Each person has one second factor, asked for after a password, Google, GitHub, Microsoft or Okta alike. A team's admins can require it: people without one see only a setup screen until they set it up." },
             { title: "Read only data sources", text: "Database, API and log lookups are read only, enforced at several independent points.", href: "/data-sources/" },
+            { title: "Audit log", text: "Admins see who did what: plugin runs, approvals, role and setting changes. Support staff can look at your team only while an admin grants it, for 24 hours, 72 hours or 7 days, read only, and every read is logged." },
+          ],
+        },
+      ],
+    },
+    {
+      id: "self-hosted",
+      heading: "Self-hosted and the relay",
+      blocks: [
+        {
+          type: "list",
+          items: [
+            "Self-hosted, CoderHelm runs in your AWS account and your data stays there. CoderHelm the company has no role in your account and no way to sign in to your install",
+            "Fully private, no GitHub, Jira or app traffic goes through CoderHelm",
+            "With the relay (a coderhelm.com address, CoderHelm's GitHub App, Jira app, other apps or email through CoderHelm), only what each part needs passes through, checked and signed; events are held only while a forward is retried, at most 24 hours. [What CoderHelm sees](https://docs.coderhelm.com/self-host/hybrid/#trust-model) lists every part",
+            "A coderhelm.com address sends no traffic through CoderHelm: visitors go straight to your CloudFront. CoderHelm stores only the name, your CloudFront address and the two DNS record values, and the certificate stays in your AWS account",
+          ],
+        },
+      ],
+    },
+    {
+      id: "build",
+      heading: "How CoderHelm is built and run",
+      blocks: [
+        {
+          type: "list",
+          items: [
+            "CoderHelm cloud runs in AWS in the United States (us-east-1); the website, docs and dashboard sit behind AWS WAF",
+            "CoderHelm's AWS account keeps an audit trail of every API call that can't be changed or deleted for a year, with threat detection",
+            "Both repositories are public, with CodeQL code scanning, Dependabot security updates and GitHub secret scanning",
+            "Every release is signed, and a self-hosted install checks the signature before it updates",
           ],
         },
       ],
     },
     {
       id: "data",
-      heading: "What is stored",
+      heading: "Your data, in writing",
       blocks: [
         {
           type: "p",
-          text: "Model calls go to Anthropic through your team's own API key. The [privacy policy](/privacy/) lists every sub processor, what it receives and how long each kind of data is kept.",
+          text: "The [privacy policy](/privacy/) lists what is stored, every sub-processor, how long each kind of data is kept, the cookies our sites use and how to delete a team. A Data Processing Agreement is available on request.",
         },
-        { type: "p", text: "Report a vulnerability to security@coderhelm.com." },
+        { type: "p", text: "Report a vulnerability to [support@coderhelm.com](mailto:support@coderhelm.com?subject=Security%20report) with \"Security report\" in the subject. How to report one is in the [Acceptable Use Policy](/acceptable-use/#reporting)." },
       ],
     },
   ],
@@ -1507,7 +1555,7 @@ const selfHost: Page = {
     "Run all of CoderHelm in your own AWS account, installed from your browser: AWS quick create, your GitHub App in one click, a model access check, your own domain and checks for every step.",
   h1: "Self-host",
   lede:
-    "Your code, tickets, logs and model calls never pass through CoderHelm's account. The install guide sets it up from your browser, and the install keeps checking itself after that.",
+    "Your code, runs, logs and model calls stay in your AWS account. Fully private, nothing passes through CoderHelm. With hybrid, GitHub and Jira events pass through CoderHelm in transit and are never stored. The install guide sets it up from your browser, and the install keeps checking itself after that.",
   heroCta: { label: "Open the install guide", href: SITE.installUrl },
   sections: [
     {
@@ -1531,7 +1579,7 @@ const selfHost: Page = {
         },
         {
           type: "p",
-          text: "The guide talks to AWS, GitHub and your own install, and counts anonymous page views with Google Analytics. Nothing you type and nothing about your install is sent to CoderHelm or Google.",
+          text: "The guide talks to AWS, GitHub and your own install. If you accept analytics cookies, it also counts page views with Google Analytics. Nothing you type and nothing about your install is sent to CoderHelm or Google.",
         },
         {
           type: "p",
@@ -1764,7 +1812,7 @@ const openPullRequests: Page = {
           type: "p",
           text: "The overview starts with one sentence: how many pull requests can be merged right now and how many are stuck. Below it, every open pull request is in one group, the biggest lever first: ready to merge, an answer CoderHelm needs, then has conflicts, checks failing, changes asked for and waiting for a review. Each group says why, names its pull requests with who has to act and how long they have waited, and what to do. Ready to merge always says who approved it, or that nobody did. The groups add up to every open pull request, and each one opens the list at exactly those.",
         },
-        { type: "shot", shot: "homePrsAging", caption: "How long the open pull requests of an example team have been open: one row per group, one dot each, and how long most take to merge here." },
+        { type: "shot", shot: "homePrsAging", caption: "How long the open pull requests of an example team have been open: one row per group, one mark each in its group's shape, and how long most take to merge here." },
       ],
     },
     {
@@ -1784,7 +1832,7 @@ const openPullRequests: Page = {
       blocks: [
         {
           type: "p",
-          text: "A pull request nobody has worked on for a month is forgotten: they are folded into one line with a way to look through them, or to close old ones together with the [stale pull requests](/stale-pull-requests/) clean-up. Bot pushes, labels and CI don't count as work, so a pull request only bots touch can't look fresh. Above the trends sits one number: pull requests merged and kept a week, not reverted or fixed within 21 days, against the 4 weeks before, with how much of it CoderHelm wrote. Then Insights: what changed in how pull requests move over the last 30 days, the reason behind it and what would help, such as a repository whose wait for a first review grew from 2 hours to 18 when a regular first reviewer stepped back, each with the pull requests behind it. Insights stay quiet when nothing stands out. The merge rate, merge speed and open count sit one click away under Trends. A team can turn on a weekly summary and private nudges to whoever holds the turn.",
+          text: "A pull request nobody has worked on for a month is forgotten: they are folded into one line with a way to look through them, or to close old ones together with the [stale pull requests](/stale-pull-requests/) clean-up. Bot pushes, labels and CI don't count as work, so a pull request only bots touch can't look fresh. Above the trends sits one number: pull requests merged and kept a week, not reverted or fixed within 21 days, against the 4 weeks before, with how much of it CoderHelm wrote. Then Insights: what changed in how pull requests move over the last 30 days, the reason behind it and what would help, such as a repository whose wait for a first review grew from 2 hours to 18 when a regular first reviewer stepped back, each with the pull requests behind it. Insights stay quiet when nothing stands out. Each leads with its figure against the one before and a small chart of the last 8 weeks. The merge rate, merge speed and open count follow under Trends. A team can turn on a weekly summary and private nudges to whoever holds the turn.",
         },
         { type: "shot", shot: "homePrsKept", caption: "Merged and kept for an example team: the number a week, CoderHelm's share, each week stacked, and what was reverted or fixed." },
         {
@@ -1806,10 +1854,10 @@ const rewards: Page = {
   navLabel: "Rewards",
   title: "Rewards: more budget for what delivers",
   description:
-    "CoderHelm scores its own work by what happened next, such as a merge that stayed, a revert or CI, and gives more budget to the ways of working that deliver more per dollar.",
+    "CoderHelm scores its own work by what happened next, such as a merge that stayed, a revert or CI, and gives more budget to the ways of working whose work is kept more for the tokens they use.",
   h1: "Rewards: more budget for what delivers",
   lede:
-    "Every agent can do its work in more than one way. CoderHelm keeps score of what each way is worth per dollar, counting only what people, CI and time did, and gives more budget to the ways that deliver.",
+    "Every agent can do its work in more than one way. CoderHelm keeps score of how much of each way's work is kept and the tokens it uses, counting only what people, CI and time did, and gives more budget to the ways that deliver.",
   heroCta: { label: "Read the earned budget docs", href: `${SITE.docsUrl}/concepts/earned-budget/` },
   sections: [
     {
@@ -1837,7 +1885,7 @@ const rewards: Page = {
       blocks: [
         {
           type: "p",
-          text: "Every agent has more than one way of working: the coding agent, the reviewer, the planner, plan chat, follow up work, alert and log fixes, and security fixes. A way might be a coding agent that makes the smallest change, a planner that names every file or a reviewer that leads with evidence. They are compared on settled value per dollar, so a cheap correct answer beats an expensive one.",
+          text: "Every agent has more than one way of working: the coding agent, the reviewer, the planner, plan chat, follow up work, alert and log fixes, and security fixes. A way might be a coding agent that makes the smallest change, a planner that names every file or a reviewer that leads with evidence. They are compared on how much of their work was kept and the tokens it took, so a cheap correct answer beats an expensive one.",
         },
         {
           type: "p",
@@ -1882,7 +1930,7 @@ const rewards: Page = {
         { type: "shot", shot: "homeLearning", caption: "The Learning overview for an example team: the share of its work the team kept against the period before, a card per agent with a verdict, and the share by week with the weeks CoderHelm changed how it works." },
         {
           type: "p",
-          text: "Open Learning. The headline says what share of CoderHelm's work your team kept in the period (a review comment acted on, a pull request merged and still in place) against the period before. Each agent gets a card with Better, Worse, No clear change or Too early to say, said only with enough outcomes on both sides. A weekly chart, by agent or by repository, marks the weeks CoderHelm changed how it works. Below it: what it learned from your team with links to the pull requests that taught it, each experiment in one line with whether it is working, and what the work cost. The period goes back as far as outcomes are kept.",
+          text: "Open Learning. The headline says what share of CoderHelm's work your team kept in the period (a review comment acted on, a pull request merged and still in place) against the period before. Each agent gets a card with Better, Worse, No clear change or Too early to say, said only with enough outcomes on both sides. A weekly chart, by agent or by repository, marks the weeks CoderHelm changed how it works. Below it: what it learned from your team with links to the pull requests that taught it, what each agent is trying, with the model named, how much of the work was kept and the tokens it used against the standard way, and when a verdict is likely, and what the work cost. The period goes back as far as outcomes are kept.",
         },
       ],
     },
@@ -1890,10 +1938,10 @@ const rewards: Page = {
       id: "board",
       heading: "The strategy board",
       blocks: [
-        { type: "shot", shot: "homeStrategies", caption: "The Strategies and earned budget board for an example team: each strategy with its budget, value per dollar, results and why it moved." },
+        { type: "shot", shot: "homeStrategies", caption: "The Strategies and earned budget board for an example team: each strategy with its budget, how much of its work was kept, the tokens a result used, and why it moved." },
         {
           type: "p",
-          text: "Open Learning, then Details and settings, then Strategies and earned budget. Every agent's strategies are listed with their budget factor, value per dollar, settled and provisional results and a sentence on why they moved. Admins can retire or bring back a strategy, set the independent check's daily budget or turn it off, and turn the two attempts off. The same page shows the check's results.",
+          text: "Open Learning, then Details and settings, then Strategies and budgets. Every agent's strategies are listed with their budget factor, the model they run on, how much of their work was kept, the tokens a result used, settled and provisional results and a sentence on why they moved. Admins can retire or bring back a strategy, set the independent check's daily budget in tokens or turn it off, turn the two attempts off, and turn on second readings, which compare the reviewer's experiments on the same pull requests within a daily token cap. The same page shows the check's results.",
         },
         {
           type: "actions",
@@ -1937,7 +1985,7 @@ const tokenLimits: Page = {
             "The app map rebuilds once after merges settle, not on every push, and shows what a rebuild costs.",
           ],
         },
-        { type: "shot", shot: "homeTokenLimits", caption: "Where tokens went, today, for an example team: the app map is paused at its daily limit and ticket runs have a limit the team set." },
+        { type: "shot", shot: "homeTokenLimits", caption: "Today for an example team: the app map is paused at its daily limit and ticket runs have a limit the team set." },
       ],
     },
     {
@@ -1962,7 +2010,7 @@ const tokenLimits: Page = {
           type: "p",
           text: "Admins can look at today, the last 7 days, this month or an earlier one. Spend is split by feature and by model, and the runs and pull requests that spent most are listed by name. The dollars are an estimate from Anthropic's published prices, and the page shows the tokens, the price and the cost for each model.",
         },
-        { type: "shot", shot: "homeTokenPrices", caption: "How this is worked out, for an example team: each model's tokens, its price per million and its cost, down to the total." },
+        { type: "shot", shot: "homeTokenPrices", caption: "Each model's tokens for an example team, its price per million and its cost, down to the total." },
         {
           type: "actions",
           items: [
@@ -1974,6 +2022,212 @@ const tokenLimits: Page = {
     },
   ],
   related: ["rewards", "reviewer", "pull-requests"],
+};
+
+// Pricing. Public now as "coming soon"; at billing's go-live (./flags.ts) the
+// coming-soon words go and the page says what you can buy. The prices are the
+// planned ones, before tax.
+
+/** The coming-soon note, shown until paid plans start. */
+export const PRICING_SOON_NOTE = "Paid plans are coming soon. Everything is free while we finish them.";
+
+/** An answer that holds once paid plans start, said so until then. */
+function whenPaid(answer: string): string {
+  return `When paid plans start: ${answer.charAt(0).toLowerCase()}${answer.slice(1)}`;
+}
+
+/** `now` once paid plans have started, `soon` until then. */
+function priced(now: string, soon: string): string {
+  return PRICING_LIVE ? now : soon;
+}
+export type Plan = {
+  id: "free" | "team" | "self-hosted";
+  name: string;
+  // The price as shown: monthly, and for Team the annual alternative.
+  price: string;
+  priceNote: string;
+  // The period beside the figure, such as "/ month".
+  per?: string;
+  annualPrice?: string;
+  annualNote?: string;
+  tagline: string;
+  // A small label beside the name ("Coming soon").
+  badge?: string;
+  features: string[];
+  cta: { label: string; href: string };
+  highlight?: boolean;
+};
+
+export const PLANS: Plan[] = [
+  {
+    id: "free",
+    name: "Free",
+    price: "$0",
+    priceNote: "No card needed",
+    tagline: "Try it on a real project",
+    features: [
+      "2 active repositories",
+      "25 runs and 100 pull request reviews a month",
+      "Every feature, for everyone on the team",
+      "Your own Anthropic API key",
+    ],
+    cta: { label: "Start free", href: SITE.appUrl },
+  },
+  {
+    id: "team",
+    name: "Team",
+    price: "$99",
+    per: "/ month",
+    priceNote: "Plus tax where it applies",
+    annualPrice: "$79",
+    annualNote: "Billed $948 yearly, plus tax where it applies",
+    tagline: "For teams that use it every day",
+    badge: PRICING_LIVE ? undefined : "Coming soon",
+    features: [
+      "Unlimited repositories, runs and reviews",
+      "Any number of people, one price",
+      "Priority support",
+      "The relay included for your self-hosted installs",
+    ],
+    cta: { label: priced("Start free, upgrade any time", "Start free"), href: SITE.appUrl },
+    highlight: true,
+  },
+  {
+    id: "self-hosted",
+    name: "Self-hosted",
+    price: "Free",
+    priceNote: "Never billed by us",
+    tagline: "Run it in your own AWS account",
+    features: [
+      "No limits and no license key",
+      "Every feature",
+      "Your Anthropic API key, or Amazon Bedrock in your account",
+      "Nothing that switches off",
+    ],
+    cta: { label: "Install guide", href: SITE.installUrl },
+  },
+];
+
+export const PRICING_SUMMARY = priced(
+  "",
+  "Paid plans are coming soon; everything is free while we finish them. The planned prices: ",
+) +
+  "CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us.";
+
+export const RELAY_SUMMARY = priced(
+  "",
+  "The relay's price is coming soon with the paid plans; until then it's free. ",
+) +
+  "Self-hosted is free. Run CoderHelm in your own AWS account with no limits and no license key. If your install uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay), that's $19 a month per install, with the first month free and included for teams on Team. If the relay isn't paid, only the relay stops; your install keeps working, and each part can be switched to your own.";
+
+export const WHY_ONE_PRICE =
+  "CoderHelm's work is the team's work: tickets, pull requests and alerts belong to the team, not a seat. A flat price means nobody hesitates to invite a teammate.";
+
+const pricing: Page = {
+  slug: "pricing",
+  path: "/pricing/",
+  navLabel: "Pricing",
+  title: "Pricing: one price per team",
+  description: priced(
+    "CoderHelm is free to start: every feature, 2 repositories, 25 runs and 100 reviews a month. Team is $99 a month per team, plus tax where it applies. Self-hosted is free. You bring your own model key.",
+    "CoderHelm's paid plans are coming soon: one price per team, $99 a month for Team. Everything is free while we finish them, and self-hosted is always free. You bring your own model key.",
+  ),
+  h1: "One price per team",
+  lede: "Bring your own model key. Pay for CoderHelm, not for seats.",
+  heroNote: PRICING_LIVE ? undefined : PRICING_SOON_NOTE,
+  sections: [
+    {
+      id: "plans",
+      heading: "Plans",
+      blocks: [
+        {
+          type: "table",
+          head: ["", "Free", "Team", "Self-hosted"],
+          rows: [
+            ["Price", "$0", priced("$99 a month, or $948 a year ($79 a month), plus tax where it applies", "Coming soon: $99 a month, or $948 a year ($79 a month), plus tax where it applies"), "Free"],
+            ["People", "Unlimited", "Unlimited", "Unlimited"],
+            ["Active repositories", "2", "Unlimited", "Unlimited"],
+            ["Runs a month", "25", "Unlimited", "Unlimited"],
+            ["Pull request reviews a month", "100", "Unlimited", "Unlimited"],
+            ["Features", "Every feature", "Every feature", "Every feature"],
+            ["Model provider", "Your Anthropic API key", "Your Anthropic API key", "Your Anthropic API key or Amazon Bedrock"],
+            ["Support", "Support tickets", "Priority support", "Support tickets"],
+          ],
+        },
+        { type: "p", text: PRICING_SUMMARY },
+      ],
+    },
+    {
+      id: "self-hosted",
+      heading: "Self-hosted is free",
+      blocks: [{ type: "p", text: RELAY_SUMMARY }],
+    },
+    {
+      id: "faq",
+      heading: "Questions",
+      blocks: [
+        {
+          type: "faq",
+          items: [
+            { q: "Why one price per team?", a: WHY_ONE_PRICE },
+            ...(PRICING_LIVE
+              ? []
+              : [
+                  {
+                    q: "Is it free now?",
+                    a: "Yes. Paid plans are coming soon; until they start, every team on CoderHelm's cloud uses every feature for free, with its own model key. Self-hosted stays free after that too.",
+                  },
+                ]),
+            {
+              q: "Do you charge for model usage?",
+              a: "No. You connect your own Anthropic API key, or Bedrock when self-hosted, and your provider bills you directly.",
+            },
+            {
+              q: "What happens when we hit the Free limits?",
+              a: priced(
+                "New runs wait until the month turns (the 1st, UTC), and pull requests past the review limit get a neutral \"Review skipped\" check that never blocks a merge. Work already running finishes and nothing is deleted. Upgrade to Team and everything waiting starts.",
+                whenPaid("New runs wait until the month turns (the 1st, UTC), and pull requests past the review limit get a neutral \"Review skipped\" check that never blocks a merge. Work already running finishes and nothing is deleted. Upgrade to Team and everything waiting starts."),
+              ),
+            },
+            {
+              q: "What counts as a run? A review?",
+              a: priced(
+                "A run is one piece of work CoderHelm starts: a ticket, a plan, an alert or security fix, a flaky test fix. Its review rounds, CI fixes and answers to comments are part of the same run. A review is one pull request reviewed in a month, however many times it is reviewed again after new pushes; it counts when it starts.",
+                whenPaid("A run is one piece of work CoderHelm starts: a ticket, a plan, an alert or security fix, a flaky test fix. Its review rounds, CI fixes and answers to comments are part of the same run. A review is one pull request reviewed in a month, however many times it is reviewed again after new pushes; it counts when it starts."),
+              ),
+            },
+            {
+              q: "Can we cancel any time?",
+              a: priced(
+                "Yes, from Billing in the dashboard. Team keeps running until the end of the period you paid for, then the team moves to Free, and you can undo it any time before then. Nothing is deleted.",
+                whenPaid("Yes, from Billing in the dashboard. Team keeps running until the end of the period you paid for, then the team moves to Free, and you can undo it any time before then. Nothing is deleted."),
+              ),
+            },
+            {
+              q: "Refunds?",
+              a: priced(
+                "Monthly charges aren't refunded for unused time. An annual charge, first or renewal, is refunded in full if you ask within 14 days of it. If we charged you by mistake, we always refund it in full. Ask through support.",
+                whenPaid("Monthly charges aren't refunded for unused time. An annual charge, first or renewal, is refunded in full if you ask within 14 days of it. If we charged you by mistake, we always refund it in full. Ask through support."),
+              ),
+            },
+            {
+              q: "Is self-hosted really free?",
+              a: "Yes. No limits, no license key, nothing that switches off.",
+            },
+            {
+              q: "Do you add tax?",
+              a: priced(
+                "Prices are before tax. Where tax applies, checkout shows it before you pay and invoices list it on its own line. Businesses in the EU and UK need a valid VAT number.",
+                whenPaid("Prices are before tax. Where tax applies, checkout shows it before you pay and invoices list it on its own line. Businesses in the EU and UK need a valid VAT number."),
+              ),
+            },
+            { q: "Which payment methods?", a: priced("Cards. Prices in US dollars.", whenPaid("Cards. Prices in US dollars.")) },
+          ],
+        },
+      ],
+    },
+  ],
+  related: ["self-host", "token-limits", "security"],
 };
 
 function legal(slug: string, navLabel: string, title: string, description: string, body: string): Page {
@@ -2000,6 +2254,7 @@ export const pages: Page[] = [
   knowledge,
   chat,
   selfHost,
+  pricing,
   security,
   legal("contact", "Contact", "Contact", "How to reach CoderHelm for support, legal, privacy, security and abuse reports.", contact),
   legal("privacy", "Privacy", "Privacy Policy", "How CoderHelm collects, uses and protects your data, and the sub processors it uses.", privacy),
@@ -2029,5 +2284,6 @@ export function featureMenu(): { title: string; pages: Page[] }[] {
 }
 
 export function navPages(): Page[] {
-  return ["reviewer", "security-fixes", "chat", "self-host", "security"].map((s) => pageBySlug(s)!);
+  const slugs = ["reviewer", "security-fixes", "chat", "self-host", "security", "pricing"];
+  return slugs.map((s) => pageBySlug(s)!);
 }

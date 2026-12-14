@@ -145,18 +145,46 @@ export function mondayOf(weeksAgo: number): string {
  */
 export function progressFixture(o: Pick<LearningOpts, "repo" | "repo2" | "empty">) {
   if (o.empty) return { weekly: [], outcomes: [{ agent: "all", now: tally(0, 0, 0), before: tally(0, 0, 0), verdict: "too_early", first_at: "" }], cost: [], verdict_min: 20 };
-  const weekly = Array.from({ length: 10 }).flatMap((_, i) => {
-    const week = mondayOf(9 - i);
+  // 30 weeks: the first 8 from pull requests only (before outcomes were
+  // recorded), then the reviewer and coding agent every week, the planner
+  // every third week with a few outcomes, security fixes once.
+  const WEEKS = 30;
+  const HISTORY_WEEKS = 8;
+  const weekly = Array.from({ length: WEEKS }).flatMap((_, i) => {
+    const week = mondayOf(WEEKS - 1 - i);
+    if (i < HISTORY_WEEKS) {
+      return i % 2
+        ? []
+        : [
+            { week, agent: "coder", repo: o.repo2, good: 1, bad: 2, neutral: 0 },
+            { week, agent: "planner", repo: o.repo2, good: 1, bad: 2, neutral: 0 },
+          ];
+    }
+    const j = i - HISTORY_WEEKS;
     const rows = [
-      { week, agent: "reviewer", repo: o.repo, good: 18 + i * 2, bad: 12 - Math.min(i, 8), neutral: 4 },
-      { week, agent: "reviewer", repo: o.repo2, good: 6 + (i % 3), bad: 3, neutral: 1 },
-      { week, agent: "coder", repo: o.repo2, good: 5 + (i % 3), bad: 4 - (i % 2), neutral: 2 },
+      { week, agent: "reviewer", repo: o.repo, good: 18 + Math.min(j, 12) * 2, bad: 12 - Math.min(j, 8), neutral: 4 },
+      { week, agent: "reviewer", repo: o.repo2, good: 6 + (j % 3), bad: 3, neutral: 1 },
+      { week, agent: "coder", repo: o.repo2, good: 5 + (j % 3), bad: 4 - (j % 2), neutral: 2 },
     ];
-    if (i >= 8) rows.push({ week, agent: "planner", repo: o.repo, good: 2, bad: 1, neutral: 0 });
+    if (j % 3 === 0) rows.push({ week, agent: "planner", repo: o.repo, good: 2, bad: 1, neutral: 0 });
+    if (i === WEEKS - 2) rows.push({ week, agent: "security_fix", repo: o.repo, good: 2, bad: 1, neutral: 0 });
     return rows;
   });
+  const months = new Map<string, { month: string; agent: string; repo: string; good: number; bad: number; neutral: number }>();
+  for (const w of weekly) {
+    const k = `${w.week.slice(0, 7)}|${w.agent}|${w.repo}`;
+    const m = months.get(k) ?? { month: w.week.slice(0, 7), agent: w.agent, repo: w.repo, good: 0, bad: 0, neutral: 0 };
+    m.good += w.good;
+    m.bad += w.bad;
+    m.neutral += w.neutral;
+    months.set(k, m);
+  }
+  const monthly = [...months.values()].sort((x, y) => x.month.localeCompare(y.month));
   return {
     weekly,
+    monthly,
+    recorded_since: `${mondayOf(WEEKS - 1 - HISTORY_WEEKS)}T09:00:00Z`,
+    history_until: `${mondayOf(WEEKS - HISTORY_WEEKS)}T09:00:00Z`,
     outcomes: [
       { agent: "all", now: tally(188, 64, 40), before: tally(150, 98, 38), verdict: "better", first_at: iso(70 * DAY) },
       { agent: "reviewer", now: tally(150, 46, 30), before: tally(118, 78, 30), verdict: "better", first_at: iso(70 * DAY) },
@@ -165,9 +193,11 @@ export function progressFixture(o: Pick<LearningOpts, "repo" | "repo2" | "empty"
       { agent: "security_fix", now: tally(2, 1, 0), before: tally(0, 0, 0), verdict: "too_early", first_at: iso(5 * DAY) },
     ],
     cost: [
-      { agent: "coder", dollars: 184.4, units: 41, units_costed: 41, good: 32 },
-      { agent: "reviewer", dollars: 12.6, units: 120, units_costed: 96, good: 150 },
-      { agent: "planner", dollars: 9.1, units: 6, units_costed: 6, good: 4 },
+      { agent: "coder", tokens: 18_440_000, units: 41, units_tokens: 41, good: 32 },
+      { agent: "reviewer", tokens: 9_620_000, units: 120, units_tokens: 96, good: 150 },
+      { agent: "planner", tokens: 1_140_000, units: 6, units_tokens: 6, good: 0 },
+      // Work with an outcome and no token count yet: left out, never a dash.
+      { agent: "security_fix", tokens: 0, units: 2, units_tokens: 0, good: 1 },
     ],
     verdict_min: 20,
   };
@@ -177,22 +207,133 @@ function tally(good: number, bad: number, neutral: number) {
   return { good, bad, neutral, landed_well: good + bad > 0 ? Math.round((good / (good + bad)) * 1000) / 1000 : null };
 }
 
+/** One experiment of the trying view, in the server's words (`common::rewards::trying`). */
+function experiment(over: Record<string, unknown> & { key: string; label: string }) {
+  const gathering = over.state === "gathering";
+  return {
+    kind: "way",
+    model: null,
+    model_name: null,
+    proposed: false,
+    state: "gathering",
+    state_label: "Gathering results",
+    headline: "",
+    sure: gathering ? "" : "Too close to call (55% chance it is better).",
+    progress: { have: 3, need: 8 },
+    eta: null,
+    note: "",
+    pinned: false,
+    retired: false,
+    second: null,
+    numbers: { results: 3, settled: 2, kept: 2, kept_rate: 1, tokens_per_result: 210000, tries: 6, chance_better: null, recent_results: 3 },
+    actions: { pin: true, unpin: false, stop: true, restore: false },
+    ...over,
+  };
+}
+
+const gatheringRow = (key: string, label: string, have: number, eta: string, over: Record<string, unknown> = {}) =>
+  experiment({ key, label, state: "gathering", state_label: "Gathering results", headline: "", progress: { have, need: 8 }, eta, ...over });
+
+/** GET /api/learning/strategies `trying`: a busy team (13 experiments, 8 still gathering) or a new one. */
+export function tryingFixture(kind: "heavy" | "sparse" | "empty" = "heavy") {
+  const allowed = ["Sonnet 5.5", "Opus 5.5"];
+  const second = { enabled: false, daily_tokens: 200000, spent_today_tokens: 0, line: "Off. Experiments are judged on live results only." };
+  if (kind === "empty") return { summary: "Nothing is being tried yet.", verdict_needs: 8, agents: [], second_reading: second, settings_link: "/settings/models" };
+  const reviewer = {
+    agent: "reviewer",
+    name: "Reviewer",
+    now: "Evidence first on Sonnet 5.5",
+    pinned: false,
+    standard: { key: "standard", pinned: false, runs_on: "Sonnet 5.5", kept_rate: 0.61, settled: 142, results: 150, tokens_per_result: 48000, line: "The standard way, on Sonnet 5.5, kept 61% of 142 settled results.", actions: { pin: true, unpin: false } },
+    ways: [
+      experiment({ key: "evidence_first", label: "Evidence first", state: "better", state_label: "Working better", headline: "Kept 74% of 46 settled results, against 61% of 142 for the standard way. 8% fewer tokens per result.", sure: "Very likely better (97% sure).", progress: { have: 8, need: 8 }, numbers: { results: 49, settled: 46, kept: 34, kept_rate: 0.74, tokens_per_result: 44000, tries: 60, chance_better: 0.97, recent_results: 14 } }),
+      gatheringRow("focused", "Focused", 3, "A verdict is likely in about 3 weeks at the current pace."),
+    ],
+    models: [
+      gatheringRow("model_stronger", "Stronger model", 5, "A verdict is likely in about 2 weeks at the current pace.", { kind: "model", model: "claude-opus-5-5", model_name: "Opus 5.5", second: kind === "heavy" ? { pull_requests: 9, better: 4, worse: 1, same: 4, line: "Second readings: better on 4 of 9 pull requests, worse on 1." } : null }),
+    ],
+    allowed_models: allowed,
+    gathering: 2,
+  };
+  if (kind === "sparse") {
+    return {
+      summary: "2 experiments: 2 still gathering results.",
+      verdict_needs: 8,
+      agents: [
+        {
+          ...reviewer,
+          now: "The standard way on Sonnet 5.5",
+          standard: { ...reviewer.standard, kept_rate: 0.58, settled: 12, results: 14, line: "The standard way kept 58% of 12 settled results." },
+          ways: [gatheringRow("evidence_first", "Evidence first", 1, "A verdict is likely in about 7 weeks at the current pace.")],
+          models: [gatheringRow("model_stronger", "Stronger model", 0, "No results in the last 4 weeks, so no estimate yet: it needs more of this work.", { kind: "model", model: "claude-opus-5-5", model_name: "Opus 5.5" })],
+          gathering: 2,
+        },
+      ],
+      second_reading: second,
+      settings_link: "/settings/models",
+    };
+  }
+  const coderRoute = "Sonnet 5.5 for small and medium tickets and Opus 5.5 for large tickets";
+  const coder = {
+    agent: "coder",
+    name: "Coding agent",
+    now: `The standard way on ${coderRoute}`,
+    pinned: false,
+    standard: { key: "standard", pinned: false, runs_on: coderRoute, kept_rate: 0.78, settled: 120, results: 126, tokens_per_result: 520000, line: "The standard way kept 78% of 120 settled results.", actions: { pin: true, unpin: false } },
+    ways: [
+      experiment({ key: "read_first", label: "Read first", state: "same", state_label: "No clear difference", headline: "Kept 82% of 40 settled results, against 78% of 120 for the standard way. 12% more tokens per result.", sure: "Too close to call (61% chance it is better).", progress: { have: 8, need: 8 }, numbers: { results: 42, settled: 40, kept: 33, kept_rate: 0.82, tokens_per_result: 580000, tries: 44, chance_better: 0.61, recent_results: 9 } }),
+      experiment({ key: "smallest_change", label: "Smallest change", state: "stopped", state_label: "Stopped", retired: true, headline: "Stopped: Read first did more of the work that lasted for the tokens it used, over 12 results against 40. 97% sure it is worse.", sure: "", progress: { have: 8, need: 8 }, numbers: { results: 12, settled: 12, kept: 6, kept_rate: 0.5, tokens_per_result: 430000, tries: 14, chance_better: 0.03, recent_results: 0 }, actions: { pin: false, unpin: false, stop: false, restore: true } }),
+    ],
+    models: [
+      experiment({ key: "model_stronger", label: "Stronger model", kind: "model", model: "claude-opus-5-5", model_name: "Opus 5.5", state: "worse", state_label: "Working worse", headline: "Kept 80% of 21 settled results, against 78% of 120 for the standard way. 140% more tokens per result.", sure: "Very likely worse (96% sure).", note: "Tried on small and medium tickets only: the standard way already runs on Opus 5.5 for the rest.", progress: { have: 8, need: 8 }, numbers: { results: 22, settled: 21, kept: 17, kept_rate: 0.8, tokens_per_result: 1250000, tries: 25, chance_better: 0.04, recent_results: 5 } }),
+      gatheringRow("model_lighter", "Lighter model", 4, "A verdict is likely in about 4 weeks at the current pace.", { kind: "model", model: "claude-sonnet-5-5", model_name: "Sonnet 5.5", note: "Tried on large tickets only: the standard way already runs on Sonnet 5.5 for the rest." }),
+    ],
+    allowed_models: allowed,
+    gathering: 1,
+  };
+  const small = (agent: string, name: string, route: string, ways: unknown[], models: unknown[]) => ({
+    agent,
+    name,
+    now: `The standard way on ${route}`,
+    pinned: false,
+    standard: { key: "standard", pinned: false, runs_on: route, kept_rate: 0.7, settled: 20, results: 22, tokens_per_result: 300000, line: "The standard way kept 70% of 20 settled results.", actions: { pin: true, unpin: false } },
+    ways,
+    models,
+    allowed_models: models.length ? allowed : [],
+    gathering: ways.length + models.length,
+  });
+  return {
+    summary: "13 experiments: 1 working better, 1 working worse, 1 with no clear difference, 9 still gathering results, 1 stopped.",
+    verdict_needs: 8,
+    agents: [
+      reviewer,
+      coder,
+      small("feedback", "Follow-up work", coderRoute, [gatheringRow("read_first", "Read first", 2, "A verdict is likely in about 6 weeks at the current pace."), gatheringRow("smallest_change", "Smallest change", 3, "A verdict is likely in about 5 weeks at the current pace.")], [gatheringRow("model_stronger", "Stronger model", 1, "A verdict is more than 3 months away at the current pace.", { kind: "model", model: "claude-opus-5-5", model_name: "Opus 5.5" })]),
+      small("alert_fix", "Alert and log fixes", coderRoute, [gatheringRow("read_first", "Read first", 1, "No results in the last 4 weeks, so no estimate yet: it needs more of this work.")], []),
+      small("planner", "Planner", "Sonnet 5.5", [gatheringRow("fewest_tasks", "Fewest tasks", 3, "A verdict is likely in about 4 weeks at the current pace."), gatheringRow("name_every_file", "Name every file", 6, "A verdict is likely within a week at the current pace.")], []),
+    ],
+    second_reading: { enabled: true, daily_tokens: 200000, spent_today_tokens: 45500, line: "On: up to 200,000 tokens a day; 45,500 used today." },
+    settings_link: "/settings/models",
+  };
+}
+
 /** GET /api/learning/strategies for the overview: tried, too early, stopped and never tried. */
-export function strategyBoardFixture() {
+export function strategyBoardFixture(kind: "heavy" | "sparse" | "empty" = "heavy") {
   const row = (key: string, label: string, over: Record<string, unknown> = {}) => ({
-    key, label, proposed: false, retired: false, pinned: false, factor: 1, per_dollar: 0.4, spread: 0.1, settled: 20, provisional: 3, tries: 26, dollars: 18.5, under_sampled: false, why: "", model: null, chance_better: 0.5, verdict: "no_clear_difference", ...over,
+    key, label, proposed: false, retired: false, pinned: false, dimension: "way", factor: 1, settled: 20, provisional: 3, tries: 26, kept: 15, kept_of: 20, kept_rate: 0.75, tokens: 9400000, tokens_per_result: 410000, under_sampled: false, why: "", model: null, chance_better: 0.5, verdict: "no_clear_difference", ...over,
   });
   return {
     agents: [
-      { agent: "reviewer", frozen: false, strategies: [row("standard", "Standard"), row("evidence_first", "Evidence first", { factor: 1.6, per_dollar: 0.9, chance_better: 0.97, verdict: "better", tries: 60 }), row("focused", "Focused", { settled: 2, provisional: 1, tries: 4, under_sampled: true, chance_better: null, verdict: "too_early" })] },
-      { agent: "coder", frozen: false, strategies: [row("standard", "Standard"), row("smallest_change", "Smallest change", { tries: 31 }), row("read_first", "Read first", { retired: true, factor: 0.5, verdict: "stopped", chance_better: 0.02, why: "Less kept per dollar over 14 results.", tries: 14 }), row("read_callers_first", "Read callers first", { tries: 0, settled: 0, provisional: 0, under_sampled: true, verdict: "too_early", chance_better: null })] },
+      { agent: "reviewer", frozen: false, strategies: [row("standard", "Standard"), row("evidence_first", "Evidence first", { factor: 1.6, kept: 34, kept_of: 46, kept_rate: 0.74, chance_better: 0.97, verdict: "better", tries: 60 }), row("focused", "Focused", { settled: 2, provisional: 1, tries: 4, under_sampled: true, chance_better: null, verdict: "too_early" })] },
+      { agent: "coder", frozen: false, strategies: [row("standard", "Standard"), row("smallest_change", "Smallest change", { tries: 31 }), row("read_first", "Read first", { retired: true, factor: 0.5, verdict: "stopped", chance_better: 0.02, why: "Stopped: Smallest change did more of the work that lasted for the tokens it used, over 14 results against 31. 98% sure it is worse.", tries: 14 }), row("read_callers_first", "Read callers first", { tries: 0, settled: 0, provisional: 0, under_sampled: true, verdict: "too_early", chance_better: null })] },
       { agent: "planner", frozen: false, strategies: [row("standard", "Standard"), row("fewest_tasks", "Fewest tasks", { tries: 0, settled: 0, provisional: 0, under_sampled: true, verdict: "too_early", chance_better: null })] },
     ],
+    trying: tryingFixture(kind),
     frozen: false,
     freeze: { change: "", reason: "" },
     can_manage: true,
-    check: { judged: 30, checked: 30, disagreed: 3, outranked: 1, contradicted: 0, rate: 0.1, tolerance: 0.25, sample_share: 0.1, judge: { enabled: true, daily_usd: 2, spent_today_usd: 0.3, line: "Judged by a separate Claude model in a clean context." } },
-    attempts: { off: false, supported: false, lighter: { settled: 0, per_dollar: null }, stronger: { settled: 0, per_dollar: null }, line: "Two attempts: on when the record supports it. No pair has finished yet.", last: [] },
+    check: { judged: 30, checked: 30, disagreed: 3, outranked: 1, contradicted: 0, rate: 0.1, tolerance: 0.25, sample_share: 0.1, judge: { enabled: true, daily_tokens: 133000, spent_today_tokens: 20000, line: "Judged by a separate Claude model in a clean context." } },
+    attempts: { off: false, supported: false, lighter: { settled: 0 }, stronger: { settled: 0 }, line: "Two attempts: on when the record supports it. No pair has finished yet.", last: [] },
     rescore: { done: true, changed: 40 },
     proposals: [],
     ranges: { min_factor: 0.5, max_factor: 2 },
@@ -374,12 +515,15 @@ function strategiesFixture(o: { text: string }) {
     retired: false,
     pinned: false,
     factor: 1.35,
-    per_dollar: 0.64,
-    spread: 0.1,
+    dimension: "way",
     settled: 24,
     provisional: 3,
     tries: 31,
-    dollars: 52,
+    kept: 18,
+    kept_of: 24,
+    kept_rate: 0.75,
+    tokens: 9400000,
+    tokens_per_result: 410000,
     under_sampled: false,
     why: o.text,
     ...over,

@@ -8,7 +8,8 @@ import { StatusPill } from "@/components/status-pill";
 import { Skeleton } from "@/components/skeleton";
 import { ChevronRightIcon, CloudIcon } from "@/components/icons";
 import { focusRing, secondaryButton } from "@/components/ui";
-import { SETTINGS_GROUPS, offered, type SettingsItem } from "@/components/settings-items";
+import { SETTINGS_GROUPS, SETTINGS_TABS, offered, type SettingsItem } from "@/components/settings-items";
+import { entryAttention, showsHeading } from "@/components/settings-nav";
 import { isSelfHosted } from "@/lib/runtime-config";
 import { ROLE_LABEL, whoCan, type Role } from "@/lib/roles";
 import { builtInRoleFor, can } from "@/lib/capabilities";
@@ -24,8 +25,9 @@ export default function SettingsPage() {
     api.me().then(setMe).catch(() => setLoadError(true));
   }, []);
 
+  const visible = (i: SettingsItem) => !!me && can(me, i.view) && offered(i, isSelfHosted(), me.platform_admin === true);
   const groups = me
-    ? SETTINGS_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.navUnder && can(me, i.view) && offered(i, isSelfHosted(), me.platform_admin === true)) })).filter((g) => g.items.length > 0)
+    ? SETTINGS_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.navUnder && visible(i)) })).filter((g) => g.items.length > 0)
     : [];
   // The top bar's group crumb (Settings › Team) opens this page at its group,
   // once the groups the person may see have loaded.
@@ -39,8 +41,8 @@ export default function SettingsPage() {
   const attention = groups
     .flatMap((g) => g.items)
     .flatMap((item) => {
-      const s = item.status ? status[item.status] : undefined;
-      return s && (s.tone === "warning" || s.tone === "error") ? [{ item, s }] : [];
+      const s = entryAttention(item, status, visible);
+      return s ? [{ item, s }] : [];
     });
 
   return (
@@ -87,7 +89,7 @@ export default function SettingsPage() {
           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-warn-line bg-warn-soft">
             {attention.map(({ item, s }) => (
               <li key={item.href}>
-                <SettingsRow item={item} readOnly={!can(me, item.edit)} status={s} />
+                <SettingsRow item={item} readOnly={!can(me, item.edit)} status={s} tabs={tabsOf(item, visible)} />
               </li>
             ))}
           </ul>
@@ -97,13 +99,14 @@ export default function SettingsPage() {
       <div className="space-y-8">
         {groups.map((group) => (
           <section key={group.id} aria-labelledby={`settings-group-${group.id}`} className="scroll-mt-16">
-            <SectionHeading id={`settings-group-${group.id}`} className="mb-2">
+            {/* A group that is one entry of the same name (Your account) needs no heading over it. */}
+            <SectionHeading id={`settings-group-${group.id}`} className={showsHeading(group) ? "mb-2" : "sr-only"}>
               {group.label}
             </SectionHeading>
             <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
               {group.items.map((item) => (
                 <li key={item.href} className="min-w-0">
-                  <SettingsRow item={item} readOnly={!can(me, item.edit)} status={item.status ? status[item.status] : undefined} />
+                  <SettingsRow item={item} readOnly={!can(me, item.edit)} status={item.status ? status[item.status] : undefined} tabs={tabsOf(item, visible)} />
                 </li>
               ))}
             </ul>
@@ -117,7 +120,18 @@ export default function SettingsPage() {
   );
 }
 
-function SettingsRow({ item, readOnly, status }: { item: SettingsItem; readOnly: boolean; status?: ItemStatus }) {
+/** The pages inside an entry, by name ("Notifications, Security"), when it has more than one. */
+function tabsOf(item: SettingsItem, visible: (i: SettingsItem) => boolean): string[] {
+  if (!item.tabs) return [];
+  const own = (href: string) => SETTINGS_GROUPS.flatMap((g) => g.items).find((i) => i.href === href);
+  const names = SETTINGS_TABS[item.tabs].filter((t) => {
+    const i = own(t.href);
+    return !i || visible(i);
+  }).map((t) => t.label);
+  return names.length > 1 ? names : [];
+}
+
+function SettingsRow({ item, readOnly, status, tabs = [] }: { item: SettingsItem; readOnly: boolean; status?: ItemStatus; tabs?: string[] }) {
   return (
     <Link
       href={item.href}
@@ -136,6 +150,12 @@ function SettingsRow({ item, readOnly, status }: { item: SettingsItem; readOnly:
           )}
         </span>
         <span className="block text-sm text-fg-muted">{item.description}</span>
+        {tabs.length > 0 && (
+          <span className="mt-0.5 block text-xs text-fg-muted" data-testid="settings-row-tabs">
+            <span className="sr-only">Pages: </span>
+            {tabs.join(" · ")}
+          </span>
+        )}
         {status && (
           <span className="mt-1.5 flex sm:hidden">
             <span title={status.title} className="min-w-0 max-w-full"><StatusPill tone={status.tone}>{status.text}</StatusPill></span>

@@ -180,6 +180,8 @@ interface Backend {
   live: LiveRow[];
   /** The backend has no live endpoint yet (404). */
   noLive: boolean;
+  /** `synced_at` in GET /api/reviewer/live's answer; undefined leaves it out (an older backend). */
+  syncedAt?: string;
   /** Extra reviews listed before the fixtures (a review that just finished). */
   newReviews: ReturnType<typeof review>[];
   /** What GET /api/skills/used answers. */
@@ -236,7 +238,8 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       if (db.noLive) return route.fulfill({ status: 404, body: "" });
       if (db.empty) return json(route, { prs: [] });
       const repo = url.searchParams.get("repo");
-      return json(route, { prs: repo ? db.live.filter((r) => r.repo === repo) : db.live });
+      const prs = repo ? db.live.filter((r) => r.repo === repo) : db.live;
+      return json(route, db.syncedAt === undefined ? { prs } : { prs, synced_at: db.syncedAt });
     }
     if (p === "/api/reviewer/review") {
       if (db.failDetail) return json(route, { error: "boom" }, 500);
@@ -359,6 +362,53 @@ test("the reviewer list shows one row per PR: title first, verdict as a badge, w
   await expect(page.getByRole("button", { name: "Review a PR…" })).toBeVisible();
   await shot(page, "audit-reviewer-list");
   expect(errors).toEqual([]);
+});
+
+test("a PR merged by a person leaves Waiting, and the page says when it last checked GitHub", async ({ page }) => {
+  const errors = watchConsole(page);
+  // The gate was waiting on a person's approval when a person squash merged
+  // it: done, with who merged it. The other one's check passed since its
+  // gate last looked: it reads passing. A merge the gate made names nobody.
+  const live = livePrs().map((r) =>
+    r.pr_number === 101
+      ? { ...r, status: "merged", group: "done", gate: { ...(r.gate as object), state: "merged", merged_by: "a-person" } }
+      : r.pr_number === 96
+        ? {
+            ...r,
+            status: "waiting_people",
+            gate: {
+              ...(r.gate as object),
+              state: "waiting_approval",
+              checklist: [{ mark: "done", text: "CoderHelm approved" }, { mark: "waiting", text: "Waiting for a person's approval" }, { mark: "done", text: "CI green" }],
+            },
+          }
+        : r,
+  );
+  await mockApi(page, { live, syncedAt: new Date(Date.now() - 3 * 60_000).toISOString() });
+  await page.goto("/reviewer");
+  const waiting = page.getByRole("region", { name: /Waiting/ });
+  const done = page.getByRole("region", { name: /Done/ });
+  await expect(waiting.getByTestId("reviewer-pr")).toHaveCount(1);
+  await expect(waiting.getByText("Faster checkout with a clearer receipt page")).toHaveCount(0);
+  const byPerson = done.getByTestId("reviewer-pr").filter({ hasText: "Faster checkout with a clearer receipt page" });
+  await expect(byPerson.getByText("Merged by @a-person")).toBeVisible();
+  await expect(byPerson.getByText(/Auto-merge armed/)).toHaveCount(0);
+  await expect(done.getByTestId("reviewer-pr").filter({ hasText: "Explain the cache expiry" }).getByText("Merged by auto-merge")).toBeVisible();
+  await expect(waiting.getByText("Auto-merge armed · waiting for 1 approval · CI passing")).toBeVisible();
+  await expect(page.getByTestId("reviewer-synced")).toHaveText("Checked against GitHub 3 min ago");
+  await shot(page, "audit-reviewer-synced");
+  expect(errors).toEqual([]);
+});
+
+test("a backend that never checked GitHub says so, and an older one says nothing", async ({ page }) => {
+  await mockApi(page, { syncedAt: "" });
+  await page.goto("/reviewer");
+  await expect(page.getByTestId("reviewer-synced")).toHaveText("Not checked against GitHub yet");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mockApi(page);
+  await page.reload();
+  await expect(page.getByRole("region", { name: /Waiting/ })).toBeVisible();
+  await expect(page.getByTestId("reviewer-synced")).toHaveCount(0);
 });
 
 test("PRs being reviewed now sit at the top with their live status", async ({ page }) => {

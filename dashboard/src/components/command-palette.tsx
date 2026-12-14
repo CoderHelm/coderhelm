@@ -146,7 +146,7 @@ function actionsFor(who: PaletteUser): (Entry & { need?: string })[] {
 const SETTINGS: { label: string; href: string; need?: string; keywords: string[] }[] = [
   { label: "Settings overview", href: "/settings", keywords: ["needs attention", "status"] },
   { label: "Instructions: conventions", href: "/settings/instructions", need: "agent_settings", keywords: ["prompt", "rules", "style"] },
-  { label: "Workflow and git conventions", href: "/settings/workflow", need: "agent_settings", keywords: ["branch", "commit", "pr title", "naming"] },
+  { label: "Pull requests and plans", href: "/settings/workflow", need: "agent_settings", keywords: ["branch", "commit", "pr title", "naming", "workflow", "git conventions"] },
   { label: "Instructions: rules", href: "/settings/guardrails", need: "agent_settings", keywords: ["guardrails", "limits", "safety", "files"] },
   { label: "Instructions: voice", href: "/settings/voice", need: "agent_settings", keywords: ["team voice", "tone", "writing"] },
   { label: "AI models", href: "/settings/models", need: "model_provider", keywords: ["model", "llm"] },
@@ -157,13 +157,13 @@ const SETTINGS: { label: string; href: string; need?: string; keywords: string[]
   { label: "AWS accounts", href: "/settings/integrations/aws", need: "view_integrations", keywords: ["cloud", "role"] },
   { label: "Reviewer settings", href: "/reviewer/config", need: ANY_CHANGE, keywords: ["review label", "auto-merge", "release notes"] },
   { label: "Stale pull request settings", href: "/reviewer/stale?view=settings", need: ANY_CHANGE, keywords: ["stale", "close", "inactive", "dry run", "exempt"] },
-  { label: "Alert routes", href: "/settings/alerts", need: "view_alerts", keywords: ["alarm", "sns", "topic"] },
+  { label: "Alert routes", href: "/alerts/routes", need: "view_alerts", keywords: ["alarm", "sns", "topic"] },
   { label: "Infrastructure vulnerabilities", href: "/security/infrastructure", keywords: ["aws", "ami", "kernel", "eks", "rds", "bulletin", "cve", "infrastructure"] },
   { label: "Security fixes policy", href: "/security/policy", keywords: ["cve", "advisory", "vulnerability", "dependabot", "deadline", "dependencies"] },
   { label: "Notifications", href: "/settings/notifications", keywords: ["email"] },
   { label: "Members and roles", href: "/settings/team", keywords: ["team", "people", "roles", "invite"] },
   { label: "Security", href: "/settings/security", keywords: ["security", "password", "two-factor", "mfa"] },
-  { label: "Token limit", href: "/settings/budget", need: ANY_CHANGE, keywords: ["budget", "usage", "cost"] },
+  { label: "Token limits", href: "/settings/budget", need: ANY_CHANGE, keywords: ["budget", "usage", "cost"] },
 ];
 
 // ── Context ──────────────────────────────────────────────────────────────

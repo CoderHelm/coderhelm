@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 import { Page, PageHeader, Section } from "@/components/page";
 import { Chip, ListError } from "@/components/list";
-import { Modal } from "@/components/modal";
+import { SidePanel } from "@/components/modal";
 import { Code } from "@/components/settings/code";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useToast } from "@/components/toast";
@@ -777,7 +777,7 @@ function BaseView() {
       )}
 
       {canManage && base && limits && (
-        <Modal open={settings} onOpenChange={setSettings} title="Knowledge base settings" wide>
+        <SidePanel open={settings} onOpenChange={setSettings} title="Knowledge base settings">
           <BaseForm
             key={base.updated_at}
             initial={{
@@ -796,15 +796,14 @@ function BaseView() {
             onCancel={() => setSettings(false)}
             onSubmit={save}
           />
-        </Modal>
+        </SidePanel>
       )}
 
       {editing && (
-        <Modal
+        <SidePanel size="xl"
           open
           onOpenChange={(o) => !o && setEditing(null)}
           title={`Choose ${KIND_LABEL[editing.source.kind]} pages`}
-          wide={editing.source.kind === "web" ? true : "xl"}
           footer={
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" className={secondaryButton} onClick={() => setEditing(null)}>
@@ -822,7 +821,7 @@ function BaseView() {
             value={editing.picked}
             onChange={(picked) => setEditing((e) => (e ? { ...e, picked } : e))}
           />
-        </Modal>
+        </SidePanel>
       )}
       <SyncLimits open={limitsOpen} onOpenChange={setLimitsOpen} onSaved={() => load()} />
     </Page>

@@ -568,11 +568,13 @@ test("a failed load offers a retry", async ({ page }) => {
   await expect(page.getByTestId("integration-github")).toBeVisible();
 });
 
-test("the old Plugins address leads to Connections", async ({ page }) => {
+test("the old Plugins and Connected accounts addresses lead to the MCP servers in Integrations", async ({ page }) => {
   await mockApi(page);
-  await page.goto("/settings/plugins");
-  await expect(page).toHaveURL(/\/connections\/?$/);
-  await expect(page.getByTestId("topbar")).toContainText("Connected accounts");
+  for (const old of ["/settings/plugins", "/connections"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/settings\/integrations\/?#mcp-servers$/);
+    await expect(page.getByTestId("topbar")).toContainText("Integrations");
+  }
 });
 
 test("your websites: an admin adds and removes domains, and a bad entry says why", async ({ page }) => {

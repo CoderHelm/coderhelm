@@ -117,10 +117,17 @@ test("a secret is refused with the reason", async ({ page }) => {
   await expect(page.getByTestId("codegen-env-error")).toContainText("looks like a secret");
 });
 
-test("the repositories list links each repo to its codegen environment", async ({ page }) => {
+test("a repository's panel opens its codegen environment in place", async ({ page }) => {
   await mockApi(page);
   await page.goto("/settings/repos");
-  await expect(page.getByRole("link", { name: "Codegen environment" })).toHaveAttribute("href", "/settings/repos/codegen?repo=your-team%2Fweb");
+  await page.getByRole("button", { name: /^your-team\/web:/ }).click();
+  const panel = page.getByTestId("repo-panel");
+  await expect(panel.getByTestId("repo-codegen")).toContainText("SANITY_STUDIO_DATASET");
+  await panel.getByRole("button", { name: "Change codegen environment for your-team/web" }).click();
+  await expect(panel.getByTestId("codegen-env-form")).toBeVisible();
+  await expect(panel.getByRole("textbox", { name: "Name" }).first()).toHaveValue("SANITY_STUDIO_DATASET");
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByTestId("repo-codegen")).toBeVisible();
 });
 
 test("members don't get the settings page", async ({ page }) => {

@@ -357,6 +357,33 @@ export interface ForYou {
   sources: { name: string; read: "ok" | "failed" | "off" | "old"; detail: string }[];
   /** Set on the page only: built from the other endpoints because the backend is older. */
   fallback?: boolean;
+  /** The page's order as the server made it: what to do next, the groups and counts (an older backend sends none). */
+  order?: ServerOrder;
+  /** Set on the page only: rows added after the server's answer (plans, findings or stuck work it didn't have). */
+  extra_rows?: number;
+}
+
+/** One of your rows in the server's order: the row, the copies it stands for, its group. */
+export interface ServerRow {
+  item: NeedItem;
+  more: NeedItem[];
+  group: "answer" | "unblock" | "fix" | "reviews" | "security";
+  group_title?: string;
+}
+
+/**
+ * The server's order of the page (GET /api/foryou `next`, `groups`, `counts`,
+ * `folded`), made by the same code the MCP server's for_you tool answers with.
+ */
+export interface ServerOrder {
+  next: (ServerRow & { why: string }) | null;
+  groups: (
+    | { key: "yours"; title: string; count: number; items: ServerRow[]; bundles: { id: "security"; count: number; title: string; action: { label: string; href: string }; since: string | null; keys: string[] }[] }
+    | { key: "waiting"; title: string; count: number; items: WaitingItem[]; summaries: WaitingSummary[] }
+    | { key: "working"; title: string; count: number; lead?: string; items: ({ kind: "run"; work: Work } | { kind: "pr"; item: WaitingItem })[] }
+  )[];
+  counts: { needs: number; waiting: number; working: number; status: string };
+  folded: { key: string; title: string; summary: string; count: number; items?: NeedItem[]; stale?: NeedItem[] }[];
 }
 
 export const DEFAULT_LAYOUT: Layout = { order: SECTIONS.map((s) => s.key), rail: RAIL.map((r) => r.key), hidden: [], landing: "" };
@@ -491,6 +518,7 @@ export function withExtras(base: ForYou, decisions: Decisions | null, stuck: Stu
   }
   r.header.needs += added;
   r.stats.waiting_on_you.count += added;
+  r.extra_rows = added;
   return r;
 }
 

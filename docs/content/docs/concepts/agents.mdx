@@ -23,6 +23,17 @@ Choose the models on **AI Models** (admins only). The models on offer are Claude
 
 Before each call, every agent asks your team's [agent permissions](/concepts/agent-permissions). The answer is allow, ask or deny. An ask waits for a person to approve it.
 
+## How CoderHelm works by default
+
+These rules are built in for every team and repository. The planner plans by them, the coder follows them, and the reviewer checks them on every pull request, CoderHelm's and your team's.
+
+- **Data problems are fixed where the data comes from.** When a record from another system should not show anywhere, CoderHelm excludes it in the sync or import that brings it in, not with a filter in the website. It filters in the website only when the ticket is about how the website shows something. When the plan says the problem is upstream and a change filters it in the website instead, the reviewer leaves a note.
+- **A record is hidden by its ID.** Never by the shape of its schedule, its duration, a name pattern or a missing field, which also match real records. When the ticket names the record to hide and a change hides it by such a guess, the reviewer holds the merge and names a real record the guess would hide too.
+- **Results are never filtered after the API paginated them.** A page with a hidden item shows fewer rows than its size and the counts are wrong, so hiding goes in the query or upstream. A change that filters a page of fetched results is held by the reviewer.
+- **A change the plan puts in another repository gets its own pull request.** CoderHelm opens pull requests in every connected repository the plan names, linked in merge order. When it can't open one, the description's first line says **Not finished:** with the repository and what it still needs, the run page and **For you** show the same line, and the pull request stays a draft.
+- **A formatter runs only on the lines the change makes.** Formatting of lines the change doesn't otherwise touch is put back before the commit. Where your CI checks a file's formatting, the formatter's lines right next to the change stay; anywhere else, all formatting goes back.
+- **Descriptions are short.** Problem, Changes, Risk and Verification, a few lines each, then one collapsed **Notes and open items** section. Surveys, run notes, evidence and the plan are on the run page, which the description links. A repository's pull request template still sets the headings.
+
 ## Team agents
 
 Your team can add its own agents, written as Markdown files in a skill repo. A team agent is a specialist the main agents can ask, for example "the payments expert". Team agents answer questions with read-only tools; they never write code. See [Skills](/concepts/skills#agents).

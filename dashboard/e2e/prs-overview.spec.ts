@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockOverview } from "./prs-overview-mock";
 import { oldAnswer, overview, rows, SCENARIOS, type Scenario } from "./prs-overview-data";
-import { countsAgree } from "../src/app/prs/overview/model";
+import { countsAgree, durWords } from "../src/app/prs/overview/model";
 
 // The Pull requests overview: one headline, the groups biggest lever first,
 // the forgotten in one line, the insights (trends behind a click), the age chart and
@@ -17,11 +17,10 @@ async function open(page: Page, s: Scenario, size: { width: number; height: numb
   return db;
 }
 
-/** The trend cards wait behind "Trends" under the insights. */
+/** The trend cards are open under the insights, never behind a click. */
 async function openTrends(page: Page) {
-  const t = page.getByTestId("trends-toggle");
-  await t.click();
-  await expect(t).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("overview-trends")).toBeVisible();
+  await expect(page.getByTestId("trends-toggle")).toHaveCount(0);
 }
 
 test("the fixtures, written by the server, agree with themselves and with the list", () => {
@@ -249,7 +248,15 @@ test("merged and kept: the number, the change, CoderHelm's share, each week on h
   await expect(page.getByTestId("kept-detail").locator("p")).toHaveCount(2);
   await expect(page.getByTestId("kept-detail")).toContainText(k.detail.split(". ")[0]);
   await expect(page.getByTestId("speed-first").first()).toBeVisible();
-  await expect(page.getByTestId("speed-people")).toHaveAttribute("title", /9 in 10 within/);
+  // Plain words under each bar, wrapping, never only in a tooltip.
+  const sp = k.speed!.people!;
+  const words = page.getByTestId("speed-people").getByTestId("speed-words");
+  await expect(words).toContainText(`Usually merged within ${durWords(sp.half_secs)} (the middle pull request). Most (9 in 10) within ${durWords(sp.p90_secs)}.`);
+  await expect(words).toContainText(`First review by a person: usually within ${durWords(sp.first_review_secs)}`);
+  await expect(words).toContainText(`Out of ${sp.merged} merged in the last ${k.speed!.days} days.`);
+  expect((await page.getByTestId("kept-speed").innerText()).toLowerCase()).not.toContain("half");
+  const clipped = await words.evaluate((el) => Array.from(el.querySelectorAll("p")).some((p) => p.scrollWidth > p.clientWidth + 1));
+  expect(clipped).toBe(false);
 });
 
 test("merged and kept, too little history: it says so and draws the weeks it has", async ({ page }) => {
@@ -320,6 +327,31 @@ test("an older backend's answer reads as not served yet, never a broken page", a
   await expect(page.getByTestId("overview-not-served")).toBeVisible();
 });
 
+test("the age chart's legend matches its marks: the same shape in the same colour, for every group drawn", async ({ page }) => {
+  await open(page, "normal");
+  const card = page.getByTestId("ages-card");
+  await expect(card.getByTestId("age-dot").first()).toBeAttached();
+  // Each mark and each legend key as "<status> <shape> <colour>".
+  const read = (loc: import("@playwright/test").Locator, attr: string) =>
+    loc.evaluateAll(
+      (els, a) =>
+        els.map((el) => {
+          const s = el.querySelector("[data-shape]")!;
+          return [el.getAttribute(a)!, `${s.getAttribute("data-shape")} ${getComputedStyle(s).color}`] as const;
+        }),
+      attr,
+    );
+  const marks = await read(card.getByTestId("age-dot"), "data-status");
+  const keys = new Map(await read(card.locator("[data-legend-status]"), "data-legend-status"));
+  expect(marks.length).toBeGreaterThan(0);
+  for (const [status, mark] of marks) expect(keys.get(status), `${status}'s legend`).toBe(mark);
+  // The bar's key is the bar's own segment colour.
+  const bar = page.getByTestId("overview-bar");
+  const segs = await bar.locator("[aria-hidden=true] > div").evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+  const swatches = await bar.locator("[data-swatch]").evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+  expect(swatches).toEqual(segs);
+});
+
 test("the age chart: every dot names its pull request and opens it, by keyboard too", async ({ page }) => {
   const o = overview("normal");
   await open(page, "normal");
@@ -375,8 +407,8 @@ test("insights: a headline, its evidence and what would help, each opening its p
   }
   // No person is named as the cause of a change.
   await expect(page.getByTestId("overview-insights")).not.toContainText(" gave ");
-  // No scorecards and no verdict chips on the face of the section.
-  await expect(page.getByTestId("better-rate")).toHaveCount(0);
+  // No scorecards or verdict chips inside the insights.
+  await expect(page.getByTestId("overview-insights").getByTestId("better-rate")).toHaveCount(0);
   await expect(page.getByTestId("overview-insights")).not.toContainText("Worse");
   const first = ins.items[0];
   const toggle = items.first().getByTestId("insight-toggle");
@@ -392,21 +424,56 @@ test("insights: a headline, its evidence and what would help, each opening its p
   await expect(items.first().getByTestId("insight-prs")).toContainText(first.prs[0].note);
   await toggle.click();
   await expect(items.first().getByTestId("insight-prs")).toHaveCount(0);
-  // The wait that grew carries its small week by week line.
-  const spark = ins.items.findIndex((x) => (x.spark?.length ?? 0) > 2);
-  if (spark >= 0) await expect(items.nth(spark).getByTestId("insight-spark")).toHaveAttribute("aria-label", /latest week/);
-  // The trends are one click away, closed until asked.
-  await expect(page.getByTestId("trends-panel")).toHaveCount(0);
+  // The trends are open below, never behind a click.
   await openTrends(page);
   await expect(page.getByTestId("better-rate")).toBeVisible();
+  await expect(page.getByTestId("better-speed")).toBeVisible();
+  await expect(page.getByTestId("better-open")).toBeVisible();
 });
 
-test("insights: nothing unusual is said in one line, with the trends still behind a click", async ({ page }) => {
+test("insights: nothing unusual is said in one line, with the trends still open", async ({ page }) => {
   await mockOverview(page, () => ({ ...overview("normal"), insights: { days: 30, items: [], empty: "Nothing unusual in the last 30 days." } }));
   await page.goto("/prs/overview?org=acme");
   await expect(page.getByTestId("insights-empty")).toHaveText("Nothing unusual in the last 30 days.");
   await expect(page.getByTestId("insight")).toHaveCount(0);
-  await expect(page.getByTestId("trends-toggle")).toBeVisible();
+  await openTrends(page);
+});
+
+test("insights: every one leads with its figure and draws its chart, with the week and value on hover", async ({ page }) => {
+  const ins = overview("normal").insights!;
+  await open(page, "normal");
+  const items = page.getByTestId("insight");
+  for (const [i, it] of ins.items.entries()) {
+    const row = items.nth(i);
+    const f = it.figure!;
+    await expect(row.getByTestId("insight-figure")).toContainText(f.now_label);
+    if (f.was != null) await expect(row.getByTestId("insight-figure")).toContainText("vs ");
+    expect(it.chart, it.kind).toBeTruthy();
+    await expect(row.getByTestId("insight-chart")).toHaveAttribute("data-kind", it.chart!.kind);
+    await expect(row.getByTestId("insight-chart").locator("svg[role=img]")).toHaveAttribute("aria-label", new RegExp(it.chart!.series[0].points.length > 3 ? "Week of" : it.chart!.series[0].points[0].label));
+    await expect(row.getByTestId("insight-last")).toBeVisible();
+    if (it.chart!.series.length > 1) {
+      for (const s of it.chart!.series) await expect(row.getByTestId("insight-legend")).toContainText(s.name);
+    }
+  }
+  // Hovering a week names it and its value.
+  const hit = items.first().getByTestId("insight-chart-hit");
+  await hit.nth((await hit.count()) - 1).hover();
+  await expect(page.getByTestId("insight-tip")).toContainText(/Week of|months|year/);
+  // The figure reads first: bigger than the headline sentence.
+  const big = await items.first().getByTestId("insight-figure").locator("span").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const head = await items.first().getByTestId("insight-headline").evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(big).toBeGreaterThan(head);
+});
+
+test("trends: each month of how fast pull requests merge names its value, and on hover says how many merged", async ({ page }) => {
+  const s = overview("normal").better.speed!;
+  await open(page, "normal");
+  const rows = page.getByTestId("better-speed").getByTestId("speed-row");
+  await expect(rows).toHaveCount(s.series.length);
+  for (const [i, x] of s.series.entries()) await expect(rows.nth(i)).toContainText(x.label);
+  await rows.first().hover();
+  await expect(page.getByTestId("speed-tip")).toContainText(`${s.series[0].merged} merged`);
 });
 
 for (const w of [1440, 390] as const) {

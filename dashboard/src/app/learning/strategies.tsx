@@ -11,9 +11,9 @@ import { smallSecondaryButton } from "@/components/ui";
 
 // The strategy board: every agent that does work, each way it can do that
 // work (a strategy), the budget factor it has earned (0.5x to 2x of its base
-// budget, never past the team's limits), its settled value per dollar, how
-// many results are settled and how many are still provisional, and why it
-// moved. Admins retire, restore and pin a strategy, and lift a hold the
+// budget, never past the team's limits), how much of its work was kept and
+// the tokens a result used, how many results are settled and how many are
+// still provisional, and why it moved. Admins retire, restore and pin a strategy, and lift a hold the
 // independent check put on every factor. GET /api/learning/strategies.
 
 const AGENT: Record<string, string> = {
@@ -27,8 +27,16 @@ const AGENT: Record<string, string> = {
 };
 const agentName = (a: string) => AGENT[a] ?? a.replace(/_/g, " ");
 
+/** A model id as people say it: claude-sonnet-5-5 is "Sonnet 5.5" (the same rule as the gateway's `models::model_name`). */
+export function modelName(id: string): string {
+  const m = /^claude-([a-z]+)((?:-\d{1,2})+)(?:-\d{8})?$/.exec(id);
+  if (!m) return id;
+  return `${m[1].charAt(0).toUpperCase()}${m[1].slice(1)} ${m[2].slice(1).split("-").join(".")}`;
+}
 const factorText = (f: number) => `${f.toFixed(2).replace(/0$/, "")}x`;
-const perDollar = (v: number | null) => (v == null ? "no results yet" : `${v >= 0 ? "" : "−"}${Math.abs(v).toFixed(2)} per $1`);
+/** Tokens in short: 12,400 or 1.2M. */
+export const tokensText = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M` : n >= 10_000 ? `${Math.round(n / 1000)}k` : Math.round(n).toLocaleString());
+const keptText = (s: StrategyRow) => (s.kept_rate == null || !s.kept_of ? "no settled results yet" : `${Math.round(s.kept_rate * 100)}% of ${s.kept_of}`);
 
 function stateOf(s: StrategyRow): { label: string; tone: "success" | "neutral" | "warning" | "error" } {
   if (s.retired) return { label: "Retired", tone: "error" };
@@ -57,11 +65,15 @@ function Row({ agent, s, canManage, busy, onAct }: { agent: string; s: StrategyR
         </div>
         <div>
           <dt className="text-xs text-fg-muted">Model</dt>
-          <dd className="text-fg [overflow-wrap:anywhere]" data-testid={`model-${agent}-${s.key}`}>{s.model ?? "The step's own route"}</dd>
+          <dd className="text-fg [overflow-wrap:anywhere]" data-testid={`model-${agent}-${s.key}`}>{s.model ? modelName(s.model) : "Your settings' model for the step"}</dd>
         </div>
         <div>
-          <dt className="text-xs text-fg-muted">Value per dollar</dt>
-          <dd className="tabular-nums text-fg">{perDollar(s.per_dollar)}</dd>
+          <dt className="text-xs text-fg-muted">Kept</dt>
+          <dd className="tabular-nums text-fg" data-testid={`kept-${agent}-${s.key}`}>{keptText(s)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-fg-muted">Tokens per result</dt>
+          <dd className="tabular-nums text-fg">{s.tokens_per_result == null ? "not known yet" : tokensText(s.tokens_per_result)}</dd>
         </div>
         <div>
           <dt className="text-xs text-fg-muted">Results</dt>
@@ -150,8 +162,21 @@ export function StrategyBoardSection() {
     }
   };
 
-  const [dollars, setDollars] = useState("");
-  const saveJudge = async (body: { enabled?: boolean; daily_usd?: number }) => {
+  const [judgeTokens, setJudgeTokens] = useState("");
+  const [secondTokens, setSecondTokens] = useState("");
+  const saveSecond = async (body: { enabled?: boolean; daily_tokens?: number }) => {
+    setBusy(true);
+    try {
+      await api.setSecondReading(body);
+      setSecondTokens("");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The request failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveJudge = async (body: { enabled?: boolean; daily_tokens?: number }) => {
     setBusy(true);
     try {
       await api.setJudge(body);
@@ -200,7 +225,7 @@ export function StrategyBoardSection() {
     <Section
       title="Strategies and earned budget"
       id="strategies"
-      description="Each way an agent can do its work competes on what its results are worth per dollar. A strategy that delivers earns up to twice its base budget, one that does not earns half, and one that is clearly worse than the best is retired. Only what people, CI, merges that stay, reverts and incidents did counts."
+      description="Each way an agent can do its work competes on how much of its work your team keeps for the tokens it uses. A strategy that delivers earns up to twice its base budget, one that does not earns half, and one that is clearly worse than the best is retired. Only what people, CI, merges that stay, reverts and incidents did counts."
     >
       {error ? (
         <Callout
@@ -251,7 +276,7 @@ export function StrategyBoardSection() {
           {check?.judge && (
             <div className="min-w-0 text-sm text-fg-muted" data-testid="judge-setting" data-enabled={check.judge.enabled ? "yes" : "no"}>
               <p className="[overflow-wrap:anywhere]">
-                {check.judge.line} Its budget is ${check.judge.daily_usd.toFixed(2)} a day; ${check.judge.spent_today_usd.toFixed(2)} used today.
+                {check.judge.line} Its budget is about {tokensText(check.judge.daily_tokens)} tokens a day; about {tokensText(check.judge.spent_today_tokens)} used today.
                 {(check.outranked ?? 0) > 0 ? ` ${check.outranked} of its "no" answers were outranked by what CI and people did.` : ""}
               </p>
               {board.can_manage && (
@@ -260,19 +285,48 @@ export function StrategyBoardSection() {
                     {check.judge.enabled ? "Turn the judge off" : "Turn the judge on"}
                   </button>
                   <label className="flex items-center gap-2 text-xs">
-                    Daily budget in dollars
+                    Daily budget in tokens
                     <input
                       type="number"
                       min={0}
-                      step="0.5"
-                      className="w-20 rounded border border-line bg-surface px-2 py-1 text-fg"
-                      value={dollars}
-                      placeholder={String(check.judge.daily_usd)}
-                      onChange={(e) => setDollars(e.target.value)}
+                      step="10000"
+                      className="w-28 rounded border border-line bg-surface px-2 py-1 text-fg"
+                      value={judgeTokens}
+                      placeholder={String(check.judge.daily_tokens)}
+                      onChange={(e) => setJudgeTokens(e.target.value)}
                     />
                   </label>
-                  <button type="button" className={smallSecondaryButton} disabled={busy || dollars === "" || Number.isNaN(Number(dollars))} onClick={() => void saveJudge({ daily_usd: Number(dollars) })}>
+                  <button type="button" className={smallSecondaryButton} disabled={busy || judgeTokens === "" || !Number.isInteger(Number(judgeTokens)) || Number(judgeTokens) < 0} onClick={() => void saveJudge({ daily_tokens: Number(judgeTokens) })}>
                     Save budget
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {board.trying?.second_reading && (
+            <div className="min-w-0 text-sm text-fg-muted" id="second-reading" data-testid="second-reading-setting" data-enabled={board.trying.second_reading.enabled ? "yes" : "no"}>
+              <p className="[overflow-wrap:anywhere]">
+                Second readings for the reviewer: {board.trying.second_reading.line} When on, CoderHelm takes a pull request whose review already has outcomes and reads the same diff twice, the standard way and one way or model it is trying, without posting anything. Both readings are scored against what your team did on the real review, so an experiment gets a verdict in days instead of weeks. It uses your own model tokens, counts in your daily limit, and stops at its own daily cap.
+              </p>
+              {board.can_manage && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button type="button" className={smallSecondaryButton} disabled={busy} onClick={() => void saveSecond({ enabled: !board.trying?.second_reading?.enabled })} data-testid="second-reading-toggle">
+                    {board.trying.second_reading.enabled ? "Turn second readings off" : "Turn second readings on"}
+                  </button>
+                  <label className="flex items-center gap-2 text-xs">
+                    Daily cap in tokens
+                    <input
+                      type="number"
+                      min={0}
+                      step="10000"
+                      className="w-28 rounded border border-line bg-surface px-2 py-1 text-fg"
+                      value={secondTokens}
+                      placeholder={String(board.trying.second_reading.daily_tokens)}
+                      onChange={(e) => setSecondTokens(e.target.value)}
+                    />
+                  </label>
+                  <button type="button" className={smallSecondaryButton} disabled={busy || secondTokens === "" || !Number.isInteger(Number(secondTokens)) || Number(secondTokens) < 0} onClick={() => void saveSecond({ daily_tokens: Number(secondTokens) })}>
+                    Save cap
                   </button>
                 </div>
               )}
@@ -286,7 +340,7 @@ export function StrategyBoardSection() {
                   ? "turned off by an admin."
                   : board.attempts.supported
                     ? "the record supports it, so CoderHelm may try a risky ticket twice on the lighter model and keep the one CI and people prefer. Each attempt gets half of the earned budget."
-                    : "not used yet. It switches on only when the record shows two lighter attempts paying per dollar."}
+                    : "not used yet. It switches on only when the record shows two lighter attempts doing better for the tokens they use."}
               </p>
               {board.attempts.line && (
                 <p className="mt-1 [overflow-wrap:anywhere]" data-testid="attempts-line">

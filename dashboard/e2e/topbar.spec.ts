@@ -38,8 +38,8 @@ test("the trail names where you are, ending on the current page", async ({ page 
   await mockDemoApi(page);
   const cases: { url: string; trail: string[] }[] = [
     { url: "/settings/security", trail: ["your-team", "Settings", "Your account", "Security"] },
-    { url: "/settings/guardrails", trail: ["your-team", "Settings", "How CoderHelm works", "Instructions", "Rules"] },
-    { url: "/settings/integrations/jira", trail: ["your-team", "Settings", "Integrations and data", "Integrations", "Jira"] },
+    { url: "/settings/guardrails", trail: ["your-team", "Settings", "Agents", "Instructions", "Rules"] },
+    { url: "/settings/integrations/jira", trail: ["your-team", "Settings", "Connections", "Integrations", "Jira"] },
     { url: "/", trail: ["your-team", "Runs"] },
     { url: `/runs/detail?id=${RUN_ID}`, trail: ["your-team", "Runs", "Show stock on the product page"] },
     { url: `/reviewer/detail?sk=${encodeURIComponent(REVIEW_SK)}`, trail: ["your-team", "Reviewer", "web #130"] },

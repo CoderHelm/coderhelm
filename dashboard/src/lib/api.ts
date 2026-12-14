@@ -732,7 +732,7 @@ export const api = {
   /** Pin one variant for an agent (admin), or `null` to let results choose again. */
   pinVariant: (agent: string, arm: string | null) =>
     request<{ ok: boolean }>("/api/learning/pin", { method: "POST", body: JSON.stringify({ agent, arm }) }),
-  /** The strategy board: every agent's strategies, their budget factors and results per dollar. */
+  /** The strategy board: every agent's strategies, their budget factors, how much of their work was kept and the tokens it used, and the "What it's trying now" view. */
   getStrategies: () => request<StrategyBoard>("/api/learning/strategies"),
   /** Retire a strategy (admin); the allocator stops picking it. */
   retireStrategy: (agent: string, strategy: string) =>
@@ -742,8 +742,11 @@ export const api = {
     request<{ restored: boolean }>("/api/learning/strategies/restore", { method: "POST", body: JSON.stringify({ agent, strategy }) }),
   /** Lift the hold the independent check put on every budget factor (admin). */
   /** The independent judge's setting (admin). */
-  setJudge: (body: { enabled?: boolean; daily_usd?: number }) =>
-    request<{ enabled: boolean; daily_usd: number }>("/api/settings/judge", { method: "PUT", body: JSON.stringify(body) }),
+  setJudge: (body: { enabled?: boolean; daily_tokens?: number }) =>
+    request<{ enabled: boolean }>("/api/settings/judge", { method: "PUT", body: JSON.stringify(body) }),
+  /** Second readings (admin): off by default, with a daily token cap. */
+  setSecondReading: (body: { enabled?: boolean; daily_tokens?: number }) =>
+    request<{ enabled: boolean; daily_tokens: number }>("/api/settings/second-reading", { method: "PUT", body: JSON.stringify(body) }),
   /** The two attempts switch (admin): off always wins. */
   setTwoAttempts: (off: boolean) =>
     request<{ off: boolean }>("/api/settings/two-attempts", { method: "PUT", body: JSON.stringify({ off }) }),
@@ -1550,11 +1553,20 @@ export const api = {
   getReview: (sk: string) =>
     request<Review>(`/api/reviewer/review?sk=${encodeURIComponent(sk)}`),
   /** Where the reviewer is with each PR now (queued, reviewing, waiting for CI or people, merged…). */
-  listLivePrs: (repo?: string) => {
+  listLivePrs: (repo?: string) => api.listLive(repo).then((r) => r.prs),
+  /**
+   * The live rows and when the backend last read the waiting ones against
+   * GitHub (`synced_at`: "" when never, undefined from a backend that
+   * doesn't say).
+   */
+  listLive: (repo?: string) => {
     const params = new URLSearchParams();
     if (repo) params.set("repo", repo);
     const q = params.toString();
-    return request<{ prs?: LivePr[] }>(`/api/reviewer/live${q ? `?${q}` : ""}`).then((r) => r.prs ?? []);
+    return request<{ prs?: LivePr[]; synced_at?: string }>(`/api/reviewer/live${q ? `?${q}` : ""}`).then((r) => ({
+      prs: r.prs ?? [],
+      synced_at: r.synced_at,
+    }));
   },
   /**
    * Every open pull request in the team's installed repos, people's and
@@ -2423,6 +2435,10 @@ export interface LivePr {
     armed_at?: string;
     checklist?: MergeChecklistLine[];
     stopped?: GateStop | null;
+    /** Who merged the PR, once merged ("" when unknown). */
+    merged_by?: string;
+    /** When the backend last read this PR on GitHub ("" never). */
+    synced_at?: string;
   } | null;
 }
 
@@ -2784,7 +2800,10 @@ export interface KeptSpeedSide {
   merged: number;
   half_secs: number | null;
   p90_secs: number | null;
+  /** How long until a person's first review (CoderHelm's own review never counts); null on fewer than 5. */
   first_review_secs: number | null;
+  /** How many of them a person reviewed; absent from older servers. */
+  first_review_of?: number;
 }
 
 /** One pull request behind an insight, with what to say beside it. */
@@ -2811,6 +2830,25 @@ export interface InsightItem {
   more: number;
   /** A small supporting line, oldest week first; empty when it wouldn't help. */
   spark?: { label: string; secs: number; n: number }[];
+  /** The number to read first and what it is set against; absent from older servers. */
+  figure?: InsightFigure | null;
+  /** The small chart behind it; null when there is too little to draw. */
+  chart?: InsightChart | null;
+}
+
+export interface InsightFigure {
+  unit: "secs" | "count" | string;
+  now: number;
+  now_label: string;
+  was: number | null;
+  was_label: string;
+}
+
+export interface InsightChart {
+  /** `line`: one or two weekly series, oldest first; `bars`: one series of counts. */
+  kind: "line" | "bars" | string;
+  unit: "secs" | "count" | string;
+  series: { name: string; points: { label: string; value: number | null; n: number }[] }[];
 }
 
 export interface OverviewInsights {
@@ -3066,8 +3104,10 @@ export interface ReviewSession {
   review_sk?: string | null;
   /** The checks the review ran on the change; null while it runs, when it ran none, and on older sessions. */
   verification?: SessionVerification | null;
-  /** What the review's model calls cost, in US dollars; null on older sessions. */
+  /** What the review's model calls cost, in US dollars; null on older sessions. Shown only on Settings, Budget. */
   cost_usd?: number | null;
+  /** New input plus output tokens of the review's model calls; null on older sessions. */
+  tokens?: number | null;
   /** This session read one part of a large PR; the review goes on in a new session. */
   goes_on?: boolean;
 }
@@ -3916,12 +3956,13 @@ export interface DailyLimitsInput {
   features: { feature: string; usd: number | null; off: boolean }[];
 }
 
-/** The App map's settings: how often pushes rebuild it, and what that cost this week. */
+/** The App map's settings: how often pushes rebuild it, and the tokens that used this week. */
 export interface AppMapSettings {
   rebuilds: { quiet_minutes: number; every_hours: number };
   defaults: { quiet_minutes: number; every_hours: number };
-  week: { builds: number; each_usd: number; total_usd: number };
-  recent: { started: number; ended: number; state: "ready" | "failed" | "held" | string; usd: number }[];
+  /** New input plus output tokens: one rebuild on average (0 when none was counted) and all of them. */
+  week: { builds: number; each_tokens: number; total_tokens: number };
+  recent: { started: number; ended: number; state: "ready" | "failed" | "held" | string; tokens: number }[];
   /** Why a daily limit holds the map's work now (empty: none does), and until when (unix seconds). */
   held: string;
   held_until: number;
@@ -4183,6 +4224,8 @@ export interface TaskRun {
   status: string;
   created_at: string;
   cost_usd: number;
+  /** New input plus output tokens of the attempt: what the page shows. */
+  tokens?: number;
 }
 
 /** A success criterion with what the work shows for it. */
@@ -4203,6 +4246,11 @@ export interface PlanEstimate {
   cost_high: number;
   per_run_low: number;
   per_run_high: number;
+  /** The same in new input plus output tokens: what the page says. */
+  tokens_low?: number;
+  tokens_high?: number;
+  per_run_tokens_low?: number;
+  per_run_tokens_high?: number;
   /** Finished runs the numbers come from; 0 = no history yet. */
   sample: number;
 }
@@ -4221,6 +4269,8 @@ export interface Plan {
   counts?: TaskCounts | null;
   needs_count?: number;
   cost_usd?: number | null;
+  /** New input plus output tokens its tasks' runs used, every attempt counted. */
+  run_tokens?: number | null;
   attempts?: number | null;
   criteria_met?: number | null;
   criteria_count?: number | null;
@@ -4278,6 +4328,8 @@ export interface Task {
   state_reason?: string | null;
   attempts?: number | null;
   cost_usd?: number | null;
+  /** New input plus output tokens its runs used. */
+  run_tokens?: number | null;
   runs?: TaskRun[] | null;
   prs?: PrChip[] | null;
   needs?: NeedsItem | null;
@@ -6265,6 +6317,7 @@ export interface AdminOrg {
   reviews_total: number;
   reviews_month: number;
   cost_month_usd: number;
+  tokens_month?: number;
   last_active_at: string;
   created_at: string;
   plan: string;
@@ -6540,21 +6593,26 @@ export interface StrategyRow {
   proposed: boolean;
   retired: boolean;
   pinned: boolean;
+  /** `way` (a way of working) or `model` (another model). Absent from an older gateway. */
+  dimension?: "way" | "model";
   /** Budget factor, 0.5 to 2. */
   factor: number;
-  /** Settled value per dollar; null before anything settled. */
-  per_dollar: number | null;
-  spread: number | null;
   settled: number;
   provisional: number;
   tries: number;
-  dollars: number;
+  /** Settled results that landed well, of `kept_of` settled. */
+  kept?: number;
+  kept_of?: number;
+  kept_rate?: number | null;
+  /** Tokens its results used, and per result. */
+  tokens?: number;
+  tokens_per_result?: number | null;
   under_sampled: boolean;
   why: string;
   retire_change?: string;
   /** The model a model strategy runs on; null for one that runs on the step's own route. */
   model?: string | null;
-  /** How likely it beats the agent's other ways per dollar; null with too few results. */
+  /** How likely it beats the agent's other ways for the tokens it uses; null with too few results. */
   chance_better?: number | null;
   /** That chance in one word. Absent from an older gateway. */
   verdict?: "better" | "worse" | "no_clear_difference" | "too_early" | "stopped" | (string & {});
@@ -6575,8 +6633,77 @@ export interface StrategyProposal {
   strategy: { key: string; label: string };
 }
 
+/** One experiment of "What it's trying now", in the server's words. */
+export interface TryingExperiment {
+  key: string;
+  label: string;
+  kind: "way" | "model";
+  model: string | null;
+  /** The model by name, such as "Opus 5.5". */
+  model_name: string | null;
+  proposed: boolean;
+  state: "better" | "worse" | "same" | "gathering" | "stopped" | (string & {});
+  state_label: string;
+  /** Kept and tokens against the standard way, or why it stopped. */
+  headline: string;
+  /** How sure, in words; empty while gathering. */
+  sure: string;
+  progress: { have: number; need: number };
+  /** When a verdict is likely at the current pace; null once decided. */
+  eta: string | null;
+  /** Where it differs from the standard way, when only on some work. */
+  note: string;
+  pinned: boolean;
+  retired: boolean;
+  second: { pull_requests: number; better: number; worse: number; same: number; line: string } | null;
+  numbers: {
+    results: number;
+    settled: number;
+    kept: number;
+    kept_rate: number | null;
+    tokens_per_result: number | null;
+    tries: number;
+    chance_better: number | null;
+    recent_results: number;
+  };
+  actions: { pin: boolean; unpin: boolean; stop: boolean; restore: boolean };
+}
+
+export interface TryingAgent {
+  agent: string;
+  name: string;
+  /** What runs now, in one line. */
+  now: string;
+  pinned: boolean;
+  standard: {
+    key: string;
+    pinned: boolean;
+    runs_on: string;
+    kept_rate: number | null;
+    settled: number;
+    results: number;
+    tokens_per_result: number | null;
+    line: string;
+    actions: { pin: boolean; unpin: boolean };
+  };
+  ways: TryingExperiment[];
+  models: TryingExperiment[];
+  allowed_models: string[];
+  gathering: number;
+}
+
+export interface TryingView {
+  summary: string;
+  verdict_needs: number;
+  agents: TryingAgent[];
+  second_reading?: { enabled: boolean; daily_tokens: number; spent_today_tokens: number; line: string };
+  settings_link?: string;
+}
+
 export interface StrategyBoard {
   agents: StrategyAgent[];
+  /** "What it's trying now", as the page and the MCP learning_trying tool say it. Absent from an older gateway. */
+  trying?: TryingView;
   frozen: boolean;
   freeze: { change: string; reason: string };
   can_manage: boolean;
@@ -6590,14 +6717,14 @@ export interface StrategyBoard {
     rate: number;
     tolerance: number;
     sample_share: number;
-    judge?: { enabled: boolean; daily_usd: number; spent_today_usd: number; line: string };
+    judge?: { enabled: boolean; daily_tokens: number; spent_today_tokens: number; line: string };
   };
   /** Two cheap attempts on risky tickets: the admin's switch and whether the allocator's record supports it. */
   attempts?: {
     off: boolean;
     supported: boolean;
-    lighter: { settled: number; per_dollar: number | null };
-    stronger: { settled: number; per_dollar: number | null };
+    lighter: { settled: number };
+    stronger: { settled: number };
     /** "Two attempts: on or off", then the last pairs' results. */
     line?: string;
     /** The last settled pairs, newest first. */
@@ -6628,10 +6755,25 @@ export interface Learning {
   weekly?: LearningWeek[];
   /** Per agent ("all" first): this period against the one before, with a verdict. */
   outcomes?: LearningOutcome[];
-  /** Per agent: what the work behind this period's outcomes cost, each run or review once. */
+  /** Per agent: the tokens of the work behind this period's outcomes, each run or review once. */
   cost?: LearningCost[];
   /** Outcomes that said something each period needs before a verdict. */
   verdict_min?: number;
+  /** Per month (`2026-11`), agent and repository: the same counts as `weekly`, for long ranges and agents with few outcomes a week. */
+  monthly?: LearningMonth[];
+  /** When the team's first outcome was recorded (RFC 3339); empty before any. */
+  recorded_since?: string;
+  /** Points up to this time count only what became of CoderHelm's pull requests (merged, or closed without merging); empty when none do. */
+  history_until?: string;
+}
+
+export interface LearningMonth {
+  month: string;
+  agent: LearningAgent;
+  repo: string;
+  good: number;
+  bad: number;
+  neutral: number;
 }
 
 export interface LearningWeek {
@@ -6665,11 +6807,12 @@ export interface LearningOutcome {
 
 export interface LearningCost {
   agent: LearningAgent;
-  dollars: number;
+  /** New input plus output tokens of the work behind this period's outcomes. */
+  tokens: number;
   /** Runs and reviews with an outcome this period. */
   units: number;
-  /** Of those, how many have a recorded cost. */
-  units_costed: number;
+  /** Of those, how many have a recorded token count. */
+  units_tokens: number;
   good: number;
 }
 

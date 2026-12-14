@@ -1,0 +1,100 @@
+---
+title: Plans and billing
+description: Free and Team, what counts as a run and a review, what happens at the Free limits, upgrading, cards, invoices, tax, cancelling, failed payments and refunds.
+---
+
+CoderHelm charges one price per team, not per person. Every plan has every feature, and on every plan you bring your own model key: your model usage is billed by Anthropic (or by AWS, for Bedrock on a self-hosted install), never by us. Prices are on [coderhelm.com/pricing](https://coderhelm.com/pricing/).
+
+Self-hosted installs are free and have no plans or limits. See [Self-hosting](/self-host/).
+
+## Plans
+
+| | Free | Team |
+| --- | --- | --- |
+| Price | $0 | $99 a month, or $948 a year ($79 a month), plus tax where it applies |
+| People | Unlimited | Unlimited |
+| Active repositories | 2 | Unlimited |
+| Runs a month | 25 | Unlimited |
+| Pull request reviews a month | 100 | Unlimited |
+| Features | Every feature | Every feature |
+| Support | Tickets | Priority support |
+| The relay for your self-hosted installs | $19 a month per install, first month free | Included |
+
+Every new team starts on Free, with no card. There is no trial of Team: the Free plan is the way to try CoderHelm on a real project.
+
+## The Free plan
+
+The Free plan counts three things, each calendar month in UTC. They reset on the 1st at 00:00 UTC. **Billing** (in Settings) shows how many you've used, with the reset in your own time zone.
+
+- **A run** is one piece of work CoderHelm starts: a ticket, a plan, an alert fix, a security fix, a flaky test fix or a plugin run. Its review rounds, its fixes for CI and conflicts on its own pull request, and its answers to review comments are the same run and never count again. A **Retry** that starts a new run counts. Runs CoderHelm starts on its own count too, so on Free each automatic kind starts at most once a day unless an admin changes that.
+- **A review** is one pull request reviewed in the month. It counts when the review starts, even if it finds nothing to say. Reviewing it again after new pushes doesn't count again; the same pull request reviewed in two months counts once in each.
+- **An active repository** is one turned on in **Repositories**. Chat and the App map read every repository the GitHub App can see.
+
+At 80% of a limit, people who manage billing get an email and everyone sees a banner. At the limit:
+
+- **New runs wait.** A run is created and waits with "Free plan limit reached"; it starts by itself on the 1st, oldest first, or right away when the team moves to Team. Work already running finishes. Runs that waited more than 7 days don't start by themselves at the month turn: start or cancel each from its run page.
+- **New pull requests aren't reviewed.** Each gets a neutral **CoderHelm review** check, "Review skipped: Free plan limit", which never blocks a merge, even when the check is required. Skipped pull requests still open with a push in the last 7 days are reviewed when the month turns or the team upgrades.
+- **A third repository can't be turned on** until one is turned off or the team upgrades.
+
+Nothing is ever deleted, hidden or made read-only on Free. Chat, Navigator, For you, the App map and knowledge have no limits.
+
+One GitHub organization can use the Free plan in one team. Usage is counted for the GitHub organization as well as the team, so installing the GitHub App again doesn't start the month over.
+
+## Upgrade to Team
+
+People who [manage billing](/concepts/roles/#billing) upgrade from **Billing**, with **Upgrade to Team**:
+
+1. Pick monthly or annual (annual saves 20%).
+2. Enter the card and the billing address. The address is needed to work out tax; the total, tax included, is on the button before you pay.
+3. Pay. If your bank asks you to confirm the payment, it opens right there.
+
+Team starts the moment the payment goes through: every waiting run starts and skipped pull requests are reviewed. The card stays on file for renewals; you can replace it any time from Billing.
+
+Payments are by card, in US dollars. Card details go straight to Stripe, our payment processor; CoderHelm keeps only the card's brand, last four digits and expiry.
+
+## Invoices and tax
+
+Every charge has an invoice in **Billing**, with a PDF to download and a button to send it to the billing email. Invoices go to the **billing email** you set, and receipts and billing notices to the people who manage billing. Each person can turn off receipts and plan change emails in **Notifications**; emails about failed payments can't be turned off.
+
+Prices are before tax. Where tax applies, checkout shows it before you pay and invoices list it on its own line. Add your tax ID in Billing to have it on your invoices. Businesses in the EU and the UK need a VAT number the tax authority confirms. Changes to the address or tax ID apply to future invoices; for an earlier invoice, contact support.
+
+## Monthly and annual
+
+- **Monthly to annual** happens now: you pay for the year, minus the unused part of the month.
+- **Annual to monthly** happens when the year ends. Until then you can change your mind.
+
+## Cancel, and keep Team
+
+**Cancel plan** in Billing keeps Team until the end of the period you paid for, then the team moves to Free. Nothing is deleted. Until that day, **Keep Team** undoes it. If more than 2 repositories are on, you choose which 2 stay on; the others are switched off with their settings kept, and come back on if you upgrade again. Runs and reviews already counted this month count toward Free's limits.
+
+You can upgrade again at any time; your history and invoices are kept.
+
+## When a payment fails
+
+If a renewal can't be charged, nothing stops right away:
+
+| When | What happens |
+| --- | --- |
+| Day 0 | The payment fails. People who manage billing get an email and a banner. Team keeps running. We try again over the next two weeks. |
+| Day 7 and day 12 | Reminders, to admins too. |
+| Day 14 | If it's still unpaid, Team pauses: new work follows the Free plan's limits. Nothing is deleted, and your self-hosted installs' relay keeps working. |
+| Days 14 to 44 | Paying the invoice restores Team at once, and starts a new billing period that day, so the paused days aren't billed. |
+| Day 44 | If it's still unpaid, the plan ends, the invoice is written off, and the team stays on Free. |
+
+Updating the card in Billing pays the open invoice with it right away. A team whose payment is failing can also stop paying for Team at any time.
+
+## Refunds
+
+- Monthly charges aren't refunded for unused time.
+- An annual charge, first or renewal, is refunded in full if you ask within 14 days of it; the plan then ends.
+- A charge we made by mistake, such as a double charge or a charge after a confirmed cancellation, is always refunded in full.
+
+Ask from **Billing**, with **Request a refund** on the invoice, which opens a support ticket. A refund shows on the invoice, with its credit note, and can take 5 to 10 days to reach your statement.
+
+If you dispute a charge with your bank, the team follows the Free plan's limits while the dispute is open. Please contact support first; we'll sort it out with you.
+
+## The relay for self-hosted installs
+
+A self-hosted install is free. If it uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay), that's $19 a month per install, or $190 a year, plus tax, with the first 30 days free and no card needed. It's included for teams on Team, for any number of installs.
+
+To pay for an install, choose **Set up billing** on the install, sign in to CoderHelm, pick the team that pays, and type the code the install shows. If the relay isn't paid, only the relay stops: the install keeps working, and each part can be switched to your own GitHub App, Jira app, email or domain.

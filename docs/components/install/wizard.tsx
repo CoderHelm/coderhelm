@@ -94,6 +94,7 @@ import {
 import { AnthropicLogo, AwsColorLogo, AwsLogo, GitHubLogo } from './logos';
 import { track } from '@/components/analytics';
 import { GUIDE_TRUST, installStepEvent } from '@/lib/analytics';
+import { CookieSettingsLink } from '@/components/consent';
 
 // Timings (the end-to-end tests shorten them through window.__CH_*).
 export function timing(name: string, fallback: number): number {
@@ -479,7 +480,7 @@ function TrustCard({ hybrid, events = 'GitHub events' }: { hybrid: boolean; even
     <div className="mt-8 space-y-3 rounded-2xl border border-fd-border bg-fd-card/40 p-4 text-xs leading-5 text-fd-muted-foreground" data-testid="trust">
       <p className="flex gap-2"><Dot />Runs in your AWS account. You own every resource.</p>
       <p className="flex gap-2"><Dot /><span>Source available: <a className="font-medium text-fd-foreground underline decoration-fd-border underline-offset-2 hover:decoration-fd-foreground" href="https://github.com/CoderHelm/coderhelm-platform" target="_blank" rel="noopener noreferrer">read the code</a>.</span></p>
-      <p className="flex gap-2"><Dot />{hybrid ? <span>Hybrid: {events} pass through CoderHelm, never your code. <a className="font-medium text-fd-foreground underline decoration-fd-border underline-offset-2 hover:decoration-fd-foreground" href="/self-host/hybrid/#trust-model">Exactly what</a></span> : 'Fully private: nothing about your install reaches CoderHelm.'}</p>
+      <p className="flex gap-2"><Dot />{hybrid ? <span>Hybrid: {events} pass through CoderHelm in transit and are never stored there; your repositories never do. <a className="font-medium text-fd-foreground underline decoration-fd-border underline-offset-2 hover:decoration-fd-foreground" href="/self-host/hybrid/#trust-model">Exactly what</a></span> : 'Fully private: nothing about your install reaches CoderHelm.'}</p>
     </div>
   );
 }
@@ -1120,7 +1121,7 @@ export function InstallWizard() {
                   {(
                     [
                       ['aws', 'The AWS address', 'Free and ready right away, like d1234abcd.cloudfront.net. You can add a domain later.'],
-                      ['coderhelm', 'A CoderHelm address', 'Like yourname.coderhelm.com. CoderHelm sets up the DNS for you; the certificate stays in your AWS account.'],
+                      ['coderhelm', 'A CoderHelm address', 'Like yourname.coderhelm.com. CoderHelm sets up the DNS for you. Visitors go straight to your CloudFront, never through CoderHelm. CoderHelm stores only the name, your CloudFront address and the two DNS record values; the certificate stays in your AWS account.'],
                       ['own', 'My own domain', 'Like coderhelm.example.com. You add two DNS records where its DNS is hosted, Route 53 included: CoderHelm never changes your DNS.'],
                     ] as const
                   ).map(([id, title, help]) => (
@@ -1143,8 +1144,8 @@ export function InstallWizard() {
                 <fieldset data-testid="email-choice">
                   <legend className="mb-2 text-sm font-medium">Send email</legend>
                   {([
-                    ['coderhelm', 'Send email through CoderHelm (easiest)', 'No Amazon SES setup. CoderHelm sees each recipient’s address and the email’s details (such as names and PR titles), and keeps only delivery records. Needs your install registered with CoderHelm, which this page does.'],
-                    ['ses', 'Through my own Amazon SES', 'Email leaves from your AWS account. Nothing passes through CoderHelm.'],
+                    ['coderhelm', 'Send email through CoderHelm (easiest)', 'No Amazon SES setup. Each email passes through CoderHelm: the recipient’s address and the email’s details (such as names and pull request titles). CoderHelm keeps only delivery records (template, a shortened address and the status) for 3 days. Needs your install registered with CoderHelm, which this page does.'],
+                    ['ses', 'Through my own Amazon SES', 'Email leaves from your AWS account. No email passes through CoderHelm.'],
                   ] as const).map(([id, title, help]) => (
                     <label key={id} className={`mb-2 flex cursor-pointer gap-3 rounded-xl border p-3 transition ${s.emailTransport === id ? 'border-fd-primary bg-fd-primary/5' : 'border-fd-border hover:bg-fd-accent'}`}>
                       <input type="radio" name="email-transport" className="mt-1 accent-[var(--color-fd-primary)]" checked={s.emailTransport === id} onChange={() => update({ emailTransport: id })} />
@@ -1484,7 +1485,7 @@ export function InstallWizard() {
           <p>Your install registers with CoderHelm and proves it answers on its own CloudFront address. CoderHelm reserves {host} and shows a “being set up” page there.</p>
           <p>Your install asks AWS for a certificate in your own account. CoderHelm writes its validation record, then, once the certificate is issued and your install has moved, the record that sends {host} to your CloudFront. It can only ever write those records, for this name.</p>
           <p>Everything CoderHelm sends your install carries CoderHelm’s signature, which your install checks with public keys that come inside its signed release, so nobody else can pass a message off as CoderHelm’s. <a className="underline" href="/self-host/hybrid/#trust-model">How that works</a>.</p>
-          <p>Visitors go straight to your CloudFront: no traffic passes through CoderHelm. <a className="underline" href="/self-host/hybrid/#trust-model">The trust model</a> lists everything.</p>
+          <p>Visitors go straight to your CloudFront; their traffic never passes through CoderHelm. CoderHelm stores only the name, your CloudFront address and the two DNS record values, and the certificate stays in your AWS account. <a className="underline" href="/self-host/hybrid/#trust-model">The trust model</a> lists everything.</p>
         </Details>
       </section>
     );
@@ -1621,7 +1622,7 @@ export function InstallWizard() {
         </p>
         <Details summary="What passes through CoderHelm">
           <p>GitHub sends the app&apos;s events to CoderHelm, which checks GitHub&apos;s signature and forwards each one to your install, re-signed with your install&apos;s own key. Your install refuses anything older than 5 minutes or seen before.</p>
-          <p>When your install works on a repository it asks CoderHelm for a token that lasts an hour, only for the repositories you chose. CoderHelm stores no code; an event is held only while its forward is retried, and delivery records are kept for 14 days.</p>
+          <p>When your install works on a repository it asks CoderHelm for a token that lasts an hour, only for the repositories you chose. Events pass through CoderHelm in transit; some carry short excerpts of code, such as the lines a review comment is on. CoderHelm stores no code: an event is held only while its forward is retried (at most 24 hours), and delivery records (ids, event types, status and timings) are kept for 14 days.</p>
           <ul className="space-y-1.5">
             {Object.entries(GITHUB_PERMISSIONS).filter(([k]) => k !== 'email_addresses').map(([k, v]) => (
               <li key={k} className="flex flex-col sm:flex-row sm:gap-2">
@@ -2017,6 +2018,7 @@ export function InstallWizard() {
               {s.launchedAt || s.url ? (
                 <button type="button" onClick={startOver} className="font-medium hover:text-fd-foreground" data-testid="start-over">Start over</button>
               ) : null}
+              <CookieSettingsLink className="font-medium hover:text-fd-foreground" />
               <a href={`/self-host/uninstall/${s.stage ? `?stage=${encodeURIComponent(s.stage)}&region=${encodeURIComponent(s.region)}` : ''}`} className="font-medium hover:text-fd-foreground" data-testid="uninstall-link">Uninstall</a>
             </span>
           </footer>

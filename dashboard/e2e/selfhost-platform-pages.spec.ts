@@ -35,9 +35,14 @@ test("install admins find Sign-in apps in Settings, This install", async ({ page
   await selfHosted(page);
   await page.goto("/settings/");
   const menu = page.getByRole("navigation", { name: "Settings" });
-  await menu.getByRole("link", { name: /^Sign-in apps/ }).click();
+  // This install is one entry; its pages are tabs.
+  await menu.getByRole("link", { name: /^This install/ }).click();
+  await expect(page).toHaveURL(/\/settings\/system\/?$/);
+  const tabs = page.getByRole("navigation", { name: "This install pages" });
+  await expect(tabs.getByRole("link")).toHaveText(["Version and updates", "Install checks", "Sign-in apps", "Email"]);
+  await tabs.getByRole("link", { name: "Sign-in apps" }).click();
   await expect(page).toHaveURL(/\/settings\/sign-in-apps\/?$/);
   await expect(page.getByRole("heading", { level: 1, name: "Sign-in apps" })).toBeVisible();
   await expect(page.getByText("Notion integration")).toBeVisible();
-  await expect(menu.getByRole("link", { name: /^Sign-in apps/ })).toHaveAttribute("aria-current", "page");
+  await expect(menu.getByRole("link", { name: /^This install/ })).toHaveAttribute("aria-current", "page");
 });

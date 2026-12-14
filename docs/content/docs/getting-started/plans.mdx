@@ -17,7 +17,7 @@ You can also start from a **template**: save a plan you like as a template, then
 
 ## Approve and start
 
-A draft plan shows what starting it takes before anything runs: the number of runs and a cost range, read from your team's recent runs.
+A draft plan shows what starting it takes before anything runs: the number of runs and a range of tokens, read from your team's recent runs.
 
 - **Approve and start** approves every draft task and starts them, in order. A task that runs after another starts when that task's pull request merges.
 - Or approve tasks one at a time from their rows. Each one starts right away, and the plan stays open for the rest: the drafts left keep their **Approve** and **Drop** buttons, and the plan lists them under **Needs you** until you approve or drop them.
@@ -28,10 +28,10 @@ Every way of starting work checks your team's run budget first. Nothing is creat
 
 In order:
 
-1. **The goal and one status line**: the plan's state, a count line such as "2 of 5 merged, 1 needs you, 1 in review", what its runs have cost, and the one thing to do next.
+1. **The goal and one status line**: the plan's state, a count line such as "2 of 5 merged, 1 needs you, 1 in review", the tokens its runs have used, and the one thing to do next.
 2. **Needs you**, only when something does. Each row is the exact ask with its button: answer the run's question, review or approve pull request #53, look at checks CoderHelm could not fix, retry or drop a task that failed (with its reason), approve the drafts that are left. A row goes away once it is handled.
 3. **What done means**: the plan's success criteria, each with the tasks that cover it and what the work shows for it, read from the criteria trace of the task's run (proven, no test, fails, not run yet). Without a list of its own, a plan's criteria are its tasks' "Done when" lines.
-4. **Tasks**: each with its state, its pull requests as chips, its attempts and what they cost. Finished tasks are faded. A plan with more than eight tasks is grouped by state, with what needs you first and merged work folded; the page remembers which groups and task you had open.
+4. **Tasks**: each with its state, its pull requests as chips, its attempts and the tokens they used. Finished tasks are faded. A plan with more than eight tasks is grouped by state, with what needs you first and merged work folded; the page remembers which groups and task you had open.
 5. **Spec**: the plan's description and written spec, open while the plan is a draft and folded below the work once it runs.
 
 ## Task states
@@ -47,7 +47,7 @@ In order:
 | Merged | A pull request of the task merged. |
 | Dropped | You dropped the task, or closed its run on purpose. |
 
-Filing the ticket is a fact on the task, not a state. Every attempt counts: a task that took several runs lists each one, with its cost.
+Filing the ticket is a fact on the task, not a state. Every attempt counts: a task that took several runs lists each one, with its tokens.
 
 A plan is **Drafting** until a task is approved, then **Running**. It **Needs you** when a task does, when a task failed, or when drafts are left once the rest finished. It is **Done** when every task merged or was dropped, and **Stalled** when work is open and nothing has moved for 3 days.
 
@@ -67,7 +67,7 @@ A task added, changed or dropped after the plan was approved is marked, with who
 
 ## Retry and Start now
 
-**Retry** on a failed task asks first and says what a run costs. When the task's ticket was filed, its run is retried; when the ticket could not be filed, it is filed again. **Start now** runs a waiting task before the task it waits on has merged, also after a confirmation with the cost.
+**Retry** on a failed task asks first and says how many tokens a run like it uses. When the task's ticket was filed, its run is retried; when the ticket could not be filed, it is filed again. **Start now** runs a waiting task before the task it waits on has merged, also after a confirmation with the tokens it takes.
 
 ## Steering a task while it works
 
@@ -76,3 +76,5 @@ The plan page has no message box yet. To steer a task while it works, comment on
 ## Plans made before this
 
 Plans written before task states followed the work are read again the first time the plans list or the plan opens: each task is linked to its ticket's runs and pull requests, and its state is worked out from them. Nothing else about the plan changes.
+
+Plans show model use in tokens. What that cost in dollars is on **Settings**, then **Budget**.

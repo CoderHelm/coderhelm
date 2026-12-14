@@ -139,7 +139,7 @@ function WorkflowPage() {
 
   const header = (
     <div className="mb-6">
-      <PageHeader title="Workflow" lead="How CoderHelm shapes the pull requests it opens and where plan tasks go." />
+      <PageHeader title="Pull requests and plans" lead="How CoderHelm names branches and commits, what it puts in the pull requests it opens, and where plan tasks go." />
       <ReviewInSetup available={setupMarks.available} />
     </div>
   );

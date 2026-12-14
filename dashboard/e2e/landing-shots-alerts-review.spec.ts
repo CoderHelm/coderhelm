@@ -284,7 +284,7 @@ test("review: the reviewer's pull requests on acme/web and acme/api", async ({ p
   await prepare(page);
   await mockApi(page, (p, url, route) => {
     if (p === "/api/reviewer/reviews") return json(route, { reviews: REVIEWS, next: null });
-    if (p === "/api/reviewer/live") return json(route, { prs: LIVE });
+    if (p === "/api/reviewer/live") return json(route, { prs: LIVE, synced_at: ago(2) });
     if (p === "/api/skills/used") return json(route, { skills: [], agents: [], sources: [], standards: [] });
     if (p === "/api/reviewer/stale/config") {
       const off = { enabled: false, stale_days: 21, close_days: 7, label: "stale", warn_message: "", close_message: "", exempt_labels: [], exempt_drafts: true, exempt_authors: [], scope: "all", delete_branch: false, max_closes_per_run: 10, dry_run: true };

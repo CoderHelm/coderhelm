@@ -71,6 +71,29 @@ const SHAPE_PATH: Record<Shape, React.ReactNode> = {
   bars: <path d="M2 3h8M2 6h8M2 9h8" />,
 };
 
+/**
+ * The same outline as a mark inside a chart's own SVG, centred on (x, y), so a
+ * chart's marks and its legend's ShapeIcons are one drawing in one colour.
+ */
+export function ShapeMark({ shape, tone, x, y, scale = 1, strokeWidth = 1.6 }: { shape: Shape; tone: Tone; x: number; y: number; scale?: number; strokeWidth?: number }) {
+  return (
+    <g
+      data-shape={shape}
+      transform={`translate(${x - 6 * scale} ${y - 6 * scale}) scale(${scale})`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth / scale}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={TONES[tone].text}
+    >
+      {/* A clear disc behind the outline, so the pointer and the eye find the mark. */}
+      <circle cx="6" cy="6" r="6" fill="transparent" stroke="none" />
+      {SHAPE_PATH[shape]}
+    </g>
+  );
+}
+
 /** A status outline in the tone's colour; decorative, its words sit beside it. */
 export function ShapeIcon({ shape, tone, live, className = "" }: { shape: Shape; tone: Tone; live?: boolean; className?: string }) {
   const look = TONES[tone];

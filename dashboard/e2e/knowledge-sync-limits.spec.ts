@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { LIMITS, baseJson, iso, mockKnowledge, newBackend, source, type Backend, type Src } from "./knowledge-page-data";
+import { modelUseShots } from "./model-use-shots";
 
 // A big connected source on the knowledge base page: its row counts what is
 // searchable while it syncs (never the limit as the total), its button and
@@ -138,7 +139,7 @@ test.describe("a big source on the knowledge base page", () => {
     await page.goto("/knowledge/base/?id=kb_dw");
     const r = row(page, "Big");
     await expect(r.getByTestId("source-health")).toHaveText(
-      "About 5,000 documents to embed: about 3.9M tokens (about $0.08). This counts against your team's monthly token limit. 42M tokens are left this month.",
+      "About 5,000 documents to embed: about 3.9M tokens. This counts against your team's monthly token limit. 42M tokens are left this month.",
     );
     await r.getByTestId("source-approve").click();
     await expect.poll(() => db.calls.includes("POST /api/knowledge/kb_dw/sources/src_big/approve")).toBe(true);
@@ -201,7 +202,8 @@ test.describe("Sync limits", () => {
     const dialog = page.getByTestId("sync-limits");
     const input = dialog.getByTestId("items-per-source");
     await expect(input).toHaveValue("50000");
-    await expect(dialog.getByTestId("sync-limits-estimate")).toContainText("A full source of 50,000 items takes about 40M tokens to embed the first time (about $0.80).");
+    await expect(dialog.getByTestId("sync-limits-estimate")).toContainText("A full source of 50,000 items takes about 40M tokens to embed the first time.");
+    await modelUseShots(page, "knowledge-sync-limits", (p) => p.getByTestId("sync-limits"));
     await expect(dialog.getByTestId("sync-limits-estimate")).toContainText("42M of 50M tokens are left this month.");
     await input.fill("500");
     await expect(dialog.getByTestId("items-per-source-error")).toHaveText("Pick a number from 1,000 to 100,000.");

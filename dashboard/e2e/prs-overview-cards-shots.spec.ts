@@ -63,7 +63,6 @@ for (const [w, size] of Object.entries(SIZES)) {
     await snap(page, "overview-insights", `insights-${w}`);
     await page.getByTestId("overview-insights").getByTestId("insight-toggle").first().click();
     await snap(page, "overview-insights", `insights-${w}-open`);
-    await page.getByTestId("trends-toggle").click();
     await snap(page, "overview-better", `cards-${w}`);
     if (TAG === "before") return;
     // A week of the headline chart, hovered and opened.

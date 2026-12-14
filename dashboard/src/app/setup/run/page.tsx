@@ -166,7 +166,7 @@ function SetupRunPage() {
       if (e instanceof ApiError && e.status === 429) {
         const est = typeof e.body?.estimate_tokens === "number" ? (e.body.estimate_tokens as number) : null;
         setProblem(
-          `${est ? `This run needs about ${tokensWords(est)} tokens, which` : "This run"} doesn't fit in what is left of your team's monthly token limit. Pick fewer repos, or raise the limit in Settings, then Token limit.`,
+          `${est ? `This run needs about ${tokensWords(est)} tokens, which` : "This run"} doesn't fit in what is left of your team's monthly token limit. Pick fewer repos, or raise the limit in Settings, then Token limits.`,
         );
       } else setProblem(e instanceof Error ? e.message : "The run couldn't start. Try again.");
     }
@@ -629,7 +629,7 @@ function ReposStep({ onStart, busy, problem }: { onStart: (repos: RepoPick, opts
         </p>
         {estimate?.over_budget && (
           <p className="mt-1 text-sm text-warn-strong" data-testid="over-budget">
-            {estimate.reason ?? "That's more than is left of your team's monthly token limit."} Pick fewer repos, or raise the limit in Settings, then Token limit.
+            {estimate.reason ?? "That's more than is left of your team's monthly token limit."} Pick fewer repos, or raise the limit in Settings, then Token limits.
           </p>
         )}
         <p className="mt-1 text-sm text-fg-muted">

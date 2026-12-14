@@ -79,7 +79,7 @@ for (const [name, opts, path, whose] of CASES) {
 test("the chart draws this sprint so far, the past sprints from today and the sprint's tickets, each named", async ({ page }) => {
   await openCourse(page, "week", { width: 1440, height: 900 }, [], {}, "/navigator?view=mine");
   const chart = page.getByTestId("navigator-chart");
-  await expect(chart.getByRole("img")).toHaveAttribute("aria-label", /^Tickets done by working day: \d+ of \d+ by today; past sprints went on to about \d+ by the end \(\d+ to \d+\)\.$/);
+  await expect(chart.getByRole("img")).toHaveAttribute("aria-label", /^Tickets done by working day: \d+ of \d+ by today; past sprints went on to about \d+ by the end \(\d+ to \d+\)\. Use the left and right arrow keys to read each day\.$/);
   await expect(chart.getByTestId("navigator-chart-done")).toHaveCount(1);
   await expect(chart.getByTestId("navigator-chart-likely")).toHaveCount(1);
   await expect(chart.getByTestId("navigator-chart-band")).toHaveCount(1);
@@ -96,12 +96,72 @@ test("the chart draws this sprint so far, the past sprints from today and the sp
   await expect(chart.getByTestId("navigator-chart-now")).toHaveText(String(num(await text(page, "navigator-progress"), /^(\d+) of/)));
   await expect(chart.getByTestId("navigator-chart-total")).toHaveText(String(num(headline, /of your (\d+) tickets/)));
   await expect(chart.getByTestId("navigator-chart-legend")).toContainText("Range of your past sprints");
-  // Each day says its numbers on hover.
-  await expect(chart.locator("svg title").first()).toHaveText(/^\w{3}, \w{3} \d+: \d+ done$/);
-  await expect(chart.locator("svg title").last()).toHaveText(/: about \d+ done \(\d+ to \d+\)$/);
   // Everyone's view names the team.
   await openCourse(page, "week", { width: 1440, height: 900 }, [], {}, "/navigator?view=everyone");
   await expect(page.getByTestId("navigator-chart-legend")).toContainText("The team\u2019s past sprints from here");
+});
+
+/** The middle of working day `d` of the chart's plot, in page pixels. */
+async function dayPoint(page: Page, d: number) {
+  const plot = page.getByTestId("navigator-chart-plot");
+  const box = (await plot.boundingBox())!;
+  const n = await plot.locator("rect[data-day]").count();
+  return { x: box.x + ((d + 0.5) / n) * box.width, y: box.y + box.height / 2 };
+}
+
+test("hovering any day of the chart shows its numbers, and nothing over the chart takes the pointer", async ({ page }) => {
+  await openCourse(page, "week", { width: 1440, height: 900 }, [], {}, "/navigator?view=mine");
+  const chart = page.getByTestId("navigator-chart");
+  const tip = chart.getByTestId("navigator-chart-tip");
+  await expect(tip).toHaveCount(0);
+  const total = num(await text(page, "navigator-headline"), /of your (\d+) tickets/);
+  // The last day, in the future: projected, with the range of past sprints.
+  const n = await chart.locator("rect[data-day]").count();
+  const last = await dayPoint(page, n - 1);
+  // Whatever is drawn at that spot belongs to the chart's svg, not a label laid over it.
+  for (const p of [last, await dayPoint(page, 0)]) {
+    const owner = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest("svg")?.getAttribute("data-testid") ?? null, [p.x, p.y]);
+    expect(owner, "the svg gets the pointer").toBe("navigator-chart-plot");
+  }
+  await page.mouse.move(last.x, last.y);
+  await expect(tip).toBeVisible();
+  const said = await tip.innerText();
+  expect(said).toMatch(/^\w{3}, \w{3} \d+\n/);
+  expect(said).toContain(`About ${num(await text(page, "navigator-headline"), /^Likely (\d+) of/)} done`);
+  expect(said).toMatch(/Past sprints: \d+ to \d+/);
+  expect(said).toContain(`${total} tickets in the sprint`);
+  await expect(chart.getByTestId("navigator-chart-guide")).toBeVisible();
+  // A past day says what was done, and leaving the chart hides it.
+  const first = await dayPoint(page, 0);
+  await page.mouse.move(first.x, first.y);
+  await expect(tip).toContainText(/\d+ done/);
+  await expect(tip).not.toContainText("Past sprints");
+  await page.mouse.move(0, 0);
+  await expect(tip).toHaveCount(0);
+  // The keyboard reads it day by day: focus starts on today, the arrows move.
+  await chart.getByTestId("navigator-chart-plot").focus();
+  await expect(tip).toContainText("done so far");
+  const todayText = await tip.innerText();
+  await page.keyboard.press("ArrowRight");
+  await expect(tip).toContainText("Past sprints");
+  expect(await tip.innerText()).not.toBe(todayText);
+  await page.keyboard.press("End");
+  await expect(tip).toContainText(`About ${num(await text(page, "navigator-headline"), /^Likely (\d+) of/)} done`);
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+});
+
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true });
+  test("a tap on a day shows its numbers", async ({ page }) => {
+    await openCourse(page, "week", { width: 390, height: 900 }, [], {}, "/navigator?view=mine");
+    const plot = page.getByTestId("navigator-chart-plot");
+    await plot.scrollIntoViewIfNeeded();
+    const last = await dayPoint(page, (await plot.locator("rect[data-day]").count()) - 1);
+    await page.touchscreen.tap(last.x, last.y);
+    await expect(page.getByTestId("navigator-chart-tip")).toContainText("Past sprints");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
 });
 
 test("a late finisher hears it in one line, and only when the counts say so", async ({ page }) => {

@@ -16,7 +16,7 @@ import { Code } from "@/components/settings/code";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useToast } from "@/components/toast";
 import { relativeTime } from "@/lib/team";
-import { linkButton, primaryButton, secondaryButton, smallDangerButton } from "@/components/ui";
+import { linkButton, primaryButton, smallDangerButton } from "@/components/ui";
 import { connectedAppsApi, type Connection, type ConnectionList } from "@/lib/connected-apps";
 import {
   TOOLS,
@@ -73,7 +73,9 @@ export default function ConnectPage() {
   const revoke = async (c: Connection) => {
     const ok = await confirm({
       title: `Remove ${c.client_name}?`,
-      message: "The tool stops working with CoderHelm at once. To use it again, connect it again.",
+      message: c.mine
+        ? "The tool stops working with CoderHelm at once. To use it again, connect it again."
+        : `${c.email} connected this tool. It stops working with CoderHelm at once.`,
       confirmLabel: "Remove tool",
       destructive: true,
     });
@@ -218,7 +220,7 @@ export default function ConnectPage() {
             )}
           </Section>
 
-          {data.team_wide && <TeamConnections connections={live} />}
+          {data.team_wide && <TeamConnections connections={live} onRemove={revoke} />}
         </>
       )}
     </Page>
@@ -246,59 +248,52 @@ function ScopeListRow({ row }: { row: ScopeRow }) {
   );
 }
 
-/** For people who manage the team's API keys: who has connected, and where that is controlled. */
-function TeamConnections({ connections }: { connections: Connection[] }) {
-  const people = useMemo(() => {
-    const by = new Map<string, { email: string; apps: string[]; last: string | null }>();
-    for (const c of connections) {
-      const p = by.get(c.email) ?? { email: c.email, apps: [], last: null };
-      if (!p.apps.includes(c.client_name)) p.apps.push(c.client_name);
-      const used = c.last_used_at ?? null;
-      if (used && (!p.last || used > p.last)) p.last = used;
-      by.set(c.email, p);
-    }
-    return [...by.values()].sort((a, b) => a.email.localeCompare(b.email));
-  }, [connections]);
+/**
+ * For people who manage the team's API keys: every tool anyone has connected,
+ * and the way to remove one (this was the Connected AI apps page).
+ */
+function TeamConnections({ connections, onRemove }: { connections: Connection[]; onRemove: (c: Connection) => void }) {
+  const others = useMemo(
+    () => [...connections].filter((c) => !c.mine).sort((a, b) => a.email.localeCompare(b.email) || a.client_name.localeCompare(b.client_name)),
+    [connections],
+  );
+  const people = new Set(others.map((c) => c.email)).size;
 
   return (
     <Section
       id="connect-team"
-      title={`Who has connected${people.length ? ` (${people.length})` : ""}`}
-      description="You see this because you manage the team's API keys. Each tool can do only what the person's role allows."
+      title={`Connected by others${others.length ? ` (${others.length})` : ""}`}
+      description="You see this because you manage the team's API keys. Each tool can do only what its person's role allows, and removing one stops it at once."
       className="pb-4"
-      actions={
-        <>
-          <Link href="/settings/connected-apps/" className={primaryButton}>
-            Manage connected apps
-          </Link>
-          <Link href="/settings/team/" className={secondaryButton}>
-            Members and roles
-          </Link>
-        </>
-      }
     >
       <div data-testid="connect-admin">
-        {people.length === 0 ? (
-          <EmptyState icon={<PluginIcon />} title="Nobody has connected a tool yet." compact />
+        {others.length === 0 ? (
+          <EmptyState icon={<PluginIcon />} title="Nobody else has connected a tool yet." compact />
         ) : (
-          <List label="People with connected tools">
-            {people.map((p) => (
+          <List label={`Tools connected by ${people} ${people === 1 ? "person" : "people"}`}>
+            {others.map((c) => (
               <ListRow
-                key={p.email}
+                key={c.id}
                 testId="team-connection"
-                title={p.email}
-                titleText={p.email}
-                meta={[`${p.apps.length} ${p.apps.length === 1 ? "tool" : "tools"}: ${p.apps.join(", ")}`, p.last ? `Last used ${relativeTime(p.last)}` : "Not used yet"]}
+                status={{ tone: "success" }}
+                title={c.client_name}
+                titleText={c.client_name}
+                meta={[
+                  `Connected by ${c.email}`,
+                  <Code key="host">{c.redirect_host}</Code>,
+                  c.last_used_at ? `Last used ${relativeTime(c.last_used_at)}` : "Not used yet",
+                ]}
+                actions={
+                  <button type="button" className={smallDangerButton} onClick={() => onRemove(c)} aria-label={`Remove ${c.client_name} connected by ${c.email}`}>
+                    Remove
+                  </button>
+                }
               />
             ))}
           </List>
         )}
         <p className="mt-3 text-sm text-fg-muted">
-          Remove anyone&apos;s tool under{" "}
-          <Link href="/settings/connected-apps/" className={linkButton}>
-            Settings, Connected AI apps
-          </Link>
-          . What a tool may do follows the person&apos;s role, set under{" "}
+          What a tool may do follows its person&apos;s role, set in{" "}
           <Link href="/settings/team/" className={linkButton}>
             Settings, Members and roles
           </Link>

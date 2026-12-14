@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { modelUseShots } from "./model-use-shots";
 
 // The run page. Every API call is answered here; nothing reaches a real backend.
 
@@ -108,7 +109,7 @@ const MANY_ASKS = [
 
 const reviewTrace = (pass: string, step: string, revised: boolean, reviews: { path: string; cost_usd: number }[], minsAgo: number) => ({
   pass, duration_ms: 20000, input_tokens: 9000, output_tokens: 900, timestamp: iso(minsAgo),
-  detail: { step, revised, cost_usd: reviews.reduce((n, r) => n + r.cost_usd, 0), reviews: reviews.map((r) => ({ agent: r.path, repo: "your-team/playbook", path: r.path, outcome: "answered", cost_usd: r.cost_usd })) },
+  detail: { step, revised, cost_usd: reviews.reduce((n, r) => n + r.cost_usd, 0), reviews: reviews.map((r) => ({ agent: r.path, repo: "your-team/playbook", path: r.path, outcome: "answered", cost_usd: r.cost_usd, input_tokens: Math.round(r.cost_usd * 870_000), output_tokens: Math.round(r.cost_usd * 130_000) })) },
 });
 
 const ASK_TRACES = [
@@ -938,7 +939,9 @@ test("one ask to a team agent is one row: who asked, which agent, its gaps, and 
   await expect(row.getByRole("link", { name: "requirements-reviewer" })).toHaveAttribute("href", /\/skills\/agent\/?\?repo=your-team%2Fplaybook&path=agents%2Frequirements-reviewer\.md/);
   await expect(row).toContainText("Asked by the Planner");
   await expect(row).toContainText("14s");
-  await expect(row).toContainText("$0.02");
+  await expect(row).toContainText("18K tokens");
+  await modelUseShots(page, "run-team-asks", (p) => p.getByTestId("team-asks"));
+  await expect(row).not.toContainText("$");
   await expect(row).toContainText("3 gaps");
   // The framing question is never on the row; it is behind one disclosure.
   await expect(section.getByText("Apply only the parts of your rubric")).toBeHidden();

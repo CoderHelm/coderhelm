@@ -80,19 +80,6 @@ function words(status: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** "$12.40", "$0.30", or "under $0.01". */
-export function money(v: number | null | undefined): string {
-  const n = v ?? 0;
-  if (n > 0 && n < 0.01) return "under $0.01";
-  return `$${n.toFixed(2)}`;
-}
-
-/** "$3 to $9" from an estimate's low and high. */
-export function moneyRange(low: number, high: number): string {
-  const r = (n: number) => `$${n.toFixed(2)}`;
-  return Math.abs(high - low) < 0.005 ? r(low) : `${r(low)} to ${r(high)}`;
-}
-
 // The colour of a pull request chip: green ready to merge, yellow waiting on
 // checks or a review, red failing, purple merged, grey closed or draft.
 const CHIP_TONE: Record<string, Tone> = {

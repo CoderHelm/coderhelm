@@ -100,7 +100,6 @@ export interface LogPass {
   startedAt?: string;
   endedAt?: string;
   durationMs?: number;
-  costUsd?: number;
   tokens: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number };
   format: 1 | 2;
   sections: LogSection[];
@@ -864,17 +863,16 @@ function joinOldEvents(passes: LogPass[], events: AgentLogLiveEvent[]) {
   }
 }
 
-/** Cost and time per pass from the traces, only where a trace can only be that pass's. */
+/** Time per pass from the traces, only where a trace can only be that pass's. */
 function joinTraces(passes: LogPass[], traces: PassTrace[]) {
   const logsPer = new Map<string, LogPass[]>();
   for (const p of passes) if (!p.live) logsPer.set(p.pass, [...(logsPer.get(p.pass) ?? []), p]);
   for (const [pass, logs] of logsPer) {
     const ts = traces.filter((t) => t.pass.split(":")[0] === pass);
-    // Several agents' logs under one pass share its trace: no split is honest, so no cost.
+    // Several agents' logs under one pass share its trace: no split is honest, so no time.
     if (ts.length !== logs.length) continue;
     logs.forEach((l, i) => {
       const t = ts[i];
-      if (typeof t.cost_usd === "number") l.costUsd = t.cost_usd;
       if (l.durationMs === undefined && t.duration_ms) l.durationMs = t.duration_ms;
     });
   }

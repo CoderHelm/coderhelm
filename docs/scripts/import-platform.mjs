@@ -9,8 +9,9 @@
 //   .generated/webhook-events.md    the event catalog on /api/webhooks/, from the
 //                                   document's `webhooks` section
 //   content/docs/changelog.mdx      one heading per published release (GitHub's releases API, at
-//                                   build time) with content/release-notes.md and the pull requests
-//                                   it shipped; public/releases.json, the same list as data
+//                                   build time) with the notes in content/release-notes.d/ (then
+//                                   content/release-notes-older.md) and the pull requests it
+//                                   shipped; public/releases.json, the same list as data
 //   content/docs/plugins/manifest-reference.mdx   rendered from schemas/plugin-manifest.schema.json
 //
 // The platform repo is read at the commit pinned in platform.lock.json
@@ -27,6 +28,7 @@ import { renderManifestReference } from './lib/manifest-reference.mjs';
 import { checkEvents, eventsOf, renderWebhookEvents } from './lib/webhook-events.mjs';
 import { plainArrows } from './lib/prose.mjs';
 import { fetchReleases, publishedReleases, releasesFromTags } from './lib/releases.mjs';
+import { NOTE_HEADING, assembleNotes, releaseNotes } from './lib/release-notes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = path.join(ROOT, 'content/docs');
@@ -384,25 +386,20 @@ function importOpenApi(platform) {
 // version, its channel and the day it was published, linked to its release on
 // GitHub, with the release's tag as the heading's anchor (/changelog/#<tag>),
 // so the version an install shows can link straight to it. Under it come the
-// hand-written notes for that release (content/release-notes.md), breaking
+// hand-written notes for that release (one file each in content/release-notes.d/,
+// then content/release-notes-older.md; scripts/lib/release-notes.mjs), breaking
 // ones first, then the merged pull requests the release shipped. The same
 // list, with ISO dates, is published at /releases.json.
 
 const MONTHS = 6;
 const PR = /^(.*)\s\(#(\d+)\)$/;
-/** Hand-written release notes, newest first, placed under the release that shipped them. */
-const RELEASE_NOTES = path.join(ROOT, 'content/release-notes.md');
 /** Pull requests that only move a pinned version (the dashboard a release ships with). */
 const PIN_ONLY = /^Pin the dashboard\b/i;
 /** A change that needs action from whoever updates: listed first in its release. */
 const BREAKING = /^breaking\b/i;
 
-/** The release notes without their leading comment, or '' when there are none. */
-export function releaseNotes(text) {
-  return text.replace(/^\s*<!--[\s\S]*?-->\s*/, '').trim();
-}
+export { releaseNotes };
 
-const NOTE_HEADING = /^## ([A-Z][a-z]+ \d{1,2}, \d{4})(?: \([^)]*\))?(?:: (.*))?$/;
 const PLATFORM_PR_LINK = /github\.com\/CoderHelm\/coderhelm-platform\/pull\/(\d+)/;
 
 /** "November 30, 2026" as an ISO day ("2026-11-30"). */
@@ -623,7 +620,8 @@ async function writeChangelog(platform) {
   try { isShallow = git(repoRoot, 'rev-parse', '--is-shallow-repository') === 'true'; } catch { isShallow = true; }
   const appPrs = isShallow ? [] : (prLog(repoRoot, 'HEAD', `${MONTHS} months ago`) ?? []);
 
-  const notesText = fs.existsSync(RELEASE_NOTES) ? releaseNotes(fs.readFileSync(RELEASE_NOTES, 'utf8')) : '';
+  // Hand-written notes, newest first, placed under the release that shipped them.
+  const notesText = assembleNotes();
   const placed = placeNotes(parseNotes(notesText), releases, releaseOfPr);
   const body = renderChangelog({ releases, prs, placed, appPrs });
   // The guard: a build never ships a changelog without the newest release.
@@ -634,7 +632,7 @@ async function writeChangelog(platform) {
     '---',
     'title: Changelog',
     `description: What changed in CoderHelm, release by release, newest first.`,
-    `editUrl: ${yamlString('https://github.com/CoderHelm/coderhelm/blob/main/docs/content/release-notes.md')}`,
+    `editUrl: ${yamlString('https://github.com/CoderHelm/coderhelm/blob/main/docs/content/release-notes.d/README.md')}`,
     'generated: true',
     '---',
     '',

@@ -593,12 +593,6 @@ export function shortTokens(n: number): string {
   return `${Math.round(n)}`;
 }
 
-/** Dollars for an estimate: "$0.08", "under $0.01". */
-export function usd(n: number): string {
-  if (n > 0 && n < 0.01) return "under $0.01";
-  return `$${n.toFixed(n >= 100 ? 0 : 2)}`;
-}
-
 type Counted = Pick<Source, "status" | "progress" | "items" | "last_success_at"> & Partial<Pick<Source, "total" | "listed">>;
 
 /**
@@ -629,7 +623,7 @@ export function syncingLabel(s: Counted): string {
 /** The estimate a large first sync waits on, in one sentence. */
 export function estimateLine(kind: string, e: SyncEstimate): string {
   const left = e.token_left === null || e.token_left === undefined ? "" : ` ${shortTokens(Math.max(0, e.token_left))} tokens are left this month.`;
-  return `About ${itemWord(kind, e.items)} to embed: about ${shortTokens(e.tokens)} tokens (about ${usd(e.usd)}). This counts against your team's monthly token limit.${left}`;
+  return `About ${itemWord(kind, e.items)} to embed: about ${shortTokens(e.tokens)} tokens. This counts against your team's monthly token limit.${left}`;
 }
 
 /** Where a source is, in one plain line. */

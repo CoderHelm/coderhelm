@@ -233,3 +233,28 @@ test("the hold and the GitHub wait fit a phone at 375 wide", async ({ page }) =>
   await expect(page.getByTestId("github-wait")).toBeVisible();
   await noSideways(page);
 });
+
+test("a draft waiting on CoderHelm says what it waits on, never a check that isn't running or an empty to-do", async ({ page }) => {
+  await mockApi(page, run({
+    status: "completed",
+    waiting_on: null,
+    draft_hold: {
+      kind: "waiting",
+      summary: "Finished; pull request #318 stays a draft while the preview deploy and its end-to-end checks run on this head.",
+      reasons: [{ what: "The preview deploy and its end-to-end checks are running on this head" }],
+      pr_number: 318,
+      since: iso(5),
+    },
+  }));
+  await page.goto("/runs/detail?id=01RUNHOLD");
+  const outcome = page.getByTestId("run-outcome");
+  await expect(outcome).toContainText("Pull request #318 stays a draft for now");
+  await expect(outcome).not.toContainText("until a check finishes");
+  await expect(page.getByTestId("draft-hold-reasons")).toContainText("The preview deploy and its end-to-end checks are running on this head");
+  // A wait has nothing for a person to do: no empty "What to do:".
+  await expect(page.getByTestId("draft-hold-todo")).toHaveCount(0);
+  await expect(outcome).not.toContainText("What to do");
+  await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
+  await expect(page.getByTestId("run-next")).toContainText("checks again by itself");
+  await expect(page.getByTestId("run-next")).not.toContainText("once the check passes");
+});

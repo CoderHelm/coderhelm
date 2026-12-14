@@ -1,6 +1,6 @@
 "use client";
 
-// Trends, behind the Insights list: the merge rate (one definition,
+// Trends, open under the Insights list: the merge rate (one definition,
 // `common::merge_rate`), how fast pull requests merge, and whether open ones
 // pile up. A sentence each, the server's; the small charts only show the same
 // numbers. No better or worse verdicts: what changed and why is the
@@ -15,10 +15,11 @@ import { focusRing } from "@/components/ui";
 import { dayWords, PrList, Tip, useWidth } from "./bits";
 import { durWords, fateCounts, listHref, pct, type Scope } from "./model";
 
+/** One trend: a column under a hairline, no box. */
 function Card({ title, children, testId }: { title: string; children: React.ReactNode; testId: string }) {
   return (
-    <div className={`${cardClass} flex min-w-0 flex-col [overflow-wrap:anywhere]`} data-testid={testId}>
-      <h3 className="text-sm font-medium text-fg-muted">{title}</h3>
+    <div className="flex min-w-0 flex-col border-t border-line pt-4 [overflow-wrap:anywhere]" data-testid={testId}>
+      <h3 className="text-sm font-medium text-fg">{title}</h3>
       <div className="mt-2">{children}</div>
     </div>
   );
@@ -140,6 +141,7 @@ function monthWords(label: string): string {
 /** How fast half of pull requests merge, month by month; each month opens its slowest. */
 function Speed({ s }: { s: NonNullable<PrsOverview["better"]["speed"]> }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [tip, setTip] = useState<{ i: number; y: number } | null>(null);
   const max = Math.max(...s.series.map((x) => x.secs), 1);
   const last = s.series[s.series.length - 1];
   const lastPrs = !!last?.prs?.length;
@@ -149,7 +151,8 @@ function Speed({ s }: { s: NonNullable<PrsOverview["better"]["speed"]> }) {
         {s.text}
       </p>
       {s.series.length > 1 && (
-        <ul className="mt-3 space-y-0.5" aria-label="Half merge within, by month">
+        <div className="relative mt-3" onMouseLeave={() => setTip(null)}>
+        <ul className="space-y-0.5" aria-label="Half merge within, by month">
           {s.series.map((x, i) => {
             const now = i === s.series.length - 1;
             const has = !!x.prs?.length;
@@ -164,7 +167,13 @@ function Speed({ s }: { s: NonNullable<PrsOverview["better"]["speed"]> }) {
               </>
             );
             return (
-              <li key={x.label}>
+              <li
+                key={x.label}
+                onMouseEnter={(e) => setTip({ i, y: e.currentTarget.offsetTop + 28 })}
+                onFocus={(e) => setTip({ i, y: e.currentTarget.offsetTop + 28 })}
+                onBlur={() => setTip(null)}
+                data-testid="speed-row"
+              >
                 {has ? (
                   <button
                     type="button"
@@ -191,6 +200,15 @@ function Speed({ s }: { s: NonNullable<PrsOverview["better"]["speed"]> }) {
             );
           })}
         </ul>
+        {tip && s.series[tip.i] && (
+          <Tip x={140} y={tip.y} width={320} testId="speed-tip">
+            <p className="font-medium text-fg">{s.series[tip.i].label}</p>
+            <p className="text-fg-muted">
+              Half merged within {durWords(s.series[tip.i].secs)}, {s.series[tip.i].merged} merged
+            </p>
+          </Tip>
+        )}
+        </div>
       )}
       {lastPrs && open == null && (
         <p className="mt-2 text-xs text-fg-muted">Open a month to see its slowest pull requests.</p>
@@ -333,7 +351,7 @@ export function Trends({ o, scope }: { o: PrsOverview; scope: Scope }) {
   if (!b.rate && !b.speed && !b.open) return null;
   return (
     <div data-testid="overview-better">
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-3">
         {b.rate && <MergeRate r={b.rate} open={open} onOpen={setOpen} />}
         {b.speed && <Speed s={b.speed} />}
         {b.open && <Pile p={b.open} scope={scope} />}

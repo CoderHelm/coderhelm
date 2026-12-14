@@ -56,11 +56,6 @@ const LOADERS: Record<SettingsStatusKey, (me: Me) => Promise<ItemStatus | null>>
     const { users } = await api.listUsers();
     return { text: plural(users.length, "person", "people"), tone: "neutral" };
   },
-  alerts: async () => {
-    const { routes } = await api.listAlertRoutes();
-    const on = routes.filter((r) => r.enabled).length;
-    return routes.length === 0 ? { text: "No routes yet", tone: "neutral" } : { text: `${plural(routes.length, "route")}, ${on} on`, tone: on > 0 ? "success" : "neutral" };
-  },
   dataSources: async () => {
     const { sources } = await api.listDataSources();
     return sources.length === 0 ? { text: "None connected", tone: "neutral" } : { text: `${sources.length} connected`, tone: "success" };

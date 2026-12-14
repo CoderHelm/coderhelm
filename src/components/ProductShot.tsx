@@ -1,6 +1,11 @@
 import type { ShotId } from "@/content/types";
 import { SHOTS } from "@/content/shots";
 
+// The one frame every light picture of the product sits in, on the home page
+// and the product pages alike: a quiet border, the site's radius and a soft
+// shadow. The picture fills it, so it is the picture's only surface.
+export const SHOT_FRAME = "overflow-hidden rounded-xl border border-line bg-panel shadow-[0_1px_2px_rgba(24,24,27,0.04),0_24px_48px_-24px_rgba(24,24,27,0.18)]";
+
 // A light screenshot of the dashboard for the home page: AVIF, then WebP, at
 // two widths each, with the PNG as the fallback. The width and height keep
 // its space while it loads. The first picture on the page loads at once; the

@@ -21,6 +21,14 @@ export interface Column<T> {
  * never get pushed out of the card. On a phone each row becomes a small card
  * of label and value pairs, so nothing hides off the right edge.
  */
+/** Where a table turns into one card per row. A table with many columns
+ * switches at a wider breakpoint so it never needs sideways scrolling. */
+const CARDS_BELOW = {
+  sm: { table: "hidden sm:table", list: "sm:hidden" },
+  lg: { table: "hidden lg:table", list: "lg:hidden" },
+  xl: { table: "hidden xl:table", list: "xl:hidden" },
+} as const;
+
 export function DataTable<T>({
   columns,
   rows,
@@ -28,6 +36,8 @@ export function DataTable<T>({
   label,
   empty,
   testId,
+  cardsBelow = "sm",
+  wrapHeaders = false,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -37,19 +47,24 @@ export function DataTable<T>({
   /** Shown instead of the table with no rows. */
   empty?: ReactNode;
   testId?: string;
+  /** Below this width each row is a card (default `sm`, a phone). */
+  cardsBelow?: keyof typeof CARDS_BELOW;
+  /** Let headers of narrow columns wrap onto two lines instead of widening the column. */
+  wrapHeaders?: boolean;
 }) {
   if (rows.length === 0 && empty) return <>{empty}</>;
+  const bp = CARDS_BELOW[cardsBelow];
   const [first, ...rest] = columns;
   return (
     <div data-testid={testId} className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface">
-      <table aria-label={label} className="hidden w-full table-auto text-sm sm:table">
+      <table aria-label={label} className={`${bp.table} w-full table-auto text-sm`}>
         <thead>
           <tr className="border-b border-line text-left text-xs text-fg-muted">
             {columns.map((c) => (
               <th
                 key={c.key}
                 scope="col"
-                className={`px-4 py-2.5 font-medium ${c.width === "grow" ? "w-full" : "w-px whitespace-nowrap"} ${c.align === "right" ? "text-right" : "text-left"}`}
+                className={`px-4 py-2.5 font-medium ${c.width === "grow" ? "w-full" : wrapHeaders ? "w-px min-w-16 align-bottom" : "w-px whitespace-nowrap"} ${c.align === "right" ? "text-right" : "text-left"}`}
               >
                 {c.header}
               </th>
@@ -75,7 +90,7 @@ export function DataTable<T>({
         </tbody>
       </table>
       {/* Phone: one card per row. */}
-      <ul aria-label={label} className="divide-y divide-line sm:hidden">
+      <ul aria-label={label} className={`divide-y divide-line ${bp.list}`}>
         {rows.map((r, i) => (
           <li key={rowKey(r, i)} className="min-w-0 px-4 py-3">
             <div className="text-sm font-medium text-fg [overflow-wrap:anywhere]">{first.cell(r)}</div>

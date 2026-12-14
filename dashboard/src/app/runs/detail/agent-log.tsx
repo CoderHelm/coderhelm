@@ -15,6 +15,7 @@ import { formatDate, formatMs } from "@/components/list";
 import { CheckIcon, ChevronRightIcon, CodeIcon, EyeIcon, ExternalLinkIcon, GitBranchIcon, InfoIcon, LockIcon, PenIcon, SearchIcon, WarningIcon, XIcon } from "@/components/icons";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
+import { tokenCount } from "@/lib/token-count";
 
 // The run's agent log in the review session's language: each part of the
 // run (Plan, Build, CI fix round 2) is a section with its time and cost; the
@@ -40,11 +41,6 @@ const clock = (iso?: string) => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 };
 
-function tokenWords(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M tokens`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}k tokens`;
-  return `${n} tokens`;
-}
 
 /** URL state: filter, file, search, view, timeline and the linked step all survive a reload or a pasted link. */
 function useLogParams() {
@@ -581,8 +577,7 @@ function PassView({ pass, shown, open, onToggle, ctx, onProblem, limit, onMore, 
   const meta = [
     pass.startedAt ? clock(pass.startedAt) : "",
     pass.live ? "running" : pass.durationMs ? `took ${formatMs(pass.durationMs)}` : "",
-    pass.costUsd !== undefined ? `$${pass.costUsd.toFixed(2)}` : "",
-    pass.tokens.total ? tokenWords(pass.tokens.total) : "",
+    pass.tokens.total ? tokenCount(pass.tokens.total) : "",
   ].filter(Boolean);
   // Draw sections until the row budget is spent.
   let budget = limit;

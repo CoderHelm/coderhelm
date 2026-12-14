@@ -1335,7 +1335,7 @@ function AutofixCard({
         ) : (
           <span className="min-w-0 text-warn-strong">
             not posted anywhere (
-            <Link href="/settings/alerts/#alert-settings" className={`${linkButton} !text-sm`}>
+            <Link href="/alerts/routes/#alert-settings" className={`${linkButton} !text-sm`}>
               set up an alerts channel
             </Link>
             )

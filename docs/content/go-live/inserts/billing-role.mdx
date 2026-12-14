@@ -1,0 +1,12 @@
+## Billing
+
+Who manages billing is its own permission, `billing.manage`, so finance people can handle invoices without running the workspace. It covers the plan (upgrade, switch between monthly and annual, cancel and keep), the card, the billing email, address and tax ID, invoices, and the relay for self-hosted installs. Everyone else sees the plan and this month's usage, and nothing about cards or invoices.
+
+| Who | Billing |
+| --- | --- |
+| **Owner**, **Admin** | Manage billing |
+| **Billing** | A member who also manages billing. Give it from the role selector like any role. |
+| A custom role with `billing.manage` | Manage billing, and only what else the role holds |
+| Everyone else | See the plan and usage |
+
+For example, a "Finance" custom role that starts from Viewer and holds only `billing.manage` can pay invoices and update the card, but change nothing else. See [Billing](/concepts/billing/).

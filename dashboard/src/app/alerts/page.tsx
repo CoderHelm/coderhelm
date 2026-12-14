@@ -4,7 +4,7 @@ import { Suspense, useMemo } from "react";
 import Link from "next/link";
 import { api, type AlertEvent } from "@/lib/api";
 import { RoleGuard } from "@/components/role-guard";
-import { primaryButton, secondaryButton } from "@/components/ui";
+import { primaryButton } from "@/components/ui";
 import { Page, PageHeader } from "@/components/page";
 import {
   GROUP_LABEL,
@@ -65,12 +65,7 @@ function AlertsHistory() {
     <Page>
       <PageHeader
         title="Alerts"
-        lead="Alerts from your monitoring tools, and what CoderHelm did with each one."
-        actions={
-          <Link href="/settings/alerts" className={secondaryButton}>
-            Alert routes
-          </Link>
-        }
+        lead="Alerts from your monitoring tools, and what CoderHelm did with each one. Which alerts become pull requests or messages is set in Alert routes, the tab beside this one."
       />
 
       {!loading && !error && alerts.length > 0 && (
@@ -110,7 +105,7 @@ function AlertsHistory() {
           <ListEmpty
             title="No alerts yet"
             action={
-              <Link href="/settings/alerts" className={primaryButton}>
+              <Link href="/alerts/routes" className={primaryButton}>
                 Set up alert routes
               </Link>
             }

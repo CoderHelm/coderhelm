@@ -1,4 +1,5 @@
 import type { StatusLook, Tone } from "@/components/list/status";
+import { tokenCount } from "@/lib/token-count";
 
 // Plain words for a review session (`/api/reviewer/session`): its status, what
 // asked for it, and how long it took. Pure, so the e2e suite checks them
@@ -394,10 +395,8 @@ export function verificationFromBody(body: string): string {
   return out.join("\n").trim();
 }
 
-/** "$0.84"; "Under $0.01" for less; null when unknown. */
-export function costLabel(usd: number | null | undefined): string | null {
-  if (usd === null || usd === undefined || !Number.isFinite(usd) || usd < 0) return null;
-  if (usd === 0) return "$0.00";
-  if (usd < 0.01) return "Under $0.01";
-  return `$${usd.toFixed(2)}`;
+/** "84K tokens"; null when unknown (sessions from before tokens were kept). Dollars are on Settings, Budget. */
+export function useLabel(tokens: number | null | undefined): string | null {
+  if (tokens === null || tokens === undefined || !Number.isFinite(tokens) || tokens < 0) return null;
+  return tokenCount(tokens);
 }

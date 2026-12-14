@@ -262,29 +262,36 @@ test("a member doesn't see who else has connected", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /Who has connected/ })).toHaveCount(0);
 });
 
-test("people who manage API keys see who has connected, and the settings that control it", async ({ page }) => {
-  await mockApi(page, { role: "admin", teamWide: true });
+test("people who manage API keys see everyone else's tools, who connected each, and remove one", async ({ page }) => {
+  const db = await mockApi(page, { role: "admin", teamWide: true });
   await page.goto("/connect/");
-  await expect(page.getByRole("heading", { name: "Who has connected (2)" })).toBeVisible();
-  const people = page.getByRole("list", { name: "People with connected tools" });
-  await expect(people.getByTestId("team-connection")).toHaveCount(2);
-  const bob = people.getByTestId("team-connection").filter({ hasText: "bob@example.com" });
-  await expect(bob).toContainText("2 tools: Cursor, VS Code");
-  await expect(bob).toContainText("Last used");
+  await expect(page.getByRole("heading", { name: "Connected by others (2)" })).toBeVisible();
+  const others = page.getByRole("list", { name: "Tools connected by 1 person" });
+  await expect(others.getByTestId("team-connection")).toHaveCount(2);
+  await expect(others.getByTestId("team-connection").first()).toContainText("Connected by bob@example.com");
   // Only your own tools in your list, though you see everyone's.
   await expect(page.getByRole("list", { name: "Your connected tools" }).getByTestId("my-connection")).toHaveCount(1);
   const admin = page.locator("#connect-team");
-  await expect(admin.getByRole("link", { name: "Manage connected apps" })).toHaveAttribute("href", "/settings/connected-apps/");
-  await expect(admin.getByRole("link", { name: "Members and roles", exact: true })).toHaveAttribute("href", "/settings/team/");
+  await expect(admin.getByRole("link", { name: "Settings, Members and roles" })).toHaveAttribute("href", "/settings/team/");
   await shots(page, "admin");
+  // Removing someone else's tool says whose it is, and stops it.
+  const first = others.getByTestId("team-connection").first();
+  const name = (await first.getByRole("button").getAttribute("aria-label")) ?? "";
+  await first.getByRole("button", { name: /^Remove / }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("bob@example.com connected this tool.");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove tool" }).click();
+  await expect.poll(() => db.calls.some((c) => c.method === "DELETE" && c.path.startsWith("/api/mcp/connections/"))).toBe(true);
+  expect(name).toMatch(/^Remove .+ connected by bob@example\.com$/);
 });
 
-test("Knowledge and AI tools are pages of one place, and Connected AI apps links here", async ({ page }) => {
+test("Knowledge, Skills and AI tools are pages of one place, and the old Connected AI apps address comes here", async ({ page }) => {
   await mockApi(page, { role: "admin" });
   await page.goto("/connect/");
   const tabs = page.getByRole("navigation", { name: "Knowledge pages" });
   await expect(tabs.getByRole("link", { name: "AI tools" })).toHaveAttribute("aria-current", "page");
   await expect(tabs.getByRole("link", { name: "Knowledge" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Skills" })).toBeVisible();
   await page.goto("/settings/connected-apps/");
-  await expect(page.getByRole("link", { name: /Set it up in Claude, ChatGPT/ })).toHaveAttribute("href", "/connect/");
+  await expect(page).toHaveURL(/\/connect\/?#connect-mine$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Connect your AI tools" })).toBeVisible();
 });

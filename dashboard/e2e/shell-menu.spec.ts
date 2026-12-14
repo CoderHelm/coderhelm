@@ -65,7 +65,8 @@ test("settings pages show Settings' own menu in place of the app's, and destinat
   await page.goto("/settings/security");
   const main = page.getByRole("navigation", { name: "Main" });
   const nav = main.getByRole("navigation", { name: "Settings" });
-  await expect(nav.getByRole("link", { name: "Security" })).toHaveAttribute("aria-current", "page");
+  // Security is a tab of Your account: the entry is marked.
+  await expect(nav.getByRole("link", { name: "Your account" })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: /^Integrations/ })).toBeVisible();
   // One column of navigation: the app's menu gives way, with a way back.
   await expect(page.getByTestId("main-nav")).toHaveCount(0);
@@ -102,7 +103,7 @@ test("Logs is its own destination: the log analyzer and alerts as its two tabs, 
     await page.setViewportSize({ width, height });
     await page.goto("/logs");
     const tabs = page.getByRole("navigation", { name: "Logs pages" });
-    await expect(tabs.getByRole("link")).toHaveText(["Logs", "Alerts"]);
+    await expect(tabs.getByRole("link")).toHaveText(["Logs", "Alerts", "Alert routes"]);
     await expect(tabs.getByRole("link", { name: "Logs" })).toHaveAttribute("aria-current", "page");
     if (width === 1440) {
       const main = page.getByTestId("main-nav");

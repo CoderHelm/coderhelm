@@ -102,6 +102,8 @@ export const NAV_SECTIONS: NavSection[] = [
     pages: [
       { href: "/logs", label: "Logs", need: "recommendations" },
       { href: "/alerts", label: "Alerts", need: "view_alerts" },
+      // Which alerts become pull requests or messages: set where the alerts are.
+      { href: "/alerts/routes", label: "Alert routes", need: "view_alerts" },
     ],
   },
   {
@@ -124,6 +126,9 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: "knowledge",
     pages: [
       { href: KNOWLEDGE_HREF, label: "Knowledge", need: "brain_read" },
+      // How the team works, written down for CoderHelm to follow: used and
+      // written day to day, so here and not in Settings.
+      { href: "/skills", label: "Skills", need: ANY_CHANGE },
       // Anyone on the team may connect an AI tool as themselves.
       { href: "/connect", label: "AI tools" },
     ],
@@ -179,8 +184,8 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Settings",
     icon: "settings",
     pages: [{ href: "/settings", label: "Settings" }],
-    // Data sources, Skills and Connections are configured from Settings too.
-    alsoUnder: ["/settings", "/data-sources", "/skills", "/connections"],
+    // Data sources is a Settings page at its own address.
+    alsoUnder: ["/settings", "/data-sources"],
   },
 ];
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { normalizePath, routeFor } from "@/lib/routes";
-import { SETTINGS_GROUPS, SETTINGS_TABS, SETTINGS_TABS_LABEL, inSettings, navItemFor, searchSettings, settingsItemFor, type SettingsItem } from "./settings-items";
+import { SETTINGS_GROUPS, SETTINGS_ITEMS, SETTINGS_TABS, SETTINGS_TABS_LABEL, inSettings, navItemFor, searchSettings, settingsItemFor, type SettingsItem } from "./settings-items";
 
 export { inSettings };
 import type { ItemStatus } from "@/app/settings/use-settings-status";
@@ -22,6 +22,27 @@ export function visibleGroups(visible: (item: SettingsItem) => boolean) {
 /** Whether a status needs someone's attention (shown as a dot in the menu). */
 export function needsAttention(s: ItemStatus | undefined): boolean {
   return s?.tone === "warning" || s?.tone === "error";
+}
+
+/**
+ * A group whose one entry carries the group's own name (Your account, This
+ * install) is that entry: no heading over it, which would only repeat it.
+ */
+export function showsHeading(g: { label: string; items: SettingsItem[] }): boolean {
+  return !(g.items.length === 1 && g.items[0].title === g.label);
+}
+
+/**
+ * The status that needs attention on an entry or on one of its tabs (Install
+ * checks inside This install), so the dot in the menu is never hidden by a tab.
+ */
+export function entryAttention(
+  item: SettingsItem,
+  status: Partial<Record<SettingsStatusKey, ItemStatus>>,
+  visible: (item: SettingsItem) => boolean = () => true,
+): ItemStatus | undefined {
+  const all = [item, ...SETTINGS_ITEMS.filter((i) => i.navUnder === item.href && visible(i))];
+  return all.map((i) => (i.status ? status[i.status] : undefined)).find(needsAttention);
 }
 
 // ── The way back out of Settings ───────────────────────────────────
@@ -200,14 +221,14 @@ export function SettingsSidebarNav({
           <div className="space-y-3">
             {groups.map((g) => (
               <div key={g.id} role="group" aria-labelledby={`settings-nav-${g.id}`} data-settings-group={g.id}>
-                <p id={`settings-nav-${g.id}`} className="mb-0.5 px-2 text-xs font-medium text-fg-muted">
+                <p id={`settings-nav-${g.id}`} className={showsHeading(g) ? "mb-0.5 px-2 text-xs font-medium text-fg-muted" : "sr-only"}>
                   {g.label}
                 </p>
                 <ul className="space-y-px">
                   {g.items.map((i) => {
-                    const s = i.status ? status[i.status] : undefined;
+                    const s = entryAttention(i, status, visible);
                     return (
-                      <MenuLink key={i.href} href={i.href} current={current === i.href} attention={needsAttention(s) ? s?.text : undefined}>
+                      <MenuLink key={i.href} href={i.href} current={current === i.href} attention={s?.text}>
                         {i.title}
                       </MenuLink>
                     );
@@ -268,6 +289,14 @@ function MoreBelow({ groups }: { groups: { id: string; label: string }[] }) {
     const area = ref.current?.closest<HTMLElement>("[data-scroll-fade]");
     if (!area) return;
     const bottom = area.getBoundingClientRect().bottom - (ref.current?.offsetHeight ?? 0);
+    // The page you are on is never the row under the line: scroll it clear
+    // (the scroll measures again).
+    const current = area.querySelector<HTMLElement>('[data-settings-group] a[aria-current="page"]');
+    const cur = current?.getBoundingClientRect();
+    if (cur && cur.bottom > bottom + 1 && area.scrollTop + area.clientHeight < area.scrollHeight) {
+      area.scrollTop += cur.bottom - bottom + 8;
+      return;
+    }
     // Pages whose row is not wholly in view above the line.
     const below = [...area.querySelectorAll<HTMLElement>("[data-settings-group] li")].filter((li) => li.getBoundingClientRect().bottom > bottom + 1).length;
     setCount(below);
@@ -275,7 +304,8 @@ function MoreBelow({ groups }: { groups: { id: string; label: string }[] }) {
     // Named: the groups that start below the fold; the one you're in is in view already.
     const groupsBelow = more ? groups.filter((g) => (area.querySelector<HTMLElement>(`#settings-nav-${g.id}`)?.getBoundingClientRect().bottom ?? 0) > bottom) : [];
     const next = more ? (groupsBelow.length ? groupsBelow : [{ id: "", label: "" }]) : [];
-    setHidden((prev) => (prev.map((g) => g.id).join() === next.map((g) => g.id).join() ? prev : next));
+    // Compared by length too: rows below in a group already in view are one entry with no id.
+    setHidden((prev) => (prev.length === next.length && prev.map((g) => g.id).join() === next.map((g) => g.id).join() ? prev : next));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -287,6 +317,13 @@ function MoreBelow({ groups }: { groups: { id: string; label: string }[] }) {
     window.addEventListener("resize", measure);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     ro?.observe(area);
+    // The list and the sidebar's footer (the usage card arrives later) change
+    // the room without the window changing, and so do fonts as they load.
+    const list = area.querySelector<HTMLElement>('[aria-label="Settings"]');
+    if (list) ro?.observe(list);
+    const footer = area.closest("nav")?.querySelector<HTMLElement>('[data-testid="sidebar-footer"]');
+    if (footer) ro?.observe(footer);
+    void document.fonts?.ready.then(measure);
     return () => {
       area.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
@@ -348,12 +385,22 @@ function MenuLink({ href, current, attention, children }: { href: string; curren
   );
 }
 
-/** Tabs above the pages that make up one settings item (Instructions). */
-export function SettingsPageTabs() {
+/**
+ * Tabs above the pages that make up one settings entry (Your account,
+ * Instructions, Webhooks...). A tab that is its own page in the list shows
+ * only to someone who may open it.
+ */
+export function SettingsPageTabs({ visible = () => true }: { visible?: (item: SettingsItem) => boolean }) {
   const pathname = usePathname();
   const item = settingsItemFor(normalizePath(pathname));
-  const tabs = item?.tabs ? SETTINGS_TABS[item.tabs] : undefined;
-  if (!item || !tabs) return null;
+  const tabs = item?.tabs
+    ? SETTINGS_TABS[item.tabs].filter((t) => {
+        const own = SETTINGS_ITEMS.find((i) => i.href === t.href);
+        return !own || visible(own);
+      })
+    : undefined;
+  // One tab left is no choice: the page's own title says it.
+  if (!item || !tabs || tabs.length < 2) return null;
   // A tab page under the item (Sign-in, Members) is its own tab; else the item's.
   const path = normalizePath(pathname);
   const current = tabs.find((t) => t.href === path)?.href ?? item.href;

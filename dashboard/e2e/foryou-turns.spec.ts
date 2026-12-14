@@ -128,3 +128,39 @@ test("no row runs past the screen on a phone", async ({ page }) => {
   const wide = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[data-testid="foryou"] li')).filter((e) => e.scrollWidth > e.clientWidth + 1).length);
   expect(wide).toBe(0);
 });
+
+test("the page shows the server's order, the one an app's for_you reads too", async ({ page }) => {
+  await openForYou(page, "busy", DESKTOP, [], {
+    open: [],
+    mutate: (b) => {
+      heavyWeek(b);
+      // The server chose a different first thing than the page would: the page follows it.
+      const mine = b.needs.returned.filter((r) => r.kind !== "draft");
+      const ready = mine.find((r) => r.kind === "ready_to_merge")!;
+      const plans = b.needs.asks.filter((a) => a.kind === "plan").slice(6);
+      const security = b.needs.asks.filter((a) => a.kind === "security");
+      Object.assign(b as unknown as Record<string, unknown>, {
+        next: { item: ready, more: [], group: "fix", group_title: "Finish your pull requests", why: "First because it is your own work and it waits on you" },
+        groups: [
+          {
+            key: "yours",
+            title: "Yours now",
+            count: 7,
+            items: [...plans.map((item) => ({ item, more: [], group: "answer" })), ...mine.filter((r) => r !== ready).map((item) => ({ item, more: [], group: "fix" }))],
+            bundles: [{ id: "security", count: security.length, title: `${security.length} security findings to decide`, action: { label: "Open Security", href: "/security" }, since: null, keys: security.map((s) => s.key) }],
+          },
+          { key: "working", title: "With CoderHelm", count: 2, items: [{ kind: "run", work: b.working[0] }, { kind: "pr", item: b.waiting[0] }] },
+        ],
+        counts: { needs: 8, waiting: 0, working: 2, status: "8 things need you · 2 with CoderHelm." },
+        folded: [{ key: "later", title: "Older and snoozed", summary: "", count: 0, stale: [] }],
+      });
+    },
+  });
+  const next = page.getByTestId("fy-section-next");
+  await expect(next).toContainText("Round tax per line instead of per invoice");
+  await expect(next.getByTestId("fy-next-why")).toHaveText(/^First because it is your own work/);
+  await expect(page.getByTestId("fy-status")).toContainText("8 things need you · 2 with CoderHelm");
+  await expect(page.getByTestId("fy-bundle")).toContainText("46 security findings to decide");
+  await expect(page.locator('[data-testid="fy-need"][data-key="plan:p6"]')).toHaveCount(1);
+  await expect(page.locator("nav").getByRole("link", { name: /^For you/ }).first()).toContainText("8");
+});

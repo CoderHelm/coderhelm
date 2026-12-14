@@ -3198,14 +3198,16 @@
     },
     "speed": {
       "coderhelm": {
-        "first_review_secs": 600,
+        "first_review_of": 28,
+        "first_review_secs": 25200,
         "half_secs": 75600,
         "merged": 28,
         "p90_secs": 120600
       },
       "days": 28,
       "people": {
-        "first_review_secs": 19200,
+        "first_review_of": 35,
+        "first_review_secs": 22200,
         "half_secs": 63000,
         "merged": 40,
         "p90_secs": 109800

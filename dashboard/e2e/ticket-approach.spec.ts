@@ -84,7 +84,7 @@ test("a saved approach is shown as saved, and a changed ticket says so and redoe
 });
 
 test("a daily limit refuses in its own words", async ({ page }) => {
-  const words = "Ticket approaches reached its daily limit ($5.00) and its automatic work is paused until 00:00 UTC, when it starts again by itself. An admin can resume it or change the limit on the Token limit page.";
+  const words = "Ticket approaches reached its daily limit and its automatic work is paused until 00:00 UTC, when it starts again by itself. An admin can resume it or change the limit on Settings, Budget.";
   await open(page, { post: () => ({ status: 429, body: { error: words, code: "daily_limit" } }) });
   const how = page.getByTestId("ticket-approach");
   await how.getByTestId("approach-show").click();

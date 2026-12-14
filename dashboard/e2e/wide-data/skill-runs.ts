@@ -28,7 +28,7 @@ const schedule = {
   aws: { account: "123456789012", region: "ap-southeast-2", workgroup: TOKEN, max_gb: 30 },
   allow_writes: false,
   state_dirs: ["snapshots-of-every-week-kept-between-runs", TOKEN],
-  budget: { max_usd: 5, max_minutes: 30 },
+  budget: { max_tokens: 1_500_000, max_minutes: 30 },
   notify: { chat: "failure", issue_on_failure: true },
   instructions: SENTENCE,
   last_run: { run_id: "01JRUNWIDE", status: "needs_access", at: iso(60) },

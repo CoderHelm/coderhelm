@@ -49,30 +49,35 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
 test("an admin saves a staging-only connection; production names are refused", async ({ page }) => {
   const db = await mockApi(page);
   await page.goto("/settings/repos/");
-  await page.getByRole("button", { name: "Staging content connection for your-team/web" }).click();
+  await page.getByRole("button", { name: /^your-team\/web:/ }).click();
+  await page.getByRole("button", { name: "Set up staging content for your-team/web" }).click();
   const dialog = page.getByTestId("staging-cms-dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Project id").fill("abc123");
   await dialog.getByLabel("Staging dataset", { exact: true }).fill("production");
   await expect(dialog.getByText("This looks like production.")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+  await expect(page.getByTestId("repo-panel").getByRole("button", { name: "Save" })).toBeDisabled();
   await dialog.getByLabel("Staging dataset", { exact: true }).fill("staging");
   await dialog.getByLabel("Token with write access to the staging dataset").fill("sk-test");
-  await dialog.getByRole("button", { name: "Save" }).click();
+  await page.getByTestId("repo-panel").getByRole("button", { name: "Save" }).click();
+  // Saved: the panel is back on the repository's settings.
   await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("repo-panel")).toBeVisible();
   const put = db.calls.find((c) => c.method === "PUT");
   expect(put?.body).toMatchObject({ provider: "sanity", project_id: "abc123", dataset: "staging", token: "sk-test" });
   // The token is never shown again; a saved one keeps its place.
-  await page.getByRole("button", { name: "Staging content connection for your-team/web" }).click();
+  await page.getByRole("button", { name: "Change staging content for your-team/web" }).click();
   await expect(dialog.getByLabel("Token with write access to the staging dataset")).toHaveValue("");
-  await expect(dialog.getByRole("button", { name: "Remove connection" })).toBeVisible();
+  await expect(page.getByTestId("repo-panel").getByRole("button", { name: "Remove connection" })).toBeVisible();
 });
 
 test("a turned-off repository and a member see no staging content button", async ({ page }) => {
   await mockApi(page, { role: "member" });
   await page.goto("/settings/repos/");
   await expect(page.getByRole("list", { name: "Repositories" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByRole("button", { name: /Staging content connection/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /^your-team\/web:/ }).click();
+  await expect(page.getByTestId("repo-panel")).toBeVisible();
+  await expect(page.getByRole("button", { name: /staging content for/i })).toHaveCount(0);
 });
 
 for (const width of [375, 1440]) {
@@ -80,7 +85,8 @@ for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await mockApi(page);
     await page.goto("/settings/repos/");
-    await page.getByRole("button", { name: "Staging content connection for your-team/web" }).click();
+    await page.getByRole("button", { name: /^your-team\/web:/ }).click();
+    await page.getByRole("button", { name: "Set up staging content for your-team/web" }).click();
     await expect(page.getByTestId("staging-cms-dialog")).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

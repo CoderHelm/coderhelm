@@ -141,6 +141,7 @@ export function changesRequested(now = Date.now()): Json {
     overview,
     review_sk: REVIEW_SK,
     cost_usd: 0.84,
+    tokens: 84_000,
     verification: {
       outcome: "incomplete",
       checks: [
@@ -285,6 +286,7 @@ export function inProgress(now = Date.now()): Json {
     overview: null,
     verification: null,
     cost_usd: null,
+    tokens: null,
     steps: steps(iso, false),
     activity: activity(iso, false),
   };
@@ -301,6 +303,7 @@ export function failed(now = Date.now()): Json {
     finished_at: iso(30),
     reason: "The model stopped answering partway through the review, twice.",
     cost_usd: 0.31,
+    tokens: 31_000,
   };
 }
 
@@ -321,5 +324,6 @@ export function inParts(now = Date.now()): Json {
       { at: iso(12), text: "Read this part; the review goes on in its next part: Reviewing 4e1a2b0 in 3 parts: 1 done, the next one starts now", detail: "" },
     ],
     cost_usd: 0.52,
+    tokens: 52_000,
   };
 }

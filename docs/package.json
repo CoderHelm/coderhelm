@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "prepare-content": "node scripts/import-platform.mjs",
+    "prepare-content": "node scripts/import-platform.mjs && node scripts/go-live.mjs",
     "dev": "npm run prepare-content && next dev",
     "build": "npm run prepare-content && next build && node scripts/postbuild.mjs",
     "typecheck": "tsc --noEmit",

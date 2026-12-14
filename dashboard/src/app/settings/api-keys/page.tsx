@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Chip, List, ListRow, StatusText, formatDate } from "@/components/list";
 import { ChevronRightIcon, KeyIcon } from "@/components/icons";
 import { Field } from "@/components/field";
-import { Modal } from "@/components/modal";
+import { Modal, SidePanel } from "@/components/modal";
 import { CodeBlock } from "@/components/code-block";
 import { CopyButton } from "@/components/copy-button";
 import { StatusPill } from "@/components/status-pill";
@@ -390,12 +390,11 @@ function CreateKeyModal({
   }
 
   return (
-    <Modal
+    <SidePanel
       open={open}
       onOpenChange={onOpenChange}
       title="Create an API key"
       description="Give each program its own key, with only the scopes it needs."
-      wide
     >
       <form onSubmit={submit} className="space-y-5" noValidate>
         <Field id={`${ids}-name`} label="Name" helper="What uses it, such as Deploy pipeline or Nightly report.">
@@ -479,6 +478,6 @@ function CreateKeyModal({
           </button>
         </div>
       </form>
-    </Modal>
+    </SidePanel>
   );
 }

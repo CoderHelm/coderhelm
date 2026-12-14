@@ -285,7 +285,7 @@ test("Logs is its own menu item, with Logs and Alerts as its tabs", async ({ pag
   await expect(main.getByRole("link", { name: "Logs", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(main.getByRole("link", { name: "Code review", exact: true })).not.toHaveAttribute("aria-current", "page");
   const tabs = page.getByRole("navigation", { name: "Logs pages" });
-  await expect(tabs.getByRole("link")).toHaveText(["Logs", "Alerts"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Logs", "Alerts", "Alert routes"]);
   await expect(page.getByRole("heading", { level: 1, name: "Logs" })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Logs" })).toHaveAttribute("aria-current", "page");
 });
@@ -550,7 +550,7 @@ for (const width of [1280, 390]) {
       );
       const posts = panel.getByTestId("autofix-posts-to");
       await expect(posts).toHaveText("Posts to: Microsoft Teams and Slack (same as production alerts) Change");
-      await expect(posts.getByRole("link", { name: "Change where fix PRs post" })).toHaveAttribute("href", /\/settings\/alerts\/?#alert-settings/);
+      await expect(posts.getByRole("link", { name: "Change where fix PRs post" })).toHaveAttribute("href", /\/alerts\/routes\/?#alert-settings/);
       await expect(panel.getByRole("combobox", { name: "Open fix PRs automatically for" })).toContainText("Critical findings");
       await expect(panel.getByLabel("Most fix PRs a day")).toHaveValue("3");
       await noSideways(page);
@@ -564,7 +564,7 @@ for (const width of [1280, 390]) {
       await expect(card).toContainText("up to 3 a day. Nothing merges");
       const none = card.getByTestId("autofix-posts-to");
       await expect(none).toHaveText("Not posting anywhere: set up an alerts channel");
-      await expect(none.getByRole("link", { name: "set up an alerts channel" })).toHaveAttribute("href", /\/settings\/alerts\/?#alert-settings/);
+      await expect(none.getByRole("link", { name: "set up an alerts channel" })).toHaveAttribute("href", /\/alerts\/routes\/?#alert-settings/);
       await noSideways(page);
       await shot(page, `logfix-nochannel-${width}`);
       await card.getByRole("button", { name: "Change what counts" }).click();

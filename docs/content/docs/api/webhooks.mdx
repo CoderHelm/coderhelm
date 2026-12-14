@@ -16,7 +16,7 @@ CoderHelm also receives webhooks: from its GitHub App, its Jira app, Jira webhoo
 
 ### Add an endpoint
 
-An admin opens **Settings**, then **Webhooks**, and chooses **Add endpoint**: an `https://` address, a description, and the events to send (or all of them). Or use the API with a key that has the `webhooks` scope:
+An admin opens **Settings**, then **Webhooks**, and chooses **Add endpoint**: an `https://` address, a description, and the events to send. **All events** is on at first and includes kinds added later; turn it off to pick events by group, each named in plain words with its event type beside it. Or use the API with a key that has the `webhooks` scope:
 
 ```bash
 curl -X POST https://api.coderhelm.com/api/webhooks/endpoints \
@@ -387,7 +387,7 @@ curl -X POST "https://api.coderhelm.com/webhooks/jira/$JIRA_WEBHOOK_TOKEN" \
 
 ### Alerts from AWS
 
-`POST /webhooks/alerts/sns`, from an SNS topic subscribed over HTTPS and added under **Alert routes**. **Verified by** the SNS message signature (versions 1 and 2) with a certificate from SNS; otherwise `403`. The subscription is confirmed once the topic has an enabled route. **Triggers:** a message that matches a route's rule starts a run that opens a pull request; others are posted to your Slack or Teams channel. Every alert is on the **Alerts** page.
+`POST /webhooks/alerts/sns`, from an SNS topic subscribed over HTTPS and added under **Logs**, **Alert routes**. **Verified by** the SNS message signature (versions 1 and 2) with a certificate from SNS; otherwise `403`. The subscription is confirmed once the topic has an enabled route. **Triggers:** a message that matches a route's rule starts a run that opens a pull request; others are posted to your Slack or Teams channel. Every alert is on the **Alerts** page.
 
 ### CI test results
 

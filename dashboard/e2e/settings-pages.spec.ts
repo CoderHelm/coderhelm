@@ -14,9 +14,9 @@ const saveChanges = (page: Page) => saveBar(page).getByRole("button", { name: "S
 test("workflow: pull request and plan settings save with one bar, each through its own request", async ({ page }) => {
   const db = await mockApi(page);
   await page.goto("/settings/workflow/");
-  await expect(page.getByRole("heading", { level: 1, name: "Workflow" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Pull requests" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Plans" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Pull requests and plans" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pull requests", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plans", exact: true })).toBeVisible();
   await expect(page.getByText(/openspec/i)).toHaveCount(0);
   await expect(page.getByText(/Log Analyzer/i)).toHaveCount(0);
   await expect(saveBar(page)).toHaveCount(0);
@@ -234,7 +234,7 @@ test("security: a narrow labelled form, and one name for two step sign in", asyn
 
 test("alerts: routes are list rows; the team channel and budget are rows saved by one bar", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/settings/alerts/");
+  await page.goto("/alerts/routes/");
   const row = page.getByTestId("route-prod-alarms");
   await expect(row).toContainText("Chat: Team channel");
   await expect(row).toContainText("2 rules");
@@ -276,7 +276,7 @@ test("alerts: routes are list rows; the team channel and budget are rows saved b
 
 test("alerts: a budget that isn't a number keeps the bar up with the reason", async ({ page }) => {
   const db = await mockApi(page);
-  await page.goto("/settings/alerts/");
+  await page.goto("/alerts/routes/");
   await page.getByLabel("Daily token budget for alert runs").fill("lots");
   await expect(page.getByText("Enter a number such as 500k or 2M, up to 100M.")).toBeVisible();
   await saveChanges(page).click();

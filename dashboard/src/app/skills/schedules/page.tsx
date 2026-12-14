@@ -20,6 +20,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { inputClass, monoInputClass, primaryButton, secondaryButton, smallSecondaryButton, smallDangerButton, linkButton } from "@/components/ui";
 import {
   RUN_STATUS_LABEL,
+  SCHEDULE_MAX_TOKENS,
   draftOf,
   newDraft,
   skillRunsApi,
@@ -32,6 +33,8 @@ import {
   sourceLabel,
 } from "@/lib/skill-runs";
 import { runHref } from "@/lib/links";
+import { parseTokens } from "@/lib/token-input";
+import { formatTokens } from "@/lib/usage";
 
 const WHEN: { value: "off" | "always" | "failure"; label: string }[] = [
   { value: "off", label: "Never (the run page only)" },
@@ -49,6 +52,12 @@ const STATUS_TONE: Record<SkillRunEntry["status"], "neutral" | "info" | "success
 
 function outputHref(runId: string, output?: string): string {
   return runHref(runId, { output });
+}
+
+/** The typed model budget in tokens, or null when it isn't one a run may have. */
+function budgetTokens(v: string): number | null {
+  const n = parseTokens(v);
+  return n !== null && n >= 1 && n <= SCHEDULE_MAX_TOKENS ? n : null;
 }
 
 function Field({ label, hint, children, htmlFor }: { label: string; hint?: string; children: React.ReactNode; htmlFor: string }) {
@@ -152,6 +161,7 @@ function ScheduleForm({
   const [resolution, setResolution] = useState<Resolution | null>(initialResolution);
   const [reading, setReading] = useState(false);
   const set = (patch: Partial<ScheduleDraft>) => setD((x) => ({ ...x, ...patch }));
+  const [budgetText, setBudgetText] = useState(formatTokens(initial.budget.max_tokens));
   const skillKey = d.skill_repo ? `${d.skill_repo}#${d.skill_path}` : "";
 
   // Reading the skill's tools: the worker maps what it names to the team's servers.
@@ -194,6 +204,10 @@ function ScheduleForm({
       onSubmit={async (e) => {
         e.preventDefault();
         setError("");
+        if (budgetTokens(budgetText) === null) {
+          setError(`The model budget per run is 1 to ${formatTokens(SCHEDULE_MAX_TOKENS)} tokens, like 500K or 1.5M.`);
+          return;
+        }
         setSaving(true);
         try {
           await onSave(d);
@@ -283,8 +297,20 @@ function ScheduleForm({
             onChange={(e) => set({ state_dirs: e.target.value.split(",").map((x) => x.trim()) })}
           />
         </Field>
-        <Field label="Model budget per run ($)" htmlFor="sched-usd">
-          <input id="sched-usd" type="number" min={0.5} step={0.5} className={inputClass} value={d.budget.max_usd} onChange={(e) => set({ budget: { ...d.budget, max_usd: Number(e.target.value) } })} />
+        <Field label="Model budget per run (tokens)" htmlFor="sched-tokens" hint="Like 500K or 1.5M, up to 10M.">
+          <input
+            id="sched-tokens"
+            inputMode="decimal"
+            className={inputClass}
+            value={budgetText}
+            aria-invalid={budgetTokens(budgetText) === null}
+            onChange={(e) => {
+              setBudgetText(e.target.value);
+              setError("");
+              const n = budgetTokens(e.target.value);
+              if (n !== null) set({ budget: { ...d.budget, max_tokens: n } });
+            }}
+          />
         </Field>
         <Field label="Time per run (minutes)" htmlFor="sched-min">
           <input id="sched-min" type="number" min={1} max={60} className={inputClass} value={d.budget.max_minutes} onChange={(e) => set({ budget: { ...d.budget, max_minutes: Number(e.target.value) } })} />
@@ -476,7 +502,7 @@ export default function SkillSchedulesPage() {
                   {s.paused ? " · Paused" : s.next_run ? ` · Next: ${s.next_run.label}` : ""}
                 </p>
                 <p className="text-xs text-fg-muted">
-                  {(s.resolution?.tools.length ?? s.tools.length)} tools{s.stdio?.length ? ` (${s.stdio.length} started in its sandbox)` : ""}{s.aws ? ", Athena" : ""} · {s.allow_writes ? "writes allowed" : "read-only"} · ${s.budget.max_usd} and {s.budget.max_minutes} min per run
+                  {(s.resolution?.tools.length ?? s.tools.length)} tools{s.stdio?.length ? ` (${s.stdio.length} started in its sandbox)` : ""}{s.aws ? ", Athena" : ""} · {s.allow_writes ? "writes allowed" : "read-only"} · {formatTokens(s.budget.max_tokens)} tokens and {s.budget.max_minutes} min per run
                   {s.state_dirs.length > 0 ? ` · memory: ${s.state_dirs.join(", ")}` : ""}
                 </p>
                 {s.last_run && (

@@ -5,6 +5,7 @@ import { buildLog, decodeResult, filterPass, parseInputSummary, splitIntent, typ
 import { runTimeline } from "../src/lib/run-timeline";
 import { at, formatOneLog, formatTwoLog, liveTail, LONG_COMMAND, refusedShellTail, RUN_ID } from "./agent-log-data";
 import { LOG_TRACES, logRun, mockRunApi } from "./agent-log-mock";
+import { modelUseShots } from "./model-use-shots";
 
 // The run page's agent log: the pure model (lib/agent-log.ts) on old and new
 // logs, then the panel and the Overview digest in the browser.
@@ -15,18 +16,13 @@ const allSteps = (m: ReturnType<typeof buildLog>) => m.passes.flatMap((p) => p.s
 const step = (m: ReturnType<typeof buildLog>, id: string) => allSteps(m).find((s) => s.id === id) as LogStep;
 
 test.describe("buildLog", () => {
-  test("a new log: passes in run order with plain labels, rounds, time, cost and tokens", () => {
+  test("a new log: passes in run order with plain labels, rounds, time and tokens", () => {
     const m = buildLog(formatTwoLog(), LOG_TRACES as never);
     expect(m.passes.map((p) => p.label)).toEqual(["Plan (planner)", "Plan (reviewer)", "Build", "CI fix, round 1", "CI fix, round 2"]);
     const build = m.passes[2];
     expect(build.steps.length).toBeGreaterThan(100);
     expect(build.durationMs).toBeGreaterThan(0);
     expect(build.tokens.total).toBeGreaterThan(0);
-    // One trace per CI fix round: each round gets its own cost. The plan's two agents share one trace: no cost.
-    expect(m.passes[3].costUsd).toBe(0.31);
-    expect(m.passes[4].costUsd).toBe(0.18);
-    expect(build.costUsd).toBe(1.92);
-    expect(m.passes[0].costUsd).toBeUndefined();
   });
 
   test("every call is paired with its result by id, decoded once, with the tool's own outcome", () => {
@@ -214,8 +210,9 @@ test("the new log reads as sentences under the agent's words, with problems firs
   await openLog(page);
   const passes = page.getByTestId("log-pass");
   await expect(passes.locator("h3")).toHaveText([/^Plan \(planner\)/, /^Plan \(reviewer\)/, /^Build/, /^CI fix, round 1/, /^CI fix, round 2/]);
-  // Time and cost sit on the header, never on the rows.
-  await expect(passes.nth(2).getByTestId("log-pass-meta")).toContainText("$1.92");
+  // Time and tokens sit on the header, never on the rows; never dollars.
+  await expect(passes.nth(2).getByTestId("log-pass-meta")).not.toContainText("$");
+  await modelUseShots(page, "run-agent-log");
   await expect(passes.nth(2).getByTestId("log-pass-meta")).toContainText("tokens");
   await expect(page.getByTestId("log-step").filter({ hasText: "tokens" })).toHaveCount(0);
   // The last part opens by itself; Build opens on a click and lists its problems first.

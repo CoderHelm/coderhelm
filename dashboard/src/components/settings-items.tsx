@@ -8,7 +8,7 @@ import {
 
 /** Keys for the small "current value" line some items show on the hub. */
 export type SettingsStatusKey =
-  | "usage" | "repos" | "team" | "alerts" | "dataSources" | "integrations" | "models" | "security"
+  | "usage" | "repos" | "team" | "dataSources" | "integrations" | "models" | "security"
   | "setup" | "deliveries" | "system";
 
 export interface SettingsItem {
@@ -47,15 +47,17 @@ export interface SettingsGroup {
 // checks use: a page is only listed for someone whose requests it would
 // accept, so nothing on the hub leads to a page that turns the person away.
 export const SETTINGS_GROUPS: SettingsGroup[] = [
-  // Yours first: everyone sees it. Then the team's own admin, then how
-  // CoderHelm does its work, then what it connects to, then what it sends.
+  // Two levels at most: an entry in a group, and tabs inside some entries.
+  // Yours first (one entry, its pages are tabs), then the team's own admin,
+  // then how the agents work, then what CoderHelm connects to, then the
+  // install. What people use day to day lives where it is used: Skills under
+  // Knowledge, Alert routes beside Alerts, AI tools under Knowledge.
   {
     id: "account",
     label: "Your account",
     items: [
-      { href: "/settings/notifications", title: "Notifications", description: "Which emails CoderHelm sends you.", keywords: "email emails weekly summary run failed", icon: <BellIcon />, view: "own_account", edit: "own_account" },
-      { href: "/settings/security", title: "Security", description: "Your password and your authenticator app.", keywords: "password two-factor 2fa mfa authenticator code", icon: <LockIcon />, view: "own_account", edit: "own_account", status: "security" },
-      { href: "/settings/connected-apps", title: "Connected AI apps", description: "Claude, Cursor and other apps you let use CoderHelm as you.", keywords: "mcp claude cursor vs code oauth", icon: <PluginIcon />, view: "own_account", edit: "own_account" },
+      { href: "/settings/notifications", title: "Your account", description: "The emails you get, and your password and authenticator app. Yours alone.", keywords: "notifications email emails weekly summary run failed profile personal", icon: <BellIcon />, view: "own_account", edit: "own_account", status: "security", tabs: "account" },
+      { href: "/settings/security", title: "Security", description: "Your password and your authenticator app.", keywords: "password two-factor 2fa mfa authenticator code security", icon: <LockIcon />, view: "own_account", edit: "own_account", navUnder: "/settings/notifications", tabs: "account" },
     ],
   },
   {
@@ -65,50 +67,41 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       { href: "/settings/team", title: "Members and roles", description: "Who is on the team and what each role can do.", keywords: "people invite invites custom role permissions owner admin", icon: <UsersIcon />, view: "view_team", edit: "people", status: "team" },
       { href: "/settings/sign-in", title: "Sign-in rules", description: "Two-factor sign-in, single sign-on with Okta or Microsoft Entra, and how each member signs in.", keywords: "sso saml 2fa mfa domains", icon: <LockIcon />, view: "sign_in", edit: "sign_in", tabs: "signin" },
       { href: "/settings/api-keys", title: "API keys", description: "Keys for your own scripts and tools.", keywords: "token scopes rate limit", icon: <KeyIcon />, view: "api_keys", edit: "api_keys" },
+      { href: "/settings/budget", title: "Token limits", description: "Daily and monthly limits. Work pauses when the team reaches one.", keywords: "budget usage tokens spend cost billing cache limit", icon: <TargetIcon />, view: ANY_CHANGE, edit: "budget", status: "usage" },
       { href: "/settings/support-access", title: "Support access", description: "Let CoderHelm support look, read only, for a while.", keywords: "help support look", icon: <LifeBuoyIcon />, view: "support", edit: "support" },
-      { href: "/settings/budget", title: "Token limit", description: "Monthly limits. Work pauses when the team reaches one.", keywords: "budget usage tokens spend cost billing cache", icon: <TargetIcon />, view: ANY_CHANGE, edit: "budget", status: "usage" },
     ],
   },
   {
-    id: "automation",
-    label: "How CoderHelm works",
+    id: "agents",
+    label: "Agents",
     items: [
-      { href: "/settings/repos", title: "Repositories", description: "Turn CoderHelm on or off for each repository.", keywords: "repos github codegen environment", icon: <GitBranchIcon />, view: ANY_CHANGE, edit: "repos", status: "repos" },
-      { href: "/settings/workflow", title: "Workflow", description: "Where plans go and what lands in the pull request.", keywords: "plans pull requests branch commit", icon: <PlanIcon />, view: "agent_settings", edit: "agent_settings" },
-      { href: "/settings/instructions", title: "Instructions", description: "Rules, voice and conventions CoderHelm follows.", keywords: "conventions rules voice guardrails", icon: <WrenchIcon />, view: "agent_settings", edit: "agent_settings", tabs: "instructions" },
+      { href: "/settings/repos", title: "Repositories", description: "Turn CoderHelm on or off for each repository, and give each one a type.", keywords: "repos github codegen environment", icon: <GitBranchIcon />, view: ANY_CHANGE, edit: "repos", status: "repos" },
+      { href: "/settings/instructions", title: "Instructions", description: "Conventions, rules and the voice CoderHelm follows.", keywords: "conventions rules voice guardrails custom instructions", icon: <WrenchIcon />, view: "agent_settings", edit: "agent_settings", tabs: "instructions" },
       { href: "/settings/guardrails", title: "Rules", description: "Rules CoderHelm always follows, for every repository or just one.", keywords: "guardrails never always", icon: <ShieldIcon />, view: "agent_settings", edit: "agent_settings", navUnder: "/settings/instructions", tabs: "instructions" },
       { href: "/settings/voice", title: "Voice", description: "How CoderHelm writes commits, pull requests and comments.", keywords: "tone style writing", icon: <PenIcon />, view: "agent_settings", edit: "agent_settings", navUnder: "/settings/instructions", tabs: "instructions" },
-      { href: "/settings/agents", title: "Agent permissions", description: "What agents may do alone, and what waits for approval.", keywords: "approval approve autonomy", icon: <ShieldCheckIcon />, view: "view", edit: "agents.permissions" },
+      { href: "/settings/workflow", title: "Pull requests and plans", description: "Branch and commit names, what goes in a pull request, and where plan tasks go.", keywords: "workflow plans pull requests branch commit git conventions", icon: <PlanIcon />, view: "agent_settings", edit: "agent_settings" },
+      { href: "/settings/agents", title: "Agent approvals", description: "What agents may do alone, and what waits for a person to approve.", keywords: "approval approve autonomy agent permissions", icon: <ShieldCheckIcon />, view: "view", edit: "agents.permissions" },
       { href: "/settings/models", title: "AI models", description: "Which AI does the work, and whose account pays.", keywords: "claude anthropic bedrock api key model", icon: <CpuIcon />, view: "model_provider", edit: "model_provider", status: "models" },
-      { href: "/skills", title: "Skills", description: "Step by step guides from a repository.", keywords: "guides runbooks", icon: <BookIcon />, view: ANY_CHANGE, edit: ANY_CHANGE },
     ],
   },
   {
     id: "connections",
-    label: "Integrations and data",
+    label: "Connections",
     items: [
-      { href: "/settings/integrations", title: "Integrations", description: "GitHub, Jira, AWS and chat, and whether each works.", keywords: "github jira aws slack teams websites domains", icon: <PluginIcon />, view: "view_integrations", edit: "integrations", status: "integrations" },
-      { href: "/connections", title: "Connected accounts", description: "Accounts and remote servers plugins and agents may use.", keywords: "mcp servers accounts", icon: <PluginIcon />, view: "view_integrations", edit: "integrations" },
-      { href: "/data-sources", title: "Data sources", description: "Live systems the reviewer may read. Read only.", keywords: "database read only reviewer", icon: <DatabaseIcon />, view: "data_sources", edit: "data_sources", status: "dataSources" },
-    ],
-  },
-  {
-    id: "events",
-    label: "Alerts and events",
-    items: [
-      { href: "/settings/alerts", title: "Alert routes", description: "Turn monitoring alerts into pull requests or messages.", keywords: "alarms sns cloudwatch channel", icon: <BellIcon />, view: "view_alerts", edit: "alerts", status: "alerts" },
-      { href: "/settings/webhooks", title: "Outgoing webhooks", description: "Send CoderHelm's events to your own systems, signed.", keywords: "endpoint events signing secret", icon: <RepeatIcon />, view: "webhooks", edit: "webhooks" },
-      { href: "/settings/deliveries", title: "Deliveries", description: "Every event in and message out, and the ones that failed.", keywords: "failed webhook email messages log", icon: <RepeatIcon />, view: "integrations", edit: "integrations", status: "deliveries" },
+      { href: "/settings/integrations", title: "Integrations", description: "GitHub, Jira, AWS, chat and MCP servers, and whether each works.", keywords: "github jira aws slack teams websites domains mcp servers connected accounts sentry linear notion", icon: <PluginIcon />, view: "view_integrations", edit: "integrations", status: "integrations" },
+      { href: "/data-sources", title: "Data sources", description: "Live systems CoderHelm may read while it works. Read only.", keywords: "database read only reviewer team tools", icon: <DatabaseIcon />, view: "data_sources", edit: "data_sources", status: "dataSources" },
+      { href: "/settings/webhooks", title: "Webhooks", description: "Send CoderHelm's events to your own systems, and see every delivery.", keywords: "outgoing endpoint events signing secret", icon: <RepeatIcon />, view: "webhooks", edit: "webhooks", tabs: "webhooks" },
+      { href: "/settings/deliveries", title: "Deliveries", description: "Every event in and message out, and the ones that failed.", keywords: "failed webhook email messages log", icon: <RepeatIcon />, view: "integrations", edit: "integrations", status: "deliveries", navUnder: "/settings/webhooks", tabs: "webhooks" },
     ],
   },
   {
     id: "install",
     label: "This install",
     items: [
-      { href: "/settings/setup", title: "Setup checks", description: "What is left to set up, checked live.", keywords: "doctor checklist", icon: <WrenchIcon />, view: "system", edit: "system", selfHostOnly: true, status: "setup" },
-      { href: "/settings/system", title: "Version and updates", description: "The running version, updates, history and roll back.", keywords: "upgrade release maintenance window channel", icon: <CpuIcon />, view: "system", edit: "system", selfHostOnly: true, status: "system" },
-      { href: "/settings/sign-in-apps", title: "Sign-in apps", description: "The apps people sign in to connectors with.", keywords: "notion google drive oauth", icon: <KeyIcon />, view: "system", edit: "system", selfHostOnly: true },
-      { href: "/settings/emails", title: "Email", description: "Which emails this install sends, and how.", keywords: "smtp ses sender", icon: <BellIcon />, view: "emails", edit: "emails", selfHostOnly: true },
+      { href: "/settings/system", title: "This install", description: "The running version and updates, setup checks, sign-in apps and email.", keywords: "upgrade release maintenance window channel version self-hosted", icon: <CpuIcon />, view: "system", edit: "system", selfHostOnly: true, status: "system", tabs: "install" },
+      { href: "/settings/setup", title: "Install checks", description: "What is left to set up, checked live.", keywords: "doctor checklist setup", icon: <WrenchIcon />, view: "system", edit: "system", selfHostOnly: true, status: "setup", navUnder: "/settings/system", tabs: "install" },
+      { href: "/settings/sign-in-apps", title: "Sign-in apps", description: "The apps people sign in to connectors with.", keywords: "notion google drive oauth", icon: <KeyIcon />, view: "system", edit: "system", selfHostOnly: true, navUnder: "/settings/system", tabs: "install" },
+      { href: "/settings/emails", title: "Email", description: "Which emails this install sends, and how.", keywords: "smtp ses sender", icon: <BellIcon />, view: "emails", edit: "emails", selfHostOnly: true, navUnder: "/settings/system", tabs: "install" },
     ],
   },
 ];
@@ -147,16 +140,20 @@ export const SETTINGS_FINDS: SettingsFind[] = [
   { label: "GitHub", href: "/settings/integrations/github", keywords: "app repositories" },
   { label: "Jira", href: "/settings/integrations/jira", keywords: "webhook secret default project" },
   { label: "AWS", href: "/settings/integrations/aws", keywords: "role arn log groups region metrics" },
-  { label: "Post alerts to the team channel", href: "/settings/alerts", keywords: "slack teams" },
-  { label: "Daily token budget for alert runs", href: "/settings/alerts", keywords: "alerts tokens" },
-  { label: "Automatic fix pull requests for log findings", href: "/settings/alerts", keywords: "autofix" },
   { label: "Signing secret", href: "/settings/webhooks", keywords: "replay events endpoint" },
+  { label: "MCP servers", href: "/settings/integrations", keywords: "remote server connected accounts add server" },
+  { label: "Your websites", href: "/settings/integrations", keywords: "domains links redirects" },
+  { label: "Team tools", href: "/data-sources/tools", keywords: "tools call" },
   { label: "Automatic updates", href: "/settings/system", keywords: "maintenance window update channel time zone" },
   { label: "Doctor command", href: "/settings/setup", keywords: "checklist" },
 ];
 
-/** Pages shown as tabs of one settings item (Instructions: rules, voice, conventions; Sign-in: overview, members, each provider). */
+/** Pages shown as tabs of one settings entry (Your account, Sign-in rules, Instructions, Webhooks, This install). */
 export const SETTINGS_TABS: Record<string, { href: string; label: string }[]> = {
+  account: [
+    { href: "/settings/notifications", label: "Notifications" },
+    { href: "/settings/security", label: "Security" },
+  ],
   signin: [
     { href: "/settings/sign-in", label: "Overview" },
     { href: "/settings/sign-in/members", label: "Members" },
@@ -167,6 +164,16 @@ export const SETTINGS_TABS: Record<string, { href: string; label: string }[]> = 
     { href: "/settings/instructions", label: "Conventions" },
     { href: "/settings/guardrails", label: "Rules" },
     { href: "/settings/voice", label: "Voice" },
+  ],
+  webhooks: [
+    { href: "/settings/webhooks", label: "Endpoints" },
+    { href: "/settings/deliveries", label: "Deliveries" },
+  ],
+  install: [
+    { href: "/settings/system", label: "Version and updates" },
+    { href: "/settings/setup", label: "Install checks" },
+    { href: "/settings/sign-in-apps", label: "Sign-in apps" },
+    { href: "/settings/emails", label: "Email" },
   ],
 };
 
@@ -180,7 +187,13 @@ export function offered(item: SettingsItem, selfHosted: boolean, platformAdmin: 
 }
 
 /** The spoken name of a tab row. */
-export const SETTINGS_TABS_LABEL: Record<string, string> = { signin: "Sign-in rules pages", instructions: "Instructions pages" };
+export const SETTINGS_TABS_LABEL: Record<string, string> = {
+  account: "Your account pages",
+  signin: "Sign-in rules pages",
+  instructions: "Instructions pages",
+  webhooks: "Webhooks pages",
+  install: "This install pages",
+};
 
 /** The settings item for a path such as "/settings/budget/" (trailing slash optional). */
 export function settingsItemFor(pathname: string): SettingsItem | undefined {
@@ -227,18 +240,22 @@ export function searchSettings(query: string, visible: (item: SettingsItem) => b
   const out: SettingsResult[] = [];
   for (const g of SETTINGS_GROUPS) {
     for (const item of g.items) {
-      if (item.navUnder || !visible(item)) continue;
-      if (matches(`${item.title} ${item.description} ${item.keywords ?? ""} ${g.label}`)) out.push({ href: item.href, label: item.title, where: g.label, item, kind: "page" });
+      if (!visible(item)) continue;
+      // A tab is found by its own name, and says which entry it is a tab of.
+      const parent = item.navUnder ? g.items.find((i) => i.href === item.navUnder) : undefined;
+      const where = parent && parent.title !== g.label ? `${g.label}, ${parent.title}` : g.label;
+      if (matches(`${item.title} ${item.description} ${item.keywords ?? ""} ${g.label}`)) out.push({ href: item.href, label: item.title, where: where === item.title ? "Settings" : where, item, kind: "page" });
     }
   }
   for (const f of SETTINGS_FINDS) {
-    const item = navItemFor(f.href);
+    const item = settingsItemFor(f.href);
     const group = item && SETTINGS_GROUPS.find((g) => g.items.includes(item));
-    if (!item || !group || !visible(settingsItemFor(f.href) ?? item)) continue;
+    if (!item || !group || !visible(item)) continue;
     if (!matches(`${f.label} ${f.keywords ?? ""}`)) continue;
     // A setting named like its own page adds nothing.
     if (out.some((r) => r.href === f.href && r.label === f.label)) continue;
-    out.push({ href: f.href, label: f.label, where: `${group.label}, ${item.title}`, item, kind: "setting" });
+    const where = group.label === item.title ? item.title : `${group.label}, ${item.title}`;
+    out.push({ href: f.href, label: f.label, where, item, kind: "setting" });
   }
   return out;
 }

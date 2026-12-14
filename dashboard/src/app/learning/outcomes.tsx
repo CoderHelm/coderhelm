@@ -14,6 +14,7 @@ import {
 import { Callout } from "@/components/callout";
 import { useConfirm } from "@/components/confirm-dialog";
 import { DataTable, type Column } from "@/components/data-table";
+import { repoShortNames } from "./words";
 import { Disclosure } from "@/components/disclosure";
 import { ListSkeleton, Time } from "@/components/list";
 import { cardClass, Section } from "@/components/page";
@@ -111,8 +112,13 @@ const isScorecard = (v: Scorecard) => !!v && typeof v.team === "object" && v.tea
 
 type RepoRow = ScorecardRow & { repo: string };
 
+/** The scorecard's columns; repository names drop the organization they all share. */
+const repoColumns = (names: string[]): Column<RepoRow>[] => {
+  const short = repoShortNames(names);
+  return [{ key: "repo", header: "Repository", width: "grow", title: (r) => r.repo, cell: (r) => <span className="[overflow-wrap:anywhere]">{short(r.repo)}</span> }, ...REPO_COLUMNS];
+};
+
 const REPO_COLUMNS: Column<RepoRow>[] = [
-  { key: "repo", header: "Repository", width: "grow", cell: (r) => <span className="[overflow-wrap:anywhere]">{r.repo}</span> },
   { key: "opened", header: "Opened", width: "fit", align: "right", cell: (r) => count(r.opened) },
   { key: "merged", header: "Merged", width: "fit", align: "right", cell: (r) => count(r.merged) },
   { key: "closed", header: "Closed", width: "fit", align: "right", cell: (r) => count(r.closed_unmerged) },
@@ -191,10 +197,16 @@ export function ScorecardSection({ repo }: { repo: string }) {
             <StatTile testId="score-time" label="Open to merge" value={hours(t.avg_hours_to_merge)} note={t.avg_hours_to_merge === null ? undefined : `on average. ${medianWords(t) ?? ""}`.trim()} />
           </StatGrid>
           {!repo && data.repos.length > 0 && (
-            <div className="mt-4 min-w-0 overflow-x-auto">
-              <div className="sm:min-w-[960px]">
-                <DataTable label="Scorecard by repository" testId="scorecard-repos" columns={REPO_COLUMNS} rows={data.repos} rowKey={(r) => r.repo} />
-              </div>
+            <div className="mt-4 min-w-0">
+              <DataTable
+                label="Scorecard by repository"
+                testId="scorecard-repos"
+                columns={repoColumns(data.repos.map((r) => r.repo))}
+                rows={data.repos}
+                rowKey={(r) => r.repo}
+                cardsBelow="xl"
+                wrapHeaders
+              />
             </div>
           )}
         </div>

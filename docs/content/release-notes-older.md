@@ -1,20 +1,43 @@
 <!--
-Release notes for /changelog/, newest first. scripts/import-platform.mjs gives the
-page one heading per published release (its version, channel and day) and puts
-each note under the release that shipped it: the release holding the first
-coderhelm-platform pull request the note links, else the first release published
-on or after the note's date. Write what changed for the team in plain words, one
-"## <date>: <what>" heading per change, and link the pull requests that shipped
-it. Start <what> with "Breaking:" for a change that needs action from whoever
-updates; it goes first in its release. Leave out CI, pins and dependency bumps.
+Release notes written before each note became its own file. Frozen: no new
+notes here. A new note is a file in release-notes.d/ (see its README.md), so
+pull requests that each add one never conflict. scripts/import-platform.mjs
+puts these after every note in release-notes.d/, in this file's order. Fixing a
+typo in a note below is fine; a new "## <date>: <what>" heading fails CI.
 -->
 
-## December 11, 2026: Rules your team states are kept where you say them
+## December 11, 2026: The sprint chart reads day by day
 
-- **Say it in Chat.** A standing rule ("from now on, always ...") or a pasted list of rules shows under Chat's answer as separate rules, each set to the repositories it names, and **Keep** saves them in one click. No settings box to copy them into, and no extra model call.
-- **From an app, or from a review.** Connected AI tools keep, list and remove rules with `add_team_rules`, `list_team_rules` and `remove_team_rule`, under the same permission as the Instructions page. A general rule in someone's review comment on a CoderHelm pull request is proposed on the run's page and on For you, kept only when someone clicks **Keep as a rule**.
-- **Every agent follows them.** Kept rules are read with your instructions by the planner, the coder, the reviewer and the fix rounds, in the repositories each holds in. They are listed in **Settings**, **Instructions** and on **Learning** with who stated them, where, and a link back, to edit or remove.
-- **Data fixes go where the data is written.** For a ticket about records showing where they should not, the planner looks up on the app map which repository writes them and plans the fix there; when the map doesn't say, the plan asks instead of adding a filter to the website. See [Rules your team states](/concepts/agents#rules-your-team-states).
+- **Every day answers.** On Navigator's forecast chart, hover or tap any working day, or focus the chart and use the arrow keys. A guide line and a note show the date, what was done or is likely done, the range of past sprints and the sprint's tickets.
+- **Easier to see.** The likely line, the range of past sprints with its edges, and the line for the sprint's tickets all stand out more clearly against the card.
+
+## December 11, 2026: Long forms and a repository's settings open on the right
+
+- **A side panel for long forms.** Adding or editing a webhook endpoint, a custom role and a repository's settings now open in a panel on the right, beside the page they change, with Cancel and the main button always at the bottom. Short questions stay small dialogs in the middle. Closing a form with changes asks before it throws them away. On a phone the panel fills the screen.
+- **Webhook events in plain words.** The events are grouped (Runs, Pull requests, Reviews…) with a count picked in each, a box for a whole group, and each event's plain description first with its type beside it. **All events** is one switch.
+- **Repositories, one line each.** Each repository shows its status and its type. Click one to turn it on or off, set its type, and set up its staging content, preview access and codegen environment, each with a line on what it is for. See [Connect GitHub](/getting-started/github/#choose-repositories-and-roles).
+
+## December 11, 2026: Data fixed at its source, every planned repository opened, short descriptions
+
+- **Data problems are fixed where the data comes from.** The planner and the coder exclude a record that should not show anywhere in the sync that brings it in, by its ID, never with a website filter or a guess from its shape. The reviewer holds a change that filters a page of results the API already paginated, or hides a record the ticket names by its schedule or a name pattern, and names the input that breaks it.
+- **Every repository the plan names gets its pull request.** A step the plan gives another connected repository becomes that repository's linked pull request in the same run. When it can't be opened, the description starts with **Not finished:** and what that repository still needs, the run page and **For you** say the same, and the pull request stays a draft.
+- **A formatter touches only the lines the change makes.** Formatting of other lines is put back before the commit.
+- **Short descriptions.** Problem, Changes, Risk and Verification, then one collapsed **Notes and open items** section; run notes, evidence and the plan are on the run page. See [How CoderHelm works by default](/concepts/agents#how-coderhelm-works-by-default).
+
+## December 11, 2026: A finished run's pull request leaves draft
+
+- **Ready when the run finishes.** CoderHelm's own review never keeps a finished run's pull request a draft. What it still raises is listed under **Review notes** and the pull request is marked ready for your reviewer. Pull requests already left a draft this way are marked ready on the first check after the update ([#1096](https://github.com/CoderHelm/coderhelm-platform/pull/1096)).
+- **Only what is true.** A run page never says CoderHelm is fixing something, or waiting on a check, when nothing is running. A draft that waits on CoderHelm says what it waits on, and never shows an empty "What to do".
+- **Reviews follow what blocks.** A review that approves and finds nothing blocking no longer asks for changes because of an earlier comment alone. When two reviews ask for opposite changes, CoderHelm stops going back and forth and leaves the choice to your team.
+
+## December 11, 2026: Settings is shorter, with one place for each thing
+
+- **14 entries instead of 20.** Settings now has your account, then three groups: **Team**, **Agents** and **Connections**. A self-hosted install adds one entry, **This install**, in place of four.
+- **One place for each thing.** **Connected accounts** listed the MCP servers that **Integrations** already showed, so they are one list now, under **Integrations**, **MCP servers**. **Connected AI apps** listed the same apps as **AI tools**, which also shows how to set each one up, so it is one page now. People who manage API keys remove anyone's app there.
+- **What you use day to day moved to where you use it.** **Skills** is a tab of **Knowledge**. **Alert routes** is a tab of **Logs**, beside the alerts it routes.
+- **Pages that belong together are tabs of one entry.** **Your account** holds **Notifications** and **Security**. **Webhooks** holds **Endpoints** and **Deliveries**. **This install** holds **Version and updates**, **Install checks**, **Sign-in apps** and **Email**. The overview names each entry's tabs.
+- **Clearer names.** **Workflow** is now **Pull requests and plans**, **Agent permissions** is **Agent approvals**, **Token limit** is **Token limits**, **Setup checks** is **Install checks**, and **Outgoing webhooks** is **Webhooks**. **Find a setting** still finds each page by its old name.
+- **Old addresses still work.** They open the page in its new place. See [Settings](/concepts/settings/).
 
 ## December 11, 2026: Insights on the Pull requests overview, in place of "Is it getting better"
 
