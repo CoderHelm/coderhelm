@@ -1,0 +1,76 @@
+- main:
+  - heading "Platform admin" [level=1]
+  - text: Every organization using CoderHelm, new teams by day, and the waitlist from before the open beta.
+  - link "Relay installs":
+    - /url: /admin/billing/installs/
+  - link "Shared queue":
+    - /url: /admin/queue/
+  - link "Support queue":
+    - /url: /admin/tickets/
+  - region "Usage check OK":
+    - heading "Usage check OK" [level=2]
+    - text: Once a day, the model usage CoderHelm recorded for each team is compared with Anthropic's own report.
+    - paragraph:
+      - text: "/Recorded usage matches Anthropic's report: 3 teams compared for \\d+-\\d+-\\d+, checked/"
+      - time: 2 h ago
+      - text: .
+  - region "Sign-in apps All set up":
+    - heading "Sign-in apps All set up" [level=2]
+    - text: One-click sign-in for Knowledge sources. Without an app, teams connect Notion and Confluence with a token instead, and Google Drive can't connect.
+    - list "Sign-in apps"
+  - navigation "Admin views":
+    - list:
+      - listitem:
+        - link "Teams 3":
+          - /url: /admin/
+      - listitem:
+        - link "Waitlist 0":
+          - /url: /admin/?tab=beta
+  - region /New teams, last \d+ days/:
+    - heading /New teams, last \d+ days/ [level=2]
+    - text: 0 in all
+    - list "New teams per day":
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+      - 'listitem /\d+-\d+-\d+: 0/'
+  - region "Teams":
+    - heading "Teams" [level=2]
+    - paragraph: /3 organizations with 3 teams\. Teams on the same GitHub installation, Jira site, people or company email domain sit under one organization; runs and tokens this month are for \d+-\d+\./
+    - searchbox "Search teams"
+    - group "Show teams":
+      - button "Active 3" [pressed]
+      - button "No activity 0"
+      - button "All 3"
+    - combobox "Filter by plan": Any plan
+    - combobox "Sort": Busiest this month
+    - status: Showing 3 organizations, 3 teams
+    - list "Organisations":
+      - listitem:
+        - text: Acme
+        - paragraph: /4 members 3 repos \d+ runs in all, \d+ this month 9 PRs reviewed in all, 3 this month Created Sep 1, \d+/
+        - text: Team
+        - time: 6 h ago
+        - button "Show teams of Acme": 1 team
+      - listitem:
+        - text: Initech
+        - paragraph: /4 members 3 repos \d+ runs in all, \d+ this month 9 PRs reviewed in all, 3 this month Created Sep 1, \d+/
+        - text: Internal
+        - time: 6 h ago
+        - button "Show teams of Initech": 1 team
+      - listitem:
+        - text: Globex
+        - paragraph: /4 members 3 repos \d+ runs in all, \d+ this month 9 PRs reviewed in all, 3 this month Created Sep 1, \d+/
+        - text: Free
+        - time: 6 h ago
+        - button "Show teams of Globex": 1 team

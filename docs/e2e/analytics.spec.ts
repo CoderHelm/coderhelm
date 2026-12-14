@@ -248,6 +248,7 @@ test('the cookie choice: nothing loads before it or after Reject; Accept loads t
   await page.goto(`${DOCS}/getting-started/`);
   const banner = page.getByTestId('cookie-banner');
   await expect(banner).toBeVisible();
+  await expect(banner).toContainText("We use optional analytics cookies to understand how people use this site. Reject them and we won't set any.");
   expect(await banner.getByRole('button', { name: 'Reject' }).getAttribute('class')).toBe(await banner.getByRole('button', { name: 'Accept' }).getAttribute('class'));
   await page.keyboard.press('Shift');
   await page.waitForTimeout(2000);

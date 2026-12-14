@@ -1,0 +1,8 @@
+- main:
+  - heading "The relay is on" [level=2]
+  - paragraph: /Charged to Visa ending \d+\. acme-prod\.coderhelm\.com keeps using CoderHelm's relay\. The install shows it within a few minutes\./
+  - paragraph: A receipt is on its way to billing@example.com.
+  - link "Go to billing":
+    - /url: /settings/billing/
+  - link "Back to work":
+    - /url: /

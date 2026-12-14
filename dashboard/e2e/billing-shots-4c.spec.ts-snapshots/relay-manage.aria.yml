@@ -1,0 +1,10 @@
+- main:
+  - heading "Relay billing" [level=1]
+  - text: The relay for one self-hosted install, billed to Globex.
+  - paragraph: The install
+  - heading "acme-prod.coderhelm.com" [level=2]
+  - text: Paid
+  - paragraph: /\$\d+ a month plus tax, billed to Globex\. Renews Jan \d+, \d+\. Linked Dec \d+, \d+\./
+  - link "Go to billing":
+    - /url: /settings/billing/
+  - button "Stop paying for this install"

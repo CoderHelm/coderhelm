@@ -15,6 +15,7 @@ import { Markdown } from "@/components/markdown";
 import { ScopeBar } from "../scope-bar";
 import { useScopedText } from "../use-scoped-text";
 import { ReviewInSetup, useSetupMarks } from "@/components/setup-marks";
+import { TeamRulesSection } from "@/components/team-rules";
 
 export default function InstructionsPageGuarded() {
   return <RoleGuard need="agent_settings"><InstructionsPage /></RoleGuard>;
@@ -109,6 +110,7 @@ function InstructionsPage() {
       <ScopeBar label="Whose instructions" scope={scope} onScope={text.setScope} repos={repos} repo={repo} onRepo={text.setRepo} />
 
       <div className="max-w-3xl space-y-4">
+        <TeamRulesSection repos={repos.map((r) => r.name)} repo={isRepo ? repo : undefined} />
         <p className="text-sm text-fg-muted" data-testid="instructions-scope-note">
           {isRepo
             ? `Added after the instructions for every repository, only in ${repo || "this repository"}.`

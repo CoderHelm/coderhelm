@@ -1,0 +1,35 @@
+- main:
+  - heading "Relay installs" [level=1]
+  - text: Self-hosted installs that use CoderHelm's relay, and who pays for each. Relay billing reaches installs on v1.6.0 or later; older ones are served whatever their state.
+  - searchbox "Search relay installs"
+  - group "Show installs":
+    - button "All 4" [pressed]
+    - button "Paid or included 1"
+    - button "Free month 1"
+    - button "Stopped or grace 1"
+    - button "Too old for relay billing 1"
+  - status: Showing 4 of 4
+  - list "Relay installs":
+    - listitem:
+      - text: acme-prod.coderhelm.com
+      - paragraph:
+        - link "Acme":
+          - /url: /admin/billing/teams/?id=TEAM%23acme
+        - text: /Release v1\.9\.0 Since Dec 3, \d+ d111example\.cloudfront\.net/
+      - text: Included with Team
+      - button "Change the relay for acme-prod.coderhelm.com"
+    - listitem:
+      - text: globex-stage.coderhelm.com
+      - paragraph: /No billing team Release v1\.9\.0 Free until Jan \d+, \d+ d222example\.cloudfront\.net/
+      - text: Free month
+      - button "Change the relay for globex-stage.coderhelm.com"
+    - listitem:
+      - text: initech-ops.coderhelm.com
+      - paragraph: /No billing team Release v1\.4\.2 Since Nov \d+, \d+ d333example\.cloudfront\.net/
+      - text: Too old for relay billing Stopped
+      - button "Change the relay for initech-ops.coderhelm.com"
+    - listitem:
+      - text: umbrella-dev.coderhelm.com
+      - paragraph: /No billing team Release v1\.8\.0 Since Dec 1, \d+ d444example\.cloudfront\.net/
+      - text: Grandfathered
+      - button "Change the relay for umbrella-dev.coderhelm.com"

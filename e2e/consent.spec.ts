@@ -34,6 +34,9 @@ test("nothing reaches Google before a choice; Accept loads the tag with every st
   await page.goto(`${SITE}/`);
   const banner = page.getByTestId("cookie-banner");
   await expect(banner).toBeVisible();
+  // Plain words, not a question.
+  await expect(banner).toContainText("We use optional analytics cookies to understand how people use this site. Reject them and we won't set any.");
+  await expect(banner.getByRole("link", { name: "Cookies we use" })).toHaveAttribute("href", "/privacy/#cookies");
   const reject = banner.getByRole("button", { name: "Reject" });
   const accept = banner.getByRole("button", { name: "Accept" });
   // Equal: the same look, side by side.

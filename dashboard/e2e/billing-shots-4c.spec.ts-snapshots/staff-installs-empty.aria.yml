@@ -1,0 +1,12 @@
+- main:
+  - heading "Relay installs" [level=1]
+  - text: Self-hosted installs that use CoderHelm's relay, and who pays for each. Relay billing reaches installs on v1.6.0 or later; older ones are served whatever their state.
+  - searchbox "Search relay installs"
+  - group "Show installs":
+    - button "All 0" [pressed]
+    - button "Paid or included 0"
+    - button "Free month 0"
+    - button "Stopped or grace 0"
+    - button "Too old for relay billing 0"
+  - status: Showing 0 of 0
+  - paragraph: No install uses the relay yet

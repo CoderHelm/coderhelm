@@ -1,0 +1,6 @@
+- main:
+  - heading "Relay billing" [level=1]
+  - paragraph: Included with your Team plan
+  - text: this install's relay is included with Acme's plan. There's nothing to pay.
+  - link "Back to work":
+    - /url: /

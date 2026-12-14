@@ -1,0 +1,7 @@
+- alertdialog "Stop paying for acme-prod.coderhelm.com?":
+  - heading "Stop paying for acme-prod.coderhelm.com?" [level=2]
+  - button "Close"
+  - paragraph: /The relay keeps working until the end of the period already paid \(Jan \d+, \d+\), then for \d+ more days, then it stops\. There's no refund for the rest of the period\./
+  - paragraph: Everything else on the install keeps working, and its admins can switch each part to their own.
+  - button "Keep paying"
+  - button "Stop paying"

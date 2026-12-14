@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, ApiError, errorStatus, type SupportDetail, type SupportPersonRef, type SupportPriority, type SupportStatus, type SupportTicket } from "@/lib/api";
-import { adminLook, filedBy, itemHref, itemWords, PRIORITY_LABEL, queueOrder, ticketItems, ticketPeople, timeLeft } from "@/lib/support";
+import { adminLook, filedBy, itemHref, itemWords, PRIORITY_LABEL, queueOrder, replyDueWords, replyOverdue, ticketItems, ticketPeople, timeLeft } from "@/lib/support";
+import { PlanChip } from "@/components/billing-staff/plan-chip";
 import { Page, PageHeader } from "@/components/page";
 import { Skeleton } from "@/components/skeleton";
 import { Chip, List, ListEmpty, ListError, ListRow, ListSkeleton, ListToolbar, StatusText, useListParams } from "@/components/list";
@@ -54,7 +55,7 @@ function Queue() {
   const [access, setAccess] = useState<Record<string, string>>({});
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState("");
-  const [params, setParams] = useListParams({ q: "", status: "open", sort: "queue" });
+  const [params, setParams] = useListParams({ q: "", status: "open", sort: "queue", paid: "" });
 
   const load = useCallback(() => {
     setError("");
@@ -78,13 +79,17 @@ function Queue() {
     const hay = `${t.subject} ${t.team_name} ${t.team_id} ${t.opened_by_email} ${t.opened_by_name} ${(t.participants ?? []).map((p) => `${p.name} ${p.email}`).join(" ")} ${ticketItems(t).map(itemWords).join(" ")}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
-  const count = (s: string) => searched.filter((t) => t.status === s).length;
+  // "Paid only" (spec 18.2): Team, Team annual, Internal and paid relay installs.
+  const hasPlans = (tickets ?? []).some((t) => !!t.plan);
+  const paidOnly = hasPlans && params.paid === "1";
+  const planned = paidOnly ? searched.filter((t) => t.plan?.paid) : searched;
+  const count = (s: string) => planned.filter((t) => t.status === s).length;
   const status = ["open", "waiting", "resolved", "all"].includes(params.status) ? params.status : "open";
-  const shown = searched
+  const shown = planned
     .filter((t) => status === "all" || t.status === status)
     .sort(params.sort === "new" ? (a, b) => b.updated_at.localeCompare(a.updated_at) : queueOrder);
-  const filtered = !!params.q || status !== "open";
-  const clear = () => setParams({ q: "", status: "open" });
+  const filtered = !!params.q || status !== "open" || paidOnly;
+  const clear = () => setParams({ q: "", status: "open", paid: "" });
   const teams = new Set((tickets ?? []).filter((t) => t.status === "open").map((t) => t.team_id)).size;
 
   return (
@@ -121,9 +126,23 @@ function Queue() {
                   { value: "open", label: "Needs reply", count: count("open"), tone: "attention" },
                   { value: "waiting", label: "Waiting on customer", count: count("waiting"), tone: "muted" },
                   { value: "resolved", label: "Resolved", count: count("resolved"), tone: "success" },
-                  { value: "all", label: "All", count: searched.length },
+                  { value: "all", label: "All", count: planned.length },
                 ],
               }}
+              filters={
+                hasPlans ? (
+                  <Select
+                    value={paidOnly ? "1" : ""}
+                    onChange={(v) => setParams({ paid: v })}
+                    options={[
+                      { value: "", label: "Every plan" },
+                      { value: "1", label: "Paid only" },
+                    ]}
+                    aria-label="Filter by plan"
+                    data-testid="queue-paid-filter"
+                  />
+                ) : undefined
+              }
               sort={{
                 value: params.sort,
                 onChange: (v) => setParams({ sort: v }),
@@ -147,7 +166,7 @@ function Queue() {
                     <ListRow
                       key={t.id}
                       testId="queue-row"
-                      data={{ status: t.status, team: t.team_id }}
+                      data={{ status: t.status, team: t.team_id, plan: t.plan?.label ?? "" }}
                       status={look}
                       title={t.subject}
                       titleText={t.subject}
@@ -166,6 +185,13 @@ function Queue() {
                       summary={t.last_snippet ? `${t.last_author_name || "Someone"}: ${t.last_snippet}` : undefined}
                       chips={
                         <>
+                          {t.plan?.paid && <Chip tone="success">Paid</Chip>}
+                          {t.plan && <PlanChip label={t.plan.label} />}
+                          {replyOverdue(t) && (
+                            <Chip tone="danger" title={`Reply was due ${replyDueWords(t.plan!.reply_due_by)}`}>
+                              Reply overdue
+                            </Chip>
+                          )}
                           {t.priority !== "normal" && <Chip tone={t.priority === "urgent" ? "danger" : "waiting"}>{PRIORITY_LABEL[t.priority]}</Chip>}
                           {access[t.team_id] && t.status !== "resolved" && (
                             <Chip tone="success" title={`Support access on, ${timeLeft(access[t.team_id])}`}>
@@ -290,8 +316,19 @@ function AdminTicket({ id }: { id: string }) {
     <Page>
       <TicketHeader
         ticket={t}
-        status={<StatusText look={look} />}
-        note={t.team_name || t.team_id}
+        status={
+          <>
+            <StatusText look={look} />
+            {t.plan?.paid && <Chip tone="success">Paid</Chip>}
+            {t.plan && <PlanChip label={t.plan.label} />}
+            {replyOverdue(t) && <Chip tone="danger">Reply overdue</Chip>}
+          </>
+        }
+        note={
+          t.plan?.reply_due_by && t.status === "open" && t.last_actor !== "support"
+            ? `${t.team_name || t.team_id} · Reply due by ${replyDueWords(t.plan.reply_due_by)}`
+            : t.team_name || t.team_id
+        }
         people={
           <>
             <AvatarStack ticket={t} avatars={detail.avatars} />

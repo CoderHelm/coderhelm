@@ -1,0 +1,4 @@
+- main:
+  - heading "Relay billing" [level=1]
+  - paragraph: Start from the install
+  - text: "Open this page from your self-hosted install: Settings, System, Hybrid, then Set up billing. It opens here with the install and a code."

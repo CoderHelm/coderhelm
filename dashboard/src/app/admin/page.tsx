@@ -30,6 +30,9 @@ import { pluginsApi } from "@/lib/plugins";
 import { SignInAppsPanel } from "@/components/sign-in-apps";
 import { resetPluginsFlag } from "@/hooks/use-plugins-flag";
 import { tokenCount } from "@/lib/token-count";
+import { PLAN_FILTERS, planLabel, staffApi } from "@/lib/billing-staff";
+import { PlanChip } from "@/components/billing-staff/plan-chip";
+import { Select } from "@/components/select";
 import {
   List,
   ListEmpty,
@@ -88,6 +91,8 @@ function AdminPage() {
   const [loadError, setLoadError] = useState("");
   const [signups, setSignups] = useState<BetaSignup[] | null>(null);
   const [signupError, setSignupError] = useState("");
+  // Each team's plan chip, from the billing tools; null where billing isn't set up (no chips then).
+  const [billing, setBilling] = useState<Map<string, string> | null>(null);
   // Every view's search, filter and sort live in the address.
   const [params, setParams] = useListParams({
     tab: "teams",
@@ -97,6 +102,7 @@ function AdminPage() {
     bq: "",
     bstatus: "all",
     bsort: "new",
+    plan: "",
   });
   const tab: Tab = TABS.some((t) => t.value === params.tab) ? (params.tab as Tab) : "teams";
 
@@ -118,6 +124,10 @@ function AdminPage() {
         setMonth(r.month);
         setAuthorized(true);
         loadSignups();
+        staffApi
+          .teams()
+          .then((b) => setBilling(new Map(b.teams.map((t) => [t.team_id, planLabel(t)]))))
+          .catch(() => setBilling(null));
       })
       .catch((e: unknown) => {
         // 401/403: not a platform admin. Anything else is a real failure to show.
@@ -167,6 +177,11 @@ function AdminPage() {
         lead="Every organization using CoderHelm, new teams by day, and the waitlist from before the open beta."
         actions={
           <div className="flex flex-wrap gap-2">
+            {billing && (
+              <Link href="/admin/billing/installs" className={secondaryButton}>
+                Relay installs
+              </Link>
+            )}
             <Link href="/admin/queue" className={secondaryButton}>
               Shared queue
             </Link>
@@ -201,6 +216,8 @@ function AdminPage() {
           q={params.q}
           status={params.status}
           sort={params.sort}
+          plan={params.plan}
+          billing={billing}
           setParams={setParams}
         />
       )}
@@ -340,7 +357,7 @@ function UsageCheckPanel() {
   );
 }
 
-type SetParams = (patch: Partial<Record<"tab" | "q" | "status" | "sort" | "bq" | "bstatus" | "bsort" | "aq", string>>, opts?: { replace?: boolean }) => void;
+type SetParams = (patch: Partial<Record<"tab" | "q" | "status" | "sort" | "bq" | "bstatus" | "bsort" | "aq" | "plan", string>>, opts?: { replace?: boolean }) => void;
 
 // ── Teams ────────────────────────────────────────────────────────────
 
@@ -351,6 +368,8 @@ function TeamsView({
   q,
   status,
   sort,
+  plan,
+  billing,
   setParams,
 }: {
   orgs: AdminOrg[];
@@ -359,20 +378,27 @@ function TeamsView({
   q: string;
   status: string;
   sort: string;
+  plan: string;
+  billing: Map<string, string> | null;
   setParams: SetParams;
 }) {
   const filter: TeamFilter = status === "inactive" || status === "all" ? status : "active";
-  const counts = useMemo(() => teamCounts(orgs, q), [orgs, q]);
-  const shown = useMemo(() => sortOrgs(filterOrgs(orgs, q, filter), sort), [orgs, q, filter, sort]);
+  // The plan filter keeps only the teams on that plan (and their organizations).
+  const planned = useMemo(() => {
+    if (!plan || !billing) return orgs;
+    return orgs.map((o) => ({ ...o, teams: o.teams.filter((t) => (billing.get(t.team_id) ?? "Free") === plan) })).filter((o) => o.teams.length > 0);
+  }, [orgs, plan, billing]);
+  const counts = useMemo(() => teamCounts(planned, q), [planned, q]);
+  const shown = useMemo(() => sortOrgs(filterOrgs(planned, q, filter), sort), [planned, q, filter, sort]);
   const shownTeams = shown.reduce((n, o) => n + o.teams.length, 0);
-  const filtered = !!q || filter !== "active";
-  const clear = () => setParams({ q: "", status: "active" });
+  const filtered = !!q || filter !== "active" || !!plan;
+  const clear = () => setParams({ q: "", status: "active", plan: "" });
   const full = useMemo(() => new Map(orgs.map((o) => [o.key, o])), [orgs]);
 
   return (
     <section aria-labelledby="teams-heading" className="mt-6">
       <h2 id="teams-heading" className="sr-only">Teams</h2>
-      <p className="mb-4 text-sm text-fg-subtle">
+      <p className="mb-4 text-sm text-fg-muted">
         {plural(orgs.length, "organization")} with {plural(teamTotal, "team")}. Teams on the same GitHub installation, Jira site,
         people or company email domain sit under one organization; runs and tokens this month are for {month || "this month"}.
       </p>
@@ -394,6 +420,17 @@ function TeamsView({
             { value: "all", label: "All", count: counts.all },
           ],
         }}
+        filters={
+          billing ? (
+            <Select
+              value={plan}
+              onChange={(v) => setParams({ plan: v })}
+              options={PLAN_FILTERS}
+              aria-label="Filter by plan"
+              data-testid="admin-plan-filter"
+            />
+          ) : undefined
+        }
         sort={{ value: sort, onChange: (v) => setParams({ sort: v }), options: TEAM_SORTS }}
         summary={`Showing ${plural(shown.length, "organization")}, ${plural(shownTeams, "team")}`}
         onClear={filtered ? clear : undefined}
@@ -403,7 +440,7 @@ function TeamsView({
       ) : (
         <List label="Organisations">
           {shown.map((o) => (
-            <OrgRow key={o.key} org={o} hidden={(full.get(o.key)?.teams.length ?? o.teams.length) - o.teams.length} filter={filter} />
+            <OrgRow key={o.key} org={o} hidden={(full.get(o.key)?.teams.length ?? o.teams.length) - o.teams.length} filter={filter} billing={billing} />
           ))}
         </List>
       )}
@@ -411,7 +448,9 @@ function TeamsView({
   );
 }
 
-function OrgRow({ org, hidden, filter }: { org: AdminOrg; hidden: number; filter: TeamFilter }) {
+function OrgRow({ org, hidden, filter, billing }: { org: AdminOrg; hidden: number; filter: TeamFilter; billing: Map<string, string> | null }) {
+  // One chip per plan its teams are on, most teams first.
+  const plans = billing ? [...new Set(org.teams.map((t) => billing.get(t.team_id) ?? "Free"))] : [];
   const name = orgName(org);
   const hiddenWords = filter === "active" ? "with no activity" : filter === "inactive" ? "active" : "not matching";
   return (
@@ -429,14 +468,14 @@ function OrgRow({ org, hidden, filter }: { org: AdminOrg; hidden: number; filter
       ]}
       summary={hidden > 0 ? `${plural(hidden, "more team")} ${hiddenWords}` : undefined}
       summaryTone="muted"
-      chips={<Chip>{planWord(org.plan)}</Chip>}
+      chips={billing ? <>{plans.map((p) => <PlanChip key={p} label={p} />)}</> : <Chip>{planWord(org.plan)}</Chip>}
       time={org.last_active_at || null}
       detailsLabel={plural(org.teams.length, "team")}
       detailsFor={`teams of ${name}`}
       details={
         <ul aria-label={`Teams of ${name}`} className="divide-y divide-line -my-1">
           {org.teams.map((t) => (
-            <TeamLine key={t.team_id} team={t} />
+            <TeamLine key={t.team_id} team={t} plan={billing ? (billing.get(t.team_id) ?? "Free") : null} />
           ))}
         </ul>
       }
@@ -444,11 +483,17 @@ function OrgRow({ org, hidden, filter }: { org: AdminOrg; hidden: number; filter
   );
 }
 
-function TeamLine({ team: t }: { team: AdminTeam }) {
+function TeamLine({ team: t, plan }: { team: AdminTeam; plan: string | null }) {
   return (
     <li className="py-2" data-testid="admin-team" data-team={t.team_id}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-sm text-fg">{teamName(t)}</span>
+        {plan && <PlanChip label={plan} />}
+        {plan && (
+          <Link href={`/admin/billing/teams?id=${encodeURIComponent(t.team_id)}`} className="text-xs text-fg-secondary underline underline-offset-4 hover:text-fg" data-testid="admin-team-billing">
+            Billing
+          </Link>
+        )}
         {t.link !== "main" && <Chip tone="muted">{LINK_WORDS[t.link]}</Chip>}
         {t.personal && <Chip tone="muted">Personal</Chip>}
         {!t.active && <Chip tone="muted">No activity</Chip>}
@@ -478,7 +523,7 @@ function TeamLine({ team: t }: { team: AdminTeam }) {
           </>
         )}
         <span aria-hidden="true">·</span>
-        <span>{planWord(t.plan)}</span>
+        {!plan && <span>{planWord(t.plan)}</span>}
       </p>
       <PluginsFlag team={t} />
     </li>

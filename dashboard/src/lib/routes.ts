@@ -129,6 +129,8 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/settings/models": { label: "AI models", parent: "/settings", description: "The AI models CoderHelm uses for each kind of work." },
   "/alerts/routes": { label: "Alert routes", parent: "/alerts", tab: "Alert routes", description: "Where alerts go: which channels hear about each alarm, and how often they are reminded." },
   "/settings/budget": { label: "Token limits", parent: "/settings", description: "How many tokens your team may use, and what happens when the limit is reached." },
+  "/settings/billing/card": { label: "Card", parent: "/settings", tab: "Replace card", description: "Replace the card your team's plan is charged to, or pay an open invoice with a new card." },
+  "/settings/billing/upgrade": { label: "Upgrade", parent: "/settings", tab: "Upgrade to Team", description: "Move your team to the Team plan: the price, tax and total before you pay, and your card." },
   "/settings/setup": { label: "Install checks", parent: "/settings", description: "Checks that this install is set up right, with the fix for anything that is not." },
   "/settings/system": { label: "Version and updates", parent: "/settings", description: "This install's version, the updates available and how to install them." },
   "/settings/sign-in-apps": { label: "Sign-in apps", parent: "/settings", description: "The apps people sign in to connectors with, such as Notion and Google Drive, and which ones are set up." },
@@ -159,6 +161,9 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/admin": { label: "Platform admin", description: "Platform administration across every team: usage, support and operations." },
   "/admin/tickets": { label: "Support queue", parent: "/admin", description: "Support requests from every team, waiting for an answer." },
   "/admin/self-host": { label: "Self-host", parent: "/admin", description: "Self-hosted installs: their versions, health and updates." },
+  "/admin/billing/teams": { label: "Team billing", parent: "/admin", detail: true, description: "One team's billing for CoderHelm staff: its plan, invoices, events, relay installs, tax and the staff actions." },
+  "/admin/billing/installs": { label: "Relay installs", parent: "/admin", description: "Every self-hosted install using CoderHelm's relay, its billing state and the team that pays for it." },
+  "/relay/billing": { label: "Relay billing", tab: "Relay billing", description: "Choose the CoderHelm team that pays for a self-hosted install's relay, and pay for it." },
   "/admin/queue": { label: "Shared queue", parent: "/admin", tab: "Shared failed-message queue", description: "Messages that failed to process in the shared queue, waiting to be retried or dropped." },
 };
 

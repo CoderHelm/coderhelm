@@ -1,0 +1,16 @@
+- heading "Billing for CoderHelm's hosted parts" [level=3]
+- paragraph: /Free until Jan \d+, \d+\. After that, \$\d+ a month for this install, or included if your hosted team is on Team\./
+- status:
+  - paragraph: /Confirmation code \d+ \d+/
+  - paragraph: /Enter it on the CoderHelm page that opened\. The code expires in \d+ minutes\./
+  - link "Open again (opens in a new tab)":
+    - /url: https://app.example.com/relay/billing?l=TEST_TOKEN
+    - text: ""
+    - img
+    - text: ""
+  - 'button "I''ve linked it: check now"'
+- paragraph:
+  - text: Checked with CoderHelm
+  - time: 2 min ago
+  - text: .
+  - button "Check again"
