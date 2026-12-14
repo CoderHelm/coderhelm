@@ -112,7 +112,7 @@ function ConsentBanner() {
       className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-3xl rounded-xl border border-line-emphasis bg-raised p-4 shadow-lg mb-[env(safe-area-inset-bottom)] sm:flex sm:items-center sm:gap-5 [body:has([data-testid=phone-bar])_&]:bottom-[calc(var(--bottom-bar)+0.75rem)] [body:has([data-testid=phone-bar])_&]:mb-0"
     >
       <p className="text-sm leading-relaxed text-fg-secondary">
-        May we count page views with Google Analytics? It sets cookies only if you accept. Reject keeps it off, and CoderHelm works the same.{" "}
+        We use optional analytics cookies to understand how people use CoderHelm. Reject them and we won&apos;t set any.{" "}
         <a href="https://coderhelm.com/privacy/#cookies" className="underline underline-offset-2 hover:text-fg">
           Cookies we use
         </a>

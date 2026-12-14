@@ -66,6 +66,7 @@ test("app.coderhelm.com: nothing loads before a choice; after Accept, page views
   await page.goto(`${APP}/?tab=secret&id=abc#frag`);
   const banner = page.getByTestId("cookie-banner");
   await expect(banner).toBeVisible();
+  await expect(banner).toContainText("We use optional analytics cookies to understand how people use CoderHelm. Reject them and we won't set any.");
   // Accept and Reject are the same kind of button, side by side.
   const reject = banner.getByRole("button", { name: "Reject" });
   const accept = banner.getByRole("button", { name: "Accept" });
