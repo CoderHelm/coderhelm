@@ -288,10 +288,10 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold text-fg-strong">{m.machine_name}</h2>
+              <h2 className="min-w-0 text-lg font-semibold text-fg-strong [overflow-wrap:anywhere]">{m.machine_name}</h2>
               <MachinePill state={stateWord} testId="machine-state" />
             </div>
-            <p className="mt-0.5 text-sm text-fg-muted">{bits.join(" · ")}</p>
+            <p className="mt-0.5 text-sm text-fg-muted [overflow-wrap:anywhere]">{bits.join(" · ")}</p>
           </div>
           <Link href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`} className={buttonClass("secondary", "sm")} data-testid="machine-settings">
             Settings
@@ -421,9 +421,9 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
                 {others.map((o) => (
                   <li key={o.device_id}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-2 py-0.5 text-sm text-fg">
+                      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-line-strong px-2 py-0.5 text-sm text-fg">
                         <Ico><LaptopIcon /></Ico>
-                        {o.machine_name}
+                        <span className="min-w-0 truncate">{o.machine_name}</span>
                       </span>
                       <MachinePill state={o.state === "ready" ? "online" : o.state} />
                     </div>

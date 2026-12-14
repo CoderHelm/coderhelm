@@ -403,7 +403,7 @@ function LocalRunsSettings() {
               </EmptyState>
             </div>
           ) : (
-            <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
+            <div className="relative mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
               <table className="w-full min-w-[56rem] text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs text-fg-muted">

@@ -1,0 +1,46 @@
+import type { Handler } from "./index";
+import { REPO, TITLE, TOKEN } from "./long";
+import { machine, me, policy, runLocal } from "../local-runs-mock";
+
+// Local runs (`/api/local-runs/*`, `/api/runs/{id}/local`) with long machine
+// names, repos and titles, so Your machine, its settings, the consent page,
+// the admin page, For you, Learning and the run page wrap instead of
+// scrolling sideways.
+
+const NAME = `Dana's ${TOKEN}`;
+const wide = (m: ReturnType<typeof machine>) => ({ ...m, machine_name: NAME, person_name: TITLE, repos: [{ repo: REPO, ready: false, code: "toolchain_missing", tool: TOKEN }, { repo: REPO, ready: true }] });
+
+export const localRunsData: Handler = ({ method, path }) => {
+  if (method !== "GET") return undefined;
+  if (path === "/api/local-runs/me") {
+    const m = me({ machines: [wide(machine({ state: "not_ready", readiness: ["toolchain_missing"] })), wide(machine({ device_id: "dev_2", state: "offline" }))] });
+    return {
+      ...m,
+      install_command: `curl -fsSL https://${TOKEN}.example.com/runner/install.sh | sh`,
+      queue: [{ run_id: "r_1", ticket_key: "ENG-142", title: TITLE, task: 2, of: 5, task_title: TITLE, minutes: 16 }, { run_id: "r_2", ticket_key: "ENG-142", title: TITLE }],
+      recent: [{ run_id: "r_3", ticket_key: "ENG-142", title: TITLE, outcome: "merged", at: "2026-01-14T10:00:00Z" }],
+      settings: { ...(m.settings as object), repos: [REPO], allowed_commands: { dev_mac: [{ shape: TOKEN, repo: REPO, note: TITLE, on: true }] } },
+    };
+  }
+  if (path === "/api/local-runs/policy") return policy({ repos: [REPO], allowable_commands: [{ shape: TOKEN, repo: REPO, note: TITLE }] });
+  if (path === "/api/local-runs/machines") return [wide(machine({ state: "not_ready", readiness: ["claude_too_old"] })), wide(machine({ device_id: "dev_2", state: "paused" }))];
+  if (path.startsWith("/api/local-runs/enrol/")) {
+    return { request_id: "req_1", machine_name: NAME, os_user: TOKEN, os: "macos", match_code: "4821", team_name: TITLE, github_linked: true, local_runs_on: true, state: "pending", expires_at: "2026-01-14T10:10:00Z" };
+  }
+  if (path === "/api/local-runs/foryou") {
+    return {
+      running: [{ run_id: "r_1", ticket_key: "ENG-142", title: TITLE, task: 2, of: 5, line: TOKEN, executor: "local", machine_name: NAME }],
+      elsewhere: [{ run_id: "r_2", ticket_key: "ENG-142", title: TITLE, task: 1, of: 3, line: "", executor: "local", machine_name: NAME, fallback_at: "2026-01-14T10:10:00Z" }],
+    };
+  }
+  if (path === "/api/local-runs/learning") {
+    const pool = { runs: 120, merged: 97, first_try: 84, rounds: 1.3, minutes_to_pr: 22, reverted: 2, tokens_per_merge: 61_000, status: "even", note: TITLE };
+    return { cloud: pool, local: { ...pool, status: "trying", machines: 4 }, by_machine: [{ machine_name: NAME, person_name: TITLE, runs: 14, merged: 12, first_try: 11, rounds: 1.1, reverted: 0 }], findings: [{ title: TITLE, body: TOKEN }] };
+  }
+  if (path === "/api/local-runs/notifications") {
+    const row = { desktop: true, push: true, email: false, digest: false };
+    return { grid: { plan_ready: row, needs_answer: row, started: row, pr_ready: row, fixed: row, limit: row, failed: row }, quiet: { on: true, from: "19:00", to: "08:30", urgent_through: false }, digest: { on: true, at: "08:30" }, closed: "cloud", max_hold_hours: 16, time_zone: "America/New_York", version: 1 };
+  }
+  if (/^\/api\/runs\/[^/]+\/local$/.test(path)) return { ...runLocal(), machine_name: NAME, person_name: TITLE };
+  return undefined;
+};

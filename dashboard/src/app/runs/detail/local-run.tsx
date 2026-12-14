@@ -492,7 +492,7 @@ function Progress({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
         {p.foot.kind === "stalled" ? (
           <span className="inline-flex items-center gap-1.5 text-xs text-warn" data-testid="local-stall"><Ico><ClockIcon /></Ico>{p.foot.text}</span>
         ) : (
-          <span className="text-xs text-fg-muted" aria-live="polite" data-testid="local-updated">{p.foot.text}</span>
+          <span className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" aria-live="polite" data-testid="local-updated">{p.foot.text}</span>
         )}
         {p.onMachine && <span className="text-xs text-fg-muted" data-testid="local-session-note">The full session isn&rsquo;t kept, for security. Progress is above.</span>}
       </div>
@@ -515,7 +515,7 @@ function Timeline({ d }: { d: LocalRunDetail }) {
             <span aria-hidden="true" className={`relative mt-1.5 h-2 w-2 shrink-0 rounded-full ${TL_DOT[e.tone]}`} />
             <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1">
               <p className="min-w-0 flex-1 basis-60 text-sm text-fg-secondary">{e.text}</p>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex min-w-0 max-w-full items-center gap-2">
                 {e.where && <WhereChip place={e.where} label={e.where === "local" ? d.machine?.name ?? "Machine" : "CoderHelm"} />}
                 <TimeAt iso={e.at} />
               </div>
@@ -529,7 +529,7 @@ function Timeline({ d }: { d: LocalRunDetail }) {
 
 function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
   const rows: [string, ReactNode][] = [
-    ["Machine", <span key="m" className="inline-flex flex-wrap items-center gap-2">{d.machine?.name ?? "None"} <MachinePill state={v.side.machine} /></span>],
+    ["Machine", <span key="m" className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2 [overflow-wrap:anywhere]">{d.machine?.name ?? "None"} <MachinePill state={v.side.machine} /></span>],
   ];
   if (d.claude?.version) rows.push(["Claude", <>Claude Code {d.claude.version}{d.claude.account && <span className="block text-xs text-fg-muted">{d.claude.account}{d.claude.plan ? `, ${d.claude.plan}` : ""}</span>}</>]);
   rows.push(["Works in", <>{d.workdir ? <span className="font-mono text-xs">{d.workdir}</span> : "Its own copy"}<span className="block text-xs text-fg-muted">Its own copy of {d.repo}</span></>]);
