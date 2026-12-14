@@ -946,7 +946,7 @@ export const api = {
     primary_model: string;
     heavy_model: string;
   }) =>
-    request<{ status: string; provider: string }>(
+    request<{ status: string; provider: string; warnings?: KeyWarning[] }>(
       "/api/settings/model-provider",
       { method: "PUT", body: JSON.stringify(config) },
     ),
@@ -4144,6 +4144,14 @@ export interface RunLimitsInput {
   max_run_tokens?: number | null;
   max_run_day_tokens?: number | null;
   stale_pr_days?: number | null;
+}
+
+/** A model other than the primary that the saved key couldn't use (the
+ * key is saved anyway). `used_by` names the setting that calls it. */
+export interface KeyWarning {
+  model: string;
+  used_by: string;
+  message: string;
 }
 
 export interface ModelProviderConfig {

@@ -20,6 +20,8 @@ interface Backend {
   /** Keys Anthropic refuses: the gateway answers 200 with an error field. */
   badKeys: string[];
   failGet: boolean;
+  /** Warnings the save answers with (models other than the primary). */
+  warnings: { model: string; used_by: string; message: string }[];
   puts: Record<string, unknown>[];
   gets: number;
 }
@@ -31,6 +33,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     saved: { api_key: "sk-ant-api03-invented-test-key-x7Qd", primary_model: "claude-sonnet-5-5", heavy_model: "claude-opus-5-5" },
     badKeys: [],
     failGet: false,
+    warnings: [],
     puts: [],
     gets: 0,
     ...init,
@@ -57,7 +60,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       if (!key) return route.fulfill({ status: 400, body: "" });
       if (db.badKeys.includes(key)) return json(route, { error: "Invalid API key" });
       db.saved = { api_key: key, primary_model: body.primary_model as string, heavy_model: body.heavy_model as string };
-      return json(route, { status: "ok", provider: "anthropic" });
+      return json(route, { status: "ok", provider: "anthropic", warnings: db.warnings });
     }
     return json(route, { error: `not mocked: ${method} ${p}` }, 404);
   });
@@ -229,4 +232,24 @@ test("phone width: no sideways scroll, and the save bar fits", async ({ page }) 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await shot(page, "models-editing-390.png");
+});
+
+test("a key only the primary model can use is saved, and the other models show as warnings", async ({ page }) => {
+  const db = await mockApi(page, {
+    warnings: [
+      { model: "claude-opus-5-5", used_by: "Writing code", message: "This key can't use claude-opus-5-5. Check that model's access on your Anthropic account, or pick another model for writing code." },
+    ],
+  });
+  await page.goto("/settings/models/");
+  await expect(page.getByTestId("key-warnings")).toHaveCount(0);
+  await keyRow(page).getByRole("button", { name: "Replace key" }).click();
+  await keyRow(page).getByLabel("API key").fill("sk-ant-api03-invented-new-key-Zz42");
+  await page.getByTestId("save-bar").getByRole("button", { name: "Save changes" }).click();
+  // Saved: the new key shows, with the warning naming the setting.
+  await expect(page.getByTestId("key-status")).toContainText("ends Zz42");
+  const warn = page.getByTestId("key-warnings");
+  await expect(warn).toContainText("Writing code:");
+  await expect(warn).toContainText("can't use claude-opus-5-5");
+  expect(db.saved.api_key).toBe("sk-ant-api03-invented-new-key-Zz42");
+  await shot(page, "models-key-warnings-1280.png");
 });
