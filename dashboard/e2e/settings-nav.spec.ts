@@ -31,9 +31,10 @@ test.describe("the list and its search, as data", () => {
     }
     // Two levels at most: a tab is never the parent of another tab.
     for (const i of SETTINGS_ITEMS) if (i.navUnder) expect(SETTINGS_ITEMS.find((p) => p.href === i.navUnder)?.navUnder, i.href).toBeUndefined();
-    // Fewer than 15 entries for anyone (the Android and Material guidance): 14 hosted, 15 on a self-hosted install.
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.selfHostOnly).length).toBe(14);
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder).length).toBe(15);
+    // 15 entries at most for anyone (the Android and Material guidance): hosted has
+    // Billing and no install pages, a self-hosted install the install pages and no Billing.
+    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.selfHostOnly).length).toBe(15);
+    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.billing).length).toBe(15);
     // What moved out of Settings is no longer in its list.
     for (const href of ["/skills", "/connections", "/settings/connected-apps", "/settings/alerts", "/alerts/routes"]) expect(settingsItemFor(href), href).toBeUndefined();
   });

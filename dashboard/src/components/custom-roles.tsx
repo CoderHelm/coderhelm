@@ -9,6 +9,7 @@ import { Modal, ModalFooter } from "./modal";
 import { RoleEditor, type Editing as EditorMode } from "./role-editor";
 import { useToast } from "./toast";
 import { dangerButton, focusRing, secondaryButton, smallSecondaryButton } from "./ui";
+import { useShellBilling } from "@/components/billing/billing-shell";
 import { groupCapabilities } from "@/lib/permission-groups";
 import { relativeTime, shortLabel, teamApi, uniqueCapabilities, type Capability, type CustomRole, type Permissions, type RoleChange, type RolesInfo } from "@/lib/team";
 import { Select } from "@/components/select";
@@ -153,7 +154,7 @@ function RoleRow({
   onDelete: () => void;
 }) {
   const held = role.capabilities.map((k) => capByKey.get(k)).filter((c): c is Capability => !!c);
-  const groups = groupCapabilities(held);
+  const groups = groupCapabilities(held, { billing: useShellBilling().on });
   const actsAs = perms.roles.find((r) => r.key === role.acts_as)?.label ?? role.acts_as;
   return (
     <ListRow

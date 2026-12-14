@@ -1,5 +1,6 @@
 "use client";
 
+import { billingListed, useShellBilling } from "@/components/billing/billing-shell";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -25,7 +26,8 @@ export default function SettingsPage() {
     api.me().then(setMe).catch(() => setLoadError(true));
   }, []);
 
-  const visible = (i: SettingsItem) => !!me && can(me, i.view) && offered(i, isSelfHosted(), me.platform_admin === true);
+  const billingOn = billingListed(useShellBilling());
+  const visible = (i: SettingsItem) => !!me && can(me, i.view) && offered(i, isSelfHosted(), me.platform_admin === true, billingOn);
   const groups = me
     ? SETTINGS_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.navUnder && visible(i)) })).filter((g) => g.items.length > 0)
     : [];

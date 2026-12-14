@@ -1,0 +1,9 @@
+- dialog /Pay \$\d+\.\d+/:
+  - heading /Pay \$\d+\.\d+/ [level=2]
+  - button "Close"
+  - paragraph: This pays the open invoice now. Team keeps running and nothing else changes.
+  - paragraph:
+    - text: /We'll charge Visa ending \d+\./
+    - button "Use another card"
+  - button "Cancel"
+  - button /Pay \$\d+\.\d+/

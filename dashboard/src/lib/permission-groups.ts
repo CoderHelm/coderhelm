@@ -36,18 +36,24 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
   },
   { id: "plugins", label: "Plugins", keys: ["plugins.view", "plugins.run", "plugins.approve", "plugins.install", "plugins.audit"] },
   { id: "api", label: "API keys & events", keys: ["api_keys", "webhooks", "deliveries"] },
+  { id: "billing", label: "Billing", keys: ["billing.view", "billing.manage"] },
   { id: "people", label: "People & team", keys: ["view_team", "people", "sign_in", "roles", "support", "manage_admins", "team_name"] },
   {
     id: "account",
-    label: "Billing & account",
+    label: "Account & install",
     keys: ["own_account", "budget", "system", "system.models", "emails", "platform_admin", "disconnect", "reset"],
   },
 ];
 
 export const OTHER_GROUP = { id: "other", label: "Other" };
 
-/** The server's capabilities, grouped; a group with nothing in it is left out. */
-export function groupCapabilities(caps: Capability[]): { id: string; label: string; items: Capability[] }[] {
+/**
+ * The server's capabilities, grouped; a group with nothing in it is left out.
+ * `billing: false` (billing isn't live here, or this is self-hosted) leaves
+ * the billing capabilities out, so nothing about billing shows before it exists.
+ */
+export function groupCapabilities(caps: Capability[], opts: { billing?: boolean } = {}): { id: string; label: string; items: Capability[] }[] {
+  if (opts.billing === false) caps = caps.filter((c) => !c.key.startsWith("billing."));
   const byKey = new Map(caps.map((c) => [c.key, c]));
   const placed = new Set<string>();
   const groups = CAPABILITY_GROUPS.map((g) => {

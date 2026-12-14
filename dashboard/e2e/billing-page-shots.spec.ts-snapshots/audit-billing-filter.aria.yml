@@ -1,0 +1,30 @@
+- main:
+  - navigation "Plugins pages":
+    - list:
+      - listitem:
+        - link "Plugins":
+          - /url: /plugins/
+      - listitem:
+        - link "Review":
+          - /url: /plugins/review/
+      - listitem:
+        - link "Audit log":
+          - /url: /audit/
+  - heading "Audit log" [level=1]
+  - text: "Every plugin step in one place: who or what started it, which version ran, each tool and how much it could do, who approved, and what happened. Plugin"
+  - combobox "Plugin": All plugins
+  - text: What happened
+  - combobox "What happened": Billing
+  - list "Audit log":
+    - listitem:
+      - text: "Billing: moved from Free to Team"
+      - paragraph: "CoderHelm: billing ok"
+      - time: 1 h ago
+    - listitem:
+      - text: "Billing: card changed"
+      - paragraph: "CoderHelm: billing ok"
+      - time: 1 day ago
+    - listitem:
+      - text: "Billing: Team set to end at the end of the period"
+      - paragraph: "CoderHelm: billing ok"
+      - time: 2 days ago

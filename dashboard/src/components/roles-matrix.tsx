@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckIcon } from "./icons";
 import { Segmented } from "./segmented";
 import { focusRing } from "./ui";
+import { useShellBilling } from "@/components/billing/billing-shell";
 import { groupCapabilities, roleCan } from "@/lib/permission-groups";
 import { roleLadder, type Permissions, type RoleInfo } from "@/lib/team";
 
@@ -22,7 +23,8 @@ const ROLE_STYLE: Record<string, string> = {
 
 export function RolesMatrix({ perms, inUse }: { perms: Permissions; inUse: Set<string> }) {
   const ladder = roleLadder(perms);
-  const groups = groupCapabilities(perms.capabilities);
+  const billingOn = useShellBilling().on;
+  const groups = groupCapabilities(perms.capabilities, { billing: billingOn });
   const legacy = perms.roles.filter((r) => !r.assignable && inUse.has(r.key));
   const yours = ladder.find((r) => r.key === perms.your_role);
   const [picked, setPicked] = useState<string>(yours?.key ?? ladder[0]?.key ?? "");

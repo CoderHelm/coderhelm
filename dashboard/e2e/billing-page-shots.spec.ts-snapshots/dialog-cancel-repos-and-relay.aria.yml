@@ -1,0 +1,46 @@
+- dialog "Cancel Team?":
+  - heading "Cancel Team?" [level=2]
+  - button "Close"
+  - paragraph: "/Acme keeps Team until Jan \\d+, \\d+\\. After that it moves to the Free plan: 2 repositories, \\d+ runs and \\d+ reviews a month\\. Nothing is deleted\\./"
+  - group "Choose the 2 repositories that stay on 2 of 2 chosen":
+    - text: ""
+    - paragraph: The others are switched off when Team ends, with their settings kept. They come back on if you upgrade again.
+    - list:
+      - listitem:
+        - checkbox "acme/web" [checked]
+        - text: acme/web
+      - listitem:
+        - checkbox "acme/api" [checked]
+        - text: acme/api
+      - listitem:
+        - checkbox "acme/infra" [disabled]
+        - text: acme/infra
+  - group "Self-hosted installs on the relay":
+    - text: ""
+    - list:
+      - listitem:
+        - checkbox /Keep the relay for acme-prod \(\$\d+ a month plus tax\) acme-prod keeps using CoderHelm's relay after Team ends\./ [checked]
+        - text: /Keep the relay for acme-prod \(\$\d+ a month plus tax\) acme-prod keeps using CoderHelm's relay after Team ends\./
+      - listitem:
+        - checkbox /Keep the relay for acme-staging \(\$\d+ a month plus tax\) acme-staging stops using CoderHelm's relay on Feb \d+\./
+        - text: /Keep the relay for acme-staging \(\$\d+ a month plus tax\) acme-staging stops using CoderHelm's relay on Feb \d+\./
+  - group "Why are you canceling? Optional":
+    - text: ""
+    - radiogroup "Why are you canceling?":
+      - radio "Too expensive"
+      - text: Too expensive
+      - radio "Not using it enough"
+      - text: Not using it enough
+      - radio "Missing something we need"
+      - text: Missing something we need
+      - radio "Switching to self-hosted"
+      - text: Switching to self-hosted
+      - radio "Switching to another tool"
+      - text: Switching to another tool
+      - radio "Something else"
+      - text: Something else
+  - text: Anything else? Optional
+  - textbox "Anything else? Optional"
+  - paragraph: /0 of \d+/
+  - button "Keep Team"
+  - button /Cancel Team, keep relay \(\$\d+ a month\)/

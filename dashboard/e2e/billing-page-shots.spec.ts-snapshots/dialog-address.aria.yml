@@ -1,0 +1,20 @@
+- dialog "Billing address":
+  - heading "Billing address" [level=2]
+  - paragraph: Changes apply to future invoices.
+  - button "Close"
+  - group "Billing address":
+    - text: Billing address Country or region
+    - button "Country or region": "Country or region: United States"
+    - text: Address
+    - textbox "Address": /\d+ Example Street/
+    - text: Address line 2 (optional)
+    - textbox "Address line 2 (optional)"
+    - text: City
+    - textbox "City": New York
+    - text: State
+    - button "State": "State: New York"
+    - text: ZIP code
+    - textbox "ZIP code": /\d+/
+    - paragraph: Your address sets the tax on your invoices.
+  - button "Cancel"
+  - button "Save"

@@ -1,0 +1,13 @@
+- dialog "Switch to annual":
+  - heading "Switch to annual" [level=2]
+  - button "Close"
+  - paragraph: /You'll pay \$\d+\.\d+ today \(\$\d+\.\d+ for a year from today, minus \$\d+\.\d+ unused on your monthly plan\)\. Then \$\d+\.\d+ every Dec \d+\./
+  - term: /Team, annual, from Dec \d+, \d+ to Dec \d+, \d+/
+  - definition: /\$\d+\.\d+/
+  - term: Unused time on your monthly plan
+  - definition: /-\$\d+\.\d+/
+  - term: Total today
+  - definition: /\$\d+\.\d+/
+  - paragraph: /Charged to the card on file\. Annual is \$\d+ a month, billed yearly\./
+  - button "Keep monthly"
+  - button /Switch and pay \$\d+\.\d+/

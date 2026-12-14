@@ -1,0 +1,11 @@
+- dialog "Add a tax ID":
+  - heading "Add a tax ID" [level=2]
+  - paragraph: For VAT, GST or other business tax IDs. Shown on invoices.
+  - button "Close"
+  - text: Type
+  - combobox "Type": US EIN
+  - text: Number
+  - textbox "Number" [invalid]: /\d+/
+  - alert: That tax ID doesn't look right for this country. Check it and try again.
+  - button "Cancel"
+  - button "Save"

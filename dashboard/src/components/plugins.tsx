@@ -1,5 +1,6 @@
 "use client";
 
+import { billingActionWords } from "@/lib/billing-audit";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { usePluginsFlag } from "@/hooks/use-plugins-flag";
@@ -95,6 +96,7 @@ const ACTOR_KIND: Record<AuditEvent["actor_kind"], string> = { person: "Person",
 
 /** "draft.approved" → "Draft approved". */
 export function actionWords(action: string): string {
+  if (action.startsWith("billing.")) return billingActionWords(action);
   const words = action.replace(/[._]/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

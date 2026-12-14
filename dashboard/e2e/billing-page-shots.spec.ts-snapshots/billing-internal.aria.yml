@@ -1,0 +1,4 @@
+- main:
+  - heading "Billing" [level=1]
+  - paragraph: This team is internal
+  - text: It isn't billed and has no limits.

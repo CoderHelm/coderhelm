@@ -1,0 +1,5 @@
+- dialog:
+  - text: Send a copy to
+  - textbox "Send a copy to": ap@example.com
+  - paragraph: The billing email or someone on the team.
+  - button "Send"

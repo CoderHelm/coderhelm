@@ -1,0 +1,4 @@
+- alert:
+  - paragraph: Team is paused for a billing problem
+  - paragraph: New work follows the Free plan's limits for now. Dana Lee or Sam Ortiz can fix it.
+  - button "Details"

@@ -1,0 +1,20 @@
+- main:
+  - heading "Billing" [level=1]
+  - region "Free":
+    - heading "Free" [level=2]
+    - paragraph: /2 repositories, \d+ runs and \d+ pull request reviews a month, with every feature\./
+    - paragraph: Every feature, with your own model key. Team adds unlimited repositories, runs and reviews.
+  - paragraph: Billing is managed by Dana Lee and Sam Ortiz.
+  - paragraph: Ask one of them to upgrade to Team.
+  - region "Usage this month":
+    - heading "Usage this month" [level=2]
+    - text: /Runs \d+ of \d+/
+    - meter "Runs"
+    - paragraph: /Resets Dec \d+ at 7:\d+ PM EST/
+    - text: /Reviews \d+ of \d+/
+    - meter "Reviews"
+    - paragraph: /Resets Dec \d+ at 7:\d+ PM EST/
+    - text: Repositories 2 of 2
+    - meter "Repositories"
+    - paragraph: Turned on in Repositories
+    - paragraph: Each run counts once when it starts; each Retry is a new run. A review counts when it starts, even if it finds nothing to say.

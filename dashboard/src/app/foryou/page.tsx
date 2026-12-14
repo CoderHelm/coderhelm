@@ -10,6 +10,7 @@
 // snoozes it, D marks it done, G then F comes here from anywhere, ? lists
 // the keys.
 
+import { ForYouBilling } from "@/components/billing/foryou-billing";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Page, PageHeader, SectionHeading } from "@/components/page";
 import { MoreMenu } from "@/components/list/list";
@@ -771,6 +772,12 @@ function ForYouPageBody() {
         }
       />
       <div ref={root} className="min-w-0 max-w-4xl">
+        {/* Billing that needs a billing manager, whatever else loads. */}
+        <SectionBoundary name="foryou:billing">
+          <div className="mb-8 empty:hidden">
+            <ForYouBilling />
+          </div>
+        </SectionBoundary>
         {loading && !data && <Loading />}
         {error && !data && (
           <Problem title="For you couldn't be read" onRetry={() => void load()} testId="fy-error">

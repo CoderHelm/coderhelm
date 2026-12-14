@@ -1,0 +1,6 @@
+- main:
+  - heading "Billing" [level=1]
+  - paragraph: Self-hosted is free
+  - text: There's nothing to bill. No plan, no limits.
+  - link "Settings, This install":
+    - /url: /settings/system/

@@ -6,6 +6,7 @@ import { Field } from "./field";
 import { ModalCancel, ModalFooter, SidePanel } from "./modal";
 import { useToast } from "./toast";
 import { focusRing, inputClass, linkButton, primaryButton, secondaryButton, smallSecondaryButton } from "./ui";
+import { useShellBilling } from "@/components/billing/billing-shell";
 import { groupCapabilities } from "@/lib/permission-groups";
 import { shortLabel, teamApi, uniqueCapabilities, type Capability, type CustomRole, type Permissions, type RolesInfo } from "@/lib/team";
 
@@ -72,6 +73,7 @@ export function RoleEditor({
   const [name, setName] = useState(existing?.name ?? "");
   const [description, setDescription] = useState(existing?.description ?? "");
   const [describing, setDescribing] = useState(!!existing?.description);
+  const billingOn = useShellBilling().on;
   const [base, setBase] = useState<Base>(existing ? ((existing.template ?? "") as Base) : "member");
   const saved = useMemo(() => new Set((existing?.capabilities ?? []).filter((k) => !baseline.has(k))), [existing, baseline]);
   const [picked, setPicked] = useState<Set<string>>(() => (existing ? new Set(saved) : templateOf("member")));
@@ -85,8 +87,8 @@ export function RoleEditor({
   // said once above the groups; what stays with built-in roles, once below.
   const offered = useMemo(() => {
     const allowed = new Set(info.customizable);
-    return groupCapabilities(caps.filter((c) => allowed.has(c.key) && !baseline.has(c.key)));
-  }, [caps, info.customizable, baseline]);
+    return groupCapabilities(caps.filter((c) => allowed.has(c.key) && !baseline.has(c.key)), { billing: billingOn });
+  }, [caps, info.customizable, baseline, billingOn]);
   const everyone = caps.filter((c) => baseline.has(c.key));
   const leftOut = caps.filter((c) => !info.customizable.includes(c.key) && !baseline.has(c.key));
   const total = offered.reduce((n, g) => n + g.items.length, 0);

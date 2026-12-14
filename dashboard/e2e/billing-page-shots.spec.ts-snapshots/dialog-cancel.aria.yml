@@ -1,0 +1,27 @@
+- dialog "Cancel Team?":
+  - heading "Cancel Team?" [level=2]
+  - button "Close"
+  - paragraph: "/Acme keeps Team until Jan \\d+, \\d+\\. After that it moves to the Free plan: 2 repositories, \\d+ runs and \\d+ reviews a month\\. Nothing is deleted\\./"
+  - group "Why are you canceling? Optional":
+    - text: ""
+    - radiogroup "Why are you canceling?":
+      - radio "Too expensive" [checked]
+      - text: Too expensive
+      - radio "Not using it enough"
+      - text: Not using it enough
+      - radio "Missing something we need"
+      - text: Missing something we need
+      - radio "Switching to self-hosted"
+      - text: Switching to self-hosted
+      - radio "Switching to another tool"
+      - text: Switching to another tool
+      - radio "Something else"
+      - text: Something else
+    - paragraph:
+      - text: /Annual is \$\d+ a month\./
+      - button "Switch to annual instead"
+  - text: Anything else? Optional
+  - textbox "Anything else? Optional"
+  - paragraph: /0 of \d+/
+  - button "Keep Team"
+  - button "Cancel at end of period"

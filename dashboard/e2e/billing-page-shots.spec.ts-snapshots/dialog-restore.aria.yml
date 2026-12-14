@@ -1,0 +1,13 @@
+- dialog "Restore Team":
+  - heading "Restore Team" [level=2]
+  - button "Close"
+  - paragraph: This pays the unpaid invoice and starts a new period today, so the paused days aren't billed. Team is back on at once.
+  - term: The unpaid invoice
+  - definition: /\$\d+\.\d+/
+  - term: /A new period from today, to Jan \d+, \d+/
+  - definition: /\$\d+\.\d+/
+  - paragraph:
+    - text: /We'll charge Visa ending \d+\./
+    - button "Use another card"
+  - button "Cancel"
+  - button /Pay \$\d+\.\d+ and restore Team/

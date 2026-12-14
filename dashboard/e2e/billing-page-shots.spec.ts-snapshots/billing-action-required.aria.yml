@@ -1,0 +1,125 @@
+- main:
+  - heading "Billing" [level=1]
+  - region "Team":
+    - heading "Team" [level=2]
+    - text: Past due Monthly
+    - paragraph: /\$\d+ a month/
+    - button "Update card"
+    - button "Confirm payment"
+    - button "More plan actions"
+    - paragraph: /The \$\d+\.\d+ payment didn't go through\. We'll try again on Dec \d+\. Team keeps running for now\./
+    - paragraph: Unlimited repositories, runs and reviews. Priority support. Relay included for linked installs.
+  - region "Usage this month":
+    - heading "Usage this month" [level=2]
+    - paragraph: "/This month: \\d+ runs, \\d+ reviews, 9 repositories\\./"
+  - region "Payment method":
+    - heading "Payment method" [level=2]
+    - paragraph: /Visa ending \d+/
+    - paragraph: /Expires \d+\/\d+/
+    - button "Replace card"
+    - button "More card actions"
+  - region "Billing details":
+    - heading "Billing details" [level=2]
+    - term: Billing email
+    - definition:
+      - text: ap@example.com
+      - button "Edit billing email"
+    - term: Name on invoices
+    - definition:
+      - text: Acme
+      - button "Edit name on invoices"
+    - term: Address
+    - definition:
+      - text: /\d+ Example Street, New York, NY \d+, United States/
+      - button "Edit address"
+    - term: Tax ID
+    - definition:
+      - text: None. Add one for VAT, GST or another business tax ID.
+      - button "Add"
+    - paragraph:
+      - text: Changes apply to future invoices. Need an earlier invoice changed?
+      - link "Contact support":
+        - /url: /support
+      - text: .
+  - region "Invoices":
+    - heading "Invoices" [level=2]
+    - button "Download all"
+    - table "Invoices, newest first":
+      - caption: Invoices, newest first
+      - rowgroup:
+        - row "Date Number Description Status Amount PDF":
+          - columnheader "Date"
+          - columnheader "Number"
+          - columnheader "Description"
+          - columnheader "Status"
+          - columnheader "Amount"
+          - columnheader "PDF"
+      - rowgroup:
+        - row /Dec \d+, \d+ Open invoice CH-\d+-\d+ Team, monthly, Dec \d+ to Jan \d+ Paid \$\d+\.\d+ Download invoice CH-\d+-\d+ as PDF/:
+          - cell /Dec \d+, \d+/
+          - cell /Open invoice CH-\d+-\d+/:
+            - button /Open invoice CH-\d+-\d+/
+          - cell /Team, monthly, Dec \d+ to Jan \d+/
+          - cell "Paid"
+          - cell /\$\d+\.\d+/
+          - cell /Download invoice CH-\d+-\d+ as PDF/:
+            - link /Download invoice CH-\d+-\d+ as PDF/:
+              - /url: https://files.example.com/invoices/CH-0042-0006.pdf
+        - row /Nov \d+, \d+ Open invoice CH-\d+-\d+ Team, monthly, Nov \d+ to Dec \d+ Partly refunded \$\d+\.\d+ \$\d+\.\d+ Download invoice CH-\d+-\d+ as PDF/:
+          - cell /Nov \d+, \d+/
+          - cell /Open invoice CH-\d+-\d+/:
+            - button /Open invoice CH-\d+-\d+/
+          - cell /Team, monthly, Nov \d+ to Dec \d+/
+          - cell /Partly refunded \$\d+\.\d+/
+          - cell /\$\d+\.\d+/
+          - cell /Download invoice CH-\d+-\d+ as PDF/:
+            - link /Download invoice CH-\d+-\d+ as PDF/:
+              - /url: https://files.example.com/invoices/CH-0042-0005.pdf
+        - row /Oct \d+, \d+ Open invoice CH-\d+-\d+ Team, monthly, Oct \d+ to Nov \d+ Refunded \$\d+\.\d+ Download invoice CH-\d+-\d+ as PDF/:
+          - cell /Oct \d+, \d+/
+          - cell /Open invoice CH-\d+-\d+/:
+            - button /Open invoice CH-\d+-\d+/
+          - cell /Team, monthly, Oct \d+ to Nov \d+/
+          - cell "Refunded"
+          - cell /\$\d+\.\d+/
+          - cell /Download invoice CH-\d+-\d+ as PDF/:
+            - link /Download invoice CH-\d+-\d+ as PDF/:
+              - /url: https://files.example.com/invoices/CH-0042-0004.pdf
+        - row /Sep \d+, \d+ Open invoice CH-\d+-\d+ Team, monthly, Sep \d+ to Oct \d+ Void \$\d+\.\d+ Download invoice CH-\d+-\d+ as PDF/:
+          - cell /Sep \d+, \d+/
+          - cell /Open invoice CH-\d+-\d+/:
+            - button /Open invoice CH-\d+-\d+/
+          - cell /Team, monthly, Sep \d+ to Oct \d+/
+          - cell "Void"
+          - cell /\$\d+\.\d+/
+          - cell /Download invoice CH-\d+-\d+ as PDF/:
+            - link /Download invoice CH-\d+-\d+ as PDF/:
+              - /url: https://files.example.com/invoices/CH-0042-0003.pdf
+        - row /Aug \d+, \d+ Open invoice CH-\d+-\d+ Team, monthly, Aug \d+ to Sep \d+ Paid \$\d+\.\d+ Download invoice CH-\d+-\d+ as PDF/:
+          - cell /Aug \d+, \d+/
+          - cell /Open invoice CH-\d+-\d+/:
+            - button /Open invoice CH-\d+-\d+/
+          - cell /Team, monthly, Aug \d+ to Sep \d+/
+          - cell "Paid"
+          - cell /\$\d+\.\d+/
+          - cell /Download invoice CH-\d+-\d+ as PDF/:
+            - link /Download invoice CH-\d+-\d+ as PDF/:
+              - /url: https://files.example.com/invoices/CH-0042-0002.pdf
+        - row /Jul \d+, \d+ Open invoice CH-\d+-\d+ Team, monthly, Jul \d+ to Aug \d+ Paid \$\d+\.\d+ Download invoice CH-\d+-\d+ as PDF/:
+          - cell /Jul \d+, \d+/
+          - cell /Open invoice CH-\d+-\d+/:
+            - button /Open invoice CH-\d+-\d+/
+          - cell /Team, monthly, Jul \d+ to Aug \d+/
+          - cell "Paid"
+          - cell /\$\d+\.\d+/
+          - cell /Download invoice CH-\d+-\d+ as PDF/:
+            - link /Download invoice CH-\d+-\d+ as PDF/:
+              - /url: https://files.example.com/invoices/CH-0042-0001.pdf
+    - paragraph: "/Next invoice: Jan \\d+, \\d+, \\$\\d+\\.\\d+ plus tax/"
+  - paragraph:
+    - text: Questions about a charge?
+    - link "Contact support":
+      - /url: /support/
+    - text: "/\\. Refunds: annual plans within \\d+ days of a charge\\./"
+    - link "Terms":
+      - /url: https://coderhelm.com/terms

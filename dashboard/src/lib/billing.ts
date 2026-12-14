@@ -67,6 +67,8 @@ export interface CardView {
 }
 
 export interface TaxIdView {
+  /** Stripe's id for the tax id (to remove it); missing from gateways before it was sent. */
+  id?: string;
   type: string;
   value_masked: string;
   /** Stripe's verification status: "verified", "pending", "unverified" or "unavailable". */
