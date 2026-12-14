@@ -52,7 +52,7 @@
       - term: Relay acme-prod.coderhelm.com, monthly
       - definition: /\$\d+\.\d+/
       - term: Tax
-      - definition: Shown before you pay
+      - definition: Enter your address to see tax
       - term: Total today
       - definition: /\$\d+\.\d+ plus tax/
       - paragraph: /Then \$\d+\.\d+ plus tax a month\. When this team already pays for something, today's charge covers the rest of its current period\./

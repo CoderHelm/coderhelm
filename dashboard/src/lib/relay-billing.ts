@@ -105,6 +105,27 @@ export interface RelaySubscribeRequest {
   tax_id?: TaxIdInput;
 }
 
+/** `POST /api/relay/preview`: what adding the install costs today, tax included. */
+export interface RelayPreview {
+  /** The team's plan includes the relay: nothing to pay (all amounts 0). */
+  included: boolean;
+  subtotal: number;
+  tax: number;
+  total: number;
+  tax_note?: "sales_tax" | "reverse_charge";
+  lines: { description: string; amount: number }[];
+  /** Charged now: the total, with any proration. */
+  today: number;
+  then: { amount: number; every: "month" | "year" };
+}
+
+export interface RelayPreviewRequest {
+  install_id: string;
+  interval: "month" | "year";
+  address?: RelaySubscribeRequest["address"];
+  tax_id?: RelaySubscribeRequest["tax_id"];
+}
+
 /** `POST /api/relay/subscribe/confirm` and `DELETE /api/relay/installs/{install}`. */
 export interface RelayInstallBilling {
   install_id: string;
@@ -126,6 +147,9 @@ export const relayApi = {
   view: (token: string) => request<RelayLinkView>(`/api/relay/link/${encodeURIComponent(token)}`),
   link: (token: string, body: { team_id: string; code: string; confirm_address?: string }) =>
     request<RelayLinkResult>(`/api/relay/link/${encodeURIComponent(token)}`, { method: "POST", body: JSON.stringify(body) }),
+  /** A read: no Idempotency-Key or If-Match. Older gateways answer 404 (the page then waits for the charge's own check). */
+  preview: (body: RelayPreviewRequest) =>
+    request<RelayPreview>("/api/relay/preview", { method: "POST", body: JSON.stringify(body) }),
   subscribe: (body: RelaySubscribeRequest, key: string, version: number) => mutate<SubscribeResponse>("/api/relay/subscribe", body, key, version),
   confirm: (installId: string, key: string, version: number) => mutate<RelayInstallBilling>("/api/relay/subscribe/confirm", { install_id: installId }, key, version),
   stop: (installId: string, key: string, version: number) =>

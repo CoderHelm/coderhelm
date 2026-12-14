@@ -6,11 +6,14 @@
  * (the period choice, billing details, the card field, the decline alert,
  * the success check) from components/billing.
  *
- * The total: the relay's price until the gateway has seen the address. A
- * relay charge is checked against `expected_total` on the server (12.1): when
- * tax or the rest of a period already running changes it, the answer is 409
- * `total_changed` with the real total, nothing is charged, and the page shows
- * the new total on the Pay button before anyone pays it.
+ * The total: once the address has a country and a postal code, the page
+ * asks the gateway's relay preview (`POST /api/relay/preview`) for the exact
+ * total with tax and any proration, and shows it on the Pay button before
+ * anything is charged; a team whose plan includes the relay is told so. An
+ * older gateway without the preview answers 404, and the page falls back to
+ * the charge's own check: the server compares `expected_total` (12.1) and
+ * answers 409 `total_changed` with the real total, nothing is charged, and
+ * the page shows the new total on the Pay button before anyone pays it.
  */
 
 import Link from "next/link";
@@ -33,7 +36,13 @@ import {
 import { API_ERRORS, CHECKOUT_COPY, fill, keyForStripeError, knownKey, type DeclineAction } from "@/lib/billing-copy";
 import { relayLook } from "@/lib/billing-staff";
 import { guessCountry } from "@/lib/billing-regions";
-import { linkedAddress, relayApi, type RelayInstallBilling, type RelaySubscribeRequest } from "@/lib/relay-billing";
+import {
+  linkedAddress,
+  relayApi,
+  type RelayInstallBilling,
+  type RelayPreview,
+  type RelaySubscribeRequest,
+} from "@/lib/relay-billing";
 import { siteUrl } from "@/lib/runtime-config";
 import type { Me } from "@/hooks/use-can";
 import { BillingDetailsForm, detailErrors, taxIdOf, type BillingDetails } from "@/components/billing/billing-details";
@@ -184,19 +193,62 @@ function RelayCheckout({
   const [unlinked, setUnlinked] = useState(false);
   // The total the gateway said, for this period and these details.
   const [known, setKnown] = useState<{ total: number; for: string } | null>(null);
+  // The gateway's preview for these details (tax and total before paying).
+  const [preview, setPreview] = useState<{ p: RelayPreview; for: string } | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [includedNow, setIncludedNow] = useState(false);
   const [done, setDone] = useState<{ amount: number | null; card: string | null } | null>(null);
   const attempt = useRef<Attempt | null>(null);
   const [announce, setAnnounce] = useState("");
 
   const base = interval === "year" ? config.prices.relay_year.amount : config.prices.relay_month.amount;
   const shape = JSON.stringify({ interval, a: details.address, t: taxIdOf(details) ?? null });
+  const shown = preview && preview.for === shape ? preview.p : null;
   const total = known && known.for === shape ? known.total : null;
+  const tax = shown ? shown.tax : total !== null ? total - base : null;
   const errors = detailErrors(details);
   const detailsOk = Object.keys(errors).length === 0;
-  const ready = card.complete && detailsOk && !busy;
+  const ready = card.complete && detailsOk && !busy && !previewing;
   const missing = !card.complete ? "Enter your card to pay." : !detailsOk ? "Fill in the billing details to pay." : null;
   const payLabel =
     busy === "bank" ? CHECKOUT_COPY.waitingForBank : busy ? "Paying..." : total !== null ? `Pay ${money(total)} and start the relay` : "Start the relay";
+
+  // The preview, 400 ms after the period, address or tax id last changed.
+  const previewable = !!details.address.country && !!details.address.postal_code?.trim();
+  useEffect(() => {
+    if (!previewable || done) return;
+    let gone = false;
+    const t = taxIdOf(details);
+    const asked = shape;
+    setPreviewing(true);
+    const timer = window.setTimeout(() => {
+      relayApi
+        .preview({ install_id: installId, interval, address: details.address, ...(t ? { tax_id: t } : {}) })
+        .then((p) => {
+          if (gone) return;
+          if (p.included) return setIncludedNow(true);
+          setPreview({ p, for: asked });
+          setKnown({ total: p.today, for: asked });
+        })
+        .catch((e) => {
+          if (gone) return;
+          const err = billingError(e);
+          if (err?.code === "link_first") setUnlinked(true);
+          else if (err?.code === "relay_already_paid") window.location.reload();
+          // Anything else (an older gateway's 404, the network): the charge's
+          // own total check still guards the payment.
+        })
+        .finally(() => {
+          if (!gone) setPreviewing(false);
+        });
+    }, 400);
+    return () => {
+      gone = true;
+      window.clearTimeout(timer);
+      setPreviewing(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shape, previewable, installId]);
 
   const refresh = async () => {
     const s = await billingApi.summary();
@@ -373,6 +425,13 @@ function RelayCheckout({
     );
   }
   if (done) return <Success address={address} done={done} email={details.email.trim()} />;
+  if (includedNow) {
+    return (
+      <Plain title="Included with your Team plan" testId="relay-included-plan">
+        {`${address}'s relay is included with ${team || "your team"}'s plan. There's nothing to pay.`}
+      </Plain>
+    );
+  }
 
   const every = interval === "year" ? "year" : "month";
   const terms = siteUrl();
@@ -423,7 +482,7 @@ function RelayCheckout({
       </p>
       <div className="mt-6 grid max-w-[60rem] gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
         <div className="lg:hidden">
-          <RelaySummary address={address} interval={interval} base={base} total={total} config={config} dim={!!busy} testId="relay-summary-phone" />
+          <RelaySummary address={address} interval={interval} base={base} total={total} tax={tax} recomputing={previewing} config={config} dim={!!busy} testId="relay-summary-phone" />
         </div>
         <div className="min-w-0 space-y-8" inert={!!busy} data-testid="relay-form">
           <section aria-labelledby="relay-period" className="space-y-3">
@@ -484,7 +543,7 @@ function RelayCheckout({
           {payBlock("form")}
         </div>
         <aside className="hidden lg:sticky lg:top-6 lg:block" aria-label="Order summary">
-          <RelaySummary address={address} interval={interval} base={base} total={total} config={config} dim={!!busy} testId="relay-summary">
+          <RelaySummary address={address} interval={interval} base={base} total={total} tax={tax} recomputing={previewing} config={config} dim={!!busy} testId="relay-summary">
             {payBlock("summary")}
           </RelaySummary>
         </aside>
@@ -498,6 +557,8 @@ function RelaySummary({
   interval,
   base,
   total,
+  tax,
+  recomputing,
   config,
   dim,
   children,
@@ -507,6 +568,8 @@ function RelaySummary({
   interval: Interval;
   base: number;
   total: number | null;
+  tax: number | null;
+  recomputing: boolean;
   config: BillingConfig;
   dim: boolean;
   children?: React.ReactNode;
@@ -534,13 +597,22 @@ function RelaySummary({
         <div className="flex items-baseline justify-between gap-4" data-testid="relay-summary-tax">
           <dt className="text-fg-secondary">Tax</dt>
           <dd className="shrink-0 text-right">
-            {total !== null ? <span className="text-numeric">{money(total - base)}</span> : <span className="text-fg-muted">Shown before you pay</span>}
+            {recomputing && <SmallSpinner />}{" "}
+            {tax !== null ? (
+              <span className={`text-numeric ${recomputing ? "text-fg-muted" : ""}`}>{money(tax)}</span>
+            ) : (
+              <span className="text-fg-muted">Enter your address to see tax</span>
+            )}
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3" data-testid="relay-summary-total">
           <dt className="text-lg font-semibold text-fg-strong">Total today</dt>
           <dd className="shrink-0 text-lg font-semibold text-numeric text-fg-strong">
-            {total !== null ? money(total) : <span className="text-fg-muted">{money(base)} plus tax</span>}
+            {total !== null ? (
+              <span className={recomputing ? "text-fg-muted" : ""}>{money(total)}</span>
+            ) : (
+              <span className="text-fg-muted">{money(base)} plus tax</span>
+            )}
           </dd>
         </div>
       </dl>

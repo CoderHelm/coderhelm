@@ -50,6 +50,11 @@ const filled = async (page: Page) => {
   await typeCard(page);
 };
 const pay = (page: Page) => page.getByTestId("relay-pay").locator("visible=true").click();
+/** A gateway with the relay preview: NY sales tax on the monthly relay. */
+const previewWithTax = {
+  status: 200,
+  body: { included: false, subtotal: 1900, tax: 169, total: 2069, tax_note: "sales_tax", lines: [{ description: "Relay", amount: 1900 }], today: 2069, then: { amount: 1900, every: "month" } },
+};
 const menu = async (page: Page, invoice: string, item: RegExp) => {
   await page.getByRole("button", { name: `Actions for invoice ${invoice}` }).click();
   await page.getByRole("menuitem", { name: item }).click();
@@ -210,6 +215,29 @@ export const STATES: State[] = [
   { name: "relay-checkout", path: PAY, init: { summary: globexSummary(), sessionTeam: GLOBEX }, go: cardReady },
   { name: "relay-checkout-filled", path: PAY, init: { summary: globexSummary(), sessionTeam: GLOBEX }, go: filled },
   {
+    name: "relay-checkout-preview",
+    path: PAY,
+    init: { summary: globexSummary(), sessionTeam: GLOBEX, relayPreview: previewWithTax },
+    go: async (page) => {
+      await filled(page);
+      await expect(page.getByTestId("relay-pay").locator("visible=true")).toHaveText("Pay $20.69 and start the relay");
+    },
+  },
+  {
+    name: "relay-checkout-preview-included",
+    path: PAY,
+    init: {
+      summary: globexSummary(),
+      sessionTeam: GLOBEX,
+      relayPreview: { status: 200, body: { included: true, subtotal: 0, tax: 0, total: 0, lines: [], today: 0, then: { amount: 0, every: "month" } } },
+    },
+    go: async (page) => {
+      await cardReady(page);
+      await fillAddress(page);
+      await visible(page, "relay-included-plan");
+    },
+  },
+  {
     name: "relay-checkout-annual",
     path: PAY,
     init: { summary: globexSummary(), sessionTeam: GLOBEX },
@@ -336,13 +364,13 @@ test("every state of the staff, support, relay and self-hosted screens has a pic
   const need = [
     "staff-admin-list", "staff-team", "staff-team-partial", "staff-dialog-refund", "staff-dialog-step-up", "staff-installs", "staff-installs-too-old",
     "support-queue", "support-ticket", "support-view-banner",
-    "relay-link", "relay-link-no-shared-org", "relay-link-wrong-code", "relay-link-gone", "relay-included", "relay-checkout", "relay-checkout-declined", "relay-success", "relay-manage", "relay-stopped",
+    "relay-link", "relay-link-no-shared-org", "relay-link-wrong-code", "relay-link-gone", "relay-included", "relay-checkout", "relay-checkout-preview", "relay-checkout-preview-included", "relay-checkout-declined", "relay-success", "relay-manage", "relay-stopped",
     "install-no-billing", "install-free-month", "install-link-code", "install-paid", "install-grandfathered", "install-past-due", "install-stopped",
   ];
   const names = STATES.map((s) => s.name);
   for (const n of need) expect(names, n).toContain(n);
   expect(new Set(names).size).toBe(names.length);
-  expect(STATES.length).toBe(54);
+  expect(STATES.length).toBe(56);
 });
 
 for (const state of STATES) {

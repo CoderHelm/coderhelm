@@ -1486,6 +1486,9 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
     if (params.get("error") === "signup_limit") {
       setError(SIGNUP_LIMIT);
       window.history.replaceState({}, "", window.location.pathname);
+    } else if (params.get("error") === "signup_email") {
+      setError("Sign up with your work email. Temporary email addresses can't start a team.");
+      window.history.replaceState({}, "", window.location.pathname);
     } else if (params.get("error") === "ask_admin_invite") {
       const org = params.get("org");
       setError(

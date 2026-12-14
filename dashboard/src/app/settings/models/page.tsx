@@ -2,6 +2,7 @@
 
 import { billingChanged } from "@/lib/billing-team";
 import { useCallback, useEffect, useState } from "react";
+import type { KeyWarning } from "@/lib/api";
 import { api, type ModelProviderConfig } from "@/lib/api";
 import { MODELS, MODEL_ROLES, modelInfo, modelName, type ModelRole, type ModelRoleKey } from "@/lib/models";
 import { useToast } from "@/components/toast";
@@ -59,6 +60,8 @@ function ModelProviderPage() {
   const [testedAt, setTestedAt] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // Models other than the primary that the key couldn't use: saved anyway.
+  const [keyWarnings, setKeyWarnings] = useState<KeyWarning[]>([]);
   const [, tick] = useState(0);
 
   // Nothing is unsaved until the saved settings are on screen.
@@ -112,10 +115,11 @@ function ModelProviderPage() {
     };
     if (typedKey) body.api_key = typedKey;
     try {
-      const res = (await api.updateModelProvider(body)) as { error?: string } | undefined;
+      const res = (await api.updateModelProvider(body)) as { error?: string; warnings?: KeyWarning[] } | undefined;
       if (res && typeof res.error === "string" && res.error) {
         return res.error === "Invalid API key" ? "Anthropic did not accept this key. Check it and try again." : res.error;
       }
+      setKeyWarnings(Array.isArray(res?.warnings) ? res.warnings : []);
     } catch (e) {
       if (e instanceof Error && "status" in e && (e as { status: number }).status === 503) {
         return "Anthropic did not answer, so the key could not be checked. Try again in a moment.";
@@ -244,6 +248,19 @@ function ModelProviderPage() {
                       </>
                     )}
                   </p>
+
+                  {keyWarnings.length > 0 && (
+                    <ul data-testid="key-warnings" className="space-y-1 text-sm">
+                      {keyWarnings.map((w) => (
+                        <li key={w.model} className="flex items-start gap-1.5">
+                          <StatusDot tone="waiting" />
+                          <span>
+                            <span className="text-fg">{w.used_by}:</span> <span className="text-fg-muted">{w.message}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
                   {showKeyInput && (
                     <div>
