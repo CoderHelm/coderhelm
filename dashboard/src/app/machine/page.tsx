@@ -7,6 +7,7 @@
 // machines, Pause). A phone can't run the install, so it offers to email the
 // link to the computer.
 
+import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Callout } from "@/components/callout";
@@ -314,7 +315,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
               <span className="text-xs text-fg-muted">{me.settings.slots} at a time</span>
             </div>
             {nowRun ? (
-              <Link href={`/runs/detail?id=${encodeURIComponent(nowRun.run_id)}`} className="flex min-w-0 items-start gap-3 px-4 py-3 hover:bg-hover">
+              <Link href={runHref(nowRun.run_id)} className="flex min-w-0 items-start gap-3 px-4 py-3 hover:bg-hover">
                 <LiveDot className="mt-2" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium text-fg">{nowRun.title}</span>
@@ -335,7 +336,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
               <ul>
                 {runningRefs.map((r) => (
                   <li key={r.run_id}>
-                    <Link href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`} className="flex items-center gap-3 px-4 py-3 text-sm text-fg hover:bg-hover">
+                    <Link href={runHref(r.run_id)} className="flex items-center gap-3 px-4 py-3 text-sm text-fg hover:bg-hover">
                       <LiveDot />
                       {r.ticket_key}
                     </Link>
@@ -351,7 +352,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
                 <ol className="divide-y divide-line border-t border-line">
                   {waitingLine.map((q, i) => (
                     <li key={q.run_id}>
-                      <Link href={`/runs/detail?id=${encodeURIComponent(q.run_id)}`} className="flex min-w-0 items-center gap-4 px-4 py-3 text-sm hover:bg-hover">
+                      <Link href={runHref(q.run_id)} className="flex min-w-0 items-center gap-4 px-4 py-3 text-sm hover:bg-hover">
                         <span className="w-4 text-xs tabular-nums text-fg-muted">{i + 1}</span>
                         <span className="min-w-0 flex-1 truncate text-fg">
                           {q.ticket_key} {q.title}
@@ -378,7 +379,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
               <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                 {me.recent.map((r) => (
                   <li key={r.run_id}>
-                    <Link href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-hover">
+                    <Link href={runHref(r.run_id)} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-hover">
                       <span className="w-20 shrink-0 text-xs text-fg-muted">{r.ticket_key}</span>
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{r.title}</span>
                       <Outcome o={r.outcome} />

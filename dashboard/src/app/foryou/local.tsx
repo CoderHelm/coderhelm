@@ -5,6 +5,7 @@
 // (the cloud, or waiting for a machine that is off). Someone who hasn't set
 // a machine up sees one banner offering it, until they dismiss it.
 
+import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { LaptopIcon, XIcon } from "@/components/icons";
@@ -94,7 +95,7 @@ function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere
   const waitingMin = r.fallback_at ? Math.max(0, Math.round((Date.parse(r.fallback_at) - Date.now()) / 60000)) : null;
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-hover" data-testid="fy-local-row">
-      <Link href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`} className={`min-w-0 flex-1 basis-60 rounded text-sm font-medium text-fg ${focusRing}`}>
+      <Link href={runHref(r.run_id)} className={`min-w-0 flex-1 basis-60 rounded text-sm font-medium text-fg ${focusRing}`}>
         {r.title}
       </Link>
       {r.awaiting_start ? (

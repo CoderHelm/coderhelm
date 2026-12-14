@@ -7,6 +7,7 @@
 // local runs" is the team-wide stop. CoderHelm still plans, checks and opens
 // every pull request.
 
+import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Callout } from "@/components/callout";
@@ -439,7 +440,7 @@ function LocalRunsSettings() {
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-fg-muted"><Time iso={m.last_seen} /></td>
                         <td className="whitespace-nowrap px-4 py-3 text-fg">
                           {m.running.length ? m.running.map((r) => (
-                            <Link key={r.run_id} href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`} className={`mr-2 ${linkButton}`}>{r.ticket_key}</Link>
+                            <Link key={r.run_id} href={runHref(r.run_id)} className={`mr-2 ${linkButton}`}>{r.ticket_key}</Link>
                           )) : <span className="text-fg-muted">Nothing</span>}
                         </td>
                         <td className="px-4 py-3">

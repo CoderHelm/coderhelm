@@ -7,6 +7,7 @@
 // and the side panels: Where it runs, What this run can reach, Why run it
 // locally.
 
+import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Callout } from "@/components/callout";
@@ -153,7 +154,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
     a.id === "open_pr" ? prUrl ?? null
       : a.id === "see_review" ? (prUrl ? `${prUrl.replace(/\/$/, "")}/files` : null)
       : a.id === "read_revert" ? prUrl ?? null
-      : a.id === "read_plan" ? `?id=${encodeURIComponent(d.run_id)}&tab=plan`
+      : a.id === "read_plan" ? runHref(d.run_id, { tab: "plan" })
       : a.id === "settings" || a.id === "two_at_once" ? `/machine/settings${d.machine?.id ? `?id=${encodeURIComponent(d.machine.id)}` : ""}`
       : a.id === "team_rule" ? "/settings/local-runs"
       : a.id === "new_run" || a.id === "tell_why" ? "/foryou"

@@ -10,6 +10,7 @@
 // A read the server doesn't answer (404) leaves its part of the page out.
 
 import { ApiError, request } from "./api";
+import { apiOrigin } from "./runtime-config";
 
 export type { LocalRunDetail, LocalRunState, LocalEvent, Place } from "./local-run-view";
 
@@ -471,7 +472,8 @@ export function mainMachine(me: Pick<Me, "machines">): Machine | null {
 
 /** The install commands. `install_command` from the server wins for macOS and Linux (a self-hosted install serves /runner/install.sh). */
 export function installCommands(serverCommand: string) {
-  const one = serverCommand || "curl -fsSL https://coderhelm.com/install | sh";
+  // Every install serves the script itself at /runner/install.sh.
+  const one = serverCommand || `curl -fsSL ${apiOrigin()}/runner/install.sh | sh`;
   return {
     macos: one,
     linux: one,
