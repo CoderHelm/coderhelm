@@ -83,11 +83,11 @@ Open a ticket and press **Give to CoderHelm**. The sheet asks **When should Code
 - **Now**: it starts as soon as you confirm.
 - **After another ticket**: pick the ticket (search by key or title) and whether it must merge, be in staging or be in production. CoderHelm waits, and starts by itself once that has happened. Nothing needs doing then.
 
-When the ticket already waits for another one, or CoderHelm suggests an order for it, that is picked for you, with the reason in one line, and the button says what will happen, for example **Give it, start after ACME-9 merges**. A ticket that would close a loop is never offered. If the other ticket has already merged, the sheet says so and CoderHelm starts now. If CoderHelm can't see that repository's deploys, it says so and waits until it can.
+When the ticket already waits for another one, or CoderHelm suggests an order for it, that is picked for you, with the reason in one line, and the button says what will happen, for example **Give it, start after ENG-142 merges**. A ticket that would close a loop is never offered. If the other ticket has already merged, the sheet says so and CoderHelm starts now. If CoderHelm can't see that repository's deploys, it says so and waits until it can.
 
 Saving the order and giving the ticket are one action: a rule that is refused starts nothing, and a give that fails leaves no rule behind.
 
-While it waits, the ticket, its card on the board and For you say **Waiting for ACME-9 to merge, then CoderHelm starts**, with three buttons:
+While it waits, the ticket, its card on the board and For you say **Waiting for ENG-142 to merge, then CoderHelm starts**, with three buttons:
 
 - **Start now** removes what it waits for, and CoderHelm starts within moments.
 - **Change** picks another ticket or condition. CoderHelm reads the new order at once.
