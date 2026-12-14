@@ -59,7 +59,7 @@ export default function NotFound() {
                 This page wandered off.
               </h1>
               <p className="mt-6 max-w-md text-[17px] leading-relaxed text-text-secondary sm:text-[18px]">
-                The link may be old or mistyped. The crew is out looking for it; until they find it, the places below are where most people were headed.
+                The link may be old or mistyped.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
                 <Link href="/" className={primary}>
