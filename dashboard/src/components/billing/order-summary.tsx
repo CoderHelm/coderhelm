@@ -19,9 +19,9 @@ import {
 } from "@/lib/billing";
 
 /** "Save 20%": what a year costs against twelve months, rounded down. */
-export function yearlySaving(config: BillingConfig): number {
-  const month = config.prices.team_month.amount;
-  const year = config.prices.team_year.amount;
+export function yearlySaving(config: BillingConfig, amounts?: { month: number; year: number }): number {
+  const month = amounts?.month ?? config.prices.team_month.amount;
+  const year = amounts?.year ?? config.prices.team_year.amount;
   if (!month || !year) return 0;
   return Math.floor((1 - year / (month * 12)) * 100);
 }
@@ -32,20 +32,26 @@ export function IntervalChoice({
   value,
   onChange,
   disabled = false,
+  amounts,
 }: {
   config: BillingConfig;
   value: Interval;
   onChange: (v: Interval) => void;
   disabled?: boolean;
+  /** Other prices than Team's (the relay's), in cents: a month, and a whole year. */
+  amounts?: { month: number; year: number };
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const month = amounts?.month ?? config.prices.team_month.amount;
+  const year = amounts?.year ?? config.prices.team_year.amount;
+  const saving = yearlySaving(config, amounts);
   const options: { v: Interval; label: string; note?: ReactNode }[] = [
-    { v: "month", label: `Monthly ${price(config.prices.team_month.amount)}` },
+    { v: "month", label: `Monthly ${price(month)}` },
     {
       v: "year",
-      label: `Annual ${price(Math.round(config.prices.team_year.amount / 12))}/mo`,
-      note:
-        yearlySaving(config) > 0 ? `Save ${yearlySaving(config)}%` : undefined,
+      // A year that isn't a whole number a month reads as the year's price.
+      label: year % 1200 === 0 ? `Annual ${price(year / 12)}/mo` : amounts ? `Annual ${price(year)}/yr` : `Annual ${price(Math.round(year / 12))}/mo`,
+      note: saving > 0 ? `Save ${saving}%` : undefined,
     },
   ];
   const key = (e: KeyboardEvent, i: number) => {

@@ -1,0 +1,10 @@
+- heading "Billing for CoderHelm's hosted parts" [level=3]
+- button "Set up billing"
+- text: "Warning:"
+- paragraph: Billing for this install ended
+- paragraph: /CoderHelm's hosted parts keep working for \d+ days from when it ended\. Set up billing to keep them, or switch each part to your own\./
+- paragraph:
+  - text: Checked with CoderHelm
+  - time: 2 min ago
+  - text: .
+  - button "Check again"

@@ -1,0 +1,200 @@
+- main:
+  - heading "Version and updates" [level=1]
+  - text: Which version of CoderHelm runs here, new releases and how they install, every update so far, and the health of the install.
+  - paragraph: "Self-hosted: free. No plan, no limits."
+  - region "Version":
+    - heading "Version" [level=2]
+    - status:
+      - text: "Success:"
+      - paragraph: You're up to date
+      - paragraph:
+        - text: CoderHelm v1.9.0, released
+        - time: /Dec 1, \d+/
+        - text: .
+    - button "Check for updates"
+    - group: Technical details
+  - region "Automatic updates":
+    - heading "Automatic updates" [level=2]
+    - text: Install updates automatically
+    - paragraph: Updates install during the hour you pick below. If anything goes wrong, CoderHelm switches back to the previous version and emails the admins.
+    - switch "Install updates automatically"
+    - text: Maintenance window
+    - paragraph: The only hour an automatic update may start.
+    - combobox "Day": Sunday
+    - combobox "Hour": /\d+:\d+/
+    - text: Time zone
+    - paragraph: The time zone the maintenance window is in.
+    - button "Time zone": "Time zone: UTC"
+    - text: Update channel
+    - paragraph: "Which releases this install offers and installs. Moving to Stable never goes back to an older version: this install waits for the next stable release."
+    - radiogroup "Update channel":
+      - radio "Stable Releases that ran as a beta for a day with no reported problem." [checked]
+      - text: Stable Releases that ran as a beta for a day with no reported problem.
+      - radio "Beta (nightly) A new build of the latest changes each night, a day before Stable gets them."
+      - text: Beta (nightly) A new build of the latest changes each night, a day before Stable gets them.
+    - text: Major releases
+    - paragraph: Big updates sometimes need an admin to do something first. Choose Ask me to approve them yourself.
+    - combobox "Major releases": Ask me
+  - region "Update history":
+    - heading "Update history" [level=2]
+    - paragraph: No updates yet.
+    - paragraph: "Nothing to roll back to yet: once an update finishes here, you can go back to the version before it."
+  - region "Install health":
+    - heading "Install health" [level=2]
+    - paragraph: "The checks CoderHelm runs on itself: its address, GitHub, email, Claude and its queues. An update starts only while none fails."
+    - paragraph: All 0 checks pass
+    - paragraph:
+      - text: Checked
+      - time: 5 h ago
+      - text: .
+    - button "Re-run checks"
+    - link "See every check":
+      - /url: /settings/setup/
+  - region "Models":
+    - heading "Models" [level=2]
+    - paragraph: "How this install calls Claude: Amazon Bedrock in this AWS account, or each team's Anthropic API key. Change it at any time."
+    - alert:
+      - text: "Problem:"
+      - paragraph: Couldn't load how this install calls Claude
+      - button "Try again"
+  - region "Domain":
+    - heading "Domain" [level=2]
+    - paragraph: "The address people and GitHub use for this install: the AWS address, your own domain, or a coderhelm.com address."
+    - list "Kinds of address":
+      - listitem:
+        - paragraph: AWS address Always works
+        - paragraph:
+          - code: d111example.cloudfront.net
+      - listitem:
+        - paragraph: Your own domain
+        - paragraph: Such as coderhelm.example.com. Set it up below.
+      - listitem:
+        - paragraph: A CoderHelm address Claimed
+        - paragraph: acme-prod.coderhelm.com
+    - list "Domain check":
+      - listitem:
+        - paragraph: Your own domain Not set up
+        - paragraph: CoderHelm uses its AWS address.
+    - text: Use your own domain
+    - textbox "Use your own domain":
+      - /placeholder: coderhelm.example.com
+    - button "Use this domain" [disabled]
+    - paragraph: "CoderHelm never changes your DNS: this page shows two records for you to add where your domain's DNS is hosted, and checks them until they work. CoderHelm keeps working on its current address until the domain is ready."
+    - group: How it works
+  - region "Hybrid":
+    - heading "Hybrid" [level=2]
+    - paragraph: Use CoderHelm's GitHub App, its other apps and a coderhelm.com address, while your code and work stay in this AWS account.
+    - paragraph: Hybrid lets this install use CoderHelm's apps and a coderhelm.com address, so there is less to set up. Your code, tickets and runs stay in your AWS account either way.
+    - list "Ways to run CoderHelm":
+      - listitem:
+        - paragraph: Fully private
+        - text: Default
+        - list:
+          - listitem: Your own GitHub App and other apps
+          - listitem: Nothing passes through CoderHelm
+        - paragraph: "Trade-off: You create and look after each app, and the address is your AWS one or a domain you own."
+      - listitem:
+        - paragraph: Hybrid
+        - text: This install
+        - list:
+          - listitem: CoderHelm's GitHub App and other apps
+          - listitem: A name.coderhelm.com address
+          - listitem: Code, tickets and runs stay in your AWS account
+        - paragraph: "Trade-off: Events from those apps pass through CoderHelm on their way to you."
+      - listitem:
+        - paragraph: Hosted by CoderHelm
+        - text: Not this install
+        - list:
+          - listitem: Nothing to run or update
+          - listitem: CoderHelm runs it all
+        - paragraph: "Trade-off: Your code is read in CoderHelm's cloud, not in your AWS account."
+    - heading "Registered with CoderHelm" [level=3]
+    - paragraph: CoderHelm knows this install and can send it events from its apps.
+    - button "Leave hybrid"
+    - term: Install id
+    - definition:
+      - code: ins_TEST_PROD
+      - button "Copy"
+    - term: Verified
+    - definition: Verified
+    - heading "CoderHelm address" [level=3]
+    - paragraph: People and GitHub can reach this install here, with a certificate CoderHelm looks after.
+    - button "Release"
+    - link "acme-prod.coderhelm.com":
+      - /url: https://acme-prod.coderhelm.com
+    - button "Copy"
+    - paragraph:
+      - text: Prefer an address on your company's domain?
+      - link "Use your own domain":
+        - /url: /settings/system/#domain
+      - text: .
+      - link "How it works":
+        - /url: https://docs.coderhelm.com/self-host/domains/
+        - text: ""
+        - img
+    - heading "GitHub" [level=3]
+    - paragraph: Which GitHub App sends pull requests, comments and CI results to this install.
+    - radiogroup "GitHub App":
+      - radio "Use CoderHelm's GitHub App (easiest) Install it on GitHub in a few clicks. GitHub's events reach this install through CoderHelm." [checked]
+      - text: Use CoderHelm's GitHub App (easiest) Install it on GitHub in a few clicks. GitHub's events reach this install through CoderHelm.
+      - radio "Use my own GitHub App (fully private) Your own app sends events straight to this install. Nothing passes through CoderHelm."
+      - text: Use my own GitHub App (fully private) Your own app sends events straight to this install. Nothing passes through CoderHelm.
+    - list "Linked GitHub accounts":
+      - listitem:
+        - paragraph: acme-inc 1 repository
+        - button "Unlink"
+        - paragraph: Every GitHub event from acme-inc reaches this install, from every repository the app is installed on.
+        - paragraph: "This install reads and changes code only in this repository:"
+        - list "Repositories for acme-inc":
+          - listitem:
+            - text: web
+            - button "Remove web":
+              - img
+        - paragraph: Remove them all and save to go back to every repository.
+        - text: Add a repository
+        - textbox "Add a repository":
+          - /placeholder: acme-inc/repository
+        - button "Add" [disabled]
+        - button "Save repositories" [disabled]
+    - button "Install on another account"
+    - heading "Share failed deliveries with CoderHelm support" [level=3]
+    - paragraph: Off unless you turn it on. You can turn it off at any time.
+    - switch "Share failed deliveries with CoderHelm support"
+    - paragraph: What you get
+    - list:
+      - listitem: Support can see failed deliveries and help you find the cause
+      - listitem: A heads-up from CoderHelm when deliveries to this install keep failing
+    - paragraph: Exactly what is sent
+    - list:
+      - listitem: "For failed deliveries only: source, event type, status, reason code, attempts and timings"
+      - listitem: Never headers
+      - listitem: Never payloads, unless you also turn on payload previews below
+    - heading "Checks" [level=3]
+    - paragraph: All passed. Checked live from this install.
+    - button "Check again"
+    - list "Hybrid checks":
+      - listitem:
+        - paragraph: Registered with CoderHelm Passed
+    - link "What CoderHelm can and can't see (opens in a new tab)":
+      - /url: https://docs.coderhelm.com/self-host/hybrid/#trust-model
+      - text: ""
+      - img
+      - text: ""
+    - link "See every delivery":
+      - /url: /settings/deliveries/
+  - region "Uninstall":
+    - heading "Uninstall" [level=2]
+    - paragraph: "Remove CoderHelm from your AWS account: delete its stack, keeping the data or not."
+    - paragraph:
+      - text: Remove CoderHelm from this AWS account (
+      - code: coderhelm-acme
+      - text: "in us-east-1). It is one CloudFormation stack: deleting it removes CoderHelm. Its"
+      - code: KeepDataOnDelete
+      - text: setting decides whether the tables, data bucket, keys, sign-in users and secret stay (they do unless you change it; KMS keys go after AWS's 7-day minimum). The uninstall guide walks you through it and ends with a check that nothing is left.
+    - status:
+      - text: "Warning:"
+      - paragraph: CoderHelm forwards GitHub or Jira events here
+      - text: "CoderHelm hosted forwards 1 GitHub installation to this install. Uninstalling hands them back to CoderHelm hosted: their events go there again, as before the move."
+    - link "Open the uninstall guide (opens in a new tab)":
+      - /url: https://docs.coderhelm.com/self-host/uninstall/?stage=acme&region=us-east-1
+    - paragraph: Opens the guide in a new tab. Nothing is deleted from here.

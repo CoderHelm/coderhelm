@@ -161,6 +161,9 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/admin": { label: "Platform admin", description: "Platform administration across every team: usage, support and operations." },
   "/admin/tickets": { label: "Support queue", parent: "/admin", description: "Support requests from every team, waiting for an answer." },
   "/admin/self-host": { label: "Self-host", parent: "/admin", description: "Self-hosted installs: their versions, health and updates." },
+  "/admin/billing/teams": { label: "Team billing", parent: "/admin", detail: true, description: "One team's billing for CoderHelm staff: its plan, invoices, events, relay installs, tax and the staff actions." },
+  "/admin/billing/installs": { label: "Relay installs", parent: "/admin", description: "Every self-hosted install using CoderHelm's relay, its billing state and the team that pays for it." },
+  "/relay/billing": { label: "Relay billing", tab: "Relay billing", description: "Choose the CoderHelm team that pays for a self-hosted install's relay, and pay for it." },
   "/admin/queue": { label: "Shared queue", parent: "/admin", tab: "Shared failed-message queue", description: "Messages that failed to process in the shared queue, waiting to be retried or dropped." },
 };
 

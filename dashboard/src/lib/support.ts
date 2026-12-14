@@ -149,8 +149,24 @@ export function helpHref(from?: string | null, item?: HelpTarget | null): string
 /** Tickets needing support's reply first, then by most recent activity. */
 export function queueOrder(a: SupportTicket, b: SupportTicket): number {
   const rank = (t: SupportTicket) => (t.status === "open" ? 0 : t.status === "waiting" ? 1 : 2);
+  // Paid teams (Team, Team annual, Internal, a paid relay) before Free (spec 18.2).
+  const paid = (t: SupportTicket) => (t.plan ? (t.plan.paid ? 0 : 1) : 1);
   const prio = (t: SupportTicket) => (t.priority === "urgent" ? 0 : t.priority === "high" ? 1 : 2);
-  return rank(a) - rank(b) || prio(a) - prio(b) || b.updated_at.localeCompare(a.updated_at);
+  return rank(a) - rank(b) || paid(a) - paid(b) || prio(a) - prio(b) || b.updated_at.localeCompare(a.updated_at);
+}
+
+/** "Dec 13, 10:00 AM ET": when a reply is due, in US Eastern time like the targets themselves. */
+export function replyDueWords(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
+}
+
+/** An open ticket whose first reply is past due. */
+export function replyOverdue(t: SupportTicket, now: number = Date.now()): boolean {
+  if (!t.plan?.reply_due_by || t.status !== "open" || t.last_actor === "support") return false;
+  const due = new Date(t.plan.reply_due_by).getTime();
+  return !Number.isNaN(due) && due < now;
 }
 
 /** Who filed, in a few words. */

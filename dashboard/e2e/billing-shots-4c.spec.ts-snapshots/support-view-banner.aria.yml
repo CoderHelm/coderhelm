@@ -1,0 +1,54 @@
+- main:
+  - heading "Support queue" [level=1]
+  - text: 6 need a reply from 6 teams. Every team's tickets, answered here.
+  - searchbox "Search tickets"
+  - group "Show tickets":
+    - button "Needs reply 6" [pressed]
+    - button "Waiting on customer 0"
+    - button "Resolved 0"
+    - button "All 6"
+  - combobox "Filter by plan": Every plan
+  - combobox "Sort": Most urgent first
+  - list "Support queue":
+    - listitem:
+      - link "Can't link Jira":
+        - /url: /admin/tickets/?id=tk_team
+      - paragraph: Acme Dana Lee (admin) 1 message
+      - paragraph: "Dana Lee: It stopped after the last update."
+      - text: Paid Team Needs reply
+      - time: 2 h ago
+    - listitem:
+      - link "Question about a run's plan":
+        - /url: /admin/tickets/?id=tk_annual
+      - paragraph: Hooli Dana Lee (admin) 1 message
+      - paragraph: "Dana Lee: It stopped after the last update."
+      - text: Paid Team, annual Needs reply
+      - time: 5 h ago
+    - listitem:
+      - link "Release notes look odd":
+        - /url: /admin/tickets/?id=tk_internal
+      - paragraph: Initech Dana Lee (admin) 1 message
+      - paragraph: "Dana Lee: It stopped after the last update."
+      - text: Paid Internal Needs reply
+      - time: 6 h ago
+    - listitem:
+      - link "Runs are waiting":
+        - /url: /admin/tickets/?id=tk_paused
+      - paragraph: Soylent Dana Lee (admin) 1 message
+      - paragraph: "Dana Lee: It stopped after the last update."
+      - text: Paused Needs reply
+      - time: 8 h ago
+    - listitem:
+      - link "Reviews stopped on one repo":
+        - /url: /admin/tickets/?id=tk_free
+      - paragraph: Globex Dana Lee (admin) 1 message
+      - paragraph: "Dana Lee: It stopped after the last update."
+      - text: Free Needs reply
+      - time: 1 day ago
+    - listitem:
+      - link "Update failed on our install":
+        - /url: /admin/tickets/?id=tk_self
+      - paragraph: Umbrella Dana Lee (admin) 1 message
+      - paragraph: "Dana Lee: It stopped after the last update."
+      - text: Self-hosted Needs reply
+      - time: 2 days ago

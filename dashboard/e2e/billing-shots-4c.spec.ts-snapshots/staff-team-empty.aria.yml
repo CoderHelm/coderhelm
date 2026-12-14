@@ -1,0 +1,69 @@
+- main:
+  - text: Team billing
+  - heading "Acme" [level=1]
+  - text: Free TEAM#acme
+  - button "Reconcile now"
+  - region "Billing row":
+    - heading "Billing row" [level=2]
+    - text: Read only. It changes through Stripe, the customer's own actions and the actions below.
+    - term: Plan
+    - definition: Free
+    - term: State
+    - definition: Free
+    - term: Billing
+    - definition: None
+    - term: Pays a month
+    - definition: /\$\d+\.\d+/
+    - term: Renews
+    - definition: /Jan \d+, \d+/
+    - term: Dispute block
+    - definition: "No"
+    - term: Billing email
+    - definition: ap@example.com
+    - term: Name on invoices
+    - definition: Acme
+    - term: This month
+    - definition: /\d+ runs, \d+ build minutes/
+  - region "Plan":
+    - heading "Plan" [level=2]
+    - text: Every change needs a reason, goes in both audit logs and is emailed to support.
+    - list "Plan actions":
+      - listitem:
+        - text: Mark internal
+        - paragraph: Never billed again; any subscription is canceled now.
+        - button "Mark internal"
+      - listitem:
+        - text: Cancel now
+        - paragraph: Ends Team today, with an optional refund. For support cases; customers cancel at period end themselves. No plan to cancel.
+        - button "Cancel now" [disabled]
+      - listitem:
+        - text: Coupon
+        - paragraph: "For special cases: a non-profit, a make-good. Needs a subscription."
+        - button "Apply coupon" [disabled]
+  - region "Invoices":
+    - heading "Invoices" [level=2]
+    - paragraph: No invoices yet
+    - text: They appear after the first payment.
+  - region "Relay installs":
+    - heading "Relay installs" [level=2]
+    - link "Every relay install":
+      - /url: /admin/billing/installs/
+    - paragraph: No relay installs
+    - text: This team doesn't pay for or include any self-hosted install.
+  - region "Tax":
+    - heading "Tax" [level=2]
+    - term: Billing country
+    - definition: US
+    - term: Tax ids
+    - definition: None
+    - term: Exemption
+    - definition: None
+    - list "Tax actions":
+      - listitem:
+        - text: Exemption certificate
+        - paragraph: Upload a certificate the customer sent on a ticket. The team has no Stripe customer yet.
+        - button "Upload certificate" [disabled]
+  - region "Events received":
+    - heading "Events received" [level=2]
+    - text: /The last \d+ events Stripe sent for this team, newest first\./
+    - paragraph: No events yet

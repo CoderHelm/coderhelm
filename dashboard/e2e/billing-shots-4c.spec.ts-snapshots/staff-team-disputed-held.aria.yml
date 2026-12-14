@@ -1,0 +1,119 @@
+- main:
+  - text: Team billing
+  - heading "Acme" [level=1]
+  - text: Disputed TEAM#acme
+  - button "Reconcile now"
+  - region "Billing row":
+    - heading "Billing row" [level=2]
+    - text: Read only. It changes through Stripe, the customer's own actions and the actions below.
+    - term: Plan
+    - definition: Disputed
+    - term: State
+    - definition: Disputed
+    - term: Billing
+    - definition: Monthly
+    - term: Pays a month
+    - definition: /\$\d+\.\d+/
+    - term: Renews
+    - definition: /Jan \d+, \d+/
+    - term: Dispute block
+    - definition: "Yes: subscribing is blocked"
+    - term: Card
+    - definition: /Visa ending \d+, expires \d+\/\d+/
+    - term: Discount
+    - definition: /Non-profit discount, \d+%/
+    - term: Billing email
+    - definition: ap@example.com
+    - term: Name on invoices
+    - definition: Acme
+    - term: This month
+    - definition: /\d+ runs, \d+ build minutes/
+    - link "Customer in Stripe (opens in a new tab)":
+      - /url: https://dashboard.stripe.com/test/customers/cus_TEST_ACME
+      - text: ""
+      - img
+      - text: ""
+    - link "Subscription in Stripe (opens in a new tab)":
+      - /url: https://dashboard.stripe.com/test/subscriptions/sub_TEST_ACME
+      - text: ""
+      - img
+      - text: ""
+  - region "Plan":
+    - heading "Plan" [level=2]
+    - text: Every change needs a reason, goes in both audit logs and is emailed to support.
+    - list "Plan actions":
+      - listitem:
+        - text: Mark internal
+        - paragraph: Never billed again; any subscription is canceled now.
+        - button "Mark internal"
+      - listitem:
+        - text: Cancel now
+        - paragraph: Ends Team today, with an optional refund. For support cases; customers cancel at period end themselves.
+        - button "Cancel now"
+      - listitem:
+        - text: "/Discount: Non-profit discount, \\d+%/"
+        - paragraph: Applied by staff from the Stripe Dashboard's coupons.
+        - button "Remove discount"
+      - listitem:
+        - text: Dispute block
+        - paragraph: "A charge was disputed: the team is on Free limits and can't subscribe until staff clear it."
+        - button "Clear block"
+  - region "Invoices":
+    - heading "Invoices" [level=2]
+    - list "Invoices":
+      - listitem:
+        - text: /CH-\d+-\d+/
+        - paragraph: /Dec \d+, \d+ Total \$\d+\.\d+/
+        - text: Paid
+        - button /Actions for invoice CH-\d+-\d+/
+      - listitem:
+        - text: /CH-\d+-\d+/
+        - paragraph: /Nov \d+, \d+ Total \$\d+\.\d+ Refunded \$\d+\.\d+/
+        - text: /Partly refunded \$\d+\.\d+/
+        - button /Actions for invoice CH-\d+-\d+/
+      - listitem:
+        - text: /CH-\d+-\d+/
+        - paragraph: /Oct \d+, \d+ Total \$\d+\.\d+ Refunded \$\d+\.\d+/
+        - text: Refunded
+        - button /Actions for invoice CH-\d+-\d+/
+  - region "Relay installs":
+    - heading "Relay installs" [level=2]
+    - link "Every relay install":
+      - /url: /admin/billing/installs/
+    - list "Relay installs":
+      - listitem:
+        - text: acme-prod.coderhelm.com
+        - paragraph: /ins_TEST_PROD Since Dec 3, \d+/
+        - text: Included with Team
+  - region "Tax":
+    - heading "Tax" [level=2]
+    - term: Billing country
+    - definition: MX
+    - term: Tax ids
+    - definition: /ABC•••\d+ Verified/
+    - term: Exemption
+    - definition: /Exempt, certificate received Dec 2, \d+ by staff@example\.com/
+    - term: Held country
+    - definition: "MX: checkout refused until staff allow it"
+    - list "Tax actions":
+      - listitem:
+        - text: Tax exemption
+        - paragraph: No tax is charged on this team's invoices.
+        - button "Remove exemption"
+      - listitem:
+        - text: Held country
+        - paragraph: Checkout is refused for this team's country.
+        - button "Allow checkout"
+  - region "Events received":
+    - heading "Events received" [level=2]
+    - text: /The last \d+ events Stripe sent for this team, newest first\./
+    - list:
+      - listitem:
+        - text: invoice.paid
+        - time: just now
+      - listitem:
+        - text: customer.subscription.updated
+        - time: just now
+      - listitem:
+        - text: invoice.finalized
+        - time: just now

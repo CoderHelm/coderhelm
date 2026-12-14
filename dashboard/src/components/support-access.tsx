@@ -7,7 +7,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type SupportAccess, type SupportGrant, type SupportViewStatus } from "@/lib/api";
 import { timeLeft } from "@/lib/support";
-import { Time } from "./list";
+import { Chip, Time } from "./list";
+import { PAID_LABELS, planLabel, staffApi } from "@/lib/billing-staff";
+import { PlanChip } from "./billing-staff/plan-chip";
 import { Skeleton } from "./skeleton";
 import { Problem } from "./problem";
 import { focusRing, inputClass, primaryButton, secondaryButton } from "./ui";
@@ -258,6 +260,25 @@ export function SupportViewBanner() {
   const [view, setView] = useState<SupportViewStatus | null>(null);
   const [ended, setEnded] = useState(false);
   const [, tick] = useState(0);
+  // The team's plan chip (spec 18.1), from the staff billing list; none where billing isn't set up.
+  const [plan, setPlan] = useState<{ label: string; paid: boolean } | null>(null);
+  const teamId = view && view.active ? view.team_id : "";
+  useEffect(() => {
+    if (!teamId) return;
+    let live = true;
+    staffApi
+      .teams({ q: teamId })
+      .then((r) => {
+        const row = r.teams.find((t) => t.team_id === teamId);
+        if (!live || !row) return;
+        const label = planLabel(row);
+        setPlan({ label, paid: PAID_LABELS.has(label) });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [teamId]);
 
   const check = useCallback(() => {
     api
@@ -313,6 +334,12 @@ export function SupportViewBanner() {
         <p className="min-w-0 [overflow-wrap:anywhere]">
           <span className="font-semibold">Support view</span> of <span className="font-semibold">{view.team_name || view.team_id}</span>
           <span className="mx-1.5 rounded border border-warn-line px-1.5 py-0.5 text-xs font-medium">Read only</span>
+          {plan && (
+            <span className="mr-1.5 inline-flex items-center gap-1.5 align-middle" data-testid="support-view-plan">
+              {plan.paid && <Chip tone="success">Paid</Chip>}
+              <PlanChip label={plan.label} />
+            </span>
+          )}
           <span className="text-warn-strong/80">{left || "ending now"}</span>
         </p>
         <button type="button" onClick={() => void exit()} className={`shrink-0 rounded-md bg-warn-solid px-3 py-1 text-sm font-medium text-fg-inverse hover:bg-warn-strong ${focusRing}`}>

@@ -1,0 +1,11 @@
+- alertdialog "Cancel Acme's plan now?":
+  - heading "Cancel Acme's plan now?" [level=2]
+  - button "Close"
+  - paragraph: Team ends now, with no proration. The team moves to the Free plan. Nothing is deleted.
+  - text: Refund
+  - combobox "Refund": No refund
+  - text: Reason
+  - textbox "Reason"
+  - paragraph: Required. Written to the staff audit log and the team's audit log, and emailed to support.
+  - button "Cancel"
+  - button "Cancel now"
