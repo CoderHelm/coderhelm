@@ -1,4 +1,4 @@
-import { REPO } from "./long";
+import { REPO, TOKEN } from "./long";
 import { ALERT_ID, DRAFT_ID, PLAN_ID, PLUGIN_ID, PLUGIN_RUN_ID, REVIEW_SK, RUN_ID, SESSION_ID, SECURITY_FINDING_ID, SETUP_RUN_ID, SUPPORT_TICKET_ID, TEST_ID, TEST_RUN_KEY, TOOL_NAME } from "./ids";
 
 /**
@@ -29,6 +29,7 @@ export const SAMPLE_QUERY: Record<string, string> = {
   "/skills/item": `?repo=${encodeURIComponent(REPO)}&path=${encodeURIComponent(".claude/skills/stock-table-conventions/SKILL.md")}`,
   "/skills/agent": `?repo=${encodeURIComponent(REPO)}&path=${encodeURIComponent(".claude/agents/payments-reconciliation-reviewer.md")}`,
   "/support/ticket": `?id=${SUPPORT_TICKET_ID}`,
+  "/admin/billing/teams": `?id=${encodeURIComponent(`TEAM#${TOKEN}`)}`,
   "/brain/knowledge/base": "?id=kb_wide",
   "/knowledge/base": "?id=kb_wide",
   "/s": "?id=sh_wide",
