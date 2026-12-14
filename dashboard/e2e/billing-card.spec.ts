@@ -33,6 +33,9 @@ test("PW-10: replace the card: set up, saved, made the one charged", async ({ pa
   await expect(page.getByRole("heading", { name: "Replace card", level: 1 })).toBeVisible();
   await expect(page.getByTestId("dialog-address")).toContainText("Billing address: United States, 94107.");
   await expect(save(page)).toHaveText("Save card");
+  // One consent line, ours: Stripe's own is turned off.
+  await expect(page.getByTestId("card-consent")).toContainText("By saving this card, you allow CoderHelm to charge it");
+  await expect(page.getByText(/By providing your card information/i)).toHaveCount(0);
   await typeCard(page, "5555 5555 5555 4444");
   await save(page).click();
   await expect(page.getByText("Card ending 4444 saved. We'll charge it from now on.")).toBeVisible();

@@ -15,7 +15,6 @@
     - /placeholder: CVC
     - text: /\d+/
   - alert
-  - paragraph: By providing your card information, you allow CoderHelm to charge your card for future payments in accordance with their terms.
   - paragraph:
     - text: "/Billing address: United States, \\d+\\./"
     - button "Change"
@@ -28,4 +27,9 @@
   - link "Cancel":
     - /url: /settings/billing/
   - button "Save card"
+  - paragraph:
+    - text: By saving this card, you allow CoderHelm to charge it for your subscription under our
+    - link "Terms":
+      - /url: https://coderhelm.com/terms
+    - text: . You can cancel any time in Billing.
   - paragraph: Card details go straight to Stripe over an encrypted connection. CoderHelm never sees or stores your full card number.

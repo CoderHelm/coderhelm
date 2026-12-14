@@ -59,6 +59,7 @@ import {
   type DeclineAction,
 } from "@/lib/billing-copy";
 import { countryName, guessCountry } from "@/lib/billing-regions";
+import { siteUrl } from "@/lib/runtime-config";
 
 export interface CardDialogPay {
   invoiceId: string;
@@ -130,6 +131,7 @@ export function CardForm({
 }) {
   const { toast } = useToast();
   const { stripe, status } = useStripe(config);
+  const terms = siteUrl();
   const [card, setCard] = useState<CardFieldState>({
     ready: false,
     complete: false,
@@ -361,6 +363,17 @@ export function CardForm({
               : action}
         </button>
       </div>
+      <p className="text-xs text-fg-muted" data-testid="card-consent">
+        {CHECKOUT_COPY.consentBefore}
+        {terms ? (
+          <a href={`${terms}/terms`} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-fg">
+            Terms
+          </a>
+        ) : (
+          "Terms"
+        )}
+        {CHECKOUT_COPY.consentAfter}
+      </p>
       <p className="flex items-start gap-1.5 text-xs text-fg-muted">
         {CHECKOUT_COPY.security}
       </p>

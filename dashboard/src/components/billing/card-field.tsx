@@ -13,7 +13,8 @@
  *  - no name, email, phone or address fields inside: our own form asks for
  *    them once and they go to Stripe in `billing_details` at confirm;
  *  - `loader: 'never'` (our skeleton), `locale: 'auto'`;
- *  - Stripe's own consent text for saved cards stays on (`terms.card: 'auto'`).
+ *  - Stripe's own consent text is off (`terms: never`): our consent line
+ *    under the button is the one mandate, naming the Terms and cancellation.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -115,7 +116,9 @@ export function CardField({
           address: "never",
         },
       },
-      terms: { card: "auto" },
+      // Our own consent line under the button is the mandate (it names the
+        // Terms and how to cancel); Stripe's would say the same thing twice.
+        terms: { card: "never", applePay: "never", googlePay: "never" },
       business: { name: "CoderHelm" },
       ...(initial.current.recurring
         ? { applePay: applePayOptions(initial.current.recurring) }

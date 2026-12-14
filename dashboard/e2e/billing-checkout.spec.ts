@@ -62,7 +62,7 @@ test("the Payment Element is set up as the spec says: cards, wallets without Lin
     layout: { type: "tabs" },
     wallets: { applePay: "auto", googlePay: "auto", link: "never" },
     fields: { billingDetails: { name: "never", email: "never", phone: "never", address: "never" } },
-    terms: { card: "auto" },
+    terms: { card: "never", applePay: "never", googlePay: "never" },
     business: { name: "CoderHelm" },
   });
   expect((pe.opts.applePay as { recurringPaymentRequest: { regularBilling: Record<string, unknown> } }).recurringPaymentRequest.regularBilling).toMatchObject({
@@ -79,6 +79,12 @@ test("the Payment Element is set up as the spec says: cards, wallets without Lin
   await fillAddress(page);
   await expect(page.getByTestId("summary-total").last()).toContainText("$107.79");
   await expect.poll(async () => (await stripeCalls(page)).some((c) => c.fn === "elements.update" && (c.args as { amount?: number })?.amount === 10779)).toBe(true);
+});
+
+test("one consent line: ours under Pay, never Stripe's in the card fields", async ({ page }) => {
+  await readyCheckout(page);
+  await expect(page.getByText(/By providing your card information/i)).toHaveCount(0);
+  await expect(page.getByText(/By saving this card, you allow CoderHelm to charge it/).locator("visible=true")).toHaveCount(1);
 });
 
 test("PW-02: the bank's check completed", async ({ page }) => {

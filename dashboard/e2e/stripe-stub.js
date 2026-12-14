@@ -198,7 +198,9 @@
       css(row, { display: "grid", gridTemplateColumns: "1fr 1fr", gap: v.gridColumnSpacing || "12px" });
       row.append(field("expiry", "Expiration date", "cc-exp", "MM / YY"), field("cvc", "Security code", "cc-csc", "CVC"));
       root.append(row);
-      if (group.options.mode !== "payment" || group.options.setupFutureUsage) {
+      // Stripe's own consent text, unless the page turned it off (terms: never).
+      const terms = (opts && opts.terms) || {};
+      if (terms.card !== "never" && (group.options.mode !== "payment" || group.options.setupFutureUsage)) {
         const t = document.createElement("p");
         t.textContent = "By providing your card information, you allow CoderHelm to charge your card for future payments in accordance with their terms.";
         css(t, { margin: "0", color: v.colorTextSecondary });

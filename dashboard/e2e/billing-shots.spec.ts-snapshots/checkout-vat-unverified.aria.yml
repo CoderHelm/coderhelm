@@ -53,7 +53,6 @@
       - /placeholder: CVC
       - text: /\d+/
     - alert
-    - paragraph: By providing your card information, you allow CoderHelm to charge your card for future payments in accordance with their terms.
     - paragraph: /You'll be charged \$\d+\.\d+ today, then \$\d+\.\d+ plus tax every month on the 12th\. Cancel any time; Team stays until the end of the paid period\./
   - complementary "Order summary":
     - region "Order summary":
