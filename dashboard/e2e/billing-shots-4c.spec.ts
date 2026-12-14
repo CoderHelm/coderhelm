@@ -30,6 +30,8 @@ interface State {
   transient?: boolean;
   /** Axe rules a shared part of the page breaks before this change, with the reason beside the state. */
   axeSkip?: string[];
+  /** The part whose accessibility tree is compared, when not the whole page. */
+  ariaTestId?: string;
 }
 
 const OWNER = { user_id: "u_1", team_id: "t_1", github_login: null, email: "owner@example.org", name: "Dana Lee", avatar_url: "", role: "owner", capabilities: ["view", "own_account"], platform_admin: true };
@@ -155,7 +157,7 @@ export const STATES: State[] = [
   { name: "support-queue", path: "/admin/tickets", go: async (page) => expect(page.getByTestId("queue-row")).toHaveCount(6) },
   { name: "support-queue-paid-only", path: "/admin/tickets?paid=1", go: async (page) => expect(page.getByTestId("queue-row")).toHaveCount(3) },
   // The ticket's About panel (components/support) draws its labels below AA contrast: older than this change, shared with the customer's ticket page.
-  { name: "support-ticket", path: "/admin/tickets?id=tk_team", go: async (page) => expect(page.getByTestId("ticket-header").getByTestId("plan-chip")).toBeVisible(), axeSkip: ["color-contrast"] },
+  { name: "support-ticket", path: "/admin/tickets?id=tk_team", go: async (page) => expect(page.getByTestId("ticket-header").getByTestId("plan-chip")).toBeVisible(), axeSkip: ["color-contrast"], ariaTestId: "ticket-header" },
   {
     name: "support-view-banner",
     path: "/admin/tickets",
@@ -348,7 +350,8 @@ for (const state of STATES) {
     test.setTimeout(240_000);
     fs.mkdirSync(SHOTS_DIR, { recursive: true });
     for (const vp of WIDTHS) {
-      const ctx = await browser.newContext({ viewport: vp, reducedMotion: "reduce", hasTouch: vp.width < 500 });
+      // New York time, as the reply targets are: every machine draws the same dates.
+      const ctx = await browser.newContext({ viewport: vp, reducedMotion: "reduce", hasTouch: vp.width < 500, timezoneId: "America/New_York" });
       const page = await ctx.newPage();
       await page.clock.setFixedTime(new Date("2026-12-12T15:00:00Z"));
       const db = await mock4c(page, structuredClone(state.init ?? {}));
@@ -373,7 +376,7 @@ for (const state of STATES) {
         const scope = isDialog ? "[data-modal]" : "main";
         const r = await new AxeBuilder({ page }).include(scope).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).disableRules(state.axeSkip ?? []).analyze();
         expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-        const target = state.name.startsWith("install-") && state.name !== "install-no-billing" ? page.getByTestId("relay-billing") : page.locator(scope).first();
+        const target = state.ariaTestId ? page.getByTestId(state.ariaTestId) : state.name.startsWith("install-") && state.name !== "install-no-billing" ? page.getByTestId("relay-billing") : page.locator(scope).first();
         await expect(target).toMatchAriaSnapshot({ name: `${state.name}.aria.yml` });
       }
       await ctx.close();
