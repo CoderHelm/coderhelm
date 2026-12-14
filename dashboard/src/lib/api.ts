@@ -3777,7 +3777,8 @@ export interface Repo {
   name: string;
   enabled: boolean;
   ticket_source: string;
-  onboard_status?: "pending" | "ready" | "failed";
+  /** `needs_model_key`: the team has no model key yet, so CoderHelm can't read the code. */
+  onboard_status?: "pending" | "ready" | "failed" | "needs_model_key";
   onboard_error?: string;
   /** Human-assigned role used to disambiguate Jira ticket routing. */
   role?: string;
@@ -3872,6 +3873,10 @@ export interface NotificationPrefs {
   email_weekly_summary: boolean;
   email_run_complete?: boolean;
   email_run_failed?: boolean;
+  /** "Billing emails": receipts and plan changes. Off by choice; failed payments and other critical billing emails still go. */
+  email_billing?: boolean;
+  /** Whether the "Billing emails" switch applies here (hosted, once billing is live). */
+  billing_emails_shown?: boolean;
 }
 
 /** The team's templates; an empty one keeps CoderHelm's default. */

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Switch } from "@/components/settings/switch";
 import { Callout } from "@/components/callout";
 import { useCan } from "@/hooks/use-can";
@@ -46,6 +47,7 @@ function repoLook(repo: Repo): StatusLook {
   if (!repo.enabled) return { label: "Off", tone: "muted" };
   if (repo.onboard_status === "pending") return { label: "Reading…", tone: "live", live: true };
   if (repo.onboard_status === "failed") return { label: "Couldn't read", tone: "danger" };
+  if (repo.onboard_status === "needs_model_key") return { label: "Needs a model key", tone: "waiting" };
   if (repo.onboard_status === "ready") return { label: "Ready", tone: "success" };
   return { label: "On", tone: "success" };
 }
@@ -504,6 +506,12 @@ function RepoPanel({
                   </button>
                 ))}
             </div>
+            {repo.enabled && repo.onboard_status === "needs_model_key" && (
+              <p className="mt-2 text-sm text-fg-muted" data-testid="repo-needs-key">
+                CoderHelm reads the code with your team&apos;s own model key, and none is connected yet. It reads this repository by itself once one is.{" "}
+                <Link href="/settings/models" className="text-accent underline-offset-2 hover:underline">Connect a key in Settings, AI models</Link>
+              </p>
+            )}
             {!repo.enabled && (
               <p className="mt-2 text-xs text-fg-muted">Turn it on to give it a type and the connections its runs may need.</p>
             )}

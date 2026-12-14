@@ -39,6 +39,8 @@ interface Backend {
   cacheRead: number;
   cacheWrite: number;
   prefs: Record<string, boolean>;
+  /** The repositories `/api/repos` answers (a default pair when left out). */
+  repos?: Record<string, unknown>[];
   calls: { method: string; path: string; body: Record<string, unknown> | null }[];
 }
 
@@ -86,7 +88,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     }
     if (p === "/api/banners") return json(route, { banners: [] });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "your-team", status: "active", current: true }] });
-    if (p === "/api/repos") return json(route, { repos: [{ name: "your-team/web", enabled: true, ticket_source: "github", onboard_status: "ready" }, { name: "your-team/api", enabled: false, ticket_source: "github" }] });
+    if (p === "/api/repos") return json(route, { repos: db.repos ?? [{ name: "your-team/web", enabled: true, ticket_source: "github", onboard_status: "ready" }, { name: "your-team/api", enabled: false, ticket_source: "github" }] });
     if (p === "/api/github/installation-status") return json(route, { status: "connected", github_org: "your-team", installation_id: 7 });
     if (p === "/api/users") return admin ? json(route, { users: [{ user_id: "u_1", email: "person@example.com", role: db.role, status: "active" }] }) : forbidden(route);
     // Members may read routes and alerts; only admins change them.
@@ -418,6 +420,42 @@ test("the token usage email switch saves and stays off", async ({ page }) => {
   expect(put?.body).toMatchObject({ email_token_warning: false, email_weekly_summary: true });
   await page.reload();
   await expect(page.getByRole("switch", { name: "Usage warnings" })).toHaveAttribute("aria-checked", "false");
+});
+
+test("the Billing emails switch shows only once billing is live, and saves off", async ({ page }) => {
+  const db = await mockApi(page, { role: "admin" });
+  await page.goto("/settings/notifications/");
+  await expect(page.getByRole("switch", { name: "Usage warnings" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Billing emails" })).toHaveCount(0);
+
+  db.prefs = { ...db.prefs, billing_emails_shown: true };
+  await page.reload();
+  const sw = page.getByRole("switch", { name: "Billing emails" });
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("Failed payments, a paused plan, disputes and an expiring card are always sent.")).toBeVisible();
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  const put = db.calls.filter((c) => c.method === "PUT" && c.path === "/api/notifications").at(-1);
+  expect(put?.body).toMatchObject({ email_billing: false, email_token_warning: true });
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Billing emails" })).toHaveAttribute("aria-checked", "false");
+  await shot(page, "notifications-billing-emails-1280.png");
+});
+
+test("a repository waiting for a model key says so and links to AI models", async ({ page }) => {
+  await mockApi(page, {
+    role: "admin",
+    repos: [{ name: "your-team/web", enabled: true, ticket_source: "github", onboard_status: "needs_model_key" }],
+  });
+  await page.goto("/settings/repos/");
+  const row = page.locator('[data-repo="your-team/web"]');
+  await expect(row.getByText("Needs a model key")).toBeVisible();
+  await expect(row.getByText("On", { exact: true })).toHaveCount(0);
+  await row.getByRole("button").first().click();
+  const panel = page.getByTestId("repo-panel");
+  await expect(panel.getByTestId("repo-needs-key")).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Connect a key in Settings, AI models" })).toHaveAttribute("href", /\/settings\/models\/?$/);
+  await shot(page, "repos-needs-model-key-1280.png");
 });
 
 test("a page above your role says why instead of bouncing you", async ({ page }) => {

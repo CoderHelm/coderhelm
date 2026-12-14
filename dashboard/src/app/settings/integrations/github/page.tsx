@@ -55,6 +55,7 @@ const REPO_STATUS: Record<string, { label: string; tone: "success" | "waiting" |
   ready: { label: "Ready", tone: "success" },
   pending: { label: "Reading the code…", tone: "waiting" },
   failed: { label: "Couldn't read it", tone: "danger" },
+  needs_model_key: { label: "Needs a model key", tone: "waiting" },
 };
 
 /**
@@ -356,6 +357,15 @@ function GitHubSettingsPage() {
                           Repositories
                         </Link>
                         .
+                      </p>
+                    )}
+                    {repo.onboard_status === "needs_model_key" && (
+                      <p className="basis-full text-sm text-fg-muted">
+                        CoderHelm reads the code with your team&apos;s own model key, and none is connected yet. Connect one in{" "}
+                        <Link href="/settings/models" className={linkButton}>
+                          Settings, AI models
+                        </Link>
+                        ; it reads this repository by itself then.
                       </p>
                     )}
                   </li>

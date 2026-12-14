@@ -10,15 +10,22 @@ import { linkButton } from "@/components/ui";
 import { Page, PageHeader } from "@/components/page";
 import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 
-type ToggleKey = "email_token_warning" | "email_weekly_summary";
+type ToggleKey = "email_token_warning" | "email_weekly_summary" | "email_billing";
 
-const TOGGLES: { key: ToggleKey; label: string; description: string }[] = [
+const TOGGLES: { key: ToggleKey; label: string; description: string; billing?: boolean }[] = [
   {
     key: "email_token_warning",
     label: "Usage warnings",
     description: "Email me when the team has used 80% and 100% of a monthly token limit.",
   },
   { key: "email_weekly_summary", label: "Weekly summary", description: "Every Monday: runs, reviews, alerts and usage from the past week." },
+  {
+    key: "email_billing",
+    label: "Billing emails",
+    description:
+      "Receipts and plan changes, if you manage billing. Failed payments, a paused plan, disputes and an expiring card are always sent.",
+    billing: true,
+  },
 ];
 
 /**
@@ -75,7 +82,7 @@ export default function NotificationsPage() {
 
         {prefs && (
           <SettingsSection id="emails" title="Emails">
-            {TOGGLES.map((t) => {
+            {TOGGLES.filter((t) => !t.billing || prefs.billing_emails_shown).map((t) => {
               const on = prefs[t.key] !== false;
               return (
                 <SettingsRow
