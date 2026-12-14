@@ -1,0 +1,35 @@
+- dialog /Invoice CH-\d+-\d+ Partly refunded \$\d+\.\d+/:
+  - heading /Invoice CH-\d+-\d+ Partly refunded \$\d+\.\d+/ [level=2]
+  - paragraph: /Nov \d+, \d+ · \$\d+\.\d+/
+  - button "Close"
+  - link "Download PDF":
+    - /url: https://files.example.com/invoices/CH-0042-0005.pdf
+  - button "Send to billing email"
+  - region "Billed to":
+    - heading "Billed to" [level=3]
+    - paragraph: Acme
+    - paragraph: ap@example.com
+    - paragraph: /\d+ Example Street, New York, NY \d+, United States/
+    - paragraph: /Period Nov \d+, \d+ to Dec \d+, \d+/
+  - region "What it covers":
+    - heading "What it covers" [level=3]
+    - term: /Team, monthly, Nov \d+ to Dec \d+/
+    - definition: /\$\d+\.\d+/
+    - term: Subtotal
+    - definition: /\$\d+\.\d+/
+    - term: /Sales tax \(New York\) \d+\.\d+%/
+    - definition: /\$\d+\.\d+/
+    - term: Total
+    - definition: /\$\d+\.\d+/
+    - term: Amount paid
+    - definition: /\$\d+\.\d+/
+  - region "Payment":
+    - heading "Payment" [level=3]
+    - paragraph: /Paid Nov \d+, \d+ with Visa ending \d+\./
+    - paragraph:
+      - text: /Credit note CN-\d+, \$\d+\.\d+ refunded to Visa ending \d+ on Nov \d+, \d+\. It can take 5 to \d+ days to show on your statement\./
+      - link "Credit note PDF":
+        - /url: https://files.example.com/credit-notes/CN-0001.pdf
+  - paragraph:
+    - text: /Annual plans can be refunded within \d+ days of a charge\./
+    - button "Request a refund"

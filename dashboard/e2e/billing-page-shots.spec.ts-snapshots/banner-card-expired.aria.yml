@@ -1,0 +1,6 @@
+- alert:
+  - paragraph: /Your card ending \d+ has expired/
+  - paragraph: /The next charge on Jan \d+ will fail unless you update it\./
+  - button "Details"
+  - link "Update card":
+    - /url: /settings/billing/card/

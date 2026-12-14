@@ -165,6 +165,8 @@ export function pauseLabel(kind: string | null | undefined): string | null {
   if (kind === "token_limit") return "Paused";
   if (kind === "token_room") return "Waiting for token room";
   if (kind === "daily_limit") return "Paused for today";
+  if (kind === "plan_limit") return "Waiting: Free plan limit reached";
+  if (kind === "no_model_key") return "Waiting: connect your model provider";
   return null;
 }
 

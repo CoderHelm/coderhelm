@@ -160,6 +160,8 @@ export async function mockBilling(page: Page, init: Partial<BillingBackend> & { 
     if (p === "/api/teams") return json(r, { teams: [{ team_id: "t_acme", org: "Acme", status: "active", current: true }] });
     if (p === "/api/banners") return json(r, { banners: [] });
     if (p === "/api/usage") return json(r, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
+    // A team with its model key saved (no "Connect your model provider" banner).
+    if (p === "/api/settings/model-provider") return json(r, { provider: "anthropic", api_key_masked: "sk-ant-•••• TEST", primary_model: null, heavy_model: null });
     if (!p.startsWith("/api/billing")) return json(r, {});
 
     if (db.selfHosted) return json(r, { code: "not_found", message: "Not found" }, 404);

@@ -67,6 +67,8 @@ export interface CardView {
 }
 
 export interface TaxIdView {
+  /** Stripe's id for the tax id (to remove it); missing from gateways before it was sent. */
+  id?: string;
   type: string;
   value_masked: string;
   /** Stripe's verification status: "verified", "pending", "unverified" or "unavailable". */
@@ -305,12 +307,34 @@ export function billingVisible(
 
 let configLoad: Promise<BillingConfig | null> | null = null;
 
-/** The billing config, asked once per page load; null when there is none. Never asked on a self-hosted install. */
+/** Remembered for the browser session when the gateway says it has no billing (404), so that isn't asked on every page load. */
+const NO_CONFIG = "coderhelm.billing.no-config";
+
+function knownAbsent(): boolean {
+  try {
+    return sessionStorage.getItem(NO_CONFIG) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The billing config, asked once per page load; null when there is none.
+ * Never asked on a self-hosted install, and not again in the same browser
+ * session once the gateway answered that it has none.
+ */
 export function loadBillingConfig(): Promise<BillingConfig | null> {
-  if (isSelfHosted()) return Promise.resolve(null);
+  if (isSelfHosted() || knownAbsent()) return Promise.resolve(null);
   if (!configLoad) {
-    configLoad = billingApi.config().catch(() => {
+    configLoad = billingApi.config().catch((e) => {
       configLoad = null;
+      if (e instanceof ApiError && e.status === 404) {
+        try {
+          sessionStorage.setItem(NO_CONFIG, "1");
+        } catch {
+          /* private mode: ask again next load */
+        }
+      }
       return null;
     });
   }

@@ -1,0 +1,8 @@
+- dialog "Billing email":
+  - heading "Billing email" [level=2]
+  - paragraph: Receipts and invoices go here. Both the old and the new address get a note.
+  - button "Close"
+  - text: ""
+  - textbox "Billing email": ap@example.com
+  - button "Cancel"
+  - button "Save"

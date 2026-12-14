@@ -24,6 +24,8 @@ import { forYouCount, githubLinkHref, rememberLinkAfterSignIn, takeLinkAfterSign
 import { MenuSearch } from "./menu-search";
 import { PhoneBar, type PhoneBarItem } from "./phone-bar";
 import { SETTINGS_ITEMS, offered } from "./settings-items";
+import { BillingContext, billingListed, useBillingState, useShellBilling, type ShellBilling } from "./billing/billing-shell";
+import { billingNotice, noticeLink } from "@/lib/billing-team";
 import { isSelfHosted } from "@/lib/runtime-config";
 import { hybridGithubSetupTarget, hybridOAuthHandoff, maybeHybridOAuthCallback } from "@/lib/hybrid";
 import { Menu } from "./menu";
@@ -123,7 +125,7 @@ function visibleSections(user: User | null, pluginsOn = false): { section: NavSe
 }
 
 /** Every page someone can reach from the menu, for the ⌘K palette. */
-function palettePages(user: User | null, pluginsOn = false): PalettePage[] {
+function palettePages(user: User | null, pluginsOn = false, billingOn = false): PalettePage[] {
   const allowed = allowedFor(user);
   const admin = isPlatformAdmin(user);
   const pages: PalettePage[] = [];
@@ -133,7 +135,7 @@ function palettePages(user: User | null, pluginsOn = false): PalettePage[] {
     for (const p of visiblePages(section, allowed)) pages.push({ href: p.href, label: p.label, section: section.label });
   }
   for (const item of SETTINGS_ITEMS) {
-    if (!can(user, item.view) || !offered(item, isSelfHosted(), user?.platform_admin === true)) continue;
+    if (!can(user, item.view) || !offered(item, isSelfHosted(), user?.platform_admin === true, billingOn)) continue;
     if (!pages.some((p) => p.href === item.href)) pages.push({ href: item.href, label: item.title, section: "Settings" });
   }
   return pages;
@@ -149,6 +151,9 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [teams, setTeams] = useState<TeamInfo[]>([]);
   const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
+  // Billing (hosted, once it is live): the plan, its banners and its page.
+  const billing = useBillingState(user);
+  const billingOn = billingListed(billing);
   // The app has started: the inline loading screen (lib/boot-recovery.ts)
   // stops offering Reload, however long sign-in takes.
   useEffect(() => {
@@ -589,7 +594,8 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   return (
     <ToastProvider>
     <ConfirmProvider>
-    <CommandPaletteProvider pages={palettePages(user, pluginsOn)} user={user}>
+    <BillingContext value={billing}>
+    <CommandPaletteProvider pages={palettePages(user, pluginsOn, billingOn)} user={user}>
     <TopBarProvider>
       <div className="flex min-h-screen bg-canvas">
         <ShellNav
@@ -618,6 +624,12 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
             canRaise={can(user, "budget")}
             onLimitPage={pathname.replace(/\/+$/, "") === "/settings/budget"}
             onDismiss={dismissBanner}
+            billing={billing}
+            dismissed={dismissedBanners}
+            teamName={teams.find((t) => t.current)?.org ?? ""}
+            manager={can(user, "billing.manage")}
+            canSetModel={can(user, "model_provider")}
+            onBillingPage={pathname.replace(/\/+$/, "").startsWith("/settings/billing")}
           />
           {/* The page leaves room at the bottom for the phone's bar (--bottom-bar, globals.css). */}
           <main className="flex-1 p-4 pb-[calc(var(--bottom-bar)+1.5rem)] md:p-8">
@@ -625,7 +637,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
             {inSettings(pathname) ? (
               <div data-settings-layout="" className={pageWidthClass}>
                 <div className="min-w-0 pb-24 md:pb-24" data-testid="settings-content">
-                  <SettingsPageTabs visible={(item) => can(user, item.view) && offered(item, isSelfHosted(), user?.platform_admin === true)} />
+                  <SettingsPageTabs visible={(item) => can(user, item.view) && offered(item, isSelfHosted(), user?.platform_admin === true, billingOn)} />
                   {children}
                 </div>
               </div>
@@ -641,6 +653,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
       <UpdateReady />
     </TopBarProvider>
     </CommandPaletteProvider>
+    </BillingContext>
     </ConfirmProvider>
     </ToastProvider>
   );
@@ -943,6 +956,7 @@ function Sidebar({
   /** Drawn as the phone's Menu sheet (its search field shows). */
   sheetOpen?: boolean;
 }) {
+  const billingOn = billingListed(useShellBilling());
   const [query, setQuery] = useState("");
   useEffect(() => {
     if (!sheetOpen) setQuery("");
@@ -1025,13 +1039,13 @@ function Sidebar({
       </div>
 
       {/* Settings' own menu has its own search ("Find a setting"): one search field at a time. */}
-      {sheetOpen && !settingsMode && <MenuSearch value={query} onChange={setQuery} pages={palettePages(user, pluginsOn)} />}
+      {sheetOpen && !settingsMode && <MenuSearch value={query} onChange={setQuery} pages={palettePages(user, pluginsOn, billingOn)} />}
 
       {sheetOpen && !settingsMode && query.trim() ? null : chatMode && user ? (
         <ChatSidebarNav />
       ) : settingsMode && user ? (
         <SettingsSidebarNav
-          visible={(item) => can(user, item.view) && offered(item, isSelfHosted(), user.platform_admin === true)}
+          visible={(item) => can(user, item.view) && offered(item, isSelfHosted(), user.platform_admin === true, billingOn)}
           status={settingsStatus}
         />
       ) : (
@@ -2131,6 +2145,12 @@ function ShellBanners({
   canRaise,
   onLimitPage,
   onDismiss,
+  billing,
+  dismissed,
+  teamName = "",
+  manager = false,
+  canSetModel = false,
+  onBillingPage = false,
 }: {
   banners: Banner[];
   limit: ReturnType<typeof reachedLimit>;
@@ -2140,10 +2160,60 @@ function ShellBanners({
   canRaise: boolean;
   onLimitPage: boolean;
   onDismiss: (id: string) => void;
+  /** The team's billing (hosted, once live): at most one billing banner, the most urgent (spec 16.8). */
+  billing?: ShellBilling;
+  dismissed?: Set<string>;
+  teamName?: string;
+  /** Holds `billing.manage`: the banners with their actions. */
+  manager?: boolean;
+  canSetModel?: boolean;
+  /** On Billing itself the plan card says it; no banner repeats it. */
+  onBillingPage?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   type Item = { id: string; type: "error" | "urgent" | "warning" | "info"; title: ReactNode; detail?: ReactNode; action?: ReactNode; dismissible: boolean; testId: string };
   const items: Item[] = [];
+  const notice = billing?.on && !onBillingPage ? billingNotice(billing.summary, billing.usage, { manager, team: teamName, now: new Date() }) : null;
+  const billingItem: Item | null =
+    notice && !dismissed?.has(notice.id)
+      ? {
+          id: notice.id,
+          type: notice.tone,
+          testId: "billing-banner",
+          dismissible: notice.dismissible,
+          title: notice.title,
+          detail: notice.detail,
+          action: notice.actions.length ? (
+            <>
+              {notice.actions.map((a, i) => {
+                const l = noticeLink(a, billing?.summary);
+                return (
+                  <Link key={a.kind} href={l.href} className={buttonClass(i === notice.actions.length - 1 && notice.tone !== "info" ? "primary" : "secondary", "sm")} data-testid={`billing-banner-${a.kind}`}>
+                    {l.label}
+                  </Link>
+                );
+              })}
+            </>
+          ) : null,
+        }
+      : null;
+  // A billing problem that stops paid work comes before everything else.
+  if (billingItem && billingItem.type === "error") items.push(billingItem);
+  if (billing?.on && billing.modelKeyMissing && !dismissed?.has("model-key-missing")) {
+    items.push({
+      id: "model-key-missing",
+      type: "error",
+      testId: "model-key-banner",
+      dismissible: false,
+      title: "Connect your model provider to start",
+      detail: canSetModel ? "CoderHelm runs on your own Anthropic API key. Runs wait until one is saved, then start by themselves." : "CoderHelm runs on your team's own Anthropic API key. Ask an admin to connect one; runs start by themselves after that.",
+      action: canSetModel ? (
+        <Link href="/settings/models" className={buttonClass("primary", "sm")}>
+          Connect your model provider
+        </Link>
+      ) : null,
+    });
+  }
   if (limit) {
     const name = limitName(limit.kind);
     const Name = limit.kind === "all_tokens" ? "Token" : `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
@@ -2193,6 +2263,7 @@ function ShellBanners({
       ),
     });
   }
+  if (billingItem && billingItem.type !== "error") items.push(billingItem);
   const rank = { error: 0, warning: 1, info: 2 } as const;
   for (const b of [...banners].sort((x, y) => (rank[x.type as keyof typeof rank] ?? 2) - (rank[y.type as keyof typeof rank] ?? 2))) {
     const type = b.type === "error" || b.type === "warning" ? b.type : "info";

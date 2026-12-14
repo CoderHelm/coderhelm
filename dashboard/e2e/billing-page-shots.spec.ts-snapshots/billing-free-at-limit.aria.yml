@@ -1,0 +1,61 @@
+- main:
+  - heading "Billing" [level=1]
+  - region "Free":
+    - heading "Free" [level=2]
+    - paragraph: $0 a month
+    - link "Upgrade to Team":
+      - /url: /settings/billing/upgrade/
+    - paragraph: /2 repositories, \d+ runs and \d+ pull request reviews a month, with every feature\./
+    - paragraph: Team adds unlimited repositories, runs and reviews, and priority support.
+  - region "Usage this month":
+    - heading "Usage this month" [level=2]
+    - text: /Runs \d+ of \d+/
+    - meter "Runs"
+    - paragraph: /Resets Dec \d+ at 7:\d+ PM EST/
+    - text: /Reviews \d+ of \d+/
+    - meter "Reviews"
+    - paragraph: /Resets Dec \d+ at 7:\d+ PM EST/
+    - text: Repositories 2 of 2
+    - meter "Repositories"
+    - paragraph: Turned on in Repositories
+    - text: /Build minutes \d+ of \d+,\d+/
+    - meter "Build minutes"
+    - paragraph: /Resets Dec \d+ at 7:\d+ PM EST/
+    - paragraph: Each run counts once when it starts; each Retry is a new run. A review counts when it starts, even if it finds nothing to say.
+    - paragraph: /3 runs and 2 reviews waiting for Dec \d+ at 7:\d+ PM EST or Team\./
+  - region "Payment method":
+    - heading "Payment method" [level=2]
+    - text: No card on file. You'll add one when you upgrade.
+  - region "Billing details":
+    - heading "Billing details" [level=2]
+    - term: Billing email
+    - definition:
+      - text: Not set
+      - button "Edit billing email"
+    - term: Name on invoices
+    - definition:
+      - text: Not set
+      - button "Edit name on invoices"
+    - term: Address
+    - definition:
+      - text: Not set
+      - button "Edit address"
+    - term: Tax ID
+    - definition:
+      - text: None. Add one for VAT, GST or another business tax ID.
+      - button "Add"
+    - paragraph:
+      - text: Changes apply to future invoices. Need an earlier invoice changed?
+      - link "Contact support":
+        - /url: /support
+      - text: .
+  - region "Invoices":
+    - heading "Invoices" [level=2]
+    - paragraph: No invoices yet. They'll appear here after your first payment.
+  - paragraph:
+    - text: Questions about a charge?
+    - link "Contact support":
+      - /url: /support/
+    - text: "/\\. Refunds: annual plans within \\d+ days of a charge\\./"
+    - link "Terms":
+      - /url: https://coderhelm.com/terms

@@ -3884,6 +3884,8 @@ export interface MonthStats {
 /** One person's email choices. Every field defaults to on. */
 export interface NotificationPrefs {
   email_token_warning: boolean;
+  /** Receipts and plan changes (hosted, once billing is live). Missing means on. */
+  email_billing?: boolean;
   email_weekly_summary: boolean;
   email_run_complete?: boolean;
   email_run_failed?: boolean;
