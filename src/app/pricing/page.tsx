@@ -27,30 +27,26 @@ function Check() {
   );
 }
 
-// A price in the display serif. Its "$" is drawn with two bars, so the sign
-// is set in the sans (one bar), on the same baseline and sized to the
-// figures' height; the figures stay in the serif, so "$99" and "Free" match.
-function Amount({ text, className }: { text: string; className: string }) {
-  if (!text.startsWith("$")) return <p className={className}>{text}</p>;
+// A price: the sign, the figures and "Free" in one face (the sans, semibold,
+// tabular figures), so "$0", "$99" and "Free" read as the same kind of thing,
+// with the period beside it in the body size.
+function Amount({ text, per }: { text: string; per?: string }) {
   return (
-    <p className={className} aria-label={text}>
-      <span aria-hidden="true" className="mr-[0.03em] font-sans text-[0.78em] font-normal tracking-normal">
-        $
+    <p className="flex items-baseline gap-1.5">
+      <span className="text-[2.75rem] font-semibold leading-none tracking-[-0.03em] text-text-primary tabular-nums" data-price>
+        {text}
       </span>
-      <span aria-hidden="true">{text.slice(1)}</span>
+      {per && <span className="text-[15px] text-text-muted">{per}</span>}
     </p>
   );
 }
 
 function Price({ plan }: { plan: Plan }) {
-  const big = "font-serif text-[2.75rem] font-medium leading-none tracking-[-0.02em] text-text-primary";
-  // Two lines tall on every card, so the dividers below line up whichever
-  // price shows.
-  const note = "mt-2 min-h-[2.5rem] text-sm leading-5 text-text-muted";
+  const note = "mt-3 text-sm leading-5 text-text-muted text-pretty";
   if (!plan.annualPrice) {
     return (
       <div>
-        <Amount className={big} text={plan.price} />
+        <Amount text={plan.price} per={plan.per} />
         <p className={note}>{plan.priceNote}</p>
       </div>
     );
@@ -58,11 +54,11 @@ function Price({ plan }: { plan: Plan }) {
   return (
     <div>
       <div data-billing="monthly" className="group-has-[#billing-annual:checked]/pricing:hidden">
-        <Amount className={big} text={plan.price} />
+        <Amount text={plan.price} per={plan.per} />
         <p className={note}>{plan.priceNote}</p>
       </div>
       <div data-billing="annual" className="hidden group-has-[#billing-annual:checked]/pricing:block">
-        <Amount className={big} text={plan.annualPrice} />
+        <Amount text={plan.annualPrice} per={plan.per} />
         <p className={note}>{plan.annualNote}</p>
       </div>
     </div>
@@ -74,25 +70,26 @@ function PlanCard({ plan }: { plan: Plan }) {
   return (
     <li
       aria-labelledby={`plan-${plan.id}`}
-      className={`flex flex-col rounded-xl border bg-panel p-6 sm:p-7 ${plan.highlight ? "border-accent shadow-[0_0_0_1px_var(--color-accent)]" : "border-line"}`}
+      className={`flex flex-col rounded-xl border bg-panel p-6 sm:p-7 lg:row-span-4 lg:grid lg:grid-rows-subgrid lg:gap-y-0 ${plan.highlight ? "border-accent shadow-[0_0_0_1px_var(--color-accent)]" : "border-line"}`}
     >
-      <div className="flex items-center gap-2.5">
-        <h2 id={`plan-${plan.id}`} className="text-lg font-semibold text-text-primary">
-          {plan.name}
-        </h2>
-        {plan.badge && (
-          <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent-text">{plan.badge}</span>
-        )}
+      <div>
+        <div className="flex items-center gap-2.5">
+          <h2 id={`plan-${plan.id}`} className="text-lg font-semibold text-text-primary">
+            {plan.name}
+          </h2>
+          {plan.badge && <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent-text">{plan.badge}</span>}
+        </div>
+        <p className="mt-1 text-[15px] text-text-secondary">{plan.tagline}</p>
       </div>
-      <p className="mt-1 text-[15px] text-text-secondary">{plan.tagline}</p>
       <div className="mt-6">
         <Price plan={plan} />
       </div>
-      <ul className="mt-6 grid gap-2.5 border-t border-line pt-6">
+      <ul className="mt-6 grid content-start gap-2.5 border-t border-line pt-6">
         {plan.features.map((f) => (
           <li key={f} className="flex gap-3 text-[15px] leading-relaxed text-text-secondary">
             <Check />
-            <span>{f}</span>
+            {/* Balanced lines, and a hyphenated word kept whole, so no line ends on a lone word or half of "self-hosted". */}
+            <span className="text-balance">{f.replace(/-/g, "\u2011")}</span>
           </li>
         ))}
       </ul>
@@ -150,7 +147,9 @@ export default function PricingPage() {
             <BillingSwitch />
           </div>
         </div>
-        <ul className="mt-12 grid gap-5 lg:grid-cols-3">
+        {/* On wide screens the cards share four rows (heading, price, features,
+            button), so their dividers and buttons line up whatever each holds. */}
+        <ul className="mt-12 grid gap-5 lg:grid-cols-3 lg:grid-rows-[auto_auto_1fr_auto]">
           {PLANS.map((p) => (
             <PlanCard key={p.id} plan={p} />
           ))}

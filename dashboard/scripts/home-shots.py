@@ -45,6 +45,9 @@ JOBS = {
     "phone-token-limits": ("phone-token-limits.png", "phone"),
     "phone-token-prices": ("phone-token-prices.png", "phone"),
     "phone-prs": ("phone-prs.png", "phone"),
+    "phone-prs-aging": ("phone-prs-aging.png", "phone"),
+    "phone-prs-kept": ("phone-prs-kept.png", "phone"),
+    "phone-prs-overview": ("phone-prs-overview.png", "phone"),
     "phone-merge": ("phone-merge.png", "phone"),
 }
 

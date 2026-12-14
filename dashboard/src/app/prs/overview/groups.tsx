@@ -61,7 +61,8 @@ function StatusBar({ o }: { o: PrsOverview }) {
         {parts.map((p) => (
           <li key={p.code}>
             <a href={`#group-${p.code}`} className={`inline-flex items-center gap-1.5 rounded hover:text-fg ${focusRing}`} data-testid={`bar-${p.code}`}>
-              <ShapeIcon shape={lookOf(p.code).shape} tone={lookOf(p.code).tone} />
+              {/* The bar's own segment colour, so the key matches what it explains. */}
+              <span aria-hidden="true" data-swatch={p.code} className={`${lookOf(p.code).bg} h-2.5 w-2.5 shrink-0`} />
               <span>
                 {p.label} <span className="tabular-nums text-fg-secondary">{p.count}</span>
               </span>

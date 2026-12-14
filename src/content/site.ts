@@ -162,7 +162,7 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "How long they have been open", text: "One row per group and one dot per open pull request at its age, in the same colours as the groups, with how long most pull requests take to merge here. Hover a dot for its title, or click it to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
+            { title: "How long they have been open", text: "One row per group and one mark per open pull request at its age, in the group's own shape and colour, with a dashed line at how long most pull requests take to merge here. Hover a mark for its title, or click it to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
             { title: "Pull requests overview", text: "What can be merged right now and what is stuck, in one sentence, then each group with its pull requests, who has to act, how long they have waited and what to do. Below it: what was forgotten, and insights on what changed, why and what would help.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsOverview" },
             { title: "Merged and kept", text: "The one number to watch: how many pull requests a week merge and stay merged, not reverted or fixed within 21 days, whether that changed, and how much of it CoderHelm wrote. Click a week to see what merged, and what was undone first.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsKept" },
             { title: "Pull requests list", text: "Every open pull request grouped by whose turn it is, with one sentence on what it needs and from whom. Open one for its path to merge, where its time went and its timeline. Saved views and keyboard shortcuts keep it quick.", href: `${SITE.docsUrl}/getting-started/pull-requests/`, shot: "homePrs" },
@@ -268,7 +268,7 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "Where tokens went", text: "Today for an example team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
+            { title: "Paused at its limit, resumed in one click", text: "Today for an example team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
           ],
         },
       ],
@@ -1772,7 +1772,7 @@ const openPullRequests: Page = {
           type: "p",
           text: "The overview starts with one sentence: how many pull requests can be merged right now and how many are stuck. Below it, every open pull request is in one group, the biggest lever first: ready to merge, an answer CoderHelm needs, then has conflicts, checks failing, changes asked for and waiting for a review. Each group says why, names its pull requests with who has to act and how long they have waited, and what to do. Ready to merge always says who approved it, or that nobody did. The groups add up to every open pull request, and each one opens the list at exactly those.",
         },
-        { type: "shot", shot: "homePrsAging", caption: "How long the open pull requests of an example team have been open: one row per group, one dot each, and how long most take to merge here." },
+        { type: "shot", shot: "homePrsAging", caption: "How long the open pull requests of an example team have been open: one row per group, one mark each in its group's shape, and how long most take to merge here." },
       ],
     },
     {
@@ -1945,7 +1945,7 @@ const tokenLimits: Page = {
             "The app map rebuilds once after merges settle, not on every push, and shows what a rebuild costs.",
           ],
         },
-        { type: "shot", shot: "homeTokenLimits", caption: "Where tokens went, today, for an example team: the app map is paused at its daily limit and ticket runs have a limit the team set." },
+        { type: "shot", shot: "homeTokenLimits", caption: "Today for an example team: the app map is paused at its daily limit and ticket runs have a limit the team set." },
       ],
     },
     {
@@ -1970,7 +1970,7 @@ const tokenLimits: Page = {
           type: "p",
           text: "Admins can look at today, the last 7 days, this month or an earlier one. Spend is split by feature and by model, and the runs and pull requests that spent most are listed by name. The dollars are an estimate from Anthropic's published prices, and the page shows the tokens, the price and the cost for each model.",
         },
-        { type: "shot", shot: "homeTokenPrices", caption: "How this is worked out, for an example team: each model's tokens, its price per million and its cost, down to the total." },
+        { type: "shot", shot: "homeTokenPrices", caption: "Each model's tokens for an example team, its price per million and its cost, down to the total." },
         {
           type: "actions",
           items: [
@@ -2006,6 +2006,8 @@ export type Plan = {
   // The price as shown: monthly, and for Team the annual alternative.
   price: string;
   priceNote: string;
+  // The period beside the figure, such as "/ month".
+  per?: string;
   annualPrice?: string;
   annualNote?: string;
   tagline: string;
@@ -2035,9 +2037,10 @@ export const PLANS: Plan[] = [
     id: "team",
     name: "Team",
     price: "$99",
-    priceNote: "a month, plus tax where it applies",
+    per: "/ month",
+    priceNote: "Plus tax where it applies",
     annualPrice: "$79",
-    annualNote: "a month, billed $948 yearly, plus tax where it applies",
+    annualNote: "Billed $948 yearly, plus tax where it applies",
     tagline: "For teams that use it every day",
     badge: PRICING_LIVE ? undefined : "Coming soon",
     features: [

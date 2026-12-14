@@ -19,8 +19,15 @@ test("three plans, before-tax prices, and the monthly or annual switch", async (
     await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
   }
   await expect(team(page).getByText("$99", { exact: true })).toBeVisible();
-  await expect(team(page).getByText("a month, plus tax where it applies")).toBeVisible();
+  await expect(team(page).getByText("Plus tax where it applies", { exact: true })).toBeVisible();
   await expect(team(page).getByText("$79", { exact: true })).toBeHidden();
+  // "$0", "$99" and "Free" are one face, size and weight, the sign included.
+  const faces = await page.locator("[data-price]:visible").evaluateAll((els) => els.map((el) => {
+    const c = getComputedStyle(el);
+    return `${c.fontFamily}|${c.fontSize}|${c.fontWeight}`;
+  }));
+  expect(faces).toHaveLength(3);
+  expect(new Set(faces).size).toBe(1);
 
   const monthly = page.getByRole("radio", { name: "Monthly" });
   const annual = page.getByRole("radio", { name: /Annual/ });
@@ -28,7 +35,7 @@ test("three plans, before-tax prices, and the monthly or annual switch", async (
   await page.getByText("Save 20%").click();
   await expect(annual).toBeChecked();
   await expect(team(page).getByText("$79", { exact: true })).toBeVisible();
-  await expect(team(page).getByText("a month, billed $948 yearly, plus tax where it applies")).toBeVisible();
+  await expect(team(page).getByText("Billed $948 yearly, plus tax where it applies")).toBeVisible();
   await annual.focus();
   await page.keyboard.press("ArrowLeft");
   await expect(monthly).toBeChecked();
@@ -117,8 +124,14 @@ for (const [w, h] of [[1440, 900], [1280, 800], [390, 844]] as const) {
     const cards = page.locator("main ul").first().locator(":scope > li");
     await expect(cards).toHaveCount(3);
     const tops = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
-    if (w >= 1024) expect(new Set(tops.map(Math.round)).size).toBe(1);
-    else expect(tops[1]).toBeGreaterThan(tops[0]);
+    if (w >= 1024) {
+      expect(new Set(tops.map(Math.round)).size).toBe(1);
+      // The dividers over the features and the buttons line up across the cards.
+      for (const part of [":scope > ul", ":scope > div:last-child a"]) {
+        const ys = await cards.locator(part).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+        expect(new Set(ys).size, part).toBe(1);
+      }
+    } else expect(tops[1]).toBeGreaterThan(tops[0]);
     if (shots && browserName === "chromium") {
       const tag = live ? "live" : "soon";
       await page.screenshot({ path: `${shots}/pricing-${tag}-${w}.png`, fullPage: true, animations: "disabled" });
