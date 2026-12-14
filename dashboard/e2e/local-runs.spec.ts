@@ -174,6 +174,15 @@ test("run page: ask before each start, then Start", async ({ page }) => {
   await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/start")).toBe(true);
 });
 
+test("run page: a finished run asks how it did, and sends the answer", async ({ page }) => {
+  const db = await openRunState(page, "r25-finished");
+  const rate = page.getByTestId("local-rate");
+  await rate.getByRole("button", { name: "Not good" }).click();
+  await rate.getByRole("button", { name: "Missed part of the ticket" }).click();
+  await expect(rate).toContainText("Thanks.");
+  expect(db.calls.find((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/rating")?.body).toEqual({ good: false, reasons: ["Missed part of the ticket"] });
+});
+
 test("run page: a cloud run for someone with no machine offers setup", async ({ page }) => {
   await openRunState(page, "r29-not-set-up");
   await expect(page.getByTestId("local-nudge")).toContainText("Set up in 2 minutes");

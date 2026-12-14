@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Callout } from "@/components/callout";
 import {
   BanIcon, BookIcon, CheckIcon, CloudIcon, DatabaseIcon, GraphIcon, KeyIcon, LaptopIcon, LockIcon, LogsIcon,
-  MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
+  MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, ThumbsDownIcon, ThumbsUpIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
 } from "@/components/icons";
 import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
 import { useToast } from "@/components/toast";
@@ -311,6 +311,8 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
           </Callout>
         </div>
       );
+    case "rate":
+      return <Rate runId={d.run_id} />;
     case "held":
       return (
         <ul className="mt-3 max-w-xl divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-held">
@@ -351,6 +353,47 @@ function CheckCell({ v }: { v: "passed" | "failed" | "not_run" }) {
   if (v === "passed") return <Pill tone="success" label="Passed" icon="check" />;
   if (v === "failed") return <Pill tone="danger" label="Failed" icon="x" />;
   return <span className="text-xs text-fg-muted">Not run</span>;
+}
+
+/**
+ * "How did this run do?" Learning reads it beside how the pull request turns
+ * out. Hidden when the server doesn't take ratings, so nothing posts nowhere.
+ */
+function Rate({ runId }: { runId: string }) {
+  const [ok, setOk] = useState(false);
+  const [said, setSaid] = useState<"good" | "bad" | "sent" | null>(null);
+  const { toast } = useToast();
+  useEffect(() => {
+    let live = true;
+    localApi.canRate(runId).then((y) => live && setOk(y));
+    return () => {
+      live = false;
+    };
+  }, [runId]);
+  if (!ok) return null;
+  const send = (good: boolean, reasons: string[]) =>
+    localApi.rate(runId, good, reasons).then(() => setSaid("sent")).catch(() => toast("Couldn't send that. Try again in a moment.", "error"));
+  return (
+    <div className="mt-3 text-xs text-fg-muted" data-testid="local-rate">
+      {said === "sent" ? (
+        <p role="status">Thanks. CoderHelm learns from this together with how the PR turns out.</p>
+      ) : said === "bad" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {["Wrong approach", "Missed part of the ticket", "Too many changes", "Broke something"].map((r) => (
+            <button key={r} type="button" onClick={() => void send(false, [r])} className={`rounded-full border border-line-strong px-2.5 py-1 text-xs text-fg-secondary hover:bg-hover max-md:min-h-11 ${focusRing}`}>
+              {r}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>How did this run do?</span>
+          <button type="button" aria-label="Good" onClick={() => void send(true, ["Good"])} className={`${buttonClass("secondary", "sm")} w-8 px-0`}><Ico><ThumbsUpIcon /></Ico></button>
+          <button type="button" aria-label="Not good" onClick={() => setSaid("bad")} className={`${buttonClass("secondary", "sm")} w-8 px-0`}><Ico><ThumbsDownIcon /></Ico></button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function TimeAt({ iso }: { iso: string }) {

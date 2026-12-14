@@ -416,6 +416,18 @@ export const localApi = {
     request<RunLocal>(`/api/runs/${enc(runId)}/local/held`, { method: "POST", body: JSON.stringify({ keep, drop }) }),
   sendLink: () => request<{ sent: boolean; to: string }>("/api/local-runs/send-link", { method: "POST", body: "{}" }),
   askAdmin: () => request<{ sent: boolean; to: string }>("/api/local-runs/ask-admin", { method: "POST", body: "{}" }),
+  /** "How did this run do?", read by Learning beside how the pull request turns out. */
+  rate: (runId: string, good: boolean, reasons: string[]) =>
+    request<unknown>(`/api/runs/${enc(runId)}/local/rating`, { method: "POST", body: JSON.stringify({ good, reasons }) }),
+  /** Whether the server takes ratings: a GET answers 404 where the route doesn't exist, 405 where it does. */
+  canRate: async (runId: string): Promise<boolean> => {
+    try {
+      await request<unknown>(`/api/runs/${enc(runId)}/local/rating`);
+      return true;
+    } catch (e) {
+      return e instanceof ApiError && e.status !== 404 && e.status !== 501;
+    }
+  },
   forYou: () => maybe(request<LocalForYou>("/api/local-runs/foryou").then(shaped<LocalForYou>((f) => Array.isArray(f.running) && Array.isArray(f.elsewhere)))),
   learning: () => maybe(request<LocalLearning>("/api/local-runs/learning").then(shaped<LocalLearning>((l) => !!l.cloud && !!l.local && Array.isArray(l.by_machine)))),
   notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications").then(shaped<LocalNotify>((n) => !!n.grid && !!n.quiet)).then((n) => ({ ...n, version: n.version ?? 0 }))),
