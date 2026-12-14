@@ -123,6 +123,12 @@ test('an unknown page gets the 404 page', async ({ page }) => {
   const res = await page.goto('/plugins/no-such-page/');
   expect(res?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'This page does not exist' })).toBeVisible();
+  // The crew is drawn, the address asked for is named, and search opens from the page.
+  await expect(page.getByRole('img', { name: /little pixel people/ })).toBeVisible();
+  await expect(page.locator('figcaption')).toContainText('/plugins/no-such-page/');
+  await expect(page.getByRole('link', { name: /Getting started/ })).toHaveAttribute('href', '/getting-started/');
+  await page.getByRole('button', { name: 'Search the docs' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 });
 
 test('pages offer Markdown, and agents can ask for it', async ({ page, request }) => {
