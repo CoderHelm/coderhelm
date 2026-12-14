@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, ApiError, TEAM_MOVED, TWO_FACTOR_REQUIRED, movedUrl, type SignInSenders, type UsageInfo, type Banner, type TeamInfo } from "@/lib/api";
 import { DAILY_LIMITS_CHANGED } from "@/components/daily-limits";
-import { pushToDataLayer } from "@/lib/gtm";
 import { formatTokens, formatWhenLocal, limitName, limitPct, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
 import { TokenMeters } from "@/components/token-meters";
 import { usePluginsFlag } from "@/hooks/use-plugins-flag";
@@ -48,6 +47,7 @@ import type { MyTwoFactor } from "@/lib/api";
 import { securityApi } from "@/lib/security";
 import { pageWidthClass } from "./page";
 import { SETUP_CHANGED, badgeCount, badgeText, setupApi } from "@/lib/setup";
+import { analyticsAllowed, openCookieChoice } from "@/components/google-analytics";
 
 /** Sign out everywhere the same way: end the session, then the sign-in screen. */
 async function signOut() {
@@ -420,7 +420,6 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
           return;
         }
         setUser(u);
-        pushToDataLayer({ event: "identify", user_id: u.user_id, team_id: u.team_id });
         await loadTwoFactor();
         setAuthChecked(true);
         // Hosted read the usage already, on the way.
@@ -512,7 +511,6 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
       }
       await loadTwoFactor();
       setUser(u);
-      pushToDataLayer({ event: "identify", user_id: u.user_id, team_id: u.team_id });
       if (isSelfHosted()) api.getUsage().then(setUsage).catch(() => {});
       api.getBanners().then((r) => setBanners(r.banners)).catch(() => {});
       api.listTeams().then((r) => setTeams(r.teams)).catch(() => {});
@@ -1998,6 +1996,12 @@ function AuthScreen({ onAuth }: { onAuth: (user: User) => void }) {
               <a href={`${site}/terms`} className="hover:text-fg-muted transition-colors">Terms</a>
               <span>·</span>
               <a href={`${site}/privacy`} className="hover:text-fg-muted transition-colors">Privacy</a>
+              {analyticsAllowed() && (
+                <>
+                  <span>·</span>
+                  <button type="button" onClick={openCookieChoice} className="hover:text-fg-muted transition-colors cursor-pointer">Cookie settings</button>
+                </>
+              )}
             </div>
           )}
         </div>

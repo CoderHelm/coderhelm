@@ -46,6 +46,15 @@ export function Inline({ text }: { text: string }) {
   );
 }
 
+/** A heading's link anchor: its words without the section number ("10. Cookies" is "cookies"). */
+export function headingId(text: string): string {
+  return text
+    .replace(/^\d+(\.\d+)*\.?\s+/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 export function MarkdownDoc({ source }: { source: string }) {
   const blocks = source.trim().split(/\n{2,}/);
   const out: ReactNode[] = [];
@@ -55,8 +64,8 @@ export function MarkdownDoc({ source }: { source: string }) {
       const level = h[1].length;
       const text = <Inline text={h[2]} />;
       if (level === 1) out.push(<h1 key={i} className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">{text}</h1>);
-      else if (level === 2) out.push(<h2 key={i} className="mt-12 text-xl font-semibold text-text-primary">{text}</h2>);
-      else out.push(<h3 key={i} className="mt-8 text-base font-semibold text-text-primary">{text}</h3>);
+      else if (level === 2) out.push(<h2 key={i} id={headingId(h[2])} className="mt-12 scroll-mt-24 text-xl font-semibold text-text-primary">{text}</h2>);
+      else out.push(<h3 key={i} id={headingId(h[2])} className="mt-8 scroll-mt-24 text-base font-semibold text-text-primary">{text}</h3>);
       return;
     }
     if (b.startsWith("- ")) {

@@ -78,6 +78,17 @@ test.describe("phone", () => {
     await page.waitForTimeout(300);
   }
 
+  // The overview's first screen as a phone draws it, down to the headline's
+  // card with the bar of groups, for the home page on phones.
+  test("phone-prs-overview: what can be merged, what is stuck and on whom", async ({ page }) => {
+    await mockOverview(page, "normal");
+    await skipLanding(page);
+    await page.goto("/prs/overview");
+    await expect(page.getByTestId("overview-headline")).toBeVisible();
+    await page.addStyleTag({ content: "[data-testid=phone-bar]{display:none!important}" });
+    await capture(page, "phone-prs-overview", undefined, (await bottomOf(page.getByTestId("overview-headline"))) + 16);
+  });
+
   test("phone-prs: the Pull requests list above the bottom bar", async ({ page }) => {
     await mockOverview(page, "normal");
     await skipLanding(page);

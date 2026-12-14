@@ -146,13 +146,21 @@ function WeeklyChart({ k }: { k: OverviewKept }) {
         )}
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted" aria-hidden="true">
-        <li className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: SERIES.first }} /> People
+        {/* Square keys, drawn like the bars they explain. */}
+        <li className="inline-flex items-center gap-1.5" data-testid="kept-key">
+          <span className="h-2.5 w-2.5 shrink-0" style={{ background: SERIES.first }} /> People
         </li>
-        <li className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: SERIES.second }} /> CoderHelm
+        <li className="inline-flex items-center gap-1.5" data-testid="kept-key">
+          <span className="h-2.5 w-2.5 shrink-0" style={{ background: SERIES.second }} /> CoderHelm
         </li>
-        {firstOpen >= 0 && <li>Lighter: still settling, the last {k.window_days} days</li>}
+        {firstOpen >= 0 && (
+          <li className="inline-flex items-center gap-1.5" data-testid="kept-key">
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
+              <rect x="0.5" y="0.5" width="9" height="9" fill={SERIES.first} fillOpacity={0.55} stroke={SERIES.first} strokeDasharray="2 2" />
+            </svg>
+            Still settling, the last {k.window_days} days
+          </li>
+        )}
         {n < 61 && <li data-testid="kept-measured">Not measured before {dayWords(k.measured_from, true)}</li>}
       </ul>
       {w && (
@@ -315,7 +323,7 @@ export function Kept({ o }: { o: PrsOverview }) {
             )}
             {k.ai && (
               <p className="mt-1 text-sm text-fg" data-testid="kept-ai">
-                <span className="mr-1.5 inline-block h-2 w-2 rounded-sm align-middle" style={{ background: SERIES.second }} aria-hidden="true" />
+                <span className="mr-1.5 inline-block h-2 w-2 align-middle" style={{ background: SERIES.second }} aria-hidden="true" />
                 {k.ai.text}
               </p>
             )}

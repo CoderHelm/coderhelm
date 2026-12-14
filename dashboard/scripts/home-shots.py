@@ -45,6 +45,21 @@ JOBS = {
     "phone-token-limits": ("phone-token-limits.png", "phone"),
     "phone-token-prices": ("phone-token-prices.png", "phone"),
     "phone-prs": ("phone-prs.png", "phone"),
+    "phone-prs-aging": ("phone-prs-aging.png", "phone"),
+    # The home page's desktop pictures as a phone draws them, served at
+    # narrow widths (LANDING_PHONE=1, landing-shots-kit.ts).
+    "narrow-run": ("narrow-run-activity.png", "phone"),
+    "narrow-review": ("narrow-review-findings.png", "phone"),
+    "narrow-alert": ("narrow-alert.png", "phone"),
+    "narrow-release": ("narrow-release.png", "phone"),
+    "narrow-chat": ("narrow-chat.png", "phone"),
+    "narrow-app-map": ("narrow-app-map.png", "phone"),
+    "narrow-prs": ("narrow-prs.png", "phone"),
+    "narrow-foryou": ("narrow-foryou.png", "phone"),
+    "narrow-navigator": ("narrow-navigator-board.png", "phone"),
+    "narrow-learning": ("narrow-learning.png", "phone"),
+    "phone-prs-kept": ("phone-prs-kept.png", "phone"),
+    "phone-prs-overview": ("phone-prs-overview.png", "phone"),
     "phone-merge": ("phone-merge.png", "phone"),
 }
 

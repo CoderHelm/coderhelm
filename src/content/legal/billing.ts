@@ -1,18 +1,18 @@
 // What the terms and the privacy policy say about paid plans. Applied only
 // when pricing is live (../flags.ts); until then both read as they always did.
 
-const UPDATED = "December 12, 2026";
+const UPDATED = "December 13, 2026";
 
 // Replaces section 6 ("Usage & Fair Use": free of charge, future pricing).
 const TERMS_SECTION_6 = `## 6. Plans, Billing & Refunds
 
 ### 6.1 Plans
 
-The hosted Service has a Free plan and a paid Team plan, each priced per team, not per person. The current prices and what each plan includes are at coderhelm.com/pricing. The Free plan has monthly limits on active repositories, runs and pull request reviews, counted per calendar month in UTC; work over a limit waits until the next month or until the team upgrades. Running the software yourself under its license is free and is never billed by us. The optional relay for self-hosted installs (CoderHelm's hosted address, GitHub App, Jira app or email used from your install) is billed per install as the pricing page describes; if it isn't paid, only the relay stops.
+The hosted Service has a Free plan and a paid Team plan, each priced per team, not per person. Team is $99 a month, or $948 a year, plus tax where it applies. The current prices and what each plan includes are at coderhelm.com/pricing. The Free plan has monthly limits on active repositories, runs and pull request reviews, counted per calendar month in UTC; work over a limit waits until the next month or until the team upgrades. Running the software yourself under its license is free and is never billed by us. The optional relay for self-hosted installs (CoderHelm's hosted address, GitHub App, Jira app or email used from your install) is $19 a month per install, with the first 30 days free, and is included for teams on Team; if it isn't paid, only the relay stops and the install keeps working.
 
 ### 6.2 Model Usage
 
-You connect your own model provider: an Anthropic API key, or Amazon Bedrock when self-hosted. Your provider bills you directly for model usage. We don't charge for it or mark it up.
+As section 4 says, you connect your own model provider and it bills you directly for model usage. Our plans never include, charge for or mark up model usage.
 
 ### 6.3 Payment
 
@@ -40,7 +40,7 @@ Paid plans have no usage limits. If a team's use is far beyond ordinary use, we 
 `;
 
 const STRIPE_ROW =
-  "| Stripe | Payments, invoices and tax calculation for paid plans | Billing name, email and address, tax ID, and card details (held by Stripe; we keep only the card's brand, last four digits and expiry) |";
+  "| Stripe | Payments, invoices and tax calculation for paid plans | Billing name, email and address, tax ID, and card details (held by Stripe; we keep only the card's brand, last four digits and expiry) | United States |";
 
 function updated(body: string): string {
   return body.replace(/\*\*Last updated:\*\* [^\n]+/, `**Last updated:** ${UPDATED}`);
@@ -54,7 +54,7 @@ export function termsWithBilling(body: string): string {
 }
 
 export function privacyWithBilling(body: string): string {
-  const anchor = "| Atlassian (Jira) |";
+  const anchor = "| Google (Analytics) |";
   const at = body.indexOf(anchor);
   if (at < 0) throw new Error("privacy: sub-processor table not found");
   const lineEnd = body.indexOf("\n", at);

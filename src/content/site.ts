@@ -99,7 +99,7 @@ export const SITE = {
   sameAs: ["https://github.com/CoderHelm"],
   ctaNote: "CoderHelm is in open beta. Sign up and bring your own Anthropic API key.",
   updated: "2026-11-20",
-  updatedLabel: "November 20, 2026",
+  updatedLabel: "December 13, 2026",
   year: 2026,
 } as const;
 
@@ -162,7 +162,7 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "How long they have been open", text: "One row per group and one dot per open pull request at its age, in the same colours as the groups, with how long most pull requests take to merge here. Hover a dot for its title, or click it to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
+            { title: "How long they have been open", text: "One row per group and one mark per open pull request at its age, in the group's own shape and colour, with a dashed line at how long most pull requests take to merge here. Hover a mark for its title, or click it to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
             { title: "Pull requests overview", text: "What can be merged right now and what is stuck, in one sentence, then each group with its pull requests, who has to act, how long they have waited and what to do. Below it: what was forgotten, and insights on what changed, why and what would help.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsOverview" },
             { title: "Merged and kept", text: "The one number to watch: how many pull requests a week merge and stay merged, not reverted or fixed within 21 days, whether that changed, and how much of it CoderHelm wrote. Click a week to see what merged, and what was undone first.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsKept" },
             { title: "Pull requests list", text: "Every open pull request grouped by whose turn it is, with one sentence on what it needs and from whom. Open one for its path to merge, where its time went and its timeline. Saved views and keyboard shortcuts keep it quick.", href: `${SITE.docsUrl}/getting-started/pull-requests/`, shot: "homePrs" },
@@ -268,7 +268,7 @@ const home: Page = {
         {
           type: "cards",
           items: [
-            { title: "Where tokens went", text: "Today for an example team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
+            { title: "Paused at its limit, resumed in one click", text: "Today for an example team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
           ],
         },
       ],
@@ -348,7 +348,7 @@ const home: Page = {
       blocks: [
         {
           type: "p",
-          text: "Self hosted, your code, tickets, logs and model calls stay in your account. The install guide sets it up from your browser and checks each step against your install as it runs.",
+          text: "Self hosted, your code, tickets, logs and model calls stay in your AWS account. The install guide sets it up from your browser and checks each step against your install as it runs.",
         },
         {
           type: "table",
@@ -1239,7 +1239,7 @@ const security: Page = {
   navLabel: "Trust",
   title: "Security and data handling",
   description:
-    "How CoderHelm handles your code and data: changes on its own branch, builds in a sandbox with no credentials, read only data access, KMS encrypted secrets, signed webhooks and team roles.",
+    "How CoderHelm handles your code and data: your own model key, changes on its own branch, builds in a sandbox with no credentials, read only data access, KMS encryption, team roles, and what passes through CoderHelm when you self-host.",
   h1: "Security and data handling",
   lede:
     "Every guard on this page is enforced by the platform itself, so it holds whatever the model writes.",
@@ -1253,13 +1253,22 @@ const security: Page = {
         {
           type: "list",
           items: [
-            "CoderHelm reads your repository through the GitHub App, only on the repositories you install it on",
-            "It does not git clone your repository; source is fetched when a run needs it",
-            "Your build, lint and tests run in a separate container that holds no credentials; the copy of the source it uses is deleted after the build (one day at most)",
-            "The code graph keeps symbol names and references, not your source files",
-            "The app map keeps names, paths and short descriptions, never your source files",
+            "CoderHelm reads your repositories through its GitHub App, only the ones you install it on, and only with the permissions you grant",
+            "Your build, lint and tests run in a separate sandbox that holds no credentials; the copy of the source it uses is deleted within one day",
+            "CoderHelm keeps no copies of your repositories. It keeps what you need to see its work: each run's log (with likely secrets masked), its pull requests and reviews, Chat, memories, and a code graph and app map of names, paths and references, not whole files",
             "Every change goes on a `coderhelm/` branch and arrives as a pull request; a pull request CoderHelm wrote never merges without a person's approval",
+            "Your content is never used to train AI models",
           ],
+        },
+      ],
+    },
+    {
+      id: "models",
+      heading: "Your model provider",
+      blocks: [
+        {
+          type: "p",
+          text: "Model calls go to your own provider under your own account: an Anthropic API key on CoderHelm cloud, or Amazon Bedrock in your AWS account when you self-host. CoderHelm doesn't pay for or resell model use. A hosted team's key is encrypted with AWS KMS and sealed again with a key tied to the team, and only its last four characters are ever shown.",
         },
       ],
     },
@@ -1270,25 +1279,56 @@ const security: Page = {
         {
           type: "cards",
           items: [
-            { title: "Encrypted with AWS KMS", text: "Stored tokens, keys and connection details are encrypted with AWS KMS. Data source secrets carry your team in the encryption context, so they cannot be read for another team." },
+            { title: "Encrypted with AWS KMS", text: "Databases and stored files are encrypted at rest with KMS keys, and traffic with TLS 1.2 or newer. Tokens, keys and connection details are sealed with KMS too; data source secrets carry your team in the encryption context, so they cannot be opened for another team." },
             { title: "Signed webhooks", text: "GitHub webhooks are checked with HMAC and SNS messages by signature before anything runs." },
-            { title: "Team scoped", text: "Every request is scoped to your team, and roles (owner, admin, billing, member, viewer) decide who can change what." },
+            { title: "Team scoped", text: "Every request is scoped to your team. Roles (owner, admin, billing, member, viewer, reader) and custom roles decide who can see and change what." },
             { title: "Sign in your way", text: "Email and password, Google, GitHub or Microsoft. A team can add its own Okta: an admin sets it up in Settings, and on CoderHelm's cloud each email domain is proved with a DNS record first. Okta signs in only the person who linked that Okta account, never anyone matched by email." },
             { title: "Two-factor sign-in", text: "Each person has one second factor, asked for after a password, Google, GitHub, Microsoft or Okta alike. A team's admins can require it: people without one see only a setup screen until they set it up." },
             { title: "Read only data sources", text: "Database, API and log lookups are read only, enforced at several independent points.", href: "/data-sources/" },
+            { title: "Audit log", text: "Admins see who did what: plugin runs, approvals, role and setting changes. Support staff can look at your team only while an admin grants it, for 24 hours, 72 hours or 7 days, read only, and every read is logged." },
+          ],
+        },
+      ],
+    },
+    {
+      id: "self-hosted",
+      heading: "Self-hosted and the relay",
+      blocks: [
+        {
+          type: "list",
+          items: [
+            "Self-hosted, CoderHelm runs in your AWS account and your data stays there. CoderHelm the company has no role in your account and no way to sign in to your install",
+            "Fully private, no GitHub, Jira or app traffic goes through CoderHelm",
+            "With the relay (a coderhelm.com address, CoderHelm's GitHub App, Jira app, other apps or email through CoderHelm), only what each part needs passes through, checked and signed; events are held only while a forward is retried, at most 24 hours. [What CoderHelm sees](https://docs.coderhelm.com/self-host/hybrid/#trust-model) lists every part",
+            "A coderhelm.com address sends no traffic through CoderHelm: visitors go straight to your CloudFront. CoderHelm stores only the name, your CloudFront address and the two DNS record values, and the certificate stays in your AWS account",
+          ],
+        },
+      ],
+    },
+    {
+      id: "build",
+      heading: "How CoderHelm is built and run",
+      blocks: [
+        {
+          type: "list",
+          items: [
+            "CoderHelm cloud runs in AWS in the United States (us-east-1); the website, docs and dashboard sit behind AWS WAF",
+            "CoderHelm's AWS account keeps an audit trail of every API call that can't be changed or deleted for a year, with threat detection",
+            "Both repositories are public, with CodeQL code scanning, Dependabot security updates and GitHub secret scanning",
+            "Every release is signed, and a self-hosted install checks the signature before it updates",
           ],
         },
       ],
     },
     {
       id: "data",
-      heading: "What is stored",
+      heading: "Your data, in writing",
       blocks: [
         {
           type: "p",
-          text: "Model calls go to Anthropic through your team's own API key. The [privacy policy](/privacy/) lists every sub processor, what it receives and how long each kind of data is kept.",
+          text: "The [privacy policy](/privacy/) lists what is stored, every sub-processor, how long each kind of data is kept, the cookies our sites use and how to delete a team. A Data Processing Agreement is available on request.",
         },
-        { type: "p", text: "Report a vulnerability to security@coderhelm.com." },
+        { type: "p", text: "Report a vulnerability to [support@coderhelm.com](mailto:support@coderhelm.com?subject=Security%20report) with \"Security report\" in the subject. How to report one is in the [Acceptable Use Policy](/acceptable-use/#reporting)." },
       ],
     },
   ],
@@ -1515,7 +1555,7 @@ const selfHost: Page = {
     "Run all of CoderHelm in your own AWS account, installed from your browser: AWS quick create, your GitHub App in one click, a model access check, your own domain and checks for every step.",
   h1: "Self-host",
   lede:
-    "Your code, tickets, logs and model calls never pass through CoderHelm's account. The install guide sets it up from your browser, and the install keeps checking itself after that.",
+    "Your code, runs, logs and model calls stay in your AWS account. Fully private, nothing passes through CoderHelm. With hybrid, GitHub and Jira events pass through CoderHelm in transit and are never stored. The install guide sets it up from your browser, and the install keeps checking itself after that.",
   heroCta: { label: "Open the install guide", href: SITE.installUrl },
   sections: [
     {
@@ -1539,7 +1579,7 @@ const selfHost: Page = {
         },
         {
           type: "p",
-          text: "The guide talks to AWS, GitHub and your own install, and counts anonymous page views with Google Analytics. Nothing you type and nothing about your install is sent to CoderHelm or Google.",
+          text: "The guide talks to AWS, GitHub and your own install. If you accept analytics cookies, it also counts page views with Google Analytics. Nothing you type and nothing about your install is sent to CoderHelm or Google.",
         },
         {
           type: "p",
@@ -1772,7 +1812,7 @@ const openPullRequests: Page = {
           type: "p",
           text: "The overview starts with one sentence: how many pull requests can be merged right now and how many are stuck. Below it, every open pull request is in one group, the biggest lever first: ready to merge, an answer CoderHelm needs, then has conflicts, checks failing, changes asked for and waiting for a review. Each group says why, names its pull requests with who has to act and how long they have waited, and what to do. Ready to merge always says who approved it, or that nobody did. The groups add up to every open pull request, and each one opens the list at exactly those.",
         },
-        { type: "shot", shot: "homePrsAging", caption: "How long the open pull requests of an example team have been open: one row per group, one dot each, and how long most take to merge here." },
+        { type: "shot", shot: "homePrsAging", caption: "How long the open pull requests of an example team have been open: one row per group, one mark each in its group's shape, and how long most take to merge here." },
       ],
     },
     {
@@ -1945,7 +1985,7 @@ const tokenLimits: Page = {
             "The app map rebuilds once after merges settle, not on every push, and shows what a rebuild costs.",
           ],
         },
-        { type: "shot", shot: "homeTokenLimits", caption: "Where tokens went, today, for an example team: the app map is paused at its daily limit and ticket runs have a limit the team set." },
+        { type: "shot", shot: "homeTokenLimits", caption: "Today for an example team: the app map is paused at its daily limit and ticket runs have a limit the team set." },
       ],
     },
     {
@@ -1970,7 +2010,7 @@ const tokenLimits: Page = {
           type: "p",
           text: "Admins can look at today, the last 7 days, this month or an earlier one. Spend is split by feature and by model, and the runs and pull requests that spent most are listed by name. The dollars are an estimate from Anthropic's published prices, and the page shows the tokens, the price and the cost for each model.",
         },
-        { type: "shot", shot: "homeTokenPrices", caption: "How this is worked out, for an example team: each model's tokens, its price per million and its cost, down to the total." },
+        { type: "shot", shot: "homeTokenPrices", caption: "Each model's tokens for an example team, its price per million and its cost, down to the total." },
         {
           type: "actions",
           items: [
@@ -2006,6 +2046,8 @@ export type Plan = {
   // The price as shown: monthly, and for Team the annual alternative.
   price: string;
   priceNote: string;
+  // The period beside the figure, such as "/ month".
+  per?: string;
   annualPrice?: string;
   annualNote?: string;
   tagline: string;
@@ -2035,9 +2077,10 @@ export const PLANS: Plan[] = [
     id: "team",
     name: "Team",
     price: "$99",
-    priceNote: "a month, plus tax where it applies",
+    per: "/ month",
+    priceNote: "Plus tax where it applies",
     annualPrice: "$79",
-    annualNote: "a month, billed $948 yearly, plus tax where it applies",
+    annualNote: "Billed $948 yearly, plus tax where it applies",
     tagline: "For teams that use it every day",
     badge: PRICING_LIVE ? undefined : "Coming soon",
     features: [

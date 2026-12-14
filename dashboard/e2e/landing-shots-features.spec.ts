@@ -1,8 +1,9 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { bottomOf, capture, prepare, SHOTS_DIR } from "./landing-shots-kit";
+import { bottomOf, capture, captureArea, captureInside, prepare, SHOTS_DIR, topOf } from "./landing-shots-kit";
 import { learningFixture, learningHealthFixture, outcomeLessonsFixture, strategyBoardFixture } from "./wide-data/learning";
 import { openCourse } from "./navigator-data";
 import { mockOverview } from "./prs-overview-mock";
+import { overview } from "./prs-overview-data";
 import { SITE } from "./spend-data";
 import { mockSpendApi } from "./spend-mock";
 
@@ -45,27 +46,66 @@ test("navigator-give: give a ticket, start after another merges", async ({ page 
   await capture(page, "navigator-give", sheet);
 });
 
-// How long the open pull requests have been open: one row per group, one dot
-// per pull request, and how long most take to merge.
-test("prs-aging: how old every open pull request is", async ({ page }) => {
-  await mockOverview(page, "normal");
-  await page.goto("/prs/overview");
-  await expect(page.getByTestId("overview-ages")).toBeVisible();
-  const panel = page.getByTestId("overview-ages");
-  await panel.scrollIntoViewIfNeeded();
-  await capture(page, "prs-aging", panel);
-});
+// How long the open pull requests have been open: one row per group, one mark
+// per pull request in its group's shape, and how long most take to merge. The
+// chart's card alone, inside its border: the site's frame is its one edge and
+// the site's caption says its title. Phones get the chart as a phone draws it.
+// The same pull requests at ages a busy team's would have: young ones in
+// review and checks, a few days for most, and the forgotten ones months old.
+const HOURS: Record<string, number[]> = {
+  ready: [3, 20, 30, 52, 70],
+  review: [1.5, 4, 9, 18, 26, 40, 60, 90, 130],
+  conflicts: [50, 120, 200, 260],
+  checks_failing: [2, 11, 36],
+  changes: [16, 110],
+  checks_running: [0.6],
+  draft: [100, 300],
+  forgotten: [960, 1180, 1320, 1550, 1800, 2050],
+};
+const spreadAges = () => {
+  const o = overview("normal");
+  const seen: Record<string, number> = {};
+  o.ages.dots = o.ages.dots.map((d) => {
+    const i = (seen[d.status] = (seen[d.status] ?? -1) + 1);
+    const h = HOURS[d.status];
+    return h ? { ...d, age_secs: Math.round(h[i % h.length] * 3600) } : d;
+  });
+  return o;
+};
+
+for (const [prefix, width] of [["", 1440], ["phone-", 390]] as const) {
+  test(`${prefix}prs-aging: how old every open pull request is`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 2400 });
+    await mockOverview(page, spreadAges);
+    await page.goto("/prs/overview");
+    const card = page.getByTestId("ages-card");
+    await expect(card).toBeVisible();
+    // Every mark is drawn in the shape its legend shows.
+    const marks = await card.getByTestId("age-dot").evaluateAll((els) => els.map((el) => `${el.getAttribute("data-status")}:${el.querySelector("[data-shape]")?.getAttribute("data-shape")}`));
+    const keys = await card.locator("[data-legend-status]").evaluateAll((els) => els.map((el) => `${el.getAttribute("data-legend-status")}:${el.querySelector("[data-shape]")?.getAttribute("data-shape")}`));
+    for (const m of new Set(marks)) expect(keys, `legend has ${m}`).toContain(m);
+    await captureInside(page, `${prefix}prs-aging`, card);
+  });
+}
 
 // The overview's headline figure: merged and kept a week, people and
-// CoderHelm stacked, the settling weeks lighter, and its two supporting cards.
-test("prs-kept: merged and kept, a week", async ({ page }) => {
-  await mockOverview(page, "normal");
-  await page.goto("/prs/overview");
-  const panel = page.getByTestId("overview-kept");
-  await expect(panel).toBeVisible();
-  await panel.scrollIntoViewIfNeeded();
-  await capture(page, "prs-kept", panel);
-});
+// CoderHelm stacked, the settling weeks lighter, and its two supporting cards,
+// with the page's own padding on every side. The heading is left out: the
+// site's caption says it.
+// Taken at a laptop's width, so its words stay readable in the site's
+// half-width column, and as a phone draws it for phones.
+for (const [prefix, width] of [["", 1100], ["phone-", 390]] as const) {
+  test(`${prefix}prs-kept: merged and kept, a week`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 2400 });
+    await mockOverview(page, "normal");
+    await page.goto("/prs/overview");
+    const panel = page.getByTestId("overview-kept");
+    await expect(panel).toBeVisible();
+    await panel.evaluate((el) => ((el.firstElementChild as HTMLElement).style.display = "none"));
+    await panel.scrollIntoViewIfNeeded();
+    await captureArea(page, `${prefix}prs-kept`, panel, await topOf(panel), await bottomOf(panel), prefix ? 16 : 24);
+  });
+}
 
 // The Strategies and earned budget board on the Learning page.
 const row = (key: string, label: string, over: Record<string, unknown> = {}) => ({
@@ -149,9 +189,9 @@ test("learning: is CoderHelm getting better, per agent and per week", async ({ p
     return json(route, { error: "Not mocked" }, 404);
   });
   await page.goto("/learning");
-  await expect(page.getByTestId("weekly-chart")).toBeVisible();
-  // Ends under the weekly chart's card, a whole card.
-  await capture(page, "learning", undefined, (await bottomOf(page.getByTestId("weekly-chart").locator("xpath=.."))) + 24);
+  await expect(page.getByTestId("trend-chart")).toBeVisible();
+  // Ends under the chart's card, a whole card.
+  await capture(page, "learning", undefined, (await bottomOf(page.getByTestId("trend"))) + 24);
 });
 
 // Where tokens went, on Today: one feature paused at its daily limit, one on a
@@ -169,11 +209,11 @@ test.describe("token limits", () => {
         await page.getByRole("option", { name: "Today" }).click();
       } else await where.getByRole("button", { name: "Today", exact: true }).click();
       await expect(where.getByText("Paused at $25")).toBeVisible();
-      await capture(page, `${prefix}token-limits`, where);
+      await captureInside(page, `${prefix}token-limits`, where);
       // Back to the dashboard's own colors: the picture before mirrored them.
       await page.reload();
       await where.getByText("How this is worked out").click();
-      await capture(page, `${prefix}token-prices`, where.locator("details"));
+      await captureInside(page, `${prefix}token-prices`, where.locator("details"));
     });
   }
 });

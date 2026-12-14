@@ -327,6 +327,48 @@ test("an older backend's answer reads as not served yet, never a broken page", a
   await expect(page.getByTestId("overview-not-served")).toBeVisible();
 });
 
+test("the age chart's legend matches its marks: the same shape in the same colour, for every group drawn", async ({ page }) => {
+  await open(page, "normal");
+  const card = page.getByTestId("ages-card");
+  await expect(card.getByTestId("age-dot").first()).toBeAttached();
+  // Each mark and each legend key as "<status> <shape> <colour>".
+  const read = (loc: import("@playwright/test").Locator, attr: string) =>
+    loc.evaluateAll(
+      (els, a) =>
+        els.map((el) => {
+          const s = el.querySelector("[data-shape]")!;
+          return [el.getAttribute(a)!, `${s.getAttribute("data-shape")} ${getComputedStyle(s).color}`] as const;
+        }),
+      attr,
+    );
+  const marks = await read(card.getByTestId("age-dot"), "data-status");
+  const keys = new Map(await read(card.locator("[data-legend-status]"), "data-legend-status"));
+  expect(marks.length).toBeGreaterThan(0);
+  for (const [status, mark] of marks) expect(keys.get(status), `${status}'s legend`).toBe(mark);
+  // The bar's key is the bar's own segment colour.
+  const bar = page.getByTestId("overview-bar");
+  const segs = await bar.locator("[aria-hidden=true] > div").evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+  const swatches = await bar.locator("[data-swatch]").evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+  expect(swatches).toEqual(segs);
+});
+
+for (const width of [1280, 390]) {
+  test(`the age chart at ${width} wide: marks of the same age sit apart, not on top of each other`, async ({ page }) => {
+    await open(page, "normal", { width, height: 1400 });
+    const card = page.getByTestId("ages-card");
+    await expect(card.getByTestId("age-dot").first()).toBeAttached();
+    const at = await card.locator("[data-testid=age-dot] [data-shape]").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }),
+    );
+    let closest = Infinity;
+    for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) closest = Math.min(closest, Math.hypot(at[i].x - at[j].x, at[i].y - at[j].y));
+    expect(closest).toBeGreaterThanOrEqual(8);
+  });
+}
+
 test("the age chart: every dot names its pull request and opens it, by keyboard too", async ({ page }) => {
   const o = overview("normal");
   await open(page, "normal");

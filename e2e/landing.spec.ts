@@ -34,10 +34,9 @@ for (const width of widths) {
       await page.goto("/");
       const section = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Your sprint in order, and what is stuck" }) });
       await expect(section).toBeVisible();
-      for (const title of ["Give it after another ticket merges", "The board and the forecast", "The order of work", "On a phone, and in Chat"]) {
+      for (const title of ["Mine, the sprint switcher and what is stuck", "Give it after another ticket merges", "The board and the forecast", "The order of work", "On a phone, and in Chat"]) {
         await expect(section.getByText(title, { exact: true })).toBeVisible();
       }
-      await expect(section.getByText("Mine, the sprint switcher and what is stuck.")).toBeVisible();
       // Its pitch has four points, and links to its own page and its docs.
       await expect(section.locator("ul").first().locator("li")).toHaveCount(4);
       await expect(section.getByRole("link", { name: "More about Navigator" })).toHaveAttribute("href", "/navigator/");
@@ -103,8 +102,10 @@ test("each part of the platform has its own screenshot, sized and lazy", async (
 test("every open pull request: the overview, the list and the phone, each linked to its docs", async ({ page }) => {
   await page.goto("/");
   const s = page.locator("#pull-requests");
-  await expect(s.locator("h3")).toHaveText(["Pull requests overview", "Merged and kept", "Pull requests list", "For you", "From your phone"]);
-  await expect(s.getByText("How long they have been open.")).toBeVisible();
+  // Every screen is titled under its picture, the first one too, and no
+  // caption repeats its title as a sentence.
+  await expect(s.locator("h3")).toHaveText(["How long they have been open", "Pull requests overview", "Merged and kept", "Pull requests list", "For you", "From your phone"]);
+  await expect(s.locator("figcaption")).toHaveCount(0);
   await expect(s.locator("ul").first().locator("li")).toHaveCount(5);
   await expect(s.getByRole("link", { name: "Merged and kept" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
   await expect(s.getByRole("link", { name: "More about pull requests" })).toHaveAttribute("href", "/open-pull-requests/");
