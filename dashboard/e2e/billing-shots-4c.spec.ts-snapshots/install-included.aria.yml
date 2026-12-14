@@ -1,0 +1,12 @@
+- heading "Billing for CoderHelm's hosted parts" [level=3]
+- paragraph: Paid by Acme on app.example.com. Included with Team.
+- link "Manage on app.example.com (opens in a new tab)":
+  - /url: https://app.example.com/relay/billing?install=ins_TEST_PROD
+  - text: ""
+  - img
+  - text: ""
+- paragraph:
+  - text: Checked with CoderHelm
+  - time: 2 min ago
+  - text: .
+  - button "Check again"

@@ -1,0 +1,13 @@
+- alertdialog "Apply a coupon":
+  - heading "Apply a coupon" [level=2]
+  - button "Close"
+  - paragraph: The coupon applies to the subscription from its next invoice, and the invoice shows the discount line. Coupons are made in the Stripe Dashboard; paste its id here.
+  - text: Coupon id
+  - textbox "Coupon id":
+    - /placeholder: NONPROFIT50
+    - text: NONPROFIT50
+  - text: Reason
+  - textbox "Reason"
+  - paragraph: Required. Written to the staff audit log and the team's audit log, and emailed to support.
+  - button "Cancel"
+  - button "Apply coupon"

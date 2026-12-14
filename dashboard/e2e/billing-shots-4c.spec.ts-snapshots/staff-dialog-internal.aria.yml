@@ -1,0 +1,9 @@
+- alertdialog "Mark Acme as internal?":
+  - heading "Mark Acme as internal?" [level=2]
+  - button "Close"
+  - paragraph: It is never billed again and has no limits. Its subscription is canceled now with no refund; refund separately if needed.
+  - text: Reason
+  - textbox "Reason"
+  - paragraph: Required. Written to the staff audit log and the team's audit log, and emailed to support.
+  - button "Cancel"
+  - button "Mark internal"

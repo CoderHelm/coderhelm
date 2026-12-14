@@ -1,0 +1,34 @@
+- main:
+  - heading "Support queue" [level=1]
+  - text: 3 need a reply from 6 teams. Every team's tickets, answered here.
+  - searchbox "Search tickets"
+  - group "Show tickets":
+    - button "Needs reply 3" [pressed]
+    - button "Waiting on customer 0"
+    - button "Resolved 0"
+    - button "All 3"
+  - combobox "Filter by plan": Paid only
+  - combobox "Sort": Most urgent first
+  - button "Clear filters"
+  - list "Support queue":
+    - listitem:
+      - link "Can't link Jira":
+        - /url: /admin/tickets/?id=tk_team
+      - paragraph: Acme Dana Lee (admin) 1 message
+      - paragraph: "Dana Lee: It stopped after the last update."
+      - text: Paid Team Needs reply
+      - time: 2 h ago
+    - listitem:
+      - link "Question about a run's plan":
+        - /url: /admin/tickets/?id=tk_annual
+      - paragraph: Hooli Dana Lee (admin) 1 message
+      - paragraph: "Dana Lee: It stopped after the last update."
+      - text: Paid Team, annual Needs reply
+      - time: 5 h ago
+    - listitem:
+      - link "Release notes look odd":
+        - /url: /admin/tickets/?id=tk_internal
+      - paragraph: Initech Dana Lee (admin) 1 message
+      - paragraph: "Dana Lee: It stopped after the last update."
+      - text: Paid Internal Needs reply
+      - time: 6 h ago

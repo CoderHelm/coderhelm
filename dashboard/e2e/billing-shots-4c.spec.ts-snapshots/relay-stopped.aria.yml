@@ -1,0 +1,6 @@
+- main:
+  - heading "Relay billing" [level=1]
+  - paragraph: Stopped
+  - text: /acme-prod\.coderhelm\.com keeps the relay until Jan \d+, \d+, then \d+ more days until Feb \d+, \d+\. Nothing more is charged for it\./
+  - link "Back to work":
+    - /url: /

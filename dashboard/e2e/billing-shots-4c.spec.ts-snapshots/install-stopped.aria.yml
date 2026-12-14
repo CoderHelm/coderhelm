@@ -1,0 +1,37 @@
+- heading "Billing for CoderHelm's hosted parts" [level=3]
+- button "Set up billing"
+- text: "Problem:"
+- paragraph: "CoderHelm's relay is paused for this install: billing isn't set up"
+- paragraph: GitHub events, tokens and email through CoderHelm have stopped; everything else works. Set up billing, or switch each part to your own.
+- paragraph: /Your CoderHelm address stops on Feb 9, \d+\. Move to your own domain or use your CloudFront address, which always works\./
+- list "What stopped, and what to use instead":
+  - listitem:
+    - paragraph: GitHub events and tokens
+    - paragraph: "GitHub events aren't reaching this install, and runs that need GitHub wait. Use your own GitHub App: one switch, as before."
+    - link "Use my own GitHub App":
+      - /url: /settings/system/#hybrid-github
+  - listitem:
+    - paragraph: Email through CoderHelm
+    - paragraph: Email through CoderHelm is paused. Send through your own Amazon SES instead.
+    - link "Send through my Amazon SES":
+      - /url: /settings/emails/
+  - listitem:
+    - paragraph: Jira relay
+    - paragraph: Jira events through CoderHelm stop. Use your own Jira app, or a plain Jira webhook.
+    - link "Set up my own Jira app":
+      - /url: /settings/jira/
+  - listitem:
+    - paragraph: Notion, Confluence and Google Drive sign-ins
+    - paragraph: New sign-ins through CoderHelm are paused; the ones you have keep working until they expire. Register your own app for each.
+    - link "Use my own apps":
+      - /url: /settings/integrations/
+  - listitem:
+    - paragraph: Your coderhelm.com address
+    - paragraph: /It stops on Feb 9, \d+\. Use your own domain, or the CloudFront address\./
+    - link "Use my own domain":
+      - /url: /settings/system/#domain
+- paragraph:
+  - text: Checked with CoderHelm
+  - time: 2 min ago
+  - text: .
+  - button "Check again"

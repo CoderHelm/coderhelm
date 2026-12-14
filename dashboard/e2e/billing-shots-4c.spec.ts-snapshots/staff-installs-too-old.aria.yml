@@ -1,0 +1,18 @@
+- main:
+  - heading "Relay installs" [level=1]
+  - text: Self-hosted installs that use CoderHelm's relay, and who pays for each. Relay billing reaches installs on v1.6.0 or later; older ones are served whatever their state.
+  - searchbox "Search relay installs"
+  - group "Show installs":
+    - button "All 4"
+    - button "Paid or included 1"
+    - button "Free month 1"
+    - button "Stopped or grace 1"
+    - button "Too old for relay billing 1" [pressed]
+  - status: Showing 1 of 4
+  - button "Clear filters"
+  - list "Relay installs":
+    - listitem:
+      - text: initech-ops.coderhelm.com
+      - paragraph: /No billing team Release v1\.4\.2 Since Nov \d+, \d+ d333example\.cloudfront\.net/
+      - text: Too old for relay billing Stopped
+      - button "Change the relay for initech-ops.coderhelm.com"

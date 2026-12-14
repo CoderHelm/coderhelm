@@ -6432,6 +6432,17 @@ export interface SupportTicket {
   last_author_name?: string;
   /** On a self-hosted install: whether the ticket reached CoderHelm's support. */
   coderhelm?: SupportDelivery;
+  /** Staff only, on the hosted service: the team's plan, whether it counts as paid, and when the first reply is due (spec 18). */
+  plan?: SupportPlan;
+}
+
+/** A ticket's plan chip and reply target, as staff see them. */
+export interface SupportPlan {
+  /** "Team", "Team, annual", "Free", "Internal", "Past due", "Paused", "Disputed", "Self-hosted" and the relay labels. */
+  label: string;
+  paid: boolean;
+  /** RFC 3339, UTC. */
+  reply_due_by: string;
 }
 
 /** A self-hosted install's ticket on its way to CoderHelm's support. */
