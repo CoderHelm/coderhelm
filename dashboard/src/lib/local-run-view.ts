@@ -158,7 +158,6 @@ export type Extra =
   | { kind: "compare" }
   | { kind: "note"; text: string }
   | { kind: "nudge" }
-  | { kind: "rate" }
   | { kind: "held" }
   | { kind: "refused" };
 
@@ -596,7 +595,7 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         here: null,
         outcome: {
           tone: "success", headline: `PR ${pr} opened`, why: `Written on ${mac} and checked on CoderHelm. ${who} is the author; the reviewer and merge watch carry on.`, verified: true,
-          actions: [{ id: "open_pr", label: "Open pull request", primary: true }, { id: "see_review", label: "See the review" }], extras: [{ kind: "rate" }],
+          actions: [{ id: "open_pr", label: "Open pull request", primary: true }, { id: "see_review", label: "See the review" }], extras: [],
         },
         stages: [P(), C("done", `${minutesShort(d.minutes)} on ${who}'s plan`), R("done", recheck(d)), PR("done", `${pr}, ${who} is the author`)],
         progress: null,

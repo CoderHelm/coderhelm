@@ -378,14 +378,29 @@ function shaped<T>(ok: (x: T) => boolean) {
   };
 }
 
+/** Fields the gateway may leave out (serde defaults), filled in once here. */
+function machineOf(m: Machine): Machine {
+  return { ...m, claude_version: m.claude_version ?? "", auth: m.auth ?? "unknown", readiness: m.readiness ?? [], repos: m.repos ?? [], last_seen: m.last_seen ?? "", running: m.running ?? [] };
+}
+
+const SETTINGS_DEFAULTS: PersonSettings = { on: false, repos: [], fixes: "always", limit: "ask", pause_on_low_battery: true, slots: 1, paused: false, version: 0 };
+
+function meOf(m: Me): Me {
+  return { ...m, machines: m.machines.map(machineOf), settings: { ...SETTINGS_DEFAULTS, ...m.settings } };
+}
+
+function runLocalOf(l: RunLocal): RunLocal {
+  return { ...l, progress: l.progress ?? [], gate: l.gate ?? [], rounds: l.rounds ?? [] };
+}
+
 export const localApi = {
-  me: () => request<Me>("/api/local-runs/me").then(shaped<Me>((m) => !!m.team && Array.isArray(m.machines) && !!m.settings)),
+  me: () => request<Me>("/api/local-runs/me").then(shaped<Me>((m) => !!m.team && Array.isArray(m.machines))).then(meOf),
   saveSettings: (s: PersonSettings) =>
     request<PersonSettings>("/api/local-runs/me/settings", { method: "PUT", body: JSON.stringify(s), headers: { "If-Match": String(s.version) } }),
   consent: (requestId: string) => request<ConsentView>(`/api/local-runs/enrol/${enc(requestId)}`),
   answerConsent: (requestId: string, allow: boolean) =>
     request<ConsentView>(`/api/local-runs/enrol/${enc(requestId)}`, { method: "POST", body: JSON.stringify({ allow }) }),
-  machines: () => request<Machine[]>("/api/local-runs/machines").then(shaped<Machine[]>(Array.isArray)),
+  machines: () => request<Machine[]>("/api/local-runs/machines").then(shaped<Machine[]>(Array.isArray)).then((ms) => ms.map(machineOf)),
   pause: (deviceId: string, paused: boolean) =>
     request<Machine>(`/api/local-runs/machines/${enc(deviceId)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   remove: (deviceId: string) => request<unknown>(`/api/local-runs/machines/${enc(deviceId)}`, { method: "DELETE" }),
@@ -393,7 +408,7 @@ export const localApi = {
   savePolicy: (p: LocalRunsPolicy) => request<LocalRunsPolicy>("/api/local-runs/policy", { method: "PUT", body: JSON.stringify(p) }),
   kill: (paused: boolean) => request<unknown>("/api/local-runs/kill", { method: "POST", body: JSON.stringify({ paused }) }),
   /** A run's local side; null when local runs don't apply to it. */
-  run: (runId: string) => maybe(request<RunLocal>(`/api/runs/${enc(runId)}/local`).then(shaped<RunLocal>((l) => Array.isArray(l.progress) && Array.isArray(l.rounds) && Array.isArray(l.gate)))),
+  run: (runId: string) => maybe(request<RunLocal>(`/api/runs/${enc(runId)}/local`).then(shaped<RunLocal>((l) => !!l.run_id && !!l.executor)).then(runLocalOf)),
   where: (runId: string, where: Where) => request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify({ where }) }),
   /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
   start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
@@ -401,12 +416,9 @@ export const localApi = {
     request<RunLocal>(`/api/runs/${enc(runId)}/local/held`, { method: "POST", body: JSON.stringify({ keep, drop }) }),
   sendLink: () => request<{ sent: boolean; to: string }>("/api/local-runs/send-link", { method: "POST", body: "{}" }),
   askAdmin: () => request<{ sent: boolean; to: string }>("/api/local-runs/ask-admin", { method: "POST", body: "{}" }),
-  /** "How did this run do?", read by Learning beside how the pull request turns out. */
-  rate: (runId: string, good: boolean, reasons: string[]) =>
-    request<unknown>(`/api/runs/${enc(runId)}/local/rating`, { method: "POST", body: JSON.stringify({ good, reasons }) }),
   forYou: () => maybe(request<LocalForYou>("/api/local-runs/foryou").then(shaped<LocalForYou>((f) => Array.isArray(f.running) && Array.isArray(f.elsewhere)))),
   learning: () => maybe(request<LocalLearning>("/api/local-runs/learning").then(shaped<LocalLearning>((l) => !!l.cloud && !!l.local && Array.isArray(l.by_machine)))),
-  notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications").then(shaped<LocalNotify>((n) => !!n.grid && !!n.quiet))),
+  notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications").then(shaped<LocalNotify>((n) => !!n.grid && !!n.quiet)).then((n) => ({ ...n, version: n.version ?? 0 }))),
   saveNotify: (n: LocalNotify) =>
     request<LocalNotify>("/api/local-runs/notifications", { method: "PUT", body: JSON.stringify(n), headers: { "If-Match": String(n.version) } }),
 };
