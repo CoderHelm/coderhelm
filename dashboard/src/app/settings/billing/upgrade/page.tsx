@@ -113,7 +113,7 @@ function ForTeam({ me, config }: { me: Me; config: BillingConfig }) {
               </button>
             }
           >
-            <p>Your plan isn't affected.</p>
+            <p>{"Your plan isn't affected."}</p>
           </Callout>
         </div>
       </Page>
@@ -123,7 +123,7 @@ function ForTeam({ me, config }: { me: Me; config: BillingConfig }) {
   if (summary.internal || summary.state === "internal") {
     return (
       <Plain title="This team is internal" testId="checkout-internal">
-        <p>It isn't billed and has no limits.</p>
+        <p>{"It isn't billed and has no limits."}</p>
       </Plain>
     );
   }

@@ -148,7 +148,7 @@ function TaxValue({
   if (!addressReady)
     return <span className="text-fg-muted">Enter your address to see tax</span>;
   if (failed && !preview)
-    return <span className="text-fg-muted">Couldn't work out tax yet</span>;
+    return <span className="text-fg-muted">{"Couldn't work out tax yet"}</span>;
   if (!preview) return <span className="text-fg-muted">Working it out</span>;
   if (preview.tax_note === "reverse_charge") return <span>Reverse charge</span>;
   return <span className="text-numeric">{money(preview.tax)}</span>;
@@ -250,7 +250,7 @@ export function OrderSummary({
       </dl>
       <p className="mt-1 text-xs text-fg-muted">Then {money(then)} plus tax {every(interval)}.</p>
       {preview?.tax_note === "reverse_charge" && (
-        <p className="mt-2 text-xs text-fg-muted">VAT reverse charge: your business accounts for the VAT. It's noted on the invoice.</p>
+        <p className="mt-2 text-xs text-fg-muted">{"VAT reverse charge: your business accounts for the VAT. It's noted on the invoice."}</p>
       )}
       {children && <div className="mt-5">{children}</div>}
       <div className="mt-5 border-t border-line pt-4">

@@ -45,7 +45,7 @@ function ForTeam({ config }: { config: BillingConfig }) {
         <PageHeader title="Replace card" />
         <div className="mt-6 max-w-xl">
           <Callout variant="error" title="We couldn't load billing.">
-            <p>Your plan isn't affected. Reload the page to try again.</p>
+            <p>{"Your plan isn't affected. Reload the page to try again."}</p>
           </Callout>
         </div>
       </Page>
