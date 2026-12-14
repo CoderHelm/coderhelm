@@ -335,7 +335,7 @@ function LocalRunsSettings() {
         </SettingsSection>
 
         <SettingsSection id="sessions" title="Sessions, fixes and versions">
-          <Toggle label="Keep Claude sessions on the machine" help="Off: the session is gone when the run ends. Nothing is ever sent to CoderHelm." on={p.keep_sessions} edit={edit} dirty={form.isDirty("keep_sessions")} onChange={(v) => form.set("keep_sessions", v)} />
+          <SettingsRow label="Claude sessions" help="Never kept. The session is gone when the run ends, and nothing of it is sent to CoderHelm." control={() => <span className="text-sm text-fg-muted">Not kept</span>} />
           <Toggle label="Keep repo copies between runs" help="Faster starts. Copies are deleted when a machine is removed." on={p.keep_clones} edit={edit} dirty={form.isDirty("keep_clones")} onChange={(v) => form.set("keep_clones", v)} />
           <Toggle label="Require disk encryption" help="Machines without it get no tickets, and their owners see why." on={p.require_disk_encryption} edit={edit} dirty={form.isDirty("require_disk_encryption")} onChange={(v) => form.set("require_disk_encryption", v)} />
           <SettingsRow

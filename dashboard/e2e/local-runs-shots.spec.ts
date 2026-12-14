@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockForYou } from "./foryou-data";
 import { openCourse } from "./navigator-data";
+import { skipLanding } from "./needs-data";
 import { LINUX, machine, me, mockLocal, openRunState } from "./local-runs-mock";
 
 // Pictures of the local runs screens at 1440, 1280 and on a phone, from the
@@ -71,6 +72,8 @@ for (const size of Object.keys(SIZES) as Size[]) {
     test("for you", async ({ page }) => {
       await mockForYou(page, "busy", []);
       await mockLocal(page);
+      await page.addInitScript(() => window.localStorage.setItem("coderhelm.foryou.open", JSON.stringify(["sprint", "suggested", "later", "stats"])));
+      await skipLanding(page);
       await page.goto("/foryou");
       await expect(page.getByTestId("fy-local")).toBeVisible();
       await shot(page, "foryou", size);
@@ -84,6 +87,7 @@ for (const size of Object.keys(SIZES) as Size[]) {
     test("for you, not set up", async ({ page }) => {
       await mockForYou(page, "busy", []);
       await mockLocal(page, { me: me({ machines: [] }) });
+      await skipLanding(page);
       await page.goto("/foryou");
       await expect(page.getByTestId("fy-local-banner")).toBeVisible();
       await shot(page, "foryou-not-set-up", size);

@@ -1,0 +1,13 @@
+{
+  "name": "coderhelm",
+  "owner": { "name": "CoderHelm", "url": "https://coderhelm.com" },
+  "description": "CoderHelm for Claude Code: your team's tickets, pull requests, app map and knowledge, and your tickets run on your own machine.",
+  "plugins": [
+    {
+      "name": "coderhelm",
+      "source": "./plugins/coderhelm",
+      "description": "CoderHelm's MCP server, skills for your next step, a ticket's plan, reviews and handoffs, read-only helpers, and the runner for local runs.",
+      "category": "development"
+    }
+  ]
+}

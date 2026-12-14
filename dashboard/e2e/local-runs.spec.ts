@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockForYou, type Sent } from "./foryou-data";
+import { skipLanding } from "./needs-data";
 import { LINUX, machine, me, mockLocal, openRunState } from "./local-runs-mock";
 
 // Local runs: Your machine (install, waiting to connected, the control
@@ -57,7 +58,7 @@ test("a machine that can't take tickets says why and the one line that fixes it"
 test("off by team: a member can ask the admin", async ({ page }) => {
   const db = await mockLocal(page, { role: "member", me: me({ team: { policy_on: false, paused: false }, machines: [] }) });
   await page.goto("/machine");
-  await expect(page.getByTestId("machine-off-by-team")).toContainText("Your team runs tickets in CoderHelm's cloud");
+  await expect(page.getByTestId("machine-off-by-team")).toContainText("Your team runs tickets in CoderHelm’s cloud");
   await page.getByTestId("ask-admin").click();
   await expect(page.getByTestId("machine-off-by-team")).toContainText("Sent to Priya Nair.");
   expect(db.calls.some((c) => c.path === "/api/local-runs/ask-admin")).toBe(true);
@@ -80,19 +81,22 @@ test("consent: the code to match, then Allow", async ({ page }) => {
   await page.goto("/machine/connect?request=req_1");
   await expect(page.getByTestId("consent-code")).toHaveText("4821");
   await page.getByTestId("consent-allow").click();
-  await expect(page.getByTestId("consent-allowed")).toContainText("You're set. Go back to your terminal.");
+  await expect(page.getByTestId("consent-allowed")).toContainText("You’re set. Go back to your terminal.");
 });
 
-async function routeMe(page: Page, body: Record<string, unknown>) {
-  await page.route((url) => url.hostname === "localhost" && url.pathname === "/api/local-runs/me", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }));
+/** For you with its own mock, and local runs answered on top. */
+async function openForYouLocal(page: Page, sent: Sent[], localMe: Record<string, unknown>) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockForYou(page, "busy", sent);
+  await mockLocal(page, { me: localMe });
+  await page.addInitScript(() => window.localStorage.setItem("coderhelm.foryou.open", JSON.stringify(["sprint", "suggested", "later", "stats"])));
+  await skipLanding(page);
+  await page.goto("/foryou");
 }
 
 test("Give to CoderHelm says where the ticket runs, and sends the choice", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
   const sent: Sent[] = [];
-  await mockForYou(page, "busy", sent);
-  await routeMe(page, me());
-  await page.goto("/foryou");
+  await openForYouLocal(page, sent, me());
   await page.getByTestId("fy-ticket").filter({ hasText: "BOOK-112" }).getByTestId("fy-fit").click();
   await page.getByTestId("fy-give").click();
   const sheet = page.getByTestId("fy-give-sheet");
@@ -106,10 +110,7 @@ test("Give to CoderHelm says where the ticket runs, and sends the choice", async
 });
 
 test("Give to CoderHelm without a machine offers Run on my machine (set up)", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await mockForYou(page, "busy", []);
-  await routeMe(page, me({ machines: [] }));
-  await page.goto("/foryou");
+  await openForYouLocal(page, [], me({ machines: [] }));
   await expect(page.getByTestId("fy-local-banner")).toContainText("Run your tickets on your own Claude");
   await page.getByTestId("fy-ticket").filter({ hasText: "BOOK-112" }).getByTestId("fy-fit").click();
   await page.getByTestId("fy-give").click();

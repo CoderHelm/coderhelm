@@ -275,8 +275,9 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     if (/^\/api\/runs\/[^/]+\/local$/.test(p)) return db.local ? json(route, db.local) : json(route, { error: "not found" }, 404);
     if (/^\/api\/runs\/[^/]+\/openspec$/.test(p)) return json(route, OPENSPEC);
     if (/^\/api\/runs\/[^/]+$/.test(p) && db.run) return json(route, db.run);
-    if (p.startsWith("/api/runs/")) return json(route, {}, 404);
-    return json(route, {}, 404);
+    if (p.startsWith("/api/runs/") && db.run) return json(route, {}, 404);
+    // Anything else is another mock's (For you, Navigator), registered before this one.
+    return route.fallback();
   });
   return db;
 }

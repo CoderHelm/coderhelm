@@ -304,6 +304,50 @@ function HowItWorks() {
   );
 }
 
+// Local runs: the pitch and its points on the left, the three steps on the right.
+function OnYourMachine() {
+  const s = section("on-your-machine");
+  const intro = first(s, "p");
+  const points = first(s, "list").items;
+  const steps = first(s, "steps").items;
+  const links = first(s, "actions").items;
+  return (
+    <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
+      <div className={`${wrap} grid gap-10 py-20 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:py-28`}>
+        <div>
+          <H2 s={s} />
+          <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-text-secondary">
+            <Inline text={intro.text} />
+          </p>
+          <Points points={points} />
+          <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
+            {links.map((a, i) => (
+              <GoLink key={a.href} href={a.href} className={i === 0 ? primary : quiet}>
+                {a.label}
+              </GoLink>
+            ))}
+          </div>
+        </div>
+        <ol className="grid self-start">
+          {steps.map((st, i) => (
+            <li key={st.title} className="grid grid-cols-[2.25rem_1fr] gap-x-3 border-t border-line py-6 first:border-t-0 first:pt-0 sm:grid-cols-[3rem_1fr]">
+              <span className="font-serif text-2xl leading-7 text-text-muted" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-[17px] font-semibold leading-7 text-text-primary">{st.title}</h3>
+                <p className="mt-1.5 max-w-xl break-words text-[16px] leading-relaxed text-text-secondary">
+                  <Inline text={st.text} />
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 // The evidence, on white: a real pull request, quoted.
 function ARealOne() {
   const s = section("a-real-one");
@@ -436,6 +480,7 @@ export default function Home() {
       <ShotSection id="rewards" />
       <ShotSection id="token-limits" />
       <HowItWorks />
+      <OnYourMachine />
       <ARealOne />
       <AfterThePullRequest />
       <SelfHost />
