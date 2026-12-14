@@ -1,6 +1,6 @@
 import type { ShotId } from "@/content/types";
 import { SHOTS } from "@/content/shots";
-import { ProductShot, SHOT_FRAME } from "./ProductShot";
+import { fadeClass, ProductShot, SHOT_FRAME } from "./ProductShot";
 
 // A screenshot of the real dashboard. The light pictures made for the home
 // page sit in the same frame there and here, at the same sizes; the dark ones
@@ -13,7 +13,7 @@ export function Shot({ id, caption }: { id: ShotId; caption: string }) {
     <figure className="mx-auto w-full min-w-0 max-w-4xl">
       {light ? (
         <div className={SHOT_FRAME}>
-          <div className={s.fade ? (s.phone ? "sm:[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]" : "[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]") : undefined}>
+          <div className={fadeClass(id)}>
             <ProductShot id={id} sizes="(min-width: 960px) 896px, calc(100vw - 2rem)" />
           </div>
         </div>
