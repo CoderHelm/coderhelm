@@ -24,6 +24,16 @@ const ACTIONS: { value: string; label: string }[] = [
   { value: "draft.stopped", label: "Stops" },
   { value: "draft.published", label: "Publishes" },
   { value: "schedule.cancelled", label: "Cancelled publishes" },
+  { value: "runner_registered", label: "Machines connected" },
+  { value: "runner_revoked", label: "Machines removed" },
+  { value: "local_run_offered", label: "Local runs offered" },
+  { value: "local_run_claimed", label: "Local runs claimed" },
+  { value: "local_run_round", label: "Local fix rounds" },
+  { value: "local_run_finished", label: "Local runs finished" },
+  { value: "local_run_fell_back", label: "Local runs moved to the cloud" },
+  { value: "upload_refused", label: "Uploads refused" },
+  { value: "run_token_call", label: "Run token calls" },
+  { value: "policy_changed", label: "Local run rules changed" },
 ];
 
 export default function AuditPageGated() {

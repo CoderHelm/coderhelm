@@ -413,7 +413,7 @@ export const api = {
       /** Set when their role is one of the team's custom roles. */
       custom_role?: { id: string; name: string } | null;
       /** The team's switches; `plugins` turns plugins on. */
-      flags?: { plugins?: boolean; local_runs?: boolean };
+      flags?: { plugins?: boolean };
       /** An admin of the whole install (the server's PLATFORM_ADMIN_EMAILS). */
       platform_admin?: boolean;
     }>("/api/me"),
@@ -6308,7 +6308,7 @@ export interface AdminTeam {
   active: boolean;
   link: AdminTeamLink;
   /** Team switches; only `plugins` so far. */
-  flags?: { plugins?: boolean; local_runs?: boolean };
+  flags?: { plugins?: boolean };
 }
 
 /** Teams that belong together: the same GitHub installation, Jira site, people or company domain. */

@@ -12,20 +12,17 @@ import { Ico, Pill, Segments, WhereChip } from "@/components/local/parts";
 import { SectionHeading } from "@/components/page";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
-import { useLocalRunsFlag } from "@/hooks/use-local-runs-flag";
 import { localApi, mainMachine, shortMachine, type LocalForYou, type LocalForYouRun, type Me } from "@/lib/local-runs";
 
 const DISMISS = "ch.local.banner.dismissed";
 
 export function useLocalForYou() {
-  const flag = useLocalRunsFlag();
   const [me, setMe] = useState<Me | null>(null);
   const [runs, setRuns] = useState<LocalForYou | null>(null);
   const load = useCallback(() => {
-    if (flag !== "on") return;
     localApi.me().then(setMe).catch(() => {});
     localApi.forYou().then(setRuns).catch(() => {});
-  }, [flag]);
+  }, []);
   useEffect(load, [load]);
   return { me, runs, reload: load };
 }

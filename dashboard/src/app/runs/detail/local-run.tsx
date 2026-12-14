@@ -18,21 +18,19 @@ import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/
 import { copyText } from "@/components/copy-button";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
-import { useLocalRunsFlag } from "@/hooks/use-local-runs-flag";
 import { localApi, type Me, type Where } from "@/lib/local-runs";
 import { detailFrom, localRunView, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
 
 const POLL_MS = 5000;
 
-/** The local side of a run, read while the team's flag is on; null when local runs don't touch it. */
+/** The local side of a run; null when local runs don't touch it. */
 export function useLocalRun(runId: string, facts: RunFacts | null, active: boolean) {
-  const flag = useLocalRunsFlag();
   const [detail, setDetail] = useState<LocalRunDetail | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const key = facts ? `${facts.status}|${facts.tasks.length}|${facts.pr?.number ?? ""}` : "";
 
   const load = useCallback(async () => {
-    if (flag !== "on" || !facts || !runId) return;
+    if (!facts || !runId) return;
     try {
       const [l, m] = await Promise.all([localApi.run(runId), me ? Promise.resolve(me) : localApi.me().catch(() => null)]);
       if (m && !me) setMe(m);
@@ -42,7 +40,7 @@ export function useLocalRun(runId: string, facts: RunFacts | null, active: boole
     }
     // `facts` is read through `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flag, runId, key, me]);
+  }, [runId, key, me]);
 
   useEffect(() => {
     void load();

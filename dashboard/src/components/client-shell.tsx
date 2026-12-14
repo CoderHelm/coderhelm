@@ -3,13 +3,12 @@
 import { can } from "@/lib/capabilities";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, ApiError, TEAM_MOVED, TWO_FACTOR_REQUIRED, movedUrl, type SignInSenders, type UsageInfo, type Banner, type TeamInfo } from "@/lib/api";
 import { DAILY_LIMITS_CHANGED } from "@/components/daily-limits";
 import { formatTokens, formatWhenLocal, limitName, limitPct, reachedLimit, USAGE_CHANGED, usageBreakdown, usageLimits, warnBannerId, warnedLimit } from "@/lib/usage";
 import { TokenMeters } from "@/components/token-meters";
 import { usePluginsFlag } from "@/hooks/use-plugins-flag";
-import { useLocalRunsFlag } from "@/hooks/use-local-runs-flag";
 import { ToastProvider } from "./toast";
 import { SupportViewBanner } from "./support-access";
 import { ScrollFade } from "./scroll-fade";
@@ -115,33 +114,25 @@ function allowedFor(user: User | null) {
   return (need?: string) => !need || can(user, need);
 }
 
-/** The team's switches that show or hide destinations. */
-type TeamFlags = { plugins: boolean; local_runs: boolean };
-const NO_FLAGS: TeamFlags = { plugins: false, local_runs: false };
-
-function flagOn(section: NavSection, flags: TeamFlags): boolean {
-  return !section.flag || flags[section.flag];
-}
-
 /** The destinations this person can open, each with the first page they can open. */
-function visibleSections(user: User | null, pluginsOn: TeamFlags = NO_FLAGS): { section: NavSection; href: string }[] {
+function visibleSections(user: User | null, pluginsOn = false): { section: NavSection; href: string }[] {
   const allowed = allowedFor(user);
   const admin = isPlatformAdmin(user);
   return [...NAV_SECTIONS, ...ADMIN_SECTIONS]
     .filter((sec) => !sec.superAdminOnly || admin)
-    .filter((sec) => flagOn(sec, pluginsOn))
+    .filter((sec) => sec.flag !== "plugins" || pluginsOn)
     .map((section) => ({ section, href: visiblePages(section, allowed)[0]?.href }))
     .filter((x): x is { section: NavSection; href: string } => !!x.href);
 }
 
 /** Every page someone can reach from the menu, for the ⌘K palette. */
-function palettePages(user: User | null, pluginsOn: TeamFlags = NO_FLAGS, billingOn = false): PalettePage[] {
+function palettePages(user: User | null, pluginsOn = false, billingOn = false): PalettePage[] {
   const allowed = allowedFor(user);
   const admin = isPlatformAdmin(user);
   const pages: PalettePage[] = [];
   for (const section of [...NAV_SECTIONS, ...ADMIN_SECTIONS]) {
     if (section.superAdminOnly && !admin) continue;
-    if (!flagOn(section, pluginsOn)) continue;
+    if (section.flag === "plugins" && !pluginsOn) continue;
     for (const p of visiblePages(section, allowed)) pages.push({ href: p.href, label: p.label, section: section.label });
   }
   for (const item of SETTINGS_ITEMS) {
@@ -156,9 +147,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
   useChatShortcut();
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
-  const pluginsFlag = usePluginsFlag() === "on";
-  const localFlag = useLocalRunsFlag() === "on";
-  const pluginsOn = useMemo<TeamFlags>(() => ({ plugins: pluginsFlag, local_runs: localFlag }), [pluginsFlag, localFlag]);
+  const pluginsOn = usePluginsFlag() === "on";
   const [usage, setUsage] = useState<UsageInfo | null>(null);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [teams, setTeams] = useState<TeamInfo[]>([]);
@@ -690,7 +679,7 @@ function ShellNav({
   usage: UsageInfo | null;
   user: User;
   teams: TeamInfo[];
-  pluginsOn: TeamFlags;
+  pluginsOn: boolean;
   menuOpen: boolean;
   onOpenMenu: () => void;
   onCloseMenu: () => void;
@@ -740,7 +729,7 @@ function ShellNav({
  * carries a count: one number for "what needs me", so it keeps its meaning.
  * Other counts (Security, Setup) are on their rows in the Menu sheet.
  */
-function phoneItems(user: User | null, pluginsOn: TeamFlags, pathname: string, counts: NavCounts): PhoneBarItem[] {
+function phoneItems(user: User | null, pluginsOn: boolean, pathname: string, counts: NavCounts): PhoneBarItem[] {
   const current = sectionFor(pathname)?.key;
   return phoneBar(visibleSections(user, pluginsOn)).map(({ section, href }) => ({
     key: section.key,
@@ -963,7 +952,7 @@ function Sidebar({
   user: User | null;
   teams: TeamInfo[];
   /** The team's plugins flag. */
-  pluginsOn: TeamFlags;
+  pluginsOn: boolean;
   counts: NavCounts;
   /** Drawn as the phone's Menu sheet (its search field shows). */
   sheetOpen?: boolean;

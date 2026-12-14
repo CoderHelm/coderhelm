@@ -95,7 +95,7 @@ test("usage reads as tokens on whose plan", () => {
 
 // From the gateway's answer.
 const FACTS = { title: "Let shoppers save a cart for later", ticket: "ACME-412", repo: "acme/web", status: "running", created_at: at("15:15"), tasks: base("running").tasks };
-const ME = { team: { flag_on: true, policy_on: true, paused: false, fallback_minutes: 10 }, machines: [{ device_id: "d1", machine_name: "Dana's MacBook", state: "ready", readiness: [], repos: [], runner_version: "0.4.2", claude_version: "2.4.0", last_seen: at("15:30") }] };
+const ME = { team: { policy_on: true, paused: false, fallback_minutes: 10 }, machines: [{ device_id: "d1", machine_name: "Dana's MacBook", state: "ready", readiness: [], repos: [], runner_version: "0.4.2", claude_version: "2.4.0", last_seen: at("15:30") }] };
 const local = (o) => ({ run_id: "run-1", executor: "local", route_reason: "assignee_runner", person_name: "Dana Ortiz", machine_name: "Dana's MacBook", round: 0, epoch: 1, progress: [], gate: [], rounds: [], can_choose_local: true, ...o });
 
 test("a running round counts the tasks and the tokens from its summaries", () => {

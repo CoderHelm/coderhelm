@@ -5,7 +5,7 @@
 // from waiting to connected by itself; after, the same page is the machine's
 // control centre (what runs now, the queue, recent runs, repos, other
 // machines, Pause). A phone can't run the install, so it offers to email the
-// link to the computer. Behind the team's local_runs flag.
+// link to the computer.
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -21,7 +21,6 @@ import { Skeleton } from "@/components/skeleton";
 import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, linkButton } from "@/components/ui";
-import { useLocalRunsFlag } from "@/hooks/use-local-runs-flag";
 import { usePhone } from "@/hooks/use-phone";
 import { api } from "@/lib/api";
 import { can } from "@/lib/capabilities";
@@ -30,7 +29,6 @@ import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, s
 const POLL_MS = 3000;
 
 export default function MachinePage() {
-  const flag = useLocalRunsFlag();
   const phone = usePhone();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -59,13 +57,12 @@ export default function MachinePage() {
   }, []);
 
   useEffect(() => {
-    if (flag !== "on") return;
     void load();
     api.me().then((u) => {
       setAdmin(can(u, "agent_settings"));
       setName(u.name ?? "");
     }).catch(() => {});
-  }, [flag, load]);
+  }, [load]);
 
   // Waiting for a machine: look again every few seconds until one connects.
   const waiting = !!me && me.team.policy_on && (adding || me.machines.filter((x) => x.state !== "removed" && x.state !== "left").length === 0);
@@ -74,17 +71,6 @@ export default function MachinePage() {
     const t = setInterval(() => void load(), POLL_MS);
     return () => clearInterval(t);
   }, [waiting, justConnected, load]);
-
-  if (flag === "off") {
-    return (
-      <Page>
-        <PageHeader title="Your machine" />
-        <div className="mt-6">
-          <EmptyState icon={<LaptopIcon />} title="Not on for your team yet">Running tickets on your own machine is coming in beta.</EmptyState>
-        </div>
-      </Page>
-    );
-  }
 
   const header = (
     <PageHeader

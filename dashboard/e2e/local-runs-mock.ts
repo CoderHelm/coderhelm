@@ -1,0 +1,263 @@
+import type { Page, Route } from "@playwright/test";
+
+// Local runs, mocked: invented team acme, Dana Ortiz and her machines
+// "Dana's MacBook" and "dana-linux", ticket ACME-412 in acme/web. Shaped as
+// the gateway's contract (dashboard/src/lib/local-runs.ts).
+
+export const NOW = Date.now();
+export const iso = (minsAgo: number) => new Date(NOW - minsAgo * 60_000).toISOString();
+
+export const TASKS = [
+  "Add the saved_carts table",
+  "Add the Save for later button",
+  "Show saved carts on the account page",
+  "Test saving and restoring a cart",
+  "Update the cart docs",
+];
+
+export function machine(over: Record<string, unknown> = {}) {
+  return {
+    device_id: "dev_mac",
+    machine_name: "Dana's MacBook",
+    os: "macos",
+    os_user: "dana",
+    person_id: "u_dana",
+    person_name: "Dana Ortiz",
+    runner_version: "0.4.2",
+    claude_version: "2.4.0",
+    auth: "personal_plan",
+    state: "ready",
+    readiness: [],
+    repos: [
+      { repo: "acme/web", ready: true },
+      { repo: "acme/api", ready: true },
+      { repo: "acme/billing", ready: false },
+    ],
+    last_seen: iso(0),
+    running: [{ run_id: "run_412", ticket_key: "ACME-412" }],
+    created_at: iso(60 * 24 * 20),
+    ...over,
+  };
+}
+
+export const LINUX = machine({ device_id: "dev_linux", machine_name: "dana-linux", os: "linux", state: "offline", last_seen: iso(60 * 48), running: [] });
+
+export function me(over: Record<string, unknown> = {}) {
+  return {
+    team: { policy_on: true, paused: false, fallback_minutes: 10 },
+    settings: {
+      on: true, repos: ["acme/web", "acme/api", "acme/billing"], fixes: "always", limit: "ask", pause_on_low_battery: true, slots: 1, paused: false, version: 3,
+      ask_before_start: false,
+      machine_offline: {},
+      allowed_commands: { dev_mac: [{ shape: "docker compose up *", repo: "acme/web", note: "from the repo's compose file", on: false }] },
+      preferred_machine: { pick: "last_used" },
+    },
+    machines: [machine(), LINUX],
+    github_linked: true,
+    install_command: "curl -fsSL https://coderhelm.com/install | sh",
+    queue: [
+      { run_id: "run_412", ticket_key: "ACME-412", title: "Let shoppers save a cart for later", task: 2, of: 5, task_title: "Add the Save for later button", minutes: 16 },
+      { run_id: "run_417", ticket_key: "ACME-417", title: "Fix the cart badge count" },
+      { run_id: "run_421", ticket_key: "ACME-421", title: "Show a toast when a saved cart is restored" },
+    ],
+    recent: [
+      { run_id: "run_405", ticket_key: "ACME-405", title: "Add an address book", outcome: "pr_open", at: iso(120) },
+      { run_id: "run_399", ticket_key: "ACME-399", title: "Retry failed card payments", outcome: "merged", at: iso(60 * 26) },
+      { run_id: "run_396", ticket_key: "ACME-396", title: "Show order notes in emails", outcome: "moved", at: iso(60 * 72) },
+      { run_id: "run_391", ticket_key: "ACME-391", title: "Split the invoice export", outcome: "merged", at: iso(60 * 96) },
+    ],
+    stats: { runs_30d: 14, merged_30d: 12, first_try: 11 },
+    admin_name: "Priya Nair",
+    email: "dana@acme.dev",
+    ...over,
+  };
+}
+
+export function policy(over: Record<string, unknown> = {}) {
+  return {
+    mode: "allow", repos: ["acme/web", "acme/api", "acme/billing"], people: [], roles: [], fallback: "wait_then_cloud", fallback_minutes: 10, max_hold_hours: 16,
+    fix_rounds: "local_ok", max_fix_rounds_per_pr_day: 3, max_fix_rounds_per_person_day: 10, allowed_auth: [], keep_sessions: false, keep_clones: true,
+    require_disk_encryption: true, min_claude_version: "2.3.0", min_runner_version: "0.4.0", queue: "queue", queue_cap: 5, knowledge_bases: [], unlocked_paths: [],
+    max_turns: 200, wall_minutes: 60, stall_minutes: 15, isolation: "sandbox",
+    allowable_commands: [{ shape: "docker compose up *", repo: "acme/web", note: "from the repo's compose file" }, { shape: "curl https://schemas.acme.dev/*", repo: "acme/web", note: "your team allows network for this host" }],
+    ...over,
+  };
+}
+
+const ev = (seq: number, minsAgo: number, kind: string, rest: Record<string, unknown> = {}) => ({ seq, at: iso(minsAgo), kind, ...rest });
+
+/** A local run's progress, from start to the current task. */
+export function progress(done: number, current: number | null, last = 0) {
+  const out: Record<string, unknown>[] = [ev(1, 16, "started", { claude_version: "2.4.0", model: "claude", only_coderhelm_mcp: true })];
+  let seq = 2;
+  for (let i = 1; i <= done; i++) out.push(ev(seq++, 16 - i * 6, "plan_task", { task_id: String(i), status: "done" }));
+  if (current) {
+    out.push(ev(seq++, Math.max(last + 1, 4), "plan_task", { task_id: String(current), status: "started" }));
+    out.push(ev(seq++, last + 1, "editing", { paths: ["web/src/cart/SaveForLater.tsx"], count: 3 }));
+    out.push(ev(seq++, last, "tests", { passed: 212, failed: 2, skipped: 0, framework: "jest", ok: false }));
+  }
+  out.push(ev(seq++, last, "usage", { input_tokens: 30_000, output_tokens: 11_000, turns: 12, minutes: 16 }));
+  return out;
+}
+
+export function runLocal(over: Record<string, unknown> = {}) {
+  return {
+    run_id: "run_412", executor: "local", route_reason: "assignee_runner", state: "running", person_name: "Dana Ortiz", machine_name: "Dana's MacBook",
+    round: 0, epoch: 1, progress: progress(1, 2), gate: [], trust: "", rounds: [], can_choose_local: true,
+    ...over,
+  };
+}
+
+/** The run page's own record for ACME-412. */
+export function runDetail(over: Record<string, unknown> = {}) {
+  return {
+    run_id: "run_412", status: "running", title: "Let shoppers save a cart for later", repo: "acme/web", ticket_id: "ACME-412", ticket_source: "jira",
+    created_at: iso(16), updated_at: iso(0), steps: [], pass_history: [], current_pass: "implement", files_modified: [], progress_notes: [],
+    ...over,
+  };
+}
+
+/** Every state the specs and the shots open, keyed by the mockup's name. */
+export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: Record<string, unknown>; me?: Record<string, unknown> }> = {
+  "r05-running": { local: runLocal() },
+  "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
+  "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
+  "r06-stalled": { local: runLocal({ state: "stopped_reporting", progress: progress(1, 2, 6), fallback_at: iso(-4) }) },
+  "r07-needs-answer": { local: runLocal({ state: "needs_answer", progress: [...progress(2, 3, 3), ev(30, 3, "waiting", { questions: 1 })] }), run: { status: "needs_input" } },
+  "r09-moved-to-cloud": {
+    local: runLocal({ state: "moved_to_cloud", executor: "cloud", route_reason: "assignee_offline_waited", progress: progress(2, null, 14), rounds: [{ round: 1, kind: "continue", executor: "cloud", route_reason: "assignee_offline_waited", state: "working", started_at: iso(4) }] }),
+    me: { machines: [machine({ state: "offline", last_seen: iso(14), running: [] }), LINUX] },
+  },
+  "r12-blocked-command": { local: runLocal({ progress: [...progress(2, 3, 1), ev(40, 1, "blocked", { class: "network", tool: "Bash", first_word: "curl" })] }), run: { status: "failed" } },
+  "r14-missing-toolchain": {
+    local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-9) }),
+    me: { machines: [machine({ state: "not_ready", readiness: ["toolchain_missing"], repos: [{ repo: "acme/web", ready: false, code: "toolchain_missing", tool: "pnpm 9" }] }), LINUX] },
+  },
+  "r16-claude-signed-out": {
+    local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-9) }),
+    me: { machines: [machine({ state: "not_ready", readiness: ["claude_signed_out"] }), LINUX] },
+  },
+  "r17-repo-not-allowed": { local: runLocal({ state: "moved_to_cloud", executor: "cloud", route_reason: "policy_denied", progress: [] }) },
+  "r19-team-paused": { local: runLocal({ state: "moved_to_cloud", executor: "cloud", route_reason: "override_cloud", progress: progress(2, null, 2) }), me: { team: { policy_on: true, paused: true, paused_by: "Priya Nair", fallback_minutes: 10 } } },
+  "r20-plan-limit": { local: runLocal({ state: "limit", resets_at: iso(-110), progress: [...progress(2, 3, 3), ev(50, 3, "limit", { status: "rejected", resets_at: iso(-110) })] }) },
+  "r21-recheck-failed": { local: runLocal({ state: "check_failed", progress: progress(5, null, 6), trust: "" }) },
+  "r22-review-fixes": {
+    local: runLocal({
+      state: "running", round: 1, progress: [ev(1, 6, "plan_task", { task_id: "f1", status: "done", note: "Add an index on saved_carts.user_id" }), ev(2, 2, "plan_task", { task_id: "f2", status: "started", note: "Keep the gift note when a cart is restored" })],
+      rounds: [{ round: 1, kind: "review_fix", executor: "local", route_reason: "assignee_runner", state: "working", started_at: iso(6) }],
+    }),
+    run: { status: "running", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" },
+  },
+  "held-files": { local: runLocal({ state: "held_files", progress: progress(5, null, 2), gate: [{ code: "out_of_scope", path: "web/src/theme.css", message: "The plan didn't name this file." }] }) },
+  "refused": { local: runLocal({ state: "refused", progress: progress(5, null, 2), gate: [{ code: "refused_path", path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }) },
+  "r25-finished": { local: runLocal({ state: "pushed", progress: progress(5, null, 9), trust: "verified_on_coderhelm" }), run: { status: "completed", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
+  "r29-not-set-up": { local: runLocal({ executor: "cloud", route_reason: "no_runner", state: undefined, machine_name: "", progress: [] }), me: { machines: [], queue: [], recent: [], stats: null } },
+};
+
+const OPENSPEC = { tasks: TASKS.map((t) => `- [ ] ${t}`).join("\n"), proposal: "", design: "", files: ["tasks.md"] };
+
+export interface LocalDb {
+  me: Record<string, unknown>;
+  policy: Record<string, unknown>;
+  machines: Record<string, unknown>[];
+  run: Record<string, unknown> | null;
+  local: Record<string, unknown> | null;
+  calls: { method: string; path: string; body: unknown }[];
+  role: string;
+}
+
+/** Answers every API call the local runs pages make. `db` is live: a spec changes it to change the next answer. */
+export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promise<LocalDb> {
+  const db: LocalDb = {
+    me: me(),
+    policy: policy(),
+    machines: [
+      { ...machine(), person_name: "Dana Ortiz" },
+      { ...LINUX },
+      machine({ device_id: "dev_sam", machine_name: "sam-thinkpad", os: "linux", person_id: "u_sam", person_name: "Sam Lee", claude_version: "2.3.6", last_seen: iso(1), running: [{ run_id: "run_433", ticket_key: "ACME-433" }] }),
+      machine({ device_id: "dev_priya", machine_name: "Priya's MacBook Air", person_id: "u_priya", person_name: "Priya Nair", state: "paused", runner_version: "0.4.1", last_seen: iso(5), running: [] }),
+      machine({ device_id: "dev_jun", machine_name: "jun-mbp", person_id: "u_jun", person_name: "Jun Park", state: "not_ready", readiness: ["claude_too_old"], claude_version: "2.2.9", runner_version: "0.3.1", last_seen: iso(60 * 20), running: [] }),
+    ],
+    run: runDetail(),
+    local: runLocal(),
+    calls: [],
+    role: "admin",
+    ...init,
+  };
+  const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
+  await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const p = url.pathname;
+    const method = req.method();
+    let body: unknown = null;
+    try { body = req.postDataJSON(); } catch { body = null; }
+    db.calls.push({ method, path: p, body });
+    if (p === "/api/me") return json(route, { user_id: "u_dana", team_id: "t_acme", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@acme.dev", avatar_url: "", role: db.role });
+    if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
+    if (p === "/api/banners") return json(route, { banners: [] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
+    if (p === "/api/local-runs/me") return json(route, db.me);
+    if (p === "/api/local-runs/me/settings" && method === "PUT") {
+      const s = { ...(body as Record<string, unknown>), version: Number((body as { version?: number })?.version ?? 0) + 1 };
+      db.me = { ...db.me, settings: s };
+      return json(route, s);
+    }
+    if (p === "/api/local-runs/policy" && method === "GET") return json(route, db.policy);
+    if (p === "/api/local-runs/policy" && method === "PUT") {
+      db.policy = body as Record<string, unknown>;
+      return json(route, db.policy);
+    }
+    if (p === "/api/local-runs/machines") return json(route, db.machines);
+    const pause = p.match(/^\/api\/local-runs\/machines\/([^/]+)\/pause$/);
+    if (pause && method === "POST") {
+      const paused = (body as { paused?: boolean })?.paused;
+      db.machines = db.machines.map((m) => (m.device_id === pause[1] ? { ...m, state: paused ? "paused" : "ready" } : m));
+      return json(route, db.machines.find((m) => m.device_id === pause[1]) ?? {});
+    }
+    const del = p.match(/^\/api\/local-runs\/machines\/([^/]+)$/);
+    if (del && method === "DELETE") {
+      db.machines = db.machines.map((m) => (m.device_id === del[1] ? { ...m, state: "removed" } : m));
+      return json(route, { removed: true });
+    }
+    if (p === "/api/local-runs/kill") {
+      const paused = (body as { paused?: boolean })?.paused ?? false;
+      db.me = { ...db.me, team: { ...(db.me.team as object), paused, paused_by: paused ? "Dana Ortiz" : "" } };
+      return json(route, { paused });
+    }
+    if (p === "/api/local-runs/send-link" || p === "/api/local-runs/ask-admin") return json(route, { sent: true, to: p.endsWith("link") ? "dana@acme.dev" : "Priya Nair" });
+    if (p.startsWith("/api/local-runs/enrol/")) {
+      const view = { request_id: "req_1", machine_name: "Dana's MacBook", os_user: "dana", os: "macos", match_code: "4821", team_name: "acme", github_linked: true, local_runs_on: true, state: method === "POST" ? ((body as { allow?: boolean })?.allow ? "allowed" : "denied") : "pending", expires_at: iso(-10) };
+      return json(route, view);
+    }
+    if (p === "/api/local-runs/foryou") {
+      return json(route, {
+        running: [
+          { run_id: "run_412", ticket_key: "ACME-412", title: "Let shoppers save a cart for later", task: 3, of: 5, line: "Waiting on your answer", executor: "local", machine_name: "Dana's MacBook" },
+          { run_id: "run_417", ticket_key: "ACME-417", title: "Fix the cart badge count", task: 1, of: 5, line: "Adding the badge counter", executor: "local", machine_name: "Dana's MacBook" },
+        ],
+        elsewhere: [
+          { run_id: "run_409", ticket_key: "ACME-409", title: "Show stock on the wishlist", task: 2, of: 4, line: "", executor: "cloud" },
+          { run_id: "run_430", ticket_key: "ACME-430", title: "Paginate the orders export", task: 1, of: 3, line: "", executor: "local", machine_name: "dana-linux", fallback_at: iso(-6) },
+        ],
+      });
+    }
+    const where = p.match(/^\/api\/runs\/([^/]+)\/local\/(where|held|rating)$/);
+    if (where) return json(route, db.local ?? {});
+    if (/^\/api\/runs\/[^/]+\/local$/.test(p)) return db.local ? json(route, db.local) : json(route, { error: "not found" }, 404);
+    if (/^\/api\/runs\/[^/]+\/openspec$/.test(p)) return json(route, OPENSPEC);
+    if (/^\/api\/runs\/[^/]+$/.test(p) && db.run) return json(route, db.run);
+    if (p.startsWith("/api/runs/")) return json(route, {}, 404);
+    return json(route, {}, 404);
+  });
+  return db;
+}
+
+/** Opens a run state by its mockup name. */
+export async function openRunState(page: Page, name: string): Promise<LocalDb> {
+  const s = RUN_STATES[name];
+  const db = await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: me(s.me ?? {}) });
+  await page.goto("/runs/detail?id=run_412");
+  return db;
+}

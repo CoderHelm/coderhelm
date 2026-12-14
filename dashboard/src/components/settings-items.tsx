@@ -3,7 +3,7 @@ import { ANY_CHANGE } from "@/lib/capabilities";
 import { normalizePath, type Crumb } from "@/lib/routes";
 import { CardIcon } from "./billing/card-icon";
 import {
-  BellIcon, BookIcon, CpuIcon, DatabaseIcon, GitBranchIcon, KeyIcon, LifeBuoyIcon,
+  BellIcon, BookIcon, CpuIcon, LaptopIcon, DatabaseIcon, GitBranchIcon, KeyIcon, LifeBuoyIcon,
   LockIcon, PenIcon, PlanIcon, PluginIcon, RepeatIcon, ShieldCheckIcon, ShieldIcon, TargetIcon, UsersIcon, WrenchIcon,
 } from "./icons";
 
@@ -85,6 +85,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       { href: "/settings/voice", title: "Voice", description: "How CoderHelm writes commits, pull requests and comments.", keywords: "tone style writing", icon: <PenIcon />, view: "agent_settings", edit: "agent_settings", navUnder: "/settings/instructions", tabs: "instructions" },
       { href: "/settings/workflow", title: "Pull requests and plans", description: "Branch and commit names, what goes in a pull request, and where plan tasks go.", keywords: "workflow plans pull requests branch commit git conventions", icon: <PlanIcon />, view: "agent_settings", edit: "agent_settings" },
       { href: "/settings/agents", title: "Agent approvals", description: "What agents may do alone, and what waits for a person to approve.", keywords: "approval approve autonomy agent permissions", icon: <ShieldCheckIcon />, view: "view", edit: "agents.permissions" },
+      { href: "/settings/local-runs", title: "Local runs", description: "Whether people may run tickets with their own Claude Code on their own machines, and every machine on the team.", keywords: "runner laptop machine local claude code pause devices remove", icon: <LaptopIcon />, view: "view", edit: "agent_settings" },
       { href: "/settings/models", title: "AI models", description: "Which AI does the work, and whose account pays.", keywords: "claude anthropic bedrock api key model", icon: <CpuIcon />, view: "model_provider", edit: "model_provider", status: "models" },
     ],
   },
@@ -137,6 +138,8 @@ export const SETTINGS_FINDS: SettingsFind[] = [
   { label: "Monthly token limits", href: "/settings/budget", keywords: "budget cache read write" },
   { label: "Limits on one run", href: "/settings/budget", keywords: "run tokens day quiet pull requests" },
   { label: "Codegen environment", href: "/settings/repos/codegen", keywords: "tools versions setup commands build test" },
+  { label: "Pause all local runs", href: "/settings/local-runs", keywords: "kill switch machines laptops runner stop" },
+  { label: "Remove a machine", href: "/settings/local-runs", keywords: "runner laptop revoke device" },
   { label: "Where plan tasks go", href: "/settings/workflow", keywords: "jira github destination" },
   { label: "Add the plan to the pull request", href: "/settings/workflow", keywords: "openspec" },
   { label: "Let plans read your AWS logs", href: "/settings/workflow", keywords: "logs plans" },

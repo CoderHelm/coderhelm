@@ -5,11 +5,9 @@
 // Assigning a ticket never starts anything: only the label or a give does,
 // and the assignee decides where it goes.
 //
-// Behind the team's `local_runs` flag (`/api/me` `flags.local_runs`), off by
-// default. The types below are the gateway's (coderhelm-platform,
+// Admins can turn it off for the team (the policy's mode). The types below are the gateway's (coderhelm-platform,
 // services/runner-api/src: machines.rs, policy.rs, enrol.rs, progress.rs).
-// A few reads the pages also use are marked "not served yet": a page leaves
-// that part out while the server answers 404.
+// A read the server doesn't answer (404) leaves its part of the page out.
 
 import { ApiError, request } from "./api";
 
@@ -110,7 +108,6 @@ export interface AllowedCommand {
 }
 
 export interface TeamSide {
-  flag_on: boolean;
   policy_on: boolean;
   paused: boolean;
   paused_by?: string;
@@ -125,13 +122,13 @@ export interface Me {
   machines: Machine[];
   github_linked: boolean;
   install_command: string;
-  /** Not served yet: the machine's queue, its recent runs and their numbers. */
+  /** the machine's queue, its recent runs and their numbers. */
   queue?: QueueItem[];
   recent?: RecentRun[];
   stats?: { runs_30d: number; merged_30d: number; first_try: number } | null;
-  /** Not served yet: the admin to ask while runs on machines are off. */
+  /** the admin to ask while runs on machines are off. */
   admin_name?: string;
-  /** Not served yet: the person's email, for "Send me the link". */
+  /** the person's email, for "Send me the link". */
   email?: string;
 }
 
@@ -369,33 +366,41 @@ async function maybe<T>(p: Promise<T>): Promise<T | null> {
   }
 }
 
+/** An answer of the wrong shape (an older server, a stub) counts as no answer. */
+function shaped<T>(ok: (x: T) => boolean) {
+  return (x: T): T => {
+    if (!x || typeof x !== "object" || !ok(x)) throw new ApiError("Not served here", 404);
+    return x;
+  };
+}
+
 export const localApi = {
-  me: () => request<Me>("/api/local-runs/me"),
+  me: () => request<Me>("/api/local-runs/me").then(shaped<Me>((m) => !!m.team && Array.isArray(m.machines) && !!m.settings)),
   saveSettings: (s: PersonSettings) =>
     request<PersonSettings>("/api/local-runs/me/settings", { method: "PUT", body: JSON.stringify(s), headers: { "If-Match": String(s.version) } }),
   consent: (requestId: string) => request<ConsentView>(`/api/local-runs/enrol/${enc(requestId)}`),
   answerConsent: (requestId: string, allow: boolean) =>
     request<ConsentView>(`/api/local-runs/enrol/${enc(requestId)}`, { method: "POST", body: JSON.stringify({ allow }) }),
-  machines: () => request<Machine[]>("/api/local-runs/machines"),
+  machines: () => request<Machine[]>("/api/local-runs/machines").then(shaped<Machine[]>(Array.isArray)),
   pause: (deviceId: string, paused: boolean) =>
     request<Machine>(`/api/local-runs/machines/${enc(deviceId)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
   remove: (deviceId: string) => request<unknown>(`/api/local-runs/machines/${enc(deviceId)}`, { method: "DELETE" }),
-  policy: () => request<LocalRunsPolicy>("/api/local-runs/policy"),
+  policy: () => request<LocalRunsPolicy>("/api/local-runs/policy").then(shaped<LocalRunsPolicy>((p) => Array.isArray(p.repos))),
   savePolicy: (p: LocalRunsPolicy) => request<LocalRunsPolicy>("/api/local-runs/policy", { method: "PUT", body: JSON.stringify(p) }),
   kill: (paused: boolean) => request<unknown>("/api/local-runs/kill", { method: "POST", body: JSON.stringify({ paused }) }),
   /** A run's local side; null when local runs don't apply to it. */
-  run: (runId: string) => maybe(request<RunLocal>(`/api/runs/${enc(runId)}/local`)),
+  run: (runId: string) => maybe(request<RunLocal>(`/api/runs/${enc(runId)}/local`).then(shaped<RunLocal>((l) => Array.isArray(l.progress) && Array.isArray(l.rounds) && Array.isArray(l.gate)))),
   where: (runId: string, where: Where) => request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify({ where }) }),
   held: (runId: string, keep: string[], drop: string[]) =>
     request<RunLocal>(`/api/runs/${enc(runId)}/local/held`, { method: "POST", body: JSON.stringify({ keep, drop }) }),
   sendLink: () => request<{ sent: boolean; to: string }>("/api/local-runs/send-link", { method: "POST", body: "{}" }),
   askAdmin: () => request<{ sent: boolean; to: string }>("/api/local-runs/ask-admin", { method: "POST", body: "{}" }),
-  /** Not served yet: "How did this run do?", read by Learning beside how the pull request turns out. */
+  /** "How did this run do?", read by Learning beside how the pull request turns out. */
   rate: (runId: string, good: boolean, reasons: string[]) =>
     request<unknown>(`/api/runs/${enc(runId)}/local/rating`, { method: "POST", body: JSON.stringify({ good, reasons }) }),
-  forYou: () => maybe(request<LocalForYou>("/api/local-runs/foryou")),
-  learning: () => maybe(request<LocalLearning>("/api/local-runs/learning")),
-  notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications")),
+  forYou: () => maybe(request<LocalForYou>("/api/local-runs/foryou").then(shaped<LocalForYou>((f) => Array.isArray(f.running) && Array.isArray(f.elsewhere)))),
+  learning: () => maybe(request<LocalLearning>("/api/local-runs/learning").then(shaped<LocalLearning>((l) => !!l.cloud && !!l.local && Array.isArray(l.by_machine)))),
+  notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications").then(shaped<LocalNotify>((n) => !!n.grid && !!n.quiet))),
   saveNotify: (n: LocalNotify) =>
     request<LocalNotify>("/api/local-runs/notifications", { method: "PUT", body: JSON.stringify(n), headers: { "If-Match": String(n.version) } }),
 };

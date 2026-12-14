@@ -30,7 +30,7 @@ export interface NavSection {
   /** A count beside the label. */
   countKey?: "supportQueue" | "securityUrgent" | "setupTodo" | "foryou";
   /** Shown only while this team flag is on. */
-  flag?: "plugins" | "local_runs";
+  flag?: "plugins";
 }
 
 export const NAV_SECTIONS: NavSection[] = [
@@ -49,12 +49,10 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   {
     // Local runs: install the runner on your own machine, then the same page
-    // is its control centre (lib/local-runs.ts). Hidden until the team's
-    // local_runs flag is on.
+    // is its control centre (lib/local-runs.ts).
     key: "machine",
     label: "Your machine",
     icon: "machine",
-    flag: "local_runs",
     pages: [{ href: "/machine", label: "Your machine" }],
   },
   {

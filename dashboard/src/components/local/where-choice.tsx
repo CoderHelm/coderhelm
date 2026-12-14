@@ -2,14 +2,12 @@
 
 // Give to CoderHelm's "Where it runs": Run on my machine, or Run in cloud,
 // with one line under it that says what happens (the routing rule's words).
-// Shown only while the team's local_runs flag is on and the team allows runs
-// on machines. Someone without a machine sees "Run on my machine (set up)".
+// Shown only while the team allows runs on machines. Someone without a machine sees "Run on my machine (set up)".
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CloudIcon, LaptopIcon } from "../icons";
 import { focusRing, linkButton } from "../ui";
-import { useLocalRunsFlag } from "@/hooks/use-local-runs-flag";
 import { localApi, mainMachine, type Me } from "@/lib/local-runs";
 import { Ico } from "./parts";
 
@@ -29,12 +27,10 @@ export function whereHint(me: Me, where: WhereTo, repo?: string, policyRepos?: s
 }
 
 export function useLocalMe(): Me | null {
-  const flag = useLocalRunsFlag();
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
-    if (flag !== "on") return;
     localApi.me().then(setMe).catch(() => setMe(null));
-  }, [flag]);
+  }, []);
   return me;
 }
 

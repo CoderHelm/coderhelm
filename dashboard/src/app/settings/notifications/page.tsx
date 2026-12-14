@@ -10,6 +10,7 @@ import { linkButton } from "@/components/ui";
 import { Page, PageHeader } from "@/components/page";
 import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 import { useShellBilling } from "@/components/billing/billing-shell";
+import { LocalNotifySettings } from "./local-notify";
 
 type ToggleKey = "email_token_warning" | "email_weekly_summary" | "email_billing";
 
@@ -71,7 +72,7 @@ export default function NotificationsPage() {
   return (
     <Page>
       <div className="mb-6">
-        <PageHeader title="Notifications" lead="Choose which emails CoderHelm sends you. These settings are yours alone." />
+        <PageHeader title="Notifications" lead="Choose when CoderHelm reaches you, and where. These settings are yours alone." />
       </div>
 
       <div className="max-w-3xl space-y-6">
@@ -108,6 +109,8 @@ export default function NotificationsPage() {
             })}
           </SettingsSection>
         )}
+
+        <LocalNotifySettings />
 
         <p className="text-sm text-fg-muted">
           Chat messages for alerts and approvals are set up in{" "}
