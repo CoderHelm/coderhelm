@@ -70,7 +70,7 @@ export function LocalRunsBlock({ me, runs, onChanged }: { me: Me | null; runs: L
           <p className="mt-1 text-sm text-fg-muted">Nothing to do here. It asks above when it needs you.</p>
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {runs.running.map((r) => (
-              <Row key={r.run_id} r={r} />
+              <Row key={r.run_id} r={r} onChanged={onChanged} />
             ))}
           </ul>
         </section>
@@ -97,7 +97,24 @@ function Row({ r, elsewhere = false, onChanged }: { r: LocalForYouRun; elsewhere
       <Link href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`} className={`min-w-0 flex-1 basis-60 rounded text-sm font-medium text-fg ${focusRing}`}>
         {r.title}
       </Link>
-      {elsewhere && waitingMin !== null && r.machine_name ? (
+      {r.awaiting_start ? (
+        <>
+          <span className="text-xs text-fg-muted">Waits for your yes · or run <code className="font-mono">coderhelm start {r.ticket_key}</code></span>
+          <button
+            type="button"
+            className={buttonClass("primary", "sm")}
+            data-testid="fy-local-start"
+            onClick={() =>
+              localApi.start(r.run_id).then(() => {
+                toast(`Starting ${r.ticket_key} on your machine`, "success");
+                onChanged?.();
+              }).catch(() => toast("Couldn't start it. It may have moved already.", "error"))
+            }
+          >
+            Start
+          </button>
+        </>
+      ) : elsewhere && waitingMin !== null && r.machine_name ? (
         <>
           <Pill tone="muted" label="Offline" icon="offline" />
           <span className="text-xs text-fg-muted">{r.machine_name} is offline · cloud in {waitingMin} min</span>

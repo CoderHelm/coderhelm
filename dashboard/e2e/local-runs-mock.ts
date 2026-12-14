@@ -120,6 +120,7 @@ export function runDetail(over: Record<string, unknown> = {}) {
 /** Every state the specs and the shots open, keyed by the mockup's name. */
 export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: Record<string, unknown>; me?: Record<string, unknown> }> = {
   "r05-running": { local: runLocal() },
+  "awaiting-start": { local: runLocal({ state: "awaiting_start", progress: [], fallback_at: iso(-2) }) },
   "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
   "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
   "r06-stalled": { local: runLocal({ state: "stopped_reporting", progress: progress(1, 2, 6), fallback_at: iso(-4) }) },
@@ -198,6 +199,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
     if (p === "/api/banners") return json(route, { banners: [] });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
+    if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true, email_run_complete: false, email_run_failed: true });
     if (p === "/api/local-runs/me") return json(route, db.me);
     if (p === "/api/local-runs/me/settings" && method === "PUT") {
       const s = { ...(body as Record<string, unknown>), version: Number((body as { version?: number })?.version ?? 0) + 1 };
@@ -231,11 +233,36 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       const view = { request_id: "req_1", machine_name: "Dana's MacBook", os_user: "dana", os: "macos", match_code: "4821", team_name: "acme", github_linked: true, local_runs_on: true, state: method === "POST" ? ((body as { allow?: boolean })?.allow ? "allowed" : "denied") : "pending", expires_at: iso(-10) };
       return json(route, view);
     }
+    if (p === "/api/local-runs/notifications") {
+      if (method === "PUT") return json(route, { ...(body as object), version: Number((body as { version?: number })?.version ?? 0) + 1 });
+      const row = (desktop: boolean, push: boolean, email: boolean, digest: boolean) => ({ desktop, push, email, digest });
+      return json(route, {
+        grid: { plan_ready: row(true, true, false, false), needs_answer: row(true, true, false, true), started: row(false, false, false, false), pr_ready: row(true, true, true, false), fixed: row(true, true, false, false), limit: row(true, false, false, false), failed: row(true, true, true, true) },
+        quiet: { on: true, from: "19:00", to: "08:30", urgent_through: false }, digest: { on: true, at: "08:30" }, closed: "cloud", max_hold_hours: 16, time_zone: "America/New_York", version: 2,
+      });
+    }
+    if (p === "/api/local-runs/learning") {
+      return json(route, {
+        cloud: { runs: 120, merged: 97, first_try: 84, rounds: 1.3, minutes_to_pr: 22, reverted: 2, tokens_per_merge: 61_000, status: "even", note: "The baseline. 118 settled, 2 provisional." },
+        local: { runs: 31, merged: 26, first_try: 77, rounds: 1.2, minutes_to_pr: 31, reverted: 1, status: "trying", note: "Trying: 29 settled of the 40 it needs to call it. Scored on outcomes only, since tokens are on each person's plan.", machines: 4, local_pass: 97 },
+        by_machine: [
+          { machine_name: "Dana's MacBook", person_name: "Dana Ortiz", runs: 14, merged: 12, first_try: 11, rounds: 1.1, reverted: 0 },
+          { machine_name: "dana-linux", person_name: "Dana Ortiz", runs: 3, merged: 3, first_try: 3, rounds: 1.0, reverted: 0 },
+          { machine_name: "sam-thinkpad", person_name: "Sam Lee", runs: 6, merged: 5, first_try: 3, rounds: 1.5, reverted: 1 },
+          { machine_name: "Priya's MacBook Air", person_name: "Priya Nair", runs: 8, merged: 6, first_try: 7, rounds: 1.1, reverted: 0 },
+        ],
+        findings: [
+          { title: "Local runs pass their own checks more often than the re-check", body: "97% locally against 77% in a clean copy. 5 of 7 misses were a different node version than the repo's .nvmrc." },
+          { title: "Laptop runs finish long test suites the cloud cuts off", body: "acme/api's integration suite takes 19 minutes. 4 cloud runs stopped at the 15 minute limit; no local run did." },
+        ],
+      });
+    }
     if (p === "/api/local-runs/foryou") {
       return json(route, {
         running: [
           { run_id: "run_412", ticket_key: "ACME-412", title: "Let shoppers save a cart for later", task: 3, of: 5, line: "Waiting on your answer", executor: "local", machine_name: "Dana's MacBook" },
           { run_id: "run_417", ticket_key: "ACME-417", title: "Fix the cart badge count", task: 1, of: 5, line: "Adding the badge counter", executor: "local", machine_name: "Dana's MacBook" },
+          { run_id: "run_421", ticket_key: "ACME-421", title: "Show a toast when a saved cart is restored", task: 0, of: 5, line: "", executor: "local", machine_name: "Dana's MacBook", awaiting_start: true },
         ],
         elsewhere: [
           { run_id: "run_409", ticket_key: "ACME-409", title: "Show stock on the wishlist", task: 2, of: 4, line: "", executor: "cloud" },
@@ -243,7 +270,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
         ],
       });
     }
-    const where = p.match(/^\/api\/runs\/([^/]+)\/local\/(where|held|rating)$/);
+    const where = p.match(/^\/api\/runs\/([^/]+)\/local\/(where|held|rating|start)$/);
     if (where) return json(route, db.local ?? {});
     if (/^\/api\/runs\/[^/]+\/local$/.test(p)) return db.local ? json(route, db.local) : json(route, { error: "not found" }, 404);
     if (/^\/api\/runs\/[^/]+\/openspec$/.test(p)) return json(route, OPENSPEC);

@@ -84,8 +84,8 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       { href: "/settings/guardrails", title: "Rules", description: "Rules CoderHelm always follows, for every repository or just one.", keywords: "guardrails never always", icon: <ShieldIcon />, view: "agent_settings", edit: "agent_settings", navUnder: "/settings/instructions", tabs: "instructions" },
       { href: "/settings/voice", title: "Voice", description: "How CoderHelm writes commits, pull requests and comments.", keywords: "tone style writing", icon: <PenIcon />, view: "agent_settings", edit: "agent_settings", navUnder: "/settings/instructions", tabs: "instructions" },
       { href: "/settings/workflow", title: "Pull requests and plans", description: "Branch and commit names, what goes in a pull request, and where plan tasks go.", keywords: "workflow plans pull requests branch commit git conventions", icon: <PlanIcon />, view: "agent_settings", edit: "agent_settings" },
-      { href: "/settings/agents", title: "Agent approvals", description: "What agents may do alone, and what waits for a person to approve.", keywords: "approval approve autonomy agent permissions", icon: <ShieldCheckIcon />, view: "view", edit: "agents.permissions" },
-      { href: "/settings/local-runs", title: "Local runs", description: "Whether people may run tickets with their own Claude Code on their own machines, and every machine on the team.", keywords: "runner laptop machine local claude code pause devices remove", icon: <LaptopIcon />, view: "view", edit: "agent_settings" },
+      { href: "/settings/agents", title: "Agent approvals", description: "What agents may do alone, and what waits for a person to approve.", keywords: "approval approve autonomy agent permissions", icon: <ShieldCheckIcon />, view: "view", edit: "agents.permissions", tabs: "agents" },
+      { href: "/settings/local-runs", title: "Local runs", description: "Whether people may run tickets with their own Claude Code on their own machines, and every machine on the team.", keywords: "runner laptop machine local claude code pause devices remove", icon: <LaptopIcon />, view: "view", edit: "agent_settings", navUnder: "/settings/agents", tabs: "agents" },
       { href: "/settings/models", title: "AI models", description: "Which AI does the work, and whose account pays.", keywords: "claude anthropic bedrock api key model", icon: <CpuIcon />, view: "model_provider", edit: "model_provider", status: "models" },
     ],
   },
@@ -173,6 +173,10 @@ export const SETTINGS_TABS: Record<string, { href: string; label: string }[]> = 
     { href: "/settings/instructions", label: "Conventions" },
     { href: "/settings/guardrails", label: "Rules" },
     { href: "/settings/voice", label: "Voice" },
+  ],
+  agents: [
+    { href: "/settings/agents", label: "Approvals" },
+    { href: "/settings/local-runs", label: "Local runs" },
   ],
   webhooks: [
     { href: "/settings/webhooks", label: "Endpoints" },

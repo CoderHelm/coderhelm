@@ -216,6 +216,7 @@ export type RouteReason =
   | "round_cap";
 
 export type LocalState =
+  | "awaiting_start"
   | "queued"
   | "offered"
   | "waiting_for_machine"
@@ -305,6 +306,8 @@ export interface LocalForYouRun {
   machine_name?: string;
   /** Waiting for a machine that is offline: when the cloud takes it. */
   fallback_at?: string;
+  /** "Ask before each start" is on and this run waits for the person's yes. */
+  awaiting_start?: boolean;
 }
 
 export interface LocalForYou {
@@ -391,6 +394,8 @@ export const localApi = {
   /** A run's local side; null when local runs don't apply to it. */
   run: (runId: string) => maybe(request<RunLocal>(`/api/runs/${enc(runId)}/local`).then(shaped<RunLocal>((l) => Array.isArray(l.progress) && Array.isArray(l.rounds) && Array.isArray(l.gate)))),
   where: (runId: string, where: Where) => request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify({ where }) }),
+  /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
+  start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
   held: (runId: string, keep: string[], drop: string[]) =>
     request<RunLocal>(`/api/runs/${enc(runId)}/local/held`, { method: "POST", body: JSON.stringify({ keep, drop }) }),
   sendLink: () => request<{ sent: boolean; to: string }>("/api/local-runs/send-link", { method: "POST", body: "{}" }),

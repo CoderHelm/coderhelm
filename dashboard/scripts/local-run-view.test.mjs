@@ -25,6 +25,7 @@ function base(state, extra = {}) {
 }
 
 const EXPECT = {
+  awaiting_start: ["Start ACME-412 on Dana's MacBook?", "Needs you", { cloud_at: at("15:40") }],
   planning: ["CoderHelm is writing the plan", "Planning"],
   offered: ["Waiting for Dana's MacBook to pick it up", "Starting"],
   waiting_machine: ["Waiting for Dana's MacBook", "Waiting", { cloud_at: at("15:39"), waited_minutes: 2, offline_since: at("15:10") }],
@@ -119,7 +120,7 @@ test("a running round counts the tasks and the tokens from its summaries", () =>
 
 test("contract states map to the page's states", () => {
   const map = {
-    queued: "queued", offered: "offered", waiting_for_machine: "waiting_machine", uploading: "uploading", checking: "checking",
+    awaiting_start: "awaiting_start", queued: "queued", offered: "offered", waiting_for_machine: "waiting_machine", uploading: "uploading", checking: "checking",
     check_failed: "recheck_failed", needs_answer: "needs_answer", limit: "plan_limit", stopped_reporting: "stalled",
     held_files: "held_files", refused: "refused", moved_to_cloud: "moved_to_cloud", pushed: "finished",
   };

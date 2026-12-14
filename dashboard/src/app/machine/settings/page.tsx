@@ -163,9 +163,9 @@ function Inner() {
           />
           <SettingsRow
             label="Fix my PRs on my machine"
-            help="Review comments and CI fixes for your local runs. Active means you used this computer in the last 15 minutes."
+            help="Review comments and CI fixes for your local runs. Never sends them to CoderHelm's cloud."
             control={(ids) => (
-              <Select id={ids.inputId} aria-labelledby={ids.labelId} value={s.fixes} onChange={(v) => set({ fixes: v }, "Fix rounds")} options={[{ value: "always", label: "Always" }, { value: "while_active", label: "Only while I'm active" }, { value: "never", label: "Never" }]} />
+              <Select id={ids.inputId} aria-labelledby={ids.labelId} value={s.fixes === "never" ? "never" : "always"} onChange={(v) => set({ fixes: v }, "Fix rounds")} options={[{ value: "always", label: "Always" }, { value: "never", label: "Never" }]} />
             )}
           />
           <SettingsRow

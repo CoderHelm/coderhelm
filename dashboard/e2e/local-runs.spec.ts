@@ -148,21 +148,29 @@ for (const [name, headline, pill] of RUN_CASES) {
   });
 }
 
-test("run page: the live checklist has one live dot, and Open in terminal gives the command", async ({ page }) => {
+test("run page: the live checklist has one live dot, and says the session isn't kept", async ({ page }) => {
   await openRunState(page, "r05-running");
   const prog = page.getByTestId("local-progress");
   await expect(prog).toContainText("Task 2 of 5");
   await expect(prog.locator(".animate-pulse")).toHaveCount(1);
   await expect(page.getByTestId("local-here")).toContainText("Dana's MacBook");
   await expect(page.getByTestId("local-side-reach")).toContainText("Credentials and keys");
-  await page.getByTestId("open-in-terminal").click();
-  await expect(page.getByTestId("terminal-popover")).toContainText("coderhelm open ACME-412");
+  await expect(page.getByTestId("local-session-note")).toHaveText("The full session isn’t kept, for security. Progress is above.");
+  await expect(page.getByText("Open in terminal")).toHaveCount(0);
 });
 
 test("run page: Run in cloud now asks the server to move it", async ({ page }) => {
   const db = await openRunState(page, "r03-offline-at-assign");
   await page.getByTestId("local-actions").getByRole("button", { name: "Run in cloud now" }).click();
   await expect.poll(() => db.calls.find((c) => c.path === "/api/runs/run_412/local/where")?.body).toEqual({ where: "cloud" });
+});
+
+test("run page: ask before each start, then Start", async ({ page }) => {
+  const db = await openRunState(page, "awaiting-start");
+  await expect(page.getByTestId("local-headline")).toHaveText("Start ACME-412 on Dana's MacBook?");
+  await expect(page.getByTestId("local-outcome")).toContainText("coderhelm start ACME-412");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Start" }).click();
+  await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/start")).toBe(true);
 });
 
 test("run page: a cloud run for someone with no machine offers setup", async ({ page }) => {

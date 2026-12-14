@@ -12,10 +12,9 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Callout } from "@/components/callout";
 import {
   BanIcon, BookIcon, CheckIcon, CloudIcon, DatabaseIcon, GraphIcon, KeyIcon, LaptopIcon, LockIcon, LogsIcon,
-  MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, TerminalIcon, ThumbsDownIcon, ThumbsUpIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
+  MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, ThumbsDownIcon, ThumbsUpIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
 } from "@/components/icons";
 import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
-import { copyText } from "@/components/copy-button";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type Me, type Where } from "@/lib/local-runs";
@@ -177,6 +176,9 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       } else if (a.id === "pause" && d.machine?.id) {
         await localApi.pause(d.machine.id, true);
         toast(`Paused ${d.machine.name}. New tickets run in CoderHelm's cloud.`, "success");
+      } else if (a.id === "start") {
+        await localApi.start(d.run_id);
+        toast(`Starting ${d.ticket} on ${d.machine?.name ?? "your machine"}`, "success");
       } else if (a.id === "keep_all") {
         await localApi.held(d.run_id, (d.held ?? []).map((h) => h.path), []);
         toast("Kept. CoderHelm checks the whole change now.", "success");
@@ -432,8 +434,6 @@ function Stages({ stages, why }: { stages: Stage[]; why: string }) {
 /** The plan's tasks, ticked off as the machine reports. One live dot, on the current task. */
 function Progress({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
   const p = v.progress!;
-  const [term, setTerm] = useState(false);
-  const { toast } = useToast();
   const items = p.fixes && d.fix_round
     ? d.fix_round.items.map((it, i) => ({ title: it.title, state: it.done ? "done" : i === d.fix_round!.items.findIndex((x) => !x.done) ? "cur" : "next", activity: it.activity, where: undefined as "local" | "cloud" | undefined, severity: it.severity }))
     : d.tasks.map((t, i) => {
@@ -493,34 +493,7 @@ function Progress({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
         ) : (
           <span className="text-xs text-fg-muted" aria-live="polite" data-testid="local-updated">{p.foot.text}</span>
         )}
-        {p.terminal && d.viewer_is_assignee && (
-          <div className="relative">
-            <button type="button" onClick={() => setTerm((x) => !x)} aria-expanded={term} className={`${buttonClass("secondary", "sm")} gap-1.5`} data-testid="open-in-terminal">
-              <Ico><TerminalIcon /></Ico>
-              Open in terminal
-            </button>
-            {term && (
-              <div role="dialog" aria-label="Open in terminal" className="absolute right-0 top-full z-20 mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-lg border border-line-strong bg-raised p-4 shadow-popover" data-testid="terminal-popover">
-                <p className="text-sm font-medium text-fg">Open this session in your terminal</p>
-                <p className="mt-1 text-xs text-fg-muted">Paste it in a terminal on {machine} to watch the live session or take over.</p>
-                <div className="mt-3">
-                  <CopyLine command={`coderhelm open ${d.ticket}`} />
-                </div>
-                <button
-                  type="button"
-                  className={`${buttonClass("ghost", "sm")} mt-2`}
-                  onClick={() => copyText(`coderhelm open ${d.ticket}`).then(() => toast(`Copied. Paste it in a terminal on ${machine}.`, "success"))}
-                >
-                  Copy and close
-                </button>
-                <p className="mt-3 flex items-start gap-1.5 text-xs text-fg-muted">
-                  <Ico size="h-3 w-3" className="mt-0.5"><LockIcon /></Ico>
-                  The session never leaves your machine, and it isn&rsquo;t kept after the run unless your team turns that on. CoderHelm gets short summaries and the commits.
-                </p>
-              </div>
-            )}
-          </div>
-        )}
+        <span className="text-xs text-fg-muted" data-testid="local-session-note">The full session isn&rsquo;t kept, for security. Progress is above.</span>
       </div>
     </section>
   );
