@@ -1,0 +1,6 @@
+- dialog "Switch to monthly":
+  - heading "Switch to monthly" [level=2]
+  - button "Close"
+  - paragraph: /Your annual plan runs until Dec \d+, \d+\. Then Team is \$\d+ a month plus tax, charged on the 12th\. You can undo this any time before then\./
+  - button "Keep annual"
+  - button /Switch to monthly on Dec \d+/

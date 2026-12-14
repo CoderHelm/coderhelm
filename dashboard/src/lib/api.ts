@@ -3885,13 +3885,11 @@ export interface MonthStats {
 /** One person's email choices. Every field defaults to on. */
 export interface NotificationPrefs {
   email_token_warning: boolean;
+  /** Receipts and plan changes (hosted, once billing is live). Missing means on. */
+  email_billing?: boolean;
   email_weekly_summary: boolean;
   email_run_complete?: boolean;
   email_run_failed?: boolean;
-  /** "Billing emails": receipts and plan changes. Off by choice; failed payments and other critical billing emails still go. */
-  email_billing?: boolean;
-  /** Whether the "Billing emails" switch applies here (hosted, once billing is live). */
-  billing_emails_shown?: boolean;
 }
 
 /** The team's templates; an empty one keeps CoderHelm's default. */

@@ -423,26 +423,6 @@ test("the token usage email switch saves and stays off", async ({ page }) => {
   await expect(page.getByRole("switch", { name: "Usage warnings" })).toHaveAttribute("aria-checked", "false");
 });
 
-test("the Billing emails switch shows only once billing is live, and saves off", async ({ page }) => {
-  const db = await mockApi(page, { role: "admin" });
-  await page.goto("/settings/notifications/");
-  await expect(page.getByRole("switch", { name: "Usage warnings" })).toBeVisible();
-  await expect(page.getByRole("switch", { name: "Billing emails" })).toHaveCount(0);
-
-  db.prefs = { ...db.prefs, billing_emails_shown: true };
-  await page.reload();
-  const sw = page.getByRole("switch", { name: "Billing emails" });
-  await expect(sw).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByText("Failed payments, a paused plan, disputes and an expiring card are always sent.")).toBeVisible();
-  await sw.click();
-  await expect(sw).toHaveAttribute("aria-checked", "false");
-  const put = db.calls.filter((c) => c.method === "PUT" && c.path === "/api/notifications").at(-1);
-  expect(put?.body).toMatchObject({ email_billing: false, email_token_warning: true });
-  await page.reload();
-  await expect(page.getByRole("switch", { name: "Billing emails" })).toHaveAttribute("aria-checked", "false");
-  await shot(page, "notifications-billing-emails-1280.png");
-});
-
 test("a repository waiting for a model key says so and links to AI models", async ({ page }) => {
   await mockApi(page, {
     role: "admin",

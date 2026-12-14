@@ -1,0 +1,13 @@
+- dialog /Pay \$\d+\.\d+/:
+  - heading /Pay \$\d+\.\d+/ [level=2]
+  - button "Close"
+  - paragraph: This pays the open invoice now. Team keeps running and nothing else changes.
+  - paragraph:
+    - text: /We'll charge Visa ending \d+\./
+    - button "Use another card"
+  - alert:
+    - paragraph: This card doesn't have enough available credit or funds right now.
+    - paragraph: Nothing was charged. Use a different card, or contact your bank to raise the limit.
+    - button "Use a different card"
+  - button "Cancel"
+  - button /Pay \$\d+\.\d+/

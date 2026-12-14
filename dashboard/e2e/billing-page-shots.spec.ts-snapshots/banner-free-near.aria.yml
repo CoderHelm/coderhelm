@@ -1,0 +1,8 @@
+- status:
+  - paragraph: /You've used \d+ of \d+ runs this month on the Free plan/
+  - paragraph: /Runs reset on Dec \d+ at 7:\d+ PM EST, or upgrade to Team for unlimited\./
+  - button "Details"
+  - link "Upgrade to Team":
+    - /url: /settings/billing/upgrade/
+  - button "Dismiss this message":
+    - img

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ANY_CHANGE } from "@/lib/capabilities";
 import { normalizePath, type Crumb } from "@/lib/routes";
+import { CardIcon } from "./billing/card-icon";
 import {
   BellIcon, BookIcon, CpuIcon, DatabaseIcon, GitBranchIcon, KeyIcon, LifeBuoyIcon,
   LockIcon, PenIcon, PlanIcon, PluginIcon, RepeatIcon, ShieldCheckIcon, ShieldIcon, TargetIcon, UsersIcon, WrenchIcon,
@@ -27,6 +28,8 @@ export interface SettingsItem {
   selfHostOnly?: boolean;
   /** Only on a self-hosted install (for whoever holds `view`). */
   selfHosted?: boolean;
+  /** Only where billing exists (hosted, configured, live or staff) and the team is billed. */
+  billing?: boolean;
   /** Listed in the menu under this item's href instead of on its own (a tab of it). */
   navUnder?: string;
   /** The SETTINGS_TABS set this page belongs to. */
@@ -65,6 +68,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     label: "Team",
     items: [
       { href: "/settings/team", title: "Members and roles", description: "Who is on the team and what each role can do.", keywords: "people invite invites custom role permissions owner admin", icon: <UsersIcon />, view: "view_team", edit: "people", status: "team" },
+      { href: "/settings/billing", title: "Billing", description: "Your plan, card and invoices.", keywords: "plan upgrade price invoice card payment receipt tax vat subscription cancel", icon: <CardIcon />, view: "billing.view", edit: "billing.manage", billing: true },
       { href: "/settings/sign-in", title: "Sign-in rules", description: "Two-factor sign-in, single sign-on with Okta or Microsoft Entra, and how each member signs in.", keywords: "sso saml 2fa mfa domains", icon: <LockIcon />, view: "sign_in", edit: "sign_in", tabs: "signin" },
       { href: "/settings/api-keys", title: "API keys", description: "Keys for your own scripts and tools.", keywords: "token scopes rate limit", icon: <KeyIcon />, view: "api_keys", edit: "api_keys" },
       { href: "/settings/budget", title: "Token limits", description: "Daily and monthly limits. Work pauses when the team reaches one.", keywords: "budget usage tokens spend cost billing cache limit", icon: <TargetIcon />, view: ANY_CHANGE, edit: "budget", status: "usage" },
@@ -121,6 +125,8 @@ export const SETTINGS_FINDS: SettingsFind[] = [
   { label: "Your password", href: "/settings/security", keywords: "change password" },
   { label: "Authenticator app", href: "/settings/security", keywords: "two-factor 2fa mfa code" },
   { label: "Which emails you get", href: "/settings/notifications", keywords: "weekly summary run failed token warning" },
+  { label: "Invoices", href: "/settings/billing", keywords: "receipt pdf download" },
+  { label: "Cancel the plan", href: "/settings/billing", keywords: "downgrade free" },
   { label: "Invite a member", href: "/settings/team", keywords: "pending invites add people" },
   { label: "Roles and what each may do", href: "/settings/team", keywords: "custom role permissions" },
   { label: "Two-factor sign-in for everyone", href: "/settings/sign-in", keywords: "2fa mfa require" },
@@ -179,8 +185,13 @@ export const SETTINGS_TABS: Record<string, { href: string; label: string }[]> = 
 
 export const SETTINGS_ITEMS: SettingsItem[] = SETTINGS_GROUPS.flatMap((g) => g.items);
 
-/** Whether this install offers the item at all (before any capability check). */
-export function offered(item: SettingsItem, selfHosted: boolean, platformAdmin: boolean): boolean {
+/**
+ * Whether this install offers the item at all (before any capability check).
+ * `billingOn`: billing exists for this person and the team is billed
+ * (components/billing/billing-shell.tsx); the Billing page is listed only then.
+ */
+export function offered(item: SettingsItem, selfHosted: boolean, platformAdmin: boolean, billingOn = false): boolean {
+  if (item.billing) return !selfHosted && billingOn;
   if (item.selfHostOnly) return selfHosted && platformAdmin;
   if (item.selfHosted) return selfHosted;
   return true;

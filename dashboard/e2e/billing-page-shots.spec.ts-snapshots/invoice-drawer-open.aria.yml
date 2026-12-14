@@ -1,0 +1,30 @@
+- dialog /Invoice CH-\d+-\d+ Past due/:
+  - heading /Invoice CH-\d+-\d+ Past due/ [level=2]
+  - paragraph: /Dec \d+, \d+ · \$\d+\.\d+/
+  - button "Close"
+  - link "Download PDF":
+    - /url: https://files.example.com/invoices/CH-0042-0006.pdf
+  - button "Send to billing email"
+  - region "Billed to":
+    - heading "Billed to" [level=3]
+    - paragraph: Acme
+    - paragraph: ap@example.com
+    - paragraph: /\d+ Example Street, New York, NY \d+, United States/
+    - paragraph: /Period Dec \d+, \d+ to Jan \d+, \d+/
+  - region "What it covers":
+    - heading "What it covers" [level=3]
+    - term: /Team, monthly, Dec \d+ to Jan \d+/
+    - definition: /\$\d+\.\d+/
+    - term: Subtotal
+    - definition: /\$\d+\.\d+/
+    - term: /Sales tax \(New York\) \d+\.\d+%/
+    - definition: /\$\d+\.\d+/
+    - term: Total
+    - definition: /\$\d+\.\d+/
+    - term: Amount paid
+    - definition: /\$\d+\.\d+/
+  - region "Payment":
+    - heading "Payment" [level=3]
+    - paragraph: "/Dec \\d+: Your bank declined this card\\. Dec \\d+: tried again, this card doesn't have enough available credit or funds right now\\./"
+  - button "Pay with another card"
+  - button "Pay now"

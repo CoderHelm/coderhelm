@@ -7,6 +7,7 @@ import { RoleGuard } from "@/components/role-guard";
 import { Page, PageHeader } from "@/components/page";
 import { ListEmpty, ListError, ListSkeleton, LoadMore, useListParams } from "@/components/list";
 import { Select } from "@/components/select";
+import { useShellBilling } from "@/components/billing/billing-shell";
 
 // The audit log: one stream of who or what triggered each plugin run, the
 // plugin version, every tool and its risk, approvals and results.
@@ -39,6 +40,9 @@ export default function AuditPageGated() {
 
 function AuditPage() {
   const [params, setParams] = useListParams({ plugin: "", action: "" });
+  // Billing's own entries (spec 14.3), once billing exists for this team.
+  const billingOn = useShellBilling().on;
+  const actions = billingOn ? [...ACTIONS, { value: "billing", label: "Billing" }] : ACTIONS;
   const [plugins, setPlugins] = useState<InstalledPlugin[]>([]);
   const [events, setEvents] = useState<AuditEvent[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -103,7 +107,7 @@ function AuditPage() {
           <label htmlFor="audit-action" className="mb-1.5 block text-sm font-semibold text-fg">
             What happened
           </label>
-          <Select id="audit-action" className="w-full max-w-xs" value={params.action} onChange={(v) => setParams({ action: v })} options={ACTIONS} />
+          <Select id="audit-action" className="w-full max-w-xs" value={params.action} onChange={(v) => setParams({ action: v })} options={actions} />
         </div>
       </div>
       {error && (

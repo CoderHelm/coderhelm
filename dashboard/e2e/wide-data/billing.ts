@@ -55,6 +55,38 @@ export const billingData: Handler = ({ method, path }) => {
       then: { amount: 9900, every: "month" },
     };
   }
+  // The Billing page: the usage meters, Stripe's health and a long invoice list.
+  if (method === "GET" && path === "/api/billing/usage") {
+    return {
+      month: "2026-12",
+      resets_at: "2027-01-01T00:00:00Z",
+      plan: "free",
+      limits: { runs: 25, reviews: 100, repos: 2, build_minutes: 1000 },
+      used: { runs: 24, reviews: 99, repos: 2, build_minutes: 990 },
+      runs_by_kind: { ticket: 20, plan: 2, alert: 1, security: 1, tests: 0, plugin: 0 },
+      waiting: { runs: 12, reviews: 40 },
+    };
+  }
+  if (method === "GET" && path === "/api/billing/status") return { stripe: "degraded" };
+  if (method === "GET" && path === "/api/billing/invoices") {
+    return {
+      invoices: Array.from({ length: 12 }, (_, i) => ({
+        id: `in_TEST_${1000 + i}`,
+        number: `CH-${TOKEN.slice(0, 24)}-${1000 + i}`,
+        created: "2026-12-12T15:00:00Z",
+        period_start: "2026-12-12T15:00:00Z",
+        period_end: "2027-12-12T15:00:00Z",
+        status_chip: i % 3 === 0 ? "partly_refunded" : "paid",
+        amount_due: 103214123,
+        amount_paid: 103214123,
+        total: 103214123,
+        tax: 8414123,
+        refunded: 4000000,
+        pdf_url: `https://files.example.com/${TOKEN}.pdf`,
+      })),
+      next_cursor: null,
+    };
+  }
   // The staff billing pages: a long team name, an unbroken id and every list filled.
   const TEAM = `TEAM#${TOKEN}`;
   const row = { team_id: TEAM, name: NAME, plan: "team", state: "past_due", internal: false, interval: "year", monthly_amount: 7900, runs: 1234567, build_minutes: 7654321, dispute_block: false };

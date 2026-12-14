@@ -1,0 +1,7 @@
+- main:
+  - heading "Billing" [level=1]
+  - alert:
+    - text: "Problem:"
+    - paragraph: We couldn't load billing.
+    - paragraph: Your plan isn't affected.
+    - button "Try again"

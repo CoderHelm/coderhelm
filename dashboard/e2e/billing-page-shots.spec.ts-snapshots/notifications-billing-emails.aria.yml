@@ -1,0 +1,30 @@
+- main:
+  - navigation "Your account pages":
+    - list:
+      - listitem:
+        - link "Notifications":
+          - /url: /settings/notifications/
+      - listitem:
+        - link "Security":
+          - /url: /settings/security/
+  - heading "Notifications" [level=1]
+  - text: Choose which emails CoderHelm sends you. These settings are yours alone.
+  - region "Emails":
+    - heading "Emails" [level=2]
+    - text: Usage warnings
+    - paragraph: /Email me when the team has used \d+% and \d+% of a monthly token limit\./
+    - switch "Usage warnings" [checked]
+    - text: Weekly summary
+    - paragraph: "Every Monday: runs, reviews, alerts and usage from the past week."
+    - switch "Weekly summary" [checked]
+    - text: Billing emails
+    - paragraph: Receipts and plan changes. Failed payments, a paused plan, a disputed charge and an expiring card always reach the people who manage billing.
+    - switch "Billing emails" [checked]
+  - paragraph:
+    - text: Chat messages for alerts and approvals are set up in
+    - link "Alert routes":
+      - /url: /alerts/routes/
+    - text: and
+    - link "Integrations":
+      - /url: /settings/integrations/
+    - text: .

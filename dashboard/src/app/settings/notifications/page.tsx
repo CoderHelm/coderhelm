@@ -9,24 +9,25 @@ import { Problem } from "@/components/problem";
 import { linkButton } from "@/components/ui";
 import { Page, PageHeader } from "@/components/page";
 import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
+import { useShellBilling } from "@/components/billing/billing-shell";
 
 type ToggleKey = "email_token_warning" | "email_weekly_summary" | "email_billing";
 
-const TOGGLES: { key: ToggleKey; label: string; description: string; billing?: boolean }[] = [
+const TOGGLES: { key: ToggleKey; label: string; description: string }[] = [
   {
     key: "email_token_warning",
     label: "Usage warnings",
     description: "Email me when the team has used 80% and 100% of a monthly token limit.",
   },
   { key: "email_weekly_summary", label: "Weekly summary", description: "Every Monday: runs, reviews, alerts and usage from the past week." },
-  {
-    key: "email_billing",
-    label: "Billing emails",
-    description:
-      "Receipts and plan changes, if you manage billing. Failed payments, a paused plan, disputes and an expiring card are always sent.",
-    billing: true,
-  },
 ];
+
+/** Shown where billing exists, to people who get billing emails (spec 17.1). */
+const BILLING_TOGGLE: (typeof TOGGLES)[number] = {
+  key: "email_billing",
+  label: "Billing emails",
+  description: "Receipts and plan changes. Failed payments, a paused plan, a disputed charge and an expiring card always reach the people who manage billing.",
+};
 
 /**
  * Your own email settings. Each switch saves the moment it is flipped and
@@ -37,6 +38,8 @@ export default function NotificationsPage() {
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState<ToggleKey | null>(null);
   const { toast } = useToast();
+  const billing = useShellBilling();
+  const toggles = billing.on && billing.summary?.can_manage && !billing.internal ? [...TOGGLES, BILLING_TOGGLE] : TOGGLES;
 
   const load = useCallback(() => {
     setFailed(false);
@@ -51,7 +54,7 @@ export default function NotificationsPage() {
     setSaving(key);
     try {
       await api.updateNotifications(updated);
-      const label = TOGGLES.find((t) => t.key === key)?.label ?? "Setting";
+      const label = toggles.find((t) => t.key === key)?.label ?? "Setting";
       toast(
         `${label} ${on ? "on" : "off"}`,
         "success",
@@ -82,7 +85,7 @@ export default function NotificationsPage() {
 
         {prefs && (
           <SettingsSection id="emails" title="Emails">
-            {TOGGLES.filter((t) => !t.billing || prefs.billing_emails_shown).map((t) => {
+            {toggles.map((t) => {
               const on = prefs[t.key] !== false;
               return (
                 <SettingsRow

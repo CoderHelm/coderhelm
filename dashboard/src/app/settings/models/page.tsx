@@ -1,5 +1,6 @@
 "use client";
 
+import { billingChanged } from "@/lib/billing-team";
 import { useCallback, useEffect, useState } from "react";
 import type { KeyWarning } from "@/lib/api";
 import { api, type ModelProviderConfig } from "@/lib/api";
@@ -125,6 +126,8 @@ function ModelProviderPage() {
       }
       return e instanceof Error ? e.message : "Could not reach the server. Try again.";
     }
+    // The "Connect your model provider" banner reads the key again.
+    billingChanged();
     try {
       const updated = await api.getModelProvider();
       setConfig(updated);

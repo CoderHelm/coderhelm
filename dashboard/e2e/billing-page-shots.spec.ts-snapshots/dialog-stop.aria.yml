@@ -1,0 +1,6 @@
+- alertdialog "Stop paying for Team?":
+  - heading "Stop paying for Team?" [level=2]
+  - button "Close"
+  - paragraph: /Team ends now and the unpaid \$\d+\.\d+ invoice is cancelled\. Your team moves to the Free plan\. Nothing is deleted\./
+  - button "Keep Team"
+  - button "Stop paying for Team"

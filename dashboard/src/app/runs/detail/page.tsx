@@ -1090,11 +1090,22 @@ function RunDetailInner() {
                   title: pauseLabel(pause.kind) ?? "Paused",
                   who: "self",
                   body: <span className="[overflow-wrap:anywhere]" data-testid="run-pause-line">{pauseLine(pause)}</span>,
-                  actions: (
-                    <Link href={pause.settings_path?.startsWith("/") && !pause.settings_path.startsWith("//") ? pause.settings_path : "/settings/budget"} className={secondaryButton} data-testid="run-pause-settings">
-                      Token limit settings
-                    </Link>
-                  ),
+                  actions:
+                    pause.kind === "plan_limit" ? (
+                      <Link href={can("billing.manage") ? "/settings/billing/upgrade" : "/settings/billing#usage"} className={can("billing.manage") ? buttonClass("primary") : secondaryButton} data-testid="run-pause-upgrade">
+                        {can("billing.manage") ? "Upgrade to Team" : "See usage"}
+                      </Link>
+                    ) : pause.kind === "no_model_key" ? (
+                      can("model_provider") ? (
+                        <Link href="/settings/models" className={buttonClass("primary")} data-testid="run-pause-model">
+                          Connect your model provider
+                        </Link>
+                      ) : undefined
+                    ) : (
+                      <Link href={pause.settings_path?.startsWith("/") && !pause.settings_path.startsWith("//") ? pause.settings_path : "/settings/budget"} className={secondaryButton} data-testid="run-pause-settings">
+                        Token limit settings
+                      </Link>
+                    ),
                 }
               : run.status === "needs_input" && run.waiting_on?.action
               ? {
@@ -1303,7 +1314,7 @@ function RunDetailInner() {
                     : run.status === "awaiting_ci"
                       ? "Waiting for the checks"
                       : pause
-                        ? pause.kind === "token_room" ? "Waiting for token room" : pause.kind === "daily_limit" ? "Paused by a daily limit" : "Paused by the token limit"
+                        ? pause.kind === "token_room" ? "Waiting for token room" : pause.kind === "daily_limit" ? "Paused by a daily limit" : pause.kind === "plan_limit" ? "Waiting for the Free plan's limit" : pause.kind === "no_model_key" ? "Waiting for a model key" : "Paused by the token limit"
                         : run.status === "needs_input"
                         ? "Waiting on a person"
                         : "What CoderHelm did"
