@@ -102,8 +102,6 @@ function ConsentBanner() {
     saveChoice(c);
     setOpen(false);
   };
-  // The same secondary button for both: neither choice is the easy one.
-  const button = `${buttonClass("secondary")} flex-1 sm:flex-none`;
   return (
     <div
       role="region"
@@ -117,11 +115,12 @@ function ConsentBanner() {
           Cookies we use
         </a>
       </p>
+      {/* The same secondary button for both: neither choice is the easy one. */}
       <div className="mt-3 flex gap-2 sm:mt-0 sm:shrink-0">
-        <button type="button" className={button} onClick={() => choose("denied")}>
+        <button type="button" className={`${buttonClass("secondary")} flex-1 sm:flex-none`} onClick={() => choose("denied")}>
           Reject
         </button>
-        <button type="button" className={button} onClick={() => choose("granted")}>
+        <button type="button" className={`${buttonClass("secondary")} flex-1 sm:flex-none`} onClick={() => choose("granted")}>
           Accept
         </button>
       </div>
