@@ -186,7 +186,7 @@ test("admin: remove a machine after confirming", async ({ page }) => {
   const row = page.getByTestId("local-machine-row").filter({ hasText: "jun-mbp" });
   await expect(row).toContainText("Claude Code is older than your team needs.");
   await row.getByRole("button", { name: "Remove machine" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Remove jun-mbp?");
   await expect(dialog).toContainText("Any ticket running there moves to CoderHelm's cloud");
   await dialog.getByRole("button", { name: "Remove" }).click();
