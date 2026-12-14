@@ -352,6 +352,23 @@ test("the age chart's legend matches its marks: the same shape in the same colou
   expect(swatches).toEqual(segs);
 });
 
+for (const width of [1280, 390]) {
+  test(`the age chart at ${width} wide: marks of the same age sit apart, not on top of each other`, async ({ page }) => {
+    await open(page, "normal", { width, height: 1400 });
+    const card = page.getByTestId("ages-card");
+    await expect(card.getByTestId("age-dot").first()).toBeAttached();
+    const at = await card.locator("[data-testid=age-dot] [data-shape]").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }),
+    );
+    let closest = Infinity;
+    for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) closest = Math.min(closest, Math.hypot(at[i].x - at[j].x, at[i].y - at[j].y));
+    expect(closest).toBeGreaterThanOrEqual(8);
+  });
+}
+
 test("the age chart: every dot names its pull request and opens it, by keyboard too", async ({ page }) => {
   const o = overview("normal");
   await open(page, "normal");

@@ -189,9 +189,9 @@ test("learning: is CoderHelm getting better, per agent and per week", async ({ p
     return json(route, { error: "Not mocked" }, 404);
   });
   await page.goto("/learning");
-  await expect(page.getByTestId("weekly-chart")).toBeVisible();
-  // Ends under the weekly chart's card, a whole card.
-  await capture(page, "learning", undefined, (await bottomOf(page.getByTestId("weekly-chart").locator("xpath=.."))) + 24);
+  await expect(page.getByTestId("trend-chart")).toBeVisible();
+  // Ends under the chart's card, a whole card.
+  await capture(page, "learning", undefined, (await bottomOf(page.getByTestId("trend"))) + 24);
 });
 
 // Where tokens went, on Today: one feature paused at its daily limit, one on a

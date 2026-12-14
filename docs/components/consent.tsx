@@ -33,7 +33,7 @@ export function ConsentBanner() {
       className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-xl border border-fd-border bg-fd-card p-4 text-fd-card-foreground shadow-lg sm:flex sm:items-center sm:gap-5"
     >
       <p className="text-sm leading-relaxed text-fd-muted-foreground">
-        May we count your visit with Google Analytics? It sets cookies only if you accept. Reject keeps it off, and the docs work the same.{' '}
+        We use optional analytics cookies to understand how people use this site. Reject them and we won&apos;t set any.{' '}
         <a href="https://coderhelm.com/privacy/#cookies" className="underline underline-offset-2 hover:text-fd-foreground">
           Cookies we use
         </a>

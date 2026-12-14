@@ -13,6 +13,13 @@ import path from "node:path";
 
 export const SHOTS_DIR = process.env.LANDING_SHOTS_DIR;
 
+// With LANDING_PHONE set, the specs take these pictures again as a phone
+// draws them (`narrow-<name>.png`), for coderhelm.com at narrow widths where
+// the desktop picture's words would be too small to read. Nothing else is
+// written in that mode.
+const PHONE = !!process.env.LANDING_PHONE;
+const PHONE_SHOTS = new Set(["run-activity", "review-findings", "alert", "release", "chat", "app-map", "prs", "foryou", "navigator-board", "learning"]);
+
 // The dashboard's neutrals, mirrored onto the site's paper tones.
 const ZINC: Record<string, string> = {
   "950": "#ffffff",
@@ -111,6 +118,8 @@ export async function prepare(page: Page) {
  * or group, never one that cuts through text.
  */
 export async function capture(page: Page, name: string, target?: Locator, endAt?: number) {
+  if (PHONE && PHONE_SHOTS.has(name)) return capturePhone(page, `narrow-${name}`);
+  if (PHONE) return;
   fs.mkdirSync(SHOTS_DIR!, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
@@ -184,4 +193,74 @@ export async function captureArea(page: Page, name: string, box: Locator, from: 
   await mirrorColors(page);
   await page.waitForTimeout(200);
   await page.screenshot({ path: path.join(SHOTS_DIR!, `${name}.png`), animations: "disabled", clip, fullPage: true });
+}
+
+// Where a phone picture starts: the part of the page the desktop picture is
+// about, set just under the top bar. Without one it starts at the page's top.
+const PHONE_FROM: Record<string, string> = {
+  alert: "[data-testid=incident-panel]",
+  "app-map": "iframe",
+};
+
+/**
+ * The same page on a 390 wide phone: the top bar, then the page from its top
+ * (or from PHONE_FROM's element), ending between two lines or rows, never
+ * through one (a line, a button, a row), at most `max` CSS pixels down. The phone's bottom bar is left
+ * out; the site fades the picture's last rows.
+ */
+export async function capturePhone(page: Page, name: string, max = 860) {
+  // A page that went full screen (the app map) comes back to the window first.
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined));
+  await page.waitForTimeout(300);
+  await page.setViewportSize({ width: 390, height: 1800 });
+  await page.addStyleTag({ content: "[data-testid=phone-bar]{display:none!important}" });
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("*"))) if (el.scrollTop) el.scrollTop = 0;
+  });
+  await page.waitForTimeout(300);
+  const from = PHONE_FROM[name.replace(/^narrow-/, "")];
+  if (from) {
+    // What comes before it on the page is set aside, so it sits under the top bar.
+    await page.locator(from).first().evaluate((el) => {
+      for (let node: Element | null = el; node && node.tagName !== "MAIN" && node !== document.body; node = node.parentElement) {
+        for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) (prev as HTMLElement).style.display = "none";
+      }
+    });
+    await page.waitForTimeout(400);
+  }
+  const cut = await page.evaluate((max) => {
+    // Only what shows: a sheet over the page hides the rows behind it.
+    const shows = (el: Element, r: DOMRect) => {
+      const at = document.elementFromPoint(Math.min(389, Math.max(0, r.left + r.width / 2)), r.top + r.height / 2);
+      return !!at && (el.contains(at) || at.contains(el));
+    };
+    const boxes = Array.from(document.querySelectorAll("body *"))
+      .map((el) => [el, el.getBoundingClientRect()] as const)
+      .filter(([el, r]) => r.height > 0 && r.width > 0 && r.height < 120 && r.top < max + 120 && shows(el, r))
+      .map(([, r]) => r);
+    let cut = max;
+    for (let moved = true; moved; ) {
+      moved = false;
+      for (const r of boxes) {
+        if (r.top < cut && r.bottom > cut) {
+          cut = r.top - 8;
+          moved = true;
+        }
+      }
+    }
+    return Math.max(360, Math.round(cut));
+  }, max);
+  fs.mkdirSync(SHOTS_DIR!, { recursive: true });
+  await page.evaluate(() => document.fonts.ready);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(wide, `${name} scrolls sideways`).toBeLessThanOrEqual(1);
+  const clip = { x: 0, y: 0, width: 390, height: cut };
+  await page.screenshot({ path: path.join(SHOTS_DIR!, `${name}-dark.png`), animations: "disabled", clip });
+  await mirrorColors(page);
+  // A page drawn in its own frame (the app map) takes the light theme too.
+  for (const f of page.frames().slice(1)) await f.evaluate(() => document.documentElement.setAttribute("data-theme", "light")).catch(() => {});
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(SHOTS_DIR!, `${name}.png`), animations: "disabled", clip });
 }
