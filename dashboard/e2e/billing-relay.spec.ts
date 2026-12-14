@@ -204,3 +204,91 @@ test("while billing isn't live, the relay pages are for platform admins only", a
   await expect(p2.getByTestId("relay-install")).toBeVisible();
   void linkView;
 });
+
+// ── The relay preview: the exact total before anyone pays ───────────────────
+
+/** A gateway with the relay preview: NY sales tax on the relay's price. */
+const withTax = (body: Record<string, unknown> | null) => {
+  const year = body?.interval === "year";
+  const sub = year ? 19000 : 1900;
+  const tax = Math.round(sub * 0.08875);
+  return {
+    status: 200,
+    body: {
+      included: false,
+      subtotal: sub,
+      tax,
+      total: sub + tax,
+      tax_note: "sales_tax",
+      lines: [{ description: "Relay", amount: sub }],
+      today: sub + tax,
+      then: { amount: sub, every: year ? "year" : "month" },
+    },
+  };
+};
+
+test("the relay checkout shows tax and the exact total on Pay before anything is charged", async ({ page }) => {
+  const db = await mock4c(page, { summary: globexSummary(), sessionTeam: GLOBEX, relayPreview: withTax });
+  await page.goto("/relay/billing/?install=ins_TEST_PROD");
+  await expect(page.getByTestId("card-field")).toHaveAttribute("data-ready", "true");
+  await fillAddress(page);
+  const summary = page.getByTestId("relay-summary");
+  await expect(summary.getByTestId("relay-summary-tax")).toContainText("$1.69");
+  await expect(summary.getByTestId("relay-summary-total")).toContainText("$20.69");
+  await typeCard(page);
+  const pay = page.getByTestId("relay-pay").locator("visible=true");
+  await expect(pay).toHaveText("Pay $20.69 and start the relay");
+  await expect(page.getByTestId("relay-charge-line")).toContainText("You'll be charged $20.69 today");
+  // The preview is a read: no idempotency key, and the address it priced.
+  const asked = relayCalls(db, "POST", /\/api\/relay\/preview$/);
+  expect(asked.length).toBeGreaterThan(0);
+  expect(asked.at(-1)?.key).toBeNull();
+  expect(asked.at(-1)?.body).toMatchObject({ install_id: "ins_TEST_PROD", interval: "month", address: { postal_code: "10001" } });
+  expect(relayCalls(db, "POST", /\/api\/relay\/subscribe$/)).toHaveLength(0);
+  // Annual: priced again before paying.
+  await page.getByTestId("interval-year").click();
+  await expect(summary.getByTestId("relay-summary-total")).toContainText("$206.86");
+  await expect(pay).toHaveText("Pay $206.86 and start the relay");
+  await pay.click();
+  await expect(page.getByTestId("relay-success")).toContainText("We charged $206.86");
+  // The charge checks the same total the person saw.
+  const sub = relayCalls(db, "POST", /\/api\/relay\/subscribe$/);
+  expect(sub).toHaveLength(1);
+  expect(sub[0].body).toMatchObject({ interval: "year", expected_total: 20686 });
+});
+
+test("the relay preview says when the team's plan already includes the relay", async ({ page }) => {
+  const db = await mock4c(page, {
+    summary: globexSummary(),
+    sessionTeam: GLOBEX,
+    relayPreview: () => ({
+      status: 200,
+      body: { included: true, subtotal: 0, tax: 0, total: 0, lines: [], today: 0, then: { amount: 0, every: "month" } },
+    }),
+  });
+  await page.goto("/relay/billing/?install=ins_TEST_PROD");
+  await fillAddress(page);
+  await expect(page.getByTestId("relay-included-plan")).toContainText("Included with your Team plan");
+  expect(relayCalls(db, "POST", /\/api\/relay\/subscribe$/)).toHaveLength(0);
+});
+
+test("an older gateway with no preview still shows the right total before it is paid", async ({ page }) => {
+  // No relay preview (404): the charge's own 409 total_changed check, as before.
+  const db = await mock4c(page, {
+    summary: globexSummary(),
+    sessionTeam: GLOBEX,
+    relaySubscribe: [{ status: 409, body: { code: "total_changed", message: "x", total: 2069 } }],
+  });
+  await page.goto("/relay/billing/?install=ins_TEST_PROD");
+  await expect(page.getByTestId("card-field")).toHaveAttribute("data-ready", "true");
+  await fillAddress(page);
+  await typeCard(page);
+  const pay = page.getByTestId("relay-pay").locator("visible=true");
+  await expect(pay).toHaveText("Start the relay");
+  await expect(page.getByTestId("relay-summary").getByTestId("relay-summary-total")).toContainText("$19.00 plus tax");
+  await pay.click();
+  await expect(pay).toHaveText("Pay $20.69 and start the relay");
+  await pay.click();
+  await expect(page.getByTestId("relay-success")).toBeVisible();
+  expect(relayCalls(db, "POST", /\/api\/relay\/preview$/).length).toBeGreaterThan(0);
+});

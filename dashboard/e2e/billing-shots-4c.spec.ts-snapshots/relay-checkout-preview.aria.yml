@@ -1,0 +1,78 @@
+- main:
+  - heading "Pay for the relay" [level=1]
+  - text: "/Relay for acme-prod\\.coderhelm\\.com: \\$\\d+ a month, or \\$\\d+ a year, plus tax where it applies\\. Billed to Globex\\./"
+  - status
+  - region "Billing":
+    - heading "Billing" [level=2]
+    - radiogroup "Billing period":
+      - radio /Monthly \$\d+/ [checked]
+      - radio /Annual \$\d+\/yr/
+    - text: /Save \d+%/
+  - region "Billing details":
+    - heading "Billing details" [level=2]
+    - group "Billing details":
+      - text: Billing details Billing email
+      - textbox "Billing email": billing@example.com
+      - paragraph: Receipts and invoices go here.
+      - text: Name on invoices
+      - textbox "Name on invoices": Globex
+      - paragraph: Your company, as it should appear on invoices.
+      - text: Country or region
+      - button "Country or region": "Country or region: United States"
+      - text: Address
+      - textbox "Address": /\d+ Example Street/
+      - text: Address line 2 (optional)
+      - textbox "Address line 2 (optional)"
+      - text: City
+      - textbox "City": New York
+      - text: State
+      - button "State": "State: New York"
+      - text: ZIP code
+      - textbox "ZIP code": /\d+/
+      - paragraph: Your address sets the tax on your invoices.
+      - button "Add a tax ID"
+  - region "Payment method":
+    - heading "Payment method" [level=2]
+    - text: Card number
+    - textbox "Card number":
+      - /placeholder: 1234 1234 1234 1234
+      - text: /\d+ \d+ \d+ \d+/
+    - alert
+    - text: Expiration date
+    - textbox "Expiration date":
+      - /placeholder: MM / YY
+      - text: /\d+ \/ \d+/
+    - alert
+    - text: Security code
+    - textbox "Security code":
+      - /placeholder: CVC
+      - text: /\d+/
+    - alert
+    - paragraph: /You'll be charged \$\d+\.\d+ today, then \$\d+\.\d+ plus tax every month\. Stop any time; the relay stays until the end of the paid period\./
+  - complementary "Order summary":
+    - region "Order summary":
+      - heading "Order summary" [level=2]
+      - term: Relay acme-prod.coderhelm.com, monthly
+      - definition: /\$\d+\.\d+/
+      - term: Tax
+      - definition: /\$\d+\.\d+/
+      - term: Total today
+      - definition: /\$\d+\.\d+/
+      - paragraph: /Then \$\d+\.\d+ plus tax a month\. When this team already pays for something, today's charge covers the rest of its current period\./
+      - button /Pay \$\d+\.\d+ and start the relay/
+      - paragraph:
+        - text: By saving this card, you allow CoderHelm to charge it for your subscription under our
+        - link "Terms":
+          - /url: https://coderhelm.com/terms
+        - text: . You can cancel any time in Billing.
+      - paragraph: Card details go straight to Stripe over an encrypted connection. CoderHelm never sees or stores your full card number.
+      - heading "Includes" [level=3]
+      - list:
+        - listitem: GitHub events and tokens through CoderHelm's GitHub App
+        - listitem: The Jira relay and the integration apps' sign-ins
+        - listitem: Email through CoderHelm
+        - listitem: Your name.coderhelm.com address
+      - paragraph:
+        - text: /On Team \(\$\d+ a month\), every linked install's relay is included\./
+        - link "See Team":
+          - /url: /settings/billing/upgrade/

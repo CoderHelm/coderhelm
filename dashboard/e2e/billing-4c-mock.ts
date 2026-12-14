@@ -134,6 +134,8 @@ export interface Backend4c {
   /** Answers for POST /api/relay/link, in order; after them, the plan's answer. */
   linkAnswers: Answer[];
   relaySubscribe: Answer[];
+  /** POST /api/relay/preview's answer (fixed, or for a body); none: an older gateway (404). */
+  relayPreview: Answer | ((body: Record<string, unknown> | null) => Answer) | null;
   /** The install's own view of its relay billing (self-hosted). */
   install: InstallRelayBilling | null;
   linkStart: Answer | null;
@@ -156,6 +158,7 @@ export interface Init4c {
   link?: RelayLinkView | null;
   linkAnswers?: Answer[];
   relaySubscribe?: Answer[];
+  relayPreview?: Answer | ((body: Record<string, unknown> | null) => Answer) | null;
   install?: InstallRelayBilling | null;
   linkStart?: Answer | null;
   enforced?: boolean;
@@ -224,6 +227,7 @@ export async function mock4c(page: Page, init: Init4c = {}): Promise<Backend4c> 
     link: init.link === undefined ? linkView() : init.link,
     linkAnswers: init.linkAnswers ?? [],
     relaySubscribe: init.relaySubscribe ?? [],
+    relayPreview: init.relayPreview ?? null,
     install: init.install ?? null,
     linkStart: init.linkStart ?? null,
     calls: [],
@@ -353,6 +357,11 @@ export async function mock4c(page: Page, init: Init4c = {}): Promise<Backend4c> 
           if (db.sessionTeam !== body?.team_id) return json(r, { code: "switch_team", error: "Switch to that team first.", team_id: body?.team_id }, 409);
           const included = t?.plan === "team";
           return json(r, { install_id: "ins_TEST_PROD", state: included ? "included" : "free_month", included, checkout_path: included ? null : "/relay/billing?install=ins_TEST_PROD" });
+        }
+        if (p === "/api/relay/preview" && method === "POST") {
+          if (!db.relayPreview) return json(r, { error: "Not found" }, 404);
+          const a = typeof db.relayPreview === "function" ? db.relayPreview(body) : db.relayPreview;
+          return json(r, a.body, a.status);
         }
         if (p === "/api/relay/subscribe") {
           const a = db.relaySubscribe.shift();
