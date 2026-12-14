@@ -59,8 +59,6 @@ const BUILT_IN_MIN: Record<string, "viewer" | "member" | "admin" | "owner"> = {
   budget: "admin",
   support: "admin",
   "plugins.view": "viewer",
-  "billing.view": "viewer",
-  "billing.manage": "admin",
   "plugins.run": "member",
   "plugins.approve": "member",
   "plugins.install": "admin",

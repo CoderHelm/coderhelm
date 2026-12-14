@@ -56,7 +56,11 @@ interface Who extends CapabilityHolder {
 
 /** The shell's billing state for `user` (the shell calls it once and passes it to <BillingContext>). */
 export function useBillingState(user: Who | null): ShellBilling {
-  const access = useBillingAccess(user, !!user);
+  // Only someone the gateway gives `billing.view` (a gateway with billing) is
+  // asked about it at all: older gateways and installs without billing see
+  // no extra request on any page.
+  const asks = !!user && Array.isArray(user.capabilities) && user.capabilities.includes("billing.view");
+  const access = useBillingAccess(asks ? user : null, !!user);
   const [summary, setSummary] = useState<BillingSummary | null>(null);
   const [usage, setUsage] = useState<BillingUsage | null>(null);
   const [modelKeyMissing, setModelKeyMissing] = useState(false);

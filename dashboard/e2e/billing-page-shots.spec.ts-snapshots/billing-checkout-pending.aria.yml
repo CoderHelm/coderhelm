@@ -7,7 +7,7 @@
     - link "Finish payment":
       - /url: /settings/billing/upgrade/
     - paragraph: Your upgrade is waiting for your bank's check. Finish it or start again.
-    - paragraph: Every feature, with your own model key. Team adds unlimited repositories, runs and reviews.
+    - paragraph: Team adds unlimited repositories, runs and reviews, and priority support.
   - region "Usage this month":
     - heading "Usage this month" [level=2]
     - text: /Runs \d+ of \d+/
@@ -48,7 +48,6 @@
       - text: .
   - region "Invoices":
     - heading "Invoices" [level=2]
-    - button "Download all"
     - table "Invoices, newest first":
       - caption: Invoices, newest first
       - rowgroup:

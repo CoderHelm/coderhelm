@@ -3,7 +3,7 @@
   - region "Free":
     - heading "Free" [level=2]
     - paragraph: /2 repositories, \d+ runs and \d+ pull request reviews a month, with every feature\./
-    - paragraph: Every feature, with your own model key. Team adds unlimited repositories, runs and reviews.
+    - paragraph: Team adds unlimited repositories, runs and reviews, and priority support.
   - paragraph: Billing is managed by Dana Lee and Sam Ortiz.
   - paragraph: Ask one of them to upgrade to Team.
   - region "Usage this month":
