@@ -84,9 +84,9 @@ export function NotFoundView({ signedIn = true }: { signedIn?: boolean }) {
           {heading}
           <AskedFor asked={asked} />
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <a href="/" className={`${buttonClass("primary")} ${fullWidthOnPhone}`}>
+            <Link href="/" className={`${buttonClass("primary")} ${fullWidthOnPhone}`}>
               Sign in
-            </a>
+            </Link>
             {site && (
               <a href={site} rel="noopener" className={`${buttonClass("secondary")} ${fullWidthOnPhone}`}>
                 {site.replace(/^https?:\/\//, "")}
