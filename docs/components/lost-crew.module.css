@@ -1,0 +1,188 @@
+/* Motion for the 404 crew (lost-crew.tsx). Every part has a still pose that
+   reads on its own, so under prefers-reduced-motion the scene simply holds:
+   the searcher stands with the glass, the one by the page asks "?", and the
+   one on the sign sits with eyes open. */
+
+.stepB,
+.blink,
+.swingB {
+  opacity: 0;
+}
+.ask {
+  opacity: 0;
+}
+
+.turn,
+.look {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Standing still, the one by the page faces it. */
+.look {
+  transform: scaleX(-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Across and back in 12 seconds, a pause at each end to look around. */
+  .walk {
+    animation: walk 12s ease-in-out infinite;
+  }
+  .turn {
+    animation: turn 12s step-end infinite;
+  }
+  .stepA {
+    animation: stepA 0.5s step-end infinite;
+  }
+  .stepB {
+    animation: stepB 0.5s step-end infinite;
+  }
+  .sweep {
+    animation: sweep 1.2s step-end infinite;
+  }
+  .look {
+    animation: look 6s step-end infinite;
+  }
+  .ask {
+    animation: ask 6s step-end infinite;
+  }
+  .open {
+    animation: open 4.5s step-end infinite;
+  }
+  .blink {
+    animation: blink 4.5s step-end infinite;
+  }
+  .swingA {
+    animation: stepA 0.9s step-end infinite;
+  }
+  .swingB {
+    animation: stepB 0.9s step-end infinite;
+  }
+  .star {
+    animation: twinkle 3.2s ease-in-out infinite;
+  }
+  .outline {
+    animation: march 1.6s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask {
+    opacity: 1;
+  }
+}
+
+@keyframes walk {
+  0%,
+  6% {
+    transform: translateX(0);
+  }
+  44%,
+  56% {
+    transform: translateX(30px);
+  }
+  94%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes turn {
+  0% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes stepA {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes stepB {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes look {
+  0% {
+    transform: scaleX(-1);
+  }
+  45% {
+    transform: scaleX(1);
+  }
+  72% {
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes ask {
+  0% {
+    opacity: 0;
+  }
+  76% {
+    opacity: 1;
+  }
+  96% {
+    opacity: 0;
+  }
+}
+
+@keyframes open {
+  0% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 0;
+  }
+  96% {
+    opacity: 1;
+  }
+}
+
+@keyframes blink {
+  0% {
+    opacity: 0;
+  }
+  92% {
+    opacity: 1;
+  }
+  96% {
+    opacity: 0;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -7;
+  }
+}

@@ -258,6 +258,19 @@ test("docs: docs.coderhelm.com with its own certificate and DNS records", () => 
   assert.deepEqual(records.sort(), ["A docs.coderhelm.com.", "AAAA docs.coderhelm.com."]);
 });
 
+test("site: its own 404 page comes from the build; the shared error pages never overwrite it", () => {
+  const { all } = deployments(synth("site"));
+  const props = all.map(([, d]) => d.Properties);
+  const notFound = props.filter((p) => JSON.stringify(p.Include) === JSON.stringify(["errors/404.html"]));
+  assert.equal(notFound.length, 1, "one deployment of the built 404 page");
+  assert.equal(notFound[0].Prune, false);
+  assert.equal(notFound[0].SystemMetadata["cache-control"], PAGE_CACHE_CONTROL);
+  const shared = props.filter((p) => p.DestinationBucketKeyPrefix === "errors");
+  assert.equal(shared.length, 1, "one deployment of the shared error pages");
+  assert.deepEqual(shared[0].Exclude, ["404.html"]);
+  assert.equal(shared[0].Prune, false);
+});
+
 test("docs: Markdown, llms.txt, the schema and the validator go up with their own content types", () => {
   const { all } = deployments(synth("docs"));
   const typeOf = (include: string) =>

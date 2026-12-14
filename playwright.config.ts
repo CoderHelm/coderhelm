@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // End-to-end tests for the static site. They run against the built `out/`
-// folder (npm run build first), served as plain files.
+// folder (npm run build first), served the way CloudFront serves it
+// (scripts/serve-out.mjs): an unknown page gets the 404 page, status 404.
 const PORT = Number(process.env.E2E_PORT ?? 4620);
 
 export default defineConfig({
@@ -15,7 +16,7 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    command: `python3 -m http.server ${PORT} --directory out`,
+    command: `node scripts/serve-out.mjs ${PORT}`,
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: !process.env.CI,
   },

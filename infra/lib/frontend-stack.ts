@@ -10,6 +10,7 @@ import { Construct } from "constructs";
 import {
   NextExportDeployment,
   NOT_FOUND_PAGE,
+  PAGE_CACHE_CONTROL,
   checkFunctionSize,
   notFoundStatusCode,
   pageRoutes,
@@ -299,11 +300,23 @@ function handler(event) {
       ],
     });
 
-    // Deploy error pages to /errors/ prefix
+    // Error pages: the shared 403/5xx pages, and the site's own 404 page
+    // (src/app/not-found.tsx), which the site build writes to errors/404.html
+    // with the site's header, footer and cookie card.
     new s3deploy.BucketDeployment(this, "DeployErrorPages", {
       sources: [s3deploy.Source.asset("./error-pages")],
       destinationBucket: siteBucket,
       destinationKeyPrefix: "errors",
+      exclude: ["404.html"],
+      prune: false,
+    });
+    new s3deploy.BucketDeployment(this, "DeployNotFoundPage", {
+      sources: [s3deploy.Source.asset(outDir)],
+      destinationBucket: siteBucket,
+      include: ["errors/404.html"],
+      exclude: ["*"],
+      prune: false,
+      cacheControl: [s3deploy.CacheControl.fromString(PAGE_CACHE_CONTROL)],
     });
 
     // Outputs
