@@ -2,6 +2,8 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { openForYou } from "./foryou-data";
+import { mockWideApi } from "./wide-data/index";
+import { RUN_ID } from "./wide-data/ids";
 
 // Rules people state, kept where they say them: a list pasted into Chat is
 // split into rules, each scoped to the repositories it names, and kept with
@@ -138,6 +140,15 @@ async function shot(page: Page, name: string, el?: ReturnType<Page["locator"]>) 
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   await page.waitForTimeout(300);
   await (el ?? page).screenshot({ path: path.join(SHOTS, `${name}.png`) });
+  // The whole screen at desktop and phone width, for the shot check.
+  const vp = page.viewportSize()!;
+  for (const [w, h] of [[1280, 900], [390, 844]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(300);
+    if (el) await el.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(SHOTS, `${name}-${w}.png`) });
+  }
+  await page.setViewportSize(vp);
 }
 
 test.describe("Team rules", () => {
@@ -234,5 +245,30 @@ test.describe("Team rules", () => {
     await box.getByTestId("rule-keep").click();
     await expect(page.getByTestId("rule-proposals")).toHaveCount(0);
     expect(db.patched).toEqual([{ id: "rv-1", body: { status: "kept" } }]);
+  });
+
+  test("Learning leads with stated rules, and a run's page offers its review's proposal", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await mockWideApi(page);
+    const db: Db = {
+      rules: [
+        ...KEPT.slice(0, 2).map((r) => ({ ...r })),
+        { id: "rv-2", text: "We never add a filter in the website for data the sync job should exclude.", repos: ["acme/data-sync"], status: "proposed", source: { kind: "review", by: "lee-park", place: "acme/web#318", link: "https://github.com/acme/web/pull/318#discussion_r7002", run_id: RUN_ID }, created_at: iso },
+      ],
+      posted: [],
+      patched: [],
+      deleted: [],
+    };
+    await rulesRoutes(page, db);
+    await page.goto("/learning");
+    const learned = page.getByTestId("learned-list");
+    await expect(learned.getByRole("listitem").first()).toContainText("Vendor records that should not show anywhere");
+    await expect(learned).toContainText("Stated by dana@example.com in Chat, for data-sync.");
+    await shot(page, "learning-stated-rules", learned);
+    await page.goto(`/runs/detail?id=${RUN_ID}`);
+    const box = page.getByTestId("rule-proposals");
+    await expect(box).toContainText("We never add a filter in the website");
+    await expect(box).toContainText("Rules from the review of this run");
+    await shot(page, "run-rule-proposal", box);
   });
 });
