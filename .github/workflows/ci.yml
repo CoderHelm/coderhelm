@@ -94,6 +94,9 @@ jobs:
         run: npm run lint
       - name: Type check
         run: npm run typecheck
+      # Pure modules' own tests (the run page's local run states).
+      - name: Unit tests
+        run: npm run test:unit
       # src/lib/openapi-fields.ts is the public API's document at the platform
       # commit it names; the type check above holds the run and plan types to it.
       - name: API contract matches the platform

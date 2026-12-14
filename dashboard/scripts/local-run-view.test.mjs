@@ -1,0 +1,145 @@
+// Unit tests for the run page's local run states: one per state, each
+// checking the headline, the badge, at most two actions with one filled, and
+// where the run is. `node --test scripts/local-run-view.test.mjs` (Node 22.18
+// or newer reads the TypeScript module as it is).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { LOCAL_RUN_STATES, detailFrom, localRunView, setNow, setPronouns } from "../src/lib/local-run-view.ts";
+
+const NOW = Date.parse("2026-12-14T15:31:00Z");
+setNow(() => NOW);
+setPronouns({ Dana: "her" });
+const clock = (iso) => iso.slice(11, 16);
+const at = (hm) => `2026-12-14T${hm}:00Z`;
+
+function base(state, extra = {}) {
+  return {
+    run_id: "run-1", state, ticket: "ACME-412", title: "Let shoppers save a cart for later", repo: "acme/web",
+    assignee: { name: "Dana Ortiz", first: "Dana" }, viewer_is_assignee: true,
+    machine: { id: "dev-1", name: "Dana's MacBook", status: "online" },
+    fallback_minutes: 10, started_at: at("15:15"), minutes: 16, tokens_local: 41000, tokens_team: 0,
+    tasks: ["Add the saved_carts table", "Add the Save for later button", "Show saved carts on the account page", "Test saving and restoring a cart", "Update the cart docs"],
+    tasks_done: 1, current_task: 2, updated_at: at("15:30"), events: [], files: [], commits: 2,
+    ...extra,
+  };
+}
+
+const EXPECT = {
+  planning: ["CoderHelm is writing the plan", "Planning"],
+  offered: ["Waiting for Dana's MacBook to pick it up", "Starting"],
+  waiting_machine: ["Waiting for Dana's MacBook", "Waiting", { cloud_at: at("15:39"), waited_minutes: 2, offline_since: at("15:10") }],
+  queued: ["Next on Dana's MacBook, after ACME-405", "Queued", { ahead: { ticket: "ACME-405", minutes_left: 6 } }],
+  running: ["Running on Dana's MacBook", "Running"],
+  stalled: ["Dana's MacBook stopped reporting", "No updates", { cloud_at: at("15:41"), heard_at: at("15:25"), updated_at: at("15:25") }],
+  needs_answer: ["Claude has a question for you", "Needs you", { question: { text: "Which prices?", asked_at: at("15:28"), task: 3, options: [] } }],
+  asleep: ["Dana's MacBook went to sleep", "Waiting", { cloud_at: at("15:42"), heard_at: at("15:24") }],
+  moved_to_cloud: ["Moved to CoderHelm's cloud at 15:28", "Running", { moved_at: at("15:28"), tasks_done: 2 }],
+  woke_after_move: ["Your MacBook stopped; the cloud finished this", "PR open", { pr: { number: 1287, url: "https://github.com/acme/web/pull/1287" }, woke_at: at("15:30") }],
+  cloud_to_local: ["Running in CoderHelm's cloud", "Running"],
+  blocked_command: ["Claude needed a command that isn't allowed here", "Stopped", { blocked: [{ at: at("15:29"), kind: "Network access (curl)", command: "curl" }] }],
+  missing_toolchain: ["Dana's MacBook is missing pnpm 9", "Not started", { toolchain: { tool: "pnpm 9", need: "pnpm 9.12", fix: "corepack enable" } }],
+  runner_too_old: ["Running in the cloud: your runner is out of date", "Running", { runner: { version: "0.3.1", min_version: "0.4.0", fix: "coderhelm update" } }],
+  claude_signed_out: ["Claude Code is signed out on Dana's MacBook", "Waiting"],
+  repo_not_allowed: ["Running in the cloud: acme/web stays off laptops", "Running"],
+  device_removed: ["Dana's MacBook was removed from the team", "Stopped", { removed: { by: "Priya Nair", at: at("15:20") } }],
+  team_paused: ["Local runs are paused for the team", "Running", { team_paused: { by: "Priya Nair", at: at("15:05") } }],
+  plan_limit: ["Dana's Claude plan hit its limit", "Paused", { limit: { resets_at: at("18:00"), since: at("15:10"), est_tokens: 30000 } }],
+  recheck_failed: ["Tests failed on CoderHelm", "Checks failed", { checks: [{ name: "End to end", local: "passed", cloud: "failed" }] }],
+  review_fixes: ["Fixing 2 review findings on Dana's MacBook", "Fixing", { fix_round: { n: 1, kind: "review", items: [{ title: "Add an index", done: true }, { title: "Keep the gift note", done: false }] } }],
+  ci_fix: ["Fixing a failed CI check in the cloud", "Fixing", { fix_round: { n: 1, kind: "ci", items: [{ title: "lint: 2 unused imports", done: false }] }, fix_place: "cloud" }],
+  conflict: ["#1287 conflicts with main", "Conflict", { pr: { number: 1287, url: "u" }, conflict: { by_ticket: "ACME-398", file: "CartPage.tsx", since: at("15:11") } }],
+  finished: ["PR #1287 opened", "PR open", { pr: { number: 1287, url: "u" } }],
+  closed_unmerged: ["#1287 was closed without merging", "Closed", { pr: { number: 1287, url: "u" }, closed: { by: "Sam Lee", at: at("15:10"), reason: "Not now" } }],
+  reverted: ["#1287 was merged, then reverted", "Reverted", { pr: { number: 1287, url: "u" }, reverted: { by: "Sam Lee", pr: 1302, reason: "restored carts lost their gift notes" } }],
+  reassigned: ["Reassigned to Sam Lee while running", "Running", { reassigned: { to: "Sam Lee", at: at("15:20"), by: "Priya Nair" } }],
+  not_set_up: ["Running in CoderHelm's cloud", "Running", { machine: null }],
+  uploading: ["Sending the work to CoderHelm", "Sending"],
+  checking: ["Checking the work on CoderHelm", "Checking"],
+  held_files: ["This change also edits a file the plan didn't name", "Needs you", { held: [{ path: "web/src/theme.css", message: "Not in the plan." }] }],
+  refused: ["CoderHelm didn't accept this change", "Not accepted", { refused: [{ path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }],
+};
+
+test("every state has an expectation", () => {
+  assert.deepEqual([...LOCAL_RUN_STATES].sort(), Object.keys(EXPECT).sort());
+});
+
+for (const state of LOCAL_RUN_STATES) {
+  test(`state ${state}`, () => {
+    const [headline, pill, extra] = EXPECT[state];
+    const v = localRunView(base(state, extra), clock);
+    assert.equal(v.outcome.headline, headline);
+    assert.equal(v.pill.label, pill);
+    assert.ok(v.outcome.why.length > 10, "one sentence of why");
+    assert.ok(v.outcome.actions.length <= 2, "at most two actions");
+    assert.ok(v.outcome.actions.filter((a) => a.primary).length <= 1, "one filled action at most");
+    assert.equal(v.stages.length, 4);
+    assert.deepEqual(v.stages.map((s) => s.name), ["Plan", "Code", "Re-check", "Pull request"]);
+    assert.ok(v.whyHere.length > 0);
+    const words = JSON.stringify(v);
+    assert.doesNotMatch(words, /[→⇒➜]/, "no arrow glyphs");
+    assert.doesNotMatch(words, /\bphase\b/i);
+    assert.doesNotMatch(words, /\$\d/, "model cost is tokens, never dollars");
+  });
+}
+
+test("the stalled run counts the minutes since the last update", () => {
+  const v = localRunView(base("stalled", { updated_at: at("15:25"), cloud_at: at("15:41"), heard_at: at("15:25") }), clock);
+  assert.equal(v.progress?.foot.text, "No update for 6 min");
+  assert.match(v.outcome.why, /Last heard at 15:25/);
+});
+
+test("usage reads as tokens on whose plan", () => {
+  const v = localRunView(base("moved_to_cloud", { tokens_local: 44000, tokens_team: 12000, moved_at: at("15:28"), tasks_done: 2 }), clock);
+  assert.equal(v.stats[1][1], "44k tokens on Dana's plan, 12k on the team's budget");
+});
+
+// From the gateway's answer.
+const FACTS = { title: "Let shoppers save a cart for later", ticket: "ACME-412", repo: "acme/web", status: "running", created_at: at("15:15"), tasks: base("running").tasks };
+const ME = { team: { flag_on: true, policy_on: true, paused: false, fallback_minutes: 10 }, machines: [{ device_id: "d1", machine_name: "Dana's MacBook", state: "ready", readiness: [], repos: [], runner_version: "0.4.2", claude_version: "2.4.0", last_seen: at("15:30") }] };
+const local = (o) => ({ run_id: "run-1", executor: "local", route_reason: "assignee_runner", person_name: "Dana Ortiz", machine_name: "Dana's MacBook", round: 0, epoch: 1, progress: [], gate: [], rounds: [], can_choose_local: true, ...o });
+
+test("a running round counts the tasks and the tokens from its summaries", () => {
+  const d = detailFrom(local({ state: "running", progress: [
+    { seq: 1, at: at("15:15"), kind: "started", claude_version: "2.4.0", model: "m", only_coderhelm_mcp: true },
+    { seq: 2, at: at("15:24"), kind: "plan_task", task_id: "1", status: "done" },
+    { seq: 3, at: at("15:25"), kind: "plan_task", task_id: "2", status: "started" },
+    { seq: 4, at: at("15:28"), kind: "editing", paths: ["a.ts"], count: 3 },
+    { seq: 5, at: at("15:29"), kind: "tests", passed: 212, failed: 2, skipped: 0, ok: false },
+    { seq: 6, at: at("15:30"), kind: "usage", input_tokens: 30000, output_tokens: 11000, turns: 9, minutes: 16 },
+  ] }), FACTS, ME, NOW);
+  assert.equal(d.state, "running");
+  assert.equal(d.tasks_done, 1);
+  assert.equal(d.current_task, 2);
+  assert.equal(d.activity, "Editing 3 files · Running tests: 212 passed, 2 failed");
+  assert.equal(d.tokens_local, 41000);
+  const v = localRunView(d, clock);
+  assert.equal(v.outcome.headline, "Running on Dana's MacBook");
+  assert.equal(v.progress?.heading, "Task 2 of 5");
+});
+
+test("contract states map to the page's states", () => {
+  const map = {
+    queued: "queued", offered: "offered", waiting_for_machine: "waiting_machine", uploading: "uploading", checking: "checking",
+    check_failed: "recheck_failed", needs_answer: "needs_answer", limit: "plan_limit", stopped_reporting: "stalled",
+    held_files: "held_files", refused: "refused", moved_to_cloud: "moved_to_cloud", pushed: "finished",
+  };
+  for (const [from, to] of Object.entries(map)) {
+    const d = detailFrom(local({ state: from, executor: from === "moved_to_cloud" ? "cloud" : "local", progress: [{ seq: 1, at: at("15:20"), kind: "plan_task", task_id: "1", status: "done" }] }), FACTS, ME, NOW);
+    assert.equal(d.state, to, from);
+  }
+});
+
+test("a repo kept off laptops, and a person with no machine", () => {
+  assert.equal(detailFrom(local({ executor: "cloud", route_reason: "policy_denied", state: "moved_to_cloud" }), FACTS, ME, NOW).state, "repo_not_allowed");
+  assert.equal(detailFrom(local({ executor: "cloud", route_reason: "no_runner", machine_name: "" }), FACTS, { ...ME, machines: [] }, NOW).state, "not_set_up");
+});
+
+test("a run local runs never touched has no local view", () => {
+  assert.equal(detailFrom(local({ executor: "cloud", route_reason: "coderhelm_assignee" }), FACTS, ME, NOW), null);
+  assert.equal(detailFrom(local({ executor: "cloud", route_reason: "local_runs_off" }), FACTS, ME, NOW), null);
+});
+
+test("a signed out machine gets its own state while the run waits", () => {
+  const me = { ...ME, machines: [{ ...ME.machines[0], state: "not_ready", readiness: ["claude_signed_out"] }] };
+  assert.equal(detailFrom(local({ state: "waiting_for_machine", fallback_at: at("15:40") }), FACTS, me, NOW).state, "claude_signed_out");
+});
