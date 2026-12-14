@@ -107,6 +107,40 @@
   --ch-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a1a1aa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
 }
 
+/* The light neutrals: surfaces, lines, text and focus. The dashboard itself
+   is dark; today only the cookie card (components/google-analytics.tsx), which
+   follows the visitor's system setting, takes them. Status and accent colors
+   come with a full light theme. */
+[data-theme="light"] {
+  color-scheme: light;
+  --ch-canvas: #ffffff;
+  --ch-surface: #ffffff;
+  --ch-raised: #ffffff;
+  --ch-inset: #f4f4f5;
+  --ch-control: #f4f4f5;
+  --ch-control-hover: #e4e4e7;
+  --ch-hover: #f4f4f5;
+  --ch-inverse: #18181b;
+  --ch-inverse-hover: #27272a;
+
+  --ch-line: #e4e4e7;
+  --ch-line-strong: #d4d4d8;
+  --ch-line-emphasis: #a1a1aa;
+
+  /* fg-muted passes WCAG AA at 13px on white (7.7:1). */
+  --ch-fg-strong: #09090b;
+  --ch-fg: #18181b;
+  --ch-fg-secondary: #3f3f46;
+  --ch-fg-muted: #52525b;
+  --ch-fg-subtle: #71717a;
+  --ch-fg-disabled: #a1a1aa;
+  --ch-fg-inverse: #fafafa;
+  --ch-neutral-solid: #a1a1aa;
+
+  --ch-shadow-dialog: 0 24px 48px -16px rgb(24 24 27 / 0.3), 0 0 0 1px rgb(24 24 27 / 0.04);
+  --ch-focus: #18181b;
+}
+
 @theme inline {
   --color-canvas: var(--ch-canvas);
   --color-surface: var(--ch-surface);

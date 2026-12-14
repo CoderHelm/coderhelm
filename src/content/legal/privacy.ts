@@ -8,7 +8,7 @@ const body = `# Privacy Policy
 
 **Effective date:** July 14, 2025
 
-**Last updated:** December 13, 2026
+**Last updated:** December 14, 2026
 
 This policy explains what CoderHelm ("CoderHelm", "we", "us") collects, why, who it shares it with, how long it keeps it and the choices you have. It covers coderhelm.com, docs.coderhelm.com, the hosted service at app.coderhelm.com and api.coderhelm.com, CoderHelm's GitHub App, Jira app and other apps, and the hosted parts a self-hosted install can use (together, the "Service").
 
@@ -128,7 +128,7 @@ The hosted Service stores data in the United States (AWS us-east-1). If you use 
 
 ## 9. Cookies
 
-On coderhelm.com, docs.coderhelm.com and app.coderhelm.com, a banner asks before any analytics cookie is set. Accept and Reject are equal choices, and the sites work the same either way. Change your choice at any time from **Cookie settings** in the site footer, the docs sidebar and the install guide, or the account menu and sign-in page of the dashboard. Each site keeps its own choice. Self-hosted installs load no analytics and show no banner.
+On coderhelm.com, docs.coderhelm.com and app.coderhelm.com, a small Cookie settings card asks before any analytics cookie is set. Reject all and Accept all are equal choices, Customize lets you turn analytics on or off, and the sites work the same either way. Change your choice at any time from **Cookie settings** in the site footer, the docs sidebar and the install guide, or the account menu and sign-in page of the dashboard. Each site keeps its own choice. Self-hosted installs load no analytics and show no card.
 
 | Name | Site | What it does | How long | Consent |
 | --- | --- | --- | --- | --- |
@@ -143,7 +143,7 @@ On coderhelm.com, docs.coderhelm.com and app.coderhelm.com, a banner asks before
 | \`_ga\` | each site, host-only | Google Analytics: tells visits apart with a random id | 2 years (browsers may shorten it, such as Chrome's 400 days) | Only if you accept |
 | \`_ga_<id>\` | each site, host-only | Google Analytics: keeps the state of a visit | 2 years (browsers may shorten it) | Only if you accept |
 
-Google Analytics runs with Google's Consent Mode: every kind of storage is denied by default, and only analytics storage is granted when you accept. Ads storage is never granted. Analytics cookies are host-only, so they are never sent to other coderhelm.com addresses, including a self-hosted install's coderhelm.com address. We do not use advertising cookies or cross-site tracking. Because nothing tracks you across sites, we do not respond to Do Not Track signals; Reject in the banner turns analytics off.
+Google Analytics runs with Google's Consent Mode: every kind of storage is denied by default, and only analytics storage is granted when you accept. Ads storage is never granted. Analytics cookies are host-only, so they are never sent to other coderhelm.com addresses, including a self-hosted install's coderhelm.com address. We do not use advertising cookies or cross-site tracking. Because nothing tracks you across sites, we do not respond to Do Not Track signals; Reject all cookies in that card turns analytics off.
 
 ## 10. Security
 

@@ -238,7 +238,7 @@ test('install guide: the trust line is what the code does; no hit carries a quer
   await context.close();
 });
 
-test('the cookie choice: nothing loads before it or after Reject; Accept loads the tag with Consent Mode defaults denied; the sidebar reopens it', async ({ browser }) => {
+test('the cookie card: nothing loads before a choice or after Reject all; Cookie settings in the sidebar reopens it at its settings, where Analytics on and Save loads the tag with Consent Mode defaults denied', async ({ browser }) => {
   const context = await browser.newContext();
   const hits: Hit[] = [];
   const tag: string[] = [];
@@ -248,15 +248,21 @@ test('the cookie choice: nothing loads before it or after Reject; Accept loads t
   await page.goto(`${DOCS}/getting-started/`);
   const banner = page.getByTestId('cookie-banner');
   await expect(banner).toBeVisible();
+  await expect(banner.getByRole('heading', { name: 'Cookie settings' })).toBeVisible();
   await expect(banner).toContainText("We use optional analytics cookies to understand how people use this site. Reject them and we won't set any.");
-  expect(await banner.getByRole('button', { name: 'Reject' }).getAttribute('class')).toBe(await banner.getByRole('button', { name: 'Accept' }).getAttribute('class'));
+  await expect(banner).toBeFocused();
+  const reject = banner.getByRole('button', { name: 'Reject all cookies' });
+  const accept = banner.getByRole('button', { name: 'Accept all cookies' });
+  expect(await reject.getAttribute('class')).toBe(await accept.getAttribute('class'));
+  const [r, a] = [await reject.boundingBox(), await accept.boundingBox()];
+  expect([Math.round(r!.width), Math.round(r!.height), Math.round(r!.y)]).toEqual([Math.round(a!.width), Math.round(a!.height), Math.round(a!.y)]);
   await page.keyboard.press('Shift');
   await page.waitForTimeout(2000);
   expect(tag).toEqual([]);
   expect(hits).toEqual([]);
   expect((await context.cookies()).filter((c) => c.name.startsWith('_ga'))).toEqual([]);
 
-  await banner.getByRole('button', { name: 'Reject' }).click();
+  await reject.click();
   await expect(banner).toBeHidden();
   await page.reload();
   await page.keyboard.press('Shift');
@@ -266,8 +272,13 @@ test('the cookie choice: nothing loads before it or after Reject; Accept loads t
   expect(hits).toEqual([]);
 
   await page.getByTestId('cookie-settings').first().click();
-  await expect(banner).toBeVisible();
-  await banner.getByRole('button', { name: 'Accept' }).click();
+  await expect(banner).toHaveAttribute('data-view', 'settings');
+  await expect(banner).toContainText('Always on');
+  const analytics = banner.getByRole('switch', { name: 'Analytics' });
+  await expect(analytics).toHaveAttribute('aria-checked', 'false');
+  await analytics.click();
+  await banner.getByRole('button', { name: 'Save' }).click();
+  await expect(banner).toBeHidden();
   await page.keyboard.press('Shift');
   await waitFor(hits, 'page_view');
   expect(tag).toEqual([`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`]);
@@ -278,6 +289,38 @@ test('the cookie choice: nothing loads before it or after Reject; Accept loads t
   expect(consent[1]).toEqual(['update', { analytics_storage: 'granted' }]);
   await expect.poll(async () => (await context.cookies()).filter((c) => c.name.startsWith('_ga')).map((c) => c.name).sort()).toEqual(['_ga', '_ga_T14Q1LDRC0']);
   expect(violations).toEqual([]);
+  await context.close();
+});
+
+test('the cookie card: Customize starts with analytics off; Back returns to Customize; Save with it off loads nothing; Accept all loads the tag', async ({ browser }) => {
+  const context = await browser.newContext();
+  const hits: Hit[] = [];
+  const tag: string[] = [];
+  await docsContext(context, hits, tag, false);
+  const page = await context.newPage();
+  await page.goto(`${DOCS}/getting-started/`);
+  const banner = page.getByTestId('cookie-banner');
+  await banner.getByRole('button', { name: 'Customize cookie settings' }).click();
+  await expect(banner).toHaveAttribute('data-view', 'settings');
+  await expect(banner.getByRole('switch', { name: 'Analytics' })).toHaveAttribute('aria-checked', 'false');
+  await banner.getByRole('button', { name: 'Back' }).click();
+  await expect(banner.getByRole('button', { name: 'Customize cookie settings' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await banner.getByRole('button', { name: 'Save' }).click();
+  await expect(banner).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('coderhelm.cookie-consent') ?? '{}').analytics)).toBe('denied');
+  await page.keyboard.press('Shift');
+  await page.waitForTimeout(1500);
+  expect(tag).toEqual([]);
+  expect(hits).toEqual([]);
+
+  // A fresh visitor who takes Accept all.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await banner.getByRole('button', { name: 'Accept all cookies' }).click();
+  await page.keyboard.press('Shift');
+  await waitFor(hits, 'page_view');
+  expect(tag).toEqual([`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`]);
   await context.close();
 });
 

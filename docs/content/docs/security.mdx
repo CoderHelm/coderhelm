@@ -67,7 +67,7 @@ Email that installs send "through CoderHelm" comes from `notify.coderhelm.com`.
 ## Data
 
 - **CoderHelm cloud:** your team's data is stored in AWS in the United States (us-east-1), encrypted with KMS keys. Model calls go to Anthropic with your team's own key. CoderHelm keeps no copies of your repositories; it keeps each run's log (likely secrets masked), pull requests, reviews, Chat, memories and a code graph of names and references. The [privacy policy](https://coderhelm.com/privacy/) lists everything kept, for how long, every sub-processor and how to delete a team.
-- **Your choice of cookies:** coderhelm.com, these docs and app.coderhelm.com ask before any analytics cookie is set; Reject loads nothing from Google. Self-hosted installs load no analytics at all.
+- **Your choice of cookies:** coderhelm.com, these docs and app.coderhelm.com ask before any analytics cookie is set; Reject all cookies loads nothing from Google, and Cookie settings turns analytics on or off later. Self-hosted installs load no analytics at all.
 - **Self-hosted and hybrid:** your code, runs, settings and connected data live in your AWS account. In hybrid mode CoderHelm passes your GitHub and Jira events through, checked and unchanged, and hands out short-lived tokens. It doesn't keep your code. [Hybrid](/self-host/hybrid) lists exactly what goes through CoderHelm's servers.
 - **Delivery records** keep a redacted address, the outcome and a capped preview with secrets masked, for 14 days. Location and IP headers aren't recorded.
 - **Install progress reports** keep the phase and the install's address, with account numbers and email addresses taken out, for 14 days.

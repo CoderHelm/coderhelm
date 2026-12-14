@@ -566,7 +566,9 @@ for (const file of [...walk(SRC), ...walkCss(SRC)]) {
 {
   const css = fs.readFileSync(path.join(SRC, "app", "tokens.css"), "utf8");
   const ts_ = fs.readFileSync(path.join(SRC, "lib", "tokens.ts"), "utf8");
-  const cssVals = Object.fromEntries([...css.matchAll(/--ch-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim().toLowerCase()]));
+  // tokens.ts mirrors the :root values (the dark theme), not [data-theme="light"].
+  const rootCss = css.slice(css.indexOf(":root {"), css.indexOf("\n}", css.indexOf(":root {")));
+  const cssVals = Object.fromEntries([...rootCss.matchAll(/--ch-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim().toLowerCase()]));
   const body = ts_.slice(ts_.indexOf("export const TOKENS"), ts_.indexOf("} as const"));
   for (const m of body.matchAll(/^\s*"?([\w-]+)"?:\s*"([^"]+)"/gm)) {
     if (cssVals[m[1]] !== m[2].toLowerCase()) {
