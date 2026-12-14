@@ -147,3 +147,20 @@ test("localhost and previews never load Google's tag", async ({ page }) => {
   await page.waitForTimeout(1500);
   expect(tag).toEqual([]);
 });
+
+test("on a phone the cookie banner sits above the bottom tab bar, never over it", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await serveAsApp(context, baseURL!, null);
+  const page = await context.newPage();
+  await page.goto(`${APP}/`);
+  const banner = page.getByTestId("cookie-banner");
+  const bar = page.getByTestId("phone-bar");
+  await expect(banner).toBeVisible();
+  await expect(bar).toBeVisible();
+  await expect.poll(async () => {
+    const b = await banner.boundingBox();
+    const t = await bar.boundingBox();
+    return b && t ? Math.round(t.y - (b.y + b.height)) : -1;
+  }).toBeGreaterThanOrEqual(0);
+  await context.close();
+});

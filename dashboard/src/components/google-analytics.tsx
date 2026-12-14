@@ -107,7 +107,9 @@ function ConsentBanner() {
       role="region"
       aria-label="Cookie choice"
       data-testid="cookie-banner"
-      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-3xl rounded-xl border border-line-emphasis bg-raised p-4 shadow-lg mb-[env(safe-area-inset-bottom)] sm:flex sm:items-center sm:gap-5"
+      // On a phone with the bottom tab bar, it sits above the bar (its height
+      // with the home indicator, --bottom-bar in globals.css), never over it.
+      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-3xl rounded-xl border border-line-emphasis bg-raised p-4 shadow-lg mb-[env(safe-area-inset-bottom)] sm:flex sm:items-center sm:gap-5 [body:has([data-testid=phone-bar])_&]:bottom-[calc(var(--bottom-bar)+0.75rem)] [body:has([data-testid=phone-bar])_&]:mb-0"
     >
       <p className="text-sm leading-relaxed text-fg-secondary">
         May we count page views with Google Analytics? It sets cookies only if you accept. Reject keeps it off, and CoderHelm works the same.{" "}
