@@ -1,0 +1,13 @@
+- alertdialog /Re-issue invoice CH-\d+-\d+/:
+  - heading /Re-issue invoice CH-\d+-\d+/ [level=2]
+  - button "Close"
+  - paragraph: /Issues a credit note for the whole \$\d+\.\d+, paid out of band so no money moves, and a new invoice with the same lines and Acme's current billing details, marked paid\. The old invoice stays in their list\./
+  - status:
+    - text: "Warning:"
+    - paragraph: Confirm it's you first
+    - paragraph: "/Money and plan changes need a sign-in with your authenticator code in the last \\d+ minutes\\. Sign out, sign in again with your code, then come back to this page: what you typed here is kept\\./"
+  - text: Reason
+  - textbox "Reason" [disabled]: VAT number added after payment.
+  - paragraph: Required. Written to the staff audit log and the team's audit log, and emailed to support.
+  - button "Cancel"
+  - button "Sign out and sign in again"

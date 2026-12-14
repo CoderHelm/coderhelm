@@ -18,7 +18,8 @@ import { Code } from "@/components/settings/code";
 const DOCTOR = "npx -y github:coderhelm/coderhelm-platform doctor";
 import { useInstallAdmin } from "@/lib/install";
 import { useToast } from "@/components/toast";
-import { Page, PageHeader } from "@/components/page";
+import { Page, PageHeader, cardClass } from "@/components/page";
+import { isSelfHosted } from "@/lib/runtime-config";
 import { Callout } from "@/components/callout";
 import { Skeleton } from "@/components/skeleton";
 import { Chip } from "@/components/list";
@@ -207,6 +208,11 @@ function System() {
   const header = (
     <div className="mb-6">
       <PageHeader title="Version and updates" lead="Which version of CoderHelm runs here, new releases and how they install, every update so far, and the health of the install." />
+      {isSelfHosted() && (
+        <p className={`${cardClass} mt-6 flex items-center gap-2 py-3 text-sm text-fg-secondary`} data-testid="self-hosted-free">
+          <span className="font-medium text-fg">Self-hosted: free.</span> No plan, no limits.
+        </p>
+      )}
     </div>
   );
 

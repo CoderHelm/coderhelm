@@ -1,0 +1,7 @@
+- main:
+  - heading "Linked" [level=2]
+  - paragraph: acme-prod.coderhelm.com is included with Acme's Team plan. The install shows it within a few minutes.
+  - link "Go to billing":
+    - /url: /settings/billing/
+  - link "Back to work":
+    - /url: /

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { api, type HybridAppsMode, type HybridCheck, type HybridGithubLink, type HybridNameCheck, type HybridStatus } from "@/lib/api";
 import { APPS_MODES, GITHUB_OUTCOMES, NAME_CODES, OWN_DOMAIN_DOCS_URL, OWN_DOMAIN_HREF, TRUST_MODEL_URL, addressLine, appTools, appsModeOf, appsModePatch, cleanName, currentChecks, recoveredNote, useHybrid, type HybridState } from "@/lib/hybrid";
 import { Callout } from "./callout";
+import { RelayBillingCard } from "./relay-billing-card";
 import { CopyButton } from "./copy-button";
 import { useConfirm } from "./confirm-dialog";
 import { ExternalLinkIcon, GitHubIcon, XIcon } from "./icons";
@@ -97,6 +98,7 @@ export function HybridSection() {
   const known = outcome ? GITHUB_OUTCOMES[outcome] : undefined;
   return (
     <div className="min-w-0 divide-y divide-line" data-testid="hybrid-section" data-registered={String(s.registered)}>
+      {s.registered && <RelayBillingCard />}
       <div className={row}>
         <p className="max-w-prose text-sm text-fg-secondary">
           Hybrid lets this install use CoderHelm&apos;s apps and a coderhelm.com address, so there is less to set up. Your code, tickets and runs stay in your AWS account either way.

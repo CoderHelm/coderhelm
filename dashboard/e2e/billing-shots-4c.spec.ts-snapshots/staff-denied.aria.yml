@@ -1,0 +1,3 @@
+- main:
+  - heading "Access denied" [level=1]
+  - text: This page is only for CoderHelm platform administrators.

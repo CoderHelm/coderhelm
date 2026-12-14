@@ -1,0 +1,4 @@
+- main:
+  - heading "Link a self-hosted install" [level=1]
+  - paragraph: This link has run out
+  - text: "This link has expired or was used. Start again from the install: Settings, System, Hybrid, then Set up billing."

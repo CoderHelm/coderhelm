@@ -1,0 +1,8 @@
+- heading "Billing for CoderHelm's hosted parts" [level=3]
+- paragraph: /Free until Jan \d+, \d+\. After that, \$\d+ a month for this install, or included if your hosted team is on Team\./
+- button "Set up billing"
+- paragraph:
+  - text: Checked with CoderHelm
+  - time: 2 min ago
+  - text: .
+  - button "Check again"

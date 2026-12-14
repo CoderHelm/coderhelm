@@ -1,0 +1,6 @@
+- main:
+  - heading "Relay billing" [level=1]
+  - paragraph: Ask someone who manages billing
+  - text: Billing for Acme is managed by Dana Lee and Sam Ortiz. Ask one of them to pay for this install's relay.
+  - link "Back to work":
+    - /url: /

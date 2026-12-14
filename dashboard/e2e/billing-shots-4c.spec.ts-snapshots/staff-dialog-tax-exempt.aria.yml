@@ -1,0 +1,14 @@
+- alertdialog "Record a tax exemption":
+  - heading "Record a tax exemption" [level=2]
+  - button "Close"
+  - paragraph: /Upload the certificate the customer sent on their ticket \(for example New York ST-\d+\.\d+, ST-\d+ or ST-\d+\)\. It is stored privately and encrypted, and no tax is charged from the next invoice\./
+  - text: Kind
+  - combobox "Kind": Exempt (a certificate)
+  - text: Certificate
+  - button "Certificate"
+  - paragraph: /PDF or image, up to \d+ MB\./
+  - text: Reason
+  - textbox "Reason"
+  - paragraph: Required. Written to the staff audit log and the team's audit log, and emailed to support.
+  - button "Cancel"
+  - button "Save exemption"

@@ -1,0 +1,16 @@
+- alertdialog /Refund invoice CH-\d+-\d+/:
+  - heading /Refund invoice CH-\d+-\d+/ [level=2]
+  - button "Close"
+  - paragraph: /Paid \$\d+\.\d+, \$\d+\.\d+ refunded before\. Up to \$\d+\.\d+ can be refunded\./
+  - paragraph: /\$\d+\.\d+ goes back to Visa ending \d+ through a credit note\. It can take 5 to \d+ days to show on their statement\. The customer is emailed\./
+  - text: Amount
+  - textbox "Amount":
+    - /placeholder: "67.79"
+    - text: /\d+/
+  - paragraph: Leave empty to refund everything that's left.
+  - 'checkbox /Also cancel the plan now For an annual refund within \d+ days: Team ends today and the team moves to Free\./'
+  - text: "/Also cancel the plan now For an annual refund within \\d+ days: Team ends today and the team moves to Free\\. Reason/"
+  - textbox "Reason": Make-good for an outage.
+  - paragraph: Required. Written to the staff audit log and the team's audit log, and emailed to support.
+  - button "Cancel"
+  - button /Refund \$\d+\.\d+/

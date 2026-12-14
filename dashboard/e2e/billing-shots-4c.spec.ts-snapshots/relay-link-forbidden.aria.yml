@@ -1,0 +1,34 @@
+- main:
+  - heading "Link a self-hosted install" [level=1]
+  - text: Choose the CoderHelm team that pays for this install's use of CoderHelm's relay, then type the code the install shows.
+  - region "acme-prod.coderhelm.com":
+    - paragraph: The install
+    - heading "acme-prod.coderhelm.com" [level=2]
+    - term: CloudFront address
+    - definition: d111example.cloudfront.net
+    - term: Registered with CoderHelm
+    - definition: /Nov 2, \d+/
+    - term: Release
+    - definition: v1.9.0
+    - term: GitHub organizations linked to it
+    - definition: acme-inc
+  - region "Team that pays":
+    - heading "Team that pays" [level=2]
+    - text: Only teams where you can manage billing can pay for it.
+    - radiogroup "Team that pays":
+      - radio "Acme Team You can manage its billing. Uses a GitHub organization linked to this install." [checked]
+      - text: Acme Team You can manage its billing. Uses a GitHub organization linked to this install.
+      - radio "Globex Free You can manage its billing. No GitHub organization in common with this install."
+      - text: Globex Free You can manage its billing. No GitHub organization in common with this install.
+      - radio "Hooli Free You can't manage its billing. Ask an owner or admin of it. No GitHub organization in common with this install." [disabled]
+      - text: Hooli Free You can't manage its billing. Ask an owner or admin of it. No GitHub organization in common with this install.
+  - region "Confirmation code":
+    - heading "Confirmation code" [level=2]
+    - text: Code from the install
+    - textbox "Code from the install": /\d+/
+    - paragraph: The 6-digit code on the install's Settings, System, Hybrid.
+  - paragraph: Included with your Team plan. Acme pays nothing more for it.
+  - alert:
+    - text: "Problem:"
+    - paragraph: Only people who can manage billing can do this. Ask an owner or admin. You can't link it to Acme.
+  - button "Link install"

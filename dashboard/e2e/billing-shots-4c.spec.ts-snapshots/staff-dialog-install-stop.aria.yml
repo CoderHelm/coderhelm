@@ -1,0 +1,9 @@
+- alertdialog "Stop the relay for this install?":
+  - heading "Stop the relay for this install?" [level=2]
+  - button "Close"
+  - paragraph: globex-stage.coderhelm.com. CoderHelm stops forwarding GitHub events, minting tokens, relaying Jira and sending email for it. Everything else on the install keeps working, and its admins see how to switch each part to their own.
+  - text: Reason
+  - textbox "Reason"
+  - paragraph: Required. Written to the staff audit log and the team's audit log, and emailed to support.
+  - button "Cancel"
+  - button "Stop the relay"

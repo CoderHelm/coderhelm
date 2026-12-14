@@ -1,0 +1,107 @@
+- main:
+  - text: Team billing
+  - heading "Acme" [level=1]
+  - text: Team TEAM#acme
+  - button "Reconcile now"
+  - region "Billing row":
+    - heading "Billing row" [level=2]
+    - text: Read only. It changes through Stripe, the customer's own actions and the actions below.
+    - term: Plan
+    - definition: Team
+    - term: State
+    - definition: Active
+    - term: Billing
+    - definition: Monthly
+    - term: Pays a month
+    - definition: /\$\d+\.\d+/
+    - term: Renews
+    - definition: /Jan \d+, \d+/
+    - term: Dispute block
+    - definition: "No"
+    - term: Card
+    - definition: /Visa ending \d+, expires \d+\/\d+/
+    - term: Billing email
+    - definition: ap@example.com
+    - term: Name on invoices
+    - definition: Acme
+    - term: This month
+    - definition: /\d+ runs, \d+ build minutes/
+    - link "Customer in Stripe (opens in a new tab)":
+      - /url: https://dashboard.stripe.com/test/customers/cus_TEST_ACME
+      - text: ""
+      - img
+      - text: ""
+    - link "Subscription in Stripe (opens in a new tab)":
+      - /url: https://dashboard.stripe.com/test/subscriptions/sub_TEST_ACME
+      - text: ""
+      - img
+      - text: ""
+  - region "Plan":
+    - heading "Plan" [level=2]
+    - text: Every change needs a reason, goes in both audit logs and is emailed to support.
+    - list "Plan actions":
+      - listitem:
+        - text: Mark internal
+        - paragraph: Never billed again; any subscription is canceled now.
+        - button "Mark internal"
+      - listitem:
+        - text: Cancel now
+        - paragraph: Ends Team today, with an optional refund. For support cases; customers cancel at period end themselves.
+        - button "Cancel now"
+      - listitem:
+        - text: Coupon
+        - paragraph: "For special cases: a non-profit, a make-good."
+        - button "Apply coupon"
+  - region "Invoices":
+    - heading "Invoices" [level=2]
+    - list "Invoices":
+      - listitem:
+        - text: /CH-\d+-\d+/
+        - paragraph: /Dec \d+, \d+ Total \$\d+\.\d+/
+        - text: Paid
+        - button /Actions for invoice CH-\d+-\d+/
+      - listitem:
+        - text: /CH-\d+-\d+/
+        - paragraph: /Nov \d+, \d+ Total \$\d+\.\d+ Refunded \$\d+\.\d+/
+        - text: /Partly refunded \$\d+\.\d+/
+        - button /Actions for invoice CH-\d+-\d+/
+      - listitem:
+        - text: /CH-\d+-\d+/
+        - paragraph: /Oct \d+, \d+ Total \$\d+\.\d+ Refunded \$\d+\.\d+/
+        - text: Refunded
+        - button /Actions for invoice CH-\d+-\d+/
+  - region "Relay installs":
+    - heading "Relay installs" [level=2]
+    - link "Every relay install":
+      - /url: /admin/billing/installs/
+    - list "Relay installs":
+      - listitem:
+        - text: acme-prod.coderhelm.com
+        - paragraph: /ins_TEST_PROD Since Dec 3, \d+/
+        - text: Included with Team
+  - region "Tax":
+    - heading "Tax" [level=2]
+    - term: Billing country
+    - definition: US
+    - term: Tax ids
+    - definition: None
+    - term: Exemption
+    - definition: None
+    - list "Tax actions":
+      - listitem:
+        - text: Exemption certificate
+        - paragraph: Upload a certificate the customer sent on a ticket.
+        - button "Upload certificate"
+  - region "Events received":
+    - heading "Events received" [level=2]
+    - text: /The last \d+ events Stripe sent for this team, newest first\./
+    - list:
+      - listitem:
+        - text: invoice.paid
+        - time: just now
+      - listitem:
+        - text: customer.subscription.updated
+        - time: just now
+      - listitem:
+        - text: invoice.finalized
+        - time: just now

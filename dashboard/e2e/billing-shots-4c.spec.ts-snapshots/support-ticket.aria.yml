@@ -1,0 +1,5 @@
+- heading "Can't link Jira" [level=1]
+- text: Needs reply Paid Team Request k_team Opened by Dana Lee ·
+- time: /Dec \d+, \d+/
+- text: "/Acme · Reply due by Dec \\d+, 8:\\d+ AM ET 1 person on this ticket: Dana Lee/"
+- button "+ Add people"
