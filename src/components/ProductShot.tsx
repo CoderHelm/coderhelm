@@ -4,6 +4,17 @@ import { SHOTS } from "@/content/shots";
 // The one frame every light picture of the product sits in, on the home page
 // and the product pages alike: a quiet border, the site's radius and a soft
 // shadow. The picture fills it, so it is the picture's only surface.
+// A picture whose page goes on below it fades out over its last 48px into the
+// frame, so the edge reads as intended and not as a cut: the desktop picture
+// when `fade`, the phone one when `phoneFade`. The fade is a mask on the
+// picture (not a painted gradient), so the frame's own color shows through.
+export function fadeClass(id: ShotId): string | undefined {
+  const s = SHOTS[id];
+  const wide = s.fade ? (s.phone ? "sm:[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]" : "[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]") : "";
+  const narrow = s.phone && s.phoneFade ? "max-sm:[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]" : "";
+  return [wide, narrow].filter(Boolean).join(" ") || undefined;
+}
+
 export const SHOT_FRAME = "overflow-hidden rounded-xl border border-line bg-panel shadow-[0_1px_2px_rgba(24,24,27,0.04),0_24px_48px_-24px_rgba(24,24,27,0.18)]";
 
 // A light screenshot of the dashboard for the home page: AVIF, then WebP, at

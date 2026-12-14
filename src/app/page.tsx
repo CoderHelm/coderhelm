@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 import { Shell } from "@/components/PageView";
 import { Inline } from "@/components/Md";
 import { PullRequestView } from "@/components/PullRequest";
-import { ProductShot, SHOT_FRAME } from "@/components/ProductShot";
+import { fadeClass, ProductShot, SHOT_FRAME } from "@/components/ProductShot";
 import { SHOTS } from "@/content/shots";
 import { PRICING_LIVE } from "@/content/flags";
 
@@ -37,17 +37,10 @@ const wrap = "mx-auto max-w-6xl px-4 sm:px-6";
 // A screenshot set in a quiet window frame.
 const frame = SHOT_FRAME;
 
-// A picture in the frame. One whose page goes on below it fades out over its
-// last 48px into the frame, so the edge reads as intended and not as a cut.
-// The fade is a mask on the picture (not a painted gradient), so the frame's
-// own color shows through at the bottom.
-// A phone's own picture ends on a whole card, so it is not faded.
-const fadeOut = "[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]";
-const fadeWide = "sm:[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]";
 function ShotFrame({ id, sizes, className = "" }: { id: ShotId; sizes: string; className?: string }) {
   return (
     <div className={`${frame} ${className}`}>
-      <div className={SHOTS[id].fade ? (SHOTS[id].phone ? fadeWide : fadeOut) : undefined}>
+      <div className={fadeClass(id)}>
         <ProductShot id={id} sizes={sizes} />
       </div>
     </div>
