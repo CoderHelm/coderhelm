@@ -666,7 +666,7 @@ function Manage({
           {state === "past_due" && (
             <div className="mt-3">
               <Callout variant="warning" title="The team's payment didn't go through" live={false}>
-                <p>The relay keeps working while it's sorted out. Update the card on the Billing page.</p>
+                <p>{"The relay keeps working while it's sorted out. Update the card on the Billing page."}</p>
               </Callout>
             </div>
           )}
