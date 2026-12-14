@@ -1,8 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { isSelfHosted } from "@/lib/runtime-config";
+import { buttonClass } from "@/components/ui";
+import { CHANGE_EVENT, OPEN_EVENT, denyAnalytics, grantAnalytics, readChoice, saveChoice, type Choice } from "@/lib/consent";
 
 declare global {
   interface Window {
@@ -25,20 +27,10 @@ function pageLocation(): string {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
-let started = false;
-
 function start() {
-  started = true;
-  // The same dataLayer lib/gtm.ts pushes to; gtag must push the arguments object itself.
-  const layer = (window.dataLayer = window.dataLayer ?? []) as unknown[];
-  window.gtag = function gtag() {
-    layer.push(arguments);
-  };
-  window.gtag("js", new Date());
-  const s = document.createElement("script");
-  s.async = true;
-  s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-  document.head.appendChild(s);
+  // Consent Mode v2 defaults (every storage denied) first, then the grant,
+  // then Google's tag (lib/consent.ts). Only ever called after Accept.
+  grantAnalytics(GA_MEASUREMENT_ID);
 }
 
 /**
@@ -55,21 +47,87 @@ function configure() {
   });
 }
 
+function pageView() {
+  configure();
+  window.gtag("event", "page_view", { page_location: pageLocation(), page_title: document.title });
+}
+
 /**
- * Page views on app.coderhelm.com: the first load and every client-side route
- * change. gtag queues calls until its script loads, so the first view is
- * never lost. A self-hosted install (runtime-config.js says selfHosted) loads
- * nothing.
+ * Page views on app.coderhelm.com, only after the person accepts analytics
+ * cookies: the first load and every client-side route change. Before a
+ * choice, and after Reject, Google's tag is never loaded. A self-hosted
+ * install (runtime-config.js says selfHosted) loads nothing and shows no
+ * banner.
  */
 export function GoogleAnalytics() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!analyticsAllowed()) return;
-    if (!started) start();
-    configure();
-    window.gtag("event", "page_view", { page_location: pageLocation(), page_title: document.title });
+    if (!analyticsAllowed() || readChoice() !== "granted") return;
+    start();
+    pageView();
   }, [pathname]);
 
-  return null;
+  useEffect(() => {
+    if (!analyticsAllowed()) return;
+    const changed = (e: Event) => {
+      if ((e as CustomEvent<Choice>).detail !== "granted") return denyAnalytics(GA_MEASUREMENT_ID);
+      start();
+      pageView();
+    };
+    window.addEventListener(CHANGE_EVENT, changed);
+    return () => window.removeEventListener(CHANGE_EVENT, changed);
+  }, []);
+
+  return <ConsentBanner />;
+}
+
+/**
+ * The cookie choice, on the first visit and again from Cookie settings (the
+ * account menu and the sign-in page). Accept and Reject look the same.
+ */
+function ConsentBanner() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!analyticsAllowed()) return;
+    if (readChoice() === null) setOpen(true);
+    const reopen = () => setOpen(true);
+    window.addEventListener(OPEN_EVENT, reopen);
+    return () => window.removeEventListener(OPEN_EVENT, reopen);
+  }, []);
+  if (!open) return null;
+  const choose = (c: Choice) => {
+    saveChoice(c);
+    setOpen(false);
+  };
+  // The same secondary button for both: neither choice is the easy one.
+  const button = `${buttonClass("secondary")} flex-1 sm:flex-none`;
+  return (
+    <div
+      role="region"
+      aria-label="Cookie choice"
+      data-testid="cookie-banner"
+      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-3xl rounded-xl border border-line bg-surface p-4 shadow-lg mb-[env(safe-area-inset-bottom)] sm:flex sm:items-center sm:gap-5"
+    >
+      <p className="text-sm leading-relaxed text-fg-secondary">
+        May we count page views with Google Analytics? It sets cookies only if you accept. Reject keeps it off, and CoderHelm works the same.{" "}
+        <a href="https://coderhelm.com/privacy/#cookies" className="underline underline-offset-2 hover:text-fg">
+          Cookies we use
+        </a>
+      </p>
+      <div className="mt-3 flex gap-2 sm:mt-0 sm:shrink-0">
+        <button type="button" className={button} onClick={() => choose("denied")}>
+          Reject
+        </button>
+        <button type="button" className={button} onClick={() => choose("granted")}>
+          Accept
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Opens the cookie choice again (app.coderhelm.com only). */
+export function openCookieChoice() {
+  window.dispatchEvent(new Event(OPEN_EVENT));
 }

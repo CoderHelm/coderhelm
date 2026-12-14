@@ -348,7 +348,7 @@ const home: Page = {
       blocks: [
         {
           type: "p",
-          text: "Self hosted, your code, tickets, logs and model calls stay in your account. The install guide sets it up from your browser and checks each step against your install as it runs.",
+          text: "Self hosted, your code, tickets, logs and model calls stay in your AWS account. The install guide sets it up from your browser and checks each step against your install as it runs.",
         },
         {
           type: "table",
@@ -1288,7 +1288,7 @@ const security: Page = {
           type: "p",
           text: "Model calls go to Anthropic through your team's own API key. The [privacy policy](/privacy/) lists every sub processor, what it receives and how long each kind of data is kept.",
         },
-        { type: "p", text: "Report a vulnerability to security@coderhelm.com." },
+        { type: "p", text: "Report a vulnerability to [support@coderhelm.com](mailto:support@coderhelm.com?subject=Security%20report) with \"Security report\" in the subject. How to report one is in the [Acceptable Use Policy](/acceptable-use/#reporting)." },
       ],
     },
   ],
@@ -1515,7 +1515,7 @@ const selfHost: Page = {
     "Run all of CoderHelm in your own AWS account, installed from your browser: AWS quick create, your GitHub App in one click, a model access check, your own domain and checks for every step.",
   h1: "Self-host",
   lede:
-    "Your code, tickets, logs and model calls never pass through CoderHelm's account. The install guide sets it up from your browser, and the install keeps checking itself after that.",
+    "Your code, runs, logs and model calls stay in your AWS account. Fully private, nothing passes through CoderHelm. With hybrid, GitHub and Jira events pass through CoderHelm in transit and are never stored. The install guide sets it up from your browser, and the install keeps checking itself after that.",
   heroCta: { label: "Open the install guide", href: SITE.installUrl },
   sections: [
     {
@@ -1539,7 +1539,7 @@ const selfHost: Page = {
         },
         {
           type: "p",
-          text: "The guide talks to AWS, GitHub and your own install, and counts anonymous page views with Google Analytics. Nothing you type and nothing about your install is sent to CoderHelm or Google.",
+          text: "The guide talks to AWS, GitHub and your own install. If you accept analytics cookies, it also counts page views with Google Analytics. Nothing you type and nothing about your install is sent to CoderHelm or Google.",
         },
         {
           type: "p",

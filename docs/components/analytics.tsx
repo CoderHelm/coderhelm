@@ -1,9 +1,12 @@
 'use client';
 
 // Google Analytics on docs.coderhelm.com only (lib/analytics.ts says what is
-// sent and what never is). Nothing loads on localhost, previews or a
-// self-hosted build of the docs. The tag loads once the browser is idle or
-// the reader first interacts, so it never competes with the page itself.
+// sent and what never is), and only after the reader accepts in the cookie
+// banner (components/consent.tsx, lib/consent.ts). Before a choice, and after
+// Reject, Google's tag is never loaded. Nothing loads, and no banner shows,
+// on localhost, previews or a self-hosted build of the docs. Once accepted,
+// the tag loads when the browser is idle or the reader first interacts, so it
+// never competes with the page itself.
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -19,12 +22,13 @@ import {
   shouldLoad,
   type DocsEvent,
 } from '@/lib/analytics';
+import { CHANGE_EVENT, denyAnalytics, ensureGtag, grantAnalytics, readChoice, type Choice } from '@/lib/consent';
 
 type Gtag = (...args: unknown[]) => void;
 type AnalyticsWindow = Window & { dataLayer?: unknown[]; gtag?: Gtag; __chAnalytics?: boolean };
 
 function active(): boolean {
-  return typeof window !== 'undefined' && (window as AnalyticsWindow).__chAnalytics === true;
+  return typeof window !== 'undefined' && (window as AnalyticsWindow).__chAnalytics === true && readChoice() === 'granted';
 }
 
 /** Sends one docs event; does nothing where analytics is off. */
@@ -95,12 +99,9 @@ function configure(w: AnalyticsWindow, referrer: string) {
 function start(w: AnalyticsWindow) {
   w.__chAnalytics = true;
   guardTransport(w);
-  w.dataLayer = w.dataLayer || [];
-  // gtag must push the arguments object itself.
-  w.gtag = function gtag() {
-    w.dataLayer!.push(arguments);
-  };
-  w.gtag('js', new Date());
+  // Consent Mode v2 defaults (every storage denied) go first; the grant follows.
+  ensureGtag();
+  w.gtag!('consent', 'update', { analytics_storage: 'granted' });
   configure(w, document.referrer ? cleanUrl(document.referrer) ?? '' : '');
 
   // Load the tag when the browser is idle or the reader first interacts.
@@ -109,10 +110,7 @@ function start(w: AnalyticsWindow) {
     if (loaded) return;
     loaded = true;
     for (const t of INTERACTIONS) window.removeEventListener(t, load, true);
-    const s = document.createElement('script');
-    s.async = true;
-    s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-    document.head.appendChild(s);
+    if (readChoice() === 'granted') grantAnalytics(GA_ID);
   };
   const INTERACTIONS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
   for (const t of INTERACTIONS) window.addEventListener(t, load, { capture: true, passive: true, once: true });
@@ -136,21 +134,39 @@ function start(w: AnalyticsWindow) {
   );
 }
 
-/** Page views, on the first load and on every client-side navigation. */
+function pageView(w: AnalyticsWindow) {
+  w.gtag?.('event', 'page_view', {
+    page_location: here(),
+    page_title: document.title,
+    [PAGE_VIEW_MARK]: 1,
+  });
+}
+
+/** Page views, on the first load and on every client-side navigation, once the reader accepts. */
 export function Analytics() {
   const pathname = usePathname();
   const previous = useRef<string | null>(null);
   useEffect(() => {
     const w = window as AnalyticsWindow;
     if (!shouldLoad(window.location.hostname)) return;
+    if (readChoice() !== 'granted') return;
     if (!w.__chAnalytics) start(w);
     else configure(w, previous.current ?? '');
     previous.current = here();
-    w.gtag?.('event', 'page_view', {
-      page_location: here(),
-      page_title: document.title,
-      [PAGE_VIEW_MARK]: 1,
-    });
+    pageView(w);
   }, [pathname]);
+  useEffect(() => {
+    if (!shouldLoad(window.location.hostname)) return;
+    const changed = (e: Event) => {
+      const w = window as AnalyticsWindow;
+      if ((e as CustomEvent<Choice>).detail !== 'granted') return denyAnalytics(GA_ID);
+      if (!w.__chAnalytics) start(w);
+      else grantAnalytics(GA_ID);
+      previous.current = here();
+      pageView(w);
+    };
+    window.addEventListener(CHANGE_EVENT, changed);
+    return () => window.removeEventListener(CHANGE_EVENT, changed);
+  }, []);
   return null;
 }

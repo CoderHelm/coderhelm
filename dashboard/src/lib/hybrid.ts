@@ -284,5 +284,5 @@ export function appsModePatch(s: Pick<HybridStatus, "integrations">, mode: Hybri
 /** The two Other apps options, with their one line each. */
 export const APPS_MODES: { value: HybridAppsMode; label: string; line: string }[] = [
   { value: "coderhelm", label: "Use CoderHelm's apps (easiest)", line: "Sign in with one click through CoderHelm's app for each tool below, and for any CoderHelm adds later." },
-  { value: "private", label: "Fully private", line: "Nothing goes through CoderHelm. Each tool uses your team's own app, set up on its card in Settings, Integrations." },
+  { value: "private", label: "Fully private", line: "No sign-in or tool traffic goes through CoderHelm. Each tool uses your team's own app, set up on its card in Settings, Integrations." },
 ];

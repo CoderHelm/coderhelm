@@ -1176,7 +1176,7 @@ test('hybrid other apps: one choice, CoderHelm\u2019s apps by default, covering 
   await expect(page.getByTestId('apps-mode-private')).not.toBeChecked();
   // One line per option; the tools are named once, Figma among them.
   await expect(apps.locator('label').nth(0)).toContainText('Jira, Notion, Confluence, Google Drive, Figma and any app CoderHelm adds later');
-  await expect(apps.locator('label').nth(1)).toContainText('Nothing goes through CoderHelm');
+  await expect(apps.locator('label').nth(1)).toContainText('No sign-in or tool traffic goes through CoderHelm');
   // No per-tool toggles any more.
   for (const id of ['notion', 'confluence', 'google_drive', 'figma']) await expect(page.getByTestId(`hosted-${id}`)).toHaveCount(0);
   // Fully private hides the Jira link too; CoderHelm's apps brings it back (off).

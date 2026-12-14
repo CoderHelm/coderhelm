@@ -41,7 +41,13 @@ function events(h: Hit): URLSearchParams[] {
   });
 }
 
-async function docsContext(context: BrowserContext, hits: Hit[], tagRequests: string[]) {
+/** A reader who already accepted analytics cookies (lib/consent.ts); pass false for one who has not chosen. */
+async function docsContext(context: BrowserContext, hits: Hit[], tagRequests: string[], accepted = true) {
+  if (accepted) {
+    await context.addInitScript(() => {
+      localStorage.setItem('coderhelm.cookie-consent', JSON.stringify({ v: 1, analytics: 'granted', at: '2026-12-13T00:00:00Z' }));
+    });
+  }
   // docs.coderhelm.com is the built site, with the headers the e2e server sends (the production CSP).
   await context.route(`${DOCS}/**`, async (route) => {
     const u = new URL(route.request().url());
@@ -232,6 +238,48 @@ test('install guide: the trust line is what the code does; no hit carries a quer
   await context.close();
 });
 
+test('the cookie choice: nothing loads before it or after Reject; Accept loads the tag with Consent Mode defaults denied; the sidebar reopens it', async ({ browser }) => {
+  const context = await browser.newContext();
+  const hits: Hit[] = [];
+  const tag: string[] = [];
+  await docsContext(context, hits, tag, false);
+  const page = await context.newPage();
+  const violations = watchCsp(page);
+  await page.goto(`${DOCS}/getting-started/`);
+  const banner = page.getByTestId('cookie-banner');
+  await expect(banner).toBeVisible();
+  expect(await banner.getByRole('button', { name: 'Reject' }).getAttribute('class')).toBe(await banner.getByRole('button', { name: 'Accept' }).getAttribute('class'));
+  await page.keyboard.press('Shift');
+  await page.waitForTimeout(2000);
+  expect(tag).toEqual([]);
+  expect(hits).toEqual([]);
+  expect((await context.cookies()).filter((c) => c.name.startsWith('_ga'))).toEqual([]);
+
+  await banner.getByRole('button', { name: 'Reject' }).click();
+  await expect(banner).toBeHidden();
+  await page.reload();
+  await page.keyboard.press('Shift');
+  await page.waitForTimeout(2000);
+  await expect(banner).toBeHidden();
+  expect(tag).toEqual([]);
+  expect(hits).toEqual([]);
+
+  await page.getByTestId('cookie-settings').first().click();
+  await expect(banner).toBeVisible();
+  await banner.getByRole('button', { name: 'Accept' }).click();
+  await page.keyboard.press('Shift');
+  await waitFor(hits, 'page_view');
+  expect(tag).toEqual([`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`]);
+  const consent = await page.evaluate(() =>
+    ((window as unknown as { dataLayer: IArguments[] }).dataLayer).map((a) => Array.from(a)).filter((a) => a[0] === 'consent').map((a) => [a[1], a[2]]),
+  );
+  expect(consent[0]).toEqual(['default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', functionality_storage: 'denied', personalization_storage: 'denied', security_storage: 'denied' }]);
+  expect(consent[1]).toEqual(['update', { analytics_storage: 'granted' }]);
+  await expect.poll(async () => (await context.cookies()).filter((c) => c.name.startsWith('_ga')).map((c) => c.name).sort()).toEqual(['_ga', '_ga_T14Q1LDRC0']);
+  expect(violations).toEqual([]);
+  await context.close();
+});
+
 test('localhost (previews, self-hosted builds of the docs): Google’s tag never loads', async ({ page }) => {
   const tag: string[] = [];
   await page.route(/googletagmanager\.com|google-analytics\.com|analytics\.google\.com/, (route) => {
@@ -243,4 +291,5 @@ test('localhost (previews, self-hosted builds of the docs): Google’s tag never
   await page.waitForTimeout(1500);
   expect(tag).toEqual([]);
   expect(await page.evaluate(() => 'gtag' in window)).toBe(false);
+  await expect(page.getByTestId('cookie-banner')).toHaveCount(0);
 });
