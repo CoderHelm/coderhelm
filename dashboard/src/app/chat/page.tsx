@@ -30,6 +30,7 @@ import {
   type BrainSources,
   type BrainThread,
   type ChatMap,
+  type StatedRules,
   type Citation,
   type Mention,
   type Rating,
@@ -76,6 +77,8 @@ interface LiveAnswer {
   startedAt: number;
   /** The parts its app map lookups touched. */
   map?: ChatMap | null;
+  /** Standing rules the question stated. */
+  rules?: StatedRules | null;
 }
 
 const ATTACH_LIMIT = { max_file_bytes: 10 * 1024 * 1024, extensions: ["pdf", "docx", "md", "markdown", "txt", "text", "csv", "xlsx", "html", "htm"] };
@@ -364,6 +367,9 @@ function Chat() {
               break;
             case "answer":
               update((a) => ({ ...a, text: e.text, citations: e.citations, grounded: e.grounded, map: e.map ?? null }));
+              break;
+            case "rules":
+              update((a) => ({ ...a, rules: { items: e.items, can_keep: e.can_keep, thread: e.thread } }));
               break;
             case "error":
               broke = true;
@@ -742,6 +748,7 @@ function Chat() {
         onRate={mine ? (r) => rate(m.seq, r) : undefined}
         onRetry={mayAsk && mine && m.seq === lastAnswerSeq && !busy ? () => retry(m.seq) : undefined}
         map={m.map}
+        rules={m.rules}
       />
     ),
   );
@@ -787,6 +794,7 @@ function Chat() {
           steps={live.answer.steps}
           startedAt={live.answer.startedAt}
           map={live.answer.map}
+          rules={live.answer.rules}
           after={
             broke ??
             (a.stopped && a.done ? (

@@ -55,6 +55,7 @@ Runs plan, write and review code one repository at a time; the map tells them wh
 
 - The planner, the coder (and the rounds that fix CI, fix tests, or answer an incident or an alarm) and the reviewer can look things up on the map, like Chat.
 - The planner starts with a short overview of the map: your repositories, the parts, and where the ticket's files sit. Its design gets an **Affected elsewhere** section: the other repositories, screens, journeys, outside services and cloud resources the change reaches, each with its file and line on the map. A plan that leaves out what the map shows goes back once, and a place the map doesn't have is left out.
+- For a ticket about records showing where they should not, the planner is told which repository writes those records (from the map's data links, with the file and line) and plans the fix there. When the map shows no writer, the plan asks you which repository writes them rather than adding a filter to the screen that shows them.
 - The reviewer is shown each endpoint a pull request changes that your other repositories call, with every caller's file and line, and raises a change that breaks them.
 - With no map yet, or one more than a month old, runs work as before.
 - The [Knowledge](/concepts/knowledge) page shows the map as a source: whether it is built, when, what it covers (screens per app, outside services, cloud links, repositories), and for admins **Build again**. It isn't split into passages like a knowledge base: runs and Chat look things up in it directly.
