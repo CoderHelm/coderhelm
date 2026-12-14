@@ -115,7 +115,7 @@
           - cell /Download invoice CH-\d+-\d+ as PDF/:
             - link /Download invoice CH-\d+-\d+ as PDF/:
               - /url: https://files.example.com/invoices/CH-0042-0001.pdf
-    - paragraph: "/Next invoice: Jan \\d+, \\d+, \\$\\d+\\.\\d+ plus tax/"
+    - paragraph: "/Next invoice: Jan \\d+, \\d+, \\$\\d+\\.\\d+ including tax/"
   - paragraph:
     - text: Questions about a charge?
     - link "Contact support":

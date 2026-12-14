@@ -423,7 +423,7 @@ test.describe("cancel, keep, switch", () => {
     const db = await openBilling(page);
     await plan(page).getByTestId("plan-annual").click();
     const dialog = page.getByTestId("interval-dialog");
-    await expect(dialog.getByTestId("interval-words")).toHaveText("You'll pay $876.12 today ($948.00 for a year from today, minus $71.88 unused on your monthly plan). Then $948.00 every Dec 12.");
+    await expect(dialog.getByTestId("interval-words")).toHaveText("You'll pay $876.12 today ($948.00 for a year from today, minus $71.88 unused on your monthly plan). Then $948.00 plus tax every Dec 12.");
     await expect(dialog.getByTestId("interval-confirm")).toHaveText("Switch and pay $876.12");
     await dialog.getByTestId("interval-confirm").click();
     await expect(page.getByText("You're on Team, annual.")).toBeVisible();
@@ -536,7 +536,7 @@ test.describe("invoices", () => {
     await expect(rows.first()).toContainText("$107.79");
     await expect(rows.first().getByRole("link", { name: "Download invoice CH-0042-0006 as PDF" })).toHaveAttribute("href", /CH-0042-0006\.pdf$/);
     await expect(page.getByTestId("invoice-chip")).toHaveText(["Paid", "Partly refunded $40.00", "Refunded", "Void", "Paid", "Paid"]);
-    await expect(page.getByTestId("next-invoice")).toHaveText("Next invoice: Jan 12, 2027, $107.79 plus tax");
+    await expect(page.getByTestId("next-invoice")).toHaveText("Next invoice: Jan 12, 2027, $107.79 including tax");
   });
 
   test("ten at a time, with Load more", async ({ page }) => {
@@ -822,6 +822,30 @@ test("the role editor groups billing under Billing, and leaves it out while bill
   expect(on.find((g) => g.id === "billing")?.label).toBe("Billing");
   const off = groupCapabilities(caps, { billing: false });
   expect(off.flatMap((g) => g.items.map((c) => c.key))).toEqual(["view"]);
+});
+
+test("amounts say whether tax is in them: the next charge includes it, prices before it say plus tax", async ({ page }) => {
+  await openBilling(page);
+  // $107.79 is the next charge with its tax: never "plus tax" again.
+  await expect(plan(page).getByTestId("plan-status")).toHaveText("Renews Jan 12, 2027. Next charge $107.79 to Visa ending 4242.");
+  await expect(page.getByTestId("next-invoice")).toHaveText("Next invoice: Jan 12, 2027, $107.79 including tax");
+  await expect(page.getByText(/\$107\.79 plus tax/)).toHaveCount(0);
+  // The yearly price is before tax.
+  await plan(page).getByTestId("plan-annual").click();
+  await expect(page.getByTestId("interval-words")).toContainText("Then $948.00 plus tax every Dec 12.");
+});
+
+test("a gateway with no billing is asked once per browser session, not on every page", async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockBillingPage(page, { config: null });
+  await page.goto("/settings/notifications/");
+  await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
+  await expect.poll(() => callsTo(db, "GET", /\/api\/billing\/config$/).length).toBe(1);
+  await page.goto("/settings/");
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  await page.goto("/settings/team/");
+  await page.waitForLoadState("networkidle");
+  expect(callsTo(db, "GET", /\/api\/billing\/config$/)).toHaveLength(1);
 });
 
 test.describe("while billing isn't live (PW-72)", () => {

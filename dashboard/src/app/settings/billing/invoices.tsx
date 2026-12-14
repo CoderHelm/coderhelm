@@ -223,7 +223,7 @@ export function Invoices({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         {summary.next_charge && summary.state !== "canceling" ? (
           <p className="text-sm text-fg-muted" data-testid="next-invoice">
-            Next invoice: {billingDate(summary.next_charge.at)}, {money(summary.next_charge.amount)} plus tax
+            Next invoice: {billingDate(summary.next_charge.at)}, {money(summary.next_charge.amount)} including tax
           </p>
         ) : (
           <span />

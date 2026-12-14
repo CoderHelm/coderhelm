@@ -553,7 +553,7 @@ export function IntervalDialog({ open, onOpenChange, summary, config, onDone, on
           preview ? (
             <>
               <p className="text-fg-secondary" data-testid="interval-words">
-                You&apos;ll pay {money(preview.today)} today ({money(yearly)} for a year from today{credit > 0 ? `, minus ${money(credit)} unused on your monthly plan` : ""}). Then {money(yearly)} every {renewDay}.
+                You&apos;ll pay {money(preview.today)} today ({money(yearly)} for a year from today{credit > 0 ? `, minus ${money(credit)} unused on your monthly plan` : ""}). Then {money(yearly)} plus tax every {renewDay}.
               </p>
               <dl className="divide-y divide-line rounded-lg border border-line" data-testid="interval-lines">
                 {preview.lines.map((l, i) => (
