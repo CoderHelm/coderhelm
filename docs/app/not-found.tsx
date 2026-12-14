@@ -25,7 +25,7 @@ export default function NotFound() {
             <p className="font-mono text-sm text-fd-muted-foreground">404 · Page not found</p>
             <h1 className="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">This page does not exist</h1>
             <p className="mt-4 max-w-md text-fd-muted-foreground">
-              The link may be old, or the page may have moved. The crew is looking for it; meanwhile, search the docs or start from one of the pages below.
+              The link may be old, or the page may have moved. Search the docs or start from one of the pages below.
             </p>
             <div className="mt-6">
               <SearchButton />
