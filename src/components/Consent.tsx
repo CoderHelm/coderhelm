@@ -72,8 +72,8 @@ export function Consent() {
       className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-xl border border-line bg-panel p-4 shadow-[0_12px_32px_-16px_rgba(24,24,27,0.35)] sm:flex sm:items-center sm:gap-5"
     >
       <p className="text-sm leading-relaxed text-text-secondary">
-        May we count your visit with Google Analytics? It sets cookies only if you accept. Reject keeps it off, and the
-        site works the same. <a href="/privacy/#cookies" className="underline underline-offset-2 hover:text-text-primary">Cookies we use</a>
+        We use optional analytics cookies to understand how people use this site. Reject them and we won&apos;t set any.{" "}
+        <a href="/privacy/#cookies" className="underline underline-offset-2 hover:text-text-primary">Cookies we use</a>
       </p>
       <div className="mt-3 flex gap-2 sm:mt-0 sm:shrink-0">
         <button type="button" className={button} onClick={() => choose("denied")}>
