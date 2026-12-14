@@ -67,7 +67,7 @@ export function LocalRunsBlock({ me, runs, onChanged }: { me: Me | null; runs: L
     <div className="flex flex-col gap-8" data-testid="fy-local">
       {runs.running.length > 0 && (
         <section aria-labelledby="fy-local-running">
-          <SectionHeading id="fy-local-running" count={runs.running.length} className="[overflow-wrap:anywhere]">Running on your {name}</SectionHeading>
+          <SectionHeading id="fy-local-running" count={runs.running.length}><span className="min-w-0 break-words">Running on your {name}</span></SectionHeading>
           <p className="mt-1 text-xs text-fg-muted">Nothing to do here. It asks above when it needs you.</p>
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {runs.running.map((r) => (

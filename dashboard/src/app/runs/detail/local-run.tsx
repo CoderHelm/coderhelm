@@ -606,7 +606,7 @@ function SideGains({ d }: { d: LocalRunDetail }) {
 }
 
 /** The Overview tab of a local run. `top` is what waits on a person; `files` the page's own files card. */
-export function LocalOverview({ detail: d, top, files }: { detail: LocalRunDetail; top?: ReactNode; files?: ReactNode }) {
+export function LocalOverview({ detail: d, top, files, bottom }: { detail: LocalRunDetail; top?: ReactNode; files?: ReactNode; bottom?: ReactNode }) {
   const v = useMemo(() => localRunView(d), [d]);
   return (
     <div className="mt-6 space-y-6" data-testid="run-tab-overview">
@@ -637,6 +637,7 @@ export function LocalOverview({ detail: d, top, files }: { detail: LocalRunDetai
           {d.state === "finished" && <Callout variant="neutral" title="Written on a person's machine" live={false}><p className="text-fg-secondary">The pull request says so in its first line, and its review follows the team&rsquo;s own rules for {d.assignee.first}&rsquo;s changes.</p></Callout>}
         </div>
       </div>
+      {bottom}
     </div>
   );
 }

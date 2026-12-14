@@ -286,9 +286,9 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
           <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-raised text-fg-secondary [&>svg]:h-5 [&>svg]:w-5">
             <LaptopIcon />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-48">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="min-w-0 text-lg font-semibold text-fg-strong [overflow-wrap:anywhere]">{m.machine_name}</h2>
+              <h2 className="min-w-0 break-words text-lg font-semibold text-fg-strong">{m.machine_name}</h2>
               <MachinePill state={stateWord} testId="machine-state" />
             </div>
             <p className="mt-0.5 text-sm text-fg-muted [overflow-wrap:anywhere]">{bits.join(" · ")}</p>

@@ -1329,6 +1329,13 @@ function RunDetailInner() {
         <LocalOverview
           detail={localDetail}
           top={<WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} />}
+          bottom={
+            <>
+              <RunPreviewPanel preview={run.preview} />
+              <RuleProposals runId={runId} title="Rules from the review of this run" />
+              <RunOutputs runId={runId} status={run.status} focus={searchParams.get("output")} />
+            </>
+          }
           files={(filesModified.length > 0 || hasPr) ? <FilesChanged files={filesModified} live={live} hasPr={hasPr} prNumber={prNumber} diffUrl={prLinks.length === 1 && run.pr_url ? `${run.pr_url.replace(/\/$/, "")}/files` : undefined} /> : undefined}
         />
       )}
