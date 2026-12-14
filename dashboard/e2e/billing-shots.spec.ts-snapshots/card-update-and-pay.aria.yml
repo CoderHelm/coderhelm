@@ -1,0 +1,25 @@
+- main:
+  - heading /Update card and pay \$\d+\.\d+/ [level=1]
+  - text: The new card pays the open invoice now and is charged from then on. Card number
+  - textbox "Card number":
+    - /placeholder: 1234 1234 1234 1234
+    - text: /\d+ \d+ \d+ \d+/
+  - alert
+  - text: Expiration date
+  - textbox "Expiration date":
+    - /placeholder: MM / YY
+    - text: /\d+ \/ \d+/
+  - alert
+  - text: Security code
+  - textbox "Security code":
+    - /placeholder: CVC
+    - text: /\d+/
+  - alert
+  - paragraph: By providing your card information, you allow CoderHelm to charge your card for future payments in accordance with their terms.
+  - paragraph:
+    - text: "/Billing address: United States, \\d+\\./"
+    - button "Change"
+  - link "Cancel":
+    - /url: /settings/billing/
+  - button /Save card and pay \$\d+\.\d+/
+  - paragraph: Card details go straight to Stripe over an encrypted connection. CoderHelm never sees or stores your full card number.

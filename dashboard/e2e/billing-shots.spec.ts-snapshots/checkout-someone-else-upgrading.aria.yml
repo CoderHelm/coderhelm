@@ -1,0 +1,5 @@
+- main:
+  - heading "Upgrade to Team" [level=1]
+  - paragraph: Sam Ortiz is upgrading right now.
+  - paragraph: One upgrade at a time. Refresh in a minute to see where it is.
+  - button "Refresh"

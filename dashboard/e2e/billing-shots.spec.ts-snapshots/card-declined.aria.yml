@@ -1,0 +1,31 @@
+- main:
+  - heading "Replace card" [level=1]
+  - text: The new card is charged from now on; the old one is removed. Card number
+  - textbox "Card number":
+    - /placeholder: 1234 1234 1234 1234
+    - text: /\d+ \d+ \d+ \d+/
+  - alert
+  - text: Expiration date
+  - textbox "Expiration date":
+    - /placeholder: MM / YY
+    - text: /\d+ \/ \d+/
+  - alert
+  - text: Security code
+  - textbox "Security code":
+    - /placeholder: CVC
+    - text: /\d+/
+  - alert
+  - paragraph: By providing your card information, you allow CoderHelm to charge your card for future payments in accordance with their terms.
+  - paragraph:
+    - text: "/Billing address: United States, \\d+\\./"
+    - button "Change"
+  - paragraph: Your bank may show a temporary authorization. It isn't a charge.
+  - alert:
+    - paragraph: Your bank declined this card.
+    - paragraph: Nothing was charged. Your bank didn't tell us why. Try a different card, or contact your bank and then try again.
+    - button "Use a different card"
+    - button "Try again"
+  - link "Cancel":
+    - /url: /settings/billing/
+  - button "Save card"
+  - paragraph: Card details go straight to Stripe over an encrypted connection. CoderHelm never sees or stores your full card number.

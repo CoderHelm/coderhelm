@@ -1,0 +1,8 @@
+- main:
+  - heading "Upgrade to Team" [level=1]
+  - status:
+    - text: "Note:"
+    - paragraph: Your upgrade is waiting for your bank's check.
+    - paragraph: Finish it or start again. Nothing more is charged by starting again.
+  - button "Finish payment"
+  - button "Start again"

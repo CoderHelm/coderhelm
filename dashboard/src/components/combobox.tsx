@@ -238,7 +238,7 @@ export function Combobox({
       {icon && <span aria-hidden="true" className="shrink-0 text-fg-subtle">{icon}</span>}
       <span className="min-w-0 flex-1 truncate">
         <span className="sr-only">{label}: </span>
-        {value && (valueLabel ?? current?.label) ? (valueLabel ?? current?.label) : <span className="text-fg-subtle">{placeholder}</span>}
+        {value && (valueLabel ?? current?.label) ? (valueLabel ?? current?.label) : <span className="text-fg-muted">{placeholder}</span>}
       </span>
       <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l4-4 4 4M16 15l-4 4-4-4" />

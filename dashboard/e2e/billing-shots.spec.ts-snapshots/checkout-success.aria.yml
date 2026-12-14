@@ -1,0 +1,8 @@
+- main:
+  - heading "You're on Team." [level=2]
+  - paragraph: /We charged \$\d+\.\d+ to Visa ending \d+\. Acme has unlimited repositories, runs and reviews now\./
+  - paragraph: A receipt is on its way to dana@example.com.
+  - link "Go to billing":
+    - /url: /settings/billing/
+  - link "Back to work":
+    - /url: /

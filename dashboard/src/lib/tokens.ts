@@ -17,6 +17,9 @@ export const TOKENS = {
   "fg-secondary": "#d4d4d8",
   "fg-muted": "#a1a1aa",
   "fg-subtle": "#71717a",
+  "fg-disabled": "#52525b",
+  bad: "#fca5a5",
+  focus: "#f4f4f5",
   "good-solid": "#34d399",
   "warn-solid": "#fbbf24",
   "bad-solid": "#f87171",
@@ -45,3 +48,26 @@ export const CHART = {
 /** The QR code for an authenticator app: white modules on a clear background. */
 export const QR_DARK = "#ffffff";
 export const QR_LIGHT = "#00000000";
+
+/**
+ * The light theme's planned values for the same roles, for code that cannot
+ * read the CSS (the card fields in Stripe's frame, lib/stripe-appearance.ts).
+ * The dashboard is dark only today; when `[data-theme="light"]` lands in
+ * tokens.css these move there and this list must agree with it.
+ */
+export const LIGHT_TOKENS = {
+  canvas: "#ffffff",
+  "line-strong": "#d4d4d8",
+  "line-emphasis": "#a1a1aa",
+  fg: "#18181b",
+  "fg-secondary": "#3f3f46",
+  "fg-muted": "#52525b",
+  "fg-subtle": "#71717a",
+  "fg-disabled": "#a1a1aa",
+  bad: "#b91c1c",
+  focus: "#18181b",
+  "good-solid": "#059669",
+  "warn-solid": "#d97706",
+  "bad-solid": "#dc2626",
+  "accent-solid": "#2563eb",
+} as const;
