@@ -494,7 +494,7 @@ function Progress({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
         ) : (
           <span className="text-xs text-fg-muted" aria-live="polite" data-testid="local-updated">{p.foot.text}</span>
         )}
-        <span className="text-xs text-fg-muted" data-testid="local-session-note">The full session isn&rsquo;t kept, for security. Progress is above.</span>
+        {p.onMachine && <span className="text-xs text-fg-muted" data-testid="local-session-note">The full session isn&rsquo;t kept, for security. Progress is above.</span>}
       </div>
     </section>
   );

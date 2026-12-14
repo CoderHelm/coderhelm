@@ -181,6 +181,8 @@ export interface Progress {
   /** Fix rounds list their findings instead of the plan's tasks. */
   fixes?: boolean;
   foot: { kind: "live" | "stalled" | "static"; text: string };
+  /** The work happens on the machine (the session note shows). */
+  onMachine: boolean;
 }
 
 export interface LocalRunView {
@@ -251,8 +253,8 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
   const stats: [string, string][] = [["Time", minutesShort(d.minutes)], ["AI usage", usage(d, false)]];
   const right = `${minutesShort(d.minutes)} · ${usage(d, true)}`;
   const updated = (from: string) => ({ kind: "live" as const, text: `Updated ${ago(d.updated_at)} from ${from}` });
-  const prog = (mode: Progress["mode"], foot: Progress["foot"], _local = true, title = "Working on it"): Progress => ({
-    title, right, heading: `Task ${task} of ${of}`, mode, foot,
+  const prog = (mode: Progress["mode"], foot: Progress["foot"], onMachine = true, title = "Working on it"): Progress => ({
+    title, right, heading: `Task ${task} of ${of}`, mode, foot, onMachine,
   });
   const base = { whyHere: online, stats, side: { where: true, reach: true, gains: false, machine: "online" as LocalRunView["side"]["machine"], why: `Assigned to you, and your ${short} was online.` } };
   const countdown = (): Extra => ({ kind: "countdown", waited: d.waited_minutes ?? 0, of: n });
