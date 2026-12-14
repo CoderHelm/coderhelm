@@ -96,15 +96,15 @@ function Hero() {
                 Self-host it
               </Link>
             </div>
-            {PRICING_LIVE && (
-              <p className="mt-4 text-sm text-text-secondary">
-                Free to start. $99 a month per team.{" "}
-                <Link href="/pricing/" className="underline decoration-text-muted/50 underline-offset-4 hover:decoration-text-primary">
-                  Pricing
-                </Link>
-              </p>
-            )}
-            <p className={`${PRICING_LIVE ? "mt-1" : "mt-4"} text-sm text-text-muted`}>{SITE.ctaNote}</p>
+            <p className="mt-4 text-sm text-text-secondary">
+              {PRICING_LIVE
+                ? "Free to start. $99 a month per team."
+                : "One price per team: $99 a month, coming soon. Free today. Self-hosted always free."}{" "}
+              <Link href="/pricing/" className="underline decoration-text-muted/50 underline-offset-4 hover:decoration-text-primary">
+                Pricing
+              </Link>
+            </p>
+            <p className="mt-1 text-sm text-text-muted">{SITE.ctaNote}</p>
           </div>
         </div>
         <div className={`mt-12 lg:mt-16 ${frame}`}>
