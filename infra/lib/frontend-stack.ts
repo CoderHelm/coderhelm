@@ -24,6 +24,9 @@ interface FrontendStackProps extends cdk.StackProps {
 }
 
 export class FrontendStack extends cdk.Stack {
+  /** The site's distribution (its access logs: site-traffic-stack.ts). */
+  readonly distribution: cloudfront.Distribution;
+
   constructor(scope: Construct, id: string, props: FrontendStackProps) {
     super(scope, id, props);
 
@@ -174,7 +177,7 @@ function handler(event) {
     });
 
     // CloudFront distribution
-    const distribution = new cloudfront.Distribution(this, "Distribution", {
+    const distribution = (this.distribution = new cloudfront.Distribution(this, "Distribution", {
       defaultBehavior: {
         // LIST lets S3 answer a missing file with 404 instead of 403.
         origin: origins.S3BucketOrigin.withOriginAccessControl(siteBucket, {
@@ -224,7 +227,7 @@ function handler(event) {
           ttl: cdk.Duration.seconds(10),
         },
       ],
-    });
+    }));
 
     // DNS: coderhelm.com → CloudFront
     new route53.ARecord(this, "ApexAlias", {

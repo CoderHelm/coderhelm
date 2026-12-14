@@ -24,7 +24,7 @@ async function selfHosted(page: Page) {
 
 test("the Admin and Support queue pages don't exist on a self-hosted install", async ({ page }) => {
   await selfHosted(page);
-  for (const path of ["/admin", "/admin/tickets", "/admin/self-host", "/admin/queue"]) {
+  for (const path of ["/admin", "/admin/tickets", "/admin/self-host", "/admin/site-traffic", "/admin/queue"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: "Page not found" }), path).toBeVisible();
     await expect(page.getByRole("tab", { name: /Waitlist|Beta sign-ups|Allowlist/ }), path).toHaveCount(0);

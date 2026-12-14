@@ -5,6 +5,7 @@ import { FrontendStack } from "../lib/frontend-stack";
 import { AppStack } from "../lib/app-stack";
 import { WafStack } from "../lib/waf-stack";
 import { DocsStack } from "../lib/docs-stack";
+import { SiteTrafficStack } from "../lib/site-traffic-stack";
 
 const app = new cdk.App();
 
@@ -34,7 +35,7 @@ const appWaf = new WafStack(app, `${prefix}-app-waf`, {
 
 // --- Landing Page ---
 
-new FrontendStack(app, `${prefix}-frontend`, {
+const site = new FrontendStack(app, `${prefix}-frontend`, {
   env,
   stage,
   webAclArn: waf.webAclArn,
@@ -50,9 +51,20 @@ new AppStack(app, `${prefix}-app`, {
 
 // --- Developer docs (docs.coderhelm.com), behind the landing site's WAF ---
 
-new DocsStack(app, `${prefix}-docs`, {
+const docs = new DocsStack(app, `${prefix}-docs`, {
   env,
   stage,
   webAclArn: waf.webAclArn,
   crossRegionReferences: true,
+});
+
+// --- Visit counts for both, from their CloudFront access logs ---
+
+new SiteTrafficStack(app, `${prefix}-site-traffic`, {
+  env,
+  stage,
+  sites: [
+    { folder: "site", distribution: site.distribution },
+    { folder: "docs", distribution: docs.distribution },
+  ],
 });

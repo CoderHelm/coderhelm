@@ -161,6 +161,7 @@ export const ROUTES: Record<string, RouteInfo> = {
 
   "/admin": { label: "Platform admin", description: "Platform administration across every team: usage, support and operations." },
   "/admin/tickets": { label: "Support queue", parent: "/admin", description: "Support requests from every team, waiting for an answer." },
+  "/admin/site-traffic": { label: "Site traffic", parent: "/admin", description: "Visits to coderhelm.com and the docs, counted from the sites' server logs: views, visitors, top pages and referrers." },
   "/admin/self-host": { label: "Self-host", parent: "/admin", description: "Self-hosted installs: their versions, health and updates." },
   "/admin/billing/teams": { label: "Team billing", parent: "/admin", detail: true, description: "One team's billing for CoderHelm staff: its plan, invoices, events, relay installs, tax and the staff actions." },
   "/admin/billing/installs": { label: "Relay installs", parent: "/admin", description: "Every self-hosted install using CoderHelm's relay, its billing state and the team that pays for it." },

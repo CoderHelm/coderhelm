@@ -59,6 +59,9 @@ export function docsRedirects(pages: string[], redirects: Record<string, string>
 
 /** docs.coderhelm.com: the developer docs (docs/), a static Next.js export. */
 export class DocsStack extends cdk.Stack {
+  /** The site's distribution (its access logs: site-traffic-stack.ts). */
+  readonly distribution: cloudfront.Distribution;
+
   constructor(scope: Construct, id: string, props: DocsStackProps) {
     super(scope, id, props);
 
@@ -207,7 +210,7 @@ function handler(event) {
       ],
     });
 
-    const distribution = new cloudfront.Distribution(this, "Distribution", {
+    const distribution = (this.distribution = new cloudfront.Distribution(this, "Distribution", {
       defaultBehavior: pageBehavior(responseHeadersPolicy),
       // The install guide alone may call other origins (INSTALL_GUIDE_CSP).
       additionalBehaviors: { [INSTALL_GUIDE_PATH]: pageBehavior(installHeadersPolicy), [UNINSTALL_GUIDE_PATH]: pageBehavior(uninstallHeadersPolicy) },
@@ -223,7 +226,7 @@ function handler(event) {
         { httpStatus: 502, responseHttpStatus: 502, responsePagePath: "/errors/502.html", ttl: cdk.Duration.seconds(10) },
         { httpStatus: 503, responseHttpStatus: 503, responsePagePath: "/errors/503.html", ttl: cdk.Duration.seconds(10) },
       ],
-    });
+    }));
 
     // DNS: docs.coderhelm.com → CloudFront (IPv4 and IPv6)
     new route53.ARecord(this, "AliasRecord", {

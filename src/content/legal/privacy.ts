@@ -66,7 +66,7 @@ CoderHelm also turns knowledge text, memories and search queries into embeddings
 
 ### 2.7 Visits to our websites
 
-- Our servers and our content delivery network log requests (IP address, page, time, browser) to keep the sites secure and working.
+- Our servers and our content delivery network log requests (IP address, page, time, browser, the page you came from and your approximate country) for up to 30 days. We use these logs to keep the sites secure and working, and to count visits: how many pages were viewed, roughly how many people visited, and which sites sent them. The count needs no cookie and nothing runs in your browser for it, so it works the same whether you accept or reject analytics cookies. Visitors are told apart by a one-way code made from the IP address and browser with a random value that is never stored, and only the totals are kept. The logs are not shared with anyone.
 - If you accept analytics cookies, Google Analytics counts page views: the page's address without anything after \`?\` or \`#\`, the page before it, your browser and device, approximate location from your IP address, and a random id kept in a cookie. Google signals and ad personalization are off. Nothing you type, and nothing about your install, is sent. If you reject analytics cookies, Google's tag never loads. See section 9.
 
 ## 3. How we use it
@@ -74,7 +74,7 @@ CoderHelm also turns knowledge text, memories and search queries into embeddings
 - To run the Service: do the work your team asks for, show it in the dashboard and send the email and messages you set up
 - To keep it secure: sign-in, abuse and fraud prevention, rate limits, audit logs
 - To support you and tell you about changes to the Service or these policies
-- To understand which pages of our sites are useful, only with your consent
+- To count visits to our sites from our own server logs (only totals are kept), and to understand which pages are useful with Google Analytics, only with your consent
 - To meet legal obligations
 
 We do not sell or rent personal data, share it for cross-context behavioral advertising, or use your content to train AI models.
@@ -120,7 +120,7 @@ The hosted Service stores data in the United States (AWS us-east-1). If you use 
 
 - **Your team's content** (runs and their logs, pull requests, reviews, Chat, memories, knowledge, findings, settings) is kept while your team exists, so you can see past work. Admins can delete knowledge sources, memories and lessons at any time; disconnecting a knowledge source deletes its indexed content and tokens.
 - **Build sandbox copies** of a repository are deleted within one day; sandbox build logs within 7 days.
-- **Service logs** are deleted after 30 days.
+- **Service logs** are deleted after 30 days, and so are the request logs of our websites. Visit totals made from them hold no personal data and are kept.
 - **Relay events** are held only while a forward is retried (at most 24 hours); delivery records are kept 14 days. Install progress reports are kept 14 days.
 - **Database backups** (point-in-time recovery) roll off after 35 days; replaced versions of stored files after 30 days.
 - **Deleting a team.** Removing CoderHelm's GitHub App only unlinks the repositories. To delete a team and its data, a team owner writes to [support@coderhelm.com](mailto:support@coderhelm.com). We confirm the request, delete the team's data within 30 days, and its backups roll off within 35 days after that. You can ask for an export first.

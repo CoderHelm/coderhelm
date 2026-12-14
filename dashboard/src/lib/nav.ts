@@ -227,6 +227,7 @@ export const ADMIN_SECTIONS: NavSection[] = [
     pages: [
       { href: "/admin", label: "Platform admin" },
       { href: "/admin/self-host", label: "Self-host" },
+      { href: "/admin/site-traffic", label: "Site traffic" },
     ],
     superAdminOnly: true,
   },

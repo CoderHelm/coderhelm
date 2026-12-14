@@ -1789,6 +1789,7 @@ export const api = {
     request<EmailSender>("/api/system/emails/sender", { method: "PUT", body: JSON.stringify(change) }),
   // Self-hosted installs on CoderHelm's hosted parts (platform admins, hosted deployment).
   adminSelfHostSummary: () => request<SelfHostSummary>("/api/admin/hybrid/summary"),
+  adminSiteTraffic: () => request<SiteTrafficResponse>("/api/admin/site-traffic"),
   adminSelfHostInstall: (id: string) => request<SelfHostDetail>(`/api/admin/hybrid/${encodeURIComponent(id)}`),
   adminPauseInstallEmail: (id: string, paused: boolean, reason = "") =>
     request<{ ok: boolean; paused: boolean }>(`/api/admin/hybrid/${encodeURIComponent(id)}/email/pause`, {
@@ -7775,6 +7776,45 @@ export interface SelfHostTrendDay {
   day: string;
   events: number;
   emails: number;
+}
+
+/** One entry of a top list: a page path, a referrer host or a country code. */
+export interface SiteTrafficTop {
+  key: string;
+  count: number;
+}
+
+/** One site's counts for one day (New York time). */
+export interface SiteTrafficSite {
+  views: number;
+  visitors: number;
+  hours: { hour: number; views: number; visitors: number }[];
+  pages: SiteTrafficTop[];
+  referrers: SiteTrafficTop[];
+  countries: SiteTrafficTop[];
+  /** Views with no referrer from another site (typed in, bookmarks, apps). */
+  direct: number;
+}
+
+/**
+ * Visits to coderhelm.com and docs.coderhelm.com, counted every 15 minutes
+ * from CloudFront's access logs (infra/lambda/site-traffic): counts only.
+ */
+export interface SiteTrafficSummary {
+  version: number;
+  generated_at: string;
+  time_zone: string;
+  sites: string[];
+  latest_log_at: string | null;
+  last_hour: { since: string; sites: Record<string, { views: number; visitors: number }> };
+  /** Newest first: today, then the 7 days before. */
+  days: { date: string; counted: boolean; sites: Record<string, SiteTrafficSite> }[];
+}
+
+/** GET /api/admin/site-traffic. `summary` is null until the first count. */
+export interface SiteTrafficResponse {
+  configured: boolean;
+  summary: SiteTrafficSummary | null;
 }
 
 export interface SelfHostSummary {
