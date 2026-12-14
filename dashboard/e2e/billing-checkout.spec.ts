@@ -145,7 +145,7 @@ test("fraud, lost and stolen cards read word for word as a plain decline", async
   for (const _ of codes) {
     await payButton(page).click();
     await expect(alert(page)).toHaveAttribute("data-key", "generic");
-    await expect(alert(page)).toHaveText(new RegExp(`^${DECLINES.generic.title.replace(/[.]/g, "\\.")}`));
+    expect((await alert(page).textContent())?.startsWith(DECLINES.generic.title)).toBe(true);
   }
   expect(GENERIC_CODES).toEqual(expect.arrayContaining(["fraudulent", "lost_card", "stolen_card", "merchant_blacklist"]));
 });
