@@ -126,10 +126,10 @@ function Inner() {
               role="tab"
               aria-selected={m.device_id === machine.device_id}
               href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`}
-              className={`inline-flex min-h-8 items-center gap-2 rounded-md px-3 text-sm max-md:min-h-11 ${m.device_id === machine.device_id ? "bg-control-hover text-fg" : "text-fg-muted hover:text-fg"} ${focusRing}`}
+              className={`inline-flex min-h-8 min-w-0 max-w-full items-center gap-2 rounded-md px-3 text-sm max-md:min-h-11 ${m.device_id === machine.device_id ? "bg-control-hover text-fg" : "text-fg-muted hover:text-fg"} ${focusRing}`}
             >
               <Ico><LaptopIcon /></Ico>
-              {m.machine_name}
+              <span className="min-w-0 truncate">{m.machine_name}</span>
               <span className="text-xs text-fg-muted">{m.state === "ready" ? "Online" : m.state === "offline" ? "Offline" : m.state === "paused" ? "Paused" : "Not ready"}</span>
             </Link>
           ))}
