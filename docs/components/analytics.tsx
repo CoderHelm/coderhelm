@@ -90,6 +90,8 @@ function configure(w: AnalyticsWindow, referrer: string) {
     send_page_view: false,
     page_location: here(),
     page_referrer: referrer,
+    // Host-only cookies: never sent to other coderhelm.com hosts (a hybrid install's address among them).
+    cookie_domain: 'none',
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
     linker: { domains: LINKER_DOMAINS, accept_incoming: true },

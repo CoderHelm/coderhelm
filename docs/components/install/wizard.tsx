@@ -480,7 +480,7 @@ function TrustCard({ hybrid, events = 'GitHub events' }: { hybrid: boolean; even
     <div className="mt-8 space-y-3 rounded-2xl border border-fd-border bg-fd-card/40 p-4 text-xs leading-5 text-fd-muted-foreground" data-testid="trust">
       <p className="flex gap-2"><Dot />Runs in your AWS account. You own every resource.</p>
       <p className="flex gap-2"><Dot /><span>Source available: <a className="font-medium text-fd-foreground underline decoration-fd-border underline-offset-2 hover:decoration-fd-foreground" href="https://github.com/CoderHelm/coderhelm-platform" target="_blank" rel="noopener noreferrer">read the code</a>.</span></p>
-      <p className="flex gap-2"><Dot />{hybrid ? <span>Hybrid: {events} pass through CoderHelm, never your code. <a className="font-medium text-fd-foreground underline decoration-fd-border underline-offset-2 hover:decoration-fd-foreground" href="/self-host/hybrid/#trust-model">Exactly what</a></span> : 'Fully private: nothing about your install reaches CoderHelm.'}</p>
+      <p className="flex gap-2"><Dot />{hybrid ? <span>Hybrid: {events} pass through CoderHelm in transit and are never stored there; your repositories never do. <a className="font-medium text-fd-foreground underline decoration-fd-border underline-offset-2 hover:decoration-fd-foreground" href="/self-host/hybrid/#trust-model">Exactly what</a></span> : 'Fully private: nothing about your install reaches CoderHelm.'}</p>
     </div>
   );
 }

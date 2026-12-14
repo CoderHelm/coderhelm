@@ -40,7 +40,7 @@ Paid plans have no usage limits. If a team's use is far beyond ordinary use, we 
 `;
 
 const STRIPE_ROW =
-  "| Stripe | Payments, invoices and tax calculation for paid plans | Billing name, email and address, tax ID, and card details (held by Stripe; we keep only the card's brand, last four digits and expiry) |";
+  "| Stripe | Payments, invoices and tax calculation for paid plans | Billing name, email and address, tax ID, and card details (held by Stripe; we keep only the card's brand, last four digits and expiry) | United States |";
 
 function updated(body: string): string {
   return body.replace(/\*\*Last updated:\*\* [^\n]+/, `**Last updated:** ${UPDATED}`);
@@ -54,7 +54,7 @@ export function termsWithBilling(body: string): string {
 }
 
 export function privacyWithBilling(body: string): string {
-  const anchor = "| Atlassian (Jira) |";
+  const anchor = "| Google (Analytics) |";
   const at = body.indexOf(anchor);
   if (at < 0) throw new Error("privacy: sub-processor table not found");
   const lineEnd = body.indexOf("\n", at);

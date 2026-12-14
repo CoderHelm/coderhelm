@@ -15,8 +15,12 @@ export const ANALYTICS_HOSTS = ["coderhelm.com", "www.coderhelm.com"];
 
 // The docs (docs.coderhelm.com) send to the same property, so the site, the
 // docs and the install guide are one funnel; the linker carries the visit
-// across. No Google signals and no ad personalization.
+// across in the link itself. No Google signals and no ad personalization.
+// Cookies are host-only (cookie_domain "none"): never sent to other
+// coderhelm.com hosts, such as app.coderhelm.com or a hybrid install's
+// yourname.coderhelm.com address.
 const GA_CONFIG = {
+  cookie_domain: "none",
   allow_google_signals: false,
   allow_ad_personalization_signals: false,
   linker: { domains: ["coderhelm.com", "docs.coderhelm.com"], accept_incoming: true },

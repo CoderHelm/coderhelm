@@ -42,6 +42,8 @@ function configure() {
     send_page_view: false,
     page_location: pageLocation(),
     page_referrer: "",
+    // Host-only cookies: never sent to other coderhelm.com hosts (a hybrid install's address among them).
+    cookie_domain: "none",
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
   });
@@ -107,7 +109,7 @@ function ConsentBanner() {
       role="region"
       aria-label="Cookie choice"
       data-testid="cookie-banner"
-      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-3xl rounded-xl border border-line bg-surface p-4 shadow-lg mb-[env(safe-area-inset-bottom)] sm:flex sm:items-center sm:gap-5"
+      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-3xl rounded-xl border border-line-emphasis bg-raised p-4 shadow-lg mb-[env(safe-area-inset-bottom)] sm:flex sm:items-center sm:gap-5"
     >
       <p className="text-sm leading-relaxed text-fg-secondary">
         May we count page views with Google Analytics? It sets cookies only if you accept. Reject keeps it off, and CoderHelm works the same.{" "}
