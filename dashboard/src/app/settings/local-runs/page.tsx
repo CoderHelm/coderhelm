@@ -424,8 +424,8 @@ function LocalRunsSettings() {
                           <span className="flex items-center gap-3">
                             <Initials name={m.person_name} />
                             <span className="min-w-0">
-                              <span className="block font-medium text-fg">{m.machine_name}</span>
-                              <span className="block text-xs text-fg-muted">{m.person_name} · {osWord(m.os)}</span>
+                              <span className="block whitespace-nowrap font-medium text-fg">{m.machine_name}</span>
+                              <span className="block whitespace-nowrap text-xs text-fg-muted">{m.person_name} · {osWord(m.os)}</span>
                             </span>
                           </span>
                         </td>
@@ -436,15 +436,15 @@ function LocalRunsSettings() {
                         </td>
                         <td className={`px-4 py-3 font-mono text-xs ${old ? "text-bad" : "text-fg-secondary"}`}>{m.claude_version || "None"}</td>
                         <td className="px-4 py-3 font-mono text-xs text-fg-secondary">{m.runner_version}</td>
-                        <td className="px-4 py-3 text-xs text-fg-muted"><Time iso={m.last_seen} /></td>
-                        <td className="px-4 py-3 text-fg">
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-fg-muted"><Time iso={m.last_seen} /></td>
+                        <td className="whitespace-nowrap px-4 py-3 text-fg">
                           {m.running.length ? m.running.map((r) => (
                             <Link key={r.run_id} href={`/runs/detail?id=${encodeURIComponent(r.run_id)}`} className={`mr-2 ${linkButton}`}>{r.ticket_key}</Link>
                           )) : <span className="text-fg-muted">Nothing</span>}
                         </td>
                         <td className="px-4 py-3">
                           {edit && (
-                            <span className="flex justify-end gap-2">
+                            <span className="flex justify-end gap-2 whitespace-nowrap">
                               {m.state !== "left" && (
                                 <button type="button" onClick={() => void pauseOne(m)} className={buttonClass("ghost", "sm")}>
                                   {m.state === "paused" ? "Resume" : "Pause"}

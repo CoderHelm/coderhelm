@@ -67,7 +67,7 @@ export function LocalRunsBlock({ me, runs, onChanged }: { me: Me | null; runs: L
       {runs.running.length > 0 && (
         <section aria-labelledby="fy-local-running">
           <SectionHeading id="fy-local-running" count={runs.running.length}>Running on your {name}</SectionHeading>
-          <p className="mt-1 text-sm text-fg-muted">Nothing to do here. It asks above when it needs you.</p>
+          <p className="mt-1 text-xs text-fg-muted">Nothing to do here. It asks above when it needs you.</p>
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {runs.running.map((r) => (
               <Row key={r.run_id} r={r} onChanged={onChanged} />

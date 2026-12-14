@@ -239,7 +239,7 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
       );
     }
     case "question":
-      return <p className="mt-2 text-xs text-fg-muted">Answer it below. It goes to the {d.machine?.name ?? "machine"}, and the run carries on where it stopped.</p>;
+      return <p className="mt-2 text-xs text-fg-muted">Answer it below. It goes to {d.machine?.name ?? "the machine"}, and the run carries on where it stopped.</p>;
     case "blocked":
       return (
         <div className="mt-3 max-w-xl overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-blocked">
@@ -387,9 +387,9 @@ function Rate({ runId }: { runId: string }) {
 
 function TimeAt({ iso }: { iso: string }) {
   const d = new Date(iso);
-  const hm = Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const hm = Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   return (
-    <time dateTime={iso} title={Number.isNaN(d.getTime()) ? "" : d.toLocaleString()} className="w-12 shrink-0 text-xs tabular-nums text-fg-muted">
+    <time dateTime={iso} title={Number.isNaN(d.getTime()) ? "" : d.toLocaleString()} className="w-12 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-fg-muted">
       {hm}
     </time>
   );

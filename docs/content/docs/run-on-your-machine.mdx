@@ -18,6 +18,8 @@ The examples on this page use a made-up team, `acme`, with Dana Ortiz and her ma
 
 ## Set it up
 
+![Your machine before setup: three steps, the install command for macOS, Linux and Windows (WSL), and a status line that flips to Connected by itself](/images/local-runs/install.png)
+
 It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2), Claude Code, and a GitHub account linked to CoderHelm. Open **Your machine** in the menu, right after For you, and follow its three steps.
 
 1. **Install.** Run the command the page shows in a terminal on the machine:
@@ -51,6 +53,8 @@ curl -fsSL https://coderhelm.example.com/runner/install.sh | sh -s -- --server h
 ```
 
 ## What starts a run, and where it runs
+
+![Give to CoderHelm: Where it runs, with Run on my machine or Run in cloud, and what happens in one line](/images/local-runs/give-where.png)
 
 **Nothing starts by itself.** A run starts only when someone adds the CoderHelm label to a ticket or gives it to CoderHelm, from For you, Navigator or Jira. Assigning a ticket never starts anything; it only decides where a run goes.
 
@@ -88,6 +92,8 @@ Each state says what happened, why, and what you can do. A few of them:
 Review comments and failed CI on the pull request are fixed where the run's settings say: on your machine while it's on, if **Fix my PRs on my machine** is set to Always, otherwise in the cloud.
 
 ## When your machine is off
+
+![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
 
 Each machine has its own choice under **When this machine is off**: wait for your team's time then the cloud, the cloud at once, or wait for the machine. Your notification settings add **When my machine is closed**: run in the cloud, hold until the machine is back, or hold until a set time, then the cloud. Your team sets the longest a ticket may wait (16 hours by default), so nothing waits forever.
 

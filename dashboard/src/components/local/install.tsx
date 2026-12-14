@@ -49,7 +49,7 @@ export function InstallHero({
             <span className="rounded-sm border border-accent-line bg-accent-soft px-1.5 text-xs font-medium text-accent-strong">New</span>
             About 2 minutes
           </p>
-          <h2 id="install-title" className="mt-3 text-xl font-semibold text-fg-strong sm:text-2xl">Your tickets, coded by your own Claude, on your machine</h2>
+          <h2 id="install-title" className="mt-3 text-xl font-semibold text-fg-strong">Your tickets, coded by your own Claude, on your machine</h2>
           <p className="mt-2 max-w-prose text-sm text-fg-secondary">
             Give a ticket to CoderHelm and it runs in Claude Code on your laptop, on your Claude account. CoderHelm still plans it, checks the work and opens the pull request with you as the author.
           </p>
