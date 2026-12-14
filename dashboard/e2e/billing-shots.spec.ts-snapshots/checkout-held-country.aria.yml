@@ -1,0 +1,65 @@
+- main:
+  - heading "Upgrade to Team" [level=1]
+  - text: Unlimited repositories, runs and reviews for everyone on Acme. You bring your own model key, so this is the whole price.
+  - status: Paying...
+  - region "Billing":
+    - heading "Billing" [level=2]
+    - radiogroup "Billing period":
+      - radio /Monthly \$\d+/ [checked]
+      - radio /Annual \$\d+\/mo/
+    - text: /Save \d+%/
+  - region "Billing details":
+    - heading "Billing details" [level=2]
+    - group "Billing details":
+      - text: Billing details Billing email
+      - textbox "Billing email": dana@example.com
+      - paragraph: Receipts and invoices go here.
+      - text: Name on invoices
+      - textbox "Name on invoices": Acme
+      - paragraph: Your company, as it should appear on invoices.
+      - text: Country or region
+      - button "Country or region": "Country or region: Mexico"
+      - text: Address
+      - textbox "Address": Calle Ejemplo 1
+      - text: Address line 2 (optional)
+      - textbox "Address line 2 (optional)"
+      - text: City
+      - textbox "City": Ciudad de Mexico
+      - text: Region (optional)
+      - textbox "Region (optional)"
+      - text: Postal code
+      - textbox "Postal code": /\d+/
+      - paragraph: Your address sets the tax on your invoices.
+      - button "Add a tax ID"
+  - region "Payment method":
+    - heading "Payment method" [level=2]
+    - status:
+      - text: "Warning:"
+      - paragraph: Online payment isn't open there yet
+      - paragraph: We can't take payments from Mexico online yet. Contact support and we'll set it up with you.
+      - link "Contact support":
+        - /url: /support/
+    - paragraph: /You'll be charged \$\d+\.\d+ today, then \$\d+\.\d+ plus tax every month on the 12th\. Cancel any time; Team stays until the end of the paid period\./
+  - complementary "Order summary":
+    - region "Order summary":
+      - heading "Order summary" [level=2]
+      - term: Team Monthly
+      - definition: /\$\d+\.\d+/
+      - term: Tax
+      - definition: /\$\d+\.\d+/
+      - term: Total today
+      - definition: /\$\d+\.\d+/
+      - paragraph: /Then \$\d+\.\d+ plus tax a month\./
+      - button /Pay \$\d+\.\d+ and upgrade/ [disabled]
+      - paragraph:
+        - text: By saving this card, you allow CoderHelm to charge it for your subscription under our
+        - link "Terms":
+          - /url: https://coderhelm.com/terms
+        - text: . You can cancel any time in Billing.
+      - paragraph: Card details go straight to Stripe over an encrypted connection. CoderHelm never sees or stores your full card number.
+      - heading "Includes" [level=3]
+      - list:
+        - listitem: Unlimited repositories
+        - listitem: Unlimited runs and reviews
+        - listitem: Priority support
+        - listitem: Relay included for your self-hosted installs
