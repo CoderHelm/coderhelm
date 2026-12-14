@@ -114,6 +114,9 @@ An app reads a base only when three things agree: your CoderHelm role opens what
 | `learning_pin` | Pins an agent to one way of working or one model, or with no `strategy` removes the pin, the same as **Pin** and **Unpin**. Admins only. | Starting runs |
 | `learning_stop` | Stops one of an agent's experiments, the same as **Stop**. Its results are kept. Admins only. | Starting runs |
 | `learning_restore` | Brings a stopped experiment back, the same as **Restore**. Admins only. | Starting runs |
+| `list_team_rules` | The rules your team stated for CoderHelm, each with the repositories it holds in, whether it is kept or only proposed from a review comment, and who stated it where. | Reading |
+| `add_team_rules` | Keeps rules the person states, one item per rule, each for the repositories it names or every repository. Agents follow them from the next run. See [Rules your team states](/concepts/agents#rules-your-team-states). | Starting runs, and a role that can edit agent settings |
+| `remove_team_rule` | Removes one rule by its id. | Starting runs, and a role that can edit agent settings |
 | `search` | Searches every base you and the connection can read, or one with `base` (`code`, `work`, `infra`, `logs`, `security`, `team`). Each result has an id, title, link and the base it came from. | A base's scope |
 | `fetch` | Reads one search result in full by its id, checking access again and reading it again now. Takes `base` too. | The result's base |
 | `list_bases` | The six bases, each with what it holds, counts, when it was last updated and whether you and this connection may read it. | Reading |
