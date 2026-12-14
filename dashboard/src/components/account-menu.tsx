@@ -7,6 +7,7 @@ import { runtimeConfig } from "@/lib/runtime-config";
 import { Menu, type MenuAction } from "./menu";
 import { SETTINGS_ITEMS, SETTINGS_TABS } from "./settings-items";
 import { focusRing } from "./ui";
+import { analyticsAllowed, openCookieChoice } from "@/components/google-analytics";
 
 /** Who is signed in, as /api/me says. */
 export interface AccountPerson {
@@ -75,6 +76,8 @@ export function AccountMenu({ person, onSignOut }: { person: AccountPerson; onSi
     ...own.map((t) => ({ label: t.label, onSelect: () => router.push(t.href) })),
     { label: "Your AI tools", onSelect: () => router.push("/connect") },
     { label: "All settings", onSelect: () => router.push("/settings") },
+    // Hosted only: a self-hosted install loads no analytics, so there is no choice to make.
+    ...(analyticsAllowed() ? [{ label: "Cookie settings", onSelect: openCookieChoice }] : []),
     { label: "Sign out", onSelect: onSignOut, divider: true },
   ];
 

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { SITE } from "@/content/site";
+import { Consent } from "@/components/Consent";
 import "./globals.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans", display: "swap" });
@@ -37,30 +38,17 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-const GA_ID = "G-T14Q1LDRC0";
-// The docs (docs.coderhelm.com) send to the same property, so the site, the
-// docs and the install guide are one funnel; the linker carries the visit
-// across. No Google signals and no ad personalization.
-const GA_CONFIG = {
-  allow_google_signals: false,
-  allow_ad_personalization_signals: false,
-  linker: { domains: ["coderhelm.com", "docs.coderhelm.com"], accept_incoming: true },
-};
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
       <head>
         <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
-        {/* Google tag, once per page. */}
-        <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}',${JSON.stringify(GA_CONFIG)});`,
-          }}
-        />
       </head>
-      <body className="bg-surface font-sans text-text-primary antialiased">{children}</body>
+      <body className="bg-surface font-sans text-text-primary antialiased">
+        {children}
+        {/* Google Analytics loads only after the visitor accepts (components/Consent.tsx). */}
+        <Consent />
+      </body>
     </html>
   );
 }

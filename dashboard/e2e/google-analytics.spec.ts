@@ -1,9 +1,11 @@
 import { expect, test, type BrowserContext, type Route } from "@playwright/test";
 
-// Google Analytics on app.coderhelm.com (components/google-analytics.tsx):
-// a page view on the first load and on every client-side route change, with
-// the address cut to origin and path. A self-hosted install, and any other
-// host, loads nothing. The built dashboard is served as app.coderhelm.com;
+// Google Analytics on app.coderhelm.com (components/google-analytics.tsx),
+// only after the person accepts in the cookie banner (lib/consent.ts): a page
+// view on the first load and on every client-side route change, with the
+// address cut to origin and path. Before a choice and after Reject nothing
+// loads. A self-hosted install, and any other host, loads nothing and shows
+// no banner. The built dashboard is served as app.coderhelm.com;
 // Google's tag is answered here with an empty script, so the page views are
 // read from the dataLayer it would have sent.
 
@@ -50,11 +52,36 @@ const pageViews = () =>
     .filter((a) => a[0] === "event" && a[1] === "page_view")
     .map((a) => (a[2] as { page_location: string }).page_location);
 
-test("app.coderhelm.com: page views on the first load and on client-side route changes, origin and path only", async ({ browser, baseURL }) => {
+/** The Consent Mode commands gtag was given, in order. */
+const consentCalls = () =>
+  ((window as unknown as { dataLayer?: IArguments[] }).dataLayer ?? [])
+    .map((a) => Array.from(a))
+    .filter((a) => a[0] === "consent")
+    .map((a) => [a[1], a[2]]);
+
+test("app.coderhelm.com: nothing loads before a choice; after Accept, page views on the first load and on client-side route changes, origin and path only", async ({ browser, baseURL }) => {
   const context = await browser.newContext();
   const sent = await serveAsApp(context, baseURL!, null);
   const page = await context.newPage();
   await page.goto(`${APP}/?tab=secret&id=abc#frag`);
+  const banner = page.getByTestId("cookie-banner");
+  await expect(banner).toBeVisible();
+  // Accept and Reject are the same kind of button, side by side.
+  const reject = banner.getByRole("button", { name: "Reject" });
+  const accept = banner.getByRole("button", { name: "Accept" });
+  expect(await reject.getAttribute("class")).toBe(await accept.getAttribute("class"));
+  await page.waitForTimeout(1500);
+  expect(sent.tag).toEqual([]);
+  expect((await context.cookies()).filter((c) => c.name.startsWith("_ga"))).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as { dataLayer?: unknown[] }).dataLayer ?? [])).toEqual([]);
+
+  await accept.click();
+  await expect(banner).toBeHidden();
+  // Consent Mode v2: every storage denied by default, then analytics (only) granted.
+  expect(await page.evaluate(consentCalls)).toEqual([
+    ["default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied", functionality_storage: "denied", personalization_storage: "denied", security_storage: "denied" }],
+    ["update", { analytics_storage: "granted" }],
+  ]);
   await expect.poll(() => page.evaluate(pageViews)).toEqual([`${APP}/`]);
   expect(sent.tag).toEqual(["https://www.googletagmanager.com/gtag/js?id=G-6C41CN6BC6"]);
   const config = await page.evaluate(() =>
@@ -67,6 +94,33 @@ test("app.coderhelm.com: page views on the first load and on client-side route c
   await expect(page).toHaveURL(/\/settings\/?/);
   await expect.poll(() => page.evaluate(pageViews)).toEqual([`${APP}/`, expect.stringMatching(/^https:\/\/app\.coderhelm\.com\/settings\/?$/)]);
   expect(sent.tag).toHaveLength(1);
+
+  // The choice is kept: the next visit loads the tag with no banner.
+  await page.reload();
+  await expect.poll(() => page.evaluate(pageViews)).toEqual([expect.stringMatching(/^https:\/\/app\.coderhelm\.com\/settings\/?$/)]);
+  await expect(page.getByTestId("cookie-banner")).toBeHidden();
+  await context.close();
+});
+
+test("app.coderhelm.com: Reject loads nothing, and Cookie settings in the account menu reopens the choice", async ({ browser, baseURL }) => {
+  const context = await browser.newContext();
+  const sent = await serveAsApp(context, baseURL!, null);
+  const page = await context.newPage();
+  await page.goto(`${APP}/`);
+  await page.getByTestId("cookie-banner").getByRole("button", { name: "Reject" }).click();
+  await expect(page.getByTestId("cookie-banner")).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("coderhelm.cookie-consent") ?? "{}").analytics)).toBe("denied");
+  await page.getByRole("link", { name: /^Settings(\s|$)/ }).first().click();
+  await page.reload();
+  await page.waitForTimeout(1500);
+  expect(sent.tag).toEqual([]);
+  expect(await page.evaluate(pageViews)).toEqual([]);
+  expect((await context.cookies()).filter((c) => c.name.startsWith("_ga"))).toEqual([]);
+  await expect(page.getByTestId("cookie-banner")).toBeHidden();
+
+  await page.getByTestId("account-button").click();
+  await page.getByRole("menuitem", { name: "Cookie settings" }).click();
+  await expect(page.getByTestId("cookie-banner")).toBeVisible();
   await context.close();
 });
 
@@ -92,4 +146,21 @@ test("localhost and previews never load Google's tag", async ({ page }) => {
   await page.goto("/");
   await page.waitForTimeout(1500);
   expect(tag).toEqual([]);
+});
+
+test("on a phone the cookie banner sits above the bottom tab bar, never over it", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await serveAsApp(context, baseURL!, null);
+  const page = await context.newPage();
+  await page.goto(`${APP}/`);
+  const banner = page.getByTestId("cookie-banner");
+  const bar = page.getByTestId("phone-bar");
+  await expect(banner).toBeVisible();
+  await expect(bar).toBeVisible();
+  await expect.poll(async () => {
+    const b = await banner.boundingBox();
+    const t = await bar.boundingBox();
+    return b && t ? Math.round(t.y - (b.y + b.height)) : -1;
+  }).toBeGreaterThanOrEqual(0);
+  await context.close();
 });

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE, pages } from "@/content/site";
 import { Logo } from "./Logo";
+import { CookieSettingsLink } from "./Consent";
 
 export default function Footer() {
   const product = pages.filter((p) => p.slug !== "" && p.kind !== "legal");
@@ -54,6 +55,7 @@ export default function Footer() {
                 </Link>
               </li>
             ))}
+            <li><CookieSettingsLink className="text-text-secondary hover:text-text-primary" /></li>
             <li><a href={`mailto:${SITE.email}`} className="text-text-secondary hover:text-text-primary">{SITE.email}</a></li>
           </ul>
         </div>

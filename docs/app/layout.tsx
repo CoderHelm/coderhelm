@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { Analytics } from '@/components/analytics';
+import { ConsentBanner } from '@/components/consent';
 import { Provider } from '@/components/provider';
 import { SITE } from '@/lib/shared';
 import './global.css';
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col">
         <Provider>{children}</Provider>
         <Analytics />
+        <ConsentBanner />
       </body>
     </html>
   );

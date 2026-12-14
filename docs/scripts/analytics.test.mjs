@@ -94,8 +94,8 @@ test('events: copy buttons by their words, outbound links by host, install steps
 });
 
 test('the install guide says what the code does', () => {
-  assert.match(a.GUIDE_TRUST.private, /anonymous page views with Google Analytics/);
+  assert.match(a.GUIDE_TRUST.private, /If you accept analytics cookies, it also counts page views with Google Analytics/);
   assert.match(a.GUIDE_TRUST.private, /Nothing you type and nothing about your install is sent/);
-  assert.match(a.GUIDE_TRUST.hybrid, /anonymous page views with Google Analytics/);
+  assert.match(a.GUIDE_TRUST.hybrid, /If you accept analytics cookies, it also counts page views with Google Analytics/);
   assert.doesNotMatch(a.GUIDE_TRUST.private, /talks only to/);
 });

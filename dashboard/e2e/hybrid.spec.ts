@@ -394,7 +394,7 @@ test("other apps: fully private sends one choice (and the per-tool copy for an o
   await row.getByRole("button", { name: "Fully private" }).click();
   await expect.poll(() => puts().at(-1)).toEqual({ apps_mode: "private", apps: ALL_OWN });
   await expect(row).toHaveAttribute("data-apps-mode", "private");
-  await expect(row.getByTestId("hybrid-apps-line")).toContainText("Nothing goes through CoderHelm");
+  await expect(row.getByTestId("hybrid-apps-line")).toContainText("No sign-in or tool traffic goes through CoderHelm");
   await expect(row.getByTestId("hybrid-integration-notion")).toHaveAttribute("data-uses-coderhelm", "false");
   await row.getByRole("button", { name: "Use CoderHelm's apps (easiest)" }).click();
   await expect.poll(() => puts().at(-1)).toEqual({ apps_mode: "coderhelm", apps: ALL_TOOLS });

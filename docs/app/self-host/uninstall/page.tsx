@@ -4,6 +4,7 @@ import { Logo } from '@/components/logo';
 import { UninstallGuide } from '@/components/uninstall/guide';
 import { UNINSTALL_GUIDE } from '@/lib/uninstall/page-info';
 import { SITE } from '@/lib/shared';
+import { CookieSettingsLink } from '@/components/consent';
 
 const image = `/og${UNINSTALL_GUIDE.url}/image.png`;
 
@@ -34,6 +35,9 @@ export default function UninstallPage() {
       <main className="flex-1 px-4 py-8 sm:py-12">
         <UninstallGuide />
       </main>
+      <footer className="mx-auto w-full max-w-6xl px-4 pb-6 text-sm text-fd-muted-foreground">
+        <CookieSettingsLink className="font-medium hover:text-fd-foreground" />
+      </footer>
     </div>
   );
 }
