@@ -49,7 +49,11 @@ test("the cookie card shows on the 404 page as on every page", async ({ browser,
   const context = await browser.newContext();
   await context.route("https://coderhelm.com/**", async (route) => {
     const u = new URL(route.request().url());
-    await route.fulfill({ response: await route.fetch({ url: `${baseURL}${u.pathname}${u.search}` }) });
+    try {
+      await route.fulfill({ response: await route.fetch({ url: `${baseURL}${u.pathname}${u.search}` }) });
+    } catch {
+      // A prefetch the page dropped (it navigated or reloaded) has nobody to answer.
+    }
   });
   await context.route(/googletagmanager\.com|google-analytics\.com|analytics\.google\.com/, (route) => route.fulfill({ status: 204 }));
   const page = await context.newPage();
@@ -62,5 +66,6 @@ test("the cookie card shows on the 404 page as on every page", async ({ browser,
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "This page wandered off." })).toBeVisible();
   await expect(page.getByTestId("cookie-banner")).toBeHidden();
+  await context.unrouteAll({ behavior: "ignoreErrors" });
   await context.close();
 });
