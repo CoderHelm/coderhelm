@@ -538,8 +538,8 @@ export const foryouApi = {
     request<{ effect?: string; snoozed_until?: string; undone?: boolean; added?: boolean }>("/api/foryou/suggestions", { method: "POST", body: JSON.stringify(body) }),
   givePreview: (key: string) => request<GivePreview>(`/api/foryou/give?key=${encodeURIComponent(key)}`),
   /** Gives a ticket to CoderHelm. `start` says when, together with the give: lib/start.ts decides what an older server gets. */
-  give: (key: string, planFirst: boolean, start: { start_after?: StartAfter; start_now?: true } = {}) =>
-    request<{ state: string; ticket: string; message: string; plan_first: boolean }>("/api/foryou/give", { method: "POST", body: JSON.stringify({ key, plan_first: planFirst, ...start }) }),
+  give: (key: string, planFirst: boolean, start: { start_after?: StartAfter; start_now?: true } = {}, where?: "local" | "cloud") =>
+    request<{ state: string; ticket: string; message: string; plan_first: boolean }>("/api/foryou/give", { method: "POST", body: JSON.stringify({ key, plan_first: planFirst, ...start, ...(where ? { where } : {}) }) }),
   /** Changes when a ticket CoderHelm already has starts; without `after`, now. */
   changeStart: (key: string, after: StartAfter | null) =>
     request<{ state: string; ticket: string; message: string }>("/api/foryou/give/start", { method: "POST", body: JSON.stringify({ key, ...(after ? { start_after: after } : {}) }) }),

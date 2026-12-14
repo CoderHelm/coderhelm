@@ -26,6 +26,7 @@ import { StartPicker, type After } from "../navigator/start-picker";
 import { TicketDetailsSections } from "../navigator/ticket-details";
 import { FitBadge, Mark } from "./parts";
 import { StepList } from "./plan";
+import { defaultWhere, useLocalMe, WhereChoice, type WhereTo } from "@/components/local/where-choice";
 
 export type GiveTarget = {
   keys: string[];
@@ -63,6 +64,11 @@ export function GiveSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const decided = useRef(false);
+  // Local runs: where a given ticket runs (only while the team's flag is on).
+  const localMe = useLocalMe();
+  const [where, setWhere] = useState<WhereTo>("cloud");
+  useEffect(() => setWhere(defaultWhere(localMe)), [localMe, target]);
+  const offerWhere = !!localMe && localMe.team.policy_on;
 
   useEffect(() => {
     setPreview(null);
@@ -143,6 +149,7 @@ export function GiveSheet({
           atOnce: one ? takesStart(preview) : false,
           holds: k === one ? holds : it ? holdsOf(it) : [],
           rules: course?.rules ?? [],
+          where: offerWhere ? where : undefined,
         });
         if (r.state === "waiting") waiting += 1;
         message = r.message;
@@ -267,6 +274,7 @@ export function GiveSheet({
                 </>
               )}
             </fieldset>
+            {offerWhere && localMe && <WhereChoice me={localMe} value={where} onChange={setWhere} repo={preview.repos[0]} />}
             <div>
               <h3 className="text-section-title text-fg">Plan preview</h3>
               <p className="mt-1 text-fg-secondary" data-testid="fy-plan-text">

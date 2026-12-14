@@ -83,14 +83,21 @@ export interface PersonSettings {
   slots: number;
   paused: boolean;
   version: number;
-  /** Requested: a notification asks before each start; no answer in 2 minutes and the offline choice decides. */
+  /** a notification asks before each start; no answer in 2 minutes and the offline choice decides. */
   ask_before_start?: boolean;
-  /** Requested: each machine's own choice when it is off (device_id to choice); the team's when absent. */
+  /** each machine's own choice when it is off (device_id to choice); the team's when absent. */
   machine_offline?: Record<string, Fallback>;
-  /** Requested: commands the person allows on each machine (device_id to commands). */
+  /** commands the person allows on each machine (device_id to commands). */
   allowed_commands?: Record<string, AllowedCommand[]>;
-  /** Requested: which machine gets new tickets: the one used last, or these in order. */
+  /** which machine gets new tickets: the one used last, or these in order. */
   preferred_machine?: { pick: "last_used" } | { pick: "in_order"; order: string[] };
+}
+
+/** A command shape the team permits, for a repo or every repo ("" or "*"). */
+export interface AllowableCommand {
+  shape: string;
+  repo: string;
+  note?: string;
 }
 
 /** A command shape the person allows on a machine, for one repo, within what the team permits. */
@@ -189,8 +196,10 @@ export interface LocalRunsPolicy {
   max_turns: number;
   wall_minutes: number;
   stall_minutes: number;
-  /** Requested: Claude Code's sandbox, or a container on the machine. */
+  /** Claude Code's sandbox, or a container on the machine (not available yet: `container` keeps runs in the cloud). */
   isolation?: "sandbox" | "container";
+  /** The command shapes people may allow on their machines; they bound each person's allowed_commands. */
+  allowable_commands?: AllowableCommand[];
 }
 
 export type Executor = "cloud" | "local";
@@ -340,6 +349,10 @@ export interface LocalNotify {
   closed: "cloud" | "hold" | "hold_until";
   hold_until?: string;
   max_hold_hours: number;
+  /** IANA zone the quiet hours and the digest read; the browser's when absent. */
+  time_zone?: string;
+  /** Bumped on every save; a save that read an older one is refused. */
+  version: number;
 }
 
 // ── Calls ─────────────────────────────────────────────────────────────
@@ -377,10 +390,14 @@ export const localApi = {
     request<RunLocal>(`/api/runs/${enc(runId)}/local/held`, { method: "POST", body: JSON.stringify({ keep, drop }) }),
   sendLink: () => request<{ sent: boolean; to: string }>("/api/local-runs/send-link", { method: "POST", body: "{}" }),
   askAdmin: () => request<{ sent: boolean; to: string }>("/api/local-runs/ask-admin", { method: "POST", body: "{}" }),
+  /** Not served yet: "How did this run do?", read by Learning beside how the pull request turns out. */
+  rate: (runId: string, good: boolean, reasons: string[]) =>
+    request<unknown>(`/api/runs/${enc(runId)}/local/rating`, { method: "POST", body: JSON.stringify({ good, reasons }) }),
   forYou: () => maybe(request<LocalForYou>("/api/local-runs/foryou")),
   learning: () => maybe(request<LocalLearning>("/api/local-runs/learning")),
   notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications")),
-  saveNotify: (n: LocalNotify) => request<LocalNotify>("/api/local-runs/notifications", { method: "PUT", body: JSON.stringify(n) }),
+  saveNotify: (n: LocalNotify) =>
+    request<LocalNotify>("/api/local-runs/notifications", { method: "PUT", body: JSON.stringify(n), headers: { "If-Match": String(n.version) } }),
 };
 
 // ── Words ─────────────────────────────────────────────────────────────

@@ -7,7 +7,7 @@
 import { ANY_CHANGE } from "./capabilities";
 import { KNOWLEDGE_HREF, normalizePath } from "./routes";
 
-export type NavIconKey = "foryou" | "course" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
+export type NavIconKey = "foryou" | "machine" | "course" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
 
 export interface NavPage {
   href: string;
@@ -30,7 +30,7 @@ export interface NavSection {
   /** A count beside the label. */
   countKey?: "supportQueue" | "securityUrgent" | "setupTodo" | "foryou";
   /** Shown only while this team flag is on. */
-  flag?: "plugins";
+  flag?: "plugins" | "local_runs";
 }
 
 export const NAV_SECTIONS: NavSection[] = [
@@ -46,6 +46,16 @@ export const NAV_SECTIONS: NavSection[] = [
     pages: [{ href: "/foryou", label: "For you" }],
     alsoUnder: ["/inbox"],
     countKey: "foryou",
+  },
+  {
+    // Local runs: install the runner on your own machine, then the same page
+    // is its control centre (lib/local-runs.ts). Hidden until the team's
+    // local_runs flag is on.
+    key: "machine",
+    label: "Your machine",
+    icon: "machine",
+    flag: "local_runs",
+    pages: [{ href: "/machine", label: "Your machine" }],
   },
   {
     // The team's project manager: the Jira sprint (or kanban board) with where

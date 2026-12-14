@@ -72,6 +72,8 @@ export interface CourseItem {
   stage: Stage;
   assignee: Assignee;
   run?: { id: string; state: string; step?: number | null; steps_total?: number | null } | null;
+  /** Local runs (the team's local_runs flag): where its run runs, a person's machine or the cloud. */
+  runs_on?: { executor: "local" | "cloud"; machine_name?: string | null; person_name?: string | null; task?: number | null; of?: number | null; offline?: boolean } | null;
   /** `state` is open, draft, merged or closed; `review` none, requested, approved or changes_requested; `checks` none, pending, passing or failing. */
   pr?: { number: number; repo: string; state: string; review?: string | null; checks?: string | null; url?: string | null } | null;
   /** Deploy state per environment ("staging", "production"). */

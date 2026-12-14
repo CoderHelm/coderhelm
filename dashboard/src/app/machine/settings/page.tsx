@@ -1,0 +1,276 @@
+"use client";
+
+// One machine's settings: whether it runs your tickets, which repos, what
+// happens when it's off, the commands you allow on it, and which machine
+// gets new tickets. Each change saves at once, with the version it read, so
+// two tabs never overwrite each other.
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { Callout } from "@/components/callout";
+import { LaptopIcon, PauseIcon } from "@/components/icons";
+import { Ico, MachinePill } from "@/components/local/parts";
+import { Radios } from "@/components/local/radios";
+import { Page, PageHeader } from "@/components/page";
+import { Problem } from "@/components/problem";
+import { Select } from "@/components/select";
+import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
+import { Skeleton } from "@/components/skeleton";
+import { useToast } from "@/components/toast";
+import { buttonClass, focusRing } from "@/components/ui";
+import { Time } from "@/components/list/time";
+import { ApiError } from "@/lib/api";
+import { localApi, mainMachine, type Fallback, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
+
+export default function MachineSettingsPage() {
+  return (
+    <Suspense fallback={null}>
+      <Inner />
+    </Suspense>
+  );
+}
+
+function Inner() {
+  const params = useSearchParams();
+  const { toast } = useToast();
+  const [me, setMe] = useState<Me | null>(null);
+  const [policy, setPolicy] = useState<LocalRunsPolicy | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(() => {
+    setFailed(false);
+    localApi.me().then(setMe).catch(() => setFailed(true));
+    localApi.policy().then(setPolicy).catch(() => setPolicy(null));
+  }, []);
+  useEffect(load, [load]);
+
+  const id = params.get("id");
+  const machines = me?.machines.filter((m) => m.state !== "removed" && m.state !== "left") ?? [];
+  const machine = machines.find((m) => m.device_id === id) ?? (me ? mainMachine(me) : null);
+
+  const save = async (next: PersonSettings, what: string) => {
+    if (!me) return;
+    const before = me.settings;
+    setMe({ ...me, settings: next });
+    setSaving(true);
+    try {
+      const saved = await localApi.saveSettings(next);
+      setMe((m) => (m ? { ...m, settings: saved } : m));
+      toast(`${what} saved`, "success");
+    } catch (e) {
+      setMe((m) => (m ? { ...m, settings: before } : m));
+      if (e instanceof ApiError && (e.status === 409 || e.status === 412)) {
+        toast("These settings changed somewhere else. Showing the newest now.", "error");
+        load();
+      } else toast("Couldn't save that. Check your connection and try again.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (failed) {
+    return (
+      <Page>
+        <PageHeader title="Machine settings" />
+        <div className="mt-6">
+          <Problem title="Your machine's settings couldn't be read" onRetry={load}>Nothing changed. It usually works on the next try.</Problem>
+        </div>
+      </Page>
+    );
+  }
+  if (!me || !machine) {
+    return (
+      <Page>
+        <PageHeader title="Machine settings" />
+        <div className="mt-6">
+          {me && !machine ? (
+            <Callout variant="info" title="No machine yet" actions={<Link href="/machine" className={buttonClass("primary", "sm")}>Set one up</Link>}>
+              <p className="text-fg-secondary">Set up your machine first, then its settings are here.</p>
+            </Callout>
+          ) : (
+            <Skeleton className="h-96 w-full rounded-lg" />
+          )}
+        </div>
+      </Page>
+    );
+  }
+
+  const s = me.settings;
+  const set = (patch: Partial<PersonSettings>, what: string) => void save({ ...s, ...patch }, what);
+  const paused = machine.state === "paused" || s.paused;
+  const offline: Fallback = s.machine_offline?.[machine.device_id] ?? policy?.fallback ?? "wait_then_cloud";
+  const minutes = policy?.fallback_minutes ?? me.team.fallback_minutes ?? 10;
+  // Only the shapes the team permits can be allowed here.
+  const mine = s.allowed_commands?.[machine.device_id] ?? [];
+  const commands = (policy?.allowable_commands ?? [])
+    .filter((a) => !a.repo || a.repo === "*" || machine.repos.some((r) => r.repo === a.repo) || s.repos.includes(a.repo))
+    .map((a) => {
+      const repo = !a.repo || a.repo === "*" ? "every repo" : a.repo;
+      return { shape: a.shape, repo, note: a.note ?? "", on: mine.some((c) => c.shape === a.shape && c.repo === repo && c.on) };
+    });
+  const commandsOn = commands.some((c) => c.on);
+  const pick = s.preferred_machine?.pick ?? "last_used";
+  const allRepos = Array.from(new Set([...machine.repos.map((r) => r.repo), ...s.repos]));
+  const teamOff = (repo: string) => !!policy && policy.repos.length > 0 && !policy.repos.some((r) => r.toLowerCase() === repo.toLowerCase());
+  const verb = machine.os === "macos" ? "Mac" : "machine";
+
+  return (
+    <Page testId="machine-settings-page">
+      {machines.length > 1 && (
+        <div role="tablist" aria-label="Your machines" className="mb-6 inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-line-strong bg-raised p-0.5">
+          {machines.map((m) => (
+            <Link
+              key={m.device_id}
+              role="tab"
+              aria-selected={m.device_id === machine.device_id}
+              href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`}
+              className={`inline-flex min-h-8 items-center gap-2 rounded-md px-3 text-sm max-md:min-h-11 ${m.device_id === machine.device_id ? "bg-control-hover text-fg" : "text-fg-muted hover:text-fg"} ${focusRing}`}
+            >
+              <Ico><LaptopIcon /></Ico>
+              {m.machine_name}
+              <span className="text-xs text-fg-muted">{m.state === "ready" ? "Online" : m.state === "offline" ? "Offline" : m.state === "paused" ? "Paused" : "Not ready"}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      <PageHeader
+        detail
+        eyebrow="Your machine"
+        title={machine.machine_name}
+        status={<MachinePill state={machine.state} />}
+        lead={<>CoderHelm {machine.runner_version}{machine.claude_version ? ` · Claude Code ${machine.claude_version}` : ""} · seen <Time iso={machine.last_seen} /></>}
+        actions={
+          <button type="button" disabled={saving} onClick={() => localApi.pause(machine.device_id, !paused).then(load)} className={`${buttonClass("secondary", "md")} gap-2`}>
+            {!paused && <Ico><PauseIcon /></Ico>}
+            {paused ? "Resume" : "Pause"}
+          </button>
+        }
+      />
+
+      <div className="mt-6 max-w-4xl space-y-10">
+        <SettingsSection id="tickets" title="Your tickets">
+          <Row label={`Run tickets given to CoderHelm on this ${verb} when they're assigned to me`} help="A run starts only when someone adds the CoderHelm label or gives the ticket to CoderHelm. Assigning a ticket never starts anything; it only decides where the run goes." on={s.on} onChange={(v) => set({ on: v }, "Run my tickets")} testId="setting-on" />
+          <Row label="Ask before each start" help="A notification asks first. No answer in 2 minutes, and the ticket goes where your offline choice says." on={!!s.ask_before_start} onChange={(v) => set({ ask_before_start: v }, "Ask before each start")} />
+          <Row label="Pause on battery below 20%" help="A run that's going keeps going." on={s.pause_on_low_battery} onChange={(v) => set({ pause_on_low_battery: v }, "Battery pause")} />
+          <SettingsRow
+            label="Tickets at the same time"
+            help="The rest wait in line on this machine."
+            control={(ids) => (
+              <Select id={ids.inputId} aria-labelledby={ids.labelId} value={String(s.slots)} onChange={(v) => set({ slots: Number(v) }, "Tickets at the same time")} options={[{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }]} />
+            )}
+          />
+          <SettingsRow
+            label="Fix my PRs on my machine"
+            help="Review comments and CI fixes for your local runs. Active means you used this computer in the last 15 minutes."
+            control={(ids) => (
+              <Select id={ids.inputId} aria-labelledby={ids.labelId} value={s.fixes} onChange={(v) => set({ fixes: v }, "Fix rounds")} options={[{ value: "always", label: "Always" }, { value: "while_active", label: "Only while I'm active" }, { value: "never", label: "Never" }]} />
+            )}
+          />
+          <SettingsRow
+            label="When my Claude plan hits its limit"
+            help="Wait for the reset, finish in CoderHelm's cloud, or ask you each time."
+            control={(ids) => (
+              <Select id={ids.inputId} aria-labelledby={ids.labelId} value={s.limit} onChange={(v) => set({ limit: v }, "Plan limit choice")} options={[{ value: "ask", label: "Ask me" }, { value: "wait", label: "Wait for the reset" }, { value: "cloud", label: "Finish in CoderHelm's cloud" }]} />
+            )}
+          />
+        </SettingsSection>
+
+        <SettingsSection id="repos" title="Repos" description="Only these repos run here. The rest run in CoderHelm's cloud.">
+          {allRepos.length === 0 && <p className="px-4 py-4 text-sm text-fg-muted">No repos yet. The runner lists the ones you can read on GitHub when it connects.</p>}
+          {allRepos.map((repo) => {
+            const r = machine.repos.find((x) => x.repo === repo);
+            const off = teamOff(repo);
+            const on = !off && s.repos.includes(repo);
+            return (
+              <SettingsRow
+                key={repo}
+                layout="toggle"
+                label={repo}
+                marks={off ? <span className="rounded-sm border border-line-strong bg-control px-1.5 text-xs text-fg-secondary">Team rule</span> : undefined}
+                help={off ? "This repo runs in CoderHelm's cloud" : r?.ready ? "Ready on this machine" : r?.code === "toolchain_missing" ? `Needs ${r.tool ?? "a tool"}` : "Copies on its first run"}
+                control={(ids) => (
+                  <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={on} disabled={off || saving} onChange={(v) => set({ repos: v ? [...s.repos, repo] : s.repos.filter((x) => x !== repo) }, repo)} />
+                )}
+              />
+            );
+          })}
+        </SettingsSection>
+
+        <Radios
+          id="when-off"
+          title="When this machine is off"
+          value={offline}
+          onChange={(v) => set({ machine_offline: { ...(s.machine_offline ?? {}), [machine.device_id]: v } }, "When this machine is off")}
+          options={[
+            { value: "wait_then_cloud", label: `Wait ${minutes} minutes, then run in CoderHelm's cloud`, help: policy?.fallback === "wait_then_cloud" ? "Your team's default. Good for a laptop that naps." : "Good for a laptop that naps." },
+            { value: "cloud_now", label: "Run in CoderHelm's cloud at once", help: "Never waits for this machine." },
+            { value: "wait", label: "Wait for this machine", help: `Nothing runs until it's back${policy ? `, for at most ${policy.max_hold_hours} hours` : ""}.` },
+          ]}
+        />
+
+        <SettingsSection id="commands" title="Your own commands">
+          <SettingsRow
+            layout="toggle"
+            label="Commands I allow on this machine"
+            help={commandsOn ? "Runs may use these, in their own copy. Blocked actions stay blocked; you allow a command here before a run, never during one." : "Off. Runs only use the repo's own commands, in their own copy. Blocked actions stay blocked; you allow a command here before a run, never during one."}
+            control={(ids) => (
+              <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={commandsOn} disabled={!commands.length || saving} onChange={(v) => set({ allowed_commands: { ...(s.allowed_commands ?? {}), [machine.device_id]: commands.map((c, i) => ({ ...c, on: v && (c.on || i === 0) })) } }, "Commands")} />
+            )}
+          >
+            <Callout variant="warning" title="Only allow what the work needs" live={false}>
+              <p className="text-fg-secondary">Allowed commands run with your access, and a ticket&rsquo;s text can ask for them. Cloud logins, kubectl, production databases and your GitHub token are never allowed.</p>
+            </Callout>
+            {commands.length ? (
+              <ul className="space-y-2">
+                {commands.map((c, i) => (
+                  <li key={`${c.repo}:${c.shape}`}>
+                    <label className="flex items-start gap-3 text-xs text-fg-muted">
+                      <input
+                        type="checkbox"
+                        checked={c.on}
+                        className="mt-0.5 h-4 w-4 accent-accent-solid"
+                        onChange={(e) => set({ allowed_commands: { ...(s.allowed_commands ?? {}), [machine.device_id]: commands.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)) } }, c.shape)}
+                      />
+                      <span>
+                        <code className="font-mono text-fg-secondary">{c.shape}</code> {c.repo}, {c.note}
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-fg-muted">Your team hasn&rsquo;t listed commands people may allow.</p>
+            )}
+          </SettingsRow>
+        </SettingsSection>
+
+        {machines.length > 1 && (
+          <Radios
+            id="which"
+            title="Which machine gets new tickets"
+            value={pick}
+            onChange={(v) => set({ preferred_machine: v === "last_used" ? { pick: "last_used" } : { pick: "in_order", order: machines.map((m) => m.device_id) } }, "Which machine gets new tickets")}
+            options={[
+              { value: "last_used", label: "The one I used last", help: `Right now that's ${mainMachine(me)?.machine_name ?? machine.machine_name}.` },
+              { value: "in_order", label: machines.map((m) => m.machine_name).join(" first, then "), help: "The first one that's on, in this order." },
+            ]}
+          />
+        )}
+      </div>
+    </Page>
+  );
+}
+
+function Row({ label, help, on, onChange, testId }: { label: string; help: string; on: boolean; onChange: (v: boolean) => void; testId?: string }) {
+  return (
+    <SettingsRow
+      layout="toggle"
+      label={label}
+      help={help}
+      testId={testId}
+      control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={on} onChange={onChange} />}
+    />
+  );
+}

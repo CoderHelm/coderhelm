@@ -353,3 +353,40 @@ input[data-autocompleted] {
     animation: none;
   }
 }
+
+/* Local runs' live progress: a newly ticked task fades its check in, and a
+   new timeline line slides 4px and fades in, both over 150ms. Reduced motion
+   shows the change at once. */
+@keyframes local-tick {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@utility animate-local-tick {
+  animation: local-tick 150ms ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes local-line {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility animate-local-line {
+  animation: local-line 150ms ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

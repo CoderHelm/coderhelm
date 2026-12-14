@@ -30,6 +30,8 @@ import { WorkUsedLine } from "@/components/work-used";
 import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
+import { localRunView, type RunFacts } from "@/lib/local-run-view";
+import { LocalOutcome, LocalOverview, LocalStatus, useLocalRun } from "./local-run";
 import { StatTile } from "@/components/stat-tile";
 import { EmptyState } from "@/components/empty-state";
 import { Problem, TechnicalDetails } from "@/components/problem";
@@ -330,6 +332,28 @@ function RunDetailInner() {
     });
     return max;
   }, [run?.current_pass, run?.pass_history]);
+
+  // Local runs (the team's local_runs flag): where this run runs, and the
+  // run page's words for it. Null when local runs don't touch the run.
+  const localFacts = useMemo<RunFacts | null>(
+    () =>
+      run
+        ? {
+            title: run.title || "Untitled run",
+            ticket: run.ticket_id || run.run_id,
+            repo: run.repo || "",
+            status: run.status,
+            created_at: run.created_at || new Date().toISOString(),
+            pr: run.pr_number && run.pr_url ? { number: run.pr_number, url: run.pr_url } : null,
+            tasks: taskItems.map((t) => t.text),
+            closed_by: run.closed_by ?? null,
+            closed_at: run.closed_at ?? null,
+          }
+        : null,
+    [run, taskItems],
+  );
+  const { detail: localDetail, me: localMe, reload: reloadLocal } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
+  const localView = useMemo(() => (localDetail ? localRunView(localDetail) : null), [localDetail]);
 
   if (!runId) {
     return (
@@ -1205,7 +1229,9 @@ function RunDetailInner() {
         detail
         title={run.title || "Untitled run"}
         status={
-          <RunStatusBadge
+          localView ? (
+            <LocalStatus view={localView} />
+          ) : <RunStatusBadge
             status={run.status}
             draftHold={hold?.kind}
             waitingOn={!run.questions?.length && !!run.waiting_on?.action}
@@ -1286,7 +1312,9 @@ function RunDetailInner() {
         <p className="mt-2 text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="run-hold-until">{hold.until}</p>
       )}
 
-      <div className="mt-6">{outcome}</div>
+      <div className="mt-6">
+        {localDetail ? <LocalOutcome detail={localDetail} me={localMe} onChanged={() => void reloadLocal()} onClose={() => setCloseOpen(true)} /> : outcome}
+      </div>
 
       <Tabs
         label="Run views"
@@ -1297,7 +1325,15 @@ function RunDetailInner() {
 
       <CloseRunDialog open={closeOpen} onOpenChange={setCloseOpen} count={1} prNumbers={openPrs} tickets={[{ source: run.ticket_source, id: run.ticket_id }]} busy={busy === "close"} onConfirm={closeRun} />
 
-      {tab === "overview" && (
+      {tab === "overview" && localDetail && (
+        <LocalOverview
+          detail={localDetail}
+          top={<WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} />}
+          files={(filesModified.length > 0 || hasPr) ? <FilesChanged files={filesModified} live={live} hasPr={hasPr} prNumber={prNumber} diffUrl={prLinks.length === 1 && run.pr_url ? `${run.pr_url.replace(/\/$/, "")}/files` : undefined} /> : undefined}
+        />
+      )}
+
+      {tab === "overview" && !localDetail && (
         <div className="mt-6 space-y-6" data-testid="run-tab-overview">
           {/* What waits on a person comes first, before the steps and the numbers. */}
           <WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} />
