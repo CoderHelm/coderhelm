@@ -3,7 +3,7 @@
   - region "Team":
     - heading "Team" [level=2]
     - text: Monthly
-    - paragraph: Unlimited repositories, runs and reviews for everyone on the team.
+    - paragraph: /Renews Jan \d+, \d+\./
     - paragraph: Unlimited repositories, runs and reviews. Priority support. Relay included for linked installs.
   - paragraph: Billing is managed by Dana Lee and Sam Ortiz.
   - paragraph: Ask one of them to change the plan or card.

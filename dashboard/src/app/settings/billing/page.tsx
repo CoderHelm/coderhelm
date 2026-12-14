@@ -409,7 +409,9 @@ function PlanCard({
       : s.state === "canceling" && s.current_period_end
         ? `Ends ${billingDate(s.current_period_end)}. After that, the Free plan.`
         : name === "Team"
-          ? "Unlimited repositories, runs and reviews for everyone on the team."
+          ? s.current_period_end
+            ? `Renews ${billingDate(s.current_period_end)}.`
+            : "Team is active for everyone on the team."
           : "2 repositories, 25 runs and 100 pull request reviews a month, with every feature.";
 
   return (
