@@ -485,6 +485,33 @@ export const settingsData: Handler = ({ method, path, url }) => {
       relay: { available: true, registered: true, turned_off: false, trust: SENTENCE, status: { paused: null, sent_today: 12, quota: 500, display_name: `${TOKEN}.cloudfront.net via CoderHelm`, from: EMAIL } },
     };
   }
+  if (p === "/api/admin/site-traffic") {
+    const site = (views: number) => ({
+      views,
+      visitors: Math.round(views * 0.7),
+      hours: Array.from({ length: 24 }, (_, hour) => ({ hour, views: 123456, visitors: 98765 })),
+      pages: [{ key: `/${FILE}/`, count: 1234567 }, { key: "/", count: 12345 }],
+      referrers: [{ key: `${TOKEN.toLowerCase()}.example.org`, count: 1234567 }, { key: "news.ycombinator.com", count: 12345 }],
+      countries: [{ key: "US", count: 1234567 }, { key: "DE", count: 12345 }],
+      direct: 1234567,
+    });
+    return {
+      configured: true,
+      summary: {
+        version: 1,
+        generated_at: iso(5),
+        time_zone: "America/New_York",
+        sites: ["coderhelm.com", "docs.coderhelm.com"],
+        latest_log_at: iso(8),
+        last_hour: { since: iso(65), sites: { "coderhelm.com": { views: 1234567, visitors: 123456 }, "docs.coderhelm.com": { views: 12345, visitors: 1234 } } },
+        days: Array.from({ length: 8 }, (_, i) => ({
+          date: iso(60 * 24 * i).slice(0, 10),
+          counted: true,
+          sites: { "coderhelm.com": site(12345678), "docs.coderhelm.com": site(1234567) },
+        })),
+      },
+    };
+  }
   if (p === "/api/admin/hybrid/summary") {
     const row = {
       install_id: "ins_aaaaaaaaaaaaaaaaaaaaaaaa", name: TOKEN.toLowerCase(), hostname: `${TOKEN.toLowerCase()}.coderhelm.com`, cloudfront: `${TOKEN.toLowerCase()}.cloudfront.net`,
