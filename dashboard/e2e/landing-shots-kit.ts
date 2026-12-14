@@ -141,3 +141,47 @@ export async function topOf(loc: Locator): Promise<number> {
 export async function bottomOf(loc: Locator): Promise<number> {
   return loc.first().evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
 }
+
+/**
+ * A picture of one card's inside: the card cropped just within its border, so
+ * on coderhelm.com the site's frame is the card's only edge (no card inside a
+ * card) and the page's own padding stays even on every side. `trimTop` leaves
+ * out that many CSS pixels at the top, such as a heading the site's caption
+ * already says.
+ */
+export async function captureInside(page: Page, name: string, card: Locator, trimTop = 0) {
+  await card.scrollIntoViewIfNeeded();
+  const b = await card.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const border = parseFloat(getComputedStyle(el).borderTopWidth) || 0;
+    return { x: r.left + window.scrollX + border, y: r.top + window.scrollY + border, width: r.width - 2 * border, height: r.height - 2 * border };
+  });
+  const clip = { x: b.x, y: b.y + trimTop, width: b.width, height: b.height - trimTop };
+  fs.mkdirSync(SHOTS_DIR!, { recursive: true });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS_DIR!, `${name}-dark.png`), animations: "disabled", clip, fullPage: true });
+  await mirrorColors(page);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(SHOTS_DIR!, `${name}.png`), animations: "disabled", clip, fullPage: true });
+}
+
+/**
+ * A picture of a part of the page with the page's own padding around it:
+ * `pad` CSS pixels on every side, from `from` (its top edge) to `to` (its
+ * bottom edge), across `box`'s width. Nothing at its edges is cut.
+ */
+export async function captureArea(page: Page, name: string, box: Locator, from: number, to: number, pad = 24) {
+  const r = await box.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    return { x: b.left + window.scrollX, width: b.width };
+  });
+  const clip = { x: Math.max(0, r.x - pad), y: Math.max(0, from - pad), width: r.width + 2 * pad, height: to - from + 2 * pad };
+  fs.mkdirSync(SHOTS_DIR!, { recursive: true });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS_DIR!, `${name}-dark.png`), animations: "disabled", clip, fullPage: true });
+  await mirrorColors(page);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(SHOTS_DIR!, `${name}.png`), animations: "disabled", clip, fullPage: true });
+}

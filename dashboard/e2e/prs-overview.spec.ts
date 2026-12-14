@@ -327,6 +327,31 @@ test("an older backend's answer reads as not served yet, never a broken page", a
   await expect(page.getByTestId("overview-not-served")).toBeVisible();
 });
 
+test("the age chart's legend matches its marks: the same shape in the same colour, for every group drawn", async ({ page }) => {
+  await open(page, "normal");
+  const card = page.getByTestId("ages-card");
+  await expect(card.getByTestId("age-dot").first()).toBeAttached();
+  // Each mark and each legend key as "<status> <shape> <colour>".
+  const read = (loc: import("@playwright/test").Locator, attr: string) =>
+    loc.evaluateAll(
+      (els, a) =>
+        els.map((el) => {
+          const s = el.querySelector("[data-shape]")!;
+          return [el.getAttribute(a)!, `${s.getAttribute("data-shape")} ${getComputedStyle(s).color}`] as const;
+        }),
+      attr,
+    );
+  const marks = await read(card.getByTestId("age-dot"), "data-status");
+  const keys = new Map(await read(card.locator("[data-legend-status]"), "data-legend-status"));
+  expect(marks.length).toBeGreaterThan(0);
+  for (const [status, mark] of marks) expect(keys.get(status), `${status}'s legend`).toBe(mark);
+  // The bar's key is the bar's own segment colour.
+  const bar = page.getByTestId("overview-bar");
+  const segs = await bar.locator("[aria-hidden=true] > div").evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+  const swatches = await bar.locator("[data-swatch]").evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+  expect(swatches).toEqual(segs);
+});
+
 test("the age chart: every dot names its pull request and opens it, by keyboard too", async ({ page }) => {
   const o = overview("normal");
   await open(page, "normal");

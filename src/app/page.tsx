@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 import { Shell } from "@/components/PageView";
 import { Inline } from "@/components/Md";
 import { PullRequestView } from "@/components/PullRequest";
-import { ProductShot } from "@/components/ProductShot";
+import { ProductShot, SHOT_FRAME } from "@/components/ProductShot";
 import { SHOTS } from "@/content/shots";
 import { PRICING_LIVE } from "@/content/flags";
 
@@ -35,17 +35,19 @@ function all<T extends Block["type"]>(s: Section, type: T): Extract<Block, { typ
 const wrap = "mx-auto max-w-6xl px-4 sm:px-6";
 
 // A screenshot set in a quiet window frame.
-const frame = "overflow-hidden rounded-xl border border-line bg-panel shadow-[0_1px_2px_rgba(24,24,27,0.04),0_24px_48px_-24px_rgba(24,24,27,0.18)]";
+const frame = SHOT_FRAME;
 
 // A picture in the frame. One whose page goes on below it fades out over its
 // last 48px into the frame, so the edge reads as intended and not as a cut.
 // The fade is a mask on the picture (not a painted gradient), so the frame's
 // own color shows through at the bottom.
+// A phone's own picture ends on a whole card, so it is not faded.
 const fadeOut = "[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]";
+const fadeWide = "sm:[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]";
 function ShotFrame({ id, sizes, className = "" }: { id: ShotId; sizes: string; className?: string }) {
   return (
     <div className={`${frame} ${className}`}>
-      <div className={SHOTS[id].fade ? fadeOut : undefined}>
+      <div className={SHOTS[id].fade ? (SHOTS[id].phone ? fadeWide : fadeOut) : undefined}>
         <ProductShot id={id} sizes={sizes} />
       </div>
     </div>
@@ -195,13 +197,15 @@ function ShotSection({ id }: { id: string }) {
       </div>
     </div>
   );
+  // The first screen, titled and described under it like every other one.
   const leadShot = lead?.shot && (
-    <figure className="min-w-0">
+    <div className="min-w-0">
       <ShotFrame id={lead.shot} sizes={tall ? "(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" : "(min-width: 1152px) 1104px, calc(100vw - 2rem)"} />
-      <figcaption className="mt-4 max-w-2xl text-[15px] leading-relaxed text-text-muted">
-        <span className="font-medium text-text-primary">{lead.title}.</span> <Inline text={lead.text} />
-      </figcaption>
-    </figure>
+      <PartTitle title={lead.title} href={lead.href} />
+      <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-text-secondary">
+        <Inline text={lead.text} />
+      </p>
+    </div>
   );
   return (
     <section id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-20 border-t border-line">
