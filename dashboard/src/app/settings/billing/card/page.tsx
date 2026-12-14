@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import NotFound from "@/app/not-found";
+import { OwnTitle } from "@/components/page";
 import { CardForm } from "@/components/billing/card-dialog";
 import { CardFieldSkeleton } from "@/components/billing/card-field";
 import { Callout } from "@/components/callout";
@@ -27,7 +28,7 @@ export default function CardPage() {
   const { ready, me } = useCan();
   const access = useBillingAccess(me, ready);
   if (access.kind === "loading") return <Loading />;
-  if (access.kind === "hidden") return <NotFound />;
+  if (access.kind === "hidden") return <Hidden />;
   return <ForTeam config={access.config} />;
 }
 
@@ -117,5 +118,15 @@ function Loading() {
         </div>
       </div>
     </Page>
+  );
+}
+
+/** Where billing doesn't exist: the app's own "Page not found", which carries its own heading. */
+function Hidden() {
+  return (
+    <>
+      <OwnTitle />
+      <NotFound />
+    </>
   );
 }

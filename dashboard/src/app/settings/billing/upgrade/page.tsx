@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import NotFound from "@/app/not-found";
+import { OwnTitle } from "@/components/page";
 import {
   CardField,
   CardFieldSkeleton,
@@ -61,7 +62,7 @@ function Upgrade() {
   const { ready, me } = useCan();
   const access = useBillingAccess(me, ready);
   if (access.kind === "loading") return <UpgradeSkeleton />;
-  if (access.kind === "hidden" || !me) return <NotFound />;
+  if (access.kind === "hidden" || !me) return <Hidden />;
   return <ForTeam me={me} config={access.config} />;
 }
 
@@ -598,5 +599,15 @@ function UpgradeSkeleton() {
         </div>
       </div>
     </Page>
+  );
+}
+
+/** Where billing doesn't exist: the app's own "Page not found", which carries its own heading. */
+function Hidden() {
+  return (
+    <>
+      <OwnTitle />
+      <NotFound />
+    </>
   );
 }
