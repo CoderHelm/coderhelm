@@ -11,6 +11,7 @@
 // the keys.
 
 import { ForYouBilling } from "@/components/billing/foryou-billing";
+import { RuleProposals } from "@/components/team-rules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Page, PageHeader, SectionHeading } from "@/components/page";
 import { MoreMenu } from "@/components/list/list";
@@ -836,6 +837,9 @@ function ForYouPageBody() {
                 {data.decisions_read?.plans && data.decisions_read.security ? "Still reading what Navigator finds stuck. It arrives in its place." : "Still reading plans, security findings and Navigator. They arrive in their place."}
               </p>
             )}
+            <SectionBoundary name="foryou:rules">
+              <RuleProposals />
+            </SectionBoundary>
             <SectionBoundary name="foryou:more">{folds}</SectionBoundary>
           </div>
         )}

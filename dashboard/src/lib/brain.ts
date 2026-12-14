@@ -248,6 +248,16 @@ export interface BrainMessage {
   feedback?: Rating | null;
   /** An answer that used the app map: the parts it involves, and their mini map. */
   map?: ChatMap | null;
+  /** Standing rules the question stated, offered to keep as team rules. */
+  rules?: StatedRules | null;
+}
+
+/** Rules a Chat question stated, split into items and scoped to the repositories each names. */
+export interface StatedRules {
+  items: { text: string; repos: string[] }[];
+  /** The asker may keep them (Edit agent settings). */
+  can_keep: boolean;
+  thread?: string;
 }
 
 /**
@@ -349,6 +359,7 @@ export type BrainEvent =
   | { type: "text_delta"; text: string }
   | { type: "text_reset" }
   | { type: "answer"; text: string; citations: Citation[]; grounded: boolean; map?: ChatMap | null }
+  | ({ type: "rules" } & StatedRules)
   | { type: "error"; message: string }
   | { type: "done" };
 
