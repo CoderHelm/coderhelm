@@ -355,42 +355,45 @@ function CheckCell({ v }: { v: "passed" | "failed" | "not_run" }) {
   return <span className="text-xs text-fg-muted">Not run</span>;
 }
 
-/**
- * "How did this run do?" Learning reads it beside how the pull request turns
- * out. Hidden when the server doesn't take ratings, so nothing posts nowhere.
- */
+/** "How did this run do?" Learning reads it beside how the pull request turns out. */
 function Rate({ runId }: { runId: string }) {
-  const [ok, setOk] = useState(false);
-  const [said, setSaid] = useState<"good" | "bad" | "sent" | null>(null);
-  const { toast } = useToast();
-  useEffect(() => {
-    let live = true;
-    localApi.canRate(runId).then((y) => live && setOk(y));
-    return () => {
-      live = false;
-    };
-  }, [runId]);
-  if (!ok) return null;
-  const send = (good: boolean, reasons: string[]) =>
-    localApi.rate(runId, good, reasons).then(() => setSaid("sent")).catch(() => toast("Couldn't send that. Try again in a moment.", "error"));
+  const [good, setGood] = useState<boolean | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
+  const [state, setState] = useState<"idle" | "sent" | "failed">("idle");
+  const send = (g: boolean, reasons: string[]) => {
+    setState("idle");
+    localApi.rate(runId, g, reasons).then(() => setState("sent"), () => setState("failed"));
+  };
+  const pickGood = () => {
+    setGood(true);
+    send(true, ["Good"]);
+  };
+  const pickReason = (r: string) => {
+    setReason(r);
+    send(false, [r]);
+  };
   return (
     <div className="mt-3 text-xs text-fg-muted" data-testid="local-rate">
-      {said === "sent" ? (
+      {state === "sent" ? (
         <p role="status">Thanks. CoderHelm learns from this together with how the PR turns out.</p>
-      ) : said === "bad" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {["Wrong approach", "Missed part of the ticket", "Too many changes", "Broke something"].map((r) => (
-            <button key={r} type="button" onClick={() => void send(false, [r])} className={`rounded-full border border-line-strong px-2.5 py-1 text-xs text-fg-secondary hover:bg-hover max-md:min-h-11 ${focusRing}`}>
-              {r}
-            </button>
-          ))}
-        </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <span>How did this run do?</span>
-          <button type="button" aria-label="Good" onClick={() => void send(true, ["Good"])} className={`${buttonClass("secondary", "sm")} w-8 px-0`}><Ico><ThumbsUpIcon /></Ico></button>
-          <button type="button" aria-label="Not good" onClick={() => setSaid("bad")} className={`${buttonClass("secondary", "sm")} w-8 px-0`}><Ico><ThumbsDownIcon /></Ico></button>
-        </div>
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span>How did this run do?</span>
+            <button type="button" aria-label="Good" aria-pressed={good === true} onClick={pickGood} className={`${buttonClass("secondary", "sm")} w-8 px-0`}><Ico><ThumbsUpIcon /></Ico></button>
+            <button type="button" aria-label="Not good" aria-pressed={good === false} onClick={() => setGood(false)} className={`${buttonClass("secondary", "sm")} w-8 px-0`}><Ico><ThumbsDownIcon /></Ico></button>
+          </div>
+          {good === false && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {["Wrong approach", "Missed part of the ticket", "Too many changes", "Broke something"].map((r) => (
+                <button key={r} type="button" aria-pressed={reason === r} onClick={() => pickReason(r)} className={`rounded-full border px-2.5 py-1 text-xs hover:bg-hover max-md:min-h-11 ${reason === r ? "border-line-emphasis text-fg" : "border-line-strong text-fg-secondary"} ${focusRing}`}>
+                  {r}
+                </button>
+              ))}
+            </div>
+          )}
+          {state === "failed" && <p role="status" className="mt-2">Couldn&rsquo;t save your rating, try again.</p>}
+        </>
       )}
     </div>
   );

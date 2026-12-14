@@ -270,7 +270,6 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
         ],
       });
     }
-    if (/^\/api\/runs\/[^/]+\/local\/rating$/.test(p) && method === "GET") return json(route, { error: "method not allowed" }, 405);
     const where = p.match(/^\/api\/runs\/([^/]+)\/local\/(where|held|rating|start)$/);
     if (where) return json(route, db.local ?? {});
     if (/^\/api\/runs\/[^/]+\/local$/.test(p)) return db.local ? json(route, db.local) : json(route, { error: "not found" }, 404);
