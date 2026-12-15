@@ -183,6 +183,16 @@ test("run page: a finished run asks how it did, and sends the answer", async ({ 
   expect(db.calls.find((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/rating")?.body).toEqual({ good: false, reasons: ["Missed part of the ticket"] });
 });
 
+test("run page: a question from a local run is answered right under the banner", async ({ page }) => {
+  const db = await openRunState(page, "r07-needs-answer");
+  const q = page.getByTestId("local-question");
+  await expect(q).toContainText("When a shopper restores a saved cart, which prices should it use?");
+  await expect(q.getByTestId("run-question-default")).toContainText("it goes with: Today's prices");
+  await q.getByRole("button", { name: "The prices when it was saved" }).click();
+  await q.getByRole("button", { name: "Send answer and continue" }).click();
+  await expect.poll(() => db.calls.find((c) => c.method === "POST" && c.path === "/api/runs/run_412/answer")?.body).toEqual({ answers: [{ question_id: "q1", answer: "The prices when it was saved" }] });
+});
+
 test("run page: a cloud run for someone with no machine offers setup", async ({ page }) => {
   await openRunState(page, "r29-not-set-up");
   await expect(page.getByTestId("local-nudge")).toContainText("Set up in 2 minutes");

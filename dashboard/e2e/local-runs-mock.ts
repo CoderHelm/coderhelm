@@ -124,7 +124,20 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
   "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
   "r06-stalled": { local: runLocal({ state: "stopped_reporting", progress: progress(1, 2, 6), fallback_at: iso(-4) }) },
-  "r07-needs-answer": { local: runLocal({ state: "needs_answer", progress: [...progress(2, 3, 3), ev(30, 3, "waiting", { questions: 1 })] }), run: { status: "needs_input" } },
+  "r07-needs-answer": {
+    local: runLocal({ state: "needs_answer", progress: [...progress(2, 3, 3), ev(30, 3, "waiting", { questions: 1 })] }),
+    run: {
+      status: "needs_input",
+      questions: [{
+        id: "q1",
+        question: "When a shopper restores a saved cart, which prices should it use?",
+        why: "Asked at task 3, Show saved carts on the account page. The cart page reprices on load, but the saved cart keeps the old totals.",
+        suggestions: ["Today's prices", "The prices when it was saved"],
+        default_answer: "Today's prices",
+        default_at: new Date(new Date(NOW).setHours(24 + 9, 0, 0, 0)).toISOString(),
+      }],
+    },
+  },
   "r09-moved-to-cloud": {
     local: runLocal({ state: "moved_to_cloud", executor: "cloud", route_reason: "assignee_offline_waited", progress: progress(2, null, 14), rounds: [{ round: 1, kind: "continue", executor: "cloud", route_reason: "assignee_offline_waited", state: "working", started_at: iso(4) }] }),
     me: { machines: [machine({ state: "offline", last_seen: iso(14), running: [] }), LINUX] },
@@ -270,6 +283,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
         ],
       });
     }
+    if (/^\/api\/runs\/[^/]+\/answer$/.test(p) && method === "POST") return json(route, { posted: true, status: "queued", run_id: "run_412" }, 202);
     const where = p.match(/^\/api\/runs\/([^/]+)\/local\/(where|held|rating|start)$/);
     if (where) return json(route, db.local ?? {});
     if (/^\/api\/runs\/[^/]+\/local$/.test(p)) return db.local ? json(route, db.local) : json(route, { error: "not found" }, 404);

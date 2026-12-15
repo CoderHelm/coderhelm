@@ -1313,7 +1313,15 @@ function RunDetailInner() {
       )}
 
       <div className="mt-6">
-        {localDetail ? <LocalOutcome detail={localDetail} me={localMe} onChanged={() => void reloadLocal()} onClose={() => setCloseOpen(true)} /> : outcome}
+        {localDetail ? (
+          <LocalOutcome
+            detail={localDetail}
+            me={localMe}
+            onChanged={() => void reloadLocal()}
+            onClose={() => setCloseOpen(true)}
+            question={run.status === "needs_input" && !!run.questions?.length ? <RunQuestions run={run} canAnswer={canAct} limitTitle={limitTitle} onAnswered={() => { void fetchRun(); void reloadLocal(); }} /> : undefined}
+          />
+        ) : outcome}
       </div>
 
       <Tabs

@@ -14,6 +14,13 @@ import { runHref } from "@/lib/links";
 // Sending posts the answers on the ticket as a reply from the person and
 // starts the work again with them; the gateway refuses a run that moved on.
 
+/**
+ * A question with the answer the run goes with if nobody answers in time, and
+ * when. The gateway's RunQuestion doesn't carry these yet; the line shows only
+ * when it does.
+ */
+type WithDefault = RunQuestion & { default_answer?: string | null; default_at?: string | null };
+
 /** The longest answer the gateway takes. */
 const MAX_ANSWER = 4000;
 
@@ -29,6 +36,18 @@ function TicketLink({ href, children }: { href: string; children: React.ReactNod
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
+}
+
+/** "09:00 tomorrow", "15:30 today", or the date for further out. */
+function formatAt(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(d) - day(new Date())) / 86_400_000);
+  if (diff === 0) return `${hm} today`;
+  if (diff === 1) return `${hm} tomorrow`;
+  return `${hm} on ${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}`;
 }
 
 /** Words for a failed send. The gateway's own sentence when it sent one. */
@@ -58,7 +77,7 @@ export function RunQuestions({
   /** After sending, or when the run moved on: read the run again. */
   onAnswered: () => void;
 }) {
-  const questions: RunQuestion[] = run.questions ?? [];
+  const questions: WithDefault[] = run.questions ?? [];
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,6 +145,12 @@ export function RunQuestions({
                       <code className="rounded bg-control px-1 py-0.5 text-xs text-fg">{e}</code>
                     </span>
                   ))}
+                </p>
+              )}
+              {q.default_answer && (
+                <p className="mt-1 text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="run-question-default">
+                  {q.default_at ? <>If nobody answers by {formatAt(q.default_at)}, it goes with: </> : "If nobody answers, it goes with: "}
+                  <span className="text-fg-secondary">{q.default_answer}</span>
                 </p>
               )}
               {canAnswer && (

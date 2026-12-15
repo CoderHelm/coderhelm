@@ -93,16 +93,18 @@ interface Ctx {
   me: Me | null;
   onChanged: () => void;
   onClose: () => void;
+  /** The run's own question form (the same one cloud runs answer). */
+  question?: ReactNode;
 }
 
 /** The outcome: one headline, one sentence of why, at most two actions, and what belongs under them. */
-export function LocalOutcome({ detail: d, me, onChanged, onClose }: { detail: LocalRunDetail; me: Me | null; onChanged: () => void; onClose: () => void }) {
+export function LocalOutcome({ detail: d, me, onChanged, onClose, question }: { detail: LocalRunDetail; me: Me | null; onChanged: () => void; onClose: () => void; question?: ReactNode }) {
   const v = useMemo(() => {
     setPronouns({});
     return localRunView(d);
   }, [d]);
   const mark = OUTCOME_MARK[v.outcome.tone];
-  const ctx: Ctx = { d, v, me, onChanged, onClose };
+  const ctx: Ctx = { d, v, me, onChanged, onClose, question };
   return (
     <section aria-label="Outcome" data-testid="local-outcome" data-state={d.state} className={`min-w-0 rounded-lg border px-4 py-4 sm:px-5 ${OUTCOME_BOX[v.outcome.tone]}`}>
       <div className="flex min-w-0 items-start gap-3">
@@ -240,7 +242,12 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
       );
     }
     case "question":
-      return <p className="mt-2 text-xs text-fg-muted">Answer it below. It goes to {d.machine?.name ?? "the machine"}, and the run carries on where it stopped.</p>;
+      return ctx.question ? (
+        <div className="mt-3 max-w-2xl rounded-lg border border-line bg-surface p-4 text-sm text-fg-secondary" data-testid="local-question">
+          {ctx.question}
+          <p className="mt-2 text-xs text-fg-muted">Your answer goes to {d.machine?.name ?? "the machine"}, and the run carries on where it stopped.</p>
+        </div>
+      ) : null;
     case "blocked":
       return (
         <div className="mt-3 max-w-xl overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-blocked">
