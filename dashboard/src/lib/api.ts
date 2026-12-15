@@ -1453,6 +1453,20 @@ export const api = {
     request<MemoryStats>(
       `/api/memories/stats?repo=${encodeURIComponent(repo)}`,
     ),
+  listMemoryProposals: (repo: string, show: "open" | "all" = "open") =>
+    request<MemoryProposalList>(
+      `/api/memories/proposals?repo=${encodeURIComponent(repo)}&show=${show}`,
+    ),
+  keepMemoryProposal: (id: string, repo: string) =>
+    request<{ state: string; memory_id: string }>(
+      `/api/memories/proposals/${encodeURIComponent(id)}/keep`,
+      { method: "POST", body: JSON.stringify({ repo }) },
+    ),
+  dismissMemoryProposal: (id: string, repo: string) =>
+    request<{ state: string }>(
+      `/api/memories/proposals/${encodeURIComponent(id)}/dismiss`,
+      { method: "POST", body: JSON.stringify({ repo }) },
+    ),
   deleteMemory: (id: string, repo: string) =>
     request<{ deleted: string }>(
       `/api/memories/${id}?repo=${encodeURIComponent(repo)}`,
@@ -5038,6 +5052,35 @@ export interface MemoryFilters {
   topic?: string;
   pinned?: boolean;
   sort?: "newest" | "most_used";
+}
+
+/** A memory a local run (or a person's own session) proposed: nobody
+ * recalls it until outcomes back it or an admin keeps it. */
+export interface MemoryProposal {
+  id: string;
+  repo: string;
+  kind: "lesson" | "flaky" | "build_needs" | "fix_location" | string;
+  kind_label: string;
+  text: string;
+  files: string[];
+  run_id: string;
+  round: number;
+  ticket: string;
+  proposed_by: string;
+  via: "run" | "session" | string;
+  created_at: string;
+  state: "proposed" | "promoted" | "kept" | "dismissed" | string;
+  agreeing_runs: string[];
+  memory_id: string;
+  decided_by: string;
+  decided_at: string;
+  waiting_for: string;
+}
+
+export interface MemoryProposalList {
+  proposals: MemoryProposal[];
+  waiting: number;
+  can_decide: boolean;
 }
 
 export interface MemoryPreview {

@@ -23,6 +23,7 @@ Open **Memory** (under Insights) to see them.
 - **From tickets**: when a pull request is closed without merging, or someone says the fix belonged somewhere else, CoderHelm writes down what it got wrong. After a ticket it also keeps up to five specific things it learned about the repository.
 - **From pull request feedback**: when a person asks for a change on CoderHelm's pull request and the feedback agent pushes it, the preference behind the request is kept (for example "use the shared retry helper, never a hand-written loop"). A request that only fixes that one change teaches nothing and isn't kept.
 - **From people**: an admin clicks **Teach it something** and writes one.
+- **Suggested by runs on people's machines**: a run on a laptop, or a person in their own Claude session, can suggest a memory. It is checked (it must name the code, say nothing about a person, and not repeat the ticket, a comment or a log) and waits under **Suggested by local runs** on the Memory page. No agent uses a suggestion until it becomes a memory: when the run's pull request merged and stayed and a second run suggested the same, or when an admin keeps it.
 
 A memory that repeats one already kept, word for word, isn't stored again.
 
@@ -46,6 +47,12 @@ The reviewer treats memories with care, because a memory can go out of date:
 - **A memory the code contradicts is flagged, not followed.** The review lists it under "Memories that look out of date", and the memory shows **May be out of date** on the Memory page with a link to the pull request. Edit it or forget it if it no longer holds.
 
 **Who uses memory**, at the bottom of the Memory page, lists each agent with how many memories it used in the last 30 days.
+
+## Review suggestions
+
+**Suggested by local runs** lists what is waiting for each repository: the suggestion, its kind (a lesson, a flaky test, what the build needs, where a fix belongs), who suggested it and from which run, and what it waits for. Admins can **Keep as a memory** or **Dismiss** it; others can read the list and open the run. Suggestions nobody keeps are removed after 90 days.
+
+![Suggested by local runs on the Memory page](/images/memory-review-list.png)
 
 ## Change or remove
 
