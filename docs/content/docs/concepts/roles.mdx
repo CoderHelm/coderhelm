@@ -11,12 +11,12 @@ Everyone on a team has one role. Change roles on **Members** (in Settings, under
 | --- | --- |
 | **Viewer** | Read everything on the team; change nothing but their own account. |
 | **Member** | Work with CoderHelm: plans, runs, reviews and recommendations. |
-| **Admin** | Run the workspace: repos, integrations, agent settings, the token limit and people. |
-| **Owner** | Everything, plus account-level changes and managing admins. |
+| **Admin** | Run the workspace: repos, integrations, agent settings, the token limit and people, including making and removing admins. |
+| **Owner** | Everything, plus account-level changes and managing owners. |
 
 ## Making someone an admin or an owner
 
-An owner makes someone an admin from the role menu on their row, and makes them a member again the same way. Admins give Viewer, Member and custom roles; the menu still lists Admin and Owner for them, greyed out, with the reason and the team's owners to ask.
+Admins and owners make someone an admin from the role menu on their row, and make an admin a member again the same way. Only an owner makes someone an owner or changes an owner's role: for an admin, Owner is listed but greyed out, with the reason and the team's owners to ask.
 
 The server keeps a team in working order:
 
@@ -24,7 +24,7 @@ The server keeps a team in working order:
 - The team's last owner can't be demoted or removed, and neither can its last admin or owner: make someone else one first.
 - Every role given, including Admin and Owner, is recorded in **Role changes**.
 
-To hand the team over, make the new person an owner. They can then change your role. A team can have more than one owner.
+To hand the team over, an owner makes the new person an owner. They can then change your role. A team can have more than one owner.
 
 On a self-hosted install, the person named as the install's admin when it was set up is its owner. When the install's team came with its people (moved from another CoderHelm) and none of its owners has signed in on the install, that person becomes an owner at their next sign-in, and **Role changes** records it.
 
@@ -36,8 +36,8 @@ Every request to CoderHelm is checked in one place, on the server, against the c
 | --- | --- |
 | Viewer | `view`, `view_team`, `own_account` |
 | Member | `plans`, `runs`, `reviews`, `recommendations`, `view_alerts`, `view_integrations` |
-| Admin | `people`, `roles`, `sign_in`, `delete_plans`, `repos`, `agent_settings`, `memory`, `integrations`, `data_sources` (includes team tools and skills), `tests`, `alerts`, `model_provider`, `system`, `budget`, `support` |
-| Owner | `manage_admins`, `team_name`, `disconnect` (removes Jira or the model key), `reset` |
+| Admin | `people`, `manage_admins`, `roles`, `sign_in`, `delete_plans`, `repos`, `agent_settings`, `memory`, `integrations`, `data_sources` (includes team tools and skills), `tests`, `alerts`, `model_provider`, `system`, `budget`, `support` |
+| Owner | `manage_owners`, `team_name`, `disconnect` (removes Jira or the model key), `reset` |
 
 A request without the capability it needs gets `403`, with the name of the missing capability.
 
@@ -52,7 +52,7 @@ When the built-in roles don't fit, make your own. For example, a "Release manage
 The rules, enforced on the server:
 
 - Only built-in admins and owners create, edit, delete or give custom roles. A custom role can never manage roles itself.
-- Owner-only capabilities (account changes, managing admins and owners, renaming the team, reset, disconnecting) and `support` are never offered in a custom role.
+- Owner-only capabilities (account changes, managing owners, renaming the team, reset, disconnecting), managing admins and `support` are never offered in a custom role.
 - Nobody can create, edit or give a role that holds more than they hold, or change someone whose role holds more than theirs.
 - Deleting a role that people hold asks which role they move to.
 - Every role created, edited, deleted or given out is recorded in **Role changes**, kept for a year.

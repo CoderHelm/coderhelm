@@ -299,9 +299,9 @@ export function lockedRoleReason(m: Pick<Member, "is_self" | "role">, perms: Per
   if (lastOwner) return "Make someone else an owner before changing this role.";
   const manages = (perms?.manageable_roles.length ?? 0) > 0;
   if (!manages) return "Only admins and owners change roles.";
-  if (m.role === "admin" || m.role === "owner") {
+  if (m.role === "owner") {
     const owners = perms?.owners ?? [];
-    return `Only an owner can change an admin's or owner's role.${owners.length ? ` Ask ${either(owners)}.` : ""}`;
+    return `Only an owner can change an owner's role.${owners.length ? ` Ask ${either(owners)}.` : ""}`;
   }
   return "Your role can't change this one.";
 }

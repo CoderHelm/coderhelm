@@ -62,7 +62,8 @@ test("a new role starts from Member, groups say how many are on, and the summary
   // gateway describes `system` in two rows; it is named once).
   const leftOut = editor.getByTestId("role-left-out");
   await expect(leftOut).toContainText("manage custom roles");
-  await expect(leftOut).toContainText("manage admins and owners");
+  await expect(leftOut).toContainText("manage admins");
+  await expect(leftOut).toContainText("manage owners");
   expect((await leftOut.textContent())!.match(/system health and updates/g)).toHaveLength(1);
 
   // One ability: short name, its sentence under it, marked Added.

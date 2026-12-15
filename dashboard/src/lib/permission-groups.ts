@@ -37,7 +37,7 @@ export const CAPABILITY_GROUPS: CapabilityGroup[] = [
   { id: "plugins", label: "Plugins", keys: ["plugins.view", "plugins.run", "plugins.approve", "plugins.install", "plugins.audit"] },
   { id: "api", label: "API keys & events", keys: ["api_keys", "webhooks", "deliveries"] },
   { id: "billing", label: "Billing", keys: ["billing.view", "billing.manage"] },
-  { id: "people", label: "People & team", keys: ["view_team", "people", "sign_in", "roles", "support", "manage_admins", "team_name"] },
+  { id: "people", label: "People & team", keys: ["view_team", "people", "sign_in", "roles", "support", "manage_admins", "manage_owners", "team_name"] },
   {
     id: "account",
     label: "Account & install",
