@@ -14,7 +14,7 @@ import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
 import { SaveBar, SettingsRow, SettingsSection, useDirtyForm } from "@/components/settings";
 import { useToast } from "@/components/toast";
-import { focusRing, inputClass } from "@/components/ui";
+import { focusRing, inputClass, linkButton } from "@/components/ui";
 
 type Draft = { quiet_minutes: string; every_hours: string };
 
@@ -104,8 +104,22 @@ export function SettingsTab({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="mt-6 max-w-3xl space-y-8" data-testid="app-map-settings">
       {data.held && (
-        <Callout variant="warning" title={`Paused until ${clockTime(data.held_until)} by a daily limit`}>
-          <p data-testid="app-map-settings-held">{data.held}</p>
+        <Callout
+          variant="warning"
+          title={data.held_kind === "month" ? "Paused: your team reached its new tokens limit this month" : `Paused until ${clockTime(data.held_until)} by a daily limit`}
+        >
+          <p data-testid="app-map-settings-held">
+            {data.held}
+            {data.held_kind === "month" && (
+              <>
+                {" "}
+                The map updates by itself when the limit resets or is raised.{" "}
+                <Link href="/settings/budget" className={linkButton}>
+                  Raise the limit
+                </Link>
+              </>
+            )}
+          </p>
         </Callout>
       )}
 

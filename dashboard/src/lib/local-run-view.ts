@@ -8,7 +8,7 @@
 // the security notes): "your machine" where a person reads it, the machine's
 // own name where it helps, "runner" only in setup and admin.
 
-import type { Me, RunLocal, ProgressEvent } from "./local-runs";
+import type { FollowView, Me, RunLocal, ProgressEvent } from "./local-runs";
 import type { Differs, EvidenceRound, ReproBrief, StoredItem } from "./local-evidence";
 
 /** Where a part of a run happens. */
@@ -51,14 +51,16 @@ export type LocalRunState =
   | "ci_reproducing"
   | "ci_checking"
   | "ci_from_log"
-  | "ci_differs";
+  | "ci_differs"
+  | "followup_asleep"
+  | "followup_busy";
 
 export const LOCAL_RUN_STATES: LocalRunState[] = [
   "awaiting_start", "planning", "offered", "waiting_machine", "queued", "running", "stalled", "needs_answer", "asleep",
   "moved_to_cloud", "woke_after_move", "cloud_to_local", "blocked_command", "missing_toolchain", "runner_too_old",
   "claude_signed_out", "repo_not_allowed", "device_removed", "team_paused", "plan_limit", "recheck_failed",
   "review_fixes", "ci_fix", "conflict", "finished", "closed_unmerged", "reverted", "reassigned", "not_set_up",
-  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs",
+  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy",
 ];
 
 export interface LocalEvent {
@@ -144,6 +146,8 @@ export interface LocalRunDetail {
   differs?: Differs | null;
   /** The last reproduction's or test run's counts, as the machine reported them. */
   last_tests?: { passed: number; failed: number } | null;
+  /** Where the run's follow-ups go, and the one waiting now (sticky follow-through). */
+  follow?: FollowView | null;
 }
 
 export type OutcomeTone = "live" | "queued" | "waiting" | "danger" | "success" | "merged" | "neutral" | "attention";
@@ -151,7 +155,8 @@ export type PillTone = "live" | "queued" | "waiting" | "danger" | "success" | "m
 
 export type ActionId =
   | "cloud" | "wait" | "pause" | "local" | "retry" | "stop" | "hand_over" | "two_at_once"
-  | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud" | "see_commit";
+  | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud"
+  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit";
 
 export interface Action {
   id: ActionId;
@@ -554,6 +559,55 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         stages: [P(), C("done", `${of} of ${of}, checks passed locally`), R("fail", recheck(d)), PR("next", "Waits for the re-check")],
         progress: null,
       };
+    case "followup_asleep":
+    case "followup_busy": {
+      const p = d.follow?.pending;
+      const kind = p?.kind ?? "review_fix";
+      const what = p?.what || followWhat(kind);
+      const came = `${cap(what)} came in${p?.asked_at ? ` at ${clock(p.asked_at)}` : ""}.`;
+      const act = !!d.follow?.can_act;
+      const round = `${followKind(kind)} round ${p?.round ?? 1}`;
+      const doneCode = C("done", `Done on ${mac}`);
+      const prDone = PR("done", d.pr ? `#${d.pr.number}, ${who} is the author` : `${who} is the author`);
+      const off = d.follow ? offWords(d.follow) : `wait ${n} minutes, then the cloud`;
+      if (d.state === "followup_busy") {
+        const after = p?.after_ticket || "the run before it";
+        return {
+          ...base,
+          pill: { label: "Queued", tone: "queued" },
+          here: local,
+          outcome: {
+            tone: "queued", headline: `Next on ${mac}, after ${after}`,
+            why: `${came} ${The} is busy with ${after}.${p?.cloud_at ? ` If it is still busy at ${clock(p.cloud_at)}, the cloud runs this.` : ""}`,
+            who: `${p?.ahead ?? 1} ahead`,
+            actions: act ? [{ id: "follow_cloud", label: "Run in cloud now", icon: "cloud" }, { id: "follow_after", label: `Run after ${after}` }] : [],
+            extras: [],
+          },
+          stages: [P(), doneCode, R("wait", `${round} queued`), prDone],
+          whyHere: `This run started on ${mac}. It has one slot, and ${after} holds it.`,
+          progress: null,
+          side: { ...base.side, where: false, machine: "busy", why: `Your ${short} is busy with ${after}.` },
+        };
+      }
+      const left = p?.cloud_at ? Math.max(0, Math.round((Date.parse(p.cloud_at) - NOW()) / 60000)) : null;
+      const total = d.follow?.if_off === "wait_then_cloud" ? d.follow.if_off_minutes : n;
+      return {
+        ...base,
+        pill: { label: "Waiting", tone: "waiting" },
+        here: local,
+        outcome: {
+          tone: "waiting", headline: `${followHeadline(kind)} waiting for ${mac}`,
+          why: `${came} ${The} is asleep. ${p?.cloud_at ? `If it doesn't wake by ${clock(p.cloud_at)}, the cloud ${kind === "ci_fix" ? "fixes it" : "fixes them"}.` : `It waits for the ${short}, at most ${d.follow?.max_hold_hours ?? 16} hours.`}`,
+          who: left !== null ? `Cloud in ${left} min` : "Waits for it",
+          actions: act ? [{ id: "follow_cloud", label: "Run in cloud now", primary: true, icon: "cloud" }, { id: "follow_wait", label: `Wait for my ${short}`, icon: "laptop" }] : [],
+          extras: left !== null && total > 0 ? [{ kind: "countdown", waited: Math.max(0, total - left), of: total }] : [],
+        },
+        stages: [P(), doneCode, R("wait", `${round} waits`), prDone],
+        whyHere: `This run started on ${mac}. ${cap(possessive(who))} choice when it's off: ${off}.`,
+        progress: null,
+        side: { ...base.side, where: false, machine: "asleep", why: `Your ${short} is asleep.` },
+      };
+    }
     case "review_fixes": {
       const f = d.fix_round;
       const findings = f?.items.length ?? 0;
@@ -811,6 +865,31 @@ export function cannotWords(r: ReproBrief): string {
 }
 
 /** The fix round's own numbers are the run's last part. */
+/** The kind of a follow-up round, in a word, for "Review fix round 1". */
+function followKind(kind: string): string {
+  return kind === "ci_fix" ? "CI fix" : kind === "human_review" ? "@coderhelm" : kind === "review_fix" ? "Review fix" : "Follow-up";
+}
+
+/** What waits, as a headline's subject. */
+function followHeadline(kind: string): string {
+  return kind === "ci_fix" ? "A CI fix is" : kind === "human_review" ? "Review comments are" : kind === "review_fix" ? "Review findings are" : "A follow-up is";
+}
+
+/** What a follow-up is for when the server didn't say. */
+function followWhat(kind: string): string {
+  return kind === "ci_fix" ? "a CI fix" : kind === "human_review" ? "review comments" : kind === "review_fix" ? "review findings" : "a follow-up";
+}
+
+/** The person's choice for their machine when it's off, in words. */
+export function offWords(f: Pick<FollowView, "if_off" | "if_off_minutes" | "max_hold_hours">): string {
+  return f.if_off === "cloud_now" ? "the cloud at once" : f.if_off === "wait" ? `wait for it, up to ${f.max_hold_hours} hours, then the cloud` : `wait ${f.if_off_minutes} minutes, then the cloud`;
+}
+
+function possessive(first: string): string {
+  const p = pronoun(first);
+  return p === "her" || p === "his" ? p : `${first}'s`;
+}
+
 function fixMinutes(d: LocalRunDetail): number {
   return Math.max(1, Math.round((Date.now() - Date.parse(d.events.find((e) => /fix/i.test(e.text))?.at ?? d.started_at)) / 60000)) || 1;
 }
@@ -992,6 +1071,13 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     const what = r.kind === "ci_fix" ? "a CI fix" : r.kind === "review_fix" ? "the reviewer's findings" : r.kind === "human_review" ? "review comments" : r.kind === "answer" ? "your answer" : "from the last commit";
     events.push({ at: r.started_at, where: r.executor, text: `Round ${r.round}: ${r.kind === "continue" ? "carried on " : "working on "}${what}, ${r.executor === "local" ? `on ${machineName}` : "in CoderHelm's cloud"}`, tone: r.state === "failed" ? "bad" : r.state === "working" ? "now" : "done" });
   }
+  const pending = l.follow?.pending;
+  if (pending?.asked_at && (pending.state === "waiting_for_machine" || pending.state === "queued_behind")) {
+    const short = machineName.includes("'s ") ? machineName.slice(machineName.indexOf("'s ") + 3) : machineName;
+    events.push(pending.state === "waiting_for_machine"
+      ? { at: pending.asked_at, where: null, text: `Offered to ${machineName}. It is asleep`, tone: "warn" }
+      : { at: pending.asked_at, where: "local", text: `Queued behind ${pending.after_ticket || "the run before it"} on the ${short}`, tone: "now" });
+  }
   events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
   let state: LocalRunState;
@@ -1002,6 +1088,8 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   else if (removed && (st === "running" || st === "stopped_reporting" || st === "moved_to_cloud")) state = "device_removed";
   else if (l.differs && status !== "merged") state = "ci_differs";
   else if (fixing && round.kind === "ci_fix" && round.executor === "local" && l.repro) state = l.repro.reproducible === "no" ? "ci_from_log" : "ci_reproducing";
+  else if (pending?.state === "waiting_for_machine") state = "followup_asleep";
+  else if (pending?.state === "queued_behind") state = "followup_busy";
   else if (fixing) state = round.kind === "ci_fix" ? "ci_fix" : "review_fixes";
   else if (round && round.kind === "ci_fix" && round.executor === "local" && reproItemOf((l.evidence ?? []).find((e) => e.round === round.round)) && (st === "pushed" || st === "checking" || st === "uploading")) state = "ci_checking";
   else switch (st) {
@@ -1091,5 +1179,6 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
       const t = [...ev].reverse().find((e) => e.kind === "tests");
       return t && t.kind === "tests" ? { passed: t.passed, failed: t.failed } : null;
     })(),
+    follow: l.follow ?? null,
   };
 }
