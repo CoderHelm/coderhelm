@@ -29,6 +29,12 @@ export function duration(secs: number): string {
   return rest ? `${h} h ${rest} min` : `${h} h`;
 }
 
+/** "Dec 31, 7:00 PM", in this computer's time zone. */
+export function dayTime(unixSecs: number): string {
+  const d = new Date(unixSecs * 1000);
+  return `${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${clockTime(unixSecs)}`;
+}
+
 /** "2:35 PM", in this computer's time zone. */
 export function clockTime(unixSecs: number): string {
   return new Date(unixSecs * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });

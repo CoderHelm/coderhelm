@@ -7,8 +7,10 @@
 // another while one runs.
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { AppMapStatus } from "@/lib/api";
-import { BUILD_STEPS, builtLine, clockTime, duration, estimateLine, stepIndex } from "@/lib/app-map-build";
+import { BUILD_STEPS, builtLine, clockTime, dayTime, duration, estimateLine, stepIndex } from "@/lib/app-map-build";
+import { useCan } from "@/hooks/use-can";
 import { cardClass } from "@/components/page";
 import { Problem } from "@/components/problem";
 import { CheckIcon } from "@/components/icons";
@@ -124,8 +126,28 @@ export function Failed({ status, onRetry, canRetry, busy }: { status: AppMapStat
   );
 }
 
-/** A daily limit holds the map's work: why, and when it goes on by itself. */
+/** A limit holds the map's work: why, and when it goes on by itself. */
 export function HeldNote({ status }: { status: AppMapStatus }) {
+  const { can } = useCan();
+  if (status.held_kind === "month") {
+    const canRaise = can("budget");
+    return (
+      <Problem
+        title="Paused: your team reached its new tokens limit this month"
+        tone="warning"
+        compact
+        details={null}
+        testId="app-map-held"
+        action={
+          <Link href="/settings/budget" className={buttonClass("secondary", "sm")} data-testid="app-map-raise-limit">
+            {canRaise ? "Raise the limit" : "See usage"}
+          </Link>
+        }
+      >
+        {status.held} The map updates by itself when the limit resets ({dayTime(status.held_until ?? 0)}) or {canRaise ? "is raised" : "an admin raises it"}. Until then this is the last map, and no tokens are used on it.
+      </Problem>
+    );
+  }
   return (
     <Problem title={`Updates are paused until ${clockTime(status.held_until ?? 0)} by a daily limit`} tone="warning" compact details={null} testId="app-map-held">
       {status.held} This is the last map; pushes since then are rebuilt in one go when the limit lets it.
@@ -152,6 +174,9 @@ export function BuiltBar({
   const updating = status.updating;
   const held = !updating && !!status.held;
   const updateFailed = !updating && !held && status.last_build === "failed";
+  // Held by the month's tokens, a build now would only be held again: the
+  // map goes on by itself once the limit allows.
+  const offerRebuild = canRebuild && !updating && !(held && status.held_kind === "month");
   return (
     <div className="space-y-2">
       {held && <HeldNote status={status} />}
@@ -177,7 +202,7 @@ export function BuiltBar({
             </>
           ) : null}
         </p>
-        {canRebuild && !updating && (
+        {offerRebuild && (
           <button type="button" onClick={onRebuild} disabled={busy} className={buttonClass("secondary", "sm")} data-testid="app-map-rebuild">
             {busy ? "Starting" : "Build the map again"}
           </button>
