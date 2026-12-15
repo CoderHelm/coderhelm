@@ -11,6 +11,7 @@
 
 import { ApiError, request } from "./api";
 import { apiOrigin } from "./runtime-config";
+import type { RepoSetup, SetupInventory, SetupPolicy } from "./own-setup";
 
 export type { LocalRunDetail, LocalRunState, LocalEvent, Place } from "./local-run-view";
 
@@ -70,6 +71,8 @@ export interface Machine {
   created_at: string;
   /** Docker as the runner found it, while the person has local services on here. */
   docker?: DockerFound;
+  /** What of the person's own Claude setup this machine has (theirs only; names and descriptions). */
+  setup?: SetupInventory | null;
 }
 
 export type FixChoice = "always" | "while_active" | "never";
@@ -100,6 +103,10 @@ export interface PersonSettings {
   follow_ups?: FollowUps;
   /** "My own dev database" on each machine (device_id to on), within what the team allows. */
   my_dev_database?: Record<string, boolean>;
+  /** "Review my change before it uploads": on unless turned off. */
+  local_review?: boolean;
+  /** "Use my setup": device_id, then repo, to what runs may use. */
+  setup?: Record<string, Record<string, RepoSetup>>;
 }
 
 /** The team's data block of the local runs policy (`runner_api::data::DataPolicy`). */
@@ -252,6 +259,10 @@ export interface LocalRunsPolicy {
   services?: ServicesPolicy;
   /** Team data sources, infra tools and team connections in local runs, and people's own dev databases. All off by default. */
   data?: DataPolicy;
+  /** The local self-review before upload; on by default. Advisory. */
+  local_review?: boolean;
+  /** "People's own setup": off until an admin turns it on. */
+  own_setup?: SetupPolicy;
   /** CI fix rounds on a machine reproduce the failing check first. */
   ci_reproduce?: boolean;
   /** The most a round's evidence may weigh, in MB (0 to 20). */

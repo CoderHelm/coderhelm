@@ -210,7 +210,12 @@ export function EvidencePanel({ d, e }: { d: LocalRunDetail; e: EvidenceRound })
 
 /** Every round's evidence, newest first (the last two). */
 export function EvidencePanels({ d }: { d: LocalRunDetail }) {
-  const rounds = (d.evidence ?? []).filter((e) => e.items.some((i) => i.item.kind !== "services")).slice(0, 2);
+  // The local review and the setup used have their own panels (own-setup-run.tsx),
+  // and services theirs (services-panel.tsx).
+  const rounds = (d.evidence ?? [])
+    .map((e) => ({ ...e, items: e.items.filter((s) => (s.item.kind as string) !== "local_review" && (s.item.kind as string) !== "setup_used") }))
+    .filter((e) => e.items.some((i) => i.item.kind !== "services"))
+    .slice(0, 2);
   if (!rounds.length) return null;
   return (
     <>

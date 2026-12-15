@@ -24,6 +24,7 @@ import { ApiError } from "@/lib/api";
 import { MachineServicesSection } from "./services-section";
 import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
 import { MachineDataSection } from "./data-section";
+import { OwnSetupSection } from "./own-setup-section";
 
 export default function MachineSettingsPage() {
   return (
@@ -207,6 +208,15 @@ function Inner() {
             )}
           />
           <SettingsRow
+            layout="toggle"
+            label="Review my change before it uploads"
+            help={policy && policy.local_review === false ? "Your team turned this off." : "Your Claude reviews the change with the team's review rules before it uploads. Its notes are advisory and use your plan."}
+            testId="setting-local-review"
+            control={(ids) => (
+              <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={s.local_review !== false && policy?.local_review !== false} disabled={policy?.local_review === false || saving} onChange={(v) => set({ local_review: v }, "Review before upload")} />
+            )}
+          />
+          <SettingsRow
             label="When my Claude plan hits its limit"
             help="Wait for the reset, finish in CoderHelm's cloud, or ask you each time."
             control={(ids) => (
@@ -289,6 +299,8 @@ function Inner() {
           saving={saving}
           onChange={(v) => set({ my_dev_database: { ...(s.my_dev_database ?? {}), [machine.device_id]: v } }, "My own dev database")}
         />
+
+        <OwnSetupSection machine={machine} settings={s} policy={policy} repos={allRepos.filter((r) => !teamOff(r))} saving={saving} onSave={(next, what) => void save(next, what)} />
 
         {machines.length > 1 && (
           <Radios

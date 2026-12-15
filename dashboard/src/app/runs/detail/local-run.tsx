@@ -18,6 +18,7 @@ import {
 } from "@/components/icons";
 import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
 import { ServicesPanel } from "@/components/local/services-panel";
+import { LocalReviewPanel, SideFromSetup } from "@/components/local/own-setup-run";
 import { CannotPanel, DiffersTable, EvidencePanels, ReproProgress } from "@/components/local/evidence";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
@@ -702,6 +703,7 @@ export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { de
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <Stages stages={v.stages} why={v.whyHere} />
+          {d.local_review && <LocalReviewPanel review={d.local_review} machine={d.machine?.name ?? `${d.assignee.first}'s machine`} first={d.assignee.first} />}
           {v.progress && (
             <div className="min-w-0 max-sm:order-first">
               {v.progress.repro ? <ReproProgress d={d} v={v} /> : <Progress d={d} v={v} />}
@@ -725,6 +727,7 @@ export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { de
           {d.follow && (d.pr || d.follow.pending) ? <SideFollow d={d} f={d.follow} machineState={v.side.machine} onChanged={onChanged ?? (() => {})} /> : v.side.where && <SideWhere d={d} v={v} />}
           {v.side.reach && <SideReach who={d.assignee.first} />}
           <SideDeviations runId={d.run_id} />
+          {d.setup_used && <SideFromSetup used={d.setup_used} first={d.assignee.first} />}
           {v.side.gains && <SideGains d={d} />}
           {d.state === "finished" && <Callout variant="neutral" title="Written on a person's machine" live={false}><p className="text-fg-secondary">The pull request says so in its first line, and its review follows the team&rsquo;s own rules for {d.assignee.first}&rsquo;s changes.</p></Callout>}
         </div>
