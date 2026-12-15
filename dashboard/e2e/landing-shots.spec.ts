@@ -75,6 +75,16 @@ test("knowledge base: status, tiles and Ask with passages only", async ({ page }
   await shootSection(page, "kb-usage", "usage");
 });
 
+// The Knowledge feature page: a knowledge base with a source that needs
+// signing in again, its fix beside it, and Ask this knowledge base.
+test("knowledge: a base with one source to sign in again", async ({ page }) => {
+  await mockKnowledge(page, newBackend("error"));
+  await shoot(page, "knowledge", async () => {
+    await page.goto("/knowledge/base/?id=kb_dw");
+    await expect(page.getByTestId("ask")).toBeVisible();
+  });
+});
+
 test("setup: a Do it for me run's results", async ({ page }) => {
   await mockSetup(page, { run: autoDoneRun() });
   await shoot(page, "setup-results", async () => {
