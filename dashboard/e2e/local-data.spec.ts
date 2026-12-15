@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
-import { me, mockLocal, policy } from "./local-runs-mock";
+import { iso, me, mockLocal, policy, runDetail } from "./local-runs-mock";
+import { EVIDENCE_STATES, PROOF } from "./local-evidence-data";
+import { skipLanding } from "./needs-data";
 
 // Data from local runs: the admin's Data part of Settings, Local runs, and
 // the person's Data part of Your machine, Settings. Invented team acme, Dana
@@ -98,6 +100,26 @@ test.describe("person: Data in Your machine, Settings", () => {
     const sent = db.calls.find((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings")?.body as { my_dev_database: Record<string, boolean> };
     expect(sent.my_dev_database).toEqual({ dev_mac: true });
     await expect(page.getByTestId("machine-data-own-how")).toContainText("coderhelm data add");
+  });
+});
+
+test.describe("run page: a query on the person's own dev database", () => {
+  test("shows the query's shape and row count, never a row", async ({ page }) => {
+    await skipLanding(page);
+    const state = EVIDENCE_STATES["v2-r02-repro-proof"];
+    const query = {
+      item: {
+        kind: "query_summary", id: "ev_mydb_1", produced_by: "runner", trust: "recorded_by_runner",
+        query: { source: "mine", shape: "SELECT user_id, count(*) FROM saved_carts GROUP BY user_id HAVING count(*) > ?", rows: 3, columns: [{ name: "user_id", type: "int8" }, { name: "count", type: "int8" }], ms: 12, engine: "postgres" },
+      },
+      trust: "recorded_by_runner", received_at: iso(2), content_sha256: "0".repeat(64),
+    };
+    await mockLocal(page, { local: { ...state.local, evidence: [{ ...PROOF, items: [...PROOF.items, query] }] }, run: runDetail(state.run ?? {}), me: me() });
+    await page.goto("/runs/detail?id=run_412");
+    const panel = page.getByTestId("local-evidence");
+    await expect(panel).toContainText("HAVING count(*) > ?");
+    await expect(panel).toContainText("3 rows in 12 ms; user_id (int8), count (int8)");
+    await expect(panel).toContainText("no row is ever sent");
   });
 });
 
