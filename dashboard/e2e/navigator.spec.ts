@@ -43,8 +43,8 @@ test("Navigator is in the menu, after For you and Your machine", async ({ page }
   // The menu is drawn after the shell knows the person's role: wait for it, then compare.
   await expect(nav.getByRole("link", { name: "Navigator" })).toBeVisible();
   await expect
-    .poll(async () => (await nav.getByRole("link").allInnerTexts()).slice(0, 4).map((n) => n.trim()))
-    .toEqual(["For you", "Your machine", "Navigator", "Runs"]);
+    .poll(async () => (await nav.getByRole("link").allInnerTexts()).slice(0, 5).map((n) => n.trim()))
+    .toEqual(["For you", "Your machine", "Navigator", "Voyages", "Runs"]);
   await expect(nav.getByRole("link", { name: "Navigator" })).toHaveAttribute("aria-current", "page");
 });
 
