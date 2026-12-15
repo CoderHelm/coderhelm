@@ -35,10 +35,17 @@ async function setup(page: Page) {
 }
 
 test("usage card: one line per meter, compact units, collapsible and remembered", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await setup(page);
   await page.goto("/prs/overview/");
   const card = page.getByTestId("sidebar-token-meter");
+  // A tall window shows it open.
+  await expect(card.getByTestId("usage-toggle")).toHaveAttribute("aria-expanded", "true");
+  // A short one starts it folded to its line, so the whole menu fits; it opens on a press.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await expect(card.getByTestId("usage-toggle")).toHaveAttribute("aria-expanded", "false");
+  await expect(card.getByTestId("usage-toggle")).toContainText("% used");
+  await card.getByTestId("usage-toggle").click();
   await expect(card.getByTestId("token-meter-value")).toHaveText(["47M / 95M", "1.15B / 2.4B", "93M / 100M"]);
   for (const li of await card.getByRole("listitem").all()) {
     const heights = await li.evaluate((el) => Array.from(el.querySelectorAll("span")).map((s) => s.getBoundingClientRect().height));

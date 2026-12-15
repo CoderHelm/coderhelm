@@ -198,6 +198,46 @@ export const NAV_SECTIONS: NavSection[] = [
 ];
 
 /**
+ * The sidebar's groups, in order: a few short lists with a small label each,
+ * so the menu reads at a glance. The first group has no label (where a day
+ * starts); the last is pinned at the foot of the sidebar beside Help. A
+ * destination is listed here by its key; one that is in no group (a new one)
+ * goes at the end of Work until it is given a place. Who sees what is still
+ * decided per destination (its pages' capabilities, its flag), never here.
+ */
+export interface NavGroup {
+  key: string;
+  /** The group's small label; none for the first group. */
+  label?: string;
+  sections: string[];
+  /** Pinned at the foot of the sidebar with Help (on a phone, the end of the Menu sheet's list). */
+  pinned?: boolean;
+}
+
+export const NAV_GROUPS: NavGroup[] = [
+  { key: "start", sections: ["foryou", "course", "chat"] },
+  { key: "work", label: "Work", sections: ["runs", "prs", "plans", "voyages", "machine", "plugins"] },
+  { key: "quality", label: "Quality", sections: ["reviews", "security", "logs"] },
+  { key: "know", label: "Know your app", sections: ["app-map", "knowledge", "insights"] },
+  { key: "team", sections: ["setup", "settings"], pinned: true },
+];
+
+/** The group a destination with no place of its own joins. */
+const NAV_GROUP_FALLBACK = "work";
+
+/** The destinations this person can open, in their groups; a group with none is left out. */
+export function navGroups<T extends { section: NavSection }>(visible: T[], groups: NavGroup[] = NAV_GROUPS): { group: NavGroup; items: T[] }[] {
+  const listed = new Set(groups.flatMap((g) => g.sections));
+  return groups
+    .map((group) => {
+      const items = group.sections.flatMap((key) => visible.filter((x) => x.section.key === key));
+      if (group.key === NAV_GROUP_FALLBACK) items.push(...visible.filter((x) => !listed.has(x.section.key)));
+      return { group, items };
+    })
+    .filter((g) => g.items.length > 0);
+}
+
+/**
  * On a phone, the bottom bar holds four destinations and a Menu button; Menu
  * opens a sheet with every destination, searchable. The four, in order:
  * For you (where a phone opens, and the only count in the bar), Runs, Pull

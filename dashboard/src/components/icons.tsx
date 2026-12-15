@@ -25,7 +25,8 @@ export const ShieldIcon = () => <svg {...s}><path d="M12 22s8-4 8-10V5l-8-3-8 3v
 export const GearIcon = () => <svg {...s}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" /></svg>;
 export const PenIcon = () => <svg {...s}><path d="M17 3a2.83 2.83 0 114 4L7.5 20.5 2 22l1.5-5.5z" /></svg>;
 export const AtlassianIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8.93 11.09a.5.5 0 00-.84.08L3.06 21.24a.5.5 0 00.44.76h6.72a.5.5 0 00.45-.28c1.4-2.92.57-7.17-1.74-10.63z" /><path d="M11.41 3.41a11.55 11.55 0 00-.78 11.87l3.1 6.44a.5.5 0 00.45.28h6.72a.5.5 0 00.44-.76S13.71 5.17 13.38 4.5a1.87 1.87 0 00-1.97-1.09z" opacity=".8" /></svg>;
-export const TrendingUpIcon = () => <svg {...s}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></svg>;
+/** A line rising: Insights. Drawn inside the same 3 to 21 box as the other menu icons. */
+export const TrendingUpIcon = () => <svg {...s}><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></svg>;
 /** A tray with a dip: what waits on you. */
 export const ClockIcon = () => <svg {...s}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
 export const BellIcon = () => <svg {...s}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 01-3.46 0" /></svg>;
@@ -64,6 +65,8 @@ export const CpuIcon = () => <svg {...s}><rect x="4" y="4" width="16" height="16
 export const MemoryIcon = () => <svg {...s}><path d="M6 3h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2z" /><path d="M8 3v18" /><path d="M13 3v6l2-1.5L17 9V3" /></svg>;
 /** @deprecated Kept for any old import; the sidebar uses MemoryIcon. */
 export const BrainIcon = MemoryIcon;
+/** A page of code with a check: Code review (its reviewer, tests and releases). Security keeps the shield. */
+export const CodeReviewIcon = () => <svg {...s}><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5" /><path d="M9 14.5l2 2 4-4" /></svg>;
 export const ReviewerIcon = () => <svg {...s}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="M9 12l2 2 4-4" /></svg>;
 export const PlannerIcon = () => <svg {...s}><path d="M9 4H5a1 1 0 00-1 1v15a1 1 0 001 1h14a1 1 0 001-1V5a1 1 0 00-1-1h-4" /><rect x="9" y="2" width="6" height="4" rx="1" /><path d="M8 11h8M8 15h5" /></svg>;
 export const ChatIcon = () => <svg {...s}><path d="M21 12a8 8 0 01-11.8 7L4 20l1.1-4.2A8 8 0 1121 12z" /></svg>;

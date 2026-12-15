@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { NAV_SECTIONS } from "../src/lib/nav";
+import { NAV_SECTIONS, navGroups } from "../src/lib/nav";
 import { hideDevOverlay, mockNeedSources, skipLanding, type NeedSourcesMock } from "./needs-data";
 
 // The phone's For you (the Inbox folded into it) and the flows it opens, with an invented team (the
@@ -166,11 +166,12 @@ test("phone: the Menu sheet searches every page, closes on Back and has no count
   await menu.click();
   const sheet = page.getByRole("dialog", { name: "Menu" });
   await expect(sheet).toBeVisible();
-  // Search is first, above the groups; the groups are the desktop sidebar's.
+  // Search is first, above the groups; the groups are the desktop sidebar's,
+  // with Setup and Settings (pinned by Help on a computer) at the end.
   const search = sheet.getByRole("searchbox", { name: "Search the menu" });
   await expect(search).toBeVisible();
   await expect(sheet.getByTestId("main-nav").getByRole("link")).toHaveText(
-    NAV_SECTIONS.filter((s) => s.flag !== "plugins").map((s) => new RegExp(`^${s.label}`)),
+    navGroups(NAV_SECTIONS.filter((s) => s.flag !== "plugins").map((section) => ({ section }))).flatMap((g) => g.items.map((x) => new RegExp(`^${x.section.label}`))),
   );
   // Rows are 54px tall.
   for (const row of await sheet.getByTestId("main-nav").getByRole("link").all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(54);
