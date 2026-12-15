@@ -769,7 +769,7 @@ function ProjectsSection({ config, setConfig }: { config: JiraConfig; setConfig:
     <Section
       id="projects"
       title={`Projects that start work (${enabledProjects.length} on)`}
-      description="Only tickets in projects that are on start runs. Set a repository to skip CoderHelm's own choice for that project."
+      description="Only tickets in projects that are on start runs. Set a repository to skip CoderHelm's own choice for that project. Tickets CoderHelm opens for that repository go to the same project."
       actions={
         <button type="button" onClick={fetchProjects} disabled={fetching || saving} className={secondaryButton}>
           {fetching ? "Listing…" : projects.length ? "Refresh from Jira" : "List projects from Jira"}
@@ -818,10 +818,10 @@ function ProjectsSection({ config, setConfig }: { config: JiraConfig; setConfig:
 
       {enabledProjects.length > 0 && (
         <div className="mt-6">
-          <SettingsSection id="jira-plans" title="Plans">
+          <SettingsSection id="jira-plans" title="New tickets">
             <SettingsRow
-              label="Default project for tickets made from plans"
-              help="When you turn a plan into Jira tickets, they go to this project."
+              label="Default project for new tickets"
+              help="Plans turned into Jira tickets go here. So do the tickets CoderHelm opens from log findings, alerts, security upgrades and flaky tests, when their repository has no project set above. With no project, CoderHelm keeps the drafts on the run and never opens GitHub issues."
               controlClassName="sm:w-72"
               unsaved={form.isDirty("default_project")}
               control={(ids) => (

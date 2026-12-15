@@ -54,6 +54,16 @@ With a webhook, CoderHelm can't post comments back to the ticket or create ticke
 
 On the same page, switch on the Jira projects CoderHelm should listen to. Tickets in other projects are ignored. If you never change the project list, every project is allowed.
 
+### Where CoderHelm files tickets
+
+With Jira connected, every ticket CoderHelm opens goes to Jira, never to GitHub issues. That covers follow-ups a run finds, and tickets for log findings, alerts, security upgrades, flaky tests and failed scheduled skills.
+
+- A follow-up of a Jira ticket goes to that ticket's project and is linked to it.
+- Anything else goes to the project whose **Repository** is the one the work is in, so set a repository on a project to route its tickets there.
+- Otherwise it goes to **Default project for new tickets**, under **New tickets** on the same page.
+
+If none of these names a project, CoderHelm keeps the drafts on the run and says which setting picks the project. Teams without Jira get GitHub issues instead.
+
 ### Start a run from Jira
 
 Add the label `coderhelm` to a ticket and assign it to the CoderHelm user. In practice either one is enough: the label (or any label starting with `coderhelm:`), or an assignee whose name contains "CoderHelm".

@@ -354,7 +354,7 @@ test("jira: projects, their repositories and the default project save with one b
 
   await page.getByRole("switch", { name: "Operations (OPS)" }).click();
   await pickOption(page.getByTestId("project-WEB").getByLabel("Repository"), WEB);
-  await pickOption(page.getByLabel("Default project for tickets made from plans"), "OPS");
+  await pickOption(page.getByLabel("Default project for new tickets"), "OPS");
   await expect(saveBar(page)).toContainText("3 unsaved changes");
   expect(callsTo(db, "PUT", /jira\/(projects|config)$/)).toHaveLength(0);
 
