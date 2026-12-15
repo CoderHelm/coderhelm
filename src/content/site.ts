@@ -2384,7 +2384,7 @@ const runOnYourMachine: Page = {
         {
           type: "list",
           items: [
-            "A notification on your desktop or your phone, or an email, once for each moment a run needs you: a plan to approve, a question, a start to say yes to. Quiet hours hold the rest for a daily digest.",
+            "A notification on your desktop or your phone, or an email, once for each moment a run needs you: a plan to approve, a question, a start to say yes to. Quiet hours hold everything that isn't urgent until they end, or for your daily digest; nothing is dropped.",
             "In a terminal on the machine: `coderhelm runs` lists what runs, waits and ran lately, `coderhelm logs ACME-412` follows one run's own log, and `coderhelm watch` shows them all live.",
             "In Claude Code with the CoderHelm plugin, `/coderhelm:runs` shows the same, and run updates can appear in the session you have open.",
           ],
