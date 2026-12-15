@@ -7,7 +7,7 @@
 // one or all at once.
 
 import { useState } from "react";
-import { Modal } from "@/components/modal";
+import { Modal, modalActions } from "@/components/modal";
 import { buttonClass } from "@/components/ui";
 import type { Item, Voyage } from "@/lib/voyages";
 import { Chip, andList } from "../parts";
@@ -75,7 +75,7 @@ export function ScopeReview({
       wide="md"
       testId="scope-review"
       footer={
-        <>
+        <div className={modalActions}>
           <button type="button" className={buttonClass("secondary", "md")} onClick={() => onOpenChange(false)}>
             {open_.length ? "Decide later" : "Done"}
           </button>
@@ -84,7 +84,7 @@ export function ScopeReview({
               {busy === "all" ? "Adding…" : `Add all ${open_.length}`}
             </button>
           )}
-        </>
+        </div>
       }
     >
       {rows.length === 0 ? (
