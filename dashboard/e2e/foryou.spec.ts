@@ -517,13 +517,14 @@ test("plans and findings already in the first answer are not asked for again, an
   expect(new Set(asked)).toEqual(new Set(["/api/security/findings"]));
 });
 
-test("the sidebar starts with For you, then Your machine, Navigator and Runs; Setup sits lower; /inbox comes here", async ({ page }) => {
+test("the sidebar starts with For you, then Your machine, Navigator, Voyages and Runs; Setup sits lower; /inbox comes here", async ({ page }) => {
   await openForYou(page);
   const nav = page.getByTestId("main-nav").first().getByRole("link");
   await expect(nav.first()).toHaveText(/^For you/);
   await expect(nav.nth(1)).toHaveText(/^Your machine/);
   await expect(nav.nth(2)).toHaveText(/^Navigator/);
-  await expect(nav.nth(3)).toHaveText(/^Runs/);
+  await expect(nav.nth(3)).toHaveText(/^Voyages/);
+  await expect(nav.nth(4)).toHaveText(/^Runs/);
   const labels = (await nav.allInnerTexts()).map((t) => t.replace(/\d+/g, "").trim());
   expect(labels.indexOf("Setup")).toBeGreaterThan(labels.indexOf("Insights"));
   await expect(nav.first()).toHaveAttribute("aria-current", "page");
