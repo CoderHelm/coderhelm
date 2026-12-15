@@ -20,8 +20,8 @@ export type GroupBy = "order" | "milestone" | "where";
 
 const CW = 158; // column width
 const NW = 136; // node width
-const NH = 72; // node height: the number, then up to three lines of title
-const RH = 88; // row height
+const NH = 80; // node height: the number, then up to three lines of title
+const RH = 96; // row height
 const HEAD = 30; // room for the column heads
 const BAND = 28; // room for a group's label
 
@@ -443,14 +443,14 @@ export function OrderGraph({
                   }
                   clickNode(item.id);
                 }}
-                className={`absolute flex flex-col justify-center rounded-md border bg-raised px-2.5 text-left ${isPicked ? "border-accent-solid ring-2 ring-accent-line" : crit ? "border-accent-line" : "border-line-strong"} ${mode === "edit" ? "cursor-grab hover:border-line-emphasis" : "hover:border-line-emphasis"} ${focusRing}`}
+                className={`absolute flex flex-col justify-center rounded-md border bg-raised px-2.5 py-1.5 text-left ${isPicked ? "border-accent-solid ring-2 ring-accent-line" : crit ? "border-accent-line" : "border-line-strong"} ${mode === "edit" ? "cursor-grab hover:border-line-emphasis" : "hover:border-line-emphasis"} ${focusRing}`}
                 style={{ left: x, top: y, width: NW, height: NH }}
               >
                 <span className="flex items-center justify-between text-xs text-fg-muted text-numeric">
                   <span>{labelOf(item)}</span>
                   <RunIcon kind={p.kind} />
                 </span>{" "}
-                <span className="line-clamp-3 text-xs font-medium text-fg" title={item.title}>{item.title}</span>
+                <span className="line-clamp-3 text-xs font-medium leading-4 text-fg" title={item.title}>{item.title}</span>
               </button>
             );
           })}
