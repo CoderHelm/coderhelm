@@ -9,6 +9,7 @@
     "prebuild": "node scripts/floorplan-frame.mjs",
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/not-found-page.mjs",
     "start": "next start",
     "lint": "node scripts/ui-lint.mjs && node scripts/no-hosted-links.mjs && node scripts/no-hand-built-links.mjs --self-test && node scripts/no-hand-built-links.mjs && node scripts/fixture-words.mjs --self-test && node scripts/fixture-words.mjs",
     "typecheck": "tsc --noEmit",

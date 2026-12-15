@@ -161,7 +161,8 @@ function TopBarFrame({ teamName, canGoBack, previous }: { teamName?: string; can
   // The current page is the page's heading unless the page shows its own
   // title (an item's name above its details) or no page answered.
   const isHeading = trail.length > 0 && !meta?.ownTitle;
-  const tab = tabTitle(pathname, crumb);
+  // An address no page answers is named like its crumb: Page not found.
+  const tab = tabTitle(pathname, crumb) || (trail.length === 0 ? current.label : "");
 
   const goBack = () => {
     if (canGoBack) router.back();

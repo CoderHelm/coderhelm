@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { quietForYou } from "./foryou-data";
 
 // Stopping and re-arming a PR's auto-merge: the PR page the status comment
 // links to, and the controls on the Reviewer list rows. Every API call is
@@ -59,6 +60,8 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname;
+    // The menu's For you count, read a moment after each page opens.
+    if (p === "/api/foryou") return json(route, quietForYou());
     db.calls.push(`${req.method()} ${p}${url.search}`);
     if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: "a-maintainer", email: "someone@example.com", avatar_url: "", role: db.role });
     if (p === "/api/usage") return json(route, { month: "2026-01", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
