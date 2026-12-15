@@ -39,7 +39,7 @@ export function riskAction(a: QuestionOption): { href: string } | { op: EditOp }
 export function coverageLost(v: Voyage, itemId: string): string[] {
   return (v.requirements ?? [])
     .filter((r) => (r.covered_by ?? []).includes(itemId) && (r.covered_by ?? []).every((id) => id === itemId))
-    .map((r) => `${r.id} (${r.anchor}): ${r.text}`);
+    .map((r) => `${r.id} (${r.anchor}): ${r.text.replace(/[.\s]+$/, "")}`);
 }
 
 function doneWords(op: EditOp): string {

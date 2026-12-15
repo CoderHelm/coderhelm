@@ -20,15 +20,15 @@ export function proposedItems(v: Voyage): Item[] {
 }
 
 /** Where a proposed item would go, what it waits on and what it covers, in plain words. */
-export function proposalWords(v: Voyage, it: Item): { where: string; covers: string[]; from: string } {
+export function proposalWords(v: Voyage, it: Item): { where: string; covers: string[]; does: string; from: string } {
   const m = (v.milestones ?? []).find((x) => x.id === it.milestone_id);
   const byId = new Map((v.items ?? []).map((i) => [i.id, i]));
   const after = (it.depends_on ?? []).map((d) => byId.get(d.item)?.key ?? d.item.split("/").pop() ?? d.item);
   const where = `${m ? `Joins milestone ${m.n}, ${m.title}` : "Joins the voyage"}${after.length ? `, after ${andList(after)}` : ""}.`;
   const reqs = (v.requirements ?? []).filter((r) => (r.covered_by ?? []).includes(it.id) || (it.covers ?? []).includes(r.id));
-  const covers = reqs.length ? reqs.map((r) => `${r.id} (${r.anchor}): ${r.text}`) : it.brief ? [it.brief] : [];
+  const covers = reqs.map((r) => `${r.id} (${r.anchor}): ${r.text}`);
   const from = it.origin === "spec_update" ? "From the spec update" : "Past the voyage’s size cap";
-  return { where, covers, from };
+  return { where, covers, does: covers.length ? "" : it.brief ?? "", from };
 }
 
 export function ScopeReview({
@@ -118,6 +118,7 @@ export function ScopeReview({
                     )}
                   </div>
                 )}
+                {w.does && <p className="mt-1 text-sm text-fg-secondary">{w.does}</p>}
                 {!choice && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" disabled={busy !== null} className={buttonClass("secondary", "sm")} data-testid="accept-one" onClick={() => void decide([it.id], "accept_scope", `a:${it.id}`)}>
