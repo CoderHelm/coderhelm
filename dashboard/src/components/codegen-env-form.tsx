@@ -5,7 +5,7 @@
 // sandbox holds no secrets, so these must be values that already ship to the
 // browser; the gateway refuses names and values that look like credentials.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useLayoutEffect } from "react";
 import { api, type CodegenVar } from "@/lib/api";
 import { Callout } from "./callout";
 import { ModalFooter } from "./modal";
@@ -67,7 +67,9 @@ export function CodegenEnvForm({
   useEffect(load, [load]);
 
   const dirty = !loading && !loadError && !same(vars, saved);
-  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  // Told before the next keystroke or Escape is handled (a layout effect, not
+  // a passive one), so the panel never closes over a change it hasn't heard of.
+  useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   const set = (i: number, field: keyof CodegenVar, value: string) =>
     setVars((prev) => prev.map((v, j) => (j === i ? { ...v, [field]: field === "name" ? value.toUpperCase() : value } : v)));

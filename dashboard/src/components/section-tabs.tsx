@@ -11,9 +11,9 @@ import { pageWidthClass } from "./page";
  * Analytics, Learning and the rest under Insights. Nothing on a destination
  * with one page, or on an item's page underneath (a run, a review).
  */
-export function SectionTabs({ allowed }: { allowed: (need?: string) => boolean }) {
+export function SectionTabs({ allowed, pluginsOn = true }: { allowed: (need?: string) => boolean; pluginsOn?: boolean }) {
   const pathname = usePathname();
-  const tabs = sectionTabs(pathname, allowed);
+  const tabs = sectionTabs(pathname, allowed, pluginsOn);
   if (!tabs) return null;
   return (
     <div className={`${pageWidthClass} mb-6`} data-testid="section-tabs">

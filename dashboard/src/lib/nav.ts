@@ -273,10 +273,13 @@ export function sectionFor(pathname: string | null | undefined, sections: NavSec
  * more than one the person can open and the path is one of them (not an
  * item's page underneath).
  */
-export function sectionTabs(pathname: string | null | undefined, allowed: (need?: string) => boolean): { section: NavSection; pages: NavPage[]; current: string } | null {
+export function sectionTabs(pathname: string | null | undefined, allowed: (need?: string) => boolean, pluginsOn = true): { section: NavSection; pages: NavPage[]; current: string } | null {
   const path = normalizePath(pathname);
   const section = sectionFor(path, NAV_SECTIONS);
   if (!section) return null;
+  // A section behind a flag that's off has no tabs, as it has no menu entry
+  // (the audit log opens on its own whatever the plugins flag).
+  if (section.flag === "plugins" && !pluginsOn) return null;
   const pages = visiblePages(section, allowed);
   if (pages.length < 2) return null;
   const current = pages.find((p) => normalizePath(p.href) === path);

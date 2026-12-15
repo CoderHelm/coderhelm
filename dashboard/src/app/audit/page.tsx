@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { pluginsApi, PluginError, type AuditEvent, type InstalledPlugin } from "@/lib/plugins";
-import { AuditList, PluginsGate } from "@/components/plugins";
+import { AuditList } from "@/components/plugins";
 import { RoleGuard } from "@/components/role-guard";
 import { Page, PageHeader } from "@/components/page";
 import { ListEmpty, ListError, ListSkeleton, LoadMore, useListParams } from "@/components/list";
@@ -10,7 +10,8 @@ import { Select } from "@/components/select";
 import { useShellBilling } from "@/components/billing/billing-shell";
 
 // The audit log: one stream of who or what triggered each plugin run, the
-// plugin version, every tool and its risk, approvals and results.
+// plugin version, every tool and its risk, approvals and results, and the
+// team's other recorded steps (local runs, agent decisions, setup, billing).
 
 const ACTIONS: { value: string; label: string }[] = [
   { value: "", label: "Everything" },
@@ -33,18 +34,19 @@ const ACTIONS: { value: string; label: string }[] = [
   { value: "local_run_fell_back", label: "Local runs moved to the cloud" },
   { value: "upload_refused", label: "Uploads refused" },
   { value: "run_token_call", label: "Run token calls" },
-  { value: "policy_changed", label: "Local run rules changed" },
+  { value: "local_runs_policy_changed", label: "Local run rules changed" },
 ];
 
+// The team's audit log, whatever its plugins flag: setup runs, billing,
+// support, local runs and agent decisions are here too, so it needs only
+// the permission to read it.
 export default function AuditPageGated() {
   return (
-    <PluginsGate title="Audit log">
-      <RoleGuard need="plugins.audit">
-        <Suspense fallback={<Page><PageHeader title="Audit log" /><div className="mt-8"><ListSkeleton rows={4} label="Loading the audit log" /></div></Page>}>
-          <AuditPage />
-        </Suspense>
-      </RoleGuard>
-    </PluginsGate>
+    <RoleGuard need="plugins.audit">
+      <Suspense fallback={<Page><PageHeader title="Audit log" /><div className="mt-8"><ListSkeleton rows={4} label="Loading the audit log" /></div></Page>}>
+        <AuditPage />
+      </Suspense>
+    </RoleGuard>
   );
 }
 
@@ -99,7 +101,7 @@ function AuditPage() {
   const filtered = !!params.plugin || !!params.action;
   return (
     <Page>
-      <PageHeader title="Audit log" lead="Every plugin step in one place: who or what started it, which version ran, each tool and how much it could do, who approved, and what happened." />
+      <PageHeader title="Audit log" lead="What happened on the team and who did it: plugin runs and approvals, local runs, agent decisions, setup runs and billing." />
       <div className="mt-8 flex flex-wrap items-end gap-3" data-testid="audit-filters">
         <div className="min-w-0">
           <label htmlFor="audit-plugin" className="mb-1.5 block text-sm font-semibold text-fg">

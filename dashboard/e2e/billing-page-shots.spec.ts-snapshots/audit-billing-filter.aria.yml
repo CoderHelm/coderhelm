@@ -11,7 +11,7 @@
         - link "Audit log":
           - /url: /audit/
   - heading "Audit log" [level=1]
-  - text: "Every plugin step in one place: who or what started it, which version ran, each tool and how much it could do, who approved, and what happened. Plugin"
+  - text: "What happened on the team and who did it: plugin runs and approvals, local runs, agent decisions, setup runs and billing. Plugin"
   - combobox "Plugin": All plugins
   - text: What happened
   - combobox "What happened": Billing

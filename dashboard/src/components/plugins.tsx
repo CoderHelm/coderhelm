@@ -2,23 +2,25 @@
 
 import { billingActionWords } from "@/lib/billing-audit";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { usePluginsFlag } from "@/hooks/use-plugins-flag";
+import { useState, type ReactNode } from "react";
+import { usePluginsFlagDetail, type PluginsFlag } from "@/hooks/use-plugins-flag";
 import { DRAFT_STATUS, RISK_ABOUT, RISK_LABEL, refusalText, RUN_STATUS, type AuditEvent, type DraftStatus, type Risk, type RunStatus } from "@/lib/plugins";
 import { Callout } from "./callout";
 import { RoleGuard } from "./role-guard";
-import { Chip, List, ListRow, ListSkeleton, type Tone } from "./list";
+import { Chip, List, ListError, ListRow, ListSkeleton, type Tone } from "./list";
 import { Page, PageHeader } from "./page";
-import { linkButton } from "./ui";
+import { buttonClass, linkButton } from "./ui";
 import { Code } from "./settings/code";
 
 /**
- * Renders a plugin page only when the team's `plugins` flag is on; otherwise
- * says so plainly. `title` names the page while it checks.
+ * Renders a plugin page only when the team's `plugins` flag is on. Off says
+ * so with who can turn it on (or the switch, for someone who may); a flag
+ * that couldn't be read is an error with a retry, never "off". `title`
+ * names the page while it checks.
  */
 export function PluginsGate({ title, need = "plugins.view", children }: { title: string; need?: string; children: ReactNode }) {
-  const flag = usePluginsFlag();
-  if (flag === "checking") {
+  const flag = usePluginsFlagDetail();
+  if (flag.state === "checking") {
     return (
       <Page>
         <PageHeader title={title} />
@@ -28,24 +30,72 @@ export function PluginsGate({ title, need = "plugins.view", children }: { title:
       </Page>
     );
   }
-  if (flag === "off") {
+  if (flag.state === "error") {
+    return (
+      <Page>
+        <PageHeader title={title} />
+        <div className="mt-6 max-w-xl" data-testid="plugins-flag-error">
+          <ListError title="We couldn't check whether plugins are on" onRetry={flag.retry}>
+            The check didn&rsquo;t answer, so nothing here is shown yet. Try again in a moment.
+          </ListError>
+        </div>
+      </Page>
+    );
+  }
+  if (flag.state === "off") {
     return (
       <Page>
         <PageHeader title={title} />
         <div className="mt-6 max-w-xl" data-testid="plugins-off">
-          <Callout title="Plugins are not turned on for this team">
-            <p>Plugins are being switched on team by team. Nothing here runs until then.</p>
-            <p className="pt-1">
-              <Link href="/" className={linkButton}>
-                Back to Runs
-              </Link>
-            </p>
-          </Callout>
+          <PluginsOff flag={flag} />
         </div>
       </Page>
     );
   }
   return <RoleGuard need={need}>{children}</RoleGuard>;
+}
+
+function PluginsOff({ flag }: { flag: PluginsFlag }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
+  const turnOn = async () => {
+    setBusy(true);
+    setFailed("");
+    try {
+      await flag.setOn(true);
+    } catch (e) {
+      setFailed(e instanceof Error ? e.message : "That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const where = flag.selfHosted ? "this organization" : "this team";
+  return (
+    <Callout title={`Plugins are off for ${where}`}>
+      {flag.canToggle ? (
+        <p>Turn them on to add plugin sources and install plugins. Nothing runs until an admin installs a plugin.</p>
+      ) : flag.selfHosted ? (
+        <p>The owner of this CoderHelm install can turn them on from this page.</p>
+      ) : (
+        <p>CoderHelm support turns plugins on for a team. Ask them if your team wants plugins.</p>
+      )}
+      {failed && (
+        <p className="pt-1 text-bad" role="alert">
+          {failed}
+        </p>
+      )}
+      <p className="flex flex-wrap items-center gap-3 pt-1">
+        {flag.canToggle && (
+          <button type="button" onClick={() => void turnOn()} disabled={busy} className={buttonClass("primary", "sm")} data-testid="plugins-turn-on">
+            {busy ? "Turning on" : "Turn plugins on"}
+          </button>
+        )}
+        <Link href="/" className={linkButton}>
+          Back to Runs
+        </Link>
+      </p>
+    </Callout>
+  );
 }
 
 const RISK_TONE: Record<Risk, Tone> = { read: "neutral", write: "waiting", consequential: "danger" };

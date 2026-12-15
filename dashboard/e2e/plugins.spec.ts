@@ -129,7 +129,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     if (p === "/api/setup") return json(route, { repos: [], new_recommendations: [], auto_setup_new_repos: false });
     if (p === "/api/support/badge") return json(route, { waiting: 0, queue_open: null });
     if (p === "/api/plugins/flag") return json(route, { enabled: db.flag });
-    if (!db.flag && (p.startsWith("/api/plugins/") || p === "/api/audit")) return refuse(route, 403, "flag_off", "Plugins are not turned on for this team.");
+    if (!db.flag && p.startsWith("/api/plugins/")) return refuse(route, 403, "flag_off", "Plugins are off for this team.");
 
     // MCP servers (Connections).
     if (p === "/api/plugins/catalog") {
@@ -320,15 +320,17 @@ async function shot(page: Page, name: string) {
 
 test.describe.configure({ mode: "parallel" });
 
-test("plugins off: the nav hides them and the pages say so", async ({ page }) => {
+test("plugins off: the nav hides them and the pages say so; the audit log still opens", async ({ page }) => {
   await mockApi(page, { flag: false });
   await page.goto("/plugins");
-  await expect(page.getByTestId("plugins-off")).toContainText("Plugins are not turned on for this team");
+  await expect(page.getByTestId("plugins-off")).toContainText("Plugins are off for this team");
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Plugins", exact: true })).toHaveCount(0);
   await page.goto("/plugins/review");
   await expect(page.getByTestId("plugins-off")).toBeVisible();
+  // The audit log is the team's whole log, not only plugin steps.
   await page.goto("/audit");
-  await expect(page.getByTestId("plugins-off")).toBeVisible();
+  await expect(page.getByTestId("audit-filters")).toBeVisible();
+  await expect(page.getByTestId("plugins-off")).toHaveCount(0);
 });
 
 test("plugins on: the nav shows Plugins, Review and the audit log", async ({ page }) => {
