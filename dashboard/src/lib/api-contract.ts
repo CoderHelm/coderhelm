@@ -72,3 +72,7 @@ export type VoyageForecastContract = None<Undocumented<import("./voyages").Forec
 export type VoyageItemDetailContract = None<Undocumented<import("./voyages").ItemDetail, "ItemDetail">>;
 export type VoyageCreateResultContract = None<Undocumented<import("./voyages").CreateResult, "CreateResult">>;
 export type VoyageReplanContract = None<Undocumented<import("./voyages").ReplanView, "ReplanView">>;
+// A plan turned into a voyage: where the voyage came from, and CoderHelm's suggestion on a big plan.
+export type VoyageMadeFromPlanContract = None<Undocumented<import("./voyages").MadeFromPlan, "MadeFromPlan">>;
+export type VoyageSuggestionContract = None<Undocumented<import("./voyages").VoyageSuggestion, "VoyageSuggestion">>;
+export type VoyageFromPlanContract = None<Undocumented<import("./voyages").FromPlan, "FromPlan">>;

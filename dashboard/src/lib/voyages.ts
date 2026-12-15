@@ -1300,6 +1300,14 @@ export interface VoyageTemplate {
   title: string;
 }
 
+/** CoderHelm's suggestion that a plan is too big for one run and would do better as a voyage, with the signals that said so. */
+export interface VoyageSuggestion {
+  /** The reason in plain words, naming what said so. */
+  reason: string;
+  /** The signals that fired: `tasks`, `repos`, `estimate`. */
+  signals: string[];
+}
+
 /** One wave of the parallel plan ("Days 2 to 3: 1.2, 1.3 and 3.3 at once"). */
 export interface Wave {
   /** Items. */

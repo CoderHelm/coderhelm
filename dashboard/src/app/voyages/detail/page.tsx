@@ -15,6 +15,7 @@ import { errorStatus } from "@/lib/api";
 import { tokenCount } from "@/lib/token-count";
 import { voyagesApi, type NeedsYou, type QuestionOption, type Settings, type Tracker, type Voyage } from "@/lib/voyages";
 import { HealthPill } from "../parts";
+import { MadeFromPlanLine } from "../from-plan";
 import { ForecastCard, Lanes, Milestones, NeedsYouSection, NotMergedYet, Rail, SinceYesterday } from "./overview";
 import { ItemPanel } from "./item-panel";
 import { SettingsTab } from "./settings-tab";
@@ -167,7 +168,14 @@ function VoyageDetail() {
   const tracker = v.settings.tracker;
   const epic = tracker?.jira && v.sync?.parent_key;
   const lead = (
-    <span className="max-sm:hidden" data-testid="voyage-lead">
+    <span data-testid="voyage-lead">
+      {v.made_from_plan ? (
+        <>
+          <MadeFromPlanLine from={v.made_from_plan} />
+          <span className="max-sm:hidden"> · </span>
+        </>
+      ) : null}
+      <span className="max-sm:hidden">
       {(v.repos ?? []).join(", ")} · {v.owner_name}
       {v.started_at ? ` · started ${onDay(v.started_at)}` : ""}
       {epic ? (
@@ -184,6 +192,7 @@ function VoyageDetail() {
         </>
       ) : null}
       {` · ${tokenCount(v.tokens ?? 0)} so far`}
+    </span>
     </span>
   );
 

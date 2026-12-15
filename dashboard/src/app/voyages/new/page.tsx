@@ -17,6 +17,7 @@ import { buttonClass } from "@/components/ui";
 import { voyagesApi, type Voyage } from "@/lib/voyages";
 import { Breakdown, type BreakdownTab } from "../breakdown/breakdown";
 import { HealthPill } from "../parts";
+import { MadeFromPlanLine } from "../from-plan";
 import { CreateStep } from "./create";
 import { SpecForm, TicketsForm } from "./describe";
 import { IdeaFlow } from "./idea";
@@ -214,7 +215,15 @@ function NewVoyage() {
   return (
     <Page testId="new-voyage">
       <PageHeader
-        eyebrow="New voyage · Review the breakdown"
+        eyebrow={
+          voyage.made_from_plan ? (
+            <>
+              New voyage · Review the breakdown · <MadeFromPlanLine from={voyage.made_from_plan} />
+            </>
+          ) : (
+            "New voyage · Review the breakdown"
+          )
+        }
         title={voyage.title}
         crumb={false}
         status={<HealthPill state="describing" />}

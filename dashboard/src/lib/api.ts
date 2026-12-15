@@ -4356,6 +4356,10 @@ export type FullPlan = Plan & {
   criteria?: PlanCriterion[];
   needs?: NeedsItem[];
   estimate?: PlanEstimate | null;
+  /** The voyage this plan became (the same id), when it became one. */
+  voyage_id?: string | null;
+  /** Set when the plan looks too big for one run: why, and which signals said so. */
+  voyage_suggestion?: import("./voyages").VoyageSuggestion | null;
 };
 
 export interface TaskTemplate {
