@@ -22,6 +22,12 @@ export const localRunsData: Handler = ({ method, path }) => {
       settings: { ...(m.settings as object), repos: [REPO], allowed_commands: { dev_mac: [{ shape: TOKEN, repo: REPO, note: TITLE, on: true }] } },
     };
   }
+  if (path === "/api/local-runs/plan") {
+    return {
+      run_id: "run_412", ticket: "ENG-142", repo: REPO, plan_version: TOKEN, summary: TITLE, rationale: TITLE,
+      deviations: [{ round: 1, task: TOKEN, change: `${TITLE} ${TOKEN}`, why: TOKEN, plan_version: TOKEN, at: "2026-01-14T10:00:00Z" }],
+    };
+  }
   if (path === "/api/local-runs/policy") return policy({ repos: [REPO], allowable_commands: [{ shape: TOKEN, repo: REPO, note: TITLE }] });
   if (path === "/api/local-runs/machines") return [wide(machine({ state: "not_ready", readiness: ["claude_too_old"] })), wide(machine({ device_id: "dev_2", state: "paused" }))];
   if (path.startsWith("/api/local-runs/enrol/")) {
