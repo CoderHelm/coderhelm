@@ -60,3 +60,15 @@ export type OverviewFileContract = None<Undocumented<OverviewFile, "OverviewFile
 // The checks the review ran on the change.
 export type SessionVerificationContract = None<Undocumented<SessionVerification, "SessionVerification">>;
 export type SessionCheckContract = None<Undocumented<SessionCheck, "SessionCheck">>;
+// Voyages: the list, one voyage, its items and the item panel, Create's answer
+// and a stuck item's replan page (src/lib/voyages.ts).
+export type VoyageListContract = None<Undocumented<import("./voyages").VoyageList, "VoyageList">>;
+export type VoyageSummaryContract = None<Undocumented<import("./voyages").VoyageSummary, "VoyageSummary">>;
+export type VoyageContract = None<Undocumented<import("./voyages").Voyage, "Voyage">>;
+export type VoyageItemContract = None<Undocumented<import("./voyages").Item, "Item">>;
+export type VoyageMilestoneContract = None<Undocumented<import("./voyages").Milestone, "Milestone">>;
+export type VoyageSettingsContract = None<Undocumented<import("./voyages").Settings, "Settings">>;
+export type VoyageForecastContract = None<Undocumented<import("./voyages").Forecast, "Forecast">>;
+export type VoyageItemDetailContract = None<Undocumented<import("./voyages").ItemDetail, "ItemDetail">>;
+export type VoyageCreateResultContract = None<Undocumented<import("./voyages").CreateResult, "CreateResult">>;
+export type VoyageReplanContract = None<Undocumented<import("./voyages").ReplanView, "ReplanView">>;
