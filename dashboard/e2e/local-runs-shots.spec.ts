@@ -52,9 +52,10 @@ for (const size of Object.keys(SIZES) as Size[]) {
     });
 
     test("your machine, control centre and fixes", async ({ page }) => {
-      const db = await mockLocal(page);
+      const db = await mockLocal(page, { push: true });
       await page.goto("/machine");
       await expect(page.getByTestId("control-centre")).toBeVisible();
+      if (size === "phone") await expect(page.getByTestId("phone-push")).toBeVisible();
       if (size === "phone") await shot(page, "machine-control-centre", size);
       db.me = me({ machines: [machine({ state: "not_ready", readiness: ["claude_signed_out"], repos: [{ repo: "acme/web", ready: false, code: "toolchain_missing", tool: "pnpm 9" }, { repo: "acme/api", ready: true }] }), LINUX] });
       await page.reload();
@@ -120,7 +121,7 @@ for (const size of Object.keys(SIZES) as Size[]) {
     });
 
     test("setup, admin, notifications, learning", async ({ page }) => {
-      await mockLocal(page);
+      await mockLocal(page, { push: true });
       await page.goto("/settings/local-runs");
       await expect(page.getByTestId("local-machine-row").first()).toBeVisible();
       await shot(page, "admin-local-runs", size);
@@ -129,6 +130,7 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await shot(page, "runner-settings", size);
       await page.goto("/settings/notifications");
       await expect(page.getByText("Quiet hours").first()).toBeVisible();
+      await expect(page.getByTestId("notify-health-push")).toBeVisible();
       await shot(page, "notification-settings", size);
       await page.goto("/learning?view=where");
       await expect(page.getByText("Local coder pool").first()).toBeVisible();
