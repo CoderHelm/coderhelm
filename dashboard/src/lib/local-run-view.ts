@@ -46,14 +46,15 @@ export type LocalRunState =
   | "uploading"
   | "checking"
   | "held_files"
-  | "refused";
+  | "refused"
+  | "taken_over";
 
 export const LOCAL_RUN_STATES: LocalRunState[] = [
   "awaiting_start", "planning", "offered", "waiting_machine", "queued", "running", "stalled", "needs_answer", "asleep",
   "moved_to_cloud", "woke_after_move", "cloud_to_local", "blocked_command", "missing_toolchain", "runner_too_old",
   "claude_signed_out", "repo_not_allowed", "device_removed", "team_paused", "plan_limit", "recheck_failed",
   "review_fixes", "ci_fix", "conflict", "finished", "closed_unmerged", "reverted", "reassigned", "not_set_up",
-  "uploading", "checking", "held_files", "refused",
+  "uploading", "checking", "held_files", "refused", "taken_over",
 ];
 
 export interface LocalEvent {
@@ -629,6 +630,19 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         stages: [P(), C("done", `${minutesShort(d.minutes)} on ${who}'s plan`), R("done", recheck(d)), PR("stop", "Merged, then reverted")],
         progress: null,
       };
+    case "taken_over":
+      return {
+        ...base,
+        pill: { label: "Taken over", tone: "muted" },
+        here: null,
+        outcome: {
+          tone: "waiting", headline: `${who} took this over`,
+          why: `${who} is finishing it in ${pronoun(who)} own Claude Code session, from its branch. CoderHelm writes nothing for it until it is handed back with Retry.`,
+          who: `Waiting for ${who}`, actions: [], extras: [],
+        },
+        stages: [P(), C("wait", `${who} finishes it`), R(), PR()],
+        progress: null,
+      };
     case "reassigned": {
       const to = d.reassigned?.to ?? "someone else";
       const toFirst = to.split(" ")[0];
@@ -918,6 +932,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
         : "moved_to_cloud";
       break;
     case "pushed": state = "finished"; break;
+    case "taken_over": state = "taken_over"; break;
     default:
       if (l.executor === "cloud") {
         state = l.route_reason === "policy_denied" ? "repo_not_allowed" : l.route_reason === "no_runner" ? "not_set_up" : l.route_reason === "runner_not_ready" ? "runner_too_old" : "cloud_to_local";

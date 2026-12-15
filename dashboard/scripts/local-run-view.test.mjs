@@ -57,6 +57,7 @@ const EXPECT = {
   uploading: ["Sending the work to CoderHelm", "Sending"],
   checking: ["Checking the work on CoderHelm", "Checking"],
   held_files: ["This change also edits a file the plan didn't name", "Needs you", { held: [{ path: "web/src/theme.css", message: "Not in the plan." }] }],
+  taken_over: ["Dana took this over", "Taken over"],
   refused: ["CoderHelm didn't accept this change", "Not accepted", { refused: [{ path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }],
 };
 

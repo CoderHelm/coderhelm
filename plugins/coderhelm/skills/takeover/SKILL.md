@@ -16,4 +16,4 @@ The run is `$ARGUMENTS`. If it is empty, ask which run (its id, its link, or the
    - If `git status --porcelain` shows changes, stop and ask the person to commit or stash them first.
    - `git fetch origin <branch>`, then `git switch <branch>` (or `git switch -c <branch> --track origin/<branch>` when it doesn't exist here). Never force anything.
 5. Call `get_plan` with the run for its plan and the reasons behind it, and `recall` with the ticket for the team's lessons about this work. Write `.coderhelm/plan.md` with these headings: Ticket (key, title, link), Why this plan (the rationale), Steps (each ticked when the run had done it), Decisions, Lessons, and What is left. Keep CoderHelm's words.
-6. Say what is left, and that `/coderhelm:implement` works the plan from here. When the person is done, they push to the same branch; `/coderhelm:handoff` gives the ticket back to CoderHelm if they want it to carry on.
+6. Say what is left, and that `/coderhelm:implement` works the plan from here. When the person is done, they push to the same branch. To give the run back to CoderHelm, `retry_run` with the run (or Retry on its page) starts it again.
