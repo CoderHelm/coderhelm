@@ -27,7 +27,7 @@ export default function ApprovePage() {
 
 function Loading() {
   return (
-    <Page className="[overflow-wrap:anywhere]" narrow>
+    <Page narrow>
       <div className="space-y-3" aria-busy="true" aria-label="Loading the plan">
         <Skeleton className="h-4 w-48" />
         <Skeleton className="h-7 w-64" />
@@ -88,7 +88,7 @@ function Approve() {
   if (state === "loading") return <Loading />;
 
   return (
-    <Page className="[overflow-wrap:anywhere]" narrow testId="approve-page">
+    <Page narrow testId="approve-page">
       <PageHeader title="Approve a plan" eyebrow={title || undefined} crumb={false} />
       {state === "none" && (
         <div className="mt-6">

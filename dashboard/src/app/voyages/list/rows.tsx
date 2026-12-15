@@ -66,22 +66,22 @@ function Row({
       <div className={`grid min-w-0 flex-1 gap-x-8 gap-y-3 ${COLS}`}>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={href} draggable={false} className={`rounded text-sm font-medium text-fg hover:underline underline-offset-4 after:absolute after:inset-0 ${focusRing}`}>
+            <Link href={href} draggable={false} className={`rounded text-sm font-medium text-fg [overflow-wrap:anywhere] hover:underline underline-offset-4 after:absolute after:inset-0 ${focusRing}`}>
               {v.title}
             </Link>
             <HealthPill state={v.state} health={v.health} />
           </div>
-          <p className="mt-1 text-xs text-fg-muted">
+          <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">
             {[v.owner_name, v.repos.join(", "), v.tracker_text].filter(Boolean).join(" · ")}
           </p>
           {v.needs.length > 0 && (
             <p className="mt-2 flex items-start gap-1.5 text-xs text-warn" data-testid="voyage-needs">
               <span aria-hidden="true" className="mt-0.5 inline-flex h-3 w-3 shrink-0 [&_svg]:h-full [&_svg]:w-full"><WarningIcon /></span>
-              <span>{v.needs.join(" · ")}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{v.needs.join(" · ")}</span>
             </p>
           )}
           {v.waits_on.map((w) => (
-            <p key={w} className="mt-1 text-xs text-fg-muted">{w}</p>
+            <p key={w} className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">{w}</p>
           ))}
         </div>
         <div className="min-w-0 self-center">
@@ -193,7 +193,7 @@ export function DoneRecently({ voyages }: { voyages: VoyageSummary[] }) {
         return (
           <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <div className="min-w-0">
-              <Link href={voyageHref(v.id, v.state)} className={`rounded text-sm font-medium text-fg hover:underline underline-offset-4 ${focusRing}`}>
+              <Link href={voyageHref(v.id, v.state)} className={`rounded text-sm font-medium text-fg [overflow-wrap:anywhere] hover:underline underline-offset-4 ${focusRing}`}>
                 {v.title}
               </Link>
               <p className="text-xs text-fg-muted">{[v.owner_name, v.repos.join(", "), what].filter(Boolean).join(" · ")}</p>

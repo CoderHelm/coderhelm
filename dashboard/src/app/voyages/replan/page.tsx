@@ -27,7 +27,7 @@ export default function ReplanPage() {
 
 function Loading() {
   return (
-    <Page className="[overflow-wrap:anywhere]" narrow>
+    <Page narrow>
       <div className="space-y-3" aria-busy="true" aria-label="Loading the replan">
         <Skeleton className="h-4 w-56" />
         <Skeleton className="h-7 w-72" />
@@ -79,7 +79,7 @@ function Replan() {
   const back = `/voyages/detail?id=${encodeURIComponent(id)}`;
   if (error) {
     return (
-      <Page className="[overflow-wrap:anywhere]" narrow>
+      <Page narrow>
         <PageHeader title="Replan" crumb={false} />
         <div className="mt-6">
           <Callout variant="error" title="The replan didn’t load" actions={id ? <Link href={back} className={buttonClass("secondary", "sm")}>Back to the voyage</Link> : undefined}>
@@ -111,7 +111,7 @@ function Replan() {
   };
 
   return (
-    <Page className="[overflow-wrap:anywhere]" narrow testId="replan-page">
+    <Page narrow testId="replan-page">
       <PageHeader
         title={title}
         crumb={false}

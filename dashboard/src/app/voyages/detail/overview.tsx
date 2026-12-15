@@ -352,10 +352,10 @@ function EventRow({ e }: { e: Event }) {
       <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${EVENT_DOT[e.kind] ?? "bg-line-strong"}`} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-sm text-fg">{e.title}</p>
+          <p className="min-w-0 text-sm text-fg [overflow-wrap:anywhere]">{e.title}</p>
           <span className="shrink-0 text-xs text-fg-muted text-numeric sm:hidden">{time}</span>
         </div>
-        {e.detail && <p className="text-xs text-fg-muted">{e.detail}</p>}
+        {e.detail && <p className="text-xs text-fg-muted [overflow-wrap:anywhere]">{e.detail}</p>}
         {/* On a phone the chip drops below the words, so they keep the width. */}
         {e.runner && (
           <div className="mt-1.5 sm:hidden" data-testid="since-chip-below">

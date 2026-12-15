@@ -41,7 +41,7 @@ export default function VoyagesPage() {
 
 function ListSkeleton() {
   return (
-    <Page className="[overflow-wrap:anywhere]">
+    <Page>
       <PageHeader title="Voyages" lead={LEAD} />
       <div className="mt-6 space-y-3" aria-busy="true">
         <Skeleton className="h-24 w-full" />
@@ -106,7 +106,7 @@ function Voyages() {
   ) : undefined;
 
   return (
-    <Page className="[overflow-wrap:anywhere]" testId="voyages-page">
+    <Page testId="voyages-page">
       <PageHeader title="Voyages" lead={empty ? undefined : LEAD} actions={actions} />
       {error && (
         <div className="mt-6">
