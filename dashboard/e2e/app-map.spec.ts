@@ -351,7 +351,7 @@ test.describe("App map", () => {
     await page.goto("/analytics/");
     await expect(page.getByTestId("section-tabs")).toBeVisible();
     await expect(page.getByTestId("section-tabs")).not.toContainText("App map");
-    // Its own entry, beside Chat and Knowledge, marked current on its page.
+    // Its own entry, first in Know your app before Knowledge, marked current on its page.
     await page.goto("/app-map/");
     await expect(page.getByRole("heading", { name: "App map", level: 1 })).toBeVisible();
     const nav = page.getByTestId("main-nav");
@@ -360,7 +360,7 @@ test.describe("App map", () => {
     await expect(link).toHaveAttribute("aria-current", "page");
     const names = await nav.getByRole("link").allInnerTexts();
     const i = names.findIndex((n) => n.trim() === "App map");
-    expect(names[i - 1]?.trim()).toBe("Knowledge");
+    expect(names[i + 1]?.trim()).toBe("Knowledge");
     await expect(page.getByTestId("section-tabs")).toHaveCount(0);
     await shot(page, "app-map-menu-desktop");
     // The palette finds it by name.

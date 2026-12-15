@@ -37,14 +37,14 @@ async function open(page: Page, state: CourseState = "scrum", opts: CourseOpts =
 
 test.describe.configure({ mode: "parallel" });
 
-test("Navigator is in the menu, after For you and Your machine", async ({ page }) => {
+test("Navigator is in the menu, right after For you", async ({ page }) => {
   await open(page);
   const nav = page.getByTestId("main-nav");
   // The menu is drawn after the shell knows the person's role: wait for it, then compare.
   await expect(nav.getByRole("link", { name: "Navigator" })).toBeVisible();
   await expect
     .poll(async () => (await nav.getByRole("link").allInnerTexts()).slice(0, 4).map((n) => n.trim()))
-    .toEqual(["For you", "Your machine", "Navigator", "Runs"]);
+    .toEqual(["For you", "Navigator", "Chat", "Runs"]);
   await expect(nav.getByRole("link", { name: "Navigator" })).toHaveAttribute("aria-current", "page");
 });
 

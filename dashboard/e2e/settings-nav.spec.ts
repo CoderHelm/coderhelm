@@ -113,7 +113,7 @@ test("Back returns to the page you came from, and so does Escape", async ({ page
   // Into Settings from the app's own menu: the way back keeps the page's query.
   await page.goto("/navigator?view=board");
   await remembered(page, "/navigator");
-  await page.getByTestId("main-nav").getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByTestId("main-nav-pinned").getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/?$/);
   await menu(page).getByRole("link", { name: "Pull requests and plans" }).click();
   await expect(page).toHaveURL(/\/settings\/workflow\/?$/);

@@ -481,4 +481,10 @@ test("docs pictures of the list, a pull request open and one repository", async 
   await expect(page.getByTestId("prs-scope-picker")).toContainText("web");
   await expect(page.getByTestId("pr-row").first()).toBeVisible();
   await take("prs-repo");
+  // The repo picker open on the List.
+  await page.goto("/prs");
+  await expect(page.getByTestId("pr-row").first()).toBeVisible();
+  await page.getByTestId("prs-scope-picker").click();
+  await expect(page.getByRole("option", { name: "acme/web" })).toBeVisible();
+  await take("prs-scope");
 });
