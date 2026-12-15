@@ -142,33 +142,6 @@ A run on your machine works in **its own copy** of the repo, never your checkout
 - It can't push to GitHub. Your machine sends the work to CoderHelm, which checks it again in a clean copy and pushes it as CoderHelm's GitHub App, with you as the author.
 - Through CoderHelm, with your own permissions, it can read the app map, code search, your team's knowledge, your team's rules and the plan.
 
-### What a run knows, and what it can ask for
-
-A run on your machine starts with what CoderHelm's cloud agents start with, so its work is as informed:
-
-- **The plan and its reasons**: the tasks with their files, the approach, why the planner chose it and what it rejected, the decisions people made on the ticket, and one plan version that the reviewer checks against too. Follow-up rounds keep the same plan, with finished tasks marked.
-- **What the team learned**: up to six lessons from earlier pull requests, what the likely reviewers keep asking for, the team's always-apply skills, and up to eight of the repository's memories. A memory counts as used only once your machine receives it.
-- **What the change reaches**: from the App map, the callers in other repositories, screens and tables the plan's files touch. Only repositories you can read on GitHub are named.
-
-Everything in it is marked as data, not instructions, and capped in size. When the run needs more, it asks CoderHelm:
-
-| Tool | What it gives |
-| --- | --- |
-| `get_plan`, `get_decisions` | The plan and the ticket's decisions as CoderHelm holds them now |
-| `recall` | More of the repository's memories for a question |
-| `list_skills`, `get_skill` | The team's skills |
-| `map_overview` and the map tools | The app around the change |
-| `navigator_item` | What this ticket waits on, and what waits on it |
-| `ask_coderhelm` | A question for CoderHelm's Chat, on your team's token budget: 5 a round |
-| `deviate` | A note that the run left the plan, and why; the run page and the reviewer read it |
-| `propose_memory` | A suggestion for the team's memory (see below) |
-
-Each answer is checked against your access when it is asked, never cached on your machine, and written to the team's audit log. Code in another repository is readable only when the plan's change reaches it and you can read that repository on GitHub. The same tools work in your own Claude session through CoderHelm's MCP server, with your own access.
-
-### Memory suggestions from a run
-
-A run on your machine never writes the team's memory. It can only **suggest** something the next run should know, such as "the integration tests need Redis 7" or "this test is flaky". A suggestion that repeats the ticket, a comment or a CI log is dropped, so words planted in a comment can't become a memory. A suggestion becomes a memory when CoderHelm sees it hold up: the pull request merged and stayed, and a second run found the same thing. Until then nobody's runs use it. Admins can also keep or dismiss suggestions on the **Memory** page.
-
 **These stay on CoderHelm and are never sent to your machine:** credentials and keys, live database connections and log connections.
 
 **What your machine sends CoderHelm:** short progress summaries built from what Claude does (task done, files edited, test counts, tokens used), never Claude's own words, and the change itself. Claude sessions are never saved: when a run ends, nothing of the session is left on your machine or sent anywhere.
