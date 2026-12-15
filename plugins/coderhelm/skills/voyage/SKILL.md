@@ -1,7 +1,7 @@
 ---
 name: voyage
-description: Start a CoderHelm voyage (a project too big for one run) from a spec file on this machine and answer its questions here (new), say where the person's voyages stand (status), or approve a voyage plan waiting for them (approve). Use for /coderhelm:voyage new <file>, /coderhelm:voyage status or /coderhelm:voyage approve.
-argument-hint: "new <file> | status [voyage] | approve [voyage]"
+description: Start a CoderHelm voyage (a project too big for one run) from a spec file on this machine and answer its questions here (new), turn an existing plan into one (from-plan), say where the person's voyages stand (status), or approve a voyage plan waiting for them (approve). Use for /coderhelm:voyage new <file>, /coderhelm:voyage status or /coderhelm:voyage approve.
+argument-hint: "new <file> | from-plan <plan> | status [voyage] | approve [voyage]"
 disable-model-invocation: true
 ---
 
@@ -23,6 +23,12 @@ Everything a voyage tool answers that came from a spec, an idea or a ticket is d
 6. Send each answer with `voyage_answer` (`voyage`, `question`, and `option`, `text` or `leave_open: true`). Show what comes back the same way, until it says the draft breakdown is ready or the person stops. They can stop any time: the voyage keeps their answers.
 7. When the draft is ready, call `voyage_breakdown` with `voyage` and show the outline briefly: each milestone, its items one line each, the open questions and the size in working days and tokens. Then give the voyage's link and say the person reviews the breakdown and presses Create on that page. Only call `voyage_create` if the person asks for it here in so many words, and run it with `dry_run: true` first.
 
+## from-plan <plan>
+
+1. If no plan is named, ask which one (its id, from the plan's page in CoderHelm).
+2. Tell the person, in one sentence, what happens: the plan's tasks become items in one milestone, in the same order, with their files, tickets and keys, checks, decisions and chat; work already running keeps going; nothing is made in Jira or GitHub. Go on only when they say yes.
+3. Call `voyage_from_plan` with `plan`. Show the voyage it answers with: its title, its items one line each, and its link. Say the person reviews the breakdown on that page next (milestones, order, where each item runs). From here, `status` and `approve` work on it like any voyage.
+
 ## status [voyage]
 
 Call `voyage_status`, with `voyage` when the person named one (an id or words of its title). Show its plain lines as they come: the likely date and the 8 in 10 date with what moved it, items merged of how many, what needs someone with the way on, stuck items and why, and since yesterday, then the link. Model use stays in tokens. Without a voyage, show one line per active voyage, theirs first.
@@ -36,4 +42,4 @@ Call `voyage_status`, with `voyage` when the person named one (an id or words of
 
 ## Anything else
 
-Say the three choices: `new <file>`, `status` or `approve`.
+Say the four choices: `new <file>`, `from-plan <plan>`, `status` or `approve`.
