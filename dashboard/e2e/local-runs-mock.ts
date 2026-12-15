@@ -165,6 +165,7 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "held-files": { local: runLocal({ state: "held_files", progress: progress(5, null, 2), gate: [{ code: "out_of_scope", path: "web/src/theme.css", message: "The plan didn't name this file." }] }) },
   "refused": { local: runLocal({ state: "refused", progress: progress(5, null, 2), gate: [{ code: "refused_path", path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }) },
   "r25-finished": { local: runLocal({ state: "pushed", progress: progress(5, null, 9), trust: "verified_on_coderhelm" }), run: { status: "completed", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
+  "taken-over": { local: runLocal({ state: "taken_over", progress: progress(2, null, 3) }), run: { status: "needs_input", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
   "r29-not-set-up": { local: runLocal({ executor: "cloud", route_reason: "no_runner", state: undefined, machine_name: "", progress: [] }), me: { machines: [], queue: [], recent: [], stats: null } },
 };
 
