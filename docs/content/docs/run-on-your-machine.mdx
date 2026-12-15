@@ -105,7 +105,7 @@ If your laptop is asleep or off when a ticket is ready, you choose what happens.
 | **CoderHelm's cloud right away** | The ticket never waits for this machine. |
 | **Wait for the laptop** | Nothing runs until the laptop is back, up to your team's longest wait (16 hours by default), so nothing waits forever. |
 
-Each machine has its own choice. Your notification settings add **When my machine is closed**: run in the cloud, hold until the machine is back, or hold until a set time, then the cloud.
+Each machine has its own choice.
 
 If a machine stops reporting while it holds a run, the run moves to the cloud after the wait and the machine deletes its copy of that run's work. A machine that restarts in the middle of a run doesn't pick it up again: what was left goes to the cloud.
 
@@ -115,7 +115,24 @@ With **Ask before each start** on, your machine asks before it starts a ticket. 
 
 ## Notifications
 
-CoderHelm tells you when a plan is ready to approve, a run needs your answer, a pull request is ready, review findings are fixed, your Claude plan hits its limit, or a run stopped. Choose each moment's channels in **Settings**, **Your account**: your machine's notifications, your phone, email, or only the daily digest. Quiet hours hold everything but what you mark urgent until the digest. A notification never approves anything by itself; it opens the page where you decide. Lock screens show only the ticket key.
+CoderHelm tells you once about each change on a run that started on your machine: the plan is ready, a run needs your answer, your machine asks before it starts a ticket, a run started, the pull request is open, review findings or a failed check are being fixed, a fix was pushed, your machine is off while work waits for it, your Claude plan hit its limit, a run moved to the cloud, or a run stopped. The same change told twice, such as a question and the pause that waits for it, is still one message.
+
+In **Settings**, **Notifications** you choose where each one reaches you:
+
+- **Desktop**: a notification on each of your machines that is on. Clicking it opens the run in CoderHelm, signed in. Lock screens show only the ticket key and a fixed phrase. If no machine shows a notification within 10 minutes, CoderHelm marks it undelivered and, for a plan, a question, a waiting machine or a plan limit, emails it instead.
+- **Phone**: a notification on your phone, or on any browser where you turned them on. On an iPhone or iPad (iOS 16.4 and later), add CoderHelm to your Home Screen first: open **Your machine** on the phone, tap Share, then Add to Home Screen, open CoderHelm from there and tap **Turn on**. On Android and on a computer's browser, **Turn on** is enough. A tap opens the run, signed in. A phone that drops CoderHelm's notifications is forgotten on the next one sent.
+- **Email**: one email for that moment. Each email has its own unsubscribe link, which turns off email for that moment only.
+- **Digest**: one email a day, at the time you pick, with everything that wasn't sent on its own. It is skipped when there is nothing.
+
+**Where you get them** shows each channel's last delivery and, when one failed, why: for example a machine where notifications are turned off for CoderHelm. **Send a test** sends one now, so you can check a machine or an address.
+
+**Quiet hours** hold everything but urgent moments, the ones someone is blocked on. What they hold goes to your digest, or, with the digest off, arrives when quiet hours end; nothing is dropped. Your time zone is taken from your browser the first time you open the page, and you can change it there.
+
+A notification never approves or answers anything by itself; it opens the page where you decide. A notification carries only the ticket key, fixed words and the link, never the ticket's text or code. Slack messages to you aren't sent, so they aren't offered.
+
+On a Mac, a click opens the run when the CoderHelm notification helper or `terminal-notifier` is installed; with neither, notifications still show, without the click. On Linux, CoderHelm uses `notify-send` from your desktop session.
+
+![Notifications: each channel's last delivery with Send a test, which moments go to desktop, email or the digest, quiet hours with a time zone, and the daily digest](/images/local-runs/notifications.png)
 
 ## What a run can reach, and what never leaves CoderHelm
 

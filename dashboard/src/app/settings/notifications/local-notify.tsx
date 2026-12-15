@@ -268,7 +268,7 @@ export function LocalNotifySettings() {
       <SettingsSection id="when" title="When">
         <SettingsRow
           label="Quiet hours"
-          help={`Nothing but urgent moments between these times. Urgent ones are the ones someone is blocked on. What waits goes to the digest, or comes when quiet hours end.`}
+          help="Nothing but urgent moments between these times. Urgent ones are the ones someone is blocked on."
           control={(ids) => (
             <div className="flex flex-wrap items-center gap-2">
               <Switch id={ids.inputId} labelledBy={ids.labelId} checked={n.quiet.on} disabled={saving} onChange={(on) => void save({ ...n, quiet: { ...n.quiet, on } }, "Quiet hours")} />
