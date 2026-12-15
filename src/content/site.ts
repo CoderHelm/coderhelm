@@ -209,6 +209,34 @@ const home: Page = {
       ],
     },
     {
+      id: "voyages",
+      heading: "Projects too big for one run",
+      blocks: [
+        {
+          type: "p",
+          text: "A voyage starts from an idea, a spec or the tickets you have. CoderHelm reads your code first, asks only what it can't find out, and breaks the work into milestones and items you review before anything is made. Then it runs them in order and tells you when it is likely done.",
+        },
+        {
+          type: "list",
+          items: [
+            "Tickets in Jira, GitHub Issues, both or neither, chosen for each voyage and each item, and switched later without deleting anything.",
+            "Each item runs in CoderHelm's cloud, on its assignee's own machine, or with a person by hand, in the order its rules set.",
+            "A likely date and an 8 in 10 date, what moved them, what needs you and what is stuck, with the ways on.",
+          ],
+        },
+        {
+          type: "actions",
+          items: [{ label: "Read the docs", href: `${SITE.docsUrl}/getting-started/voyages/` }],
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "A voyage, as it runs", text: "Saved addresses at checkout for team acme: likely done Tuesday 22 December, a question and a stuck item waiting on a person, and what the cloud, a laptop and a person are working on now.", href: `${SITE.docsUrl}/getting-started/voyages/`, shot: "homeVoyage" },
+          ],
+        },
+      ],
+    },
+    {
       id: "rewards",
       heading: "Rewards: more budget for what delivers",
       blocks: [

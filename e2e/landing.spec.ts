@@ -18,6 +18,7 @@ for (const width of widths) {
         "What the platform does",
         "Every open pull request, and whose turn it is",
         "Your sprint in order, and what is stuck",
+        "Projects too big for one run",
         "Rewards: more budget for what delivers",
         "You decide what it spends",
         "From ticket to pull request",

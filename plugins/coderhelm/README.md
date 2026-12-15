@@ -1,6 +1,6 @@
 # CoderHelm for Claude Code
 
-Your team's CoderHelm in Claude Code: what to do next, a ticket's plan, what a change reaches across your repositories, reviews, handoffs and your team's rules. It also includes the runner that runs the tickets you give to CoderHelm on this machine, in your own Claude Code.
+Your team's CoderHelm in Claude Code: what to do next, a ticket's plan, what a change reaches across your repositories, reviews, handoffs, voyages and your team's rules. It also includes the runner that runs the tickets you give to CoderHelm on this machine, in your own Claude Code.
 
 ## Install
 
@@ -25,6 +25,7 @@ On a self-hosted install, set the plugin's **CoderHelm MCP address** to `https:/
 | `/coderhelm:rule` | Keeps a rule for every CoderHelm agent. |
 | `/coderhelm:map` | Used by Claude by itself before it changes shared code. |
 | `/coderhelm:runner install` or `status` | Sets this machine up to run your tickets, or says what it runs now. |
+| `/coderhelm:voyage new spec.md` | Starts a voyage from a spec on this machine and asks its questions here. `status` says where your voyages stand; `approve` approves a plan waiting for you. |
 
 The helpers `coderhelm-planner` and `coderhelm-explainer` only read.
 

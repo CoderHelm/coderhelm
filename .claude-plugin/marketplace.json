@@ -6,7 +6,7 @@
     {
       "name": "coderhelm",
       "source": "./plugins/coderhelm",
-      "description": "CoderHelm's MCP server, skills for your next step, a ticket's plan, reviews and handoffs, read-only helpers, and the runner for local runs.",
+      "description": "CoderHelm's MCP server, skills for your next step, a ticket's plan, reviews, handoffs and voyages, read-only helpers, and the runner for local runs.",
       "category": "development"
     }
   ]

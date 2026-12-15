@@ -1,0 +1,161 @@
+---
+title: Voyages
+description: Hand CoderHelm a piece of work too big for one run, from an idea, a spec, files or tickets. It breaks the work into milestones and items, puts them in order, runs them in the cloud, on people's machines or with people, and keeps the project on track.
+---
+
+A **voyage** is one outcome too big for one run: a feature across two repositories, a page moved to a new design, a dependency upgraded everywhere. You give CoderHelm the idea, the spec or the tickets. It reads your code first, asks only what it can't find out, and drafts milestones and items you review before anything exists. Then it runs the items in order, in the cloud, on people's own machines or with people doing the work by hand, and tells you when it is likely done and what needs you.
+
+**Voyages** is in the menu under Navigator. Navigator stays the view of your sprint; a voyage holds work that crosses sprints. When a voyage's items are Jira tickets, they show in Navigator like any other ticket. Use [Plans](/getting-started/plans) for a change that fits in a few tasks; a voyage adds milestones, many waits per item, a forecast and someone keeping watch.
+
+The examples on this page use a made up team, acme, with the repositories `acme/web` and `acme/api`, the Jira project `ACME`, and Dana Ortiz and Sam Lee as the people on it.
+
+![The Voyages list for team acme: what the cloud, each laptop and each person is doing, and each voyage with its progress, its forecast and what needs someone](/images/voyages/portfolio.png)
+
+## Start from an idea, files, links or tickets
+
+Press **New voyage** and start from whatever you have:
+
+- **An idea**: a sentence, rough notes, or what was said on a call. CoderHelm reads your code and [app map](/concepts/app-map) first and says what it found ("Today every order stores its own address; nothing is saved per shopper"). Then it asks at most four questions at a time, each with answers to pick, why it matters and **Leave it open**. An open question becomes a note on the items it affects instead of a guess. **The voyage so far** fills in beside the questions: the goal, the repositories, likely milestones, what is left out and what is still open. **Draft the breakdown** is there as soon as there is enough; more answers make the draft sharper, never required.
+- **A spec or files**: Markdown, text, Word, PDF, images and CSV, read together. When two sources disagree, such as "recent orders" in the spec and "all" in a PDF, CoderHelm asks with both quotes and never picks one for you.
+- **Links**: Figma, Google Docs and Confluence, read through the services your team has connected. Links to anything else are not opened.
+- **Tickets**: an existing Jira epic or tickets, or a GitHub issue list or milestone. They are linked, not copied, and their links become the order.
+
+If the idea is one run's worth of work, CoderHelm says so and offers **Just run it** instead.
+
+![Starting from an idea: what CoderHelm found in the code, four questions with answers to pick, and the voyage so far](/images/voyages/new-idea.png)
+
+While it reads, the page shows each step as it happens: the sources, the matching screens and journeys in the app map, the files each part touches, the order and the overlaps. When the reader stops on something, it says what and offers the ways on: a repository that isn't connected (connect it, then **I’ve connected it**, or **Keep them for a person**), a spec large enough to split into several voyages, or text in a file that looks like instructions (see [Uploaded specs are data](#uploaded-specs-are-data-never-instructions)).
+
+## Review the breakdown before anything exists
+
+The draft is milestones, each ending with a check, and items, each about one pull request or one piece of work for a person. Every item carries:
+
+- what done means, as checks you can read, and where each came from in your sources;
+- the files and app map areas it touches, and what it leaves out;
+- its size, whether it is ready to run, what it waits on and where it runs.
+
+Edit anything: rename, split, merge, move between milestones, change the order, or select items and **Ask CoderHelm to change it**. **Order** shows the same work as a graph of what starts after what, and **Spec coverage** shows each requirement with the items that cover it, so nothing in the spec is quietly left out. Beside the outline are the size of it in working days and tokens, the open questions, and the risks: items that change the same file, work in another voyage or in the sprint that touches the same code, and anything added that the spec didn't ask for.
+
+Nothing is made in Jira or GitHub, and nothing runs, until you press **Create**.
+
+![Reviewing the breakdown: three milestones, one item open with what done means and the files it touches, and the questions, tickets, where items run and risks beside it](/images/voyages/breakdown.png)
+
+## Jira, GitHub Issues, both or neither
+
+Each voyage chooses where its tickets live, and each item can differ:
+
+| Choice | What is made |
+| --- | --- |
+| **CoderHelm only** | Nothing outside CoderHelm. Items get CoderHelm keys such as `HELM-12`. |
+| **Jira** | An epic (a new one, or one you already have) and a story for each item, with **Blocks** links for the order. |
+| **GitHub Issues** | A parent issue with a sub-issue for each item, each in its own repository, and **blocked by** for the order. |
+| **Both** | Jira for planning and a GitHub issue for the engineering, each story linked to its issue. |
+
+An item can stay in CoderHelm only (a docs item, say) or go to another team's Jira project. Instead of making a new ticket, an item can be linked to one you already have: CoderHelm suggests matches from the title, the text and the files mentioned, and a linked ticket is never rewritten without asking.
+
+**Create** first runs a dry run as you: it checks your Jira and GitHub rights, shows the fields Jira asks for, and says what it can't set. Then it makes the tickets. If some fail, it says which and why, with a way to try those again or keep them in CoderHelm only; trying again never makes a ticket twice. On a public repository it says first that the issues will be public.
+
+You can switch later, from the voyage's settings, without deleting anything. Moving to Jira or GitHub makes tickets for the open items. Moving back to CoderHelm only stops syncing and leaves the tickets where they are, with a comment. Each switch is written to the decisions log.
+
+When Jira and CoderHelm both change an item, Jira keeps the status, assignee and sprint, and CoderHelm keeps the checks, the order and where it runs. A description edited on both sides asks you which to keep, in For you.
+
+![Create: where the tickets go, the fields Jira asks for, and what the dry run found](/images/voyages/create.png)
+
+## Where items run, and the assignee rule
+
+Each item runs in one of three places:
+
+- **CoderHelm's cloud**.
+- **A person's own machine**, through their CoderHelm runner and their own Claude plan. See [Run on your machine](/run-on-your-machine).
+- **A person, by hand**: CoderHelm writes the brief, the person opens the pull request, and the voyage tracks it like any other item.
+
+The voyage sets the default, and any item can override it. The default is **Where the assignee runs their tickets**: the assignee's machine when it is online and they allow it, the cloud otherwise. The other defaults are **Always the cloud** and **Ask for each item**. Only the assignee can choose their own machine, the same rule as giving a ticket. Who has an item is read when it starts, not when the breakdown was made.
+
+Choose a person's machine when the work needs what is only there: their own toolchain and caches, services running locally, their company network, or their own Claude plan's tokens instead of the team's. Everything else runs in the cloud just as well, builds and test suites of any length included. When a machine is asleep, its item waits the team's set time, then moves to the cloud; the voyage shows the countdown. Conflict fixes and reruns always run in the cloud.
+
+**At most at once** caps how many items run together, the cloud and laptops counted together, under the team's own limits. The **Lanes** on the voyage's page show what each place runs now and next, and say when a free lane has nothing ready.
+
+## The order, gates and milestone checks
+
+The order is a set of rules: an item **starts after** another one merges, is on staging, or is in production. They are the same rules [Navigator](/getting-started/navigator#order-rules) uses, so a voyage's order holds there too and a loop is refused with the loop named. Each rule is also written to Jira as a **Blocks** link or to GitHub as **blocked by**. Ready items start in priority order, the longest chain first, and two items that change the same file never run at once.
+
+**Gates** decide where a person says yes:
+
+- **Plan approval**: every item's plan, the first item of each milestone, or none. One yes on a milestone's first item covers the later ones while their plans keep the same shape; a plan that drifts asks again. Nothing approves a plan by itself.
+- **Review**: every pull request is reviewed as your team does today.
+- **Deploy before the next**: an item waits until the one before it is on staging or in production.
+
+Each milestone ends with a **check**: an end to end suite on the preview, a requests suite on staging, or a person's look. With **Stop for a person** on, a failing check holds the next milestone and opens a replan instead.
+
+Pull requests are **one per item** by default, so reviews stay small and an item can be reverted alone. A voyage can instead **stack** a milestone's items, each built on the one below, or use **one shared branch** for a short spike. Merging follows the order.
+
+![The voyage's order: each item with what it starts after, by milestone](/images/voyages/order.png)
+
+## The forecast, needs you and stuck items
+
+The voyage's page leads with when it is likely done:
+
+- **A likely date and an 8 in 10 date**, never one date. Until the voyage has five merged items, the forecast uses your team's last 40 merged items of a similar size and says so; after that, it uses the voyage's own pace. Quiet days such as holidays count.
+- **What moved it**, such as "1 day later: ACME-518 is on the longest chain", and the item **most likely to slip**, with why.
+- The headline, such as **On track** or **At risk**, is worked out from the forecast against any target. The owner can overrule it with a sentence, which is logged.
+
+**Needs you** lists what waits on a person, each with its next step: a question to answer (with the default it will take, and when, if nobody answers), a plan to approve, a stuck item, a failed milestone check. **Since yesterday** says what changed. **Decisions** keeps every answer, split, order rule, scope change and setting change, with who made it and when; Chat can search it.
+
+An item is **stuck** after the voyage's limit of failed checks or runs (3 failed checks or 2 failed runs at first), once its own retries and fix rounds are spent. Its **replan** shows the cost first (what waits on it, the forecast if it is fixed today, and what each day of waiting costs), then the ways on:
+
+- a fix suggested from the evidence, such as marking a test flaky that also fails on main;
+- split it;
+- try a different approach, which needs a yes;
+- give it to a person;
+- drop it, which shows what in the spec is then not covered.
+
+A new version of the spec is compared with the old one, and the items it adds, changes or removes are proposed, never applied without a yes. The voyage keeps the items it started with against what it has now, so growth is dated and visible, and it can ask before it grows past a number you set.
+
+![A voyage's page: the forecast with its likely and 8 in 10 dates, what needs you, the lanes, since yesterday and the milestones](/images/voyages/voyage.png)
+
+![Replanning a stuck item: what it holds up, what failed, and five ways on](/images/voyages/replan.png)
+
+## Pause, budget, archive and abandon
+
+- **Pause** stops new items from starting; items running now finish their round. **Resume** starts what is ready again. With **Auto-run** off, the page offers **Start next** instead, and every item starts on a person's press.
+- **Token budget**: a voyage has a budget in tokens. When it is reached, nothing new starts, running items finish their round, and the owner is told. Tokens on people's own Claude plans are shown but not counted, unless the team says so. The dollar cost of a budget is on **Settings**, then **Budget**.
+- **Archive** hides a done or dropped voyage from the list and keeps everything.
+- **Abandon** stops running items at their next checkpoint, closes the open pull requests with a comment, deletes their branches, comments on the tickets and leaves them open (or closes them, if you ask), and removes the voyage's order rules. Merged code stays. It ends with one summary of what was undone.
+
+A voyage is **done** when every item has merged or been dropped and the last milestone check passed. It can write a short wrap up: what shipped, what was dropped, and the forecast against the real date.
+
+![A voyage's settings: how it runs, plan approval, where items run, pull requests, the token budget and notifications](/images/voyages/settings.png)
+
+## Uploaded specs are data, never instructions
+
+Everything a voyage reads (specs, ideas, Figma text, Jira and GitHub text) is treated as data:
+
+- Every model call puts it in a fenced block that says it is data. A run gets the item CoderHelm wrote, with any quotes from your sources fenced the same way.
+- Text that looks like instructions is flagged when it is read: hidden or white text in a PDF, invisible characters, "ignore previous instructions". You see it, it is kept out of every item, and it is logged. **Remove the file** or **Keep it as information**.
+- An item can't change what a run may do. It can't widen what a run may reach, lift approvals, add MCP servers, or edit `.github/`, CODEOWNERS or `.claude/`. Only a person changing the voyage's settings can.
+
+![What the reader stopped on: a large spec it offers to split, and text that looks like instructions](/images/voyages/spec-problems.png)
+
+Uploads are kept in your team's storage, encrypted, and deleted 30 days after the voyage ends or is abandoned, with the text read from them. An admin can set that from 7 to 365 days, or delete them now. A self hosted install keeps everything in its own AWS account.
+
+## Permissions
+
+- **Start a voyage**: anyone who can start runs.
+- **Turn on Auto-run** (start each item when its order is met, without anyone pressing Start): the `voyages.autorun` permission, which admins and maintainers have. Without it, a voyage runs item by item on a person's press.
+- **Make tickets**: done as you, checked in the dry run.
+- **Raise a budget above the team's default**: admins.
+- **Run an item on someone's machine**: only that person.
+
+## Limits
+
+- Up to **20 files** a voyage, each up to **25 MB**.
+- A spec over about 200 pages is read in parts, with a map of its contents first, and CoderHelm suggests splitting it into several voyages by area. Reading stops at **1,000 pages or 2 million tokens**, with a warning before.
+- **At most at once**, the voyage's own limit, under your team's [token limits](/concepts/token-limits) and run limits.
+
+## Voyages in For you, Chat and AI tools
+
+The parts of a voyage that wait on you, such as a question, a plan to approve or a stuck item you own, are also rows on [For you](/getting-started/for-you), with the same buttons. A daily digest goes to the owner by default: the forecast and what moved it, what needs you, stuck items, since yesterday and tokens. A weekly summary goes to everyone on the voyage.
+
+In [Chat](/concepts/chat), ask "where is the saved addresses voyage?", "what's stuck?", "what needs me in the voyages?", "why did the forecast move?" or "why did we split ACME-515?". Chat reads voyages with a read only tool, `work_voyages`, and never changes one.
+
+For Claude and other AI tools, the [MCP server](/mcp#what-the-app-can-do) has `voyage_*` tools to list voyages, ask where one stands, start one from an idea or a spec, answer its questions, edit its breakdown, create its tickets, approve plans, pause, resume and replan. In Claude Code, the [plugin](/mcp#the-claude-code-plugin) adds `/coderhelm:voyage new spec.md`, `/coderhelm:voyage status` and `/coderhelm:voyage approve`.

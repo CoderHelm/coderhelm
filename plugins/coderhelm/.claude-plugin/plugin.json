@@ -1,8 +1,8 @@
 {
   "name": "coderhelm",
   "displayName": "CoderHelm",
-  "version": "1.0.0",
-  "description": "Your team's CoderHelm in Claude Code: what to do next, a ticket's plan, what a change reaches, reviews, handoffs, team rules, and the runner that runs your tickets on this machine.",
+  "version": "1.1.0",
+  "description": "Your team's CoderHelm in Claude Code: what to do next, a ticket's plan, what a change reaches, reviews, handoffs, voyages, team rules, and the runner that runs your tickets on this machine.",
   "author": {
     "name": "CoderHelm",
     "url": "https://coderhelm.com"
