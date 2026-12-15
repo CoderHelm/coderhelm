@@ -71,10 +71,12 @@ Adding a plugin needs no deploy and no code from CoderHelm. Every field is liste
 | A plugin's page | Its skills, agents and tools; settings; who approves; its monthly token limit; writing a brief. |
 | **Review** | Drafts waiting for approval. |
 | **Runs** | Every plugin run and what it produced. |
-| **Audit log** | Every plugin step in one place. |
+| **Audit log** | Every plugin step in one place, with the team's local runs, agent decisions, setup runs and billing. It opens whether plugins are on or off. |
 | **Connections** | The MCP servers your team has connected. A plugin declares which connections it needs; it is not itself a connection. |
 
-Plugins are switched on team by team. Until then these pages say "Plugins are not turned on for this team".
+Plugins start off, and nothing a plugin brings runs until they're on and an admin installs a plugin. On the hosted service, CoderHelm support turns them on for a team. On a self-hosted install, the install's owner turns them on with **Turn plugins on** on the Plugins page. While they're off, Plugins and Review say so and who can turn them on. If CoderHelm can't check whether they're on, the page says that and offers **Try again**; it never says they're off when it doesn't know.
+
+Each page needs a permission: **See plugins** for Plugins and Review, **Read the audit log** for the audit log. Someone without it is told which permission the page needs; an owner or admin can give it with a custom role in **Settings**, **Members and roles**.
 
 ## Next
 

@@ -652,7 +652,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
               </div>
             ) : (
               <>
-                <SectionTabs allowed={allowedFor(user)} />
+                <SectionTabs allowed={allowedFor(user)} pluginsOn={pluginsOn} />
                 {children}
               </>
             )}

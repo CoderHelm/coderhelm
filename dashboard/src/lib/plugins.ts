@@ -288,7 +288,9 @@ const qs = (o: Record<string, string | undefined>) => {
 };
 
 export const pluginsApi = {
-  flag: () => call<{ enabled: boolean; can_toggle?: boolean }>("/api/plugins/flag"),
+  flag: () => call<{ enabled: boolean; can_toggle?: boolean; self_hosted?: boolean }>("/api/plugins/flag"),
+  /** Switch plugins for the caller's team (a platform admin, or a self-hosted install's owner). */
+  setFlag: (enabled: boolean) => call<{ enabled: boolean; can_toggle?: boolean }>("/api/plugins/flag", send("PUT", { enabled })),
   setTeamFlag: (teamId: string, plugins: boolean) =>
     call<{ team_id: string; flags: { plugins: boolean } }>(`/api/admin/teams/${id(teamId)}/flags`, send("PUT", { plugins })),
 
@@ -344,8 +346,9 @@ export const pluginsApi = {
 
 /** What each refusal means, in the words a person reads on the page. */
 export const REFUSALS: Record<string, string> = {
-  flag_off: "Plugins are not turned on for this team.",
+  flag_off: "Plugins are off for this team.",
   forbidden: "Your role can't do this. Ask an admin on your team.",
+  store: "Couldn't read or save that just now. Try again.",
   same_person: "You asked for this draft, so someone else has to approve it.",
   not_in_group: "You are not one of this plugin's approvers.",
   stale_version: "The draft changed since. Read the new version and approve that one.",
