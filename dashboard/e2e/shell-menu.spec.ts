@@ -35,6 +35,8 @@ test("the main menu is a handful of destinations with one Settings entry, Chat a
 });
 
 test("the sidebar keeps the three token meters, named, with when they reset", async ({ page }) => {
+  // A window tall enough that the usage card starts open (a short one folds it to its line).
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await mockWideApi(page);
   await page.goto("/");
   const meter = page.getByTestId("sidebar-token-meter");

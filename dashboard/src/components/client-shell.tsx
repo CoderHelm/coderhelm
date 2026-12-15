@@ -1060,7 +1060,7 @@ function Sidebar({
         />
       ) : (
       <>
-      <ul className="space-y-0.5 md:[@media(max-height:940px)]:space-y-0" data-testid="main-nav">
+      <ul className="space-y-0.5" data-testid="main-nav">
         {visibleSections(user, pluginsOn).filter((x) => !x.section.superAdminOnly).map(({ section, href }) => (
           <NavItemLink
             key={section.key}
@@ -1085,7 +1085,7 @@ function Sidebar({
       {!isSelfHosted() && visibleSections(user).some((x) => x.section.superAdminOnly) && (
         <div className="mt-3 md:[@media(max-height:820px)]:mt-2">
           <p className="mb-1 px-2 text-xs font-medium text-fg-muted">Platform</p>
-          <ul className="space-y-0.5 md:[@media(max-height:940px)]:space-y-0">
+          <ul className="space-y-0.5">
             {visibleSections(user).filter((x) => x.section.superAdminOnly).map(({ section, href }) => (
               <NavItemLink
                 key={section.key}
@@ -1135,14 +1135,30 @@ function Sidebar({
 const USAGE_OPEN_KEY = "coderhelm:sidebar-usage-open";
 
 /** The token meters: a collapsible card (its state remembered) in the sidebar's footer, or scrolling with the phone's Menu sheet. */
+/** A window short enough that the sidebar menu needs the usage card folded (the menu rows tighten at the same height). */
+const SHORT_SIDEBAR = "(min-width: 768px) and (max-height: 940px)";
+
 function UsageMeters({ usage, testId, className }: { usage: UsageInfo | null; testId: string; className: string }) {
+  // Open unless the person folded it. On a short window beside the menu
+  // (a 1280x800 or 1440x900 screen) it starts folded to its one line, so the
+  // whole menu fits; opening it there is remembered like anywhere else.
   const [open, setOpen] = useState(true);
   useEffect(() => {
+    let saved: string | null = null;
     try {
-      if (window.localStorage.getItem(USAGE_OPEN_KEY) === "0") setOpen(false);
+      saved = window.localStorage.getItem(USAGE_OPEN_KEY);
     } catch {
-      // Storage can be blocked; the card stays open.
+      // Storage can be blocked; the window's height decides.
     }
+    if (saved === "0" || saved === "1") {
+      setOpen(saved === "1");
+      return;
+    }
+    const short = window.matchMedia(SHORT_SIDEBAR);
+    const fit = () => setOpen(!short.matches);
+    fit();
+    short.addEventListener("change", fit);
+    return () => short.removeEventListener("change", fit);
   }, []);
   if (!usage || usageLimits(usage).length === 0) return null;
   const limits = usageLimits(usage);
@@ -2070,9 +2086,10 @@ function NavItemLink({ href, label, icon, current, badge }: { href: string; labe
         href={href}
         prefetch={false}
         aria-current={current ? "page" : undefined}
-        // A little less air between items on a short window (the list's own
-        // gaps close too), so the whole menu, the platform pages included,
-        // fits a 1280x800 or 1440x900 screen without scrolling.
+        // A little less air between items on a short window, so the whole
+        // menu, the platform pages included, fits a 1280x800 or 1440x900
+        // screen without scrolling (the usage card folds there too). The
+        // 2px gaps between rows stay: with them every row keeps a 24px target.
         // On a phone (the Menu sheet) a row is 48px+ tall in 18px type, and the
         // current one also carries a bar on its left edge.
         className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:940px)]:py-0.5 [@media(max-height:820px)]:py-0! max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
