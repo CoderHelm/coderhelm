@@ -46,7 +46,7 @@ Each voyage chooses where its tickets live, and each item can differ:
 
 | Choice | What is made |
 | --- | --- |
-| **CoderHelm only** | Nothing outside CoderHelm. Items get CoderHelm keys such as `HELM-12`. |
+| **CoderHelm only** | Nothing outside CoderHelm. Items get CoderHelm keys: `HELM`, a dash and a number. |
 | **Jira** | An epic (a new one, or one you already have) and a story for each item, with **Blocks** links for the order. |
 | **GitHub Issues** | A parent issue with a sub-issue for each item, each in its own repository, and **blocked by** for the order. |
 | **Both** | Jira for planning and a GitHub issue for the engineering, each story linked to its issue. |
@@ -96,7 +96,7 @@ Pull requests are **one per item** by default, so reviews stay small and an item
 The voyage's page leads with when it is likely done:
 
 - **A likely date and an 8 in 10 date**, never one date. Until the voyage has five merged items, the forecast uses your team's last 40 merged items of a similar size and says so; after that, it uses the voyage's own pace. Quiet days such as holidays count.
-- **What moved it**, such as "1 day later: ACME-518 is on the longest chain", and the item **most likely to slip**, with why.
+- **What moved it**, such as "1 day later: WEB-42 is on the longest chain", and the item **most likely to slip**, with why.
 - The headline, such as **On track** or **At risk**, is worked out from the forecast against any target. The owner can overrule it with a sentence, which is logged.
 
 **Needs you** lists what waits on a person, each with its next step: a question to answer (with the default it will take, and when, if nobody answers), a plan to approve, a stuck item, a failed milestone check. **Since yesterday** says what changed. **Decisions** keeps every answer, split, order rule, scope change and setting change, with who made it and when; Chat can search it.
@@ -156,6 +156,6 @@ Uploads are kept in your team's storage, encrypted, and deleted 30 days after th
 
 The parts of a voyage that wait on you, such as a question, a plan to approve or a stuck item you own, are also rows on [For you](/getting-started/for-you), with the same buttons. A daily digest goes to the owner by default: the forecast and what moved it, what needs you, stuck items, since yesterday and tokens. A weekly summary goes to everyone on the voyage.
 
-In [Chat](/concepts/chat), ask "where is the saved addresses voyage?", "what's stuck?", "what needs me in the voyages?", "why did the forecast move?" or "why did we split ACME-515?". Chat reads voyages with a read only tool, `work_voyages`, and never changes one.
+In [Chat](/concepts/chat), ask "where is the saved addresses voyage?", "what's stuck?", "what needs me in the voyages?", "why did the forecast move?" or "why did we split ENG-142?". Chat reads voyages with a read only tool, `work_voyages`, and never changes one.
 
 For Claude and other AI tools, the [MCP server](/mcp#what-the-app-can-do) has `voyage_*` tools to list voyages, ask where one stands, start one from an idea or a spec, answer its questions, edit its breakdown, create its tickets, approve plans, pause, resume and replan. In Claude Code, the [plugin](/mcp#the-claude-code-plugin) adds `/coderhelm:voyage new spec.md`, `/coderhelm:voyage status` and `/coderhelm:voyage approve`.
