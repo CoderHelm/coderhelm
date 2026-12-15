@@ -304,7 +304,7 @@ export interface Forecast {
   likely_to_slip?: null | Slip;
   /** Merged. */
   merged: number;
-  /** What moved it last ("1 day later: ACME-518 is on the longest chain"). */
+  /** What moved it last ("1 day later: PROJ-123 is on the longest chain"). */
   moved?: string;
   /** P80. */
   p80?: string;
@@ -328,7 +328,7 @@ export interface FromTickets {
   github_repo?: string | null;
   /** A Jira epic: its children become items. */
   jira_epic?: string | null;
-  /** Jira keys (`ACME-12`). */
+  /** Jira keys (`ABC-123`). */
   jira_keys?: string[];
 }
 
@@ -384,6 +384,8 @@ export interface Item {
   /** The latest run, its PR and where it is. */
   run_id?: string;
   run_where?: null | RunWhere;
+  /** Who chose `run_where` (a user id). A pick of a machine counts only when the assignee at start time made it. */
+  run_where_by?: string;
   runner?: null | Runner;
   /** Size. */
   size?: Size;
@@ -480,7 +482,7 @@ export interface Lane {
 export interface LinkTicket {
   /** Item. */
   item: string;
-  /** `ACME-12` or `acme/web#12`. */
+  /** `ABC-123` or `acme/web#12`. */
   key: string;
 }
 
@@ -845,7 +847,7 @@ export interface SetHealth {
 
 /** A voyage's settings. Team limits still apply on top. */
 export interface Settings {
-  /** Start each item when its order rules are met. Needs `voyages.autorun`. */
+  /** Start each item when its order rules are met. Needs the "Auto-run voyages" permission (`voyages_autorun`). */
   auto_run?: boolean;
   /** Count tokens on people's own Claude plans against the budget. */
   count_laptop_tokens?: boolean;
@@ -1036,7 +1038,7 @@ export interface SwitchTracker {
 
 /** The tracker's sync, for the rail. */
 export interface SyncState {
-  /** "Last change from Jira 12 min ago: Sam moved ACME-523 to Sprint 49." */
+  /** "Last change from Jira 12 min ago: Sam moved KEY-123 to Sprint 49." */
   last_change?: string;
   /** The epic or parent issue: key and link. */
   parent_key?: string;
@@ -1054,7 +1056,7 @@ export interface TemplateList {
 
 /** The ticket an item is mirrored to. */
 export interface TicketLink {
-  /** `ACME-517` or `acme/web#212`. */
+  /** `WEB-42` or `acme/web#212`. */
   key: string;
   /** Linked to an existing ticket (never rewritten without asking) or made. */
   linked?: boolean;
@@ -1066,7 +1068,7 @@ export interface TicketLink {
 
 
 export interface Touch {
-  /** "new", "also ACME-518, after this". */
+  /** "new", "also PROJ-123, after this". */
   note?: string;
   /** Path. */
   path: string;
@@ -1204,7 +1206,7 @@ export interface Voyage {
   tokens?: number;
   /** The idea conversation, oldest first. */
   turns?: Turn[];
-  /** Cross-voyage waits: "Waits on Saved addresses: ACME-522". */
+  /** Cross-voyage waits: "Waits on Saved addresses: ABC-123". */
   waits_on?: string[];
   /** Waves. */
   waves?: Wave[];
@@ -1245,7 +1247,7 @@ export interface VoyageSummary {
   id: string;
   /** Merged. */
   merged: number;
-  /** What needs the caller or anyone ("ACME-521 needs your answer"). */
+  /** What needs the caller or anyone ("PROJ-123 needs your answer"). */
   needs: string[];
   /** Owner. */
   owner: string;
@@ -1263,9 +1265,9 @@ export interface VoyageSummary {
   title: string;
   /** Total. */
   total: number;
-  /** "Jira ACME-511", "GitHub issues", "Jira and GitHub", "CoderHelm only". */
+  /** "Jira ENG-142", "GitHub issues", "Jira and GitHub", "CoderHelm only". */
   tracker_text: string;
-  /** Cross-voyage waits ("Waits on Saved addresses: ACME-522"). */
+  /** Cross-voyage waits ("Waits on Saved addresses: ABC-123"). */
   waits_on: string[];
 }
 
