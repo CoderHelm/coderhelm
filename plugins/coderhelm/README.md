@@ -28,6 +28,7 @@ The plugin always reaches CoderHelm's cloud at `https://api.coderhelm.com/mcp`, 
 | `/coderhelm:voyage new spec.md` | Starts a voyage from a spec on this machine and asks its questions here. `from-plan <plan>` turns a plan into a voyage; `status` says where your voyages stand; `approve` approves a plan waiting for you. |
 | `/coderhelm:rule` | Keeps a rule for every CoderHelm agent. |
 | `/coderhelm:map` | Used by Claude by itself before it changes shared code. |
+| `/coderhelm:runs` | The runs on this machine: what runs, what waits for your yes and what ran lately, with progress, time, tokens and links, and one run's log when you ask. It reads only the runner on this machine (`coderhelm runs --json`, `coderhelm logs <ticket>`). |
 | `/coderhelm:runner install` or `status` | Sets this machine up to run your tickets, or says what it runs now. |
 
 The helpers `coderhelm-planner` and `coderhelm-explainer` only read.

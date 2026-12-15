@@ -135,6 +135,7 @@ class Skills(unittest.TestCase):
             "takeover": ["takeover", "get_plan", "recall"],
             "review": ["get_pr_review_brief", "person_review_note", "--here"],
             "implement": ["get_plan", "recall"],
+            "runs": ["coderhelm runs --json", "coderhelm logs"],
         }
         for skill, tools in want.items():
             text = (PLUGIN / "skills" / skill / "SKILL.md").read_text()
