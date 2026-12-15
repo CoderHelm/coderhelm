@@ -93,7 +93,22 @@ Each state says what happened, why, and what you can do. A few of them:
 | CoderHelm didn't accept this change | It changes something runs can't change, or adds what looks like a secret. Nothing was pushed. | Fix in the cloud, or on your machine |
 | Moved to CoderHelm's cloud | The machine was asleep past the wait. Nothing was lost. | Open on my machine |
 
-Review comments and failed CI on the pull request are fixed where the run's settings say: on your machine while it's on, if **Fix my PRs on my machine** is set to Always, otherwise in the cloud.
+## Follow-ups on your pull request
+
+After the pull request opens, its follow-ups go where the run started: CI failures, review findings, `@coderhelm` asks on the pull request, and the coding after a new plan. A run that started on your MacBook sends them back to that MacBook, where its copy and caches are warm. A run that started in CoderHelm's cloud keeps its follow-ups there; you can still send its next round to your machine from the run page.
+
+![A follow-up waiting for an asleep MacBook: when the cloud takes it, Run in cloud now and Wait for my MacBook, and the Where follow-ups run card](/images/local-runs/follow-ups.png)
+
+- **The machine is asleep or off.** Your choice for that machine applies, the same one new tickets use: the cloud at once, wait some minutes then the cloud, or wait for it up to your team's longest wait. While it waits, the run page says when the cloud takes it, and you can press **Run in cloud now** or **Wait for my MacBook**.
+- **The machine is busy with another ticket.** The follow-up waits behind that ticket, ahead of new tickets, because someone is usually waiting on a pull request. It never stops the ticket that's running. Past your team's limit (30 minutes by default) it goes to the cloud. The run page says which ticket it waits for, and **Run in cloud now** sends it at once.
+- **More arrives while it waits.** A CI failure and two review comments that come in while a round waits become one round, not three.
+- **Some work always stays on CoderHelm:** merge conflicts, reruns of flaky checks, reverts and lockfile repairs. They need no code work on a laptop, so they never wait for one.
+- **Limits.** Local rounds a day per pull request (3) and per person (10) still apply, and rounds count the same in the cloud and on a machine, so a loop can't start over by moving. A comment sends a round to your machine only when its author can write to the repo or is on your team.
+- **The ticket is reassigned.** The next round follows the new assignee's settings.
+
+Choose where follow-ups go in your machine's settings, under **Follow-through**: **Where the run started** (the default), **Any of my machines**, or **Always the cloud**. **Fix my PRs on my machine** still decides whether fix rounds run on a machine at all. On a run page, **Send follow-ups to the cloud** does the same for that one run.
+
+The pull request says where each round ran and why, in one line of its review fixes section, such as "Round 4, in CoderHelm's cloud (Dana's machine was asleep): 2 review findings." While a round works on your machine, the auto-merge comment lists "Fixing review findings on Dana's machine" and doesn't merge before it lands.
 
 ## When your laptop is off
 
@@ -140,6 +155,7 @@ Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed f
 - **Runs on people's machines**: Off (everything runs in the cloud), Allowed (on for everyone who sets up a machine; each person can turn it off) or Preferred (on after setup; people can turn it off). Choose the repos and the people or roles it applies to.
 - **When the machine is offline**: wait some minutes then the cloud, the cloud at once, or wait for the machine.
 - **Claude accounts allowed**: Team or Enterprise seats, API keys, Bedrock or Vertex, and personal plans.
+- **Follow-through**: whether follow-ups go to the machine the run started on (the default) or the assignee's machine that is on, the local rounds a day per pull request and per person, and how long a round waits behind another ticket before the cloud (30 minutes by default).
 - **Sessions, fixes and versions**: whether repo copies are kept between runs, whether fix rounds may run on machines, and the lowest Claude Code and runner versions. A machine below them gets no tickets, and its owner sees the one line that fixes it.
 - **Isolation**: Claude Code's sandbox. A container on the machine isn't available yet; a team that chooses it keeps its runs in the cloud.
 - **Commands people may allow**: the command shapes people can turn on for their own machines.
