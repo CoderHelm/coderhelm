@@ -57,6 +57,8 @@ const EXPECT = {
   uploading: ["Sending the work to CoderHelm", "Sending"],
   checking: ["Checking the work on CoderHelm", "Checking"],
   held_files: ["This change also edits a file the plan didn't name", "Needs you", { held: [{ path: "web/src/theme.css", message: "Not in the plan." }] }],
+  followup_asleep: ["Review findings are waiting for Dana's MacBook", "Waiting", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "asleep", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "review_fix", state: "waiting_for_machine", what: "2 review findings", asked_at: at("15:25"), cloud_at: at("15:35") } } }],
+  followup_busy: ["Next on Dana's MacBook, after ACME-415", "Queued", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "busy", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "human_review", state: "queued_behind", what: "@coderhelm ask from Sam Lee", asked_at: at("15:28"), cloud_at: at("15:58"), after_ticket: "ACME-415", ahead: 1 } } }],
   refused: ["CoderHelm didn't accept this change", "Not accepted", { refused: [{ path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }],
 };
 
@@ -143,4 +145,26 @@ test("a run local runs never touched has no local view", () => {
 test("a signed out machine gets its own state while the run waits", () => {
   const me = { ...ME, machines: [{ ...ME.machines[0], state: "not_ready", readiness: ["claude_signed_out"] }] };
   assert.equal(detailFrom(local({ state: "waiting_for_machine", fallback_at: at("15:40") }), FACTS, me, NOW).state, "claude_signed_out");
+});
+
+test("a follow-up waiting for an asleep machine: a countdown, the person's two choices, the cloud time", () => {
+  const d = detailFrom(local({ state: "pushed", follow: EXPECT.followup_asleep[2].follow }), { ...FACTS, status: "awaiting_ci", pr: { number: 1287, url: "u" } }, ME, NOW);
+  assert.equal(d.state, "followup_asleep");
+  assert.ok(d.events.some((e) => e.text === "Offered to Dana's MacBook. It is asleep"));
+  const v = localRunView(d, clock);
+  assert.equal(v.outcome.who, "Cloud in 4 min");
+  assert.match(v.outcome.why, /2 review findings came in at 15:25\. The MacBook is asleep\. If it doesn't wake by 15:35, the cloud fixes them\./);
+  assert.deepEqual(v.outcome.actions.map((a) => a.label), ["Run in cloud now", "Wait for my MacBook"]);
+  assert.match(v.whyHere, /This run started on Dana's MacBook\. Her choice when it's off: wait 10 minutes, then the cloud\./);
+  assert.equal(v.side.where, false);
+});
+
+test("a follow-up behind another ticket, and nothing to press for someone else's run", () => {
+  const f = { ...EXPECT.followup_busy[2].follow, can_act: false };
+  const d = detailFrom(local({ state: "pushed", follow: f }), { ...FACTS, status: "awaiting_ci", pr: { number: 1287, url: "u" } }, ME, NOW);
+  assert.equal(d.state, "followup_busy");
+  const v = localRunView(d, clock);
+  assert.equal(v.outcome.who, "1 ahead");
+  assert.match(v.outcome.why, /The MacBook is busy with ACME-415\./);
+  assert.equal(v.outcome.actions.length, 0);
 });

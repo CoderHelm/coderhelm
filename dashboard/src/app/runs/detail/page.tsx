@@ -1336,6 +1336,7 @@ function RunDetailInner() {
       {tab === "overview" && localDetail && (
         <LocalOverview
           detail={localDetail}
+          onChanged={() => void reloadLocal()}
           top={<WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} />}
           bottom={
             <>
