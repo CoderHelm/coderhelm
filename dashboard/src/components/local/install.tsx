@@ -187,7 +187,7 @@ function Preview() {
 
 const GETS: { icon: ReactNode; title: string; sub: string }[] = [
   { icon: <TerminalIcon />, title: "Your real toolchain", sub: "Your installed tools and warm caches." },
-  { icon: <BoxIcon />, title: "Local services", sub: "docker compose and friends, if you allow them." },
+  { icon: <BoxIcon />, title: "Failed CI checks", sub: "Run the way the job runs them, on your own toolchain." },
   { icon: <GaugeIcon />, title: "Your Claude plan", sub: "Your own plan's tokens, not the team's." },
   { icon: <GlobeIcon />, title: "Your company network", sub: "Internal hosts your team allows, such as a private registry." },
 ];

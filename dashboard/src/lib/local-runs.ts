@@ -202,6 +202,10 @@ export interface LocalRunsPolicy {
   isolation?: "sandbox" | "container";
   /** The command shapes people may allow on their machines; they bound each person's allowed_commands. */
   allowable_commands?: AllowableCommand[];
+  /** CI fix rounds on a machine reproduce the failing check first. */
+  ci_reproduce?: boolean;
+  /** The most a round's evidence may weigh, in MB (0 to 20). */
+  evidence_max_mb?: number;
   /** Where follow-ups go: the machine the run started on (the default), or the assignee's preferred machine. */
   follow_through?: "origin_machine" | "assignee_rule";
   /** "A round waiting behind another ticket goes to the cloud after", in minutes (30 by default). */
@@ -300,6 +304,12 @@ export interface RunLocal {
   gate: GateNote[];
   trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "";
   rounds: RoundView[];
+  /** How the current CI fix round reproduces the failing check (secret names only, never values). */
+  repro?: import("./local-evidence").ReproBrief | null;
+  /** Each round's evidence, newest round first: a note for people, never a pass. */
+  evidence?: import("./local-evidence").EvidenceRound[];
+  /** The machine passed it, CI failed it. */
+  differs?: import("./local-evidence").Differs | null;
   can_choose_local: boolean;
   /** Where this run's follow-ups go, and the one waiting now. */
   follow?: FollowView | null;
