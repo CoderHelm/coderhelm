@@ -73,6 +73,8 @@ export interface Machine {
 }
 
 export type FixChoice = "always" | "while_active" | "never";
+/** "Follow-ups on my runs": where the run started, any of my machines, or always the cloud. */
+export type FollowUps = "origin" | "any_machine" | "cloud";
 export type LimitChoice = "wait" | "cloud" | "ask";
 
 export interface PersonSettings {
@@ -94,6 +96,8 @@ export interface PersonSettings {
   preferred_machine?: { pick: "last_used" } | { pick: "in_order"; order: string[] };
   /** "Docker and local services" on each machine (device_id to one choice per repo), clamped to the team's bounds. */
   services?: Record<string, RepoServices[]>;
+  /** "Follow-ups on my runs"; where the run started when absent. */
+  follow_ups?: FollowUps;
 }
 
 /** A command shape the team permits, for a repo or every repo ("" or "*"). */
@@ -208,6 +212,10 @@ export interface LocalRunsPolicy {
   ci_reproduce?: boolean;
   /** The most a round's evidence may weigh, in MB (0 to 20). */
   evidence_max_mb?: number;
+  /** Where follow-ups go: the machine the run started on (the default), or the assignee's preferred machine. */
+  follow_through?: "origin_machine" | "assignee_rule";
+  /** "A round waiting behind another ticket goes to the cloud after", in minutes (30 by default). */
+  busy_wait_minutes?: number;
 }
 
 export type Executor = "cloud" | "local";
@@ -224,7 +232,11 @@ export type RouteReason =
   | "coderhelm_assignee"
   | "local_runs_off"
   | "round_cloud_only"
-  | "round_cap";
+  | "round_cap"
+  | "origin_machine"
+  | "origin_machine_waited"
+  | "origin_machine_busy_cloud"
+  | "reassigned";
 
 export type LocalState =
   | "awaiting_start"
@@ -306,7 +318,47 @@ export interface RunLocal {
   /** The machine passed it, CI failed it. */
   differs?: import("./local-evidence").Differs | null;
   can_choose_local: boolean;
+  /** Where this run's follow-ups go, and the one waiting now. */
+  follow?: FollowView | null;
 }
+
+/** A follow-up round waiting for the run's machine. */
+export interface PendingFollowUp {
+  round: number;
+  kind: RoundKind;
+  state: "waiting_for_machine" | "queued_behind" | "offered" | "running";
+  /** The server's words: "2 review findings", "CI fix", "@coderhelm ask from Sam Lee". */
+  what: string;
+  asked_at: string;
+  /** When the cloud takes it; absent while it holds with no time set. */
+  cloud_at?: string;
+  /** The ticket the machine is busy with. */
+  after_ticket?: string;
+  ahead?: number;
+  parts?: number;
+}
+
+/** The run page's "Where follow-ups run" card. */
+export interface FollowView {
+  goes_to: "origin_machine" | "any_machine" | "cloud" | "assignee_rule";
+  origin_executor: Executor;
+  machine?: string;
+  machine_state?: "ready" | "busy" | "asleep" | "paused" | "removed";
+  if_off: Fallback;
+  if_off_minutes: number;
+  max_hold_hours: number;
+  busy_wait_minutes: number;
+  pr_rounds_today: number;
+  max_pr_rounds: number;
+  person_rounds_today: number;
+  max_person_rounds: number;
+  run_choice?: "" | "cloud" | "local_once";
+  pending?: PendingFollowUp | null;
+  can_act: boolean;
+}
+
+/** `POST /api/runs/{run_id}/local/follow-up`, the run's person only. */
+export type FollowAction = "cloud_now" | "wait_for_machine" | "follow_ups_to_cloud" | "follow_ups_to_machine" | "next_on_my_machine";
 
 export type Where = "local" | "cloud" | "wait_for_machine";
 
@@ -427,6 +479,9 @@ export const localApi = {
   /** A run's local side; null when local runs don't apply to it. */
   run: (runId: string) => maybe(request<RunLocal>(`/api/runs/${enc(runId)}/local`).then(shaped<RunLocal>((l) => !!l.run_id && !!l.executor)).then(runLocalOf)),
   where: (runId: string, where: Where) => request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify({ where }) }),
+  /** The run's person acts on its follow-ups (403 for anyone else). */
+  followUp: (runId: string, action: FollowAction) =>
+    request<RunLocal>(`/api/runs/${enc(runId)}/local/follow-up`, { method: "POST", body: JSON.stringify({ action }) }),
   /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
   start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
   held: (runId: string, keep: string[], drop: string[]) =>

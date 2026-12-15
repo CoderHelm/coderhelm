@@ -8,8 +8,7 @@ Your tickets, coded by your own Claude, on your own machine. When a ticket assig
 What you get:
 
 - **Your own toolchain and warm caches.** The versions you already have installed, already warm.
-- **Local services** from your repo's compose file, such as Postgres and Redis for its tests, if you and your team allow them. See [Local services](#local-services).
-- **A failed CI check, reproduced on your machine** the way the job runs it, before Claude fixes it. See [CI fixes on your machine](#ci-fixes-on-your-machine).
+- **Local services**, such as `docker compose`, if you allow them.
 - **Your own Claude plan's tokens**, not the team's.
 - **Your company network**, for the hosts your team allows, such as a private package registry.
 
@@ -94,38 +93,22 @@ Each state says what happened, why, and what you can do. A few of them:
 | CoderHelm didn't accept this change | It changes something runs can't change, or adds what looks like a secret. Nothing was pushed. | Fix in the cloud, or on your machine |
 | Moved to CoderHelm's cloud | The machine was asleep past the wait. Nothing was lost. | Open on my machine |
 
-Review comments and failed CI on the pull request are fixed where the run's settings say: on your machine while it's on, if **Fix my PRs on my machine** is set to Always, otherwise in the cloud.
+## Follow-ups on your pull request
 
-## CI fixes on your machine
+After the pull request opens, its follow-ups go where the run started: CI failures, review findings, `@coderhelm` asks on the pull request, and the coding after a new plan. A run that started on your MacBook sends them back to that MacBook, where its copy and caches are warm. A run that started in CoderHelm's cloud keeps its follow-ups there; you can still send its next round to your machine from the run page.
 
-When CI fails on a pull request whose run is on your machine, CoderHelm reads the failing job at the pull request's commit: the step that failed, the tests it named, the tool versions it used and what it needs. Your machine then runs the failing tests the way the job does, before Claude changes anything, so the fix starts from the same failure CI saw. The runner runs them, not Claude, in the same sandbox as everything else, and Claude can't change what it runs.
+![A follow-up waiting for an asleep MacBook: when the cloud takes it, Run in cloud now and Wait for my MacBook, and the Where follow-ups run card](/images/local-runs/follow-ups.png)
 
-![The proof after a CI fix on Dana's MacBook: the check, the command before and after the fix, the versions it ran with, and "Checked on Dana's MacBook only"](/images/local-runs/ci-proof.png)
+- **The machine is asleep or off.** Your choice for that machine applies, the same one new tickets use: the cloud at once, wait some minutes then the cloud, or wait for it up to your team's longest wait. While it waits, the run page says when the cloud takes it, and you can press **Run in cloud now** or **Wait for my MacBook**.
+- **The machine is busy with another ticket.** The follow-up waits behind that ticket, ahead of new tickets, because someone is usually waiting on a pull request. It never stops the ticket that's running. Past your team's limit (30 minutes by default) it goes to the cloud. The run page says which ticket it waits for, and **Run in cloud now** sends it at once.
+- **More arrives while it waits.** A CI failure and two review comments that come in while a round waits become one round, not three.
+- **Some work always stays on CoderHelm:** merge conflicts, reruns of flaky checks, reverts and lockfile repairs. They need no code work on a laptop, so they never wait for one.
+- **Limits.** Local rounds a day per pull request (3) and per person (10) still apply, and rounds count the same in the cloud and on a machine, so a loop can't start over by moving. A comment sends a round to your machine only when its author can write to the repo or is on your team.
+- **The ticket is reassigned.** The next round follows the new assignee's settings.
 
-What you see on the run page:
+Choose where follow-ups go in your machine's settings, under **Follow-through**: **Where the run started** (the default), **Any of my machines**, or **Always the cloud**. **Fix my PRs on my machine** still decides whether fix rounds run on a machine at all. On a run page, **Send follow-ups to the cloud** does the same for that one run.
 
-| What you see | What it means |
-| --- | --- |
-| Reproducing the failed check on Dana's MacBook | The failing tests run first; their result shows as they finish. |
-| Reproduced locally, then passed locally | The test failed on the machine the way it failed in CI, and passed after the fix. |
-| Reproduced locally, still failing | It still fails on the machine after the fix. |
-| Didn't reproduce locally | It passed three times on the machine. That's a flaky check, not a code problem: CoderHelm runs the check again instead of changing code, when its GitHub App may re-run checks (the run says so when it may not). |
-| This check can't run on a laptop, so Claude works from the log | The job needs the team's secrets or GitHub's sign-in to a cloud account. Claude fixes it from the failing log, and CI decides. |
-| Passed on Dana's MacBook, failed in CI | The fix passed on the machine and the same test failed in CI. The run page shows the two environments side by side and names the likeliest difference, such as the time zone. If it happens twice in a row, the next round runs in CoderHelm's cloud. |
-
-**What a laptop's result means.** It's a note for people, never a pass. The run page marks it **Checked on Dana's MacBook only**, and only CI on the pull request turns the check green. Nothing a machine sends back can approve a review, merge a pull request, mark a test as flaky or change how CoderHelm learns. CoderHelm's reviewer reads it labelled "Checked on the author's machine only", and the next fix round reads it as data.
-
-**What's skipped, and why.** Some steps never run on a laptop, and the run page and the pull request say which:
-
-- Steps that need the team's secrets, or GitHub's token. Only their names are shown; the values stay on GitHub.
-- Steps that sign in to a cloud account with GitHub's OIDC token, such as a deploy.
-- Jobs that need services such as Postgres or Redis, when [local services](#local-services) are off for the repo on your machine. With them on, the runner starts the job's services first.
-- Steps from a workflow the pull request itself changed, until someone with write access approves the pull request.
-- Actions (`uses:`), steps in a shell other than bash or sh, and jobs for Windows.
-
-The machine compares its tool versions with the job's (`.nvmrc`, `.tool-versions`, `mise.toml`, `rust-toolchain.toml`, `go.mod` and the like) and says when they differ, such as "you have node 20.18.0, the job uses 22.11.0". It never installs a version for you.
-
-**What the pull request says.** One line per round in the review fixes section, such as "Round 2, on Dana Ortiz's machine: CI fix. The failing test was reproduced there, then passed there. CI on this pull request decides." What only the machine saw is listed under open items. The pull request never shows logs or anything about the machine, because repositories can be public.
+The pull request says where each round ran and why, in one line of its review fixes section, such as "Round 4, in CoderHelm's cloud (Dana's machine was asleep): 2 review findings." While a round works on your machine, the auto-merge comment lists "Fixing review findings on Dana's machine" and doesn't merge before it lands.
 
 ## When your laptop is off
 
@@ -161,45 +144,9 @@ A run on your machine works in **its own copy** of the repo, never your checkout
 
 **These stay on CoderHelm and are never sent to your machine:** credentials and keys, live database connections and log connections.
 
-**What your machine sends CoderHelm:** short progress summaries built from what Claude does (task done, files edited, test counts, tokens used), never Claude's own words, and the change itself. For CI fixes and test runs it also sends what the runner recorded: the command, its exit code and counts, and the last 40 lines of the output (at most 8 KB), with secrets and your team's hidden fields removed on your machine and checked again by CoderHelm. A result that still holds something that looks like a secret is refused. Claude sessions are never saved: when a run ends, nothing of the session is left on your machine or sent anywhere.
+**What your machine sends CoderHelm:** short progress summaries built from what Claude does (task done, files edited, test counts, tokens used), never Claude's own words, and the change itself. Claude sessions are never saved: when a run ends, nothing of the session is left on your machine or sent anywhere.
 
-Commands a run may use beyond the repo's own (such as `make test-integration`) are off. You can allow a command in the machine's settings before a run, only from the shapes your team permits; a blocked action can't be approved from the run page. Claude never gets Docker, `curl`, `sudo` or the like: a command that starts with one of them can't be saved, and the settings page says why. The runner starts local services itself: see [Local services](#local-services).
-
-## Local services
-
-A run can start your repo's own services for its tests, such as Postgres and Redis, on your machine. CoderHelm's runner starts them, never Claude: Claude asks the runner, and the runner decides. That keeps Docker, which can reach everything on your machine, out of Claude's hands.
-
-![The run page's Local services panel: postgres and redis, healthy, on ports of this Mac only, stopped and removed with their volumes when the round ends](/images/local-runs/local-services.png)
-
-**Turn it on** in your machine's settings, under **Docker and local services**, for each repo: **Start this repo's services for tests**. It's off until you turn it on, and your admin has to allow it for the team first. You can also choose:
-
-- **Pull images**: as your team allows, or only images already on your machine.
-- **Most per round**: the CPUs, memory and disk the services may use, within your team's limits.
-- **Engine**: the one `docker` uses now, or Docker Desktop, Colima, OrbStack or Podman by name.
-
-**What the runner starts.** Your repo's compose file (`compose.yaml` or `docker-compose.yml`) as it is on the pull request's base in CoderHelm's copy, never the copy on your machine, which Claude may have edited. A change to the compose file in the pull request takes effect on the next round, after CoderHelm accepted it. When the repo has no compose file and a CI check failed, the runner starts the services the failing job names, with only the plain settings the job gives them; secrets are never filled in.
-
-**What the runner refuses.** Before anything starts, the runner checks the file and refuses it whole if any service has privileged mode, the host's network, process or IPC space, added capabilities, devices, security options, a mount of a folder outside the repo, the Docker socket, an env file outside the repo, a build when your team doesn't allow builds, a remote or outside `include` or `extends`, or an image from a registry your team doesn't list. The refusal names the setting and the service, and the round goes on without services.
-
-**How it runs.** Every port is published on your machine only (`127.0.0.1`), on a free port, so your own Postgres on 5432 is never in the way. The runner gives Claude the ports and values like `DATABASE_URL` for that round. Services get your CPU and memory limits, and stop after your team's time limit (30 minutes by default). Claude can read their logs with secrets removed, reset one to an empty database, and query the round's own databases. The run page shows what the round used.
-
-**When the round ends**, the runner stops and removes everything it started, with its volumes. It also does this when the round moves to the cloud, when your admin turns local runs off, and when the machine is removed. After a crash or a sleep, the runner cleans up what was left when it starts or wakes, and every hour. It only ever touches what it labelled itself: your own containers, volumes and images are never touched, and it never prunes Docker. Images it pulled stay 7 days for faster rounds, then go.
-
-**Engines.** Docker Desktop, Colima, OrbStack and Podman all work; Colima and Podman are free. CoderHelm never installs or starts an engine: if it isn't running, the round goes on without services and says so. On Docker Desktop and the default Colima profile, containers can see your home folder, which is why the runner refuses every mount outside the repo. To keep containers away from your files altogether, use a Colima profile that mounts only the runner's folder:
-
-```bash
-colima start ch --mounts ~/.coderhelm:w
-```
-
-Then choose Colima as the engine. Your team can require such an engine, or Docker Desktop with Enhanced Container Isolation.
-
-**Good to know:**
-
-- An image built only for Intel runs under emulation on Apple silicon; the run page says so, and tests may be slow.
-- A pull that fails behind a company proxy names the registry; check Docker Desktop's proxy settings.
-- If there isn't room for the round's disk limit plus 2 GB, services don't start, and the run page says why.
-- Tests that use Testcontainers need the Docker socket, which runs never get. They're noted as not run here.
-- On Linux, a test in the sandbox can't reach the services' ports yet. With **Run job steps in the job's own container** on, a failing CI step runs in the job's own image on the services' network instead, and reaches each service by its name.
+Commands a run may use beyond the repo's own (such as `docker compose up`) are off. You can allow a command in the machine's settings before a run, only from the shapes your team permits; a blocked action can't be approved from the run page.
 
 ## For admins
 
@@ -208,12 +155,10 @@ Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed f
 - **Runs on people's machines**: Off (everything runs in the cloud), Allowed (on for everyone who sets up a machine; each person can turn it off) or Preferred (on after setup; people can turn it off). Choose the repos and the people or roles it applies to.
 - **When the machine is offline**: wait some minutes then the cloud, the cloud at once, or wait for the machine.
 - **Claude accounts allowed**: Team or Enterprise seats, API keys, Bedrock or Vertex, and personal plans.
+- **Follow-through**: whether follow-ups go to the machine the run started on (the default) or the assignee's machine that is on, the local rounds a day per pull request and per person, and how long a round waits behind another ticket before the cloud (30 minutes by default).
 - **Sessions, fixes and versions**: whether repo copies are kept between runs, whether fix rounds may run on machines, and the lowest Claude Code and runner versions. A machine below them gets no tickets, and its owner sees the one line that fixes it.
 - **Isolation**: Claude Code's sandbox. A container on the machine isn't available yet; a team that chooses it keeps its runs in the cloud.
-- **CI on machines**: whether CI fix rounds on machines reproduce the failed check first. Secrets and cloud sign-ins are never sent.
-- **What machines send back**: the largest upload a round may send back, 20 MB at most. Logs are cut to their last 8 KB after secrets are removed.
-- **Commands people may allow**: the command shapes people can turn on for their own machines. A shape that starts with a command runs never get (Docker, `curl`, `sudo` and the like) can't be saved.
-- **Docker**: whether people may let the runner start their repo's services, the registries images come from, the most CPU, memory, disk and minutes a round's services get, the engines people may use, and whether only engines that can't see people's files are allowed. Builds from the repo's Dockerfiles are off unless you allow them. **Run job steps in the job's own container** runs a failing CI step inside the image the workflow names for the job, or the repo's dev container when it has one. Off by default. See [Local services](#local-services).
+- **Commands people may allow**: the command shapes people can turn on for their own machines.
 - **Machines**: every machine on the team with its version, whether it's ready, when it was last seen and what it runs. **Remove machine** stops it at once.
 - **Pause all local runs** stops runs on every machine at once. New tickets run in the cloud, and runs in progress move there from their last work.
 
