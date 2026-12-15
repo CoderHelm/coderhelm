@@ -20,8 +20,8 @@ export type GroupBy = "order" | "milestone" | "where";
 
 const CW = 158; // column width
 const NW = 136; // node width
-const NH = 58; // node height
-const RH = 76; // row height
+const NH = 72; // node height: the number, then up to three lines of title
+const RH = 88; // row height
 const HEAD = 30; // room for the column heads
 const BAND = 28; // room for a group's label
 
@@ -452,7 +452,7 @@ export function OrderGraph({
                   <span>{labelOf(item)}</span>
                   <RunIcon kind={p.kind} />
                 </span>
-                <span className="line-clamp-2 text-xs font-medium text-fg" title={item.title}>{item.title}</span>
+                <span className="line-clamp-3 text-xs font-medium text-fg" title={item.title}>{item.title}</span>
               </button>
             );
           })}

@@ -350,6 +350,15 @@ export function tokensText(n?: number | null): string {
   return String(v);
 }
 
+/** "Fri 4 Dec": a day as people say it. */
+export function dayText(at: string): string {
+  const d = new Date(at.length === 10 ? `${at}T12:00:00` : at);
+  if (Number.isNaN(d.getTime())) return at;
+  const wd = d.toLocaleDateString("en-GB", { weekday: "short" });
+  const mo = d.toLocaleDateString("en-GB", { month: "short" });
+  return `${wd} ${d.getDate()} ${mo}`;
+}
+
 /** "1.2, 1.3 and 3.3". */
 export function andList(xs: string[]): string {
   if (xs.length <= 1) return xs.join("");
