@@ -16,7 +16,7 @@ export const localRunsData: Handler = ({ method, path }) => {
     const m = me({ machines: [wide(machine({ state: "not_ready", readiness: ["toolchain_missing"] })), wide(machine({ device_id: "dev_2", state: "offline" }))] });
     return {
       ...m,
-      install_command: `curl -fsSL https://${TOKEN}.example.com/runner/install.sh | sh`,
+      install_command: `curl -fsSL https://${TOKEN}.example.com/api/runner/install.sh | sh`,
       queue: [{ run_id: "r_1", ticket_key: "ENG-142", title: TITLE, task: 2, of: 5, task_title: TITLE, minutes: 16 }, { run_id: "r_2", ticket_key: "ENG-142", title: TITLE }],
       recent: [{ run_id: "r_3", ticket_key: "ENG-142", title: TITLE, outcome: "merged", at: "2026-01-14T10:00:00Z" }],
       settings: { ...(m.settings as object), repos: [REPO], allowed_commands: { dev_mac: [{ shape: TOKEN, repo: REPO, note: TITLE, on: true }] } },

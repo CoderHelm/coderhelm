@@ -485,10 +485,14 @@ export function mainMachine(me: Pick<Me, "machines">): Machine | null {
   return live.find((m) => m.state === "ready") ?? live[0] ?? null;
 }
 
-/** The install commands. `install_command` from the server wins for macOS and Linux (a self-hosted install serves /runner/install.sh). */
+/** Where every install serves the runner's install script (the gateway's `runner::INSTALL_PATH`). */
+export const RUNNER_INSTALL_PATH = "/api/runner/install.sh";
+
+/** The install commands. `install_command` from the server wins for macOS and Linux (a self-hosted install serves /api/runner/install.sh). */
 export function installCommands(serverCommand: string) {
-  // Every install serves the script itself at /runner/install.sh.
-  const one = serverCommand || `curl -fsSL ${apiOrigin()}/runner/install.sh | sh`;
+  // Every install serves the script itself, under /api so it reaches the API on every deployment.
+  const api = apiOrigin();
+  const one = serverCommand || `curl -fsSL ${api}${RUNNER_INSTALL_PATH} | sh -s -- --server ${api}`;
   return {
     macos: one,
     linux: one,
