@@ -253,9 +253,9 @@ test.describe("settings", () => {
   test("auto-run is refused without the permission, with its message", async ({ page }) => {
     const db = await open(page, "no_autorun", `${PAGE}&tab=settings`);
     const row = page.getByTestId("set-autorun");
-    await expect(row).toContainText("Only admins and maintainers can turn it on");
+    await expect(row).toContainText("Only people with the Auto-run voyages permission can turn it on");
     await row.getByTestId("switch-autorun").click();
-    await expect(row.getByTestId("autorun-refused")).toContainText("Auto-run needs the voyages.autorun permission");
+    await expect(row.getByTestId("autorun-refused")).toContainText("Auto-run needs the Auto-run voyages permission");
     await expect(row.getByTestId("switch-autorun")).toHaveAttribute("aria-checked", "false");
     expect(posted(db, "/settings")).toHaveLength(0);
   });

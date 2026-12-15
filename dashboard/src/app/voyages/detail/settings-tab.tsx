@@ -77,7 +77,7 @@ export function SettingsTab({
             help={
               mayAutorun
                 ? "Start each item when its order rules are met, without anyone pressing Start."
-                : "Start each item when its order rules are met. Only admins and maintainers can turn it on; until then each item starts when someone presses Start."
+                : "Start each item when its order rules are met. Only people with the Auto-run voyages permission can turn it on; until then each item starts when someone presses Start."
             }
             control={(ids) => (
               <Switch
@@ -88,7 +88,7 @@ export function SettingsTab({
                 testId="switch-autorun"
                 onChange={(on) => {
                   if (on && !mayAutorun) {
-                    setRefused("Auto-run needs the voyages.autorun permission, which admins and maintainers have. Ask one of them to turn it on, or start each item yourself.");
+                    setRefused("Auto-run needs the Auto-run voyages permission, which admins and owners have, and any role an admin gives it to. Ask one of them to turn it on, or start each item yourself.");
                     return;
                   }
                   setRefused(null);
