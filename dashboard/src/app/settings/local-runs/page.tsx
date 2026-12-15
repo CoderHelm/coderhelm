@@ -50,6 +50,8 @@ const DEFAULT: LocalRunsPolicy = {
   max_fix_rounds_per_person_day: 10,
   allowed_auth: [],
   keep_sessions: false,
+  ci_reproduce: true,
+  evidence_max_mb: 20,
   keep_clones: true,
   require_disk_encryption: true,
   queue: "queue",
@@ -361,7 +363,36 @@ function LocalRunsSettings() {
           />
         </SettingsSection>
 
-        <SettingsSection id="commands" title="Commands people may allow" description="People can allow only these on their own machine, one repo at a time. Cloud logins, kubectl, production databases and GitHub tokens are never allowed.">
+        <SettingsSection id="ci" title="CI on machines">
+          <Toggle
+            label="Reproduce failed checks on machines"
+            help="The runner reads the failing job at the pull request's commit and runs its test steps. Secrets and cloud sign-ins are never sent."
+            on={p.ci_reproduce ?? true}
+            edit={edit}
+            dirty={form.isDirty("ci_reproduce")}
+            onChange={(v) => form.set("ci_reproduce", v)}
+          />
+        </SettingsSection>
+
+        <SettingsSection id="send-back" title="What machines send back" description="Test results and CI reproductions, as notes for people. CI on the pull request still decides.">
+          <SettingsRow
+            label="Largest upload per round"
+            help="Logs are cut to their last 8 KB after secrets are removed."
+            unsaved={form.isDirty("evidence_max_mb")}
+            control={(ids) => (
+              <Select
+                id={ids.inputId}
+                aria-labelledby={ids.labelId}
+                disabled={!edit}
+                value={String(p.evidence_max_mb ?? 20)}
+                onChange={(v) => form.set("evidence_max_mb", Number(v))}
+                options={[{ value: "20", label: "20 MB" }, { value: "10", label: "10 MB" }, { value: "5", label: "5 MB" }, { value: "0", label: "Nothing" }]}
+              />
+            )}
+          />
+        </SettingsSection>
+
+        <SettingsSection id="commands" title="Commands people may allow" description="People can allow only these on their own machine, one repo at a time. Docker, cloud logins, kubectl, production databases and GitHub tokens are never allowed.">
           {(p.allowable_commands ?? []).length === 0 && <p className="px-4 py-4 text-sm text-fg-muted">None. Runs use only each repo&rsquo;s own build and test commands.</p>}
           {(p.allowable_commands ?? []).map((c, i) => (
             <div key={`${c.repo}:${c.shape}`} className="flex min-w-0 flex-wrap items-center gap-3 px-4 py-3">
@@ -561,7 +592,7 @@ function AddCommand({ onAdd }: { onAdd: (c: { shape: string; repo: string; note?
   const [repo, setRepo] = useState("");
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-      <input aria-label="Command shape" value={shape} placeholder="docker compose up *" onChange={(e) => setShape(e.target.value)} className={`${inputClass} max-w-xs font-mono`} />
+      <input aria-label="Command shape" value={shape} placeholder="make test-integration *" onChange={(e) => setShape(e.target.value)} className={`${inputClass} max-w-xs font-mono`} />
       <input aria-label="Repo, or empty for every repo" value={repo} placeholder="owner/repo, or empty" onChange={(e) => setRepo(e.target.value)} className={`${inputClass} max-w-xs font-mono`} />
       <button
         type="button"

@@ -9,6 +9,7 @@
 // own name where it helps, "runner" only in setup and admin.
 
 import type { Me, RunLocal, ProgressEvent } from "./local-runs";
+import type { Differs, EvidenceRound, ReproBrief, StoredItem } from "./local-evidence";
 
 /** Where a part of a run happens. */
 export type Place = "local" | "cloud";
@@ -46,14 +47,18 @@ export type LocalRunState =
   | "uploading"
   | "checking"
   | "held_files"
-  | "refused";
+  | "refused"
+  | "ci_reproducing"
+  | "ci_checking"
+  | "ci_from_log"
+  | "ci_differs";
 
 export const LOCAL_RUN_STATES: LocalRunState[] = [
   "awaiting_start", "planning", "offered", "waiting_machine", "queued", "running", "stalled", "needs_answer", "asleep",
   "moved_to_cloud", "woke_after_move", "cloud_to_local", "blocked_command", "missing_toolchain", "runner_too_old",
   "claude_signed_out", "repo_not_allowed", "device_removed", "team_paused", "plan_limit", "recheck_failed",
   "review_fixes", "ci_fix", "conflict", "finished", "closed_unmerged", "reverted", "reassigned", "not_set_up",
-  "uploading", "checking", "held_files", "refused",
+  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs",
 ];
 
 export interface LocalEvent {
@@ -131,6 +136,14 @@ export interface LocalRunDetail {
   refused?: { path?: string; line?: number; message: string }[];
   /** "Checked on {person}'s machine only" when the server couldn't re-run a step. */
   trust?: "verified" | "machine_only" | null;
+  /** How the CI fix round reproduces the failing check. */
+  repro?: ReproBrief | null;
+  /** Each round's evidence, newest first. */
+  evidence?: EvidenceRound[];
+  /** Passed on the machine, failed in CI. */
+  differs?: Differs | null;
+  /** The last reproduction's or test run's counts, as the machine reported them. */
+  last_tests?: { passed: number; failed: number } | null;
 }
 
 export type OutcomeTone = "live" | "queued" | "waiting" | "danger" | "success" | "merged" | "neutral" | "attention";
@@ -138,7 +151,7 @@ export type PillTone = "live" | "queued" | "waiting" | "danger" | "success" | "m
 
 export type ActionId =
   | "cloud" | "wait" | "pause" | "local" | "retry" | "stop" | "hand_over" | "two_at_once"
-  | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud";
+  | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud" | "see_commit";
 
 export interface Action {
   id: ActionId;
@@ -160,7 +173,8 @@ export type Extra =
   | { kind: "nudge" }
   | { kind: "rate" }
   | { kind: "held" }
-  | { kind: "refused" };
+  | { kind: "refused" }
+  | { kind: "differs" };
 
 export type StageState = "done" | "now" | "next" | "wait" | "fail" | "stop";
 
@@ -183,6 +197,8 @@ export interface Progress {
   foot: { kind: "live" | "stalled" | "static"; text: string };
   /** The work happens on the machine (the session note shows). */
   onMachine: boolean;
+  /** A CI fix round that reproduces the check lists its steps instead. */
+  repro?: boolean;
 }
 
 export interface LocalRunView {
@@ -573,6 +589,78 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         progress: { ...prog("live", updated("CoderHelm cloud"), false, "CI fix"), fixes: true, right: `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens on the team's budget` },
         side: { ...base.side, machine: "offline", why: `Your ${short} is offline, so this fix runs in the cloud.` },
       };
+    case "ci_reproducing": {
+      const r = d.repro;
+      const n = d.fix_round?.n ?? 1;
+      return {
+        ...base,
+        pill: { label: "Fixing", tone: "live" },
+        here: local,
+        outcome: {
+          tone: "live", headline: `Reproducing the failed check on ${mac}`,
+          why: `${r?.check || "A check"} failed on ${pr}. The runner runs the failing tests the way the job does, then Claude fixes what fails.`,
+          who: "Nothing needed from you", actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [],
+        },
+        stages: [P(), C("now", `CI fix round ${n}`), R("next", "CoderHelm's CI decides", [cloud("CoderHelm")]), PR("done", `${pr}, ${who} is the author`)],
+        whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
+        progress: { ...prog("live", { kind: "live", text: `Updated ${ago(d.updated_at)} from ${mac}` }, true, `CI fix round ${n}`), fixes: true, repro: true, right: fixTokens(d) ? `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens on ${who}'s plan` : minutesShort(fixMinutes(d)) },
+      };
+    }
+    case "ci_checking": {
+      const latest = reproItemOf(d.evidence?.[0]);
+      const n = d.evidence?.[0]?.round ?? d.fix_round?.n ?? 1;
+      const reproduced = latest?.item.verdict === "reproduced_then_passed";
+      return {
+        ...base,
+        pill: { label: "Checking", tone: "live" },
+        here: cloud("CI in CoderHelm"),
+        outcome: {
+          tone: "live", headline: `Fixed on ${mac}. CoderHelm's CI is checking it`,
+          why: reproduced
+            ? `The test that failed in CI failed on the ${short} too, then passed after the fix. CI on the pull request decides.`
+            : `The fix is pushed. What the ${short} saw is below, as a note. CI on the pull request decides.`,
+          who: "Nothing needed from you", actions: d.pr ? [{ id: "see_commit", label: "See the commit" }] : [], extras: [],
+        },
+        stages: [P(), C("done", `CI fix round ${n}`), R("now", `CI running on ${pr}`, [cloud("CoderHelm")]), PR("done", `${pr}, ${who} is the author`)],
+        whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
+        progress: null,
+      };
+    }
+    case "ci_from_log": {
+      const n = d.fix_round?.n ?? 1;
+      return {
+        ...base,
+        pill: { label: "Fixing", tone: "live" },
+        here: local,
+        outcome: {
+          tone: "live", headline: "This check can't run on a laptop, so Claude works from the log",
+          why: d.repro ? cannotWords(d.repro) : "The check needs what never reaches a laptop.",
+          who: "Nothing needed from you", actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [],
+        },
+        stages: [P(), C("now", `CI fix round ${n}`), R("next", "CoderHelm's CI decides", [cloud("CoderHelm")]), PR("done", `${pr}, ${who} is the author`)],
+        whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
+        progress: null,
+      };
+    }
+    case "ci_differs": {
+      const df = d.differs;
+      const test = df?.test || "The test";
+      return {
+        ...base,
+        pill: { label: "Checks failed", tone: "danger" },
+        here: null,
+        outcome: {
+          tone: "danger", headline: `Passed on ${mac}, failed in CI`,
+          why: `${test} fails in CI after the fix. The likeliest difference is ${df?.likeliest ?? "something in the environment"}.`,
+          who: "CI decides",
+          actions: [{ id: "fix_local", label: `Fix on my ${short}`, primary: true, icon: "laptop" }, { id: "fix_cloud", label: "Fix in the cloud", icon: "cloud" }],
+          extras: df ? [{ kind: "differs" }] : [],
+        },
+        stages: [P(), C("done", `CI fix round ${df?.round ?? 1}`), R("fail", `${df?.ci_failed ?? 1} test still fails`, [cloud("CoderHelm")]), PR("done", `${pr}, ${who} is the author`)],
+        whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
+        progress: null,
+      };
+    }
     case "conflict":
       return {
         ...base,
@@ -698,6 +786,28 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         side: { ...base.side, where: false },
       };
   }
+}
+
+/** A round's CI reproduction, if it sent one. */
+function reproItemOf(r: EvidenceRound | undefined): StoredItem | undefined {
+  return r?.items.filter((i) => i.item.kind === "ci_repro").pop();
+}
+
+const SERVICE_WORDS: Record<string, string> = { postgres: "Postgres", redis: "Redis", mysql: "MySQL", mariadb: "MariaDB", mongo: "MongoDB" };
+
+/** Why a check can't run on a laptop, in one or two sentences: names only, never values. */
+export function cannotWords(r: ReproBrief): string {
+  const job = r.check || r.job;
+  const needs: string[] = [];
+  if (r.needs?.secrets?.length) needs.push("the team's deploy secrets");
+  if (r.needs?.oidc) needs.push("GitHub's sign-in for the cloud account");
+  if (needs.length) return `${job} needs ${needs.join(" and ")}. ${needs.length > 1 ? "Neither ever reaches" : "It never reaches"} a laptop.`;
+  if (r.services?.length) {
+    const svc = r.services.map((s) => SERVICE_WORDS[(s.image.split("/").pop() ?? s.image).split(/[:@]/)[0].toLowerCase()] ?? s.name);
+    return `This job needs ${svc.join(" and ")}; local services aren't available in local runs yet.`;
+  }
+  if (r.workflow_changed) return `This pull request changed the workflow ${job} runs in, and nobody with write access has approved it yet.`;
+  return `${job} can't run here: ${r.cannot || "the job's setup isn't one a laptop can run"}.`;
 }
 
 /** The fix round's own numbers are the run's last part. */
@@ -890,7 +1000,10 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   if (status === "closed" || (f.closed_by && !["merged"].includes(status))) state = "closed_unmerged";
   else if (status === "reverted") state = "reverted";
   else if (removed && (st === "running" || st === "stopped_reporting" || st === "moved_to_cloud")) state = "device_removed";
+  else if (l.differs && status !== "merged") state = "ci_differs";
+  else if (fixing && round.kind === "ci_fix" && round.executor === "local" && l.repro) state = l.repro.reproducible === "no" ? "ci_from_log" : "ci_reproducing";
   else if (fixing) state = round.kind === "ci_fix" ? "ci_fix" : "review_fixes";
+  else if (round && round.kind === "ci_fix" && round.executor === "local" && reproItemOf((l.evidence ?? []).find((e) => e.round === round.round)) && (st === "pushed" || st === "checking" || st === "uploading")) state = "ci_checking";
   else switch (st) {
     case "awaiting_start": state = "awaiting_start"; break;
     case "queued": state = "queued"; break;
@@ -971,5 +1084,12 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     refused: l.gate.filter((g) => g.code !== "out_of_scope").map((g) => ({ path: g.path, line: g.line, message: g.message })),
     trust: l.trust === "verified_on_coderhelm" ? "verified" : l.trust === "checked_on_machine_only" ? "machine_only" : null,
     moved_at: l.rounds.find((r) => r.executor === "cloud" && r.started_at)?.started_at,
+    repro: l.repro ?? null,
+    evidence: l.evidence ?? [],
+    differs: l.differs ?? null,
+    last_tests: (() => {
+      const t = [...ev].reverse().find((e) => e.kind === "tests");
+      return t && t.kind === "tests" ? { passed: t.passed, failed: t.failed } : null;
+    })(),
   };
 }
