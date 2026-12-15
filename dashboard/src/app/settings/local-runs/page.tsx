@@ -61,7 +61,15 @@ const DEFAULT: LocalRunsPolicy = {
   stall_minutes: 15,
   isolation: "sandbox",
   allowable_commands: [],
+  follow_through: "origin_machine",
+  busy_wait_minutes: 30,
 };
+
+/** Choices for a number, with the saved one kept when it isn't among them. */
+function counts(values: number[], current: number, word: (n: number) => string) {
+  const all = values.includes(current) ? values : [...values, current].sort((a, b) => a - b);
+  return all.map((n) => ({ value: String(n), label: word(n) }));
+}
 
 const AUTH: AuthKind[] = ["org_plan", "api_key", "cloud_provider", "personal_plan"];
 const ROLES = [
@@ -244,6 +252,38 @@ function LocalRunsSettings() {
             { value: "prefer", label: "Preferred", help: "On after setup, and CoderHelm suggests setting a machine up. People can turn it off." },
           ]}
         />
+
+        <SettingsSection id="follow-through" title="Follow-through">
+          <Toggle
+            label="Follow-ups go to the machine the run started on"
+            help={(p.follow_through ?? "origin_machine") === "origin_machine" ? "CI fixes, review fixes, @coderhelm asks and new plans. Conflicts, reruns and reverts stay on CoderHelm." : "Off: they go to the assignee's preferred machine that is on. Conflicts, reruns and reverts stay on CoderHelm."}
+            on={(p.follow_through ?? "origin_machine") === "origin_machine"}
+            edit={edit}
+            dirty={form.isDirty("follow_through")}
+            onChange={(v) => form.set("follow_through", v ? "origin_machine" : "assignee_rule")}
+          />
+          <SettingsRow
+            label="Local rounds a day"
+            help="Past these, rounds go to the cloud, so nobody can drain a teammate's plan with comments. Rounds count the same in the cloud and on a machine."
+            unsaved={form.isDirty("max_fix_rounds_per_pr_day") || form.isDirty("max_fix_rounds_per_person_day")}
+            testId="caps-rounds"
+            control={(ids) => (
+              <div className="flex flex-wrap gap-2">
+                <Select id={ids.inputId} aria-labelledby={ids.labelId} aria-label="Local rounds per pull request a day" disabled={!edit} value={String(p.max_fix_rounds_per_pr_day)} onChange={(v) => form.set("max_fix_rounds_per_pr_day", Number(v))} options={counts([1, 2, 3, 4, 5, 6, 8, 10], p.max_fix_rounds_per_pr_day, (n) => `${n} per pull request`)} />
+                <Select aria-label="Local rounds per person a day" disabled={!edit} value={String(p.max_fix_rounds_per_person_day)} onChange={(v) => form.set("max_fix_rounds_per_person_day", Number(v))} options={counts([5, 10, 15, 20, 30], p.max_fix_rounds_per_person_day, (n) => `${n} per person`)} />
+              </div>
+            )}
+          />
+          <SettingsRow
+            label="A round waiting behind another ticket"
+            help="Goes to the cloud after this. A round never stops the ticket a machine is working on."
+            unsaved={form.isDirty("busy_wait_minutes")}
+            testId="caps-busy-wait"
+            control={(ids) => (
+              <Select id={ids.inputId} aria-labelledby={ids.labelId} disabled={!edit} value={String(p.busy_wait_minutes ?? 30)} onChange={(v) => form.set("busy_wait_minutes", Number(v))} options={counts([15, 30, 45, 60, 90, 120], p.busy_wait_minutes ?? 30, (n) => (n % 60 === 0 && n >= 60 ? `${n / 60} hour${n === 60 ? "" : "s"}` : `${n} minutes`))} />
+            )}
+          />
+        </SettingsSection>
 
         <SettingsSection id="who" title="Who and where" description="A ticket runs on a machine only when its repo allows it and its assignee has a machine set up and has not turned it off.">
           <SettingsRow label="Repos" help="Empty: every repo. Repos not listed always run in CoderHelm's cloud." layout="stacked" control={() => <ListEditor values={p.repos} placeholder="owner/repo" disabled={!edit} onChange={(v) => form.set("repos", v)} empty="Every repo" mono />} unsaved={form.isDirty("repos")} />
