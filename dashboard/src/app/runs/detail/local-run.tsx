@@ -17,11 +17,14 @@ import {
   MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, ThumbsDownIcon, ThumbsUpIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
 } from "@/components/icons";
 import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
+import { ServicesPanel } from "@/components/local/services-panel";
+import { LocalReviewPanel, SideFromSetup } from "@/components/local/own-setup-run";
 import { CannotPanel, DiffersTable, EvidencePanels, ReproProgress } from "@/components/local/evidence";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type FollowAction, type FollowView, type Me, type Where } from "@/lib/local-runs";
 import { detailFrom, localRunView, offWords, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
+import { SideDeviations } from "@/components/local/deviations";
 
 const POLL_MS = 5000;
 
@@ -674,7 +677,7 @@ function SideReach({ who }: { who: string }) {
 }
 
 function SideGains({ d }: { d: LocalRunDetail }) {
-  const g = ["Your own toolchain and warm caches", "A failed CI check, run the way the job runs it", "Your own Claude plan's tokens, not the team's", "Your company network, for hosts your team allows"];
+  const g = ["Your own toolchain and warm caches", "A failed CI check, run the way the job runs it", "Local services from the repo's compose file, if you allow them", "Your own Claude plan's tokens, not the team's", "Your company network, for hosts your team allows"];
   const short = d.machine?.name.includes("'s ") ? d.machine.name.slice(d.machine.name.indexOf("'s ") + 3) : "machine";
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="gain-h">
@@ -700,11 +703,13 @@ export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { de
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <Stages stages={v.stages} why={v.whyHere} />
+          {d.local_review && <LocalReviewPanel review={d.local_review} machine={d.machine?.name ?? `${d.assignee.first}'s machine`} first={d.assignee.first} />}
           {v.progress && (
             <div className="min-w-0 max-sm:order-first">
               {v.progress.repro ? <ReproProgress d={d} v={v} /> : <Progress d={d} v={v} />}
             </div>
           )}
+          {d.services && <ServicesPanel used={d.services} machine={d.machine?.name ?? "the machine"} />}
           {d.state === "ci_from_log" && d.repro && <CannotPanel d={d} r={d.repro} />}
           {d.state !== "ci_differs" && d.state !== "ci_reproducing" && <EvidencePanels d={d} />}
           <Timeline d={d} />
@@ -721,6 +726,8 @@ export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { de
         <div className="min-w-0 space-y-6">
           {d.follow && (d.pr || d.follow.pending) ? <SideFollow d={d} f={d.follow} machineState={v.side.machine} onChanged={onChanged ?? (() => {})} /> : v.side.where && <SideWhere d={d} v={v} />}
           {v.side.reach && <SideReach who={d.assignee.first} />}
+          <SideDeviations runId={d.run_id} />
+          {d.setup_used && <SideFromSetup used={d.setup_used} first={d.assignee.first} />}
           {v.side.gains && <SideGains d={d} />}
           {d.state === "finished" && <Callout variant="neutral" title="Written on a person's machine" live={false}><p className="text-fg-secondary">The pull request says so in its first line, and its review follows the team&rsquo;s own rules for {d.assignee.first}&rsquo;s changes.</p></Callout>}
         </div>

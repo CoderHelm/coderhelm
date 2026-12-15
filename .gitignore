@@ -28,3 +28,4 @@ playwright-report/
 
 # Written by dashboard/scripts/floorplan-frame.mjs from dashboard/vendor/floorplan
 dashboard/public/app-map/viewer.js
+__pycache__/

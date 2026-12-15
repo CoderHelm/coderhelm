@@ -1,0 +1,21 @@
+{
+  "name": "coderhelm-beta",
+  "owner": {
+    "name": "CoderHelm",
+    "url": "https://coderhelm.com"
+  },
+  "description": "CoderHelm for Claude Code, early releases: the plugin from the beta branch, for teams that try new skills first.",
+  "plugins": [
+    {
+      "name": "coderhelm",
+      "source": {
+        "source": "git-subdir",
+        "url": "CoderHelm/coderhelm",
+        "path": "plugins/coderhelm",
+        "ref": "beta"
+      },
+      "description": "CoderHelm's MCP server, skills for your next step, a ticket's plan, reviews here or by CoderHelm, failed checks reproduced here, sprint planning, handoffs, takeovers and voyages, read-only helpers, and the runner for local runs.",
+      "category": "development"
+    }
+  ]
+}
