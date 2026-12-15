@@ -150,6 +150,18 @@ test("the Pull requests pictures keep their own height, and fade only where the 
   }
 });
 
+test("Voyages is a section: three points, a voyage's page, and the docs link", async ({ page }) => {
+  await page.goto("/");
+  const s = page.locator("#voyages");
+  await expect(s.getByRole("heading", { level: 2, name: "Projects too big for one run" })).toBeVisible();
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(3);
+  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/voyages/");
+  const img = s.locator("img");
+  await expect(img).toHaveCount(1);
+  await img.scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+});
+
 test("Rewards is a major section: six points, the strategy board, and links to its page and docs", async ({ page }) => {
   await page.goto("/");
   const s = page.locator("#rewards");

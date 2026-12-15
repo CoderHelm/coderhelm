@@ -59,6 +59,7 @@ JOBS = {
     "narrow-foryou": ("narrow-foryou.png", "phone"),
     "narrow-navigator": ("narrow-navigator-board.png", "phone"),
     "narrow-learning": ("narrow-learning.png", "phone"),
+    "narrow-voyage": ("narrow-voyage.png", "phone"),
     "phone-prs-kept": ("phone-prs-kept.png", "phone"),
     "phone-prs-overview": ("phone-prs-overview.png", "phone"),
     "phone-merge": ("phone-merge.png", "phone"),
