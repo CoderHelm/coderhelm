@@ -1453,6 +1453,8 @@ export const api = {
     request<MemoryStats>(
       `/api/memories/stats?repo=${encodeURIComponent(repo)}`,
     ),
+  getLocalRunPlan: (runId: string) =>
+    request<LocalRunPlan>(`/api/local-runs/plan?run=${encodeURIComponent(runId)}`),
   listMemoryProposals: (repo: string, show: "open" | "all" = "open") =>
     request<MemoryProposalList>(
       `/api/memories/proposals?repo=${encodeURIComponent(repo)}&show=${show}`,
@@ -5054,6 +5056,27 @@ export interface MemoryFilters {
   topic?: string;
   pinned?: boolean;
   sort?: "newest" | "most_used";
+}
+
+/** One time a run on a person's machine said it left the plan (`deviate`). */
+export interface RunDeviation {
+  round: number;
+  task: string;
+  change: string;
+  why: string;
+  plan_version: string;
+  at: string;
+}
+
+/** The plan a run works from, as its local rounds read it. */
+export interface LocalRunPlan {
+  run_id: string;
+  ticket: string;
+  repo: string;
+  plan_version?: string;
+  summary?: string;
+  rationale?: string;
+  deviations: RunDeviation[];
 }
 
 /** A memory a local run (or a person's own session) proposed: nobody

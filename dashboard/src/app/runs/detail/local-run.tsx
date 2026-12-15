@@ -20,6 +20,7 @@ import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type Me, type Where } from "@/lib/local-runs";
 import { detailFrom, localRunView, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
+import { SideDeviations } from "@/components/local/deviations";
 
 const POLL_MS = 5000;
 
@@ -641,6 +642,7 @@ export function LocalOverview({ detail: d, top, files, bottom }: { detail: Local
         <div className="min-w-0 space-y-6">
           {v.side.where && <SideWhere d={d} v={v} />}
           {v.side.reach && <SideReach who={d.assignee.first} />}
+          <SideDeviations runId={d.run_id} />
           {v.side.gains && <SideGains d={d} />}
           {d.state === "finished" && <Callout variant="neutral" title="Written on a person's machine" live={false}><p className="text-fg-secondary">The pull request says so in its first line, and its review follows the team&rsquo;s own rules for {d.assignee.first}&rsquo;s changes.</p></Callout>}
         </div>
