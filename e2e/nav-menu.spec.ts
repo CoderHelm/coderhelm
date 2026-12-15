@@ -14,7 +14,7 @@ async function expectNoHighlight(page: Page, panelLinks: ReturnType<Page["locato
 }
 
 const cases = [
-  { name: "Features menu", width: 1280, height: 800, summary: (p: Page) => p.locator("summary", { hasText: "Features" }) },
+  { name: "Product menu", width: 1280, height: 800, summary: (p: Page) => p.locator("summary", { hasText: "Product" }) },
   { name: "phone menu", width: 400, height: 1000, summary: (p: Page) => p.locator('summary[aria-label="Menu"]') },
 ];
 
@@ -55,7 +55,9 @@ for (const c of cases) {
 
       await summary.click();
       await expect(details).toHaveJSProperty("open", true);
-      await page.mouse.click(c.width - 5, c.height - 10);
+      // The header's empty top left corner: the phone menu fills the screen
+      // below the header, so the page under it is out of reach.
+      await page.mouse.click(5, 5);
       await expect(details).toHaveJSProperty("open", false);
     });
 

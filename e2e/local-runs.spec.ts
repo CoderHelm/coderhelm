@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // Local runs are a main feature: the hero names them with its own button, they
-// are the first section under the hero, a top-level entry in the nav, in the
-// Features menu and the footer, and they have their own page.
+// are the first section under the hero, the first item of the Product menu
+// with its own line, in the phone menu and the footer, and they have their own page.
 
 const PAGE = "/run-on-your-machine/";
 const DOCS = "https://docs.coderhelm.com/run-on-your-machine/";
@@ -38,38 +38,27 @@ test("the local-runs section is the first section under the hero", async ({ page
   await expect(first.getByRole("heading", { level: 2 })).toHaveText("Your tickets, coded by your own Claude, on your own machine");
 });
 
-test("the top nav has Your own Claude as its own entry", async ({ page }) => {
+test("the Product menu opens with Your own Claude, with its line", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const top = page.locator("header nav > ul > li > a");
-  await expect(top.first()).toHaveText("Your own Claude");
-  await expect(top.first()).toHaveAttribute("href", PAGE);
-  await expect(top.first()).toBeVisible();
-  await top.first().click();
+  await page.locator("header summary", { hasText: "Product" }).click();
+  const first = page.locator("header details[open] > div a").first();
+  await expect(first).toBeVisible();
+  await expect(first.locator("span").first()).toHaveText("Your own Claude");
+  await expect(first.locator("span").nth(1)).toHaveText("Your own Claude Code writes the code on your machine, on your own Claude plan.");
+  await expect(first).toHaveAttribute("href", PAGE);
+  await first.click();
   await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
-});
-
-test("the nav fits a small laptop with the new entry", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/");
-  const nav = page.locator("header nav");
-  await expect(nav.getByRole("link", { name: "Your own Claude" }).first()).toBeVisible();
-  // Items hidden until a wider screen take no room.
-  const items = (await nav.locator(":scope > ul > li, :scope > div > a").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))).filter((r) => r.width > 0);
-  expect(items.length).toBeGreaterThanOrEqual(8);
-  for (const r of items) {
-    expect(r.right).toBeLessThanOrEqual(1024);
-    // Every item stays on one line.
-    expect(r.height).toBeLessThan(40);
-  }
-  for (let i = 1; i < items.length; i++) expect(items[i].left).toBeGreaterThanOrEqual(items[i - 1].right);
 });
 
 test("the phone menu and the footer list it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator('summary[aria-label="Menu"]').click();
-  await expect(page.locator("header details[open]").getByRole("link", { name: "Your own Claude" })).toHaveAttribute("href", PAGE);
+  // First in the phone menu too, with its line.
+  const first = page.locator("header details[open] > div a").first();
+  await expect(first).toHaveAttribute("href", PAGE);
+  await expect(first).toContainText("on your own Claude plan");
   await expect(page.locator("footer").getByRole("link", { name: "Your own Claude" })).toHaveAttribute("href", PAGE);
 });
 
