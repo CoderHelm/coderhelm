@@ -133,7 +133,7 @@ const home: Page = {
           type: "list",
           items: [
             "Your own toolchain and warm caches.",
-            "A failed CI check, run on your laptop the way the job runs it, before Claude fixes it.",
+            "Local services such as `docker compose`, if you allow them.",
             "Your own Claude plan's tokens, not the team's.",
             "Your company network, for the hosts your team allows.",
           ],
@@ -2301,7 +2301,7 @@ const runOnYourMachine: Page = {
           type: "list",
           items: [
             "Your own toolchain and warm caches: the versions you already have installed, already warm.",
-            "A failed CI check, run on your laptop the way the job runs it, before Claude fixes it.",
+            "Local services such as `docker compose`, if you allow them.",
             "Your own Claude plan's tokens, not the team's. The run page shows the tokens each run used.",
             "Your company network, for the hosts your team allows, such as a private package registry.",
             "Nothing new to learn: tickets start the way they always do, from Jira, GitHub, For you or Navigator.",
