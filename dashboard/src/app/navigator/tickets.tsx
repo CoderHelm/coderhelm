@@ -19,7 +19,7 @@ import { itemLink, type Where } from "./parts";
 const FIRST = 6;
 const FIRST_FILTERED = 12;
 
-export function AllTickets({ items, mine, doneRead, filters, show, phone, where, onShow, onOpen }: { items: CourseItem[]; mine: boolean; doneRead: boolean; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void }) {
+export function AllTickets({ items, mine, doneRead, filters, show, phone, where, onShow, onOpen, planned }: { items: CourseItem[]; mine: boolean; doneRead: boolean; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void; planned?: Planned }) {
   const on = filters.find((f) => f.key === show && f.keys);
   const list = on ? items.filter((i) => on.keys!.has(i.key)) : items;
   const lateLabel = filters.find((f) => f.key === "late")?.label ?? "Likely late";
@@ -28,7 +28,7 @@ export function AllTickets({ items, mine, doneRead, filters, show, phone, where,
   const chips = filters.filter((f) => f.key === on?.key || (f.keys?.size ?? 0) > 0);
   const groups = groupsOf(list, doneRead);
   const first = on ? FIRST_FILTERED : FIRST;
-  const props = { mine, where, flags, onOpen, first };
+  const props = { mine, where, flags, onOpen, first, planned };
   return (
     <>
       {chips.length > 0 && (
@@ -94,10 +94,15 @@ interface CardsProps {
   onOpen: (el: HTMLElement) => void;
   first: number;
   boxed?: boolean;
+  /** What the newest plan from Claude changed, by ticket. */
+  planned?: Planned;
 }
 
+/** By ticket: "Joins Sprint 24 when sent to Jira" and "Changed in Claude by Dana Ortiz". */
+export type Planned = Map<string, { joins: string; changed: string }>;
+
 /** The first few tickets of a stage, and a button for the rest. */
-function Cards({ items, mine, where, flags, onOpen, first, boxed = false }: CardsProps) {
+function Cards({ items, mine, where, flags, onOpen, first, boxed = false, planned }: CardsProps) {
   const [all, setAll] = useState(false);
   const rest = items.length - first;
   // One over is shown: "Show 1 more" would take its place.
@@ -105,7 +110,7 @@ function Cards({ items, mine, where, flags, onOpen, first, boxed = false }: Card
   return (
     <>
       {list.map((i) => (
-        <TicketCard key={i.key} item={i} mine={mine} where={where} stuck={!!flags.stuck?.has(i.key)} late={flags.late?.has(i.key) ? flags.lateLabel : ""} noplan={!!flags.noplan?.has(i.key)} onOpen={onOpen} boxed={boxed} />
+        <TicketCard key={i.key} item={i} mine={mine} where={where} stuck={!!flags.stuck?.has(i.key)} late={flags.late?.has(i.key) ? flags.lateLabel : ""} noplan={!!flags.noplan?.has(i.key)} onOpen={onOpen} boxed={boxed} plan={planned?.get(i.key)} />
       ))}
       {!all && rest > 1 && (
         <button type="button" onClick={() => setAll(true)} data-testid="navigator-show-more" className={boxed ? `${buttonClass("ghost", "sm")} w-full` : `block min-h-11 w-full px-4 text-left text-sm text-accent ${focusRing}`}>
@@ -118,7 +123,7 @@ function Cards({ items, mine, where, flags, onOpen, first, boxed = false }: Card
 
 const FLAG = "rounded-sm border px-1.5 text-xs";
 
-export const TicketCard = memo(function TicketCard({ item, mine = false, where, stuck, late, noplan, boxed, onOpen }: { item: CourseItem; mine?: boolean; where: Where; stuck: boolean; late: string; noplan: boolean; boxed: boolean; onOpen: (el: HTMLElement) => void }) {
+export const TicketCard = memo(function TicketCard({ item, mine = false, where, stuck, late, noplan, boxed, onOpen, plan }: { item: CourseItem; mine?: boolean; where: Where; stuck: boolean; late: string; noplan: boolean; boxed: boolean; onOpen: (el: HTMLElement) => void; plan?: { joins: string; changed: string } }) {
   const wait = waitingOn(item);
   const held = waitingOnOrder(item);
   const started = item.stage !== "to_plan" && item.stage !== "ready";
@@ -133,7 +138,7 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
       data-testid="navigator-card"
       data-key={item.key}
       data-stage={item.stage}
-      className={`block min-w-0 ${boxed ? "rounded-md border border-line bg-surface p-3 hover:border-line-emphasis" : "px-4 py-3 hover:bg-hover"} ${focusRing}`}
+      className={`group block min-w-0 ${boxed ? "rounded-md border border-line bg-surface p-3 hover:border-line-emphasis" : "px-4 py-3 hover:bg-hover"} ${focusRing}`}
     >
       <span className="block text-sm font-medium text-fg-strong text-pretty [overflow-wrap:anywhere]"><InlineCode text={item.title} /></span>
       <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-fg-muted">
@@ -168,6 +173,16 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
       ) : (
         started &&
         item.status_line && <span className="mt-1.5 block text-xs text-fg-secondary [overflow-wrap:anywhere]">{inShort(item.status_line)}</span>
+      )}
+      {plan?.joins && (
+        <span data-testid="navigator-joins" className="mt-1.5 block text-xs text-fg-secondary">
+          {plan.joins}
+        </span>
+      )}
+      {plan?.changed && (
+        <span data-testid="navigator-changed-in" className="mt-1 hidden text-xs text-fg-muted group-hover:block group-focus-visible:block">
+          {plan.changed}
+        </span>
       )}
       {item.touches && item.touches.length > 0 && (
         <span data-testid="navigator-touches" className="mt-1 block text-xs text-fg-muted [overflow-wrap:anywhere]">
