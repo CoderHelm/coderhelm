@@ -80,6 +80,8 @@ export interface PalettePage {
   href: string;
   label: string;
   section?: string;
+  /** Other words that find the page ("project" finds Voyages). */
+  keywords?: string[];
 }
 
 export interface PaletteUser {
@@ -125,6 +127,7 @@ function actionsFor(who: PaletteUser): (Entry & { need?: string })[] {
     { id: "act:write-notes", group: "actions", label: "Write release notes for a tag…", sub: "Releases", href: "/releases?write=1", need: "reviews", keywords: ["release", "changelog", "tag"] },
     { id: "act:release-now", group: "actions", label: "Release now…", sub: "Releases waiting to go out", href: "/releases", need: "reviews", keywords: ["release", "ship", "deploy"] },
     { id: "act:chat", group: "actions", label: "New chat…", sub: "Ask about your team's knowledge, code and tools", href: "/chat", need: "brain_ask", keywords: ["ask", "question", "chat", "search", "knowledge", "brain", "docs"] },
+    { id: "act:new-voyage", group: "actions", label: "New voyage", sub: "A bigger piece of work, from an idea, a spec or tickets", href: "/voyages/new", need: "plans", keywords: ["voyage", "project", "epic", "spec", "milestone"] },
     { id: "act:new-plan", group: "actions", label: "New plan", sub: "Break work into tasks CoderHelm builds", href: "/plans/new", need: "plans", keywords: ["new run", "start", "create", "task"] },
     { id: "act:add-source", group: "actions", label: "Add a data source", sub: "Connect an API, logs or a database", href: "/data-sources/connect", need: "data_sources", keywords: ["connect", "database", "api"] },
     { id: "act:new-tool", group: "actions", label: "Write a tool", sub: "A named lookup CoderHelm can call", href: "/data-sources/tools/new", need: "data_sources", keywords: ["lookup", "query"] },
@@ -546,7 +549,7 @@ function Palette({
     [who, helpFrom, pageActions, close],
   );
   const pageEntries = useMemo<Entry[]>(
-    () => pages.map((p) => ({ id: `page:${p.href}`, group: "pages", label: p.label, sub: p.section, href: p.href, keywords: p.section ? [p.section] : [] })),
+    () => pages.map((p) => ({ id: `page:${p.href}`, group: "pages", label: p.label, sub: p.section, href: p.href, keywords: [...(p.section ? [p.section] : []), ...(p.keywords ?? [])] })),
     [pages],
   );
   const settingsEntries = useMemo<Entry[]>(
