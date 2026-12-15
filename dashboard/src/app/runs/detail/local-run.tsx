@@ -243,7 +243,7 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
     }
     case "question":
       return ctx.question ? (
-        <div className="mt-3 max-w-2xl rounded-lg border border-line bg-surface p-4 text-sm text-fg-secondary" data-testid="local-question">
+        <div className="mt-3 max-w-2xl text-sm text-fg-secondary sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:p-4" data-testid="local-question">
           {ctx.question}
           <p className="mt-2 text-xs text-fg-muted">Your answer goes to {d.machine?.name ?? "the machine"}, and the run carries on where it stopped.</p>
         </div>
