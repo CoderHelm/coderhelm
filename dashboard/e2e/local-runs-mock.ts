@@ -178,6 +178,10 @@ export interface LocalDb {
   local: Record<string, unknown> | null;
   calls: { method: string; path: string; body: unknown }[];
   role: string;
+  /** The install can send Web Push (the Phone channel). */
+  push?: boolean;
+  /** The saved time zone ("" before the first visit). */
+  timeZone?: string;
 }
 
 /** Answers every API call the local runs pages make. `db` is live: a spec changes it to change the next answer. */
@@ -212,7 +216,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
     if (p === "/api/banners") return json(route, { banners: [] });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
-    if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true, email_run_complete: false, email_run_failed: true });
+    if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true });
     if (p === "/api/local-runs/me") return json(route, db.me);
     if (p === "/api/local-runs/me/settings" && method === "PUT") {
       const s = { ...(body as Record<string, unknown>), version: Number((body as { version?: number })?.version ?? 0) + 1 };
@@ -246,12 +250,39 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       const view = { request_id: "req_1", machine_name: "Dana's MacBook", os_user: "dana", os: "macos", match_code: "4821", team_name: "acme", github_linked: true, local_runs_on: true, state: method === "POST" ? ((body as { allow?: boolean })?.allow ? "allowed" : "denied") : "pending", expires_at: iso(-10) };
       return json(route, view);
     }
+    if (p === "/api/local-runs/push/key") return json(route, db.push ? { available: true, public_key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } : { available: false });
+    if (p === "/api/local-runs/notifications/health") {
+      return json(route, {
+        channels: [
+          { channel: "desktop", target: "Dana's MacBook", state: "delivered", last_ok_what: "CoderHelm test notification", last_ok_at: iso(-31) },
+          ...(db.push ? [{ channel: "push", target: "iPhone, Safari", state: "delivered", last_ok_what: "Plan ready: ACME-412", last_ok_at: iso(60) }] : []),
+          { channel: "email", target: "dana@acme.dev", state: "failed", last_fail_reason: "The address bounced. Fix it in Your account.", last_fail_at: iso(-60 * 26) },
+        ],
+      });
+    }
+    if (p === "/api/local-runs/notifications/test") {
+      const channel = (body as { channel?: string })?.channel;
+      return json(route, { sent: true, line: channel === "email" ? "Sent to dana@acme.dev." : "Sent to your machines. It shows within a minute on each one that's on." });
+    }
     if (p === "/api/local-runs/notifications") {
       if (method === "PUT") return json(route, { ...(body as object), version: Number((body as { version?: number })?.version ?? 0) + 1 });
-      const row = (desktop: boolean, push: boolean, email: boolean, digest: boolean) => ({ desktop, push, email, digest });
+      const row = (desktop: boolean, email: boolean, digest: boolean) => ({ desktop, email, digest });
       return json(route, {
-        grid: { plan_ready: row(true, true, false, false), needs_answer: row(true, true, false, true), started: row(false, false, false, false), pr_ready: row(true, true, true, false), fixed: row(true, true, false, false), limit: row(true, false, false, false), failed: row(true, true, true, true) },
-        quiet: { on: true, from: "19:00", to: "08:30", urgent_through: false }, digest: { on: true, at: "08:30" }, closed: "cloud", max_hold_hours: 16, time_zone: "America/New_York", version: 2,
+        grid: {
+          plan_ready: { ...row(true, true, false), push: true },
+          needs_answer: { ...row(true, true, false), push: true },
+          ask_start: { desktop: true },
+          started: { ...row(true, false, false), push: false },
+          pr_ready: { ...row(true, false, true), push: false },
+          review_findings: { ...row(true, false, false), push: false },
+          ci_failed: { ...row(true, false, false), push: false },
+          fixed: { ...row(true, false, false), push: true },
+          machine_off: { ...row(false, true, false), push: true },
+          limit: { ...row(true, false, false), push: true },
+          moved_to_cloud: { ...row(false, false, true), push: false },
+          failed: { ...row(true, false, true), push: false },
+        },
+        quiet: { on: true, from: "19:00", to: "08:00", urgent_through: true }, digest: { on: true, at: "08:30" }, time_zone: db.timeZone ?? "America/New_York", version: 2,
       });
     }
     if (p === "/api/local-runs/learning") {

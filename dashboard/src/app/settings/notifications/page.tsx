@@ -72,10 +72,12 @@ export default function NotificationsPage() {
   return (
     <Page>
       <div className="mb-6">
-        <PageHeader title="Notifications" lead="Choose which emails CoderHelm sends you. These settings are yours alone." />
+        <PageHeader title="Notifications" lead="One message per change, on the channels you pick. Approving and answering always open CoderHelm signed in; email never approves anything." />
       </div>
 
-      <div className="max-w-3xl space-y-6">
+      <div className="max-w-3xl space-y-10">
+        <LocalNotifySettings />
+
         {failed && (
           <Problem title="Couldn't load your email settings" onRetry={load}>
             Nothing has changed. Check your connection and try again.
@@ -85,7 +87,7 @@ export default function NotificationsPage() {
         {!prefs && !failed && <Skeleton className="h-40 w-full rounded-lg" />}
 
         {prefs && (
-          <SettingsSection id="emails" title="Emails">
+          <SettingsSection id="emails" title="Other emails">
             {toggles.map((t) => {
               const on = prefs[t.key] !== false;
               return (
@@ -110,7 +112,6 @@ export default function NotificationsPage() {
           </SettingsSection>
         )}
 
-        <LocalNotifySettings />
 
         <p className="text-sm text-fg-muted">
           Chat messages for alerts and approvals are set up in{" "}

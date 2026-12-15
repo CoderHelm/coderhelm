@@ -3888,8 +3888,6 @@ export interface NotificationPrefs {
   /** Receipts and plan changes (hosted, once billing is live). Missing means on. */
   email_billing?: boolean;
   email_weekly_summary: boolean;
-  email_run_complete?: boolean;
-  email_run_failed?: boolean;
 }
 
 /** The team's templates; an empty one keeps CoderHelm's default. */
