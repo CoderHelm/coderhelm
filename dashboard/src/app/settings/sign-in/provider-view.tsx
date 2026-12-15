@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { RoleGuard } from "@/components/role-guard";
 import { Page, PageHeader } from "@/components/page";
 import { Problem } from "@/components/problem";
@@ -10,6 +11,7 @@ import { linkButton } from "@/components/ui";
 import type { SsoProvider } from "@/lib/api";
 import { OktaSection } from "./okta-section";
 import { MicrosoftSection } from "./microsoft-section";
+import { MicrosoftAppSection } from "./microsoft-app-section";
 import { SIGN_IN_PAGES, useSignInSettings } from "./shared";
 
 const LEAD: Record<SsoProvider, { title: string; hosted: string; selfHosted: string }> = {
@@ -20,8 +22,8 @@ const LEAD: Record<SsoProvider, { title: string; hosted: string; selfHosted: str
   },
   microsoft: {
     title: "Microsoft Entra",
-    hosted: "Record this team's own Microsoft Entra tenant, test a sign-in through it as yourself, then turn it on. Only accounts in that tenant count for Require single sign-on.",
-    selfHosted: "Record the organization's own Microsoft Entra tenant, test a sign-in through it as yourself, then turn it on. Only accounts in that tenant count for Require single sign-on.",
+    hosted: "Add this team's own Microsoft Entra app if you want, then record the team's tenant, test a sign-in through it as yourself, and turn it on. Only accounts in that tenant count for Require single sign-on.",
+    selfHosted: "Add the organization's own Microsoft Entra app, then record its tenant, test a sign-in through it as yourself, and turn it on. Only accounts in that tenant count for Require single sign-on.",
   },
 };
 
@@ -41,6 +43,8 @@ function ProviderPageInner({ provider }: { provider: SsoProvider }) {
   const people = data?.people ?? [];
   const linked = people.filter((p) => (provider === "okta" ? p.okta_linked : p.microsoft_linked)).length;
   const isOwner = (data?.sso_options ?? []).some((o) => o.is_owner);
+  // A saved or removed Entra app changes whether a tenant can be added.
+  const [appVersion, setAppVersion] = useState(0);
 
   return (
     <Page>
@@ -64,7 +68,14 @@ function ProviderPageInner({ provider }: { provider: SsoProvider }) {
                 See who in Members
               </Link>
             </p>
-            {provider === "okta" ? <OktaSection selfHosted={selfHosted} /> : <MicrosoftSection selfHosted={selfHosted} isOwner={isOwner} />}
+            {provider === "okta" ? (
+              <OktaSection selfHosted={selfHosted} />
+            ) : (
+              <>
+                <MicrosoftAppSection selfHosted={selfHosted} isOwner={isOwner} onChange={() => setAppVersion((v) => v + 1)} />
+                <MicrosoftSection key={appVersion} selfHosted={selfHosted} isOwner={isOwner} />
+              </>
+            )}
           </>
         )}
       </div>

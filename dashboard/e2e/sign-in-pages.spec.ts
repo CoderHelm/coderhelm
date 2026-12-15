@@ -85,13 +85,14 @@ for (const mode of ["hosted", "selfhosted"] as const) {
       await page.goto("/settings/sign-in");
       await page.getByTestId("sso-choose-microsoft").click();
       const go = page.getByTestId("go-setup-microsoft");
-      await expect(go).toHaveText(selfHosted ? "See what it needs" : "Set up Microsoft Entra");
+      await expect(go).toHaveText(selfHosted ? "Add the app" : "Set up Microsoft Entra");
       await go.click();
-      await expect(page).toHaveURL(/\/settings\/sign-in\/microsoft\/?#setup$/);
-      await expect(page.locator("#setup")).toBeInViewport();
+      await expect(page).toHaveURL(selfHosted ? /\/settings\/sign-in\/microsoft\/?#app-setup$/ : /\/settings\/sign-in\/microsoft\/?#setup$/);
+      await expect(page.locator(selfHosted ? "#app-setup" : "#setup")).toBeInViewport();
       if (selfHosted) {
-        await expect(page.getByTestId("microsoft-unavailable")).toContainText("This install has no Microsoft app yet");
-        await expect(page.getByTestId("microsoft-app-docs")).toBeFocused();
+        // Without an app, the first step is the app's own form.
+        await expect(page.getByTestId("microsoft-unavailable")).toContainText("Add your Microsoft Entra app first");
+        await expect(page.getByLabel("Directory (tenant) ID")).toBeFocused();
       } else {
         await expect(page.getByLabel("Tenant ID")).toBeFocused();
       }
@@ -179,7 +180,7 @@ test.describe("one state for each provider", () => {
     await page.getByTestId("sso-choose-microsoft").click();
     await expect(page.getByTestId("sso-choose-microsoft")).not.toContainText("Ready");
     await expect(page.getByTestId("need-on-microsoft")).toHaveAttribute("data-ok", "no");
-    await expect(page.getByTestId("go-setup-microsoft")).toHaveText("See what it needs");
+    await expect(page.getByTestId("go-setup-microsoft")).toHaveText("Add the app");
     await expect(page.getByTestId("require-sso-microsoft")).toBeDisabled();
   });
 

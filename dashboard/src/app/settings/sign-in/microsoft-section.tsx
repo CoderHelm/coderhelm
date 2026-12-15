@@ -3,8 +3,8 @@
 // The team's (self-hosted: the organization's) own Microsoft Entra tenant, for
 // Require single sign-on. The owner enters the tenant ID (and on hosted the
 // email domains, proven in DNS like Okta's), runs Test sign-in through that
-// tenant as themselves, and turns it on within the hour. Sign in with
-// Microsoft for everyone else is unchanged.
+// tenant as themselves, and turns it on within the hour. The trip uses the
+// team's own Entra app (microsoft-app-section) when it has one.
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, type MicrosoftTenantSettings } from "@/lib/api";
@@ -16,7 +16,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
 import { buttonClass, fullWidthOnPhone, linkButton } from "@/components/ui";
-import { SELF_HOST_SIGN_IN_DOCS_URL, useLandOnHash } from "./shared";
+import { SELF_HOST_SIGN_IN_DOCS_URL, SIGN_IN_DOCS_URL, useLandOnHash } from "./shared";
 
 /** The sentence for a Test sign-in that came back failed (`?microsoft_test=failed&reason=`). */
 export function microsoftTestFailure(reason: string | null): string {
@@ -109,21 +109,14 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
     return (
       <SettingsSection id="microsoft" title={title} description={description}>
         <div className="space-y-2 px-4 py-4 text-sm" id="setup" data-testid="microsoft-unavailable">
-          <p className="font-medium text-fg">{selfHosted ? "This install has no Microsoft app yet" : "Microsoft sign-in isn't available right now"}</p>
+          <p className="font-medium text-fg">Add your Microsoft Entra app first</p>
           <p className="text-fg-muted">
-            {selfHosted
-              ? "A tenant can only be added once the install has its own Microsoft Entra app registration: its client ID and secret, with the redirect address below. Whoever runs the install adds them, then this page asks for your tenant ID."
-              : "CoderHelm's Microsoft app isn't set up on this service at the moment, so a tenant can't be added. Try again later, or contact support."}
+            A tenant can only be added once there is a Microsoft Entra app to sign in through. Enter yours above: its tenant, client ID and secret, then test and save it. This part then asks for your tenant ID.
           </p>
-          <p className="text-fg-muted">
-            Redirect address: <Code>{data.redirect_uri}</Code>
-          </p>
-          {selfHosted && (
-            <a href={SELF_HOST_SIGN_IN_DOCS_URL} target="_blank" rel="noreferrer" className={linkButton} data-testid="microsoft-app-docs">
-              How to add the Microsoft app to this install
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
+          <a href={selfHosted ? SELF_HOST_SIGN_IN_DOCS_URL : SIGN_IN_DOCS_URL} target="_blank" rel="noreferrer" className={linkButton} data-testid="microsoft-app-docs">
+            How to register the Microsoft Entra app
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
         </div>
       </SettingsSection>
     );
@@ -197,7 +190,7 @@ export function MicrosoftSection({ selfHosted, isOwner }: { selfHosted: boolean;
           </p>
         )}
         <p className="text-sm text-fg-muted">
-          The deployment&apos;s Microsoft app redirects to <Code>{data.redirect_uri}</Code>.
+          {data.own_app ? "Your" : selfHosted ? "The install's" : "CoderHelm's"} Microsoft Entra app redirects to <Code>{data.redirect_uri}</Code>.
         </p>
         <form onSubmit={save} className="scroll-mt-6 space-y-3" id="setup">
           <Field
