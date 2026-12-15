@@ -253,6 +253,13 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
     if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true });
     if (p === "/api/local-runs/me") return json(route, db.me);
+    // Where the run left its plan, for the run page's side card. Invented.
+    if (p === "/api/local-runs/plan") {
+      return json(route, {
+        run_id: url.searchParams.get("run") ?? "run_412", ticket: "ACME-412", repo: "acme/web", plan_version: "plan-0123456789ab",
+        deviations: [{ round: 1, task: "t2", change: "Rounded in the cart reducer", why: "The rounding helper is shared with invoices.", plan_version: "plan-0123456789ab", at: iso(9) }],
+      });
+    }
     if (p === "/api/local-runs/me/settings" && method === "PUT") {
       const s = { ...(body as Record<string, unknown>), version: Number((body as { version?: number })?.version ?? 0) + 1 };
       db.me = { ...db.me, settings: s };
