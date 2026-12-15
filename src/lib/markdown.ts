@@ -35,6 +35,8 @@ function block(b: Block): string {
       return `*Screenshot: ${b.caption}*`;
     case "actions":
       return b.items.map((a) => `- [${a.label}](${a.href.startsWith("/") ? SITE.url + a.href : a.href})`).join("\n");
+    case "code":
+      return "```sh\n" + b.text + "\n```";
     case "note":
       return `> ${absolutize(b.text)}`;
     case "pr": {
