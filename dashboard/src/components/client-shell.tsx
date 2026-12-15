@@ -1205,14 +1205,14 @@ function NavGroupList({ id, label, open, onToggle, className, children }: { id: 
   const rows = (Array.isArray(children) ? children : [children]).filter(Boolean) as React.ReactElement<{ current?: boolean }>[];
   const shown = !label || open ? rows : rows.filter((r) => r.props.current);
   return (
-    <div className={`mt-4 first:mt-0 [@media(max-height:940px)]:mt-3 [@media(max-height:820px)]:mt-1.5 max-md:mt-5 ${className ?? ""}`} data-testid={`nav-group-${id}`}>
+    <div className={`mt-4 first:mt-0 [@media(max-height:940px)]:mt-3 [@media(max-height:820px)]:mt-1 max-md:mt-5 ${className ?? ""}`} data-testid={`nav-group-${id}`}>
       {label && (
         <button
           type="button"
           aria-expanded={open}
           aria-controls={listId}
           onClick={onToggle}
-          className={`group/label flex min-h-6 w-full items-center gap-1 rounded-md px-2 text-left text-xs font-medium text-fg-muted hover:text-fg max-md:min-h-11 max-md:px-3 max-md:text-sm ${focusRing}`}
+          className={`group/label mb-0.5 flex min-h-6 w-full items-center gap-1 rounded-md px-2 text-left text-xs font-medium text-fg-muted hover:text-fg max-md:min-h-11 max-md:px-3 max-md:text-sm ${focusRing}`}
         >
           {label}
           <span
