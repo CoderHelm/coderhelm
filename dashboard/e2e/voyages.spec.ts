@@ -115,9 +115,14 @@ test.describe("the list", () => {
     await mockVoyages(page);
     await page.goto("/voyages");
     const nav = page.getByTestId("main-nav");
-    const labels = await nav.locator("li").allInnerTexts();
-    const at = labels.findIndex((l) => l.includes("Navigator"));
-    expect(labels[at + 1]).toContain("Voyages");
+    // The menu is drawn after the shell knows the person's role: wait for it, then compare.
+    await expect(nav.getByRole("link", { name: "Voyages" })).toBeVisible();
+    await expect
+      .poll(async () => {
+        const labels = (await nav.getByRole("link").allInnerTexts()).map((l) => l.trim());
+        return labels[labels.indexOf("Navigator") + 1];
+      })
+      .toBe("Voyages");
     for (const word of ["project", "epic", "voyage"]) {
       await page.keyboard.press("Control+k");
       const palette = page.getByRole("dialog", { name: "Search and commands" });
