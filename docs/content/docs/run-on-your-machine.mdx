@@ -114,8 +114,6 @@ The pull request says where each round ran and why, in one line of its review fi
 
 When CI fails on a pull request whose run is on your machine, CoderHelm reads the failing job at the pull request's commit: the step that failed, the tests it named, the tool versions it used and what it needs. Your machine then runs the failing tests the way the job does, before Claude changes anything, so the fix starts from the same failure CI saw. The runner runs them, not Claude, in the same sandbox as everything else, and Claude can't change what it runs.
 
-![The proof after a CI fix on Dana's MacBook: the check, the command before and after the fix, the versions it ran with, and "Checked on Dana's MacBook only"](/images/local-runs/ci-proof.png)
-
 What you see on the run page:
 
 | What you see | What it means |
