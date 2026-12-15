@@ -70,110 +70,49 @@ On a self-hosted install, use your own address in each of these instead of `http
 
 ## The Claude Code plugin
 
-The plugin is CoderHelm's server for Claude Code with what makes it quicker to use: skills that call the right tools in the right order, two read-only helpers, optional hints and run updates, and the runner that runs your tickets on your own machine ([Run on your machine](/run-on-your-machine)). Add the marketplace once, then install the plugin:
+The plugin is CoderHelm's server for Claude Code with what makes it quicker to use: skills that call the right tools in the right order, two read-only helpers, and the runner that runs your tickets on your own machine ([Run on your machine](/run-on-your-machine)). Add the marketplace once, then install the plugin:
 
 ```text
 /plugin marketplace add CoderHelm/coderhelm
 /plugin install coderhelm@coderhelm
 ```
 
-Then run `/mcp`, choose CoderHelm and sign in, as above. The plugin reaches CoderHelm's cloud at the fixed address `https://api.coderhelm.com/mcp`, so the same plugin also works in Claude on the web and in Cowork, which load its skills and its server.
+Then run `/mcp`, choose CoderHelm and sign in, as above.
 
 | Skill | What it does |
 | --- | --- |
 | `/coderhelm:next` | What to do first, from your For you page, then helps you do it. |
 | `/coderhelm:ticket` | Reads a ticket in full with how CoderHelm would do it, and writes the plan to `.coderhelm/plan.md`. |
-| `/coderhelm:implement` | Reads why the plan is shaped the way it is and what your team learned (`get_plan`, `recall`), then works the plan, checking what a change reaches before it changes shared code, and follows your team's rules. |
+| `/coderhelm:implement` | Works the plan, checking what a change reaches before it changes shared code, and follows your team's rules. |
 | `/coderhelm:review` | Asks CoderHelm's reviewer to review a pull request now. |
-| `/coderhelm:review --here` | Your own Claude reviews a pull request in your session, with your team's rules, the reviewer's lessons, CoderHelm's own findings and what the change reaches. You choose whether to post the findings as your own review comments, and whether to send your notes to CoderHelm so its reviewer learns what people catch. |
-| `/coderhelm:ci` | Reproduces a pull request's failed check in your session, the way the CI job runs it: the failing step and tests, the tool versions the job uses next to yours, the services it needs and what can't run on a laptop. With your yes it runs the command, helps fix it, runs it again, and offers to send the before and after to the run as proof. |
-| `/coderhelm:sprint` | Drafts the next sprint from the backlog, Navigator's order rules and plans, takes your changes in plain words, shows every change and where it goes, and saves them all with one yes. Undo all on Navigator puts them back. |
-| `/coderhelm:handoff` | Hands the ticket to CoderHelm, which plans it, codes it and opens the pull request. You choose where it runs: your machine, CoderHelm's cloud, or the assignee's own choice. |
-| `/coderhelm:takeover` | Takes one of your runs over to finish it yourself: pulls its branch, writes its plan and the reasons behind it to `.coderhelm/plan.md`, and ends CoderHelm's round at its next checkpoint. |
-| `/coderhelm:voyage` | Starts a voyage from a spec on your machine, turns a plan into one, says where your voyages stand, or approves a plan waiting for you. |
+| `/coderhelm:handoff` | Hands the ticket to CoderHelm, which plans it, codes it and opens the pull request. |
 | `/coderhelm:rule` | Keeps a rule you state for every CoderHelm agent, from the next run. |
 | `/coderhelm:map` | Used by Claude by itself when it touches shared code: what a file or endpoint reaches across your repositories. |
 | `/coderhelm:runner` | `install` sets your machine up to run your tickets ([Run on your machine](/run-on-your-machine)); `status` says what it runs now. |
 
-The helpers `coderhelm-planner` and `coderhelm-explainer` read your code, CoderHelm's maps, your team's knowledge and what it learned, and never change a file.
+The helpers `coderhelm-planner` and `coderhelm-explainer` read your code and CoderHelm's maps and never change a file.
 
-### Reproducing a failed check
+Two hints are off until you turn them on in `/plugin`, the plugin's options:
 
-`/coderhelm:ci 1287` reads the pull request's failed check at its head and shows how to run it the way the job does, next to what your machine has:
-
-```text
-test (node 22) · step Run unit tests · ubuntu-latest
-Failing: web/src/cart/SaveForLater.test.tsx > restores the gift note
-
-To run it here the way the job does:
-  Node 22.11.0 from .nvmrc      you have 22.11.0
-  pnpm 9.12                     you have 9.12.3
-  Postgres 16 service           docker compose up postgres, from this repo
-  secrets                       none needed for this step
-```
-
-You approve each command, as in any session. Steps that need a secret, the GitHub token or a cloud sign-in are never run on a laptop; they are listed, and the fix comes from the log. If the pull request changed its own workflow and nobody with write access approved it yet, its steps aren't run here.
-
-The proof you send is a note for people: it is shown as reported by Claude in your session, never as a pass. Only CI on the pull request turns a check green. If CoderHelm is already working on the same pull request on your machine or in the cloud, the skill offers to watch it or take it over instead, so two writers never change one pull request.
-
-### Taking a run over
-
-`/coderhelm:takeover` is for a run on your machine that you would rather finish yourself. The run's round stops at its next checkpoint: the runner is refused from then on and stops, and nothing it already pushed is lost. The run waits on you, saying you took over. Push your work to the same branch; when you want CoderHelm to carry on, press **Retry** on the run's page (or ask Claude, which calls `retry_run`). Only the person a run is assigned to can take it over.
-
-### Hints and run updates
-
-Each of these is off until you turn it on in `/plugin`, under the plugin's options. Each is a short script that reads only what is listed, never reaches the network, and never blocks anything.
-
-| Option | What it does | What it reads |
-| --- | --- | --- |
-| **Session hint** | When a session starts on a branch named for a ticket, one line names the ticket and whether a plan is in `.coderhelm/plan.md`. | The branch name and that file. |
-| **Push hint** | Before a `git push`, one line saying `/coderhelm:review` asks the reviewer. | The command Claude is about to run. |
-| **Hand back hint** | When Claude stops on a ticket branch with commits you haven't pushed, one line offering `/coderhelm:handoff`, once for each new commit. It never keeps Claude going. | The branch and its commits. |
-| **Run updates in this session** | While a session is open in a repository, one line when one of your runs of that repository starts on this machine, moves to another plan task, or ends. | The CoderHelm runner on this machine, through `coderhelm status --follow --json`. Not shown in `claude -p`. |
-
-To keep run updates working, one more script always runs when a session starts: it writes the option down in the plugin's own data folder, because run updates can't read plugin options themselves.
+- **Session hint**: when a session starts on a branch named for a ticket, one line names the ticket and any plan in `.coderhelm/plan.md`. It reads only the local repository.
+- **Push hint**: before a `git push`, one line reminds you that `/coderhelm:review` asks the reviewer. It never stops the push.
 
 ### For a whole team
 
-Commit this to a repository's `.claude/settings.json` so everyone who opens it in Claude Code is offered the plugin. `autoUpdate: true` keeps everyone on the newest release: Claude Code doesn't update plugins from other marketplaces by itself.
+Commit this to a repository's `.claude/settings.json` so everyone who opens it in Claude Code is offered the plugin:
 
 ```json
 {
   "extraKnownMarketplaces": {
-    "coderhelm": {
-      "source": { "source": "github", "repo": "CoderHelm/coderhelm" },
-      "autoUpdate": true
-    }
+    "coderhelm": { "source": { "source": "github", "repo": "CoderHelm/coderhelm" } }
   },
   "enabledPlugins": { "coderhelm@coderhelm": true }
 }
 ```
 
-Admins can put the same entry in managed settings for everyone in the organization.
-
-Teams that try new skills first can use the `coderhelm-beta` marketplace instead. Its plugin follows CoderHelm's `beta` branch:
-
-```json
-{
-  "extraKnownMarketplaces": {
-    "coderhelm-beta": {
-      "source": { "source": "github", "repo": "CoderHelm/coderhelm", "path": "plugins/beta/.claude-plugin/marketplace.json" },
-      "autoUpdate": true
-    }
-  },
-  "enabledPlugins": { "coderhelm@coderhelm-beta": true }
-}
-```
-
 ### On a self-hosted install
 
-Set the plugin's **Self-hosted CoderHelm MCP address** to `https://<your CoderHelm address>/mcp` when you enable the plugin, or later in `/plugin`, under the plugin's options. It adds a second server, `coderhelm-selfhosted`, beside the cloud one; sign in to it in `/mcp`. It works in Claude Code only: Claude on the web and Cowork use the fixed cloud address. Left empty, the second server shows as not configured and is never reached.
-
-If you belong to more than one CoderHelm team, set **Team** to the one the skills should use, and connect to that team when you sign in.
-
-### Other coding tools
-
-The same skills and the same CoderHelm address are published for other tools that read plugins: `plugin.json` and `mcp.json` (Agent Plugins), `.codex-plugin/`, `.cursor-plugin/` and `gemini-extension.json`, all in `plugins/coderhelm`. Hints, helpers and run updates are for Claude Code.
+The plugin asks for the server's address when you enable it, with `https://api.coderhelm.com/mcp` filled in. On a self-hosted install, change it to `https://<your CoderHelm address>/mcp`, or later in `/plugin`, under the plugin's options.
 
 ## Signing in
 
@@ -217,7 +156,7 @@ An app reads a base only when three things agree: your CoderHelm role opens what
 | `ticket_details` | One ticket in full, read and never inferred: its Jira description, acceptance criteria, newest comments, linked tickets, pull requests and runs, where it is on the board and how well it fits CoderHelm. It says whether an approach was made for it, and never makes one. `for_you` and `navigator_item` point each ticket at it. | Reading |
 | `ticket_approach` | How CoderHelm would do a ticket: a summary, the steps, the files it expects to change (only ones the code map or app map shows), the tests, the risks and questions for you. Made only when called, saved, and answered as saved after that, with when it was made and whether the ticket changed since; `refresh` makes it again. It counts against the team's daily limit for ticket approaches. | Starting runs |
 | `for_you` | What you should do next, in the order your [For you](/getting-started/for-you) page shows it: the one thing to do first with why it is first and its action (a tool to call, such as `for_you_give` or `for_you_nudge`, or a link), then Yours now, Waiting on others and With CoderHelm, one line per row with its action, then the counts and your folded sections (sprint, reviews you could pick up, older and snoozed) in a line each. Each thing appears once, and three or more security findings are one line. | Reading |
-| `for_you_give` | Gives one of your own sprint tickets to CoderHelm, the same as **Give to CoderHelm**: now, after another ticket, or with a plan first, on your machine or in the cloud (`where`). | Starting runs |
+| `for_you_give` | Gives one of your own sprint tickets to CoderHelm, the same as **Give to CoderHelm**: now, after another ticket, or with a plan first. | Starting runs |
 | `for_you_nudge` | Reminds whoever your pull request waits on, the same as **Nudge**. Once a day per pull request. | Starting runs |
 | `learning_trying` | What each agent is trying now, as the Learning page says it: what runs now (the way of working and the model by name, and whether someone pinned it), then its other ways of working and its other models, each with how much of its work was kept and the tokens a result used against the standard way, how sure in words, and its progress toward a verdict with when one is likely. Give `agent` for one agent. See [Strategies and earned budget](/concepts/earned-budget#what-its-trying-now). | Reading |
 | `learning_pin` | Pins an agent to one way of working or one model, or with no `strategy` removes the pin, the same as **Pin** and **Unpin**. Admins only. | Starting runs |
@@ -231,6 +170,10 @@ An app reads a base only when three things agree: your CoderHelm role opens what
 | `navigator_remove_rule` | Removes an order rule by its id. Work it held goes on. | Starting runs |
 | `navigator_accept_suggestion` | Does what a suggestion says, as you: sets the order, gives the ticket to CoderHelm, asks the reviewer or starts the run. A Jira action needs your own linked Jira account. | Starting runs |
 | `navigator_dismiss_suggestion` | Hides a suggestion until the facts it rests on change. | Starting runs |
+| `sprint_get` | The sprint and the backlog for planning: each ticket's assignee, story points, priority, sprint, Navigator stage and what it waits on, the people a ticket can go to, the sprints a ticket can move into, the site's priorities, whether the site has a story points field, and the newest saved plan. Give `board` or `sprint` for another one. | Reading |
+| `sprint_propose` | Checks a list of changes against Jira now and answers a preview with an id. It saves nothing. A change is one of: assign, estimate, priority, sprint (into a sprint or to the backlog), give (your own tickets) and order (start one ticket after another). At most 50 changes. See [planning the sprint from Claude](/getting-started/navigator#plan-the-sprint-from-claude). | Starting runs, and a role that can plan the sprint |
+| `sprint_apply` | Saves a preview after you said yes, all or nothing. Assignee, points and priority are written to Jira; order and gives are saved in CoderHelm; sprint moves wait in Navigator until a person sends them to Jira. Saving the same preview twice changes nothing more. At most 5 saves a minute for the team. | Starting runs, and a role that can plan the sprint |
+| `sprint_undo` | Undoes a saved plan, the same as **Undo all** in Navigator, and says what couldn't be put back. | Starting runs, and a role that can plan the sprint |
 | `list_team_rules` | The rules your team stated for CoderHelm, each with the repositories it holds in, whether it is kept or only proposed from a review comment, and who stated it where. | Reading |
 | `add_team_rules` | Keeps rules the person states, one item per rule, each for the repositories it names or every repository. Agents follow them from the next run. See [Rules your team states](/concepts/agents#rules-your-team-states). | Starting runs, and a role that can edit agent settings |
 | `remove_team_rule` | Removes one rule by its id. | Starting runs, and a role that can edit agent settings |
@@ -243,11 +186,6 @@ An app reads a base only when three things agree: your CoderHelm role opens what
 | `code_search`, `read_file`, `code_symbol`, `history` | Search code, read lines at a commit, ask the code graph, and read a repository's history. | `code:read` |
 | `map_overview`, `map_find`, `map_part`, `map_screen`, `map_file`, `map_flow` | Read the team's [app map](/concepts/app-map): its parts, a search of it, one part with what it connects to, everything behind a screen, one file, and one journey step by step. Each result links to the App map page. | `code:read` |
 | `map_impact` | What changing one file, endpoint (`POST /slips/:id/bookings`) or part reaches: its callers in other repositories, the screens and journeys that use it, the outside services and cloud resources behind it and the tables it touches, each with the file and line it rests on. The server's instructions tell connected agents to call it before changing shared code or an endpoint. | `code:read` |
-| `get_pr_review_brief` | What your own Claude needs to review a pull request in your session: its changed files, your team's rules for the repository, the reviewer's lessons, CoderHelm's own review if it reviewed, and the changed files worth asking `map_impact` about. Only for a repository your GitHub account can read. | Reading |
-| `ci_repro_brief` | A pull request's failed checks at its head and, for one, how to run it the way the job does: the failing step and tests, the tool versions the repository pins, the secrets it references (names only), whether the pull request changed its workflow, and a log tail with secrets removed. Also the CoderHelm run on the pull request and whether a round is working on it now. | Reading |
-| `send_evidence` | Sends the before and after of commands you ran in your session to your run's current round: the command, the exit codes and counts, and the last 40 lines of each output. A field that looks like it holds a secret is refused and nothing is kept. Shown as reported by Claude in your session, never as a pass, and refused while a round is working on the run. | Starting runs |
-| `person_review_note` | Keeps your own review findings on a pull request for CoderHelm's reviewer, which reads them as your notes the next time it reviews it. They never approve or block anything. | Starting runs |
-| `takeover` | Takes one of your runs on your machine over: its round stops at the next checkpoint and the run waits on you. Answers its branch and pull request. | Starting runs |
 | `knowledge_list` | Lists the knowledge bases you can read in Chat. | Searching knowledge |
 | `knowledge_search` | Finds the best passages for a question in those knowledge bases (or one of them), each with its source's title, link, last updated time and score. | Searching knowledge |
 
