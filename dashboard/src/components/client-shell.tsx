@@ -15,7 +15,8 @@ import { ScrollFade } from "./scroll-fade";
 import { ConfirmProvider } from "./confirm-dialog";
 import { CommandPaletteProvider, type PalettePage } from "./command-palette";
 import { Logo, TopBar, TopBarProvider } from "./top-bar";
-import { tabTitle as routeTabTitle } from "@/lib/routes";
+import { routeFor, tabTitle as routeTabTitle } from "@/lib/routes";
+import { NotFoundView } from "./not-found-view";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
 import { BookIcon, ChatIcon, NavigatorIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
@@ -505,6 +506,13 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
         <TeamMovedNotice url={moved.url} teams={teams} />
       </>
     );
+  }
+
+  // Signed out at an address no page answers (a stale or mistyped link):
+  // the stand-alone 404, with Sign in, rather than a sign-in screen that
+  // would lead to the same missing page.
+  if (!user && !routeFor(pathname)) {
+    return <><title>Page not found · CoderHelm</title><NotFoundView signedIn={false} /></>;
   }
 
   if (!user) {

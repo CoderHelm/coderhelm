@@ -375,9 +375,10 @@ test("a link to a page that does not exist shows a 404 with a way back", async (
   await mockApi(page);
   await page.goto("/no-such-page");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Go to runs" })).toBeVisible();
+  const next = page.getByRole("navigation", { name: "Where to next" });
+  await expect(next.getByRole("link", { name: "Runs" })).toBeVisible();
   await shot(page, "shell-404");
-  await page.getByRole("link", { name: "Go to runs" }).click();
+  await next.getByRole("link", { name: "Runs" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Runs" })).toBeVisible();
   // The page's main action sits beside its title.
   await expect(page.getByTestId("page-actions").getByRole("link", { name: "Start a task" })).toHaveAttribute("href", /\/plans\/new/);

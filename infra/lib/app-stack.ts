@@ -16,6 +16,7 @@ export const APP_MAP_FRAME_CSP =
 import {
   NextExportDeployment,
   NOT_FOUND_PAGE,
+  PAGE_CACHE_CONTROL,
   checkFunctionSize,
   notFoundStatusCode,
   pageRoutes,
@@ -240,11 +241,24 @@ function handler(event) {
       outDir,
     });
 
-    // Deploy error pages
+    // Error pages: the shared 403/5xx pages, and the dashboard's own 404
+    // page (dashboard/src/app/not-found.tsx), which the dashboard build
+    // writes to errors/404.html. It loads the app, so a signed-in person
+    // gets the sidebar, search and the way back; signed out, Sign in.
     new s3deploy.BucketDeployment(this, "DeployErrorPages", {
       sources: [s3deploy.Source.asset("./error-pages")],
       destinationBucket: siteBucket,
       destinationKeyPrefix: "errors",
+      exclude: ["404.html"],
+      prune: false,
+    });
+    new s3deploy.BucketDeployment(this, "DeployNotFoundPage", {
+      sources: [s3deploy.Source.asset(outDir)],
+      destinationBucket: siteBucket,
+      include: ["errors/404.html"],
+      exclude: ["*"],
+      prune: false,
+      cacheControl: [s3deploy.CacheControl.fromString(PAGE_CACHE_CONTROL)],
     });
 
     new cdk.CfnOutput(this, "DistributionUrl", {

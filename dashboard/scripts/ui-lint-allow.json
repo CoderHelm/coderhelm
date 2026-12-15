@@ -13,9 +13,9 @@
   },
   {
     "rule": "page-header",
-    "file": "src/app/not-found.tsx",
+    "file": "src/components/not-found-view.tsx",
     "text": "Page not found",
-    "why": "The 404 page has no route to name it, so the top bar shows no heading and the page draws its own."
+    "why": "The 404 page has no route to name it, so the top bar shows no heading and the page draws its own (signed in and signed out)."
   },
   {
     "rule": "page-header",

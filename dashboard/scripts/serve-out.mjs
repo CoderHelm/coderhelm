@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Serves the static export (`next build` → out/) the way CloudFront does in
-// production: /path and /path/ open /path/index.html, anything else missing
-// gets 404.html. CI runs the Playwright suite against this instead of
-// `next dev`, so it tests the build that ships and doesn't compile per page.
+// production (infra/lib/app-stack.ts): /path and /path/ open
+// /path/index.html; a page path the build does not have gets the 404 page
+// (errors/404.html) with a 404 status; a missing file (a dot in the last
+// segment, like a /_next/ script) is a plain-text 404, never HTML. CI runs the
+// Playwright suite against this instead of `next dev`, so it tests the build
+// that ships and doesn't compile per page.
 //
 //   node scripts/serve-out.mjs [port]
 //
@@ -42,18 +45,32 @@ if (!fs.existsSync(OUT)) {
   process.exit(1);
 }
 
-function resolve(urlPath) {
-  const clean = path.normalize(decodeURIComponent(urlPath)).replace(/^(\.\.[/\\])+/, "");
-  const target = path.join(OUT, clean);
-  if (!target.startsWith(OUT)) return null;
-  for (const candidate of [target, path.join(target, "index.html"), `${target}.html`]) {
-    try {
-      if (fs.statSync(candidate).isFile()) return candidate;
-    } catch {
-      /* try the next one */
-    }
+const isFile = (f) => {
+  try {
+    return fs.statSync(f).isFile();
+  } catch {
+    return false;
   }
-  return null;
+};
+
+/** The 404 page CloudFront serves; out/404.html when the postbuild copy is missing. */
+const NOT_FOUND = isFile(path.join(OUT, "errors", "404.html")) ? path.join(OUT, "errors", "404.html") : path.join(OUT, "404.html");
+/** Next's own copies of the 404 page and the errors folder are no pages of the app. */
+const NOT_PAGES = ["/404/", "/_not-found/", "/errors/"];
+
+/** The file for a path, or null for a 404 (with `page` saying which kind). */
+function resolve(urlPath) {
+  const clean = path.posix.normalize(decodeURIComponent(urlPath));
+  if (clean.split("/").includes("..")) return { file: null, page: true };
+  const isPage = clean.endsWith("/") || !path.posix.extname(clean);
+  if (!isPage) {
+    const file = path.join(OUT, clean);
+    return { file: file.startsWith(OUT) && isFile(file) ? file : null, page: false };
+  }
+  const dir = clean.endsWith("/") ? clean : `${clean}/`;
+  if (NOT_PAGES.some((p) => dir.startsWith(p))) return { file: null, page: true };
+  const file = path.join(OUT, dir, "index.html");
+  return { file: isFile(file) ? file : null, page: true };
 }
 
 const MODULES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "node_modules", "@fontsource");
@@ -90,9 +107,13 @@ http
       res.writeHead(200, { "content-type": "font/woff2", "cache-control": "max-age=3600" });
       return fs.createReadStream(path.join(MODULES, rel)).pipe(res);
     }
-    const file = resolve(url.pathname);
+    const { file, page } = resolve(url.pathname);
+    if (!file && !page) {
+      res.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+      return res.end("Not Found");
+    }
     const status = file ? 200 : 404;
-    const body = file ?? path.join(OUT, "404.html");
+    const body = file ?? NOT_FOUND;
     const type = TYPES[path.extname(body)] || "application/octet-stream";
     res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
     if (body.endsWith(".html")) return res.end(fs.readFileSync(body, "utf8").replace("</head>", `${FONT_LINK}</head>`));

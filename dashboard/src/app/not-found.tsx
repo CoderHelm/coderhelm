@@ -1,29 +1,17 @@
-import Link from "next/link";
-import { primaryButton, secondaryButton } from "@/components/ui";
 import { Page } from "@/components/page";
 import { OldAddress } from "@/components/old-address";
+import { NotFoundView } from "@/components/not-found-view";
 
-// Shown inside the app shell for a link to a page that does not exist. The
-// default Next.js page is styled for a white background and has no way back.
+// Every address no page answers. The build copies this page to
+// out/errors/404.html (scripts/not-found-page.mjs), which CloudFront serves
+// with a 404 status (infra/lib/app-stack.ts). Signed in, it shows inside the
+// app's shell; signed out, the shell shows the stand-alone version instead
+// of the sign-in screen (components/client-shell.tsx).
 export default function NotFound() {
   return (
     <Page>
-    <OldAddress />
-    <div className="mx-auto max-w-md py-16 text-center">
-      <p className="text-sm font-medium text-fg-subtle">404</p>
-      <h1 className="mt-2 text-2xl font-semibold text-fg">Page not found</h1>
-      <p className="mt-2 text-sm text-fg-muted">
-        This page does not exist or has moved. Check the address, or pick a page from the menu.
-      </p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href="/" className={primaryButton}>
-          Go to runs
-        </Link>
-        <Link href="/plans" className={secondaryButton}>
-          Go to plans
-        </Link>
-      </div>
-    </div>
+      <OldAddress />
+      <NotFoundView />
     </Page>
   );
 }

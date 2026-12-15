@@ -258,8 +258,8 @@ test("docs: docs.coderhelm.com with its own certificate and DNS records", () => 
   assert.deepEqual(records.sort(), ["A docs.coderhelm.com.", "AAAA docs.coderhelm.com."]);
 });
 
-test("site: its own 404 page comes from the build; the shared error pages never overwrite it", () => {
-  const { all } = deployments(synth("site"));
+for (const kind of ["site", "app"] as const) test(`${kind}: its own 404 page comes from the build; the shared error pages never overwrite it`, () => {
+  const { all } = deployments(synth(kind));
   const props = all.map(([, d]) => d.Properties);
   const notFound = props.filter((p) => JSON.stringify(p.Include) === JSON.stringify(["errors/404.html"]));
   assert.equal(notFound.length, 1, "one deployment of the built 404 page");
