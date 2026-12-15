@@ -116,6 +116,8 @@ export const PauseIcon = () => <svg {...s}><path d="M9 5v14" /><path d="M15 5v14
 export const MoonIcon = () => <svg {...s}><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" /></svg>;
 /** A crossed out signal: a machine that is offline. */
 export const WifiOffIcon = () => <svg {...s}><path d="M3 3l18 18" /><path d="M8.5 16.4a5 5 0 017 0" /><path d="M5 12.9a10 10 0 015.2-2.7" /><path d="M14.5 10.3A10 10 0 0119 12.9" /><path d="M12 20h.01" /></svg>;
+/** A globe: a network and the hosts on it. */
+export const GlobeIcon = () => <svg {...s}><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 010 18" /><path d="M12 3a14 14 0 000 18" /></svg>;
 /** A terminal prompt. */
 export const TerminalIcon = () => <svg {...s}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9l3 3-3 3" /><path d="M12.5 15H17" /></svg>;
 export const FolderIcon = () => <svg {...s}><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>;

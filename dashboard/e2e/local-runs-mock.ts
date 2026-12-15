@@ -266,7 +266,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
         ],
         findings: [
           { title: "Local runs pass their own checks more often than the re-check", body: "97% locally against 77% in a clean copy. 5 of 7 misses were a different node version than the repo's .nvmrc." },
-          { title: "Laptop runs finish long test suites the cloud cuts off", body: "acme/api's integration suite takes 19 minutes. 4 cloud runs stopped at the 15 minute limit; no local run did." },
+          { title: "Laptop runs start their tests sooner on warm caches", body: "acme/api's dependencies were already installed on 4 of the 4 machines, so its tests started in under a minute." },
         ],
       });
     }
