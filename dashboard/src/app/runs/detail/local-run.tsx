@@ -17,6 +17,7 @@ import {
   MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, ThumbsDownIcon, ThumbsUpIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
 } from "@/components/icons";
 import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
+import { ServicesPanel } from "@/components/local/services-panel";
 import { CannotPanel, DiffersTable, EvidencePanels, ReproProgress } from "@/components/local/evidence";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
@@ -675,7 +676,7 @@ function SideReach({ who }: { who: string }) {
 }
 
 function SideGains({ d }: { d: LocalRunDetail }) {
-  const g = ["Your own toolchain and warm caches", "A failed CI check, run the way the job runs it", "Your own Claude plan's tokens, not the team's", "Your company network, for hosts your team allows"];
+  const g = ["Your own toolchain and warm caches", "A failed CI check, run the way the job runs it", "Local services from the repo's compose file, if you allow them", "Your own Claude plan's tokens, not the team's", "Your company network, for hosts your team allows"];
   const short = d.machine?.name.includes("'s ") ? d.machine.name.slice(d.machine.name.indexOf("'s ") + 3) : "machine";
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="gain-h">
@@ -706,6 +707,7 @@ export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { de
               {v.progress.repro ? <ReproProgress d={d} v={v} /> : <Progress d={d} v={v} />}
             </div>
           )}
+          {d.services && <ServicesPanel used={d.services} machine={d.machine?.name ?? "the machine"} />}
           {d.state === "ci_from_log" && d.repro && <CannotPanel d={d} r={d.repro} />}
           {d.state !== "ci_differs" && d.state !== "ci_reproducing" && <EvidencePanels d={d} />}
           <Timeline d={d} />

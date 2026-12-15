@@ -8,7 +8,7 @@
 // the security notes): "your machine" where a person reads it, the machine's
 // own name where it helps, "runner" only in setup and admin.
 
-import type { FollowView, Me, RunLocal, ProgressEvent } from "./local-runs";
+import type { FollowView, Me, RunLocal, ProgressEvent, ServicesUsed } from "./local-runs";
 import type { Differs, EvidenceRound, ReproBrief, StoredItem } from "./local-evidence";
 
 /** Where a part of a run happens. */
@@ -115,6 +115,8 @@ export interface LocalRunDetail {
   ahead?: { ticket: string; minutes_left: number } | null;
   question?: { text: string; asked_at: string; task: number; options: { label: string; hint?: string; suggested?: boolean }[] } | null;
   blocked?: { at: string; kind: string; command: string; why?: string }[];
+  /** The round's local services, from the runner's own summary. */
+  services?: ServicesUsed | null;
   toolchain?: { tool: string; need: string; fix: string } | null;
   runner?: { version: string; min_version: string; fix: string } | null;
   limit?: { resets_at: string; since: string; est_tokens: number } | null;
@@ -858,7 +860,7 @@ export function cannotWords(r: ReproBrief): string {
   if (needs.length) return `${job} needs ${needs.join(" and ")}. ${needs.length > 1 ? "Neither ever reaches" : "It never reaches"} a laptop.`;
   if (r.services?.length) {
     const svc = r.services.map((s) => SERVICE_WORDS[(s.image.split("/").pop() ?? s.image).split(/[:@]/)[0].toLowerCase()] ?? s.name);
-    return `This job needs ${svc.join(" and ")}; local services aren't available in local runs yet.`;
+    return `This job needs ${svc.join(" and ")}, and local services are off for this repo on this machine.`;
   }
   if (r.workflow_changed) return `This pull request changed the workflow ${job} runs in, and nobody with write access has approved it yet.`;
   return `${job} can't run here: ${r.cannot || "the job's setup isn't one a laptop can run"}.`;
@@ -1000,6 +1002,7 @@ function eventLine(e: ProgressEvent, tasks: string[]): { text: string; tone: Loc
     case "stall": return { text: `No update for ${e.minutes} min`, tone: "warn" };
     case "waiting": return { text: e.questions === 1 ? "Asked a question" : `Asked ${e.questions} questions`, tone: "warn" };
     case "tests": return e.failed ? { text: `Tests: ${e.passed} passed, ${e.failed} failed`, tone: "done" } : null;
+    case "services": return servicesLine(e.used);
     default: return null;
   }
 }
@@ -1157,6 +1160,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     commits: ev.filter((e) => e.kind === "plan_task" && e.status === "done").length,
     pr: f.pr ?? null,
     blocked,
+    services: latestServices(l.progress),
     limit: l.resets_at ? { resets_at: l.resets_at, since: [...ev].reverse().find((e) => e.kind === "limit")?.at ?? heard ?? startedAt, est_tokens: 0 } : null,
     toolchain: (() => {
       const r = mine?.repos.find((x) => x.code === "toolchain_missing" && x.repo.toLowerCase() === f.repo.toLowerCase());
@@ -1181,4 +1185,43 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     })(),
     follow: l.follow ?? null,
   };
+}
+
+// ── Local services ──
+
+/** The latest services summary of the round's progress, if any. */
+export function latestServices(progress: ProgressEvent[] | undefined): ServicesUsed | null {
+  for (let i = (progress ?? []).length - 1; i >= 0; i--) {
+    const e = progress![i];
+    if (e.kind === "services") return e.used;
+  }
+  return null;
+}
+
+/** Where a round's services came from, in words. */
+export function servicesSource(u: ServicesUsed) {
+  return u.source ? u.source : "the repo's compose file";
+}
+
+/** A line for "What happened" from a services summary. */
+export function servicesLine(u: ServicesUsed): { text: string; tone: "done" | "now" | "warn" | "bad" | "good" } | null {
+  const names = u.services.map((s) => s.name);
+  const list = names.length === 2 ? `${names[0]} and ${names[1]}` : names.join(", ");
+  switch (u.state) {
+    case "running": {
+      if (!names.length) return null;
+      const healthy = u.services.every((s) => s.state === "healthy" || s.state === "running");
+      const all = names.length === 2 ? "both" : names.length > 2 ? "all" : "";
+      const tail = healthy ? `: ${all ? `${all} healthy` : "healthy"}${u.ready_seconds ? ` in ${u.ready_seconds} s` : ""}` : "";
+      return { text: `Started ${list} from ${servicesSource(u)}${tail}`, tone: "done" };
+    }
+    case "stopped":
+      return { text: u.note ? `Local services stopped: ${u.note}` : `Stopped and removed ${list || "the local services"} with their volumes`, tone: "done" };
+    case "refused":
+      return { text: u.note || "The local services didn't start", tone: "warn" };
+    case "unavailable":
+      return { text: `Local services weren't started: ${u.note || "Docker isn't available here"}`, tone: "warn" };
+    default:
+      return null;
+  }
 }

@@ -21,6 +21,7 @@ import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { Time } from "@/components/list/time";
 import { ApiError } from "@/lib/api";
+import { MachineServicesSection } from "./services-section";
 import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
 
 export default function MachineSettingsPage() {
@@ -269,6 +270,16 @@ function Inner() {
             )}
           </SettingsRow>
         </SettingsSection>
+
+        <MachineServicesSection
+          machine={machine}
+          repos={allRepos.filter((r) => !teamOff(r))}
+          mine={s.services?.[machine.device_id] ?? []}
+          team={policy?.services}
+          machineWord={verb}
+          saving={saving}
+          onChange={(next, what) => set({ services: { ...(s.services ?? {}), [machine.device_id]: next } }, what)}
+        />
 
         {machines.length > 1 && (
           <Radios

@@ -160,7 +160,8 @@ function ItemRows({ s, round, commit, mac }: { s: StoredItem; round: number; com
 /** One round's evidence: what the machine recorded, with where it came from. */
 export function EvidencePanel({ d, e }: { d: LocalRunDetail; e: EvidenceRound }) {
   const mac = machineOf(d);
-  const main = reproOf(e) ?? e.items[e.items.length - 1];
+  // Local services have their own panel; this one is for test results.
+  const main = reproOf(e) ?? e.items.filter((i) => i.item.kind !== "services").pop();
   if (!main) return null;
   const it = main.item;
   const pill = trustPill(main.trust, mac);
@@ -198,7 +199,7 @@ export function EvidencePanel({ d, e }: { d: LocalRunDetail; e: EvidenceRound })
 
 /** Every round's evidence, newest first (the last two). */
 export function EvidencePanels({ d }: { d: LocalRunDetail }) {
-  const rounds = (d.evidence ?? []).filter((e) => e.items.length).slice(0, 2);
+  const rounds = (d.evidence ?? []).filter((e) => e.items.some((i) => i.item.kind !== "services")).slice(0, 2);
   if (!rounds.length) return null;
   return (
     <>
