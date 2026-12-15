@@ -243,8 +243,8 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     }
     if (p === "/api/local-runs/learning") {
       return json(route, {
-        cloud: { runs: 120, merged: 97, first_try: 84, rounds: 1.3, minutes_to_pr: 22, reverted: 2, tokens_per_merge: 61_000, status: "even", note: "The baseline. 118 settled, 2 provisional." },
-        local: { runs: 31, merged: 26, first_try: 77, rounds: 1.2, minutes_to_pr: 31, reverted: 1, status: "trying", note: "Trying: 29 settled of the 40 it needs to call it. Scored on outcomes only, since tokens are on each person's plan.", machines: 4, local_pass: 97 },
+        cloud: { runs: 120, merged: 97, first_try: 101, rounds: 1.3, minutes_to_pr: 22, reverted: 2, tokens_per_merge: 61_000, status: "even", note: "The baseline. 118 settled, 2 provisional." },
+        local: { runs: 31, merged: 26, first_try: 24, rounds: 1.2, minutes_to_pr: 31, reverted: 1, status: "trying", note: "Trying: 29 settled of the 40 it needs to call it. Scored on outcomes only, since tokens are on each person's plan.", machines: 4, local_pass: 97 },
         by_machine: [
           { machine_name: "Dana's MacBook", person_name: "Dana Ortiz", runs: 14, merged: 12, first_try: 11, rounds: 1.1, reverted: 0 },
           { machine_name: "dana-linux", person_name: "Dana Ortiz", runs: 3, merged: 3, first_try: 3, rounds: 1.0, reverted: 0 },

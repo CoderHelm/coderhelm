@@ -17,6 +17,17 @@ type Size = keyof typeof SIZES;
 async function shot(page: Page, name: string, size: Size) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.waitForTimeout(400);
+  if (size === "phone") {
+    // A full-page shot draws the fixed tab bar where the screen ends, in the
+    // middle of the page: grow the screen to the page instead, so the bar
+    // sits at the bottom as a person scrolling there sees it.
+    const h = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: SIZES.phone.width, height: Math.max(SIZES.phone.height, h) });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${DIR}/${name}-${size}.png` });
+    await page.setViewportSize(SIZES.phone);
+    return;
+  }
   await page.screenshot({ path: `${DIR}/${name}-${size}.png`, fullPage: true });
 }
 

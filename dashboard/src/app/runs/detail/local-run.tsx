@@ -125,7 +125,7 @@ export function LocalOutcome({ detail: d, me, onChanged, onClose }: { detail: Lo
             <Extra key={i} x={x} ctx={ctx} />
           ))}
           {v.outcome.actions.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 pt-3 max-sm:[&>*]:flex-1" data-testid="local-actions">
+            <div className="flex flex-col gap-2 pt-3 sm:flex-row sm:flex-wrap sm:items-center max-sm:[&>*]:w-full" data-testid="local-actions">
               {v.outcome.actions.map((a) => (
                 <ActionButton key={a.id} a={a} ctx={ctx} />
               ))}
@@ -278,6 +278,7 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
         </div>
       );
     case "compare":
+      if (!d.checks?.length) return null;
       return (
         <div className="mt-3 max-w-xl overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-compare">
           <table className="w-full text-sm">
@@ -624,7 +625,7 @@ export function LocalOverview({ detail: d, top, files, bottom }: { detail: Local
           <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 text-sm" data-testid="local-stats">
             {v.stats.map(([k, val]) => (
               <div key={k} className="flex items-baseline gap-2">
-                <dt className="text-fg-muted">{k}</dt>
+                <dt className="whitespace-nowrap text-fg-muted">{k}</dt>
                 <dd className="tabular-nums text-fg">{val}</dd>
               </div>
             ))}

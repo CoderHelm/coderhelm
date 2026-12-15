@@ -549,7 +549,7 @@ function ListEditor({ values, placeholder, disabled, onChange, empty, mono = fal
             }}
             className={`${inputClass} ${mono ? "font-mono" : ""}`}
           />
-          <button type="button" onClick={add} className={buttonClass("secondary", "sm")}>Add a repo</button>
+          <button type="button" onClick={add} className={`${buttonClass("secondary", "sm")} shrink-0 whitespace-nowrap`}>Add a repo</button>
         </div>
       )}
     </div>

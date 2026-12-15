@@ -106,8 +106,8 @@ function Body({ view, busy, noGithub, onAnswer }: { view: ConsentView; busy: boo
           CoderHelm will send tickets assigned to you to this machine. It runs them with your Claude Code, in its own copy of each repo, under locked-down permissions. It never pushes to GitHub and never reads your SSH, AWS or .env files.
         </p>
       </div>
-      <dl className="mt-5 grid grid-cols-3 divide-x divide-line overflow-hidden rounded-lg border border-line bg-inset text-center">
-        <div className="px-3 py-3"><dt className="text-xs text-fg-muted">Machine</dt><dd className="mt-1 truncate text-sm text-fg">{view.machine_name}</dd></div>
+      <dl className="mt-5 grid divide-y divide-line overflow-hidden rounded-lg border border-line bg-inset text-center sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="px-3 py-3"><dt className="text-xs text-fg-muted">Machine</dt><dd className="mt-1 break-words text-sm text-fg">{view.machine_name}</dd></div>
         <div className="px-3 py-3"><dt className="text-xs text-fg-muted">User</dt><dd className="mt-1 truncate font-mono text-sm text-fg">{view.os_user}</dd></div>
         <div className="px-3 py-3"><dt className="text-xs text-fg-muted">Code</dt><dd className="mt-1 font-mono text-lg font-semibold tracking-widest text-fg-strong" data-testid="consent-code">{view.match_code}</dd></div>
       </dl>

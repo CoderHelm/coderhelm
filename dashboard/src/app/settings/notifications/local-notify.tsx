@@ -82,21 +82,21 @@ export function LocalNotifySettings() {
         <h2 id="moments-h" className="text-sm font-semibold text-fg">Moments</h2>
         <p className="mt-1 max-w-prose text-sm text-fg-muted">For runs on your own machine. Every notification has at most two actions and opens CoderHelm signed in; the lock screen shows only the ticket key.</p>
         <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
-          <table className="w-full min-w-[32rem] text-sm">
+          <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-xs text-fg-muted">
-                <th className="px-4 py-2.5 text-left font-medium">Moment</th>
+                <th className="py-2.5 pl-4 pr-2 text-left font-medium">Moment</th>
                 {CHANNELS.map((c) => (
-                  <th key={c.key} className="px-4 py-2.5 text-center font-medium">{c.label}</th>
+                  <th key={c.key} className="px-2 py-2.5 text-center font-medium sm:px-4">{c.label}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {MOMENTS.map((m) => (
                 <tr key={m.key}>
-                  <td className="px-4 py-3 text-fg">{m.label}</td>
+                  <td className="py-3 pl-4 pr-2 text-fg">{m.label}</td>
                   {CHANNELS.map((c) => (
-                    <td key={c.key} className="px-4 py-3 text-center">
+                    <td key={c.key} className="px-2 py-3 text-center sm:px-4">
                       <input
                         type="checkbox"
                         aria-label={`${m.label}: ${c.label}`}

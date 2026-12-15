@@ -76,7 +76,7 @@ export default function MachinePage() {
   const header = (
     <PageHeader
       title="Your machine"
-      lead={me && mainMachine(me) && !justConnected ? "Tickets assigned to you run here once someone gives them to CoderHelm or adds the label." : "Your tickets, coded by your own Claude, on your machine."}
+      lead={me && mainMachine(me) && !justConnected && !adding ? "Tickets assigned to you run here once someone gives them to CoderHelm or adds the label." : undefined}
       actions={me && mainMachine(me) && !justConnected && !adding ? <PauseButton me={me} onDone={load} /> : undefined}
       more={me && mainMachine(me) && !justConnected ? [{ label: "Add a machine", onSelect: () => setAdding(true) }, { label: "All settings", onSelect: () => window.location.assign(`/machine/settings?id=${encodeURIComponent(mainMachine(me)!.device_id)}`) }] : undefined}
     />
@@ -282,23 +282,25 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
       ))}
 
       <section aria-label="This machine" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-card">
-        <div className="flex min-w-0 flex-wrap items-center gap-4 p-5">
+        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-5">
           <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-raised text-fg-secondary [&>svg]:h-5 [&>svg]:w-5">
             <LaptopIcon />
           </span>
-          <div className="min-w-0 flex-1 basis-48">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="min-w-0 break-words text-lg font-semibold text-fg-strong">{m.machine_name}</h2>
               <MachinePill state={stateWord} testId="machine-state" />
             </div>
             <p className="mt-0.5 text-sm text-fg-muted [overflow-wrap:anywhere]">{bits.join(" · ")}</p>
           </div>
-          <Link href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`} className={buttonClass("secondary", "sm")} data-testid="machine-settings">
-            Settings
-          </Link>
-          <button type="button" onClick={() => onRemove(m)} className={buttonClass("ghost", "sm")} data-testid="remove-machine">
-            Remove
-          </button>
+          <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
+            <Link href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`} className={buttonClass("secondary", "sm")} data-testid="machine-settings">
+              Settings
+            </Link>
+            <button type="button" onClick={() => onRemove(m)} className={buttonClass("ghost", "sm")} data-testid="remove-machine">
+              Remove
+            </button>
+          </div>
         </div>
         <div className="grid border-t border-line sm:grid-cols-3 sm:divide-x sm:divide-line max-sm:divide-y max-sm:divide-line">
           <Stat label="Runs, 30 days" value={me.stats ? me.stats.runs_30d : "None yet"} sub={me.stats ? `${me.stats.merged_30d} merged` : "Give it a ticket"} />
@@ -315,9 +317,9 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
               <span className="text-xs text-fg-muted">{me.settings.slots} at a time</span>
             </div>
             {nowRun ? (
-              <Link href={runHref(nowRun.run_id)} className="flex min-w-0 items-start gap-3 px-4 py-3 hover:bg-hover">
+              <Link href={runHref(nowRun.run_id)} className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3 hover:bg-hover">
                 <LiveDot className="mt-2" />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 basis-48">
                   <span className="block text-sm font-medium text-fg">{nowRun.title}</span>
                   <span className="mt-0.5 block text-xs text-fg-muted">
                     {nowRun.ticket_key}
@@ -326,7 +328,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
                   </span>
                 </span>
                 {nowRun.of ? (
-                  <span className="flex shrink-0 items-center gap-2 text-sm tabular-nums text-fg-secondary">
+                  <span className="flex shrink-0 items-center gap-2 text-sm tabular-nums text-fg-secondary max-sm:pl-5">
                     <Segments done={(nowRun.task ?? 1) - 1} of={nowRun.of} />
                     {nowRun.task} of {nowRun.of}
                   </span>
@@ -379,11 +381,15 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
               <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                 {me.recent.map((r) => (
                   <li key={r.run_id}>
-                    <Link href={runHref(r.run_id)} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-hover">
-                      <span className="w-20 shrink-0 text-xs text-fg-muted">{r.ticket_key}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{r.title}</span>
-                      <Outcome o={r.outcome} />
-                      <Time iso={r.at} className="w-20 text-right text-xs text-fg-muted" />
+                    <Link href={runHref(r.run_id)} className="flex min-w-0 flex-col gap-1.5 px-4 py-3 hover:bg-hover sm:flex-row sm:items-center sm:gap-4">
+                      <span className="flex min-w-0 flex-1 items-baseline gap-3">
+                        <span className="shrink-0 text-xs text-fg-muted sm:w-20">{r.ticket_key}</span>
+                        <span className="min-w-0 truncate text-sm font-medium text-fg">{r.title}</span>
+                      </span>
+                      <span className="flex items-center justify-between gap-3 sm:justify-end">
+                        <Outcome o={r.outcome} />
+                        <Time iso={r.at} className="text-xs text-fg-muted sm:w-20 sm:text-right" />
+                      </span>
                     </Link>
                   </li>
                 ))}

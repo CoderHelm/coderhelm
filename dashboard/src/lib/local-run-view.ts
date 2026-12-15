@@ -520,7 +520,7 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
           why: `Claude stopped at task ${task} of ${of}. The plan resets at ${d.limit ? clock(d.limit.resets_at) : "its next reset"}, and the ${d.commits} commits so far are saved.`,
           who: d.limit ? `Since ${clock(d.limit.since)}` : undefined,
           actions: [{ id: "cloud", label: "Run in cloud now", primary: true }, { id: "wait", label: `Wait for ${d.limit ? clock(d.limit.resets_at) : "the reset"}` }],
-          extras: d.limit ? [{ kind: "note", text: `The cloud uses the team's token budget, about ${tokensShort(d.limit.est_tokens)} tokens for what's left.` }] : [],
+          extras: d.limit?.est_tokens ? [{ kind: "note", text: `The cloud uses the team's token budget, about ${tokensShort(d.limit.est_tokens)} tokens for what's left.` }] : d.limit ? [{ kind: "note", text: "The cloud uses the team's token budget for what's left." }] : [],
         },
         stages: [P(), C("wait", `Plan limit until ${d.limit ? clock(d.limit.resets_at) : "the reset"}`), R(), PR()],
         progress: prog("paused", { kind: "static", text: `Last update ${ago(d.updated_at)}` }),
@@ -533,7 +533,7 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         outcome: {
           tone: "danger", headline: "Tests failed on CoderHelm",
           why: `They passed on ${mac}, but ${failedWords(d)} in a clean copy, so nothing was pushed.`,
-          who: "Nothing is on GitHub yet", actions: [{ id: "fix_local", label: `Fix on my ${short}`, primary: true, icon: "laptop" }, { id: "fix_cloud", label: "Fix in the cloud", icon: "cloud" }], extras: [{ kind: "compare" }],
+          who: "Nothing is on GitHub yet", actions: [{ id: "fix_local", label: `Fix on my ${short}`, primary: true, icon: "laptop" }, { id: "fix_cloud", label: "Fix in the cloud", icon: "cloud" }], extras: d.checks?.length ? [{ kind: "compare" }] : [],
         },
         stages: [P(), C("done", `${of} of ${of}, checks passed locally`), R("fail", recheck(d)), PR("next", "Waits for the re-check")],
         progress: null,
@@ -548,7 +548,7 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         outcome: { tone: "live", headline: `Fixing ${findings} review finding${findings === 1 ? "" : "s"} on ${mac}`, why: `CoderHelm's reviewer asked for changes on ${pr}. Claude fixes them in the same copy.`, who: "Nothing needed from you", actions: [{ id: "cloud", label: "Send to cloud", icon: "cloud" }], extras: [] },
         stages: [P(), C("now", `Fix round ${f?.n ?? 1}`), R("next", "Again after the fixes"), PR("done", `${pr}, ${who} is the author`)],
         whyHere: `${who} is still the assignee, and ${pronoun(who)} ${short} is online.`,
-        progress: { ...prog("live", { kind: "live", text: `Updated ${ago(d.updated_at)}` }, true, `Fix round ${f?.n ?? 1}`), fixes: true, right: `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens on ${who}'s plan` },
+        progress: { ...prog("live", { kind: "live", text: `Updated ${ago(d.updated_at)}` }, true, `Fix round ${f?.n ?? 1}`), fixes: true, right: fixTokens(d) ? `${minutesShort(fixMinutes(d))} · ${tokensShort(fixTokens(d))} tokens on ${who}'s plan` : minutesShort(fixMinutes(d)) },
       };
     }
     case "ci_fix":
@@ -693,7 +693,7 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         here: cloud(),
         outcome: { tone: "live", headline: "Running in CoderHelm's cloud", why: `${who} hasn't set up ${pronoun(who)} machine, so it runs here, as always.`, who: "Nothing needed from you", actions: [], extras: d.viewer_is_assignee ? [{ kind: "nudge" }] : [] },
         stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR()],
-        whyHere: `Assigned to ${who}. ${cap(pronoun(who))} doesn't run tickets on a machine yet.`,
+        whyHere: `Assigned to ${who}, who doesn't run tickets on a machine yet.`,
         progress: prog("live", updated("CoderHelm cloud"), false),
         side: { ...base.side, where: false },
       };
@@ -800,6 +800,7 @@ function eventLine(e: ProgressEvent, tasks: string[]): { text: string; tone: Loc
     case "started": return { text: `Picked it up. Claude Code ${e.claude_version} started in its own copy`, tone: "done" };
     case "plan_task": {
       const i = taskIndex(e.task_id, tasks);
+      if (!i) return e.status === "done" ? { text: `Finished: ${e.note || e.task_id}`, tone: "done" } : e.status === "started" ? { text: `Working on: ${e.note || e.task_id}`, tone: "now" } : null;
       if (e.status === "done") return { text: `Finished task ${i}${e.note ? `: ${e.note}` : ""}`, tone: "done" };
       if (e.status === "started") return { text: `Working on task ${i}: ${tasks[i - 1] ?? e.task_id}`, tone: "now" };
       if (e.status === "blocked") return { text: `Task ${i} is blocked${e.note ? `: ${e.note}` : ""}`, tone: "warn" };
