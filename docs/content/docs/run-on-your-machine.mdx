@@ -119,7 +119,7 @@ What you see on the run page:
 
 - Steps that need the team's secrets, or GitHub's token. Only their names are shown; the values stay on GitHub.
 - Steps that sign in to a cloud account with GitHub's OIDC token, such as a deploy.
-- Jobs that need services such as Postgres or Redis. Local services aren't available in local runs yet.
+- Jobs that need services such as Postgres or Redis, when [local services](#local-services) are off for the repo on your machine. With them on, the runner starts the job's services first.
 - Steps from a workflow the pull request itself changed, until someone with write access approves the pull request.
 - Actions (`uses:`), steps in a shell other than bash or sh, and jobs for Windows.
 
@@ -199,7 +199,7 @@ Then choose Colima as the engine. Your team can require such an engine, or Docke
 - A pull that fails behind a company proxy names the registry; check Docker Desktop's proxy settings.
 - If there isn't room for the round's disk limit plus 2 GB, services don't start, and the run page says why.
 - Tests that use Testcontainers need the Docker socket, which runs never get. They're noted as not run here.
-- On Linux, a test in Claude's sandbox can't reach the services' ports yet. With **Run job steps in the job's own container** on, a failing CI step runs in the job's own image on the services' network instead.
+- On Linux, a test in the sandbox can't reach the services' ports yet. With **Run job steps in the job's own container** on, a failing CI step runs in the job's own image on the services' network instead, and reaches each service by its name.
 
 ## For admins
 

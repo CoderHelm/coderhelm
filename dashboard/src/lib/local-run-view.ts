@@ -806,7 +806,7 @@ export function cannotWords(r: ReproBrief): string {
   if (needs.length) return `${job} needs ${needs.join(" and ")}. ${needs.length > 1 ? "Neither ever reaches" : "It never reaches"} a laptop.`;
   if (r.services?.length) {
     const svc = r.services.map((s) => SERVICE_WORDS[(s.image.split("/").pop() ?? s.image).split(/[:@]/)[0].toLowerCase()] ?? s.name);
-    return `This job needs ${svc.join(" and ")}; local services aren't available in local runs yet.`;
+    return `This job needs ${svc.join(" and ")}, and local services are off for this repo on this machine.`;
   }
   if (r.workflow_changed) return `This pull request changed the workflow ${job} runs in, and nobody with write access has approved it yet.`;
   return `${job} can't run here: ${r.cannot || "the job's setup isn't one a laptop can run"}.`;
