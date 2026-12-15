@@ -7,7 +7,6 @@ import { Inline } from "@/components/Md";
 import { PullRequestView } from "@/components/PullRequest";
 import { fadeClass, ProductShot, SHOT_FRAME } from "@/components/ProductShot";
 import { SHOTS } from "@/content/shots";
-import { PRICING_LIVE } from "@/content/flags";
 
 const page = pageBySlug("")!;
 
@@ -48,6 +47,9 @@ function ShotFrame({ id, sizes, className = "" }: { id: ShotId; sizes: string; c
 }
 
 const primary = "inline-flex items-center rounded-md bg-text-primary px-5 py-2.5 text-[15px] font-medium text-surface transition-opacity hover:opacity-85";
+// The second button in the hero: local runs, a main feature, one step under
+// Get started.
+const secondary = "inline-flex items-center rounded-md border border-text-primary/25 px-5 py-2.5 text-[15px] font-medium text-text-primary transition-colors hover:border-text-primary hover:bg-surface-raised";
 const quiet = "inline-flex items-center text-[15px] font-medium text-text-primary underline decoration-text-muted/50 underline-offset-[6px] hover:decoration-text-primary";
 
 function GoLink({ href, children, className = quiet }: { href: string; children: React.ReactNode; className?: string }) {
@@ -76,30 +78,26 @@ function Hero() {
     <section aria-labelledby="hero-h">
       <div className={`${wrap} pb-16 pt-12 sm:pt-16 lg:pb-24 lg:pt-20`}>
         <div className="grid gap-8 lg:grid-cols-[1.55fr_1fr] lg:items-start lg:gap-14">
-          <h1 id="hero-h" className="max-w-[27ch] text-balance font-serif text-[2.35rem] font-medium leading-[1.06] tracking-[-0.02em] sm:text-5xl lg:text-[2.75rem] xl:text-[3.3rem]">
-            {page.h1}
-          </h1>
+          <div>
+            <h1 id="hero-h" className="max-w-[27ch] text-balance font-serif text-[2.35rem] font-medium leading-[1.06] tracking-[-0.02em] sm:text-5xl lg:text-[2.75rem] xl:text-[3.3rem]">
+              {page.h1}
+            </h1>
+          </div>
           <div className="lg:pt-2">
             <p className="max-w-xl text-[17px] leading-relaxed text-text-secondary sm:text-[18px]">
               <Inline text={page.lede} />
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
-              <a href={SITE.appUrl} className={primary}>
+            {/* Two buttons side by side, stacked full width on a phone, and
+                self-hosting as a link on its own line under them. */}
+            <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+              <a href={SITE.appUrl} className={`${primary} justify-center`}>
                 Get started
               </a>
-              <Link href="/self-host/" className={quiet}>
-                Self-host it
+              <Link href="/run-on-your-machine/" className={`${secondary} justify-center`}>
+                Run it on your own Claude
               </Link>
             </div>
-            <p className="mt-4 text-sm text-text-secondary">
-              {PRICING_LIVE
-                ? "Free to start. $99 a month per team."
-                : "One price per team: $99 a month, coming soon. Free today. Self-hosted always free."}{" "}
-              <Link href="/pricing/" className="underline decoration-text-muted/50 underline-offset-4 hover:decoration-text-primary">
-                Pricing
-              </Link>
-            </p>
-            <p className="mt-1 text-sm text-text-muted">{SITE.ctaNote}</p>
+            <p className="mt-5 text-sm text-text-muted">{SITE.ctaNote}</p>
           </div>
         </div>
         <div className={`mt-12 lg:mt-16 ${frame}`}>
@@ -304,8 +302,8 @@ function HowItWorks() {
   );
 }
 
-// Local runs, a main feature: the pitch and its points on the left, the three
-// steps on the right, then the run coding on a laptop across the full width
+// Local runs, a main feature and the first section under the hero: the pitch
+// and its points on the left, the three steps on the right, then the run coding on a laptop across the full width
 // and Your machine, after setup and before it, as two columns.
 function OnYourMachine() {
   const s = section("on-your-machine");
@@ -340,7 +338,7 @@ function OnYourMachine() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-[17px] font-semibold leading-7 text-text-primary">{st.title}</h3>
-                  <p className="mt-1.5 max-w-xl break-words text-[16px] leading-relaxed text-text-secondary">
+                  <p className="mt-1.5 max-w-xl break-words text-[16px] leading-relaxed text-text-secondary sm:[&_code]:whitespace-nowrap">
                     <Inline text={st.text} />
                   </p>
                 </div>
@@ -501,6 +499,7 @@ export default function Home() {
   return (
     <Shell page={page}>
       <Hero />
+      <OnYourMachine />
       <Platform />
       <ShotSection id="pull-requests" />
       <ShotSection id="navigator" />
@@ -508,7 +507,6 @@ export default function Home() {
       <ShotSection id="rewards" />
       <ShotSection id="token-limits" />
       <HowItWorks />
-      <OnYourMachine />
       <ARealOne />
       <AfterThePullRequest />
       <SelfHost />

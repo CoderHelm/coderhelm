@@ -3966,9 +3966,11 @@ export interface AppMapSettings {
   /** New input plus output tokens: one rebuild on average (0 when none was counted) and all of them. */
   week: { builds: number; each_tokens: number; total_tokens: number };
   recent: { started: number; ended: number; state: "ready" | "failed" | "held" | string; tokens: number }[];
-  /** Why a daily limit holds the map's work now (empty: none does), and until when (unix seconds). */
+  /** Why a limit holds the map's work now (empty: none does), and until when at the latest (unix seconds). */
   held: string;
   held_until: number;
+  /** Which limit: `month` (the team's monthly new tokens limit) or `day` (a daily limit). */
+  held_kind?: "month" | "day" | "";
   pushes_waiting_since: number;
   /** The App map's row of the daily limits, or null when it couldn't be read. */
   daily_limit: DailyLimitFeature | null;
@@ -7878,9 +7880,11 @@ export interface AppMapStatus {
   unread?: string[];
   /** That, in one plain line ("" when every repository could be read). */
   journeys_note?: string;
-  /** Why a daily limit holds the map's work ("" when none does), and when it goes on by itself (unix seconds). */
+  /** Why a limit holds the map's work ("" when none does), and when it goes on by itself at the latest (unix seconds). */
   held?: string;
   held_until?: number;
+  /** Which limit: `month` (the team's monthly new tokens limit; it also goes on as soon as the limit is raised) or `day` (a daily limit). */
+  held_kind?: "month" | "day" | "";
   /** When pushes started waiting to be rebuilt together (unix seconds; 0 when none waits). */
   pushes_waiting_since?: number;
 }

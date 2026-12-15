@@ -78,8 +78,10 @@ test.describe("before paid plans start", () => {
       await expect(answer).toHaveText(/^When paid plans start: /);
     }
 
+    // The home page keeps price talk off the hero; the pricing page says it.
     await page.goto("/");
-    await expect(page.getByText("One price per team: $99 a month, coming soon. Free today. Self-hosted always free.")).toBeVisible();
+    await expect(page.locator("#hero-h")).toBeVisible();
+    await expect(page.getByText("One price per team: $99 a month, coming soon.")).toHaveCount(0);
 
     expect(await (await request.get("/llms.txt")).text()).toContain("paid plans are coming soon; everything is free while we finish them");
     expect(await (await request.get("/pricing.md")).text()).toContain("Paid plans are coming soon. Everything is free while we finish them.");
@@ -105,7 +107,8 @@ test.describe("after paid plans start", () => {
       await page.goto(path);
       expect((await page.locator("main").innerText()).toLowerCase(), path).not.toContain("coming soon");
     }
-    await expect(page.getByText("Free to start. $99 a month per team.")).toBeVisible();
+    // Price lines live on the pricing page, not the home page hero.
+    await expect(page.getByText("Free to start. $99 a month per team.")).toHaveCount(0);
     expect((await (await request.get("/pricing.md")).text()).toLowerCase()).not.toContain("coming soon");
     expect((await (await request.get("/llms.txt")).text()).toLowerCase()).not.toContain("coming soon");
     const terms = await (await request.get("/terms.md")).text();

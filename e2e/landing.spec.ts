@@ -15,6 +15,7 @@ for (const width of widths) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/An engineering platform/);
       const headings = await page.locator("main h2").allTextContents();
       expect(headings).toEqual([
+        "Your tickets, coded by your own Claude, on your own machine",
         "What the platform does",
         "Every open pull request, and whose turn it is",
         "Your sprint in order, and what is stuck",
@@ -22,7 +23,6 @@ for (const width of widths) {
         "Rewards: more budget for what delivers",
         "You decide what it spends",
         "From ticket to pull request",
-        "Your tickets, coded by your own Claude, on your own machine",
         "An example pull request",
         "After the pull request opens",
         "Run it in your own AWS account",
@@ -290,6 +290,7 @@ const featurePages = [
   { path: "/open-pull-requests/", h1: "Every open pull request, and whose turn it is", docs: "https://docs.coderhelm.com/getting-started/pull-requests/", label: "Open pull requests" },
   { path: "/rewards/", h1: "Rewards: more budget for what delivers", docs: "https://docs.coderhelm.com/concepts/earned-budget/", label: "Rewards" },
   { path: "/token-limits/", h1: "You decide what it spends", docs: "https://docs.coderhelm.com/concepts/token-limits/", label: "Token limits" },
+  { path: "/run-on-your-machine/", h1: "Your tickets, coded by your own Claude, on your own machine", docs: "https://docs.coderhelm.com/run-on-your-machine/", label: "Your own Claude" },
 ];
 
 for (const f of featurePages) {
@@ -320,7 +321,7 @@ for (const f of featurePages) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await page.locator("header summary", { hasText: "Features" }).click();
-    await expect(page.locator("header").getByRole("link", { name: f.label, exact: true })).toHaveAttribute("href", f.path);
+    await expect(page.locator("header details[open]").getByRole("link", { name: f.label, exact: true })).toHaveAttribute("href", f.path);
     expect(await (await request.get("/llms.txt")).text()).toContain(`https://coderhelm.com${f.path.replace(/\/$/, "")}.md`);
     expect(await (await request.get("/sitemap.xml")).text()).toContain(`https://coderhelm.com${f.path}`);
     const md = await request.get(`${f.path.replace(/\/$/, "")}.md`);
@@ -330,7 +331,7 @@ for (const f of featurePages) {
 }
 
 test("the new copy follows the style rules", async ({ request }) => {
-  for (const path of ["/navigator.md", "/open-pull-requests.md", "/rewards.md", "/token-limits.md"]) {
+  for (const path of ["/navigator.md", "/open-pull-requests.md", "/rewards.md", "/token-limits.md", "/run-on-your-machine.md"]) {
     const text = await (await request.get(path)).text();
     expect(text, path).not.toMatch(/[\u2192\u21d2\u279c\u2014]/);
     expect(text.toLowerCase(), path).not.toMatch(/\bphases?\b/);

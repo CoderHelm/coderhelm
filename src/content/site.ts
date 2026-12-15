@@ -61,6 +61,7 @@ export const SITE = {
         ]),
   ],
   featureList: [
+    "Tickets coded by your own Claude Code on your own machine, on your own Claude plan",
     "GitHub issue to pull request",
     "Jira ticket to pull request",
     "AI code review on any GitHub pull request",
@@ -101,13 +102,14 @@ export const SITE = {
   sameAs: ["https://github.com/CoderHelm"],
   ctaNote: "CoderHelm is in open beta. Sign up and bring your own Anthropic API key.",
   updated: "2026-11-20",
-  updatedLabel: "December 13, 2026",
+  updatedLabel: "December 15, 2026",
   year: 2026,
 } as const;
 
-// The home page makes three claims and links to the page behind each:
-// it turns a ticket into a pull request, it stays on that pull request, and
-// it runs in your own AWS account. Everything else lives on its own page.
+// The home page makes its claims and links to the page behind each: your
+// tickets coded by your own Claude on your own machine (first, a main
+// feature), it turns a ticket into a pull request, it stays on that pull
+// request, and it runs in your own AWS account.
 const home: Page = {
   slug: "",
   path: "/",
@@ -117,8 +119,50 @@ const home: Page = {
     "Assign a GitHub issue or Jira ticket and get a pull request. Then CoderHelm keeps the code healthy: it fixes its CI, answers review comments, reviews PRs, turns alerts into fixes and answers questions about your code.",
   h1: "An engineering platform for your tickets, pull requests, alerts and releases.",
   lede:
-    "CoderHelm works on GitHub and Jira, from the ticket to the pull request, its review, the alerts after it ships and the release. Run it on CoderHelm's cloud or in your own AWS account.",
+    "CoderHelm works on GitHub and Jira, from the ticket to the pull request, its review, the alerts after it ships and the release. Run it on CoderHelm's cloud or in your own AWS account, and have your own Claude code your tickets on your own machine.",
   sections: [
+    {
+      id: "on-your-machine",
+      heading: "Your tickets, coded by your own Claude, on your own machine",
+      blocks: [
+        {
+          type: "p",
+          text: "Give a ticket to CoderHelm and, when it's assigned to you, your own Claude Code writes the code on your laptop. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
+        },
+        {
+          type: "list",
+          items: [
+            "Your own toolchain and warm caches.",
+            "Local services such as `docker compose`, if you allow them.",
+            "Your own Claude plan's tokens, not the team's.",
+            "Your company network, for the hosts your team allows.",
+          ],
+        },
+        {
+          type: "steps",
+          items: [
+            { title: "Install", text: "One line in your terminal: `curl -fsSL https://coderhelm.com/install | sh`. It installs only signed releases, checked before anything runs." },
+            { title: "Allow", text: "Check that your browser shows the same four digits as your terminal, choose Allow, and sign in to Claude once." },
+            { title: "Give it a ticket", text: "Running your tickets on your machine is on from the start. Nothing starts until someone adds the CoderHelm label or gives the ticket to CoderHelm." },
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "More about your own Claude", href: "/run-on-your-machine/" },
+            { label: "Read the docs", href: `${SITE.docsUrl}/run-on-your-machine/` },
+          ],
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "Running on Dana's MacBook", text: "The run page says where each part runs and why: CoderHelm plans, Claude Code codes on the laptop, CoderHelm checks it again and opens the pull request. The plan's tasks tick off as the machine reports, with the tokens used on Dana's own plan.", href: `${SITE.docsUrl}/run-on-your-machine/#what-the-run-page-shows`, shot: "homeLocalRun" },
+            { title: "Your machine", text: "What runs now, what waits, recent runs and the repos that are ready. Pause sends new tickets to CoderHelm's cloud, and you choose what happens while your laptop is off: the cloud after 10 minutes (the default), the cloud right away, or wait for it.", href: `${SITE.docsUrl}/run-on-your-machine/#when-your-laptop-is-off`, shot: "homeLocalMachine" },
+            { title: "Set up in about two minutes", text: "One line for macOS, Linux or Windows (WSL), and the page turns to Connected by itself. Each run works in its own copy of the repo, so your files are never touched, and keys, live databases and log connections never leave CoderHelm.", href: `${SITE.docsUrl}/run-on-your-machine/#set-it-up`, shot: "homeLocalInstall" },
+          ],
+        },
+      ],
+    },
     {
       id: "platform",
       heading: "What the platform does",
@@ -317,48 +361,6 @@ const home: Page = {
           ],
         },
         { type: "actions", items: [{ label: "What happens during a run", href: "/pull-requests/" }] },
-      ],
-    },
-    {
-      id: "on-your-machine",
-      heading: "Your tickets, coded by your own Claude, on your own machine",
-      blocks: [
-        {
-          type: "p",
-          text: "Give a ticket to CoderHelm and, when it's assigned to you, your own Claude Code writes the code on your laptop. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
-        },
-        {
-          type: "list",
-          items: [
-            "Your own toolchain and warm caches.",
-            "Local services such as `docker compose`, if you allow them.",
-            "Your own Claude plan's tokens, not the team's.",
-            "Your company network, for the hosts your team allows.",
-          ],
-        },
-        {
-          type: "steps",
-          items: [
-            { title: "Install", text: "One line in your terminal: `curl -fsSL https://coderhelm.com/install | sh`. It installs only signed releases, checked before anything runs." },
-            { title: "Allow", text: "Check that your browser shows the same four digits as your terminal, choose Allow, and sign in to Claude once." },
-            { title: "Give it a ticket", text: "Running your tickets on your machine is on from the start. Nothing starts until someone adds the CoderHelm label or gives the ticket to CoderHelm." },
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "How it works", href: `${SITE.docsUrl}/run-on-your-machine/` },
-            { label: "The Claude Code plugin", href: `${SITE.docsUrl}/mcp/#the-claude-code-plugin` },
-          ],
-        },
-        {
-          type: "cards",
-          items: [
-            { title: "Running on Dana's MacBook", text: "The run page says where each part runs and why: CoderHelm plans, Claude Code codes on the laptop, CoderHelm checks it again and opens the pull request. The plan's tasks tick off as the machine reports, with the tokens used on Dana's own plan.", href: `${SITE.docsUrl}/run-on-your-machine/#what-the-run-page-shows`, shot: "homeLocalRun" },
-            { title: "Your machine", text: "What runs now, what waits, recent runs and the repos that are ready. Pause sends new tickets to CoderHelm's cloud, and you choose what happens while your laptop is off: the cloud after 10 minutes (the default), the cloud right away, or wait for it.", href: `${SITE.docsUrl}/run-on-your-machine/#when-your-laptop-is-off`, shot: "homeLocalMachine" },
-            { title: "Set up in about two minutes", text: "One line for macOS, Linux or Windows (WSL), and the page turns to Connected by itself. Each run works in its own copy of the repo, so your files are never touched, and keys, live databases and log connections never leave CoderHelm.", href: `${SITE.docsUrl}/run-on-your-machine/#set-it-up`, shot: "homeLocalInstall" },
-          ],
-        },
       ],
     },
     {
@@ -2302,12 +2304,164 @@ const pricing: Page = {
   related: ["self-host", "token-limits", "security"],
 };
 
+// Local runs, a main feature: its own page, in the top nav, the Features menu
+// and the footer, and the first section of the home page. Model use is said in
+// tokens. The words follow docs/content/docs/run-on-your-machine.mdx.
+const LOCAL_DOCS = `${SITE.docsUrl}/run-on-your-machine/`;
+
+const runOnYourMachine: Page = {
+  slug: "run-on-your-machine",
+  path: "/run-on-your-machine/",
+  navLabel: "Your own Claude",
+  title: "Run your tickets on your own Claude, on your own machine",
+  description:
+    "Give a ticket to CoderHelm and your own Claude Code writes the code on your Mac or Linux machine, on your own Claude plan's tokens. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
+  h1: "Your tickets, coded by your own Claude, on your own machine",
+  lede:
+    "Give a ticket to CoderHelm and, when it's assigned to you, your own Claude Code writes the code on your laptop, with your toolchain and your own Claude plan's tokens. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
+  heroCta: { label: "Set it up in two minutes", href: `${LOCAL_DOCS}#set-it-up` },
+  sections: [
+    {
+      id: "what-you-get",
+      heading: "What you get",
+      blocks: [
+        {
+          type: "list",
+          items: [
+            "Your own toolchain and warm caches: the versions you already have installed, already warm.",
+            "Local services such as `docker compose`, if you allow them.",
+            "Your own Claude plan's tokens, not the team's. The run page shows the tokens each run used.",
+            "Your company network, for the hosts your team allows, such as a private package registry.",
+            "Nothing new to learn: tickets start the way they always do, from Jira, GitHub, For you or Navigator.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "set-up",
+      heading: "Set up in about two minutes",
+      blocks: [
+        {
+          type: "steps",
+          items: [
+            { title: "Install", text: "Run the one line below in a terminal on your Mac or Linux machine, or in WSL on Windows. It installs only signed releases, checks each one before anything runs, and never runs as root." },
+            { title: "Allow", text: "Your browser opens on a CoderHelm page with four digits. Check that your terminal shows the same four, choose Allow, and sign in to Claude once for CoderHelm runs." },
+            { title: "Give it a ticket", text: "Running your tickets on your machine is on from the start. Nothing starts until someone adds the CoderHelm label or gives the ticket to CoderHelm." },
+          ],
+        },
+        { type: "code", text: "curl -fsSL https://coderhelm.com/install | sh" },
+        { type: "shot", shot: "homeLocalInstall", caption: "Your machine before setup: the one line for macOS, Linux or Windows (WSL), and a status line that turns to Connected by itself. Example data." },
+        {
+          type: "p",
+          text: "Homebrew works too, and in Claude Code with the CoderHelm plugin it is `/coderhelm:runner install`. A self-hosted install serves the same script from its own address.",
+        },
+      ],
+    },
+    {
+      id: "what-runs-where",
+      heading: "What runs where",
+      blocks: [
+        {
+          type: "table",
+          head: ["Part of the run", "Where it runs"],
+          rows: [
+            ["Plan", "CoderHelm reads the ticket and the code and writes the plan, as for any ticket."],
+            ["Code", "Claude Code on your machine, in its own copy of the repo, never your checkout."],
+            ["Check", "CoderHelm checks the work again in a clean copy before anything reaches GitHub."],
+            ["Pull request", "CoderHelm opens it as its GitHub App, with you as the author."],
+          ],
+        },
+        { type: "shot", shot: "homeLocalRun", caption: "A run on Dana's MacBook: who does each part where, the plan's tasks ticked off as the machine reports, and the tokens used on Dana's own Claude plan. Example data." },
+        {
+          type: "p",
+          text: "The run page says why it ran there, such as \"Assigned to Dana, and her MacBook was online\", and Claude's questions are answered on it from any device.",
+        },
+      ],
+    },
+    {
+      id: "laptop-off",
+      heading: "When your laptop is off",
+      blocks: [
+        {
+          type: "p",
+          text: "If your laptop is asleep or off when a ticket is ready, you choose what happens, in one click on Your machine:",
+        },
+        {
+          type: "table",
+          head: ["Choice", "What happens"],
+          rows: [
+            ["CoderHelm's cloud after 10 minutes (the default)", "CoderHelm waits 10 minutes for the laptop, then runs the ticket in its cloud."],
+            ["CoderHelm's cloud right away", "The ticket never waits for this machine."],
+            ["Wait for the laptop", "Nothing runs until the laptop is back, up to your team's longest wait."],
+          ],
+        },
+        { type: "shot", shot: "homeLocalMachine", caption: "Your machine: what runs now, what waits, recent runs, the repos that are ready and what happens while the laptop is off. Example data." },
+        {
+          type: "p",
+          text: "Pause sends new tickets to the cloud until you resume. If a machine stops reporting in the middle of a run, the cloud carries on from the last work it sent, and nothing is lost.",
+        },
+      ],
+    },
+    {
+      id: "security",
+      heading: "What a run can reach, and what never leaves CoderHelm",
+      blocks: [
+        {
+          type: "p",
+          text: "Each run works in its own copy of the repo, inside Claude Code's sandbox with a fixed safety profile. Your team can narrow it, never widen it.",
+        },
+        {
+          type: "list",
+          items: [
+            "Your uncommitted files stay exactly as they are: the run never touches your checkout.",
+            "It reaches only package registries, GitHub for reading and the hosts your team adds. It can't read your SSH, AWS or `.env` files.",
+            "It can't push to GitHub. Your machine sends the change to CoderHelm, which checks it again before it pushes.",
+            "It loads no personal MCP servers or plugins, and no hooks or Claude settings from the repo.",
+            "Your machine sends CoderHelm short progress notes and the change itself, never Claude's own words. Claude sessions are never saved.",
+          ],
+        },
+        {
+          type: "note",
+          text: "Never sent to your machine: credentials and keys, live database connections and log connections. They stay on CoderHelm.",
+        },
+      ],
+    },
+    {
+      id: "faq",
+      heading: "Questions",
+      blocks: [
+        {
+          type: "faq",
+          items: [
+            { q: "Which Claude plans work?", a: "Claude Code signed in with a personal Claude plan, a Team or Enterprise seat, an API key, or Amazon Bedrock or Vertex, whichever your team's admin allows. CoderHelm runs use their own Claude settings folder, so your own hooks, plugins and history stay yours." },
+            { q: "Who plans the work, and who checks it?", a: "CoderHelm plans every ticket and checks the work again, as it does for a ticket in its cloud. Your own Claude Code writes the code from that plan, on your machine." },
+            { q: "What does it cost?", a: "The code is written with your own Claude plan's tokens, not the team's, and the run page shows the tokens each run used. If your plan hits its limit, the run says so and you choose: run it in the cloud now, or wait for the reset." },
+            { q: "Which computers does it run on?", a: "macOS and Linux. On Windows, use WSL2. It needs Claude Code and a GitHub account linked to CoderHelm." },
+            { q: "Does it change the files I'm working on?", a: "No. Each run works in its own copy of the repo, so your checkout and your uncommitted work are never touched." },
+            { q: "Can our admins turn it off or narrow it?", a: "Yes. In Settings, Agent approvals, Local runs, an admin chooses Off, Allowed or Preferred, for some repos and people, sees every machine on the team, and can pause all local runs at once." },
+            { q: "Does it work with a self-hosted install?", a: "Yes. Your install serves the same install script, and Your machine shows the command with your address filled in." },
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "Read the docs", href: LOCAL_DOCS },
+            { label: "The Claude Code plugin", href: `${SITE.docsUrl}/mcp/#the-claude-code-plugin` },
+          ],
+        },
+      ],
+    },
+  ],
+  related: ["pull-requests", "self-host", "security"],
+};
+
 function legal(slug: string, navLabel: string, title: string, description: string, body: string): Page {
   return { slug, path: `/${slug}/`, navLabel, title, description, h1: title, lede: "", sections: [], kind: "legal", body };
 }
 
 export const pages: Page[] = [
   home,
+  runOnYourMachine,
   setup,
   pullRequests,
   openPullRequests,
@@ -2345,7 +2499,7 @@ export function mdPath(page: Page): string {
 // The header: a Features menu with every feature page in groups, then a few
 // pages that stand on their own.
 export const featureGroups: { title: string; slugs: string[] }[] = [
-  { title: "Write and review", slugs: ["setup", "pull-requests", "open-pull-requests", "navigator", "reviewer", "stale-pull-requests", "maintenance"] },
+  { title: "Write and review", slugs: ["run-on-your-machine", "setup", "pull-requests", "open-pull-requests", "navigator", "reviewer", "stale-pull-requests", "maintenance"] },
   { title: "In production", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
   { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills"] },
   { title: "Control", slugs: ["rewards", "token-limits"] },
@@ -2356,6 +2510,6 @@ export function featureMenu(): { title: string; pages: Page[] }[] {
 }
 
 export function navPages(): Page[] {
-  const slugs = ["reviewer", "security-fixes", "chat", "self-host", "security", "pricing"];
+  const slugs = ["run-on-your-machine", "reviewer", "security-fixes", "chat", "self-host", "security", "pricing"];
   return slugs.map((s) => pageBySlug(s)!);
 }
