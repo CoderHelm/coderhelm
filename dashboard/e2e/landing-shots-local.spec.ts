@@ -48,6 +48,11 @@ test.describe("desktop", () => {
     // Push available, as on coderhelm.com: a phone gets the step that turns
     // notifications on for it.
     await mockLocal(page, { push: true });
+    // A phone that hasn't been asked yet, as a person first sees it: headless
+    // Chromium answers "denied" on its own, which would show the blocked note.
+    await page.addInitScript(() => {
+      if ("Notification" in window) Object.defineProperty(Notification, "permission", { get: () => "default" });
+    });
     await page.goto("/machine");
     await expect(page.getByTestId("control-centre")).toBeVisible();
     await expect(page.getByTestId("machine-when-off")).toBeVisible();

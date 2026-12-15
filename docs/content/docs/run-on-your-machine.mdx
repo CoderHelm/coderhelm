@@ -132,7 +132,7 @@ What you see on the run page:
 | This check can't run on a laptop, so Claude works from the log | The job needs the team's secrets or GitHub's sign-in to a cloud account. Claude fixes it from the failing log, and CI decides. |
 | Passed on Dana's MacBook, failed in CI | The fix passed on the machine and the same test failed in CI. The run page shows the two environments side by side and names the likeliest difference, such as the time zone. If it happens twice in a row, the next round runs in CoderHelm's cloud. |
 
-![Didn't reproduce locally: the test passed three times on the machine, so CoderHelm runs the check again instead of changing code](/images/local-runs/ci-cannot-reproduce.png)
+![This check can't run on a laptop: the deploy job needs the team's secrets and a cloud sign-in, so only the build step runs here and Claude works from the log](/images/local-runs/ci-cannot-reproduce.png)
 
 ![Passed on Dana's MacBook, failed in CI: the two environments side by side, with the likeliest difference named](/images/local-runs/ci-differs.png)
 
