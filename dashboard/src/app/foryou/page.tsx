@@ -57,6 +57,7 @@ import { daysLeftWords } from "@/lib/workdays";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
 import { Customize } from "./customize";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
+import { LocalBanner, LocalRunsBlock, useLocalForYou } from "./local";
 import { Fold, SuggestedRow, UpNext, type MoveActions, type SuggestionActions, type SuggestionSaid } from "./moves";
 import { BundleLine, SummaryLine, TurnSection, WaitLine, WorkLine, YourLine } from "./turns";
 import { ago, UnownedLine } from "./parts";
@@ -111,6 +112,8 @@ function ForYouPageBody() {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [local, setLocal] = useState<Record<string, Local>>({});
   const [give, setGive] = useState<GiveTarget | null>(null);
+  // Local runs (the team's local_runs flag): what runs on the person's machine.
+  const localRuns = useLocalForYou();
   const [customize, setCustomize] = useState(false);
   const [help, setHelp] = useState(false);
   // Which folds are open: remembered on this device, so a person who keeps the sprint open finds it open.
@@ -811,6 +814,9 @@ function ForYouPageBody() {
                 <ConnectGitHub />
               </SectionBoundary>
             )}
+            <SectionBoundary name="foryou:local-banner">
+              <LocalBanner me={localRuns.me} />
+            </SectionBoundary>
             <SectionBoundary name="foryou:next">
               {turns.next ? (
                 <UpNext move={turns.next.move} reason={turns.next.reason} focused={focusKey === turns.next.move.item.key} a={rowActions} />
@@ -832,6 +838,9 @@ function ForYouPageBody() {
                 <SectionBoundary name="foryou:working">{workingNode}</SectionBoundary>
               </div>
             )}
+            <SectionBoundary name="foryou:local">
+              <LocalRunsBlock me={localRuns.me} runs={localRuns.runs} onChanged={localRuns.reload} />
+            </SectionBoundary>
             {!data.fallback && (stuck === null || decisions === null) && (
               <p className="text-xs text-fg-muted" aria-busy="true" data-testid="fy-more-loading">
                 {data.decisions_read?.plans && data.decisions_read.security ? "Still reading what Navigator finds stuck. It arrives in its place." : "Still reading plans, security findings and Navigator. They arrive in their place."}

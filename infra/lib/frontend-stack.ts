@@ -133,6 +133,11 @@ function handler(event) {
   }
   var uri = request.uri;
   if (uri.startsWith('/errors/') || uri.startsWith('/_next/')) return request;
+  // The runner's install script: curl -fsSL https://coderhelm.com/install | sh
+  if (uri === '/install' || uri === '/install/') {
+    request.uri = '/install.sh';
+    return request;
+  }
   // A path that is no page of the site opens the 404 page here (the
   // distribution has no 404 error response; see static-site.ts).
   if (uri.endsWith('/') || uri.indexOf('.') === -1) {
@@ -270,7 +275,7 @@ function handler(event) {
       bucket: siteBucket,
       distribution,
       outDir,
-      pageExclude: ["*.md", "llms.txt", "llms-full.txt"],
+      pageExclude: ["*.md", "llms.txt", "llms-full.txt", "install.sh"],
     });
 
     // Markdown twins and llms.txt files for agents, with an explicit UTF-8
@@ -297,6 +302,22 @@ function handler(event) {
         s3deploy.CacheControl.setPublic(),
         s3deploy.CacheControl.maxAge(cdk.Duration.hours(1)),
         s3deploy.CacheControl.sMaxAge(cdk.Duration.days(1)),
+      ],
+    });
+
+    // The runner's install script (/install), as plain text so `curl | sh`
+    // and a browser both read it. Cached briefly: a new copy of the script
+    // reaches people within minutes of a site deploy.
+    new s3deploy.BucketDeployment(this, "DeployInstallScript", {
+      sources: [s3deploy.Source.asset(outDir)],
+      destinationBucket: siteBucket,
+      include: ["install.sh"],
+      exclude: ["*"],
+      contentType: "text/plain; charset=utf-8",
+      cacheControl: [
+        s3deploy.CacheControl.setPublic(),
+        s3deploy.CacheControl.maxAge(cdk.Duration.minutes(5)),
+        s3deploy.CacheControl.sMaxAge(cdk.Duration.minutes(5)),
       ],
     });
 

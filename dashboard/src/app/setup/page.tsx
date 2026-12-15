@@ -36,6 +36,7 @@ import {
 import { RepoStatePill, RunStatePill } from "./parts";
 import { RowStart, StartCards } from "./chooser";
 import { CountsLine, RepoFeatures } from "./repo-features";
+import { LocalSetupStep } from "@/components/local/setup-step";
 
 export default function SetupPage() {
   const { toast } = useToast();
@@ -116,6 +117,7 @@ export default function SetupPage() {
         title="Setup"
         lead="CoderHelm reads each repo and recommends a value for every setting, with the reason next to it. Let it turn them on for you, or review each one first. Either way, any change can be undone."
       />
+      <LocalSetupStep />
 
       {error ? (
         <div className="mt-6">

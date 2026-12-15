@@ -1,0 +1,652 @@
+"use client";
+
+// The run page for a run that runs (or could have run) on its assignee's
+// own machine. The words come from lib/local-run-view.ts; this draws them:
+// the outcome with at most two actions, who does each part where, the live
+// checklist with its one pulsing dot, what happened (each line saying where),
+// and the side panels: Where it runs, What this run can reach, Why run it
+// locally.
+
+import { runHref } from "@/lib/links";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Callout } from "@/components/callout";
+import {
+  BanIcon, BookIcon, CheckIcon, CloudIcon, DatabaseIcon, GraphIcon, KeyIcon, LaptopIcon, LockIcon, LogsIcon,
+  MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, ThumbsDownIcon, ThumbsUpIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
+} from "@/components/icons";
+import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
+import { useToast } from "@/components/toast";
+import { buttonClass, focusRing } from "@/components/ui";
+import { localApi, type Me, type Where } from "@/lib/local-runs";
+import { detailFrom, localRunView, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
+
+const POLL_MS = 5000;
+
+/** The local side of a run; null when local runs don't touch it. */
+export function useLocalRun(runId: string, facts: RunFacts | null, active: boolean) {
+  const [detail, setDetail] = useState<LocalRunDetail | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
+  const key = facts ? `${facts.status}|${facts.tasks.length}|${facts.pr?.number ?? ""}` : "";
+
+  const load = useCallback(async () => {
+    if (!facts || !runId) return;
+    try {
+      const [l, m] = await Promise.all([localApi.run(runId), me ? Promise.resolve(me) : localApi.me().catch(() => null)]);
+      if (m && !me) setMe(m);
+      setDetail(l ? detailFrom(l, facts, m) : null);
+    } catch {
+      // Keep what is on screen; the next look may work.
+    }
+    // `facts` is read through `key`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId, key, me]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+  useEffect(() => {
+    if (!detail || !active) return;
+    const t = setInterval(() => void load(), POLL_MS);
+    return () => clearInterval(t);
+  }, [detail, active, load]);
+
+  return { detail, me, reload: load };
+}
+
+const OUTCOME_BOX: Record<OutcomeTone, string> = {
+  live: "border-info-line bg-info-soft",
+  queued: "border-info-line bg-info-soft",
+  waiting: "border-warn-line bg-warn-soft",
+  danger: "border-bad-line bg-bad-soft",
+  success: "border-good-line bg-good-soft",
+  merged: "border-done-line bg-done-soft",
+  neutral: "border-line bg-surface",
+  attention: "border-severe-line bg-severe-soft",
+};
+
+const OUTCOME_MARK: Partial<Record<OutcomeTone, { icon: ReactNode; cls: string }>> = {
+  waiting: { icon: <WarningIcon />, cls: "text-warn" },
+  danger: { icon: <AlertCircleIcon />, cls: "text-bad" },
+  success: { icon: <CheckIcon />, cls: "text-good" },
+  merged: { icon: <MergeIcon />, cls: "text-done" },
+  attention: { icon: <UndoIcon />, cls: "text-severe" },
+};
+
+const DOT: Record<OutcomeTone, string> = {
+  live: "bg-info-solid", queued: "bg-info-solid/60", waiting: "bg-warn-solid", danger: "bg-bad-solid", success: "bg-good-solid", merged: "bg-done-solid", neutral: "bg-fg-muted", attention: "bg-severe-solid",
+};
+
+/** The header's badge and where the run is now. */
+export function LocalStatus({ view }: { view: LocalRunView }) {
+  return (
+    <>
+      <Pill tone={view.pill.tone} label={view.pill.label} icon={view.pill.icon} testId="local-pill" />
+      {view.here && <WhereChip place={view.here.place} label={view.here.label} testId="local-here" />}
+    </>
+  );
+}
+
+interface Ctx {
+  d: LocalRunDetail;
+  v: LocalRunView;
+  me: Me | null;
+  onChanged: () => void;
+  onClose: () => void;
+  /** The run's own question form (the same one cloud runs answer). */
+  question?: ReactNode;
+}
+
+/** The outcome: one headline, one sentence of why, at most two actions, and what belongs under them. */
+export function LocalOutcome({ detail: d, me, onChanged, onClose, question }: { detail: LocalRunDetail; me: Me | null; onChanged: () => void; onClose: () => void; question?: ReactNode }) {
+  const v = useMemo(() => {
+    setPronouns({});
+    return localRunView(d);
+  }, [d]);
+  const mark = OUTCOME_MARK[v.outcome.tone];
+  const ctx: Ctx = { d, v, me, onChanged, onClose, question };
+  return (
+    <section aria-label="Outcome" data-testid="local-outcome" data-state={d.state} className={`min-w-0 rounded-lg border px-4 py-4 sm:px-5 ${OUTCOME_BOX[v.outcome.tone]}`}>
+      <div className="flex min-w-0 items-start gap-3">
+        {mark ? (
+          <span aria-hidden="true" className={`mt-0.5 shrink-0 ${mark.cls}`}>{mark.icon}</span>
+        ) : (
+          <span aria-hidden="true" className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${DOT[v.outcome.tone]}`} />
+        )}
+        <div className="min-w-0 flex-1 text-sm text-fg-secondary">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p className="min-w-0 text-base font-semibold text-fg-strong" data-testid="local-headline">{v.outcome.headline}</p>
+            {v.outcome.verified ? (
+              d.trust === "machine_only" ? <Pill tone="waiting" label={`Checked on ${d.assignee.first}'s machine only`} /> : <Pill tone="success" label="Verified on CoderHelm" icon="check" />
+            ) : v.outcome.who ? (
+              <span className="whitespace-nowrap text-xs text-fg-muted">{v.outcome.who}</span>
+            ) : null}
+          </div>
+          <p className="mt-1 max-w-prose" data-testid="local-why">{v.outcome.why}</p>
+          {v.outcome.extras.map((x, i) => (
+            <Extra key={i} x={x} ctx={ctx} />
+          ))}
+          {v.outcome.actions.length > 0 && (
+            <div className="flex flex-col gap-2 pt-3 sm:flex-row sm:flex-wrap sm:items-center max-sm:[&>*]:w-full" data-testid="local-actions">
+              {v.outcome.actions.map((a) => (
+                <ActionButton key={a.id} a={a} ctx={ctx} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const { d } = ctx;
+  const cls = `${buttonClass(a.primary ? "primary" : "secondary", "md")} gap-2`;
+  const icon = a.icon === "pause" ? <PauseIcon /> : a.icon === "cloud" ? <CloudIcon /> : a.icon === "laptop" ? <LaptopIcon /> : null;
+  const inner = (
+    <>
+      {icon && <Ico>{icon}</Ico>}
+      {a.label}
+    </>
+  );
+  const prUrl = d.pr?.url;
+  const href: string | null =
+    a.id === "open_pr" ? prUrl ?? null
+      : a.id === "see_review" ? (prUrl ? `${prUrl.replace(/\/$/, "")}/files` : null)
+      : a.id === "read_revert" ? prUrl ?? null
+      : a.id === "read_plan" ? runHref(d.run_id, { tab: "plan" })
+      : a.id === "settings" || a.id === "two_at_once" ? `/machine/settings${d.machine?.id ? `?id=${encodeURIComponent(d.machine.id)}` : ""}`
+      : a.id === "team_rule" ? "/settings/local-runs"
+      : a.id === "new_run" || a.id === "tell_why" ? "/foryou"
+      : null;
+  if (href) {
+    const external = href.startsWith("http");
+    return external ? (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={cls} data-action={a.id}>{inner}</a>
+    ) : (
+      <Link href={href} className={cls} data-action={a.id}>{inner}</Link>
+    );
+  }
+  const where: Where | null = a.id === "cloud" || a.id === "fix_cloud" ? "cloud" : a.id === "local" || a.id === "fix_local" ? "local" : a.id === "wait" ? "wait_for_machine" : null;
+  const onClick = async () => {
+    setBusy(true);
+    try {
+      if (where) {
+        await localApi.where(d.run_id, where);
+        toast(where === "cloud" ? "Sent to CoderHelm's cloud" : where === "local" ? `Moving to ${d.machine?.name ?? "your machine"}` : "Waiting for your machine", "success");
+      } else if (a.id === "pause" && d.machine?.id) {
+        await localApi.pause(d.machine.id, true);
+        toast(`Paused ${d.machine.name}. New tickets run in CoderHelm's cloud.`, "success");
+      } else if (a.id === "start") {
+        await localApi.start(d.run_id);
+        toast(`Starting ${d.ticket} on ${d.machine?.name ?? "your machine"}`, "success");
+      } else if (a.id === "keep_all") {
+        await localApi.held(d.run_id, (d.held ?? []).map((h) => h.path), []);
+        toast("Kept. CoderHelm checks the whole change now.", "success");
+      } else if (a.id === "close") {
+        ctx.onClose();
+      } else if (a.id === "hand_over") {
+        await localApi.where(d.run_id, "cloud");
+        toast("Handed over. The rest runs where the new assignee's settings say.", "success");
+      }
+      ctx.onChanged();
+    } catch {
+      toast("Couldn't do that just now. Try again in a moment.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" disabled={busy} onClick={() => void onClick()} className={cls} data-action={a.id}>
+      {inner}
+    </button>
+  );
+}
+
+function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: Ctx }) {
+  const { d, me } = ctx;
+  const { toast } = useToast();
+  switch (x.kind) {
+    case "countdown": {
+      const pct = Math.min(100, Math.round((x.waited / Math.max(1, x.of)) * 100));
+      return (
+        <div className="mt-3 max-w-md" data-testid="local-countdown">
+          <div className="h-1 overflow-hidden rounded-full bg-control">
+            <div className="h-full rounded-full bg-warn-solid transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-fg-muted">{x.waited} of {x.of} minutes</p>
+        </div>
+      );
+    }
+    case "queue": {
+      const q = me?.queue ?? [];
+      if (!q.length) return null;
+      return (
+        <div className="mt-3 max-w-md overflow-hidden rounded-md border border-line bg-inset" data-testid="local-queue">
+          <p className="border-b border-line px-3 py-1.5 text-xs font-medium text-fg-muted">Queue on {d.machine?.name}</p>
+          <ol className="divide-y divide-line text-sm">
+            {q.map((item, i) => {
+              const self = item.run_id === d.run_id;
+              return (
+                <li key={item.run_id} className={`flex items-center gap-3 px-3 py-2 ${self ? "bg-hover" : ""}`}>
+                  <span className="w-4 text-xs tabular-nums text-fg-muted">{i + 1}</span>
+                  <span className={`min-w-0 flex-1 truncate ${self ? "font-medium text-fg" : "text-fg-secondary"}`}>{item.ticket_key} {self ? "This run" : item.title}</span>
+                  {i === 0 && item.of ? <Pill tone="live" label={`Task ${item.task} of ${item.of}`} /> : <span className="text-xs text-fg-muted">{self ? (d.ahead ? `About ${d.ahead.minutes_left} min` : "Next") : "Then"}</span>}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      );
+    }
+    case "question":
+      return ctx.question ? (
+        <div className="mt-3 max-w-2xl text-sm text-fg-secondary sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:p-4" data-testid="local-question">
+          {ctx.question}
+          <p className="mt-2 text-xs text-fg-muted">Your answer goes to {d.machine?.name ?? "the machine"}, and the run carries on where it stopped.</p>
+        </div>
+      ) : null;
+    case "blocked":
+      return (
+        <div className="mt-3 max-w-xl overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-blocked">
+          <p className="border-b border-line px-3 py-2 text-xs font-medium text-fg-muted">Blocked actions</p>
+          {d.blocked?.length ? (
+            <ul className="divide-y divide-line text-sm">
+              {d.blocked.map((b, i) => (
+                <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2">
+                  <TimeAt iso={b.at} />
+                  <span className="text-fg">{b.kind}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="px-3 py-2 text-sm text-fg-muted">Nothing was blocked.</p>
+          )}
+          <p className="border-t border-line px-3 py-2 text-xs text-fg-muted">Blocked actions stay blocked; nothing asks you to approve them from here. To allow one next time, turn it on in your machine&rsquo;s settings, if your team allows it.</p>
+        </div>
+      );
+    case "fix_line":
+      return (
+        <div className="mt-3 max-w-xl">
+          <p className="mb-1.5 text-xs text-fg-muted">{x.label}</p>
+          <CopyLine command={x.command} />
+        </div>
+      );
+    case "own_changes":
+      return (
+        <div className="mt-3 max-w-xl">
+          <Callout variant="neutral" title="Your own changes are safe" live={false}>
+            <p className="text-fg-secondary">
+              You have {x.uncommitted} uncommitted file{x.uncommitted === 1 ? "" : "s"} in <span className="font-mono text-xs">{x.path}</span>. The run uses its own copy, so they stay exactly as they are.
+            </p>
+          </Callout>
+        </div>
+      );
+    case "compare":
+      if (!d.checks?.length) return null;
+      return (
+        <div className="mt-3 max-w-xl overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-compare">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-xs text-fg-muted">
+                <th className="px-3 py-2 font-medium">Check</th>
+                <th className="px-3 py-2 font-medium"><span className="inline-flex items-center gap-1.5"><Ico><LaptopIcon /></Ico>{d.machine?.name}</span></th>
+                <th className="px-3 py-2 font-medium"><span className="inline-flex items-center gap-1.5"><Ico><CloudIcon /></Ico>CoderHelm re-check</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {(d.checks ?? []).map((c) => (
+                <tr key={c.name} className={c.cloud === "failed" ? "bg-bad-soft" : ""}>
+                  <td className="px-3 py-2 text-fg-secondary">{c.name}</td>
+                  <td className="px-3 py-2"><CheckCell v={c.local} /></td>
+                  <td className="px-3 py-2"><CheckCell v={c.cloud} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {d.checks_note && <p className="border-t border-line px-3 py-2 text-xs text-fg-muted">{d.checks_note}</p>}
+        </div>
+      );
+    case "note":
+      return <p className="mt-2 text-xs text-fg-muted">{x.text}</p>;
+    case "nudge":
+      return (
+        <div className="mt-3 max-w-xl" data-testid="local-nudge">
+          <Callout variant="info" title="Run your tickets on your own Claude" live={false} actions={<Link href="/machine" className={buttonClass("secondary", "sm")}>Set up in 2 minutes</Link>}>
+            <p className="text-fg-secondary">This one ran in CoderHelm&rsquo;s cloud. Set up your machine and your next tickets run in Claude Code on your laptop.</p>
+          </Callout>
+        </div>
+      );
+    case "rate":
+      return <Rate runId={d.run_id} />;
+    case "held":
+      return (
+        <ul className="mt-3 max-w-xl divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-held">
+          {(d.held ?? []).map((h) => (
+            <li key={h.path} className="flex flex-wrap items-center gap-3 px-3 py-2">
+              <span className="min-w-0 flex-1 font-mono text-xs text-fg [overflow-wrap:anywhere]">{h.path}</span>
+              <button
+                type="button"
+                className={buttonClass("ghost", "sm")}
+                onClick={() =>
+                  localApi.held(d.run_id, [], [h.path]).then(() => {
+                    toast(`Dropped ${h.path}`, "success");
+                    ctx.onChanged();
+                  }).catch(() => toast("Couldn't drop it. Try again in a moment.", "error"))
+                }
+              >
+                Drop it
+              </button>
+            </li>
+          ))}
+        </ul>
+      );
+    case "refused":
+      return (
+        <ul className="mt-3 max-w-xl space-y-1 text-xs text-fg-muted" data-testid="local-refused">
+          {(d.refused ?? []).map((r, i) => (
+            <li key={i} className="flex items-start gap-2">
+              <Ico size="h-3 w-3" className="mt-0.5 text-bad"><BanIcon /></Ico>
+              {r.path ? <span><span className="font-mono text-fg-secondary">{r.path}{r.line ? ` line ${r.line}` : ""}</span>: {r.message}</span> : r.message}
+            </li>
+          ))}
+        </ul>
+      );
+  }
+}
+
+function CheckCell({ v }: { v: "passed" | "failed" | "not_run" }) {
+  if (v === "passed") return <Pill tone="success" label="Passed" icon="check" />;
+  if (v === "failed") return <Pill tone="danger" label="Failed" icon="x" />;
+  return <span className="text-xs text-fg-muted">Not run</span>;
+}
+
+/** "How did this run do?" Learning reads it beside how the pull request turns out. */
+function Rate({ runId }: { runId: string }) {
+  const [good, setGood] = useState<boolean | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
+  const [state, setState] = useState<"idle" | "sent" | "failed">("idle");
+  const send = (g: boolean, reasons: string[]) => {
+    setState("idle");
+    localApi.rate(runId, g, reasons).then(() => setState("sent"), () => setState("failed"));
+  };
+  const pickGood = () => {
+    setGood(true);
+    send(true, ["Good"]);
+  };
+  const pickReason = (r: string) => {
+    setReason(r);
+    send(false, [r]);
+  };
+  return (
+    <div className="mt-3 text-xs text-fg-muted" data-testid="local-rate">
+      {state === "sent" ? (
+        <p role="status">Thanks. CoderHelm learns from this together with how the PR turns out.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span>How did this run do?</span>
+            <button type="button" aria-label="Good" aria-pressed={good === true} onClick={pickGood} className={`${buttonClass("secondary", "sm")} w-8 px-0`}><Ico><ThumbsUpIcon /></Ico></button>
+            <button type="button" aria-label="Not good" aria-pressed={good === false} onClick={() => setGood(false)} className={`${buttonClass("secondary", "sm")} w-8 px-0`}><Ico><ThumbsDownIcon /></Ico></button>
+          </div>
+          {good === false && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {["Wrong approach", "Missed part of the ticket", "Too many changes", "Broke something"].map((r) => (
+                <button key={r} type="button" aria-pressed={reason === r} onClick={() => pickReason(r)} className={`rounded-full border px-2.5 py-1 text-xs hover:bg-hover max-md:min-h-11 ${reason === r ? "border-line-emphasis text-fg" : "border-line-strong text-fg-secondary"} ${focusRing}`}>
+                  {r}
+                </button>
+              ))}
+            </div>
+          )}
+          {state === "failed" && <p role="status" className="mt-2">Couldn&rsquo;t save your rating, try again.</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+function TimeAt({ iso }: { iso: string }) {
+  const d = new Date(iso);
+  const hm = Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  return (
+    <time dateTime={iso} title={Number.isNaN(d.getTime()) ? "" : d.toLocaleString()} className="w-12 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-fg-muted">
+      {hm}
+    </time>
+  );
+}
+
+const STAGE_STATE: Record<Stage["state"], ReactNode> = {
+  done: <span className="inline-flex items-center gap-1 text-good"><Ico size="h-3 w-3"><CheckIcon /></Ico>Done</span>,
+  now: <span className="inline-flex items-center gap-1.5 text-info"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-info-solid" />Now</span>,
+  next: <span className="text-fg-muted">Next</span>,
+  wait: <span className="inline-flex items-center gap-1 text-warn"><Ico size="h-3 w-3"><PauseIcon /></Ico>Waiting</span>,
+  fail: <span className="inline-flex items-center gap-1 text-bad"><Ico size="h-3 w-3"><XIcon /></Ico>Failed</span>,
+  stop: <span className="inline-flex items-center gap-1 text-fg-muted"><Ico size="h-3 w-3"><BanIcon /></Ico>Stopped</span>,
+};
+
+/** Who does what, and where: plan, code, re-check, pull request. */
+function Stages({ stages, why }: { stages: Stage[]; why: string }) {
+  return (
+    <section aria-label="Who does what" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-stages">
+      <ol className="grid grid-cols-2 divide-line max-sm:[&>li:nth-child(even)]:border-l max-sm:[&>li:nth-child(n+3)]:border-t sm:grid-cols-4 sm:divide-x">
+        {stages.map((s, i) => (
+          <li key={s.name} className={`min-w-0 px-4 py-3 ${s.state === "now" || s.state === "wait" || s.state === "fail" ? "bg-hover" : ""}`}>
+            <div className="flex items-center justify-between gap-2 text-xs font-medium">
+              <span className="text-fg-muted"><span className="tabular-nums">{i + 1}</span> {s.name}</span>
+              {STAGE_STATE[s.state]}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {s.places.map((p) => (
+                <WhereChip key={p.label} place={p.place} label={p.label} />
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-fg-muted">{s.sub}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="border-t border-line px-4 py-2 text-xs text-fg-muted" data-testid="local-why-here">
+        <span className="font-medium text-fg-secondary">Why here:</span> {why}
+      </p>
+    </section>
+  );
+}
+
+/** The plan's tasks, ticked off as the machine reports. One live dot, on the current task. */
+function Progress({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
+  const p = v.progress!;
+  const items = p.fixes && d.fix_round
+    ? d.fix_round.items.map((it, i) => ({ title: it.title, state: it.done ? "done" : i === d.fix_round!.items.findIndex((x) => !x.done) ? "cur" : "next", activity: it.activity, where: undefined as "local" | "cloud" | undefined, severity: it.severity }))
+    : d.tasks.map((t, i) => {
+        const n = i + 1;
+        return { title: t, state: n <= d.tasks_done ? "done" : n === d.current_task ? "cur" : "next", activity: n === d.current_task ? d.activity : undefined, where: d.task_where?.[n] ?? (d.task_where ? "local" : undefined), severity: undefined };
+      });
+  const machine = d.machine?.name ?? "your machine";
+  return (
+    <section className="min-w-0 rounded-lg border border-line bg-surface" aria-label={p.title} data-testid="local-progress">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-t-lg border-b border-line bg-raised px-4 py-3">
+        <h2 className="min-w-0 text-sm font-semibold text-fg">{p.title}</h2>
+        {p.mode === "live" && <span className="sr-only">(live)</span>}
+        <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-fg-muted">{p.right}</span>
+      </div>
+      <div className="px-4 py-3">
+        {!p.fixes && <p className="mb-2 text-xs font-medium text-fg-muted">{p.heading}</p>}
+        <ol className="min-w-0" aria-label={p.fixes ? "The findings" : "The plan's tasks"}>
+          {items.map((it) => {
+            const cur = it.state === "cur";
+            const sr = it.state === "done" ? "Done: " : cur ? (p.mode === "live" ? "Now: " : p.mode === "fail" ? "Stopped: " : "Paused: ") : "Not started: ";
+            return (
+              <li key={it.title} className={`flex min-w-0 gap-3 py-1.5 ${cur ? "items-start" : "items-center"}`}>
+                {it.state === "done" ? (
+                  <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good-soft text-good animate-local-tick"><Ico size="h-3 w-3"><CheckIcon /></Ico></span>
+                ) : cur && p.mode === "live" ? (
+                  <span aria-hidden="true" className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-info-line bg-info-soft">
+                    <span className="h-2 w-2 rounded-full bg-info-solid animate-pulse [animation-duration:2s] motion-reduce:animate-none" />
+                  </span>
+                ) : cur && p.mode === "fail" ? (
+                  <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-bad-soft text-bad"><Ico size="h-3 w-3"><XIcon /></Ico></span>
+                ) : cur ? (
+                  <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-warn-line bg-warn-soft text-warn"><Ico size="h-2.5 w-2.5"><PauseIcon /></Ico></span>
+                ) : (
+                  <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-full border border-line-emphasis" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className={`text-sm ${cur ? "font-medium text-fg-strong" : it.state === "done" ? "text-fg-secondary" : "text-fg-muted"}`}>
+                    <span className="sr-only">{sr}</span>
+                    {it.title}
+                  </p>
+                  {cur && it.activity && <p className="mt-0.5 text-xs text-fg-muted">{it.activity}</p>}
+                </div>
+                {it.severity && <span className={`shrink-0 rounded-sm border px-1.5 text-xs ${it.severity === "high" ? "border-severe-line bg-severe-soft text-severe" : "border-warn-line bg-warn-soft text-warn"}`}>{it.severity === "high" ? "High" : it.severity === "medium" ? "Medium" : "Low"}</span>}
+                {it.where && it.state !== "next" && (
+                  <span className="ml-auto hidden shrink-0 sm:inline-flex">
+                    <WhereChip place={it.where} label={it.where === "local" ? machine : "CoderHelm cloud"} />
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-4 py-2.5">
+        {p.foot.kind === "stalled" ? (
+          <span className="inline-flex items-center gap-1.5 text-xs text-warn" data-testid="local-stall"><Ico><ClockIcon /></Ico>{p.foot.text}</span>
+        ) : (
+          <span className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" aria-live="polite" data-testid="local-updated">{p.foot.text}</span>
+        )}
+        {p.onMachine && <span className="text-xs text-fg-muted" data-testid="local-session-note">The full session isn&rsquo;t kept, for security. Progress is above.</span>}
+      </div>
+    </section>
+  );
+}
+
+const TL_DOT: Record<string, string> = { done: "bg-line-emphasis", now: "bg-info-solid", warn: "bg-warn-solid", bad: "bg-bad-solid", good: "bg-good-solid" };
+
+/** What happened, oldest first, each line saying where it happened. */
+function Timeline({ d }: { d: LocalRunDetail }) {
+  if (!d.events.length) return null;
+  return (
+    <section className="min-w-0 rounded-lg border border-line bg-surface px-4 pb-1 pt-3" aria-labelledby="tl-h" data-testid="local-timeline">
+      <h2 id="tl-h" className="text-sm font-semibold text-fg">What happened</h2>
+      <ol className="mt-3 min-w-0">
+        {d.events.map((e, i) => (
+          <li key={`${e.at}-${i}`} className="relative flex min-w-0 gap-3 pb-3 animate-local-line">
+            {i < d.events.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-1 top-4 w-px bg-line" />}
+            <span aria-hidden="true" className={`relative mt-1.5 h-2 w-2 shrink-0 rounded-full ${TL_DOT[e.tone]}`} />
+            <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1">
+              <p className="min-w-0 flex-1 basis-60 text-sm text-fg-secondary">{e.text}</p>
+              <div className="flex min-w-0 max-w-full items-center gap-2">
+                {e.where && <WhereChip place={e.where} label={e.where === "local" ? d.machine?.name ?? "Machine" : "CoderHelm"} />}
+                <TimeAt iso={e.at} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
+  const rows: [string, ReactNode][] = [
+    ["Machine", <span key="m" className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2 [overflow-wrap:anywhere]">{d.machine?.name ?? "None"} <MachinePill state={v.side.machine} /></span>],
+  ];
+  if (d.claude?.version) rows.push(["Claude", <>Claude Code {d.claude.version}{d.claude.account && <span className="block text-xs text-fg-muted">{d.claude.account}{d.claude.plan ? `, ${d.claude.plan}` : ""}</span>}</>]);
+  rows.push(["Works in", <>{d.workdir ? <span className="font-mono text-xs">{d.workdir}</span> : "Its own copy"}<span className="block text-xs text-fg-muted">Its own copy of {d.repo}</span></>]);
+  rows.push(["Your files", <><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>Not touched</span>{d.own_checkout && <span className="block text-xs text-fg-muted">{d.own_checkout.path}, {d.own_checkout.uncommitted} uncommitted files</span>}</>]);
+  rows.push(["If it goes offline", d.fallback_minutes ? `Wait ${d.fallback_minutes} min, then the cloud` : "Wait for the machine"]);
+  return (
+    <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="where-h" data-testid="local-side-where">
+      <h2 id="where-h" className="text-sm font-semibold text-fg">Where it runs</h2>
+      <dl className="mt-3 divide-y divide-line">
+        {rows.map(([k, val]) => (
+          <div key={k} className="py-2 first:pt-0 last:pb-0">
+            <dt className="text-xs text-fg-muted">{k}</dt>
+            <dd className="mt-0.5 text-sm text-fg">{val}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function SideReach({ who }: { who: string }) {
+  const can: [ReactNode, string][] = [[<MapIcon key="a" />, "App map"], [<GraphIcon key="b" />, "Code search and graph"], [<BookIcon key="c" />, "Knowledge"], [<ShieldIcon key="d" />, "Team rules"], [<PlanIcon key="e" />, "The plan"]];
+  const cant: [ReactNode, string][] = [[<KeyIcon key="a" />, "Credentials and keys"], [<DatabaseIcon key="b" />, "Live database connections"], [<LogsIcon key="c" />, "Log connections"]];
+  return (
+    <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="reach-h" data-testid="local-side-reach">
+      <h2 id="reach-h" className="text-sm font-semibold text-fg">What this run can reach</h2>
+      <p className="mt-1 text-xs text-fg-muted">Through CoderHelm, with {who}&rsquo;s own permissions.</p>
+      <ul className="mt-3 space-y-1.5 text-sm text-fg-secondary">
+        {can.map(([i, x]) => (
+          <li key={x} className="flex items-center gap-2"><Ico className="text-fg-muted">{i}</Ico>{x}</li>
+        ))}
+      </ul>
+      <div className="mt-4 border-t border-line pt-3">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-fg-secondary"><Ico size="h-3 w-3"><LockIcon /></Ico>Stays on CoderHelm, never sent to the laptop</p>
+        <ul className="mt-2 space-y-1.5 text-sm text-fg-muted">
+          {cant.map(([i, x]) => (
+            <li key={x} className="flex items-center gap-2"><Ico>{i}</Ico>{x}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function SideGains({ d }: { d: LocalRunDetail }) {
+  const g = ["No 15 minute limit on a command", "Your own toolchain and caches", "Local services like docker compose, if you allow them", "Your Claude plan, not the team's budget"];
+  const short = d.machine?.name.includes("'s ") ? d.machine.name.slice(d.machine.name.indexOf("'s ") + 3) : "machine";
+  return (
+    <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="gain-h">
+      <h2 id="gain-h" className="text-sm font-semibold text-fg">Why run it locally</h2>
+      <ul className="mt-3 space-y-1.5 text-sm text-fg-secondary">
+        {g.map((x) => (
+          <li key={x} className="flex items-start gap-2"><Ico className="mt-1 text-good"><CheckIcon /></Ico>{x}</li>
+        ))}
+      </ul>
+      <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted">
+        The trade: the {short} has to stay awake.{d.fallback_minutes ? ` Asleep for ${d.fallback_minutes} minutes, and the cloud carries on.` : ""}
+      </p>
+    </section>
+  );
+}
+
+/** The Overview tab of a local run. `top` is what waits on a person; `files` the page's own files card. */
+export function LocalOverview({ detail: d, top, files, bottom }: { detail: LocalRunDetail; top?: ReactNode; files?: ReactNode; bottom?: ReactNode }) {
+  const v = useMemo(() => localRunView(d), [d]);
+  return (
+    <div className="mt-6 space-y-6" data-testid="run-tab-overview">
+      {top}
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Stages stages={v.stages} why={v.whyHere} />
+          {v.progress && (
+            <div className="min-w-0 max-sm:order-first">
+              <Progress d={d} v={v} />
+            </div>
+          )}
+          <Timeline d={d} />
+          {files}
+          <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 text-sm" data-testid="local-stats">
+            {v.stats.map(([k, val]) => (
+              <div key={k} className="flex items-baseline gap-2">
+                <dt className="whitespace-nowrap text-fg-muted">{k}</dt>
+                <dd className="tabular-nums text-fg">{val}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="min-w-0 space-y-6">
+          {v.side.where && <SideWhere d={d} v={v} />}
+          {v.side.reach && <SideReach who={d.assignee.first} />}
+          {v.side.gains && <SideGains d={d} />}
+          {d.state === "finished" && <Callout variant="neutral" title="Written on a person's machine" live={false}><p className="text-fg-secondary">The pull request says so in its first line, and its review follows the team&rsquo;s own rules for {d.assignee.first}&rsquo;s changes.</p></Callout>}
+        </div>
+      </div>
+      {bottom}
+    </div>
+  );
+}
+

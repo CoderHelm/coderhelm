@@ -19,7 +19,7 @@ import { routeFor, tabTitle as routeTabTitle } from "@/lib/routes";
 import { NotFoundView } from "./not-found-view";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
-import { BookIcon, ChatIcon, NavigatorIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
+import { BookIcon, ChatIcon, LaptopIcon, NavigatorIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
 import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
 import { forYouCount, githubLinkHref, rememberLinkAfterSignIn, takeLinkAfterSignIn, FORYOU_CHANGED, FORYOU_COUNTED, knownCount, LANDING_HREF, readLanding } from "@/lib/foryou";
 import { MenuSearch } from "./menu-search";
@@ -105,6 +105,7 @@ const NAV_ICONS: Record<NavIconKey, ReactNode> = {
   admin: <ShieldIcon />,
   queue: <LifeBuoyIcon />,
   plugins: <TemplateIcon />,
+  machine: <LaptopIcon />,
   security: <ShieldCheckIcon />,
   setup: <SlidersIcon />,
 };

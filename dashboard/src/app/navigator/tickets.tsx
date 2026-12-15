@@ -4,6 +4,7 @@
 // page, or on a phone a list by stage with the work in progress open. Titles
 // are always whole.
 
+import { Segments, WhereChip } from "@/components/local/parts";
 import Link from "next/link";
 import { memo, useState } from "react";
 import { buttonClass, focusRing } from "@/components/ui";
@@ -139,6 +140,7 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
         <span className="text-data whitespace-nowrap">{item.key}</span>
         {!(mine && who.kind === "person") && <span className={who.kind === "coderhelm" ? "text-accent" : "[overflow-wrap:anywhere]"}>{who.kind === "coderhelm" ? "CoderHelm" : who.kind === "nobody" ? "Nobody yet" : who.name || "A person"}</span>}
       </span>
+      {item.runs_on && <RunsOn r={item.runs_on} />}
       {(stuck || late || noplan || person) && (
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {stuck && <span className={`${FLAG} border-warn-line bg-warn-soft text-warn-strong`}>Stuck</span>}
@@ -209,5 +211,21 @@ function StageList({ groups, openAll, ...rest }: { groups: Group[]; openAll: boo
         </section>
       ))}
     </div>
+  );
+}
+
+/** Where its run runs: a laptop badge with the machine's name, or the cloud, with progress. */
+function RunsOn({ r }: { r: NonNullable<CourseItem["runs_on"]> }) {
+  return (
+    <span className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-muted" data-testid="navigator-runs-on" data-place={r.executor}>
+      <WhereChip place={r.executor} label={r.executor === "local" ? r.machine_name || `${r.person_name ?? "A person"}'s machine` : "CoderHelm cloud"} />
+      {r.offline && <span className="text-warn-strong">Offline</span>}
+      {r.task && r.of ? (
+        <>
+          <Segments done={r.task - 1} of={r.of} />
+          <span className="tabular-nums">{r.task} of {r.of}</span>
+        </>
+      ) : null}
+    </span>
   );
 }

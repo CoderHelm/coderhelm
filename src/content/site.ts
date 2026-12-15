@@ -290,6 +290,41 @@ const home: Page = {
       ],
     },
     {
+      id: "on-your-machine",
+      heading: "Your tickets, coded by your own Claude, on your machine",
+      blocks: [
+        {
+          type: "p",
+          text: "Give a ticket to CoderHelm and, if it's yours and your laptop is on, it runs in your own Claude Code on your machine. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
+        },
+        {
+          type: "list",
+          items: [
+            "No 15 minute limit on a command: long builds and test suites run to the end.",
+            "Your own toolchain and warm caches, and local services such as `docker compose` if you allow them.",
+            "Your Claude plan, not the team's token budget.",
+            "Its own copy of each repo, so your files are never touched. Keys, live databases and log connections stay on CoderHelm.",
+            "Nothing starts by itself, and a laptop that sleeps hands the ticket to CoderHelm's cloud after your team's wait.",
+          ],
+        },
+        {
+          type: "steps",
+          items: [
+            { title: "Install", text: "One line in your terminal: `curl -fsSL https://coderhelm.com/install | sh`. It installs only signed runner releases, checked before anything runs." },
+            { title: "Allow", text: "One click in your browser, after checking the four digits your terminal shows, and one Claude sign in." },
+            { title: "Give it a ticket", text: "The run page shows where each part ran and why, with your machine's progress as it happens." },
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "How it works", href: `${SITE.docsUrl}/run-on-your-machine/` },
+            { label: "The Claude Code plugin", href: `${SITE.docsUrl}/mcp/#the-claude-code-plugin` },
+          ],
+        },
+      ],
+    },
+    {
       id: "a-real-one",
       heading: "An example pull request",
       blocks: [

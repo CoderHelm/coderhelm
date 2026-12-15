@@ -13,6 +13,8 @@ import {
 import { CardSkeleton, ChartSkeleton } from "@/components/skeleton";
 import { Tabs } from "@/components/tabs";
 import { LearningOverview } from "./overview";
+import { WhereItRan } from "./where-it-ran";
+import { localApi, type LocalLearning } from "@/lib/local-runs";
 import { Examples } from "./examples";
 import { ADJUST, agentLabel, changeSentence, keyWords, repoShortNames, SECTIONS, sectionOf } from "./words";
 import { LearningHealthSection } from "./health";
@@ -360,7 +362,12 @@ export default function LearningPage() {
 
 function LearningView() {
   const params = useSearchParams();
-  const view = params.get("view") === "details" ? "details" : "overview";
+  const view = params.get("view") === "details" ? "details" : params.get("view") === "where" ? "where" : "overview";
+  // Local runs: the cloud coder against people's own machines, when the server has it.
+  const [where, setWhere] = useState<LocalLearning | null>(null);
+  useEffect(() => {
+    localApi.learning().then(setWhere).catch(() => setWhere(null));
+  }, []);
   // The hash is read after the first render (it is not part of the server's URL).
   const [hash, setHash] = useState("");
   useEffect(() => {
@@ -538,12 +545,15 @@ function LearningView() {
         className="mt-2"
         items={[
           { value: "overview", label: "Overview", href: "/learning" },
+          ...(where ? [{ value: "where", label: "Where it ran", href: "/learning?view=where" }] : []),
           { value: "details", label: "Details and settings", href: "/learning?view=details" },
         ]}
         value={view}
       />
 
-      {view === "overview" ? (
+      {view === "where" ? (
+        where ? <WhereItRan data={where} /> : <div className="mt-6"><ChartSkeleton /></div>
+      ) : view === "overview" ? (
         error ? (
           <div className="mt-6">
             <Problem title="Couldn't load what CoderHelm learned" onRetry={() => void load()} details={error}>

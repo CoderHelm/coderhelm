@@ -1,0 +1,222 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mockForYou, type Sent } from "./foryou-data";
+import { skipLanding } from "./needs-data";
+import { LINUX, machine, me, mockLocal, openRunState } from "./local-runs-mock";
+
+// Local runs: Your machine (install, waiting to connected, the control
+// centre, off by team, a phone), the consent page, Give's "Where it runs",
+// the run page's key states, and an admin removing a machine.
+
+const PHONE = { width: 390, height: 844 };
+
+test("install: the status line flips from waiting to connected by itself", async ({ page }) => {
+  const db = await mockLocal(page, { me: me({ machines: [], queue: [], recent: [], stats: null }) });
+  await page.goto("/machine");
+  const status = page.getByTestId("machine-status");
+  await expect(status).toHaveAttribute("data-state", "waiting");
+  await expect(status).toContainText("Waiting for your Mac");
+  await expect(page.getByTestId("install-command")).toContainText("curl -fsSL https://coderhelm.com/install | sh");
+  await expect(page.getByTestId("setup-step-1")).toHaveAttribute("data-state", "now");
+  // Linux and WSL tabs change the command.
+  await page.getByRole("tab", { name: "Windows (WSL)" }).click();
+  await expect(page.getByTestId("install-command")).toContainText("wsl -- curl");
+  // The machine connects: the page notices on its next look.
+  db.me = me();
+  await expect(status).toHaveAttribute("data-state", "connected", { timeout: 10_000 });
+  await expect(status).toContainText("You’re set. Tickets given to CoderHelm that are assigned to you now run on this Mac.");
+  await expect(status).toContainText("Dana's MacBook");
+  await expect(page.getByTestId("setup-step-3")).toHaveAttribute("data-state", "now");
+  await page.getByTestId("open-machine").click();
+  await expect(page.getByTestId("control-centre")).toBeVisible();
+});
+
+test("control centre: the machine, what runs now, the queue, recent runs and Pause", async ({ page }) => {
+  const db = await mockLocal(page);
+  await page.goto("/machine");
+  const card = page.getByTestId("machine-card");
+  await expect(card).toContainText("Dana's MacBook");
+  await expect(page.getByTestId("machine-state")).toContainText("Online");
+  await expect(page.getByTestId("machine-now")).toContainText("Let shoppers save a cart for later");
+  await expect(page.getByTestId("machine-now")).toContainText("ACME-417 Fix the cart badge count");
+  await expect(page.getByTestId("machine-repos")).toContainText("acme/web");
+  await expect(page.getByText("Recent runs here")).toBeVisible();
+  await page.getByTestId("machine-pause").click();
+  await expect.poll(() => db.calls.some((c) => c.path === "/api/local-runs/machines/dev_mac/pause" && (c.body as { paused?: boolean })?.paused === true)).toBe(true);
+  // Send the queue to cloud asks for each queued run.
+  await page.getByTestId("queue-to-cloud").click();
+  await expect.poll(() => db.calls.filter((c) => /\/local\/where$/.test(c.path)).length).toBe(2);
+});
+
+test("a machine that can't take tickets says why and the one line that fixes it", async ({ page }) => {
+  await mockLocal(page, { me: me({ machines: [machine({ state: "not_ready", readiness: ["claude_signed_out"] }), LINUX] }) });
+  await page.goto("/machine");
+  const fix = page.getByTestId("machine-fix");
+  await expect(fix).toContainText("Dana's MacBook can't take tickets");
+  await expect(fix).toContainText("Claude is signed out for CoderHelm runs.");
+  await expect(fix.getByTestId("copy-line")).toContainText("coderhelm claude-login");
+});
+
+test("off by team: a member can ask the admin", async ({ page }) => {
+  const db = await mockLocal(page, { role: "member", me: me({ team: { policy_on: false, paused: false }, machines: [] }) });
+  await page.goto("/machine");
+  await expect(page.getByTestId("machine-off-by-team")).toContainText("Your team runs tickets in CoderHelm’s cloud");
+  await page.getByTestId("ask-admin").click();
+  await expect(page.getByTestId("machine-off-by-team")).toContainText("Sent to Priya Nair.");
+  expect(db.calls.some((c) => c.path === "/api/local-runs/ask-admin")).toBe(true);
+});
+
+test("phone: set up on your computer, and send the link", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await mockLocal(page, { me: me({ machines: [] }) });
+  await page.goto("/machine");
+  const setup = page.getByTestId("phone-setup");
+  await expect(setup).toContainText("Set up on your computer");
+  await page.getByTestId("send-link").click();
+  await expect(setup).toContainText("Sent to dana@acme.dev");
+  await expect(page.locator("body")).not.toHaveCSS("overflow-x", "scroll");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("consent: the code to match, then Allow", async ({ page }) => {
+  await mockLocal(page);
+  await page.goto("/machine/connect?request=req_1");
+  await expect(page.getByTestId("consent-code")).toHaveText("4821");
+  await page.getByTestId("consent-allow").click();
+  await expect(page.getByTestId("consent-allowed")).toContainText("You’re set. Go back to your terminal.");
+});
+
+/** For you with its own mock, and local runs answered on top. */
+async function openForYouLocal(page: Page, sent: Sent[], localMe: Record<string, unknown>) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockForYou(page, "busy", sent);
+  await mockLocal(page, { me: localMe });
+  await page.addInitScript(() => window.localStorage.setItem("coderhelm.foryou.open", JSON.stringify(["sprint", "suggested", "later", "stats"])));
+  await skipLanding(page);
+  await page.goto("/foryou");
+}
+
+test("Give to CoderHelm says where the ticket runs, and sends the choice", async ({ page }) => {
+  const sent: Sent[] = [];
+  await openForYouLocal(page, sent, me());
+  await page.getByTestId("fy-ticket").filter({ hasText: "BOOK-112" }).getByTestId("fy-fit").click();
+  await page.getByTestId("fy-give").click();
+  const sheet = page.getByTestId("fy-give-sheet");
+  const hint = sheet.getByTestId("give-where-hint");
+  await expect(hint).toHaveText("Runs on Dana's MacBook.");
+  await sheet.getByTestId("give-where-cloud").click();
+  await expect(hint).toHaveText("Runs in CoderHelm's cloud, on the team's token budget.");
+  await sheet.getByTestId("give-where-local").click();
+  await sheet.getByTestId("fy-give-confirm").click();
+  await expect.poll(() => sent.filter((s) => s.path === "/api/foryou/give").map((s) => JSON.parse(s.body).where)).toEqual(["local"]);
+});
+
+test("Give to CoderHelm without a machine offers Run on my machine (set up)", async ({ page }) => {
+  await openForYouLocal(page, [], me({ machines: [] }));
+  await expect(page.getByTestId("fy-local-banner")).toContainText("Run your tickets on your own Claude");
+  await page.getByTestId("fy-ticket").filter({ hasText: "BOOK-112" }).getByTestId("fy-fit").click();
+  await page.getByTestId("fy-give").click();
+  const sheet = page.getByTestId("fy-give-sheet");
+  await expect(sheet.getByTestId("give-where-local")).toContainText("Run on my machine (set up)");
+  await expect(sheet.getByTestId("give-where-hint")).toHaveText("Runs in CoderHelm's cloud, on the team's token budget.");
+});
+
+const RUN_CASES: [string, string, string][] = [
+  ["r05-running", "Running on Dana's MacBook", "Running"],
+  ["r04-queued", "Next on Dana's MacBook, after the run before it", "Queued"],
+  ["r03-offline-at-assign", "Waiting for Dana's MacBook", "Waiting"],
+  ["r07-needs-answer", "Claude has a question for you", "Needs you"],
+  ["r09-moved-to-cloud", "Moved to CoderHelm's cloud", "Running"],
+  ["r12-blocked-command", "Claude needed a command that isn't allowed here", "Stopped"],
+  ["r16-claude-signed-out", "Claude Code is signed out on Dana's MacBook", "Waiting"],
+  ["r17-repo-not-allowed", "Running in the cloud: acme/web stays off laptops", "Running"],
+  ["r19-team-paused", "Local runs are paused for the team", "Running"],
+  ["r20-plan-limit", "Dana's Claude plan hit its limit", "Paused"],
+  ["r21-recheck-failed", "Tests failed on CoderHelm", "Checks failed"],
+  ["r22-review-fixes", "Fixing 2 review findings on Dana's MacBook", "Fixing"],
+  ["held-files", "This change also edits a file the plan didn't name", "Needs you"],
+  ["refused", "CoderHelm didn't accept this change", "Not accepted"],
+  ["r25-finished", "PR #1287 opened", "PR open"],
+  ["r29-not-set-up", "Running in CoderHelm's cloud", "Running"],
+];
+
+for (const [name, headline, pill] of RUN_CASES) {
+  test(`run page, ${name}: headline, badge and who does what`, async ({ page }) => {
+    await openRunState(page, name);
+    await expect(page.getByTestId("local-headline")).toContainText(headline);
+    await expect(page.getByTestId("local-pill")).toContainText(pill);
+    await expect(page.getByTestId("local-stages")).toContainText("Plan");
+    await expect(page.getByTestId("local-why-here")).toContainText("Why here:");
+    expect(await page.getByTestId("local-actions").locator("a, button").count()).toBeLessThanOrEqual(2);
+  });
+}
+
+test("run page: the live checklist has one live dot, and says the session isn't kept", async ({ page }) => {
+  await openRunState(page, "r05-running");
+  const prog = page.getByTestId("local-progress");
+  await expect(prog).toContainText("Task 2 of 5");
+  await expect(prog.locator(".animate-pulse")).toHaveCount(1);
+  await expect(page.getByTestId("local-here")).toContainText("Dana's MacBook");
+  await expect(page.getByTestId("local-side-reach")).toContainText("Credentials and keys");
+  await expect(page.getByTestId("local-session-note")).toHaveText("The full session isn’t kept, for security. Progress is above.");
+  await expect(page.getByText("Open in terminal")).toHaveCount(0);
+});
+
+test("run page: Run in cloud now asks the server to move it", async ({ page }) => {
+  const db = await openRunState(page, "r03-offline-at-assign");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Run in cloud now" }).click();
+  await expect.poll(() => db.calls.find((c) => c.path === "/api/runs/run_412/local/where")?.body).toEqual({ where: "cloud" });
+});
+
+test("run page: ask before each start, then Start", async ({ page }) => {
+  const db = await openRunState(page, "awaiting-start");
+  await expect(page.getByTestId("local-headline")).toHaveText("Start ACME-412 on Dana's MacBook?");
+  await expect(page.getByTestId("local-outcome")).toContainText("coderhelm start ACME-412");
+  await page.getByTestId("local-actions").getByRole("button", { name: "Start" }).click();
+  await expect.poll(() => db.calls.some((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/start")).toBe(true);
+});
+
+test("run page: a finished run asks how it did, and sends the answer", async ({ page }) => {
+  const db = await openRunState(page, "r25-finished");
+  const rate = page.getByTestId("local-rate");
+  await rate.getByRole("button", { name: "Not good" }).click();
+  await rate.getByRole("button", { name: "Missed part of the ticket" }).click();
+  await expect(rate).toContainText("Thanks.");
+  expect(db.calls.find((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/rating")?.body).toEqual({ good: false, reasons: ["Missed part of the ticket"] });
+});
+
+test("run page: a question from a local run is answered right under the banner", async ({ page }) => {
+  const db = await openRunState(page, "r07-needs-answer");
+  const q = page.getByTestId("local-question");
+  await expect(q).toContainText("When a shopper restores a saved cart, which prices should it use?");
+  await expect(q.getByTestId("run-question-default")).toContainText("it goes with: Today's prices");
+  await q.getByRole("button", { name: "The prices when it was saved" }).click();
+  await q.getByRole("button", { name: "Send answer and continue" }).click();
+  await expect.poll(() => db.calls.find((c) => c.method === "POST" && c.path === "/api/runs/run_412/answer")?.body).toEqual({ answers: [{ question_id: "q1", answer: "The prices when it was saved" }] });
+});
+
+test("run page: a cloud run for someone with no machine offers setup", async ({ page }) => {
+  await openRunState(page, "r29-not-set-up");
+  await expect(page.getByTestId("local-nudge")).toContainText("Set up in 2 minutes");
+});
+
+test("admin: remove a machine after confirming", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const db = await mockLocal(page);
+  await page.goto("/settings/local-runs");
+  const row = page.getByTestId("local-machine-row").filter({ hasText: "jun-mbp" });
+  await expect(row).toContainText("Claude Code is older than your team needs.");
+  await row.getByRole("button", { name: "Remove machine" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Remove jun-mbp?");
+  await expect(dialog).toContainText("Any ticket running there moves to CoderHelm's cloud");
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await expect.poll(() => db.calls.some((c) => c.method === "DELETE" && c.path === "/api/local-runs/machines/dev_jun")).toBe(true);
+});
+
+test("phone: the run page puts the progress first and stays inside the screen", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openRunState(page, "r05-running");
+  await expect(page.getByTestId("local-headline")).toContainText("Running on Dana's MacBook");
+  await expect(page.getByTestId("local-progress")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

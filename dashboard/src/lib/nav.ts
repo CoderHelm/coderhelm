@@ -7,7 +7,7 @@
 import { ANY_CHANGE } from "./capabilities";
 import { KNOWLEDGE_HREF, normalizePath } from "./routes";
 
-export type NavIconKey = "foryou" | "course" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
+export type NavIconKey = "foryou" | "machine" | "course" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
 
 export interface NavPage {
   href: string;
@@ -46,6 +46,14 @@ export const NAV_SECTIONS: NavSection[] = [
     pages: [{ href: "/foryou", label: "For you" }],
     alsoUnder: ["/inbox"],
     countKey: "foryou",
+  },
+  {
+    // Local runs: install the runner on your own machine, then the same page
+    // is its control centre (lib/local-runs.ts).
+    key: "machine",
+    label: "Your machine",
+    icon: "machine",
+    pages: [{ href: "/machine", label: "Your machine" }],
   },
   {
     // The team's project manager: the Jira sprint (or kanban board) with where

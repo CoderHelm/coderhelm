@@ -107,3 +107,27 @@ export const LayersIcon = () => <svg {...s}><path d="M12 3l9 5-9 5-9-5z" /><path
 export const SearchIcon = () => <svg {...s}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>;
 /** A circular stroke: try again. */
 export const RetryIcon = () => <svg {...s}><path d="M3 12a9 9 0 0115.5-6.2L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 01-15.5 6.2L3 16" /><path d="M3 21v-5h5" /></svg>;
+
+// Local runs: where a run happens, and the states of a person's machine.
+/** A laptop: a person's own machine. */
+export const LaptopIcon = () => <svg {...s}><rect x="4" y="5" width="16" height="11" rx="1.5" /><path d="M2 19h20" /></svg>;
+export const PauseIcon = () => <svg {...s}><path d="M9 5v14" /><path d="M15 5v14" /></svg>;
+/** A crescent moon: a machine that is asleep. */
+export const MoonIcon = () => <svg {...s}><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" /></svg>;
+/** A crossed out signal: a machine that is offline. */
+export const WifiOffIcon = () => <svg {...s}><path d="M3 3l18 18" /><path d="M8.5 16.4a5 5 0 017 0" /><path d="M5 12.9a10 10 0 015.2-2.7" /><path d="M14.5 10.3A10 10 0 0119 12.9" /><path d="M12 20h.01" /></svg>;
+/** A terminal prompt. */
+export const TerminalIcon = () => <svg {...s}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9l3 3-3 3" /><path d="M12.5 15H17" /></svg>;
+export const FolderIcon = () => <svg {...s}><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>;
+/** Two lines joining: merged. */
+export const MergeIcon = () => <svg {...s}><circle cx="6" cy="5.5" r="2.5" /><circle cx="6" cy="18.5" r="2.5" /><circle cx="18" cy="12" r="2.5" /><path d="M6 8v8" /><path d="M6 8c0 3 3 4 9.5 4" /></svg>;
+/** A curved arrow back: undone, reverted. */
+export const UndoIcon = () => <svg {...s}><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 010 11H11" /></svg>;
+/** A circle with a bar: stopped, not allowed. */
+export const BanIcon = () => <svg {...s}><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></svg>;
+/** A phone. */
+export const PhoneIcon = () => <svg {...s}><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg>;
+/** A box: local services. */
+export const BoxIcon = () => <svg {...s}><path d="M21 8l-9-5-9 5v8l9 5 9-5z" /><path d="M3 8l9 5 9-5" /><path d="M12 13v8" /></svg>;
+/** A gauge: a plan or a limit. */
+export const GaugeIcon = () => <svg {...s}><path d="M4 18a8 8 0 1116 0" /><path d="M12 18l4-6" /></svg>;

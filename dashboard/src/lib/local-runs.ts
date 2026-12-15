@@ -1,0 +1,499 @@
+// Local runs: a ticket given to CoderHelm runs on its assignee's own machine,
+// in their own Claude Code, when their runner is online; otherwise in
+// CoderHelm's cloud after the team's wait. CoderHelm still plans the ticket,
+// checks the work again in a clean copy and opens the pull request.
+// Assigning a ticket never starts anything: only the label or a give does,
+// and the assignee decides where it goes.
+//
+// Admins can turn it off for the team (the policy's mode). The types below are the gateway's (coderhelm-platform,
+// services/runner-api/src: machines.rs, policy.rs, enrol.rs, progress.rs).
+// A read the server doesn't answer (404) leaves its part of the page out.
+
+import { ApiError, request } from "./api";
+import { apiOrigin } from "./runtime-config";
+
+export type { LocalRunDetail, LocalRunState, LocalEvent, Place } from "./local-run-view";
+
+// ── The contract ──────────────────────────────────────────────────────
+
+export type Os = "macos" | "linux" | "wsl" | "other";
+export type AuthKind = "org_plan" | "personal_plan" | "api_key" | "cloud_provider" | "unknown";
+
+/** Why a machine can't take tickets, one code each (readinessLine). */
+export type Readiness =
+  | "claude_missing"
+  | "claude_signed_out"
+  | "claude_plan_not_allowed"
+  | "claude_too_old"
+  | "claude_too_new"
+  | "sandbox_unavailable"
+  | "no_github_link"
+  | "repo_no_access"
+  | "toolchain_missing"
+  | "disk_low"
+  | "disk_not_encrypted"
+  | "runner_crashing"
+  | "runner_too_old"
+  | "running_as_root"
+  | "plan_limit";
+
+export interface RepoReadiness {
+  repo: string;
+  ready: boolean;
+  code?: Readiness;
+  /** For `toolchain_missing`: the tool, as `node 20`. */
+  tool?: string;
+}
+
+export interface RunRef {
+  run_id: string;
+  ticket_key: string;
+}
+
+export type MachineState = "ready" | "not_ready" | "offline" | "paused" | "removed" | "left";
+
+export interface Machine {
+  device_id: string;
+  machine_name: string;
+  os: Os;
+  os_user: string;
+  person_id: string;
+  person_name: string;
+  runner_version: string;
+  claude_version: string;
+  auth: AuthKind;
+  state: MachineState;
+  readiness: Readiness[];
+  repos: RepoReadiness[];
+  last_seen: string;
+  running: RunRef[];
+  created_at: string;
+}
+
+export type FixChoice = "always" | "while_active" | "never";
+export type LimitChoice = "wait" | "cloud" | "ask";
+
+export interface PersonSettings {
+  on: boolean;
+  repos: string[];
+  fixes: FixChoice;
+  limit: LimitChoice;
+  pause_on_low_battery: boolean;
+  slots: number;
+  paused: boolean;
+  version: number;
+  /** a notification asks before each start; no answer in 2 minutes and the offline choice decides. */
+  ask_before_start?: boolean;
+  /** each machine's own choice when it is off (device_id to choice); the team's when absent. */
+  machine_offline?: Record<string, Fallback>;
+  /** commands the person allows on each machine (device_id to commands). */
+  allowed_commands?: Record<string, AllowedCommand[]>;
+  /** which machine gets new tickets: the one used last, or these in order. */
+  preferred_machine?: { pick: "last_used" } | { pick: "in_order"; order: string[] };
+}
+
+/** A command shape the team permits, for a repo or every repo ("" or "*"). */
+export interface AllowableCommand {
+  shape: string;
+  repo: string;
+  note?: string;
+}
+
+/** A command shape the person allows on a machine, for one repo, within what the team permits. */
+export interface AllowedCommand {
+  shape: string;
+  repo: string;
+  /** Where it comes from, in a few words ("from the repo's compose file"). */
+  note: string;
+  on: boolean;
+}
+
+export interface TeamSide {
+  policy_on: boolean;
+  paused: boolean;
+  paused_by?: string;
+  /** Absent when the team waits for the machine. */
+  fallback_minutes?: number;
+}
+
+/** `GET /api/local-runs/me`. */
+export interface Me {
+  team: TeamSide;
+  settings: PersonSettings;
+  machines: Machine[];
+  github_linked: boolean;
+  install_command: string;
+  /** the machine's queue, its recent runs and their numbers. */
+  queue?: QueueItem[];
+  recent?: RecentRun[];
+  stats?: { runs_30d: number; merged_30d: number; first_try: number } | null;
+  /** the admin to ask while runs on machines are off. */
+  admin_name?: string;
+  /** the person's email, for "Send me the link". */
+  email?: string;
+}
+
+export interface QueueItem {
+  run_id: string;
+  ticket_key: string;
+  title: string;
+  /** For the one running: its task and how many. */
+  task?: number;
+  of?: number;
+  task_title?: string;
+  minutes?: number;
+}
+
+export interface RecentRun {
+  run_id: string;
+  ticket_key: string;
+  title: string;
+  outcome: "pr_open" | "merged" | "moved" | "closed" | "failed";
+  at: string;
+}
+
+/** `GET /api/local-runs/enrol/{request_id}`: the consent page. */
+export interface ConsentView {
+  request_id: string;
+  machine_name: string;
+  os_user: string;
+  os: Os;
+  match_code: string;
+  team_name: string;
+  github_linked: boolean;
+  local_runs_on: boolean;
+  state: "pending" | "allowed" | "denied" | "expired";
+  expires_at: string;
+}
+
+export type Mode = "off" | "allow" | "prefer";
+export type Fallback = "cloud_now" | "wait_then_cloud" | "wait";
+
+/** The team's block, `GET/PUT /api/local-runs/policy`. */
+export interface LocalRunsPolicy {
+  mode: Mode;
+  repos: string[];
+  people: string[];
+  roles: string[];
+  fallback: Fallback;
+  fallback_minutes: number;
+  max_hold_hours: number;
+  fix_rounds: "local_ok" | "cloud_only";
+  max_fix_rounds_per_pr_day: number;
+  max_fix_rounds_per_person_day: number;
+  allowed_auth: AuthKind[];
+  keep_sessions: boolean;
+  keep_clones: boolean;
+  require_disk_encryption: boolean;
+  min_claude_version?: string;
+  min_runner_version?: string;
+  queue: "queue" | "spill" | "cap";
+  queue_cap: number;
+  knowledge_bases: string[];
+  unlocked_paths: string[];
+  max_turns: number;
+  wall_minutes: number;
+  stall_minutes: number;
+  /** Claude Code's sandbox, or a container on the machine (not available yet: `container` keeps runs in the cloud). */
+  isolation?: "sandbox" | "container";
+  /** The command shapes people may allow on their machines; they bound each person's allowed_commands. */
+  allowable_commands?: AllowableCommand[];
+}
+
+export type Executor = "cloud" | "local";
+
+export type RouteReason =
+  | "assignee_runner"
+  | "assignee_offline_waited"
+  | "no_runner"
+  | "runner_not_ready"
+  | "policy_denied"
+  | "unassigned"
+  | "override_cloud"
+  | "override_local"
+  | "coderhelm_assignee"
+  | "local_runs_off"
+  | "round_cloud_only"
+  | "round_cap";
+
+export type LocalState =
+  | "awaiting_start"
+  | "queued"
+  | "offered"
+  | "waiting_for_machine"
+  | "running"
+  | "uploading"
+  | "checking"
+  | "check_failed"
+  | "needs_answer"
+  | "limit"
+  | "stopped_reporting"
+  | "held_files"
+  | "refused"
+  | "moved_to_cloud"
+  | "pushed";
+
+export type RoundKind = "initial" | "review_fix" | "human_review" | "ci_fix" | "answer" | "continue";
+
+export interface RoundView {
+  round: number;
+  kind: RoundKind;
+  executor: Executor;
+  route_reason: RouteReason;
+  state: "working" | "done" | "failed";
+  started_at?: string;
+}
+
+export type CommandClass = "test" | "build" | "lint" | "typecheck" | "install" | "git" | "network" | "other";
+export type BlockedClass = "network" | "credential" | "outside_repo" | "push" | "not_allowed" | "other_mcp";
+
+/** One progress summary from the machine (progress.rs `Summary`, flattened with `seq` and `at`). */
+export type ProgressEvent = { seq: number; at: string } & (
+  | { kind: "started"; claude_version: string; model: string; only_coderhelm_mcp: boolean }
+  | { kind: "plan_task"; task_id: string; status: "started" | "done" | "blocked" | "skipped"; note?: string }
+  | { kind: "editing"; paths: string[]; count: number }
+  | { kind: "tests"; passed: number; failed: number; skipped: number; framework?: string; ok: boolean }
+  | { kind: "check"; class: CommandClass; ok: boolean }
+  | { kind: "tool_running"; class: CommandClass; seconds: number }
+  | { kind: "blocked"; class: BlockedClass; tool: string; first_word?: string }
+  | { kind: "api_retry"; attempt: number; error: string }
+  | { kind: "limit"; status: "warning" | "rejected"; resets_at?: string }
+  | { kind: "usage"; input_tokens: number; output_tokens: number; turns: number; minutes: number }
+  | { kind: "diff"; hash: string; files: number }
+  | { kind: "stall"; minutes: number }
+  | { kind: "waiting"; questions: number }
+);
+
+export interface GateNote {
+  code: string;
+  path?: string;
+  line?: number;
+  message: string;
+}
+
+/** `GET /api/runs/{run_id}/local`. */
+export interface RunLocal {
+  run_id: string;
+  executor: Executor;
+  route_reason: RouteReason;
+  state?: LocalState;
+  person_name?: string;
+  machine_name?: string;
+  round: number;
+  epoch: number;
+  lease_until?: string;
+  fallback_at?: string;
+  resets_at?: string;
+  progress: ProgressEvent[];
+  gate: GateNote[];
+  trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "";
+  rounds: RoundView[];
+  can_choose_local: boolean;
+}
+
+export type Where = "local" | "cloud" | "wait_for_machine";
+
+// ── Reads not served yet (the pages hide their part on a 404) ─────────
+
+/** For you: the person's local queue, with progress inline. */
+export interface LocalForYouRun {
+  run_id: string;
+  ticket_key: string;
+  title: string;
+  task: number;
+  of: number;
+  line: string;
+  executor: Executor;
+  machine_name?: string;
+  /** Waiting for a machine that is offline: when the cloud takes it. */
+  fallback_at?: string;
+  /** "Ask before each start" is on and this run waits for the person's yes. */
+  awaiting_start?: boolean;
+}
+
+export interface LocalForYou {
+  running: LocalForYouRun[];
+  elsewhere: LocalForYouRun[];
+}
+
+/** Learning's "Where it ran": the cloud coder against the local pool. */
+export interface PoolStats {
+  runs: number;
+  merged: number;
+  first_try: number;
+  rounds: number;
+  minutes_to_pr: number;
+  reverted: number;
+  /** Tokens per merged pull request on the team's budget; none for the local pool (each person's own plan). */
+  tokens_per_merge?: number;
+  status: "even" | "trying" | "ahead" | "behind";
+  note: string;
+  machines?: number;
+  local_pass?: number;
+}
+
+export interface LocalLearning {
+  cloud: PoolStats;
+  local: PoolStats;
+  by_machine: { machine_name: string; person_name: string; runs: number; merged: number; first_try: number; rounds: number; reverted: number }[];
+  findings: { title: string; body: string }[];
+}
+
+export type Moment = "plan_ready" | "needs_answer" | "started" | "pr_ready" | "fixed" | "limit" | "failed";
+export type Channel = "desktop" | "push" | "email" | "digest";
+
+/** A person's notification choices (15.3 to 15.6). */
+export interface LocalNotify {
+  grid: Record<Moment, Record<Channel, boolean>>;
+  quiet: { on: boolean; from: string; to: string; urgent_through: boolean };
+  digest: { on: boolean; at: string };
+  closed: "cloud" | "hold" | "hold_until";
+  hold_until?: string;
+  max_hold_hours: number;
+  /** IANA zone the quiet hours and the digest read; the browser's when absent. */
+  time_zone?: string;
+  /** Bumped on every save; a save that read an older one is refused. */
+  version: number;
+}
+
+// ── Calls ─────────────────────────────────────────────────────────────
+
+const enc = encodeURIComponent;
+
+/** A read the server doesn't serve yet answers null, so the page leaves that part out. */
+async function maybe<T>(p: Promise<T>): Promise<T | null> {
+  try {
+    return await p;
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 405 || e.status === 501)) return null;
+    throw e;
+  }
+}
+
+/** An answer of the wrong shape (an older server, a stub) counts as no answer. */
+function shaped<T>(ok: (x: T) => boolean) {
+  return (x: T): T => {
+    if (!x || typeof x !== "object" || !ok(x)) throw new ApiError("Not served here", 404);
+    return x;
+  };
+}
+
+/** Fields the gateway may leave out (serde defaults), filled in once here. */
+function machineOf(m: Machine): Machine {
+  return { ...m, claude_version: m.claude_version ?? "", auth: m.auth ?? "unknown", readiness: m.readiness ?? [], repos: m.repos ?? [], last_seen: m.last_seen ?? "", running: m.running ?? [] };
+}
+
+const SETTINGS_DEFAULTS: PersonSettings = { on: true, repos: [], fixes: "always", limit: "ask", pause_on_low_battery: true, slots: 1, paused: false, version: 0 };
+
+function meOf(m: Me): Me {
+  return { ...m, machines: m.machines.map(machineOf), settings: { ...SETTINGS_DEFAULTS, ...m.settings } };
+}
+
+function runLocalOf(l: RunLocal): RunLocal {
+  return { ...l, progress: l.progress ?? [], gate: l.gate ?? [], rounds: l.rounds ?? [] };
+}
+
+export const localApi = {
+  me: () => request<Me>("/api/local-runs/me").then(shaped<Me>((m) => !!m.team && Array.isArray(m.machines))).then(meOf),
+  saveSettings: (s: PersonSettings) =>
+    request<PersonSettings>("/api/local-runs/me/settings", { method: "PUT", body: JSON.stringify(s), headers: { "If-Match": String(s.version) } }),
+  consent: (requestId: string) => request<ConsentView>(`/api/local-runs/enrol/${enc(requestId)}`),
+  answerConsent: (requestId: string, allow: boolean) =>
+    request<ConsentView>(`/api/local-runs/enrol/${enc(requestId)}`, { method: "POST", body: JSON.stringify({ allow }) }),
+  machines: () => request<Machine[]>("/api/local-runs/machines").then(shaped<Machine[]>(Array.isArray)).then((ms) => ms.map(machineOf)),
+  pause: (deviceId: string, paused: boolean) =>
+    request<Machine>(`/api/local-runs/machines/${enc(deviceId)}/pause`, { method: "POST", body: JSON.stringify({ paused }) }),
+  remove: (deviceId: string) => request<unknown>(`/api/local-runs/machines/${enc(deviceId)}`, { method: "DELETE" }),
+  policy: () => request<LocalRunsPolicy>("/api/local-runs/policy").then(shaped<LocalRunsPolicy>((p) => Array.isArray(p.repos))),
+  savePolicy: (p: LocalRunsPolicy) => request<LocalRunsPolicy>("/api/local-runs/policy", { method: "PUT", body: JSON.stringify(p) }),
+  kill: (paused: boolean) => request<unknown>("/api/local-runs/kill", { method: "POST", body: JSON.stringify({ paused }) }),
+  /** A run's local side; null when local runs don't apply to it. */
+  run: (runId: string) => maybe(request<RunLocal>(`/api/runs/${enc(runId)}/local`).then(shaped<RunLocal>((l) => !!l.run_id && !!l.executor)).then(runLocalOf)),
+  where: (runId: string, where: Where) => request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify({ where }) }),
+  /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
+  start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
+  held: (runId: string, keep: string[], drop: string[]) =>
+    request<RunLocal>(`/api/runs/${enc(runId)}/local/held`, { method: "POST", body: JSON.stringify({ keep, drop }) }),
+  sendLink: () => request<{ sent: boolean; to: string }>("/api/local-runs/send-link", { method: "POST", body: "{}" }),
+  askAdmin: () => request<{ sent: boolean; to: string }>("/api/local-runs/ask-admin", { method: "POST", body: "{}" }),
+  /** "How did this run do?", read by Learning beside how the pull request turns out. */
+  rate: (runId: string, good: boolean, reasons: string[]) =>
+    request<unknown>(`/api/runs/${enc(runId)}/local/rating`, { method: "POST", body: JSON.stringify({ good, reasons }) }),
+  forYou: () => maybe(request<LocalForYou>("/api/local-runs/foryou").then(shaped<LocalForYou>((f) => Array.isArray(f.running) && Array.isArray(f.elsewhere)))),
+  learning: () => maybe(request<LocalLearning>("/api/local-runs/learning").then(shaped<LocalLearning>((l) => !!l.cloud && !!l.local && Array.isArray(l.by_machine)))),
+  notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications").then(shaped<LocalNotify>((n) => !!n.grid && !!n.quiet)).then((n) => ({ ...n, version: n.version ?? 0 }))),
+  saveNotify: (n: LocalNotify) =>
+    request<LocalNotify>("/api/local-runs/notifications", { method: "PUT", body: JSON.stringify(n), headers: { "If-Match": String(n.version) } }),
+};
+
+// ── Words ─────────────────────────────────────────────────────────────
+
+/** One line per readiness reason (the gateway's `Readiness::line`). */
+export function readinessLine(code: Readiness | undefined, repo?: string, tool?: string): string {
+  switch (code) {
+    case "claude_missing": return "Claude Code isn't installed.";
+    case "claude_signed_out": return "Claude is signed out for CoderHelm runs.";
+    case "claude_plan_not_allowed": return "Your team doesn't allow CoderHelm runs on this kind of Claude account.";
+    case "claude_too_old": return "Claude Code is older than your team needs.";
+    case "claude_too_new": return "This Claude Code version has a known issue with CoderHelm runs.";
+    case "sandbox_unavailable": return "The Claude sandbox can't start on this machine.";
+    case "no_github_link": return "Link your GitHub account first.";
+    case "repo_no_access": return `You can't read ${repo ?? "this repo"} on GitHub.`;
+    case "toolchain_missing": return `${repo ?? "A repo"} needs ${tool ?? "a tool this machine doesn't have"}.`;
+    case "disk_low": return "Less than 5 GB free.";
+    case "disk_not_encrypted": return "Your team requires disk encryption.";
+    case "runner_crashing": return "The CoderHelm app on this machine keeps stopping.";
+    case "runner_too_old": return "The CoderHelm app on this machine needs an update. It updates by itself between runs.";
+    case "running_as_root": return "Run CoderHelm as your own user, not root.";
+    case "plan_limit": return "Your Claude plan hit its limit.";
+    default: return "It can't take tickets right now.";
+  }
+}
+
+/** The one line that fixes a readiness reason, run on the machine. */
+export function readinessFix(code: Readiness | undefined, tool?: string): string | null {
+  switch (code) {
+    case "claude_missing": return "curl -fsSL https://claude.ai/install.sh | bash";
+    case "claude_signed_out": return "coderhelm claude-login";
+    case "claude_too_old": return "claude update";
+    case "runner_too_old":
+    case "runner_crashing": return "coderhelm update";
+    case "toolchain_missing": return tool && /pnpm/.test(tool) ? "corepack enable && corepack prepare pnpm@latest --activate" : "coderhelm fix";
+    case "no_github_link": return null;
+    case "running_as_root": return "coderhelm setup";
+    default: return "coderhelm fix";
+  }
+}
+
+export function osWord(os: Os): string {
+  return os === "macos" ? "macOS" : os === "wsl" ? "Windows (WSL)" : os === "linux" ? "Linux" : "Other";
+}
+
+export function authWord(a: AuthKind): string {
+  return a === "org_plan" ? "Team or Enterprise seat" : a === "personal_plan" ? "Personal plan" : a === "api_key" ? "API key" : a === "cloud_provider" ? "Bedrock or Vertex" : "Signed in";
+}
+
+/** "MacBook" for "Dana's MacBook"; a name with no owner stays itself. */
+export function shortMachine(name: string): string {
+  const i = name.indexOf("'s ");
+  return i >= 0 ? name.slice(i + 3) : name;
+}
+
+/** The machine a person's tickets go to now: the first ready one, else the first. */
+export function mainMachine(me: Pick<Me, "machines">): Machine | null {
+  const live = me.machines.filter((m) => m.state !== "removed" && m.state !== "left");
+  return live.find((m) => m.state === "ready") ?? live[0] ?? null;
+}
+
+/** The install commands. `install_command` from the server wins for macOS and Linux (a self-hosted install serves /runner/install.sh). */
+export function installCommands(serverCommand: string) {
+  // Every install serves the script itself at /runner/install.sh.
+  const one = serverCommand || `curl -fsSL ${apiOrigin()}/runner/install.sh | sh`;
+  return {
+    macos: one,
+    linux: one,
+    wsl: `wsl -- ${one}`,
+    brew: "brew install coderhelm/tap/coderhelm && coderhelm setup",
+    plugin: "/coderhelm:runner install",
+  };
+}

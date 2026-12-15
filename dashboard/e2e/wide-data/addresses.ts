@@ -8,6 +8,8 @@ import { ALERT_ID, DRAFT_ID, PLAN_ID, PLUGIN_ID, PLUGIN_RUN_ID, REVIEW_SK, RUN_I
  */
 export const SAMPLE_QUERY: Record<string, string> = {
   "/runs/detail": `?id=${RUN_ID}`,
+  "/machine/settings": "?id=dev_mac",
+  "/machine/connect": "?request=req_1",
   // Not an item's page, but its fullest view has a pull request open (full screen on a phone).
   "/prs": `?pr=${encodeURIComponent(`${REPO}#12346`)}`,
   "/foryou/answer": `?run=${RUN_ID}`,

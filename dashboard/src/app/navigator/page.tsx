@@ -41,6 +41,7 @@ import { decisionsOf, filtersOf, noPlanOf, startNext, type Decision, type Show }
 import { Decisions, StartNext } from "./decide";
 import { SuggestionCard, Unknowns, ViewSwitch, type Local } from "./parts";
 import { AllTickets } from "./tickets";
+import { WhereRuns } from "./where-runs";
 import { Verdict } from "./verdict";
 import { Waves } from "./waves";
 import { RuleForm } from "./rule-form";
@@ -870,6 +871,7 @@ function CoursePage() {
             </div>
           </section>
         </div>
+        <WhereRuns items={data.items} />
         <section aria-labelledby="h-all" id="navigator-all" className="mt-10 min-w-0 scroll-mt-6" data-testid="navigator-main">
           <SectionHeading id="h-all" count={data.items.length}>
             {data.view === "mine" ? "Your tickets" : "All tickets"}

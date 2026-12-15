@@ -1,0 +1,55 @@
+{
+  "name": "coderhelm",
+  "displayName": "CoderHelm",
+  "version": "1.0.0",
+  "description": "Your team's CoderHelm in Claude Code: what to do next, a ticket's plan, what a change reaches, reviews, handoffs, team rules, and the runner that runs your tickets on this machine.",
+  "author": {
+    "name": "CoderHelm",
+    "url": "https://coderhelm.com"
+  },
+  "homepage": "https://docs.coderhelm.com/mcp#the-claude-code-plugin",
+  "repository": "https://github.com/CoderHelm/coderhelm",
+  "license": "FSL-1.1-ALv2",
+  "keywords": [
+    "coderhelm",
+    "tickets",
+    "pull-requests",
+    "code-review",
+    "jira",
+    "github"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "network": {
+    "hosts": [
+      "api.coderhelm.com",
+      "coderhelm.com",
+      "github.com",
+      "api.github.com"
+    ]
+  },
+  "documentationUrl": "https://docs.coderhelm.com/mcp#the-claude-code-plugin",
+  "supportUrl": "https://coderhelm.com/contact",
+  "privacyPolicyUrl": "https://coderhelm.com/privacy",
+  "termsOfServiceUrl": "https://coderhelm.com/terms",
+  "userConfig": {
+    "server_url": {
+      "type": "string",
+      "title": "CoderHelm MCP address",
+      "description": "Where your CoderHelm answers. A self-hosted install is https://<your CoderHelm address>/mcp.",
+      "default": "https://api.coderhelm.com/mcp",
+      "required": true
+    },
+    "session_hint": {
+      "type": "boolean",
+      "title": "Session hint",
+      "description": "When a session starts on a branch named for a ticket, show one line with the ticket and any plan in .coderhelm/plan.md. Reads only this repository.",
+      "default": false
+    },
+    "push_review_hint": {
+      "type": "boolean",
+      "title": "Push hint",
+      "description": "Before a git push, show one line saying /coderhelm:review asks CoderHelm's reviewer. It never stops the push.",
+      "default": false
+    }
+  }
+}
