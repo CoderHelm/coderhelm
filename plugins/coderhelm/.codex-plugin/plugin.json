@@ -1,0 +1,23 @@
+{
+  "name": "coderhelm",
+  "version": "1.2.0",
+  "description": "Your team's CoderHelm in Claude Code: what to do next, a ticket's plan, what a change reaches, reviews, failed checks reproduced here, sprint planning, handoffs and takeovers, voyages, team rules, and the runner that runs your tickets on this machine.",
+  "author": {
+    "name": "CoderHelm",
+    "url": "https://coderhelm.com"
+  },
+  "homepage": "https://docs.coderhelm.com/mcp#the-claude-code-plugin",
+  "repository": "https://github.com/CoderHelm/coderhelm",
+  "license": "FSL-1.1-ALv2",
+  "keywords": [
+    "coderhelm",
+    "tickets",
+    "pull-requests",
+    "code-review",
+    "jira",
+    "github"
+  ],
+  "displayName": "CoderHelm",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}
