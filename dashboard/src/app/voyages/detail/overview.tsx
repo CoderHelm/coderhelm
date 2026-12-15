@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import type { Event, Item, Lane, Milestone, NeedsYou, QuestionOption, Voyage } from "@/lib/voyages";
+import type { EditOp, Event, Item, Lane, Milestone, NeedsYou, QuestionOption, Voyage } from "@/lib/voyages";
 import { Section, SectionHeading, cardClass } from "@/components/page";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { Code } from "@/components/settings";
@@ -11,6 +11,7 @@ import { runHref } from "@/lib/links";
 import { tokenShort } from "@/lib/token-count";
 import { ItemStatePill, PlusIcon, RunPlaceChip, StateBar, StateLegend, andList } from "../parts";
 import { BurnUp } from "./burnup";
+import { RiskList } from "../risks";
 import {
   PLAN_APPROVAL_WORDS,
   PR_MODE_WORDS,
@@ -31,6 +32,8 @@ export interface NeedActions {
   answer: (need: NeedsYou, option: QuestionOption | null, text?: string) => Promise<boolean>;
   /** Any other one-click action on the item. */
   act: (need: NeedsYou, action: QuestionOption) => Promise<boolean>;
+  /** Opens the scope proposal's review. */
+  reviewScope?: () => void;
   busy: string | null;
 }
 
@@ -140,6 +143,13 @@ function NeedCard({ v, need, actions }: { v: Voyage; need: NeedsYou; actions: Ne
         <Link key={o.id} href={`/voyages/replan?id=${encodeURIComponent(v.id)}&item=${encodeURIComponent(need.item_id)}`} className={buttonClass(i === 0 ? "secondary" : "ghost", "sm")}>
           {o.label}
         </Link>
+      );
+    }
+    if (o.id === "review_proposal" && actions.reviewScope) {
+      return (
+        <button key={o.id} type="button" className={buttonClass("secondary", "sm")} data-testid="review-proposal" onClick={actions.reviewScope}>
+          {o.label}
+        </button>
       );
     }
     if (o.id === "review_plan") {
@@ -555,7 +565,7 @@ function whoLine(lane: Lane, v: Voyage): string {
   return parts.join(" · ") || "Free";
 }
 
-export function Rail({ v }: { v: Voyage }) {
+export function Rail({ v, onReviewScope, onEdit }: { v: Voyage; onReviewScope?: () => void; onEdit?: (ops: EditOp[]) => Promise<boolean> }) {
   const s = v.settings;
   const lanes = v.lanes ?? [];
   const items = v.items ?? [];
@@ -604,11 +614,22 @@ export function Rail({ v }: { v: Voyage }) {
           {!!v.scope.changes?.length && <p className="mt-1 text-xs text-fg-muted">{v.scope.changes.join(" ")}</p>}
           {v.scope.proposal_waiting && (
             <div className="mt-2">
-              <Link href={voyagePageHref(v.id, "spec")} className={buttonClass("secondary", "sm")}>
-                Review the proposal
-              </Link>
+              {onReviewScope ? (
+                <button type="button" onClick={onReviewScope} className={buttonClass("secondary", "sm")} data-testid="scope-review-open">
+                  Review the proposal
+                </button>
+              ) : (
+                <Link href={voyagePageHref(v.id, "spec")} className={buttonClass("secondary", "sm")}>
+                  Review the proposal
+                </Link>
+              )}
             </div>
           )}
+        </RailCard>
+      )}
+      {!!v.risks?.length && onEdit && (
+        <RailCard title="Risks" testId="rail-risks">
+          <RiskList v={v} live onEdit={onEdit} />
         </RailCard>
       )}
       {v.sync && v.sync.status !== "off" && (tracker?.jira || tracker?.github) && (

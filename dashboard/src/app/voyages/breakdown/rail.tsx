@@ -4,12 +4,12 @@
 // (each says what it blocks; none blocks Create), where tickets live, where
 // items run, and the risks, with "Add the rule" where one fixes it.
 
-import Link from "next/link";
 import { useState } from "react";
 import { focusRing, inputClass } from "@/components/ui";
-import type { EditOp, Question, QuestionOption, Risk, Settings, Voyage } from "@/lib/voyages";
+import type { EditOp, Question, Settings, Voyage } from "@/lib/voyages";
 import { andList, machineName, tokensText } from "../parts";
-import { SideCard, Words, problemText } from "../new/shared";
+import { SideCard, problemText } from "../new/shared";
+import { RiskList } from "../risks";
 
 function QuestionBlock({ q, onAnswer }: { q: Question; onAnswer: (q: Question, body: { option?: string; text?: string }) => Promise<void> }) {
   const [text, setText] = useState(q.answer === "text" ? q.answer_text ?? "" : "");
@@ -48,55 +48,6 @@ function QuestionBlock({ q, onAnswer }: { q: Question; onAnswer: (q: Question, b
         />
       </div>
       <p className="text-xs text-fg-muted">Affects {q.affects_text || "the whole voyage"}</p>
-    </li>
-  );
-}
-
-/** What a risk's action does: open a page, or add an order rule. */
-export function riskAction(a: QuestionOption): { href: string } | { op: EditOp } | null {
-  if (a.id.startsWith("/")) return { href: a.id };
-  const m = a.id.match(/^add_rule:([^:]+):(.+)$/);
-  if (m) {
-    // `add_rule:<item>:<voyage>/<item>`: this item starts after the other voyage's.
-    // `add_rule:<first>:<then>`: two items of this voyage, the first one first.
-    return m[2].includes("/") ? { op: { op: "add_rule", item: m[1], after: m[2] } } : { op: { op: "add_rule", item: m[2], after: m[1] } };
-  }
-  if (/^[\w.-]+\/[\w.-]+$/.test(a.id)) return { href: "/settings/integrations/github" };
-  return null;
-}
-
-function RiskRow({ r, onEdit }: { r: Risk; onEdit: (ops: EditOp[]) => Promise<boolean> }) {
-  const [done, setDone] = useState(false);
-  const act = r.action ? riskAction(r.action) : null;
-  const dot = r.tone === "warn" ? "bg-warn-solid" : "bg-line-emphasis";
-  return (
-    <li className="flex gap-2" data-testid="risk">
-      <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}`} />
-      <div className="min-w-0">
-        <p className="text-fg [overflow-wrap:anywhere]"><Words text={r.title} /></p>
-        <p className="text-xs text-fg-muted">
-          {r.text}
-          {act && r.action && (
-            <>
-              {" "}
-              {"href" in act ? (
-                <Link href={act.href} className={`rounded text-accent underline-offset-4 hover:text-accent-strong hover:underline ${focusRing}`}>{r.action.label}</Link>
-              ) : done ? (
-                <span className="text-good">Rule added.</span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={async () => setDone(await onEdit([act.op]))}
-                  className={`rounded text-accent underline-offset-4 hover:text-accent-strong hover:underline max-md:min-h-0 ${focusRing}`}
-                  data-testid="risk-action"
-                >
-                  {r.action.label}
-                </button>
-              )}
-            </>
-          )}
-        </p>
-      </div>
     </li>
   );
 }
@@ -204,9 +155,7 @@ export function Rail({
       {error && <p className="text-sm text-bad" role="alert">{error}</p>}
       {risks.length > 0 && (
         <SideCard title="Risks" testId="risks">
-          <ul className="space-y-3 text-sm">
-            {risks.map((r, i) => <RiskRow key={`${r.kind}:${i}`} r={r} onEdit={onEdit} />)}
-          </ul>
+<RiskList v={v} onEdit={onEdit} />
         </SideCard>
       )}
     </div>

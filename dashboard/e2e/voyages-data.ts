@@ -397,6 +397,10 @@ function applyEdit(v: Voyage, op: EditOp): string[] {
       v.milestones = [...(v.milestones ?? []), { id: `m${n}`, n, title: op.title, state: "not_started", end_check: { kind: "none" } }];
       break;
     }
+    case "remove": {
+      v.items = its.filter((i) => i.id !== op.item);
+      break;
+    }
     case "add_rule": {
       const it = its.find((i) => i.id === op.item)!;
       it.depends_on = [...(it.depends_on ?? []), { item: op.after, condition: "merged" }];

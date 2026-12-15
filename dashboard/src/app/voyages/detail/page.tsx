@@ -13,11 +13,14 @@ import { PauseIcon, PlayIcon } from "@/components/icons";
 import { buttonClass, secondaryButton } from "@/components/ui";
 import { errorStatus } from "@/lib/api";
 import { tokenCount } from "@/lib/token-count";
-import { voyagesApi, type NeedsYou, type QuestionOption, type Settings, type Tracker, type Voyage } from "@/lib/voyages";
+import { voyagesApi, type EditOp, type NeedsYou, type QuestionOption, type Settings, type Tracker, type Voyage } from "@/lib/voyages";
 import { HealthPill } from "../parts";
 import { MadeFromPlanLine } from "../from-plan";
 import { ForecastCard, Lanes, Milestones, NeedsYouSection, NotMergedYet, Rail, SinceYesterday } from "./overview";
 import { ItemPanel } from "./item-panel";
+import { ScopeReview, type ScopeChoice } from "./scope-review";
+import { RiskList } from "../risks";
+import { SectionHeading, cardClass } from "@/components/page";
 import { SettingsTab } from "./settings-tab";
 import { DecisionsTab, ItemsTab, OrderTab, SpecTab } from "./tabs";
 import { onDay, voyagePageHref } from "./words";
@@ -67,6 +70,7 @@ function VoyageDetail() {
   const [error, setError] = useState<{ status?: number; message: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [undone, setUndone] = useState<string[] | null>(null);
+  const [scopeOpen, setScopeOpen] = useState(false);
 
   const load = useCallback(() => {
     if (!id) return;
@@ -128,6 +132,41 @@ function VoyageDetail() {
   const actOnItem = (item: string, action: QuestionOption) => {
     const key = v.items?.find((i) => i.id === item)?.key ?? "the item";
     return run(`${item}:${action.id}`, () => voyagesApi.actOnVoyageItem(v.id, item, { choice: action.id }), `${action.label}: done for ${key}.`);
+  };
+  const decideScope = async (ids: string[], choice: ScopeChoice): Promise<boolean> => {
+    setBusy("scope");
+    try {
+      let last = v;
+      for (const item of ids) last = await voyagesApi.actOnVoyageItem(v.id, item, { choice });
+      setV(last);
+      const n = ids.length;
+      toast(choice === "accept_scope" ? `Added ${n === 1 ? "1 item" : `${n} items`}. ${n === 1 ? "It starts" : "They start"} when the order allows.` : `Left out ${n === 1 ? "1 item" : `${n} items`}. It’s in the decisions log.`);
+      return true;
+    } catch (e) {
+      toast((e as Error).message || "That didn’t work. Try again.", "error");
+      load();
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+  const editBreakdown = async (ops: EditOp[]): Promise<boolean> => {
+    setBusy("edit");
+    try {
+      const r = await voyagesApi.editVoyageBreakdown(v.id, { ops });
+      setV(r.voyage);
+      if (r.refused.length) {
+        toast(r.refused.join(" "), "error");
+        return false;
+      }
+      if (r.notes.length) toast(r.notes.join(" "));
+      return true;
+    } catch (e) {
+      toast((e as Error).message || "That didn’t work. Try again.", "error");
+      return false;
+    } finally {
+      setBusy(null);
+    }
   };
   const saveSettings = (next: Settings, what: string) => run("settings", () => voyagesApi.updateVoyageSettings(v.id, next), `Saved: ${what}.`);
   const switchTracker = (t: Tracker) => run("tracker", () => voyagesApi.switchVoyageTracker(v.id, { tracker: t }), "Saved. Nothing was deleted.");
@@ -280,7 +319,15 @@ function VoyageDetail() {
             <div className="md:hidden">
               <ForecastCard v={v} compact />
             </div>
-            <NeedsYouSection v={v} actions={{ answer, act, busy }} />
+            <NeedsYouSection v={v} actions={{ answer, act, busy, reviewScope: () => setScopeOpen(true) }} />
+            {!!v.risks?.length && (
+              <section className={`${cardClass} mt-10 md:hidden`} data-testid="phone-risks" aria-labelledby="phone-risks-h">
+                <SectionHeading id="phone-risks-h">Risks</SectionHeading>
+                <div className="mt-3">
+                  <RiskList v={v} live onEdit={editBreakdown} />
+                </div>
+              </section>
+            )}
             <div className="max-md:hidden">
               <Lanes v={v} />
             </div>
@@ -293,7 +340,7 @@ function VoyageDetail() {
             </div>
           </div>
           <div className="max-md:hidden">
-            <Rail v={v} />
+            <Rail v={v} onReviewScope={() => setScopeOpen(true)} onEdit={editBreakdown} />
           </div>
         </div>
       )}
@@ -304,6 +351,7 @@ function VoyageDetail() {
       {tab === "settings" && <SettingsTab v={v} save={saveSettings} onArchive={archive} onAbandon={abandon} onTracker={switchTracker} />}
 
       <ItemPanel v={v} itemId={itemId} onClose={closePanel} onAct={actOnItem} />
+      <ScopeReview v={v} open={scopeOpen} onOpenChange={setScopeOpen} onDecide={decideScope} />
     </Page>
   );
 }
