@@ -197,15 +197,15 @@ export function MicrosoftAppSection({
         ) : (
           <>
             {live && (
-              <div className="flex min-w-0 flex-wrap items-start justify-between gap-4" data-testid="microsoft-app-live">
-                <div className="min-w-0">
+              <div className="flex min-w-0 items-start justify-between gap-4" data-testid="microsoft-app-live">
+                <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-sm font-medium text-fg">
                     <MicrosoftMark />
                     Sign in with Microsoft
                   </p>
                   <p className="mt-1 flex items-center gap-2 text-sm">
                     <StatusDot tone="success" />
-                    <span className="text-fg-secondary [overflow-wrap:anywhere]">
+                    <span className="min-w-0 text-fg-secondary [overflow-wrap:anywhere]">
                       Uses your app: {live.client_id} in {live.tenant}
                     </span>
                   </p>

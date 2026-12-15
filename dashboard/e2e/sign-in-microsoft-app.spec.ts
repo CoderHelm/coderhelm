@@ -9,6 +9,11 @@ import { mockSignIn, msAppSetup, noSidewaysScroll } from "./sign-in-pages-mock";
 const TENANT = "11111111-2222-3333-4444-555555555555";
 const CLIENT = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
 const SECRET = "Inv~ented.Secret-Value_0123456789";
+// Screenshots for a person to look at, only when asked for (E2E_SHOTS_DIR).
+const SHOTS = process.env.E2E_SHOTS_DIR;
+const shot = async (page: import("@playwright/test").Page, name: string) => {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+};
 
 for (const width of [1440, 390]) {
   test(`at ${width}px: the redirect to copy, Test sign-in, then Save, and the secret never comes back`, async ({ page }) => {
@@ -39,7 +44,7 @@ for (const width of [1440, 390]) {
     await expect(section.getByLabel("Client secret")).toHaveValue("");
     await expect(section.getByText("Saved, and never shown again. Leave empty to keep it while the tenant and Client ID stay the same.")).toBeVisible();
     await expect(section.getByLabel("Directory (tenant) ID")).toHaveValue(TENANT);
-    if (width === 1440) await page.screenshot({ path: "test-results/shots/microsoft-app-tested.png", fullPage: true });
+    if (width === 1440) await shot(page, "microsoft-app-tested");
     await section.getByRole("button", { name: "Save and turn on" }).click();
     // The save names the draft the owner looked at.
     await expect.poll(() => state.appSaves).toEqual([{ tenant: TENANT, client_id: CLIENT, updated_at: "2026-12-15T09:00:00Z" }]);
@@ -47,7 +52,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByTestId("microsoft-tenant")).toContainText("Your Microsoft Entra app redirects to");
     expect(await page.content()).not.toContain(SECRET);
     await noSidewaysScroll(page);
-    await page.screenshot({ path: `test-results/shots/microsoft-app-saved-${width}.png`, fullPage: true });
+    await shot(page, `microsoft-app-saved-${width}`);
 
     // Removing asks first and says what Microsoft sign-in falls back to.
     await section.getByRole("button", { name: "Remove" }).click();
@@ -87,7 +92,7 @@ test("self-hosted with no app anywhere: the app form comes first and the tenant 
   await expect(section.getByText("Or organizations, for an app any work or school account may use.", { exact: false })).toBeVisible();
   await expect(page.getByTestId("microsoft-unavailable")).toContainText("Add your Microsoft Entra app first");
   await noSidewaysScroll(page);
-  await page.screenshot({ path: "test-results/shots/microsoft-app-selfhosted-empty.png", fullPage: true });
+  await shot(page, "microsoft-app-selfhosted-empty");
 });
 
 test("dark: the saved app reads clearly", async ({ page }) => {
@@ -96,5 +101,5 @@ test("dark: the saved app reads clearly", async ({ page }) => {
   await mockSignIn(page, { msApp: { live: msAppSetup({ tested_at: "2026-12-15T09:05:00Z", tested_email: "owner@example.org" }), draft: null } });
   await page.goto("/settings/sign-in/microsoft");
   await expect(page.getByTestId("microsoft-app-live")).toBeVisible();
-  await page.screenshot({ path: "test-results/shots/microsoft-app-saved-dark.png", fullPage: true });
+  await shot(page, "microsoft-app-saved-dark");
 });
