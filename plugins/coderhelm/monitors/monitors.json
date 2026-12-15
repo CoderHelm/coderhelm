@@ -1,0 +1,8 @@
+[
+  {
+    "name": "coderhelm-runs",
+    "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/monitor_runs.sh \"${CLAUDE_PLUGIN_DATA}\"",
+    "description": "Your CoderHelm runs on this machine, one line when one starts, moves on or ends",
+    "when": "always"
+  }
+]

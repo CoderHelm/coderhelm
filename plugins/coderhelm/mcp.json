@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "coderhelm": {
+      "type": "streamable-http",
+      "url": "https://api.coderhelm.com/mcp"
+    }
+  }
+}

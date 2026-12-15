@@ -1,8 +1,8 @@
 {
   "name": "coderhelm",
   "displayName": "CoderHelm",
-  "version": "1.0.0",
-  "description": "Your team's CoderHelm in Claude Code: what to do next, a ticket's plan, what a change reaches, reviews, handoffs, team rules, and the runner that runs your tickets on this machine.",
+  "version": "1.2.0",
+  "description": "Your team's CoderHelm in Claude Code: what to do next, a ticket's plan, what a change reaches, reviews, failed checks reproduced here, sprint planning, handoffs and takeovers, voyages, team rules, and the runner that runs your tickets on this machine.",
   "author": {
     "name": "CoderHelm",
     "url": "https://coderhelm.com"
@@ -34,10 +34,9 @@
   "userConfig": {
     "server_url": {
       "type": "string",
-      "title": "CoderHelm MCP address",
-      "description": "Where your CoderHelm answers. A self-hosted install is https://<your CoderHelm address>/mcp.",
-      "default": "https://api.coderhelm.com/mcp",
-      "required": true
+      "title": "Self-hosted CoderHelm MCP address",
+      "description": "Only for a self-hosted install: https://<your CoderHelm address>/mcp. Leave it empty for CoderHelm's cloud, which the plugin always reaches at https://api.coderhelm.com/mcp. Claude Code only.",
+      "default": ""
     },
     "session_hint": {
       "type": "boolean",
@@ -49,6 +48,24 @@
       "type": "boolean",
       "title": "Push hint",
       "description": "Before a git push, show one line saying /coderhelm:review asks CoderHelm's reviewer. It never stops the push.",
+      "default": false
+    },
+    "team": {
+      "type": "string",
+      "title": "Team",
+      "description": "The CoderHelm team the skills use when you belong to more than one, by its name. Leave it empty to use the team you signed in to.",
+      "default": ""
+    },
+    "monitor_runs": {
+      "type": "boolean",
+      "title": "Run updates in this session",
+      "description": "While a session is open, print one line when one of your runs on this machine starts, moves to another plan task or ends. Reads only the CoderHelm runner on this machine, never the network.",
+      "default": false
+    },
+    "stop_hint": {
+      "type": "boolean",
+      "title": "Hand back hint",
+      "description": "When Claude stops on a ticket branch with new commits, show one line offering /coderhelm:handoff. It never keeps Claude going.",
       "default": false
     }
   }

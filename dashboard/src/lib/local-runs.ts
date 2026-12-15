@@ -308,7 +308,8 @@ export type LocalState =
   | "held_files"
   | "refused"
   | "moved_to_cloud"
-  | "pushed";
+  | "pushed"
+  | "taken_over";
 
 export type RoundKind = "initial" | "review_fix" | "human_review" | "ci_fix" | "answer" | "continue";
 

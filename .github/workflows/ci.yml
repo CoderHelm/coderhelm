@@ -49,6 +49,12 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             python3 .github/scripts/secret_literals.py --diff "origin/${BASE_REF}"
           fi
+      # The Claude Code plugin (plugins/coderhelm): manifests, skills, the
+      # directory's checklist, hook scripts that exit 0 with no network
+      # call (shellcheck too), and the sibling manifests plugins/build.py
+      # writes.
+      - name: Claude Code plugin
+        run: python3 -m unittest discover -s plugins -p test_plugins.py
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
