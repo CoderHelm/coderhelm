@@ -622,7 +622,7 @@ export function Rail({ v }: { v: Voyage }) {
             <span>
               {v.sync.status === "in_sync" ? "In sync with" : v.sync.status === "conflict" ? "A clash with" : "Can’t reach"} {tracker?.jira ? "Jira epic" : "parent issue"}{" "}
               {v.sync.parent_url ? (
-                <a href={v.sync.parent_url} target="_blank" rel="noreferrer" className={`rounded text-accent underline-offset-4 hover:text-accent-strong hover:underline ${focusRing}`}>
+                <a href={v.sync.parent_url} target="_blank" rel="noreferrer" className={`rounded text-accent underline decoration-accent-line underline-offset-4 hover:text-accent-strong ${focusRing}`}>
                   {v.sync.parent_key}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>

@@ -207,7 +207,7 @@ export function ItemPanel({
                   <dt className="text-fg-muted">{it?.ticket?.tracker === "github" ? "GitHub" : v.settings.tracker?.jira ? "Jira" : "GitHub"}</dt>
                   <dd className="min-w-0 text-fg">
                     {it?.ticket?.url ? (
-                      <a href={it.ticket.url} target="_blank" rel="noreferrer" className={`rounded text-accent underline-offset-4 hover:text-accent-strong hover:underline ${focusRing}`}>
+                      <a href={it.ticket.url} target="_blank" rel="noreferrer" className={`rounded text-accent underline decoration-accent-line underline-offset-4 hover:text-accent-strong ${focusRing}`}>
                         {it.ticket.key}
                         <span className="sr-only"> (opens in a new tab)</span>
                       </a>

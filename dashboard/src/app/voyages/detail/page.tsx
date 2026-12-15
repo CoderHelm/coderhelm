@@ -175,7 +175,7 @@ function VoyageDetail() {
           {" "}
           · Jira epic{" "}
           {v.sync?.parent_url ? (
-            <a href={v.sync.parent_url} target="_blank" rel="noreferrer" className="rounded text-accent underline-offset-4 hover:text-accent-strong hover:underline">
+            <a href={v.sync.parent_url} target="_blank" rel="noreferrer" className="rounded text-accent underline decoration-accent-line underline-offset-4 hover:text-accent-strong">
               {v.sync.parent_key}
             </a>
           ) : (
@@ -213,10 +213,6 @@ function VoyageDetail() {
         status={<HealthPill state={v.state} health={v.health} />}
         lead={tab === "settings" ? "Settings for this voyage. Team limits in Settings still apply." : lead}
         actions={tab === "settings" ? undefined : actions}
-        more={tab === "settings" ? undefined : [
-          { label: "Settings", onSelect: () => router.push(voyagePageHref(v.id, "settings")) },
-          { label: "Decisions", onSelect: () => router.push(voyagePageHref(v.id, "decisions")) },
-        ]}
       />
       <Tabs label="Voyage views" value={tab} items={TABS.map((t) => ({ value: t, label: TAB_LABEL[t], href: voyagePageHref(v.id, t) }))} />
 

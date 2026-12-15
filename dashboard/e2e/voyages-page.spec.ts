@@ -50,7 +50,7 @@ test.describe("the voyage page on a desktop", () => {
     await expect(page.getByTestId("since-row")).toHaveCount(5);
     await expect(page.getByTestId("milestone")).toHaveCount(3);
     await expect(page.getByTestId("milestone").nth(0)).toContainText("Done Wed 9 Dec · requests suite on staging passed");
-    await expect(page.locator('[data-testid="item-row"][data-key="ACME-522"]')).toContainText("Waits on 2");
+    await expect(page.locator('#milestones [data-testid="item-row"][data-key="ACME-522"]')).toContainText("Waits on 2");
     await expect(page.getByTestId("rail-who")).toContainText("1 slot is free; the next item waits on an order rule.");
     await expect(page.getByTestId("rail-tokens")).toHaveText("2.1M of 4M budget");
     await expect(page.getByTestId("rail-sync")).toContainText("In sync with Jira epic ACME-511");
@@ -106,7 +106,7 @@ test.describe("the voyage page on a desktop", () => {
     await expect(page.getByTestId("need")).toHaveCount(0);
     await expect(page.getByTestId("lane")).toHaveCount(0);
     await expect(page.getByTestId("pause")).toHaveCount(0);
-    await expect(page.locator('[data-testid="item-row"][data-state="merged"]')).toHaveCount(12);
+    await expect(page.locator('#milestones [data-testid="item-row"][data-state="merged"]')).toHaveCount(12);
     await axe(page);
   });
 });
@@ -166,7 +166,7 @@ test.describe("needs you, one click each", () => {
 test.describe("the item panel", () => {
   test("a running item: where it is, done when, the spec, touches, order and who", async ({ page }) => {
     const db = await open(page);
-    await page.locator('[data-testid="item-row"][data-key="ACME-517"]').getByRole("link").click();
+    await page.locator('#milestones [data-testid="item-row"][data-key="ACME-517"]').getByRole("link").click();
     await expect(page).toHaveURL(/item=t517/);
     const panel = page.getByTestId("item-panel");
     await expect(panel.getByRole("heading", { name: "Preselect the default address" })).toBeVisible();
@@ -219,7 +219,7 @@ test.describe("settings", () => {
     await tab.getByRole("combobox", { name: "At most at once" }).click();
     await page.getByRole("option", { name: "5 items" }).click();
     await expect.poll(() => last()?.parallel).toBe(5);
-    await tab.getByRole("radio", { name: /Every item/ }).check();
+    await tab.getByRole("radio", { name: /Every item/ }).click();
     await expect.poll(() => last()?.plan_approval).toBe("every");
     await tab.getByTestId("switch-stop").click();
     await expect.poll(() => last()?.stop_between_milestones).toBe(false);
@@ -229,14 +229,14 @@ test.describe("settings", () => {
     await expect(tab.getByTestId("budget-input")).toHaveValue("6,000,000");
     await tab.getByTestId("switch-laptop").click();
     await expect.poll(() => last()?.count_laptop_tokens).toBe(true);
-    await tab.getByRole("radio", { name: /Stacked per milestone/ }).check();
+    await tab.getByRole("radio", { name: /Stacked per milestone/ }).click();
     await expect.poll(() => last()?.pr_mode).toBe("stacked_milestone");
-    await tab.getByRole("radio", { name: /Ask each time/ }).check();
+    await tab.getByRole("radio", { name: /Ask each time/ }).click();
     await expect.poll(() => last()?.on_conflict).toBe("ask_each_time");
     await tab.getByRole("combobox", { name: "A ticket deleted in Jira" }).click();
     await page.getByRole("option", { name: "Make it again" }).click();
     await expect.poll(() => last()?.on_deleted).toBe("recreate");
-    await tab.getByRole("combobox", { name: "Digest" }).click();
+    await tab.getByRole("combobox", { name: "Digest", exact: true }).click();
     await page.getByRole("option", { name: "Daily at 08:00" }).click();
     await expect.poll(() => last()?.digest_hour).toBe(8);
     await tab.getByRole("combobox", { name: "Who gets the digest" }).click();

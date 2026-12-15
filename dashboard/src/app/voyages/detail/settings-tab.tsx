@@ -226,7 +226,7 @@ export function SettingsTab({
               />
             )}
           />
-          <SettingsRow label="Merge" help="When the review is approved and checks pass, in the voyage’s order. The team’s merge settings decide the rest." control={() => <span className="text-sm text-fg-secondary">When approved and green</span>} />
+          <SettingsRow label="Merge" help="When the review is approved and checks pass, in the voyage’s order." control={() => <span className="text-sm text-fg-secondary">When approved and green</span>} />
         </div>
       </Section>
 
@@ -239,7 +239,7 @@ export function SettingsTab({
                 <>
                   {tracker.jira ? (
                     <>
-                      Mirrored to {v.sync?.parent_url ? <a href={v.sync.parent_url} target="_blank" rel="noreferrer" className={`rounded text-accent underline-offset-4 hover:text-accent-strong hover:underline ${focusRing}`}>{v.sync.parent_key}</a> : v.sync?.parent_key ?? "an epic"}
+                      Mirrored to {v.sync?.parent_url ? <a href={v.sync.parent_url} target="_blank" rel="noreferrer" className={`rounded text-accent underline decoration-accent-line underline-offset-4 hover:text-accent-strong ${focusRing}`}>{v.sync.parent_key}</a> : v.sync?.parent_key ?? "an epic"}
                       {tracker.jira_project ? ` in ${tracker.jira_project}` : ""}.
                     </>
                   ) : (

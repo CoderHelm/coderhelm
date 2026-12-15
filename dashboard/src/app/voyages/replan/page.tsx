@@ -134,7 +134,7 @@ function Replan() {
             <WithCode text={view.failure} />
           </p>
           <p className="mt-2">
-            <Link href={runHref(view.run_id)} className={`rounded text-accent underline-offset-4 hover:text-accent-strong hover:underline ${focusRing}`}>
+            <Link href={runHref(view.run_id)} className={`rounded text-accent underline decoration-accent-line underline-offset-4 hover:text-accent-strong ${focusRing}`}>
               Open the run
             </Link>
           </p>
