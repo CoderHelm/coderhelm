@@ -98,6 +98,46 @@ export interface PersonSettings {
   services?: Record<string, RepoServices[]>;
   /** "Follow-ups on my runs"; where the run started when absent. */
   follow_ups?: FollowUps;
+  /** "My own dev database" on each machine (device_id to on), within what the team allows. */
+  my_dev_database?: Record<string, boolean>;
+}
+
+/** The team's data block of the local runs policy (`runner_api::data::DataPolicy`). */
+export interface DataPolicy {
+  /** db_query, logs_search and api_get in local runs, run by CoderHelm with the team's connections. */
+  team_sources: boolean;
+  /** Source ids local runs may use; empty: every source the repo may use. */
+  sources: string[];
+  infra_tools: boolean;
+  team_tools: boolean;
+  /** Connection ids; empty: every connection agents may use. */
+  team_tool_connections: string[];
+  own_databases: boolean;
+  /** localhost, *.dev.acme.internal, 10.20.0.0/16. */
+  allowed_hosts: string[];
+  /** A word (prod), *.suffix, an address or a range. */
+  never_hosts: string[];
+  engines: ("postgres" | "mysql")[];
+}
+
+export const DATA_DEFAULTS: DataPolicy = {
+  team_sources: false,
+  sources: [],
+  infra_tools: false,
+  team_tools: false,
+  team_tool_connections: [],
+  own_databases: false,
+  allowed_hosts: ["localhost"],
+  never_hosts: ["prod"],
+  engines: [],
+};
+
+/** The team's data rules, as a person's settings show them. */
+export interface DataSide {
+  team_sources: boolean;
+  own_databases: boolean;
+  allowed_hosts?: string[];
+  never_hosts?: string[];
 }
 
 /** A command shape the team permits, for a repo or every repo ("" or "*"). */
@@ -122,6 +162,8 @@ export interface TeamSide {
   paused_by?: string;
   /** Absent when the team waits for the machine. */
   fallback_minutes?: number;
+  /** What the team allows for data from local runs. */
+  data?: DataSide;
 }
 
 /** `GET /api/local-runs/me`. */
@@ -208,6 +250,8 @@ export interface LocalRunsPolicy {
   allowable_commands?: AllowableCommand[];
   /** Local services with Docker, owned by the runner. Off until an admin turns it on. */
   services?: ServicesPolicy;
+  /** Team data sources, infra tools and team connections in local runs, and people's own dev databases. All off by default. */
+  data?: DataPolicy;
   /** CI fix rounds on a machine reproduce the failing check first. */
   ci_reproduce?: boolean;
   /** The most a round's evidence may weigh, in MB (0 to 20). */

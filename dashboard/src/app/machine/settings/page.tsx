@@ -23,6 +23,7 @@ import { Time } from "@/components/list/time";
 import { ApiError } from "@/lib/api";
 import { MachineServicesSection } from "./services-section";
 import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
+import { MachineDataSection } from "./data-section";
 
 export default function MachineSettingsPage() {
   return (
@@ -279,6 +280,14 @@ function Inner() {
           machineWord={verb}
           saving={saving}
           onChange={(next, what) => set({ services: { ...(s.services ?? {}), [machine.device_id]: next } }, what)}
+        />
+
+        <MachineDataSection
+          team={me.team.data}
+          on={!!s.my_dev_database?.[machine.device_id]}
+          machineWord={verb}
+          saving={saving}
+          onChange={(v) => set({ my_dev_database: { ...(s.my_dev_database ?? {}), [machine.device_id]: v } }, "My own dev database")}
         />
 
         {machines.length > 1 && (

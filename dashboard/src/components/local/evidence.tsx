@@ -146,6 +146,10 @@ function ItemRows({ s, round, commit, mac }: { s: StoredItem; round: number; com
     if (it.verdict === "couldnt_run" && it.reason) rows.push(["Why", it.reason]);
     const skipped = it.skipped ?? [];
     if (skipped.length) rows.push(["Skipped", skipped.map((k) => `${k.step} (needs ${skipWords(k)})`).join("; ")]);
+  } else if (it.kind === "query_summary" && it.query) {
+    const q = it.query;
+    rows.push(["Query", <><Mono key="q">{q.shape}</Mono><Small>Values are taken out; no row is ever sent.</Small></>]);
+    rows.push(["Answer", `${q.rows.toLocaleString("en-US")} ${q.rows === 1 ? "row" : "rows"} in ${q.ms} ms${q.columns.length ? `; ${q.columns.map((c) => `${c.name} (${c.type})`).join(", ")}` : ""}`]);
   } else if (it.result) {
     rows.push(["Command", <Mono key="c">{cmd}</Mono>]);
     rows.push(["Result", failedLine(it.result)]);
@@ -165,7 +169,14 @@ export function EvidencePanel({ d, e }: { d: LocalRunDetail; e: EvidenceRound })
   if (!main) return null;
   const it = main.item;
   const pill = trustPill(main.trust, mac);
-  const title = it.kind === "ci_repro" ? verdictWords(it.verdict, it.reason) : it.result && it.result.exit === 0 ? "Passed locally" : "Failed locally";
+  const title =
+    it.kind === "ci_repro"
+      ? verdictWords(it.verdict, it.reason)
+      : it.kind === "query_summary"
+        ? `Queried a dev database on ${mac}`
+        : it.result && it.result.exit === 0
+          ? "Passed locally"
+          : "Failed locally";
   const tails = it.before || it.after || it.result;
   return (
     <Panel

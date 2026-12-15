@@ -29,7 +29,8 @@ import { useCan } from "@/hooks/use-can";
 import { ApiError } from "@/lib/api";
 import { JobContainerRow, LocalServicesSection } from "./services-section";
 import { SERVICES_DEFAULTS } from "@/lib/local-runs";
-import { authWord, localApi, osWord, readinessLine, type AuthKind, type LocalRunsPolicy, type Machine } from "@/lib/local-runs";
+import { authWord, DATA_DEFAULTS, localApi, osWord, readinessLine, type AuthKind, type LocalRunsPolicy, type Machine } from "@/lib/local-runs";
+import { LocalDataSection } from "./data-section";
 
 export default function LocalRunsSettingsGuarded() {
   return (
@@ -66,6 +67,7 @@ const DEFAULT: LocalRunsPolicy = {
   isolation: "sandbox",
   allowable_commands: [],
   services: SERVICES_DEFAULTS,
+  data: DATA_DEFAULTS,
   follow_through: "origin_machine",
   busy_wait_minutes: 30,
 };
@@ -453,6 +455,8 @@ function LocalRunsSettings() {
         </SettingsSection>
 
         <LocalServicesSection value={p.services} edit={edit} dirty={form.isDirty("services")} onChange={(v) => form.set("services", v)} />
+
+        <LocalDataSection value={p.data} edit={edit} dirty={form.isDirty("data")} onChange={(v) => form.set("data", v)} />
 
         <Radios
           id="isolation"
