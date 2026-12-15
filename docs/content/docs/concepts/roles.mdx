@@ -14,6 +14,20 @@ Everyone on a team has one role. Change roles on **Members** (in Settings, under
 | **Admin** | Run the workspace: repos, integrations, agent settings, the token limit and people. |
 | **Owner** | Everything, plus account-level changes and managing admins. |
 
+## Making someone an admin or an owner
+
+An owner makes someone an admin from the role menu on their row, and makes them a member again the same way. Admins give Viewer, Member and custom roles; the menu still lists Admin and Owner for them, greyed out, with the reason and the team's owners to ask.
+
+The server keeps a team in working order:
+
+- Nobody changes their own role. Another owner or admin does it.
+- The team's last owner can't be demoted or removed, and neither can its last admin or owner: make someone else one first.
+- Every role given, including Admin and Owner, is recorded in **Role changes**.
+
+To hand the team over, make the new person an owner. They can then change your role. A team can have more than one owner.
+
+On a self-hosted install, the person named as the install's admin when it was set up is its owner. When the install's team came with its people (moved from another CoderHelm) and none of its owners has signed in on the install, that person becomes an owner at their next sign-in, and **Role changes** records it.
+
 ## Capabilities
 
 Every request to CoderHelm is checked in one place, on the server, against the capability its action belongs to. Each capability has a lowest built-in role that holds it.
