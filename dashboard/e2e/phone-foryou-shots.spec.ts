@@ -27,7 +27,7 @@ test("phone screenshots: the Inbox, its states and its flows", async ({ page }) 
 
   // An older backend: For you lists the Inbox's decisions.
   await page.goto("/foryou");
-  await expect(page.getByTestId("fy-need")).toHaveCount(8);
+  await expect(page.getByTestId("fy-fallback")).toBeVisible();
   await shot(page, "foryou");
 
   await page.goto("/foryou/answer?run=run_q1");

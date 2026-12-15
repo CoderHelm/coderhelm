@@ -18,7 +18,7 @@ export const SHOTS_DIR = process.env.LANDING_SHOTS_DIR;
 // the desktop picture's words would be too small to read. Nothing else is
 // written in that mode.
 const PHONE = !!process.env.LANDING_PHONE;
-const PHONE_SHOTS = new Set(["run-activity", "review-findings", "alert", "release", "chat", "app-map", "prs", "foryou", "navigator-board", "learning"]);
+const PHONE_SHOTS = new Set(["run-activity", "review-findings", "alert", "release", "chat", "app-map", "prs", "foryou", "navigator-board", "learning", "local-run", "local-machine", "local-install"]);
 
 // The dashboard's neutrals, mirrored onto the site's paper tones.
 const ZINC: Record<string, string> = {
@@ -250,7 +250,10 @@ export async function capturePhone(page: Page, name: string, max = 860) {
         }
       }
     }
-    return Math.max(360, Math.round(cut));
+    // A page that ends sooner ends the picture there, with the page's own gutter under it.
+    const main = document.querySelector("main");
+    const last = main ? Math.max(...Array.from(main.querySelectorAll("*")).map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0 && r.width > 0).map((r) => r.bottom)) : cut;
+    return Math.max(360, Math.round(Math.min(cut, last + 24)));
   }, max);
   fs.mkdirSync(SHOTS_DIR!, { recursive: true });
   await page.evaluate(() => document.fonts.ready);

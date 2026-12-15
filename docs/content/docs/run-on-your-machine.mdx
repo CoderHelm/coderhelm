@@ -3,16 +3,16 @@ title: Run on your machine
 description: Run the tickets you give to CoderHelm in your own Claude Code, on your own laptop. CoderHelm still plans each ticket, checks the work again in a clean copy and opens the pull request, with you as the author.
 ---
 
-When a ticket assigned to you is given to CoderHelm, it can run on your own machine instead of CoderHelm's cloud. Your laptop runs it in your own Claude Code, on your Claude account, with your real toolchain, warm caches and local services. CoderHelm still plans the ticket, checks the work again in a clean copy before anything reaches GitHub, and opens the pull request with you as the author.
+Your tickets, coded by your own Claude, on your own machine. When a ticket assigned to you is given to CoderHelm, your own Claude Code writes the code on your laptop instead of in CoderHelm's cloud. CoderHelm still plans the ticket, checks the work again in a clean copy before anything reaches GitHub, and opens the pull request with you as the author.
 
-What you gain:
+What you get:
 
-- **No 15 minute limit on a command.** Long builds and test suites run to the end.
-- **Your own toolchain and caches.** The versions you already have installed, already warm.
+- **Your own toolchain and warm caches.** The versions you already have installed, already warm.
 - **Local services**, such as `docker compose`, if you allow them.
-- **Your Claude plan, not the team's token budget.**
+- **Your own Claude plan's tokens**, not the team's.
+- **Your company network**, for the hosts your team allows, such as a private package registry.
 
-The trade: the laptop has to be awake. If it sleeps, CoderHelm's cloud carries on after your team's wait (10 minutes unless an admin changed it), from the last work it sent.
+If your laptop is asleep or off when a ticket is ready, you choose what happens: CoderHelm's cloud takes over after 10 minutes (the default), it starts right away in the cloud, or it waits for your laptop. See [When your laptop is off](#when-your-laptop-is-off).
 
 The examples on this page use a made-up team, `acme`, with Dana Ortiz and her machines "Dana's MacBook" and "dana-linux".
 
@@ -31,16 +31,18 @@ It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2), 
    Or with Homebrew:
 
    ```sh
-   brew install coderhelm/tap/coderhelm && coderhelm setup
+   brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm && coderhelm setup
    ```
 
    Or, in Claude Code with the [CoderHelm plugin](/mcp#the-claude-code-plugin), run `/coderhelm:runner install`.
 
-   The script installs only signed releases of the CoderHelm runner from GitHub. It checks each one's signature and checksum before it installs anything, and it never runs as root: the runner and its files belong to you, under `~/.coderhelm`.
+   The script installs only signed releases of the CoderHelm runner from GitHub. It checks each one's signature and checksum with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) before it installs anything (`brew install cosign` on a Mac; without it the script stops and installs nothing, and Homebrew doesn't need it). It never runs as root: the runner and its files belong to you, under `~/.coderhelm`.
 
 2. **Allow.** `coderhelm setup` opens your browser at a CoderHelm page that names the machine, your user on it and four digits. Check that your terminal shows the same four digits, then choose **Allow**. If they don't match, choose **Cancel**: someone else may be trying to connect a machine to your account. Then sign in to Claude once for CoderHelm runs. Runs use their own Claude settings folder, so your own hooks, plugins and history stay yours.
 
-3. **Done.** Choose the repos the machine runs. Your machine page turns from "Waiting for your Mac" to "Connected" by itself, and becomes the machine's page: what runs now, its queue, its recent runs and its repos.
+3. **Done.** Choose the repos the machine runs. Your machine page turns from "Waiting for your Mac" to "Connected" by itself, and becomes the machine's page: what runs now, its queue, its recent runs, its repos and what happens while it's off.
+
+   **Run my tickets on my machine** is on from the start: there is nothing else to turn on. It's the first setting in the machine's settings ("Run tickets given to CoderHelm on this machine when they're assigned to me"), if you ever want tickets back in the cloud.
 
 On a phone, Your machine offers **Send me the link**, which emails you a link that opens the page on your computer.
 
@@ -60,8 +62,8 @@ curl -fsSL https://coderhelm.example.com/runner/install.sh | sh -s -- --server h
 
 **The assignee decides where.** When a run starts:
 
-- If the ticket is assigned to you, your machine is ready and "Run tickets given to CoderHelm on this machine when they're assigned to me" is on, it runs on your machine.
-- If your machine is off or asleep, CoderHelm waits for your team's time (10 minutes by default), then runs it in the cloud. Your team can also choose the cloud at once, or to wait for the machine.
+- If the ticket is assigned to you and your machine is ready, it runs on your machine (unless you turned off **Run my tickets on my machine**).
+- If your machine is asleep or off, what you chose under [When your laptop is off](#when-your-laptop-is-off) decides: the cloud after 10 minutes by default.
 - If it's assigned to someone else, it runs wherever they run their tickets.
 - If nobody is assigned, the repo is kept in the cloud by your team, or local runs are off for your team, it runs in the cloud, as always.
 
@@ -70,6 +72,8 @@ curl -fsSL https://coderhelm.example.com/runner/install.sh | sh -s -- --server h
 Several tickets for one machine wait in line and run one at a time, unless you raise **Tickets at the same time** in the machine's settings. A question from Claude doesn't hold up the line: the machine moves on to the next ticket while the run waits for your answer.
 
 ### What the run page shows
+
+![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
 
 The run page says where each part of a run happened. Planning, the second check and the pull request are always CoderHelm's; the code is written on your machine. **Why here** says why in one line, such as "Assigned to Dana, and her MacBook was online."
 
@@ -91,11 +95,17 @@ Each state says what happened, why, and what you can do. A few of them:
 
 Review comments and failed CI on the pull request are fixed where the run's settings say: on your machine while it's on, if **Fix my PRs on my machine** is set to Always, otherwise in the cloud.
 
-## When your machine is off
+## When your laptop is off
 
-![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
+If your laptop is asleep or off when a ticket is ready, you choose what happens. Change it in one click under **When your laptop is off** on Your machine, or in the machine's settings:
 
-Each machine has its own choice under **When this machine is off**: wait for your team's time then the cloud, the cloud at once, or wait for the machine. Your notification settings add **When my machine is closed**: run in the cloud, hold until the machine is back, or hold until a set time, then the cloud. Your team sets the longest a ticket may wait (16 hours by default), so nothing waits forever.
+| Choice | What happens |
+| --- | --- |
+| **CoderHelm's cloud after 10 minutes** (the default) | CoderHelm waits 10 minutes for the laptop, then runs the ticket in its cloud. Your admin can change the 10 minutes for the team. |
+| **CoderHelm's cloud right away** | The ticket never waits for this machine. |
+| **Wait for the laptop** | Nothing runs until the laptop is back, up to your team's longest wait (16 hours by default), so nothing waits forever. |
+
+Each machine has its own choice. Your notification settings add **When my machine is closed**: run in the cloud, hold until the machine is back, or hold until a set time, then the cloud.
 
 If a machine stops reporting while it holds a run, the run moves to the cloud after the wait and the machine deletes its copy of that run's work. A machine that restarts in the middle of a run doesn't pick it up again: what was left goes to the cloud.
 
@@ -109,9 +119,11 @@ CoderHelm tells you when a plan is ready to approve, a run needs your answer, a 
 
 ## What a run can reach, and what never leaves CoderHelm
 
-A run on your machine works in **its own copy** of the repo, never your checkout, so your uncommitted files stay exactly as they are. It runs under locked-down permissions in Claude Code's sandbox:
+A run on your machine works in **its own copy** of the repo, never your checkout, so your uncommitted files stay exactly as they are. Claude Code runs it with a fixed safety profile built into the runner, in Claude Code's sandbox. Your team can narrow the profile, never widen it:
 
-- It can't reach the network, read outside its copy, or read your SSH, AWS or `.env` files.
+- It reaches only package registries, GitHub for reading, and the hosts your team adds. It can't use `curl`, `wget`, `gh`, `ssh` or `sudo`.
+- It can't read outside its copy, or read your SSH, AWS or `.env` files.
+- It loads no personal MCP servers or plugins, and no hooks or Claude settings from the repo.
 - It can't push to GitHub. Your machine sends the work to CoderHelm, which checks it again in a clean copy and pushes it as CoderHelm's GitHub App, with you as the author.
 - Through CoderHelm, with your own permissions, it can read the app map, code search, your team's knowledge, your team's rules and the plan.
 

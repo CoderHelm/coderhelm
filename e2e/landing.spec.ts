@@ -21,7 +21,7 @@ for (const width of widths) {
         "Rewards: more budget for what delivers",
         "You decide what it spends",
         "From ticket to pull request",
-        "Your tickets, coded by your own Claude, on your machine",
+        "Your tickets, coded by your own Claude, on your own machine",
         "An example pull request",
         "After the pull request opens",
         "Run it in your own AWS account",

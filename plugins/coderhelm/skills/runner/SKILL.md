@@ -18,7 +18,7 @@ The argument is `$ARGUMENTS`.
    curl -fsSL https://coderhelm.com/install | sh -s -- --no-setup
    ```
 
-   It installs only signed releases of the CoderHelm runner from GitHub, after checking the signature and the checksum, into `~/.coderhelm/bin`. On a self-hosted install, use the address the person's Your machine page shows, `https://<their CoderHelm address>/runner/install.sh`, with `--server https://<their CoderHelm address>`.
+   It installs only signed releases of the CoderHelm runner from GitHub, after checking the signature and the checksum, into `~/.coderhelm/bin`. If the person prefers Homebrew, the same runner installs with `brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm` (Homebrew asks to trust a tap before it installs from it); then the setup command is `coderhelm setup`. On a self-hosted install, use the address the person's Your machine page shows, `https://<their CoderHelm address>/runner/install.sh`, with `--server https://<their CoderHelm address>`.
 3. Then tell the person to run `~/.coderhelm/bin/coderhelm setup` themselves in a terminal. Setup opens a browser page with four digits to check against the terminal, and one Claude sign in for CoderHelm runs. Both need the person, so don't run setup for them.
 4. When they're done, their Your machine page in CoderHelm says "Connected".
 

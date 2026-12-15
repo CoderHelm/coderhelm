@@ -7,7 +7,7 @@
 // page's only motion, and it stops with reduced motion.
 
 import { useState, type ReactNode } from "react";
-import { BoxIcon, CheckIcon, ClockIcon, CloudIcon, FolderIcon, GaugeIcon, LaptopIcon, LockIcon, PlayIcon, TerminalIcon } from "../icons";
+import { BoxIcon, CheckIcon, CloudIcon, FolderIcon, GaugeIcon, GlobeIcon, LaptopIcon, LockIcon, PlayIcon, TerminalIcon } from "../icons";
 import { buttonClass, focusRing } from "../ui";
 import { installCommands, type Os } from "@/lib/local-runs";
 import { CopyLine, Ico, LiveDot, Pill, WhereChip } from "./parts";
@@ -186,10 +186,10 @@ function Preview() {
 }
 
 const GETS: { icon: ReactNode; title: string; sub: string }[] = [
-  { icon: <ClockIcon />, title: "No 15 minute limit", sub: "Long builds and test suites run to the end." },
   { icon: <TerminalIcon />, title: "Your real toolchain", sub: "Your installed tools and warm caches." },
   { icon: <BoxIcon />, title: "Local services", sub: "docker compose and friends, if you allow them." },
-  { icon: <GaugeIcon />, title: "Your Claude plan", sub: "Your plan's limits, not the team's budget." },
+  { icon: <GaugeIcon />, title: "Your Claude plan", sub: "Your own plan's tokens, not the team's." },
+  { icon: <GlobeIcon />, title: "Your company network", sub: "Internal hosts your team allows, such as a private registry." },
 ];
 
 /** What you get from a run on your own machine. */
@@ -215,7 +215,7 @@ export function WhatYouGet() {
 /** The trade-offs, said plainly. */
 export function GoodToKnow({ minutes }: { minutes: number | undefined }) {
   const items: { icon: ReactNode; text: string }[] = [
-    { icon: <CloudIcon />, text: minutes ? `Your laptop has to be awake. Asleep for ${minutes} minutes, and CoderHelm's cloud carries on.` : "Your laptop has to be awake. Your team waits for it to come back." },
+    { icon: <CloudIcon />, text: `If your laptop is asleep or off, you choose what happens: CoderHelm's cloud takes over after ${minutes ?? 10} minutes (the default), it starts right away in the cloud, or it waits for your laptop.` },
     { icon: <FolderIcon />, text: "Runs use their own copy of each repo. Your files are never touched." },
     { icon: <LockIcon />, text: "Keys, live databases and log connections stay on CoderHelm. Nothing new reaches your laptop." },
     { icon: <PlayIcon />, text: "Nothing starts by itself. A run starts only when someone gives a ticket to CoderHelm or adds the label." },

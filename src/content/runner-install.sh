@@ -230,7 +230,7 @@ main() {
     say "  macOS:  brew install cosign"
     say "  Linux:  https://docs.sigstore.dev/cosign/system_config/installation/"
     say "Or install the runner with Homebrew, which checks it for you:"
-    say "  brew install coderhelm/tap/coderhelm && coderhelm setup"
+    say "  brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm && coderhelm setup"
     fail "not installing an unverified runner."
   fi
 

@@ -30,6 +30,19 @@ test("install: the status line flips from waiting to connected by itself", async
   await expect(page.getByTestId("control-centre")).toBeVisible();
 });
 
+test("control centre: when your laptop is off is a choice, the default first, changed in one click", async ({ page }) => {
+  const db = await mockLocal(page);
+  await page.goto("/machine");
+  const off = page.getByTestId("machine-when-off");
+  await expect(off).toContainText("When your laptop is off");
+  await expect(off.getByRole("radio", { name: /CoderHelm's cloud after 10 minutes/ })).toBeChecked();
+  await off.getByRole("radio", { name: /CoderHelm's cloud right away/ }).check();
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { machine_offline?: Record<string, string> }).machine_offline?.dev_mac)).toEqual(["cloud_now"]);
+  await expect(off.getByRole("radio", { name: /CoderHelm's cloud right away/ })).toBeChecked();
+  // The install page's notes say it's a choice, not a rule.
+  await expect(page.getByText("has to be awake")).toHaveCount(0);
+});
+
 test("control centre: the machine, what runs now, the queue, recent runs and Pause", async ({ page }) => {
   const db = await mockLocal(page);
   await page.goto("/machine");

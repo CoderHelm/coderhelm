@@ -70,7 +70,7 @@ On a self-hosted install, use your own address in each of these instead of `http
 
 ## The Claude Code plugin
 
-The plugin is CoderHelm's server for Claude Code with what makes it quicker to use: skills that call the right tools in the right order, two read-only helpers, and the runner that runs your tickets on your own machine. Add the marketplace once, then install the plugin:
+The plugin is CoderHelm's server for Claude Code with what makes it quicker to use: skills that call the right tools in the right order, two read-only helpers, and the runner that runs your tickets on your own machine ([Run on your machine](/run-on-your-machine)). Add the marketplace once, then install the plugin:
 
 ```text
 /plugin marketplace add CoderHelm/coderhelm
@@ -88,7 +88,7 @@ Then run `/mcp`, choose CoderHelm and sign in, as above.
 | `/coderhelm:handoff` | Hands the ticket to CoderHelm, which plans it, codes it and opens the pull request. |
 | `/coderhelm:rule` | Keeps a rule you state for every CoderHelm agent, from the next run. |
 | `/coderhelm:map` | Used by Claude by itself when it touches shared code: what a file or endpoint reaches across your repositories. |
-| `/coderhelm:runner` | `install` sets your machine up to run your tickets; `status` says what it runs now. |
+| `/coderhelm:runner` | `install` sets your machine up to run your tickets ([Run on your machine](/run-on-your-machine)); `status` says what it runs now. |
 
 The helpers `coderhelm-planner` and `coderhelm-explainer` read your code and CoderHelm's maps and never change a file.
 
