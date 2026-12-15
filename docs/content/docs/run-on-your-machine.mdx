@@ -147,8 +147,6 @@ A notification never approves or answers anything by itself; it opens the page w
 
 On a Mac, a click opens the run when the CoderHelm notification helper or `terminal-notifier` is installed; with neither, notifications still show, without the click. On Linux, CoderHelm uses `notify-send` from your desktop session.
 
-![Notifications: each channel's last delivery with Send a test, which moments go to desktop, email or the digest, quiet hours with a time zone, and the daily digest](/images/local-runs/notifications.png)
-
 ## What a run can reach, and what never leaves CoderHelm
 
 A run on your machine works in **its own copy** of the repo, never your checkout, so your uncommitted files stay exactly as they are. Claude Code runs it with a fixed safety profile built into the runner, in Claude Code's sandbox. Your team can narrow the profile, never widen it:
