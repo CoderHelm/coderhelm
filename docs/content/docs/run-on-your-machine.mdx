@@ -123,7 +123,7 @@ A run on your machine works in **its own copy** of the repo, never your checkout
 
 - It reaches only package registries, GitHub for reading, and the hosts your team adds. It can't use `curl`, `wget`, `gh`, `ssh` or `sudo`.
 - It can't read outside its copy, or read your SSH, AWS or `.env` files.
-- It loads no personal MCP servers or plugins, and no hooks or Claude settings from the repo.
+- It loads none of your own Claude setup unless you turn an item on under **Use my setup** (below), and never your hooks or Claude settings, or the repo's.
 - It can't push to GitHub. Your machine sends the work to CoderHelm, which checks it again in a clean copy and pushes it as CoderHelm's GitHub App, with you as the author.
 - Through CoderHelm, with your own permissions, it can read the app map, code search, your team's knowledge, your team's rules and the plan.
 
@@ -132,6 +132,36 @@ A run on your machine works in **its own copy** of the repo, never your checkout
 **What your machine sends CoderHelm:** short progress summaries built from what Claude does (task done, files edited, test counts, tokens used), never Claude's own words, and the change itself. Claude sessions are never saved: when a run ends, nothing of the session is left on your machine or sent anywhere.
 
 Commands a run may use beyond the repo's own (such as `docker compose up`) are off. You can allow a command in the machine's settings before a run, only from the shapes your team permits; a blocked action can't be approved from the run page.
+
+## Review before upload
+
+With **Review my change before it uploads** on (the default when your team has local runs), your machine reviews each change before it sends it. A second, short Claude session reads the change against the team's review rules and review lessons. It can read files and run `git diff` and `git show`, and nothing else: it can't edit anything. The rules always come from CoderHelm, never from the branch, so a change can't rewrite the rules it is reviewed by.
+
+Claude then fixes the notes it agrees with and says why it left the rest. The run page shows each note in **Local review**, fixed or left and why, and the tokens the review used on your Claude plan. The pull request says, for example, "Reviewed on Dana's machine before upload: 3 notes, 1 fixed."
+
+![The local review on the run page: three notes, one fixed by the run, two left with their file, line and severity](/images/local-runs/local-review.png)
+
+The local review is advice. It never approves or blocks anything: CoderHelm's reviewer still reviews the pull request, and it is shown the local notes so it doesn't repeat what was already fixed. Local notes are never scored by Learning. CoderHelm only counts how many of its reviewer's findings the local review had already caught, to tell whether the review is worth its tokens. Turn it off in the machine's settings if you'd rather not spend them.
+
+## Use my setup
+
+Runs on your machine use a locked copy of Claude Code. **Use my setup**, in the machine's settings, lets runs of one repo on one machine use parts of your own Claude setup, one switch each. Everything is off until you turn it on, and only within what your team allows.
+
+![Use my setup: skills and helper agents, MCP servers with their read-only tools, and CLAUDE.md, toolchains and company hosts, each with its own switch](/images/local-runs/use-my-setup.png)
+
+What you can turn on:
+
+- **Skills**, from `~/.claude/skills` or your plugins. Before every run the runner checks each one again and leaves it out if it runs shell commands when it loads, has hooks, or asks for tools the run doesn't have. Its scripts come only if you allow them and each starts with a command runs may use.
+- **Helper agents**, without their own permission mode, MCP servers or hooks, and with only the run's tools.
+- **MCP servers** on your team's list, and of those only the tools their authors mark as read only. Every other tool of the server is denied by name. A remote server needs a sign in for CoderHelm runs first: the settings page shows the command.
+- **Your CLAUDE.md**. Claude reads it before your team's rules, which come last and win.
+- **Toolchains**: the runner runs `mise install` for the repo before Claude starts.
+- **Hosts on your company network**, only the ones your team lists.
+- **Your auto memory**, read only, when your team allows it. Off by default.
+
+**Never used, whatever you turn on:** your hooks, your shell profile, `.env` files, and cloud or GitHub credentials. Hooks and plugins run outside Claude's sandbox and credentials are your whole access, so a run steered by ticket text must never reach them.
+
+Your choices are per machine and per repo: a run on your other machine uses that machine's choices. A run that used your setup says so on its page (**From Dana's setup**) and in the pull request, by name only, never the contents. CoderHelm's reviewer and any later round in the cloud are told what they don't have, so they don't try to repeat it. If an item changed since you turned it on, the run uses it only if it passes the check again, and the run page says so. Turning an item off takes effect at the next round.
 
 ## For admins
 
@@ -143,6 +173,8 @@ Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed f
 - **Sessions, fixes and versions**: whether repo copies are kept between runs, whether fix rounds may run on machines, and the lowest Claude Code and runner versions. A machine below them gets no tickets, and its owner sees the one line that fixes it.
 - **Isolation**: Claude Code's sandbox. A container on the machine isn't available yet; a team that chooses it keeps its runs in the cloud.
 - **Commands people may allow**: the command shapes people can turn on for their own machines.
+- **Review each change on the machine before it uploads**: on by default; each person can turn it off.
+- **People's own setup**: off until you turn it on. Choose which kinds people may pick (skills, helper agents, read-only MCP tools, CLAUDE.md, toolchain installs, auto memory), the MCP servers they may use, and the hosts on your company network runs may reach. Only tools marked read only are ever offered.
 - **Machines**: every machine on the team with its version, whether it's ready, when it was last seen and what it runs. **Remove machine** stops it at once.
 - **Pause all local runs** stops runs on every machine at once. New tickets run in the cloud, and runs in progress move there from their last work.
 

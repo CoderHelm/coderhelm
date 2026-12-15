@@ -9,6 +9,7 @@
 // own name where it helps, "runner" only in setup and admin.
 
 import type { Me, RunLocal, ProgressEvent } from "./local-runs";
+import type { LocalReview, SetupUsed } from "./own-setup";
 
 /** Where a part of a run happens. */
 export type Place = "local" | "cloud";
@@ -131,6 +132,10 @@ export interface LocalRunDetail {
   refused?: { path?: string; line?: number; message: string }[];
   /** "Checked on {person}'s machine only" when the server couldn't re-run a step. */
   trust?: "verified" | "machine_only" | null;
+  /** The local self-review before upload (advisory), from the round's evidence. */
+  local_review?: LocalReview | null;
+  /** What the run used of the person's own setup, from the round's evidence. */
+  setup_used?: SetupUsed | null;
 }
 
 export type OutcomeTone = "live" | "queued" | "waiting" | "danger" | "success" | "merged" | "neutral" | "attention";
@@ -840,6 +845,26 @@ function activityOf(events: ProgressEvent[]): string | undefined {
  * run (nobody assigned, CoderHelm assigned, or off for the team, and it never
  * ran on a machine).
  */
+const USED_DEFAULT: SetupUsed = { skills: [], agents: [], mcp: [], private_hosts: [], claude_md: false, auto_memory: false, toolchain_install: false, dropped: [] };
+
+type ItemOf = { kind?: string; local_review?: LocalReview; setup_used?: Partial<SetupUsed> };
+
+/** The newest round's local review and setup from a run's evidence (any shape the server sent; absent parts are null). */
+export function ownFromLocal(l: unknown): { local_review: LocalReview | null; setup_used: SetupUsed | null } {
+  const rounds = ((l as { evidence?: { round?: number; items?: { item?: ItemOf }[] }[] })?.evidence ?? []).slice();
+  rounds.sort((a, b) => (b.round ?? 0) - (a.round ?? 0));
+  let review: LocalReview | null = null;
+  let used: SetupUsed | null = null;
+  for (const r of rounds) {
+    for (const it of r.items ?? []) {
+      const i = it.item;
+      if (!review && i?.kind === "local_review" && i.local_review) review = { ...i.local_review, findings: i.local_review.findings ?? [], fixed: i.local_review.fixed ?? [] };
+      if (!used && i?.kind === "setup_used" && i.setup_used) used = { ...USED_DEFAULT, ...i.setup_used };
+    }
+  }
+  return { local_review: review, setup_used: used };
+}
+
 export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "team"> | null, now: number = Date.now()): LocalRunDetail | null {
   const ranLocal = l.executor === "local" || l.rounds.some((r) => r.executor === "local") || l.progress.length > 0;
   if (!ranLocal && (l.route_reason === "unassigned" || l.route_reason === "coderhelm_assignee" || l.route_reason === "local_runs_off")) return null;
@@ -971,5 +996,6 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     refused: l.gate.filter((g) => g.code !== "out_of_scope").map((g) => ({ path: g.path, line: g.line, message: g.message })),
     trust: l.trust === "verified_on_coderhelm" ? "verified" : l.trust === "checked_on_machine_only" ? "machine_only" : null,
     moved_at: l.rounds.find((r) => r.executor === "cloud" && r.started_at)?.started_at,
+    ...ownFromLocal(l),
   };
 }

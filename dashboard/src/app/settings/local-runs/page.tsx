@@ -28,6 +28,8 @@ import { buttonClass, focusRing, inputClass, linkButton } from "@/components/ui"
 import { useCan } from "@/hooks/use-can";
 import { ApiError } from "@/lib/api";
 import { authWord, localApi, osWord, readinessLine, type AuthKind, type LocalRunsPolicy, type Machine } from "@/lib/local-runs";
+import { SETUP_POLICY_DEFAULT } from "@/lib/own-setup";
+import { OwnSetupAdmin } from "./own-setup-section";
 
 export default function LocalRunsSettingsGuarded() {
   return (
@@ -61,6 +63,8 @@ const DEFAULT: LocalRunsPolicy = {
   stall_minutes: 15,
   isolation: "sandbox",
   allowable_commands: [],
+  local_review: true,
+  own_setup: SETUP_POLICY_DEFAULT,
 };
 
 const AUTH: AuthKind[] = ["org_plan", "api_key", "cloud_provider", "personal_plan"];
@@ -347,6 +351,7 @@ function LocalRunsSettings() {
               <Select id={ids.inputId} aria-labelledby={ids.labelId} disabled={!edit} value={p.fix_rounds} onChange={(v) => form.set("fix_rounds", v)} options={[{ value: "local_ok", label: "Allowed" }, { value: "cloud_only", label: "Cloud only" }]} />
             )}
           />
+          <Toggle label="Review each change on the machine before it uploads" help="The person's own Claude reviews the change with the team's review rules, then fixes what it agrees with. Advisory: it never approves or blocks, and each person can turn it off." on={p.local_review !== false} edit={edit} dirty={form.isDirty("local_review")} onChange={(v) => form.set("local_review", v)} />
           <SettingsRow
             label="Lowest Claude Code version"
             help="Machines below this get no tickets, and their owners see the one line that fixes it. Empty: any."
@@ -376,6 +381,8 @@ function LocalRunsSettings() {
           ))}
           {edit && <AddCommand onAdd={(c) => form.set("allowable_commands", [...(p.allowable_commands ?? []), c])} />}
         </SettingsSection>
+
+        <OwnSetupAdmin value={p.own_setup} edit={edit} dirty={form.isDirty("own_setup")} onChange={(v) => form.set("own_setup", v)} />
 
         <Radios
           id="isolation"

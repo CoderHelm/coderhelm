@@ -16,6 +16,7 @@ import {
   MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, ThumbsDownIcon, ThumbsUpIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
 } from "@/components/icons";
 import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
+import { LocalReviewPanel, SideFromSetup } from "@/components/local/own-setup-run";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type Me, type Where } from "@/lib/local-runs";
@@ -622,6 +623,7 @@ export function LocalOverview({ detail: d, top, files, bottom }: { detail: Local
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <Stages stages={v.stages} why={v.whyHere} />
+          {d.local_review && <LocalReviewPanel review={d.local_review} machine={d.machine?.name ?? `${d.assignee.first}'s machine`} first={d.assignee.first} />}
           {v.progress && (
             <div className="min-w-0 max-sm:order-first">
               <Progress d={d} v={v} />
@@ -641,6 +643,7 @@ export function LocalOverview({ detail: d, top, files, bottom }: { detail: Local
         <div className="min-w-0 space-y-6">
           {v.side.where && <SideWhere d={d} v={v} />}
           {v.side.reach && <SideReach who={d.assignee.first} />}
+          {d.setup_used && <SideFromSetup used={d.setup_used} first={d.assignee.first} />}
           {v.side.gains && <SideGains d={d} />}
           {d.state === "finished" && <Callout variant="neutral" title="Written on a person's machine" live={false}><p className="text-fg-secondary">The pull request says so in its first line, and its review follows the team&rsquo;s own rules for {d.assignee.first}&rsquo;s changes.</p></Callout>}
         </div>

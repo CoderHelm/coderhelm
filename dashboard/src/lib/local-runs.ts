@@ -11,6 +11,7 @@
 
 import { ApiError, request } from "./api";
 import { apiOrigin } from "./runtime-config";
+import type { RepoSetup, SetupInventory, SetupPolicy } from "./own-setup";
 
 export type { LocalRunDetail, LocalRunState, LocalEvent, Place } from "./local-run-view";
 
@@ -68,6 +69,8 @@ export interface Machine {
   last_seen: string;
   running: RunRef[];
   created_at: string;
+  /** What of the person's own Claude setup this machine has (theirs only; names and descriptions). */
+  setup?: SetupInventory | null;
 }
 
 export type FixChoice = "always" | "while_active" | "never";
@@ -90,6 +93,10 @@ export interface PersonSettings {
   allowed_commands?: Record<string, AllowedCommand[]>;
   /** which machine gets new tickets: the one used last, or these in order. */
   preferred_machine?: { pick: "last_used" } | { pick: "in_order"; order: string[] };
+  /** "Review my change before it uploads": on unless turned off. */
+  local_review?: boolean;
+  /** "Use my setup": device_id, then repo, to what runs may use. */
+  setup?: Record<string, Record<string, RepoSetup>>;
 }
 
 /** A command shape the team permits, for a repo or every repo ("" or "*"). */
@@ -198,6 +205,10 @@ export interface LocalRunsPolicy {
   isolation?: "sandbox" | "container";
   /** The command shapes people may allow on their machines; they bound each person's allowed_commands. */
   allowable_commands?: AllowableCommand[];
+  /** The local self-review before upload; on by default. Advisory. */
+  local_review?: boolean;
+  /** "People's own setup": off until an admin turns it on. */
+  own_setup?: SetupPolicy;
 }
 
 export type Executor = "cloud" | "local";
