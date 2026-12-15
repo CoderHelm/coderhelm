@@ -14,12 +14,13 @@ import { Callout } from "@/components/callout";
 import { Chip, StatusDot, formatDate } from "@/components/list";
 import { CheckIcon, ChevronRightIcon, WarningIcon } from "@/components/icons";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
-import { usePluginsFlag } from "@/hooks/use-plugins-flag";
+import { useCan } from "@/hooks/use-can";
 import { autoOutcome, outcomeWords, plural, setByWords, shortRepo, valueWords, type AutoOutcome, type PlanItem, type RepoResult, type RunRepo, type SetupRun } from "@/lib/setup";
 import { EvidenceList, SourceTag } from "../parts";
 
 export function AuditUndo({ run, changed, onUndo, busy }: { run: SetupRun; changed: number; onUndo: () => void; busy: boolean }) {
-  const pluginsOn = usePluginsFlag() === "on";
+  // The audit log needs only its permission, whatever the plugins flag.
+  const canAudit = useCan().can("plugins.audit");
   const [confirm, setConfirm] = useState(false);
   const ref = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => {
@@ -34,7 +35,7 @@ export function AuditUndo({ run, changed, onUndo, busy }: { run: SetupRun; chang
           </span>
           <span className="text-fg">Saved to the audit log</span> as &ldquo;Setup run {formatDate(run.created_at)}
           {run.by ? ` by ${run.by}` : ""}&rdquo;.{" "}
-          {pluginsOn && (
+          {canAudit && (
             <Link href="/audit" className={`${linkButton} !text-sm`}>
               Open the audit log
             </Link>

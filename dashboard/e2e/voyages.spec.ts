@@ -111,7 +111,7 @@ test.describe("the list", () => {
     await axe(page);
   });
 
-  test("Voyages is in the menu under Navigator, and ⌘K finds it by project and epic", async ({ page }) => {
+  test("Voyages is in the menu's Work group after Plans, and ⌘K finds it by project and epic", async ({ page }) => {
     await mockVoyages(page);
     await page.goto("/voyages");
     const nav = page.getByTestId("main-nav");
@@ -120,9 +120,11 @@ test.describe("the list", () => {
     await expect
       .poll(async () => {
         const labels = (await nav.getByRole("link").allInnerTexts()).map((l) => l.trim());
-        return labels[labels.indexOf("Navigator") + 1];
+        return labels[labels.indexOf("Plans") + 1];
       })
       .toBe("Voyages");
+    // It sits in the Work group, with runs, pull requests and plans.
+    await expect(nav.getByTestId("nav-group-work").getByRole("link", { name: "Voyages" })).toBeVisible();
     for (const word of ["project", "epic", "voyage"]) {
       await page.keyboard.press("Control+k");
       const palette = page.getByRole("dialog", { name: "Search and commands" });

@@ -113,10 +113,10 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/plugins/review": { label: "Review", parent: "/plugins", tab: "Drafts waiting for review", description: "Plugin drafts waiting for someone to review and approve them." },
   "/plugins/draft": { label: "Draft", parent: "/plugins/review", detail: true, description: "One plugin draft: what it would add and the changes waiting for approval." },
   "/plugins/runs": { label: "Plugin run", parent: "/plugins", detail: true, description: "One plugin run: what it was asked to do and what it returned." },
-  "/audit": { label: "Audit log", description: "Every plugin step in one place: who started it, each tool it used, who approved it and what happened." },
+  "/audit": { label: "Audit log", description: "What happened on the team and who did it: plugin steps, local runs, agent decisions, setup runs and billing." },
 
   "/settings": { label: "Settings", description: "Settings for your team: members, repositories, integrations, models, security and more." },
-  "/settings/notifications": { label: "Notifications", parent: "/settings", description: "Choose which emails CoderHelm sends you. These settings are yours alone." },
+  "/settings/notifications": { label: "Notifications", parent: "/settings", description: "Where and when CoderHelm tells you about your runs, each channel's last delivery, quiet hours, the daily digest, and which emails you get. Yours alone." },
   "/settings/security": { label: "Security", parent: "/settings", description: "Your password and two step sign in: change them, and see how you sign in to this team." },
   "/settings/team": { label: "Members and roles", parent: "/settings", description: "Who is on the team, their roles and what each role may do." },
   "/settings/connected-apps": { label: "AI tools", parent: "/knowledge", description: "The AI tools you connected to CoderHelm, such as Claude, Cursor and VS Code: this page moved to AI tools." },

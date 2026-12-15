@@ -1,8 +1,8 @@
 "use client";
 
-// One machine's settings: whether it runs your tickets, which repos, what
-// happens when it's off, the commands you allow on it, and which machine
-// gets new tickets. Each change saves at once, with the version it read, so
+// One machine's settings: where follow-ups on your runs go and what happens
+// when this machine is off, whether it runs your tickets, which repos, the
+// commands you allow on it, and which machine gets new tickets. Each change saves at once, with the version it read, so
 // two tabs never overwrite each other.
 
 import Link from "next/link";
@@ -21,7 +21,10 @@ import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { Time } from "@/components/list/time";
 import { ApiError } from "@/lib/api";
-import { localApi, mainMachine, type Fallback, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
+import { MachineServicesSection } from "./services-section";
+import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
+import { MachineDataSection } from "./data-section";
+import { OwnSetupSection } from "./own-setup-section";
 
 export default function MachineSettingsPage() {
   return (
@@ -112,6 +115,11 @@ function Inner() {
     });
   const commandsOn = commands.some((c) => c.on);
   const pick = s.preferred_machine?.pick ?? "last_used";
+  const followUps: FollowUps = s.follow_ups ?? "origin";
+  const followHelp =
+    followUps === "any_machine" ? "CI failures, review findings, @coderhelm asks and new plans go to whichever of your machines is on."
+      : followUps === "cloud" ? "CI failures, review findings, @coderhelm asks and new plans run in CoderHelm's cloud."
+      : "CI failures, review findings, @coderhelm asks and new plans go to the machine the run started on.";
   const allRepos = Array.from(new Set([...machine.repos.map((r) => r.repo), ...s.repos]));
   const teamOff = (repo: string) => !!policy && policy.repos.length > 0 && !policy.repos.some((r) => r.toLowerCase() === repo.toLowerCase());
   const verb = machine.os === "macos" ? "Mac" : "machine";
@@ -150,6 +158,37 @@ function Inner() {
       />
 
       <div className="mt-6 max-w-4xl space-y-10">
+        <SettingsSection id="follow-through" title="Follow-through" description="Where the work on a pull request runs after it opens.">
+          <SettingsRow
+            label="Follow-ups on my runs"
+            help={followHelp}
+            testId="setting-follow-ups"
+            control={(ids) => (
+              <Select
+                id={ids.inputId}
+                aria-labelledby={ids.labelId}
+                value={followUps}
+                onChange={(v) => set({ follow_ups: v as FollowUps }, "Follow-ups on my runs")}
+                options={[{ value: "origin", label: "Where the run started" }, { value: "any_machine", label: "Any of my machines" }, { value: "cloud", label: "Always the cloud" }]}
+              />
+            )}
+          />
+          <SettingsRow
+            label="When that machine is off"
+            help={`Your choice for this machine. Merge conflicts and reruns always stay on CoderHelm.${offline === "wait" && policy ? ` It waits ${policy.max_hold_hours} hours at most.` : ""}`}
+            testId="setting-when-off"
+            control={(ids) => (
+              <Select
+                id={ids.inputId}
+                aria-labelledby={ids.labelId}
+                value={offline}
+                onChange={(v) => set({ machine_offline: { ...(s.machine_offline ?? {}), [machine.device_id]: v as Fallback } }, "When this machine is off")}
+                options={[{ value: "wait_then_cloud", label: `Wait ${minutes} min, then cloud` }, { value: "cloud_now", label: "Cloud at once" }, { value: "wait", label: "Wait for it" }]}
+              />
+            )}
+          />
+        </SettingsSection>
+
         <SettingsSection id="tickets" title="Your tickets">
           <Row label={`Run tickets given to CoderHelm on this ${verb} when they're assigned to me`} help="A run starts only when someone adds the CoderHelm label or gives the ticket to CoderHelm. Assigning a ticket never starts anything; it only decides where the run goes." on={s.on !== false} onChange={(v) => set({ on: v }, "Run my tickets")} testId="setting-on" />
           <Row label="Ask before each start" help="A notification asks first. No answer in 2 minutes, and the ticket goes where your offline choice says." on={!!s.ask_before_start} onChange={(v) => set({ ask_before_start: v }, "Ask before each start")} />
@@ -166,6 +205,15 @@ function Inner() {
             help="Review comments and CI fixes for your local runs. Never sends them to CoderHelm's cloud."
             control={(ids) => (
               <Select id={ids.inputId} aria-labelledby={ids.labelId} value={s.fixes === "never" ? "never" : "always"} onChange={(v) => set({ fixes: v }, "Fix rounds")} options={[{ value: "always", label: "Always" }, { value: "never", label: "Never" }]} />
+            )}
+          />
+          <SettingsRow
+            layout="toggle"
+            label="Review my change before it uploads"
+            help={policy && policy.local_review === false ? "Your team turned this off." : "Your Claude reviews the change with the team's review rules before it uploads. Its notes are advisory and use your plan."}
+            testId="setting-local-review"
+            control={(ids) => (
+              <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={s.local_review !== false && policy?.local_review !== false} disabled={policy?.local_review === false || saving} onChange={(v) => set({ local_review: v }, "Review before upload")} />
             )}
           />
           <SettingsRow
@@ -197,18 +245,6 @@ function Inner() {
             );
           })}
         </SettingsSection>
-
-        <Radios
-          id="when-off"
-          title="When this machine is off"
-          value={offline}
-          onChange={(v) => set({ machine_offline: { ...(s.machine_offline ?? {}), [machine.device_id]: v } }, "When this machine is off")}
-          options={[
-            { value: "wait_then_cloud", label: `Wait ${minutes} minutes, then run in CoderHelm's cloud`, help: policy?.fallback === "wait_then_cloud" ? "Your team's default. Good for a laptop that naps." : "Good for a laptop that naps." },
-            { value: "cloud_now", label: "Run in CoderHelm's cloud at once", help: "Never waits for this machine." },
-            { value: "wait", label: "Wait for this machine", help: `Nothing runs until it's back${policy ? `, for at most ${policy.max_hold_hours} hours` : ""}.` },
-          ]}
-        />
 
         <SettingsSection id="commands" title="Your own commands">
           <SettingsRow
@@ -245,6 +281,26 @@ function Inner() {
             )}
           </SettingsRow>
         </SettingsSection>
+
+        <MachineServicesSection
+          machine={machine}
+          repos={allRepos.filter((r) => !teamOff(r))}
+          mine={s.services?.[machine.device_id] ?? []}
+          team={policy?.services}
+          machineWord={verb}
+          saving={saving}
+          onChange={(next, what) => set({ services: { ...(s.services ?? {}), [machine.device_id]: next } }, what)}
+        />
+
+        <MachineDataSection
+          team={me.team.data}
+          on={!!s.my_dev_database?.[machine.device_id]}
+          machineWord={verb}
+          saving={saving}
+          onChange={(v) => set({ my_dev_database: { ...(s.my_dev_database ?? {}), [machine.device_id]: v } }, "My own dev database")}
+        />
+
+        <OwnSetupSection machine={machine} settings={s} policy={policy} repos={allRepos.filter((r) => !teamOff(r))} saving={saving} onSave={(next, what) => void save(next, what)} />
 
         {machines.length > 1 && (
           <Radios

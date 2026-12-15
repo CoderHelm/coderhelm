@@ -22,6 +22,12 @@ export const localRunsData: Handler = ({ method, path }) => {
       settings: { ...(m.settings as object), repos: [REPO], allowed_commands: { dev_mac: [{ shape: TOKEN, repo: REPO, note: TITLE, on: true }] } },
     };
   }
+  if (path === "/api/local-runs/plan") {
+    return {
+      run_id: "run_412", ticket: "ENG-142", repo: REPO, plan_version: TOKEN, summary: TITLE, rationale: TITLE,
+      deviations: [{ round: 1, task: TOKEN, change: `${TITLE} ${TOKEN}`, why: TOKEN, plan_version: TOKEN, at: "2026-01-14T10:00:00Z" }],
+    };
+  }
   if (path === "/api/local-runs/policy") return policy({ repos: [REPO], allowable_commands: [{ shape: TOKEN, repo: REPO, note: TITLE }] });
   if (path === "/api/local-runs/machines") return [wide(machine({ state: "not_ready", readiness: ["claude_too_old"] })), wide(machine({ device_id: "dev_2", state: "paused" }))];
   if (path.startsWith("/api/local-runs/enrol/")) {
@@ -39,7 +45,12 @@ export const localRunsData: Handler = ({ method, path }) => {
   }
   if (path === "/api/local-runs/notifications") {
     const row = { desktop: true, push: true, email: false, digest: false };
-    return { grid: { plan_ready: row, needs_answer: row, started: row, pr_ready: row, fixed: row, limit: row, failed: row }, quiet: { on: true, from: "19:00", to: "08:30", urgent_through: false }, digest: { on: true, at: "08:30" }, closed: "cloud", max_hold_hours: 16, time_zone: "America/New_York", version: 1 };
+    const moments = ["plan_ready", "needs_answer", "ask_start", "started", "pr_ready", "review_findings", "ci_failed", "fixed", "machine_off", "limit", "moved_to_cloud", "failed"];
+    return { grid: Object.fromEntries(moments.map((m) => [m, row])), quiet: { on: true, from: "19:00", to: "08:30", urgent_through: false }, digest: { on: true, at: "08:30" }, time_zone: "America/New_York", version: 1 };
+  }
+  if (path === "/api/local-runs/push/key") return { available: true, public_key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" };
+  if (path === "/api/local-runs/notifications/health") {
+    return { channels: [{ channel: "desktop", target: NAME, state: "failed", last_fail_reason: TOKEN, last_fail_at: "2026-01-14T10:10:00Z" }, { channel: "push", target: TITLE, state: "delivered", last_ok_what: TITLE, last_ok_at: "2026-01-14T10:10:00Z" }, { channel: "email", target: TITLE, state: "delivered", last_ok_what: TITLE, last_ok_at: "2026-01-14T10:10:00Z" }] };
   }
   if (/^\/api\/runs\/[^/]+\/local$/.test(path)) return { ...runLocal(), machine_name: NAME, person_name: TITLE };
   return undefined;

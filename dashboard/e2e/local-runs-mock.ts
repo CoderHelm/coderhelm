@@ -100,6 +100,24 @@ export function progress(done: number, current: number | null, last = 0) {
   return out;
 }
 
+/** The run page's "Where follow-ups run" card for ACME-412, started on Dana's MacBook. */
+export function follow(over: Record<string, unknown> = {}) {
+  return {
+    goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "ready",
+    if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30,
+    pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, run_choice: "", pending: null, can_act: true,
+    ...over,
+  };
+}
+
+/** A round that finished on the machine an hour ago: every task done. */
+export function finishedProgress() {
+  const out: Record<string, unknown>[] = [ev(1, 90, "started", { claude_version: "2.4.0", model: "claude", only_coderhelm_mcp: true })];
+  for (let i = 1; i <= 5; i++) out.push(ev(i + 1, 90 - i * 8, "plan_task", { task_id: String(i), status: "done" }));
+  out.push(ev(7, 48, "usage", { input_tokens: 52_000, output_tokens: 20_000, turns: 31, minutes: 47 }));
+  return out;
+}
+
 export function runLocal(over: Record<string, unknown> = {}) {
   return {
     run_id: "run_412", executor: "local", route_reason: "assignee_runner", state: "running", person_name: "Dana Ortiz", machine_name: "Dana's MacBook",
@@ -165,6 +183,23 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "held-files": { local: runLocal({ state: "held_files", progress: progress(5, null, 2), gate: [{ code: "out_of_scope", path: "web/src/theme.css", message: "The plan didn't name this file." }] }) },
   "refused": { local: runLocal({ state: "refused", progress: progress(5, null, 2), gate: [{ code: "refused_path", path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }) },
   "r25-finished": { local: runLocal({ state: "pushed", progress: progress(5, null, 9), trust: "verified_on_coderhelm" }), run: { status: "completed", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
+  "taken-over": { local: runLocal({ state: "taken_over", progress: progress(2, null, 3) }), run: { status: "needs_input", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" } },
+  "r06-asleep-followup": {
+    local: runLocal({
+      state: "pushed", round: 1, progress: finishedProgress(), trust: "verified_on_coderhelm",
+      follow: follow({ machine_state: "asleep", pending: { round: 2, kind: "review_fix", state: "waiting_for_machine", what: "2 review findings", asked_at: iso(3), cloud_at: iso(-7) } }),
+    }),
+    run: { status: "awaiting_ci", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" },
+    me: { machines: [machine({ state: "offline", last_seen: iso(40), running: [] }), LINUX] },
+  },
+  "r08-busy": {
+    local: runLocal({
+      state: "pushed", round: 1, progress: finishedProgress(), trust: "verified_on_coderhelm",
+      follow: follow({ machine_state: "busy", pending: { round: 2, kind: "human_review", state: "queued_behind", what: "@coderhelm ask from Sam Lee", asked_at: iso(2), cloud_at: iso(-28), after_ticket: "ACME-415", ahead: 1, parts: 1 } }),
+    }),
+    run: { status: "awaiting_ci", pr_number: 1287, pr_url: "https://github.com/acme/web/pull/1287" },
+    me: { machines: [machine({ running: [{ run_id: "run_415", ticket_key: "ACME-415" }] }), LINUX] },
+  },
   "r29-not-set-up": { local: runLocal({ executor: "cloud", route_reason: "no_runner", state: undefined, machine_name: "", progress: [] }), me: { machines: [], queue: [], recent: [], stats: null } },
 };
 
@@ -178,6 +213,10 @@ export interface LocalDb {
   local: Record<string, unknown> | null;
   calls: { method: string; path: string; body: unknown }[];
   role: string;
+  /** The install can send Web Push (the Phone channel). */
+  push?: boolean;
+  /** The saved time zone ("" before the first visit). */
+  timeZone?: string;
 }
 
 /** Answers every API call the local runs pages make. `db` is live: a spec changes it to change the next answer. */
@@ -212,7 +251,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
     if (p === "/api/banners") return json(route, { banners: [] });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
-    if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true, email_run_complete: false, email_run_failed: true });
+    if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true });
     if (p === "/api/local-runs/me") return json(route, db.me);
     if (p === "/api/local-runs/me/settings" && method === "PUT") {
       const s = { ...(body as Record<string, unknown>), version: Number((body as { version?: number })?.version ?? 0) + 1 };
@@ -246,12 +285,39 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       const view = { request_id: "req_1", machine_name: "Dana's MacBook", os_user: "dana", os: "macos", match_code: "4821", team_name: "acme", github_linked: true, local_runs_on: true, state: method === "POST" ? ((body as { allow?: boolean })?.allow ? "allowed" : "denied") : "pending", expires_at: iso(-10) };
       return json(route, view);
     }
+    if (p === "/api/local-runs/push/key") return json(route, db.push ? { available: true, public_key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } : { available: false });
+    if (p === "/api/local-runs/notifications/health") {
+      return json(route, {
+        channels: [
+          { channel: "desktop", target: "Dana's MacBook", state: "delivered", last_ok_what: "CoderHelm test notification", last_ok_at: iso(-31) },
+          ...(db.push ? [{ channel: "push", target: "iPhone, Safari", state: "delivered", last_ok_what: "Plan ready: ACME-412", last_ok_at: iso(60) }] : []),
+          { channel: "email", target: "dana@acme.dev", state: "failed", last_fail_reason: "The address bounced. Fix it in Your account.", last_fail_at: iso(-60 * 26) },
+        ],
+      });
+    }
+    if (p === "/api/local-runs/notifications/test") {
+      const channel = (body as { channel?: string })?.channel;
+      return json(route, { sent: true, line: channel === "email" ? "Sent to dana@acme.dev." : "Sent to your machines. It shows within a minute on each one that's on." });
+    }
     if (p === "/api/local-runs/notifications") {
       if (method === "PUT") return json(route, { ...(body as object), version: Number((body as { version?: number })?.version ?? 0) + 1 });
-      const row = (desktop: boolean, push: boolean, email: boolean, digest: boolean) => ({ desktop, push, email, digest });
+      const row = (desktop: boolean, email: boolean, digest: boolean) => ({ desktop, email, digest });
       return json(route, {
-        grid: { plan_ready: row(true, true, false, false), needs_answer: row(true, true, false, true), started: row(false, false, false, false), pr_ready: row(true, true, true, false), fixed: row(true, true, false, false), limit: row(true, false, false, false), failed: row(true, true, true, true) },
-        quiet: { on: true, from: "19:00", to: "08:30", urgent_through: false }, digest: { on: true, at: "08:30" }, closed: "cloud", max_hold_hours: 16, time_zone: "America/New_York", version: 2,
+        grid: {
+          plan_ready: { ...row(true, true, false), push: true },
+          needs_answer: { ...row(true, true, false), push: true },
+          ask_start: { desktop: true },
+          started: { ...row(true, false, false), push: false },
+          pr_ready: { ...row(true, false, true), push: false },
+          review_findings: { ...row(true, false, false), push: false },
+          ci_failed: { ...row(true, false, false), push: false },
+          fixed: { ...row(true, false, false), push: true },
+          machine_off: { ...row(false, true, false), push: true },
+          limit: { ...row(true, false, false), push: true },
+          moved_to_cloud: { ...row(false, false, true), push: false },
+          failed: { ...row(true, false, true), push: false },
+        },
+        quiet: { on: true, from: "19:00", to: "08:00", urgent_through: true }, digest: { on: true, at: "08:30" }, time_zone: db.timeZone ?? "America/New_York", version: 2,
       });
     }
     if (p === "/api/local-runs/learning") {
@@ -284,6 +350,18 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       });
     }
     if (/^\/api\/runs\/[^/]+\/answer$/.test(p) && method === "POST") return json(route, { posted: true, status: "queued", run_id: "run_412" }, 202);
+    if (/^\/api\/runs\/[^/]+\/local\/follow-up$/.test(p) && method === "POST") {
+      const action = (body as { action?: string })?.action;
+      const local = (db.local ?? {}) as Record<string, unknown>;
+      const f = (local.follow ?? {}) as Record<string, unknown>;
+      const next = action === "cloud_now" ? { ...f, pending: null }
+        : action === "follow_ups_to_cloud" ? { ...f, run_choice: "cloud", goes_to: "cloud" }
+        : action === "follow_ups_to_machine" ? { ...f, run_choice: "", goes_to: "origin_machine" }
+        : action === "next_on_my_machine" ? { ...f, run_choice: "local_once" }
+        : { ...f, pending: f.pending ? { ...(f.pending as object), cloud_at: undefined } : null };
+      db.local = { ...local, follow: next };
+      return json(route, db.local);
+    }
     const where = p.match(/^\/api\/runs\/([^/]+)\/local\/(where|held|rating|start)$/);
     if (where) return json(route, db.local ?? {});
     if (/^\/api\/runs\/[^/]+\/local$/.test(p)) return db.local ? json(route, db.local) : json(route, { error: "not found" }, 404);

@@ -45,7 +45,9 @@ test.describe("desktop", () => {
   // Your machine, connected: the machine, what runs now and waits, recent
   // runs, its repos and what happens while it's off.
   test("local-machine: the machine's page", async ({ page }) => {
-    await mockLocal(page);
+    // Push available, as on coderhelm.com: a phone gets the step that turns
+    // notifications on for it.
+    await mockLocal(page, { push: true });
     await page.goto("/machine");
     await expect(page.getByTestId("control-centre")).toBeVisible();
     await expect(page.getByTestId("machine-when-off")).toBeVisible();

@@ -2304,8 +2304,8 @@ const pricing: Page = {
   related: ["self-host", "token-limits", "security"],
 };
 
-// Local runs, a main feature: its own page, in the top nav, the Features menu
-// and the footer, and the first section of the home page. Model use is said in
+// Local runs, a main feature: its own page, first in the Product menu with its
+// own line, in the footer, and the first section of the home page. Model use is said in
 // tokens. The words follow docs/content/docs/run-on-your-machine.mdx.
 const LOCAL_DOCS = `${SITE.docsUrl}/run-on-your-machine/`;
 
@@ -2496,20 +2496,51 @@ export function mdPath(page: Page): string {
   return page.slug === "" ? "/index.md" : `/${page.slug}.md`;
 }
 
-// The header: a Features menu with every feature page in groups, then a few
-// pages that stand on their own.
+// The header: a Product menu, then a few plain links. The menu opens with
+// Your own Claude (local runs, a main feature) on a row of its own, then every
+// other feature page in groups, each with one short line.
+export const featuredSlug = "run-on-your-machine";
+
 export const featureGroups: { title: string; slugs: string[] }[] = [
-  { title: "Write and review", slugs: ["run-on-your-machine", "setup", "pull-requests", "open-pull-requests", "navigator", "reviewer", "stale-pull-requests", "maintenance"] },
+  { title: "Write and review", slugs: ["pull-requests", "reviewer", "navigator", "open-pull-requests", "setup", "stale-pull-requests", "maintenance"] },
   { title: "In production", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
   { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills"] },
-  { title: "Control", slugs: ["rewards", "token-limits"] },
+  { title: "Control", slugs: ["rewards", "token-limits", "security"] },
 ];
+
+// One short line for each page in the Product menu.
+export const menuLines: Record<string, string> = {
+  "run-on-your-machine": "Your own Claude Code writes the code on your machine, on your own Claude plan.",
+  "pull-requests": "Assign a ticket, get a tested pull request.",
+  reviewer: "Line comments with the whole repository in mind.",
+  navigator: "Your sprint in order, and what is stuck.",
+  "open-pull-requests": "What can merge, what is stuck and on whom.",
+  setup: "Recommended settings, with the evidence.",
+  "stale-pull-requests": "Warns on idle pull requests, then closes them.",
+  maintenance: "Answers reviews and fixes its own failing CI.",
+  alerts: "Production alarms become fix pull requests.",
+  "security-fixes": "Advisories checked against your code, then fixed.",
+  "infrastructure-vulnerabilities": "AWS bulletins checked against your accounts.",
+  tests: "Tells flaky tests from broken ones, and fixes them.",
+  chat: "Ask about your code and docs, every claim cited.",
+  knowledge: "Notion, Confluence, Drive and more, in sync.",
+  "data-sources": "Read only lookups in your APIs, logs and data.",
+  skills: "Your AGENTS.md, skills and MCP servers.",
+  rewards: "More budget for the work that gets kept.",
+  "token-limits": "Daily and monthly limits on what it spends.",
+  security: "How CoderHelm protects your code and data.",
+};
+
+export function featuredPage(): Page {
+  return pageBySlug(featuredSlug)!;
+}
 
 export function featureMenu(): { title: string; pages: Page[] }[] {
   return featureGroups.map((g) => ({ title: g.title, pages: g.slugs.map((s) => pageBySlug(s)!) }));
 }
 
+// The plain links after the Product menu. Docs follows them.
 export function navPages(): Page[] {
-  const slugs = ["run-on-your-machine", "reviewer", "security-fixes", "chat", "self-host", "security", "pricing"];
+  const slugs = ["self-host", "pricing"];
   return slugs.map((s) => pageBySlug(s)!);
 }

@@ -5,7 +5,8 @@
 // the outcome with at most two actions, who does each part where, the live
 // checklist with its one pulsing dot, what happened (each line saying where),
 // and the side panels: Where it runs, What this run can reach, Why run it
-// locally.
+// locally. A CI fix round adds its reproduction and the machine's evidence
+// (components/local/evidence.tsx).
 
 import { runHref } from "@/lib/links";
 import Link from "next/link";
@@ -16,10 +17,14 @@ import {
   MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, ThumbsDownIcon, ThumbsUpIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
 } from "@/components/icons";
 import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
+import { ServicesPanel } from "@/components/local/services-panel";
+import { LocalReviewPanel, SideFromSetup } from "@/components/local/own-setup-run";
+import { CannotPanel, DiffersTable, EvidencePanels, ReproProgress } from "@/components/local/evidence";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
-import { localApi, type Me, type Where } from "@/lib/local-runs";
-import { detailFrom, localRunView, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
+import { localApi, type FollowAction, type FollowView, type Me, type Where } from "@/lib/local-runs";
+import { detailFrom, localRunView, offWords, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
+import { SideDeviations } from "@/components/local/deviations";
 
 const POLL_MS = 5000;
 
@@ -156,6 +161,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
     a.id === "open_pr" ? prUrl ?? null
       : a.id === "see_review" ? (prUrl ? `${prUrl.replace(/\/$/, "")}/files` : null)
       : a.id === "read_revert" ? prUrl ?? null
+      : a.id === "see_commit" ? (prUrl ? `${prUrl.replace(/\/$/, "")}/commits` : null)
       : a.id === "read_plan" ? runHref(d.run_id, { tab: "plan" })
       : a.id === "settings" || a.id === "two_at_once" ? `/machine/settings${d.machine?.id ? `?id=${encodeURIComponent(d.machine.id)}` : ""}`
       : a.id === "team_rule" ? "/settings/local-runs"
@@ -169,11 +175,16 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       <Link href={href} className={cls} data-action={a.id}>{inner}</Link>
     );
   }
+  const follow: FollowAction | null = a.id === "follow_cloud" ? "cloud_now" : a.id === "follow_wait" || a.id === "follow_after" ? "wait_for_machine" : null;
   const where: Where | null = a.id === "cloud" || a.id === "fix_cloud" ? "cloud" : a.id === "local" || a.id === "fix_local" ? "local" : a.id === "wait" ? "wait_for_machine" : null;
   const onClick = async () => {
     setBusy(true);
     try {
-      if (where) {
+      if (follow) {
+        await localApi.followUp(d.run_id, follow);
+        const after = d.follow?.pending?.after_ticket;
+        toast(follow === "cloud_now" ? "Sent to CoderHelm's cloud" : a.id === "follow_after" && after ? `It runs after ${after}` : `Waiting for ${d.machine?.name ?? "your machine"}`, "success");
+      } else if (where) {
         await localApi.where(d.run_id, where);
         toast(where === "cloud" ? "Sent to CoderHelm's cloud" : where === "local" ? `Moving to ${d.machine?.name ?? "your machine"}` : "Waiting for your machine", "success");
       } else if (a.id === "pause" && d.machine?.id) {
@@ -321,6 +332,8 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
       );
     case "rate":
       return <Rate runId={d.run_id} />;
+    case "differs":
+      return <DiffersTable d={d} />;
     case "held":
       return (
         <ul className="mt-3 max-w-xl divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-held">
@@ -571,6 +584,74 @@ function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
   );
 }
 
+/** Where this run's follow-ups go: CI fixes, review fixes and @coderhelm asks follow the machine the run started on. */
+function SideFollow({ d, f, machineState, onChanged }: { d: LocalRunDetail; f: FollowView; machineState: LocalRunView["side"]["machine"]; onChanged: () => void }) {
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const who = d.assignee.first;
+  const cloudStart = f.origin_executor === "cloud";
+  const machine = f.machine || d.machine?.name || `${who}'s machine`;
+  const goes =
+    f.run_choice === "cloud" || f.goes_to === "cloud"
+      ? { to: "CoderHelm's cloud", sub: cloudStart ? "This run started there, so its follow-ups stay there." : f.run_choice === "cloud" ? "You sent this run's follow-ups there." : "Your choice for follow-ups on your runs." }
+      : f.goes_to === "any_machine" || f.goes_to === "assignee_rule"
+        ? { to: `${who}'s ready machine`, sub: f.goes_to === "any_machine" ? "Any of the machines that is on." : "Your team's rule: the assignee's machine." }
+        : { to: machine, sub: "This run started there. CI failures, review findings and @coderhelm asks follow it." };
+  const p = f.pending;
+  const act = async (action: FollowAction, done: string) => {
+    setBusy(true);
+    try {
+      await localApi.followUp(d.run_id, action);
+      toast(done, "success");
+      onChanged();
+    } catch {
+      toast("Couldn't do that just now. Try again in a moment.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const rows: [string, ReactNode][] = [];
+  rows.push(["Machine", cloudStart ? "CoderHelm's cloud" : <span key="m" className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2 [overflow-wrap:anywhere]">{machine} <MachinePill state={machineState} /></span>]);
+  rows.push(["Follow-ups go to", <>{goes.to}<span className="block text-xs text-fg-muted">{goes.sub}</span></>]);
+  if (p?.state === "queued_behind") rows.push(["Waiting", <>{p.what}<span className="block text-xs text-fg-muted">Goes to the cloud if it waits more than {f.busy_wait_minutes} min</span></>]);
+  if (!cloudStart) rows.push(["If it is off", cap(offWords(f).replace("wait for it, ", "wait for it "))]);
+  rows.push(["Stay on CoderHelm", <>Merge conflicts, reruns of flaky checks, reverts<span className="block text-xs text-fg-muted">They need no code work on a laptop.</span></>]);
+  rows.push(["Local rounds today", <>{f.pr_rounds_today} of {f.max_pr_rounds} on this pull request<span className="block text-xs text-fg-muted">{f.person_rounds_today} of {f.max_person_rounds} for {who}</span></>]);
+  const button = !f.can_act ? null
+    : cloudStart ? (f.run_choice === "local_once" ? null : { action: "next_on_my_machine" as const, label: `Run the next round on my ${d.machine?.name ? shortName(d.machine.name) : "machine"}`, done: "The next round goes to your machine", icon: <LaptopIcon /> })
+    : f.run_choice === "cloud" ? { action: "follow_ups_to_machine" as const, label: `Follow-ups go to my ${shortName(machine)} again`, done: `Follow-ups go to ${machine} again`, icon: <LaptopIcon /> }
+    : { action: "follow_ups_to_cloud" as const, label: "Send follow-ups to the cloud", done: "This run's follow-ups go to CoderHelm's cloud", icon: <CloudIcon /> };
+  return (
+    <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="follow-h" data-testid="local-side-follow">
+      <h2 id="follow-h" className="text-sm font-semibold text-fg">Where follow-ups run</h2>
+      <dl className="mt-3 divide-y divide-line">
+        {rows.map(([k, val]) => (
+          <div key={k} className="py-2 first:pt-0 last:pb-0">
+            <dt className="text-xs text-fg-muted">{k}</dt>
+            <dd className="mt-0.5 text-sm text-fg">{val}</dd>
+          </div>
+        ))}
+      </dl>
+      {button && (
+        <div className="mt-3 border-t border-line pt-3">
+          <button type="button" disabled={busy} onClick={() => void act(button.action, button.done)} className={`${buttonClass("secondary", "sm")} gap-2`} data-action={button.action}>
+            <Ico>{button.icon}</Ico>
+            {button.label}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function shortName(name: string): string {
+  return name.includes("'s ") ? name.slice(name.indexOf("'s ") + 3) : name;
+}
+
+function cap(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function SideReach({ who }: { who: string }) {
   const can: [ReactNode, string][] = [[<MapIcon key="a" />, "App map"], [<GraphIcon key="b" />, "Code search and graph"], [<BookIcon key="c" />, "Knowledge"], [<ShieldIcon key="d" />, "Team rules"], [<PlanIcon key="e" />, "The plan"]];
   const cant: [ReactNode, string][] = [[<KeyIcon key="a" />, "Credentials and keys"], [<DatabaseIcon key="b" />, "Live database connections"], [<LogsIcon key="c" />, "Log connections"]];
@@ -596,7 +677,7 @@ function SideReach({ who }: { who: string }) {
 }
 
 function SideGains({ d }: { d: LocalRunDetail }) {
-  const g = ["Your own toolchain and warm caches", "Local services like docker compose, if you allow them", "Your own Claude plan's tokens, not the team's", "Your company network, for hosts your team allows"];
+  const g = ["Your own toolchain and warm caches", "A failed CI check, run the way the job runs it", "Local services from the repo's compose file, if you allow them", "Your own Claude plan's tokens, not the team's", "Your company network, for hosts your team allows"];
   const short = d.machine?.name.includes("'s ") ? d.machine.name.slice(d.machine.name.indexOf("'s ") + 3) : "machine";
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="gain-h">
@@ -614,7 +695,7 @@ function SideGains({ d }: { d: LocalRunDetail }) {
 }
 
 /** The Overview tab of a local run. `top` is what waits on a person; `files` the page's own files card. */
-export function LocalOverview({ detail: d, top, files, bottom }: { detail: LocalRunDetail; top?: ReactNode; files?: ReactNode; bottom?: ReactNode }) {
+export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { detail: LocalRunDetail; top?: ReactNode; files?: ReactNode; bottom?: ReactNode; onChanged?: () => void }) {
   const v = useMemo(() => localRunView(d), [d]);
   return (
     <div className="mt-6 space-y-6" data-testid="run-tab-overview">
@@ -622,11 +703,15 @@ export function LocalOverview({ detail: d, top, files, bottom }: { detail: Local
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <Stages stages={v.stages} why={v.whyHere} />
+          {d.local_review && <LocalReviewPanel review={d.local_review} machine={d.machine?.name ?? `${d.assignee.first}'s machine`} first={d.assignee.first} />}
           {v.progress && (
             <div className="min-w-0 max-sm:order-first">
-              <Progress d={d} v={v} />
+              {v.progress.repro ? <ReproProgress d={d} v={v} /> : <Progress d={d} v={v} />}
             </div>
           )}
+          {d.services && <ServicesPanel used={d.services} machine={d.machine?.name ?? "the machine"} />}
+          {d.state === "ci_from_log" && d.repro && <CannotPanel d={d} r={d.repro} />}
+          {d.state !== "ci_differs" && d.state !== "ci_reproducing" && <EvidencePanels d={d} />}
           <Timeline d={d} />
           {files}
           <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 text-sm" data-testid="local-stats">
@@ -639,8 +724,10 @@ export function LocalOverview({ detail: d, top, files, bottom }: { detail: Local
           </dl>
         </div>
         <div className="min-w-0 space-y-6">
-          {v.side.where && <SideWhere d={d} v={v} />}
+          {d.follow && (d.pr || d.follow.pending) ? <SideFollow d={d} f={d.follow} machineState={v.side.machine} onChanged={onChanged ?? (() => {})} /> : v.side.where && <SideWhere d={d} v={v} />}
           {v.side.reach && <SideReach who={d.assignee.first} />}
+          <SideDeviations runId={d.run_id} />
+          {d.setup_used && <SideFromSetup used={d.setup_used} first={d.assignee.first} />}
           {v.side.gains && <SideGains d={d} />}
           {d.state === "finished" && <Callout variant="neutral" title="Written on a person's machine" live={false}><p className="text-fg-secondary">The pull request says so in its first line, and its review follows the team&rsquo;s own rules for {d.assignee.first}&rsquo;s changes.</p></Callout>}
         </div>

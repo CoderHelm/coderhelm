@@ -46,6 +46,27 @@ export interface SignInMock {
   revoked: string[];
   resets: string[];
   keysUnread: boolean;
+  /** The team's own Microsoft Entra app (`/api/sign-in/microsoft/app`), never with its secret. */
+  msApp: { live: Record<string, unknown> | null; draft: Record<string, unknown> | null };
+  /** The install's own Entra app is there as the fallback. */
+  deploymentApp: boolean;
+  appTests: Record<string, unknown>[];
+  appSaves: Record<string, unknown>[];
+  appRemoves: number;
+}
+
+/** A saved or draft Entra app as the gateway shows it. */
+export function msAppSetup(over: Record<string, unknown> = {}) {
+  return {
+    tenant: "11111111-2222-3333-4444-555555555555",
+    client_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    has_secret: true,
+    tested_at: null,
+    tested_email: null,
+    updated_at: "2026-12-15T09:00:00Z",
+    updated_by: "Avery Owner",
+    ...over,
+  };
 }
 
 export const READY = { set_up: true, enabled: true, domains_verified: true, session_from_provider: true, is_owner: true };
@@ -99,12 +120,18 @@ export async function mockSignIn(page: Page, over: Partial<SignInMock> = {}): Pr
     revoked: [],
     resets: [],
     keysUnread: false,
+    msApp: { live: null, draft: null },
+    deploymentApp: true,
+    appTests: [],
+    appSaves: [],
+    appRemoves: 0,
     ...over,
   };
   // An install without Microsoft's app can't have a tenant set up, on, or
   // anyone linked to it: the mock says the same thing everywhere.
   if (!state.microsoftAvailable) {
     state.microsoftSetUp = false;
+    state.deploymentApp = false;
     state.options = state.options.map((o) =>
       o.provider === "microsoft" ? { ...o, set_up: false, enabled: false, domains_verified: false, session_from_provider: false } : o,
     );
@@ -219,8 +246,43 @@ export async function mockSignIn(page: Page, over: Partial<SignInMock> = {}): Pr
         domains: [],
       });
     }
+    const appView = () => ({
+      redirect_uri: "http://localhost:3111/auth/microsoft/callback",
+      live: state.msApp.live,
+      draft: state.msApp.draft,
+      deployment_app: state.deploymentApp,
+      tenant_id: state.microsoftSetUp ? "11111111-2222-3333-4444-555555555555" : null,
+      self_hosted: state.selfHosted,
+    });
+    if (p === "/api/sign-in/microsoft/app" && req.method() === "GET") return json(route, appView());
+    if (p === "/api/sign-in/microsoft/app/test") {
+      const b = body();
+      state.appTests.push(b);
+      const draft = msAppSetup({ tenant: b.tenant, client_id: b.client_id });
+      state.msApp = { ...state.msApp, draft };
+      return json(route, { test_url: "http://localhost:3111/auth/microsoft/app/test?ticket=t1", draft });
+    }
+    if (p === "/auth/microsoft/app/test") {
+      return route.fulfill({ status: 200, contentType: "text/html", body: "<title>microsoft test</title><h1>Microsoft test sign-in</h1>" });
+    }
+    if (p === "/api/sign-in/microsoft/app/save") {
+      state.appSaves.push(body());
+      state.msApp = { live: state.msApp.draft, draft: null };
+      state.microsoftAvailable = true;
+      return json(route, appView());
+    }
+    if (p === "/api/sign-in/microsoft/app/draft") {
+      state.msApp = { ...state.msApp, draft: null };
+      return json(route, appView());
+    }
+    if (p === "/api/sign-in/microsoft/app" && req.method() === "DELETE") {
+      state.appRemoves += 1;
+      state.msApp = { live: null, draft: null };
+      return json(route, appView());
+    }
     if (p === "/api/sign-in/microsoft") {
       return json(route, {
+        own_app: !!state.msApp.live,
         available: state.microsoftAvailable,
         redirect_uri: "http://localhost:3111/auth/microsoft/callback",
         setup: state.microsoftSetUp

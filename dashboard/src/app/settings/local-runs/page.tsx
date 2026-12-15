@@ -27,7 +27,12 @@ import { useToast } from "@/components/toast";
 import { buttonClass, focusRing, inputClass, linkButton } from "@/components/ui";
 import { useCan } from "@/hooks/use-can";
 import { ApiError } from "@/lib/api";
-import { authWord, localApi, osWord, readinessLine, type AuthKind, type LocalRunsPolicy, type Machine } from "@/lib/local-runs";
+import { JobContainerRow, LocalServicesSection } from "./services-section";
+import { SERVICES_DEFAULTS } from "@/lib/local-runs";
+import { authWord, DATA_DEFAULTS, localApi, osWord, readinessLine, type AuthKind, type LocalRunsPolicy, type Machine } from "@/lib/local-runs";
+import { LocalDataSection } from "./data-section";
+import { SETUP_POLICY_DEFAULT } from "@/lib/own-setup";
+import { OwnSetupAdmin } from "./own-setup-section";
 
 export default function LocalRunsSettingsGuarded() {
   return (
@@ -50,6 +55,8 @@ const DEFAULT: LocalRunsPolicy = {
   max_fix_rounds_per_person_day: 10,
   allowed_auth: [],
   keep_sessions: false,
+  ci_reproduce: true,
+  evidence_max_mb: 20,
   keep_clones: true,
   require_disk_encryption: true,
   queue: "queue",
@@ -61,7 +68,19 @@ const DEFAULT: LocalRunsPolicy = {
   stall_minutes: 15,
   isolation: "sandbox",
   allowable_commands: [],
+  services: SERVICES_DEFAULTS,
+  data: DATA_DEFAULTS,
+  follow_through: "origin_machine",
+  busy_wait_minutes: 30,
+  local_review: true,
+  own_setup: SETUP_POLICY_DEFAULT,
 };
+
+/** Choices for a number, with the saved one kept when it isn't among them. */
+function counts(values: number[], current: number, word: (n: number) => string) {
+  const all = values.includes(current) ? values : [...values, current].sort((a, b) => a - b);
+  return all.map((n) => ({ value: String(n), label: word(n) }));
+}
 
 const AUTH: AuthKind[] = ["org_plan", "api_key", "cloud_provider", "personal_plan"];
 const ROLES = [
@@ -245,6 +264,38 @@ function LocalRunsSettings() {
           ]}
         />
 
+        <SettingsSection id="follow-through" title="Follow-through">
+          <Toggle
+            label="Follow-ups go to the machine the run started on"
+            help={(p.follow_through ?? "origin_machine") === "origin_machine" ? "CI fixes, review fixes, @coderhelm asks and new plans. Conflicts, reruns and reverts stay on CoderHelm." : "Off: they go to the assignee's preferred machine that is on. Conflicts, reruns and reverts stay on CoderHelm."}
+            on={(p.follow_through ?? "origin_machine") === "origin_machine"}
+            edit={edit}
+            dirty={form.isDirty("follow_through")}
+            onChange={(v) => form.set("follow_through", v ? "origin_machine" : "assignee_rule")}
+          />
+          <SettingsRow
+            label="Local rounds a day"
+            help="Past these, rounds go to the cloud, so nobody can drain a teammate's plan with comments. Rounds count the same in the cloud and on a machine."
+            unsaved={form.isDirty("max_fix_rounds_per_pr_day") || form.isDirty("max_fix_rounds_per_person_day")}
+            testId="caps-rounds"
+            control={(ids) => (
+              <div className="flex flex-wrap gap-2">
+                <Select id={ids.inputId} aria-labelledby={ids.labelId} aria-label="Local rounds per pull request a day" disabled={!edit} value={String(p.max_fix_rounds_per_pr_day)} onChange={(v) => form.set("max_fix_rounds_per_pr_day", Number(v))} options={counts([1, 2, 3, 4, 5, 6, 8, 10], p.max_fix_rounds_per_pr_day, (n) => `${n} per pull request`)} />
+                <Select aria-label="Local rounds per person a day" disabled={!edit} value={String(p.max_fix_rounds_per_person_day)} onChange={(v) => form.set("max_fix_rounds_per_person_day", Number(v))} options={counts([5, 10, 15, 20, 30], p.max_fix_rounds_per_person_day, (n) => `${n} per person`)} />
+              </div>
+            )}
+          />
+          <SettingsRow
+            label="A round waiting behind another ticket"
+            help="Goes to the cloud after this. A round never stops the ticket a machine is working on."
+            unsaved={form.isDirty("busy_wait_minutes")}
+            testId="caps-busy-wait"
+            control={(ids) => (
+              <Select id={ids.inputId} aria-labelledby={ids.labelId} disabled={!edit} value={String(p.busy_wait_minutes ?? 30)} onChange={(v) => form.set("busy_wait_minutes", Number(v))} options={counts([15, 30, 45, 60, 90, 120], p.busy_wait_minutes ?? 30, (n) => (n % 60 === 0 && n >= 60 ? `${n / 60} hour${n === 60 ? "" : "s"}` : `${n} minutes`))} />
+            )}
+          />
+        </SettingsSection>
+
         <SettingsSection id="who" title="Who and where" description="A ticket runs on a machine only when its repo allows it and its assignee has a machine set up and has not turned it off.">
           <SettingsRow label="Repos" help="Empty: every repo. Repos not listed always run in CoderHelm's cloud." layout="stacked" control={() => <ListEditor values={p.repos} placeholder="owner/repo" disabled={!edit} onChange={(v) => form.set("repos", v)} empty="Every repo" mono />} unsaved={form.isDirty("repos")} />
           <SettingsRow
@@ -347,6 +398,7 @@ function LocalRunsSettings() {
               <Select id={ids.inputId} aria-labelledby={ids.labelId} disabled={!edit} value={p.fix_rounds} onChange={(v) => form.set("fix_rounds", v)} options={[{ value: "local_ok", label: "Allowed" }, { value: "cloud_only", label: "Cloud only" }]} />
             )}
           />
+          <Toggle label="Review each change on the machine before it uploads" help="The person's own Claude reviews the change with the team's review rules, then fixes what it agrees with. Advisory: it never approves or blocks, and each person can turn it off." on={p.local_review !== false} edit={edit} dirty={form.isDirty("local_review")} onChange={(v) => form.set("local_review", v)} />
           <SettingsRow
             label="Lowest Claude Code version"
             help="Machines below this get no tickets, and their owners see the one line that fixes it. Empty: any."
@@ -361,7 +413,37 @@ function LocalRunsSettings() {
           />
         </SettingsSection>
 
-        <SettingsSection id="commands" title="Commands people may allow" description="People can allow only these on their own machine, one repo at a time. Cloud logins, kubectl, production databases and GitHub tokens are never allowed.">
+        <SettingsSection id="ci" title="CI on machines">
+          <Toggle
+            label="Reproduce failed checks on machines"
+            help="The runner reads the failing job at the pull request's commit and runs its test steps. Secrets and cloud sign-ins are never sent."
+            on={p.ci_reproduce ?? true}
+            edit={edit}
+            dirty={form.isDirty("ci_reproduce")}
+            onChange={(v) => form.set("ci_reproduce", v)}
+          />
+          <JobContainerRow value={p.services} edit={edit} dirty={form.isDirty("services")} onChange={(v) => form.set("services", v)} />
+        </SettingsSection>
+
+        <SettingsSection id="send-back" title="What machines send back" description="Test results and CI reproductions, as notes for people. CI on the pull request still decides.">
+          <SettingsRow
+            label="Largest upload per round"
+            help="Logs are cut to their last 8 KB after secrets are removed."
+            unsaved={form.isDirty("evidence_max_mb")}
+            control={(ids) => (
+              <Select
+                id={ids.inputId}
+                aria-labelledby={ids.labelId}
+                disabled={!edit}
+                value={String(p.evidence_max_mb ?? 20)}
+                onChange={(v) => form.set("evidence_max_mb", Number(v))}
+                options={[{ value: "20", label: "20 MB" }, { value: "10", label: "10 MB" }, { value: "5", label: "5 MB" }, { value: "0", label: "Nothing" }]}
+              />
+            )}
+          />
+        </SettingsSection>
+
+        <SettingsSection id="commands" title="Commands people may allow" description="People can allow only these on their own machine, one repo at a time. Docker, cloud logins, kubectl, production databases and GitHub tokens are never allowed.">
           {(p.allowable_commands ?? []).length === 0 && <p className="px-4 py-4 text-sm text-fg-muted">None. Runs use only each repo&rsquo;s own build and test commands.</p>}
           {(p.allowable_commands ?? []).map((c, i) => (
             <div key={`${c.repo}:${c.shape}`} className="flex min-w-0 flex-wrap items-center gap-3 px-4 py-3">
@@ -376,6 +458,12 @@ function LocalRunsSettings() {
           ))}
           {edit && <AddCommand onAdd={(c) => form.set("allowable_commands", [...(p.allowable_commands ?? []), c])} />}
         </SettingsSection>
+
+        <LocalServicesSection value={p.services} edit={edit} dirty={form.isDirty("services")} onChange={(v) => form.set("services", v)} />
+
+        <LocalDataSection value={p.data} edit={edit} dirty={form.isDirty("data")} onChange={(v) => form.set("data", v)} />
+
+        <OwnSetupAdmin value={p.own_setup} edit={edit} dirty={form.isDirty("own_setup")} onChange={(v) => form.set("own_setup", v)} />
 
         <Radios
           id="isolation"
@@ -561,7 +649,7 @@ function AddCommand({ onAdd }: { onAdd: (c: { shape: string; repo: string; note?
   const [repo, setRepo] = useState("");
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-      <input aria-label="Command shape" value={shape} placeholder="docker compose up *" onChange={(e) => setShape(e.target.value)} className={`${inputClass} max-w-xs font-mono`} />
+      <input aria-label="Command shape" value={shape} placeholder="make test-integration *" onChange={(e) => setShape(e.target.value)} className={`${inputClass} max-w-xs font-mono`} />
       <input aria-label="Repo, or empty for every repo" value={repo} placeholder="owner/repo, or empty" onChange={(e) => setRepo(e.target.value)} className={`${inputClass} max-w-xs font-mono`} />
       <button
         type="button"

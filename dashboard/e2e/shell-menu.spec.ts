@@ -17,14 +17,21 @@ async function shot(page: Page, name: string) {
 // Settings' own list of pages, tabs for destinations with several pages, the
 // three token meters with their names, and one banner at a time.
 
-test("the main menu is a handful of destinations with one Settings entry, Chat and Knowledge", async ({ page }) => {
+test("the main menu is a few short groups, with Setup and Settings pinned by Help", async ({ page }) => {
   await mockWideApi(page);
   await page.goto("/");
   const main = page.getByTestId("main-nav");
   // Plugins shows only while the team's plugins flag is on (the wide data turns it on).
   // toHaveText waits for the menu to render; a one-time read can run before it does.
   // Security carries the count of its open P0 and P1 findings (two in the wide data).
-  await expect(main.getByRole("link")).toHaveText([/^For you/, "Your machine", "Navigator", "Voyages", "Runs", "Pull requests", "Plans", "Code review", "Logs", /^Security2 urgent security findings$/, "Chat", "Knowledge", "App map", "Plugins", "Insights", /^Setup3 things to set up$/, "Settings"]);
+  await expect(main.getByRole("link")).toHaveText([/^For you/, "Navigator", "Chat", "Runs", "Pull requests", "Plans", "Voyages", "Your machine", "Plugins", "Code review", /^Security2 urgent security findings$/, "Logs", "App map", "Knowledge", "Insights"]);
+  // Each group but the first has a small label, which folds it.
+  await expect(main.getByRole("button")).toHaveText(["Work", "Quality", "Know your app"]);
+  await expect(main.getByTestId("nav-group-work").getByRole("link")).toHaveText(["Runs", "Pull requests", "Plans", "Voyages", "Your machine", "Plugins"]);
+  await expect(main.getByTestId("nav-group-quality").getByRole("link")).toHaveText(["Code review", /^Security/, "Logs"]);
+  await expect(main.getByTestId("nav-group-know").getByRole("link")).toHaveText(["App map", "Knowledge", "Insights"]);
+  // Setup and Settings sit at the foot, right above Help.
+  await expect(page.getByTestId("main-nav-pinned").getByRole("link")).toHaveText([/^Setup3 things to set up$/, "Settings"]);
   await expect(main.getByRole("link", { name: "Runs", exact: true })).toHaveAttribute("aria-current", "page");
   // "Brain" is never a word people see in the menu.
   await expect(page.getByRole("navigation", { name: "Main" })).not.toContainText("Brain");
@@ -32,6 +39,45 @@ test("the main menu is a handful of destinations with one Settings entry, Chat a
   await page.getByTestId("nav-help").click();
   const menu = page.getByRole("menu", { name: "Help" });
   await expect(menu.getByRole("menuitem")).toHaveText([/Get help/, /Report an issue/, /Contact us/]);
+});
+
+test("every menu destination has its own icon, all one size and stroke", async ({ page }) => {
+  await mockWideApi(page);
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(page.getByTestId("main-nav").getByRole("link", { name: "Runs", exact: true })).toBeVisible();
+  // Only the rows on screen (on a computer the pinned rows' phone copy is hidden).
+  const icons = await nav.locator('[data-testid="main-nav"] a svg, [data-testid="main-nav-pinned"] a svg').evaluateAll((svgs) =>
+    svgs.filter((svg) => (svg as SVGElement).getBoundingClientRect().width > 0).map((svg) => ({ label: svg.closest("a")?.textContent?.trim() ?? "", shape: svg.innerHTML, size: `${svg.getAttribute("width")}x${svg.getAttribute("height")}`, stroke: svg.getAttribute("stroke-width") })),
+  );
+  expect(icons.length).toBeGreaterThanOrEqual(16);
+  const shapes = new Map<string, string>();
+  for (const i of icons) {
+    expect(shapes.get(i.shape), `${i.label} shares an icon with ${shapes.get(i.shape)}`).toBeUndefined();
+    shapes.set(i.shape, i.label);
+  }
+  expect(new Set(icons.map((i) => i.size))).toEqual(new Set(["16x16"]));
+  expect(new Set(icons.map((i) => i.stroke))).toEqual(new Set(["1.5"]));
+});
+
+test("a group folds from its label, stays folded after a reload, and still shows the page you are on", async ({ page }) => {
+  await mockWideApi(page);
+  await page.goto("/");
+  const main = page.getByTestId("main-nav");
+  const quality = main.getByRole("button", { name: "Quality" });
+  await expect(quality).toHaveAttribute("aria-expanded", "true");
+  await quality.click();
+  await expect(quality).toHaveAttribute("aria-expanded", "false");
+  await expect(main.getByTestId("nav-group-quality").getByRole("link")).toHaveCount(0);
+  await page.reload();
+  await expect(main.getByRole("button", { name: "Quality" })).toHaveAttribute("aria-expanded", "false");
+  await expect(main.getByRole("link", { name: "Code review", exact: true })).toHaveCount(0);
+  // On a page of a folded group, its row stays, marked.
+  await page.goto("/logs");
+  await expect(main.getByTestId("nav-group-quality").getByRole("link")).toHaveText(["Logs"]);
+  await expect(main.getByRole("link", { name: "Logs", exact: true })).toHaveAttribute("aria-current", "page");
+  await main.getByRole("button", { name: "Quality" }).click();
+  await expect(main.getByTestId("nav-group-quality").getByRole("link")).toHaveText(["Code review", /^Security/, "Logs"]);
 });
 
 test("the sidebar keeps the three token meters, named, with when they reset", async ({ page }) => {

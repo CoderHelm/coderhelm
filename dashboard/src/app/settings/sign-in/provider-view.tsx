@@ -9,7 +9,7 @@ import { isSelfHosted } from "@/lib/runtime-config";
 import { linkButton } from "@/components/ui";
 import type { SsoProvider } from "@/lib/api";
 import { OktaSection } from "./okta-section";
-import { MicrosoftSection } from "./microsoft-section";
+import { MicrosoftEntra } from "./microsoft-entra";
 import { SIGN_IN_PAGES, useSignInSettings } from "./shared";
 
 const LEAD: Record<SsoProvider, { title: string; hosted: string; selfHosted: string }> = {
@@ -20,8 +20,8 @@ const LEAD: Record<SsoProvider, { title: string; hosted: string; selfHosted: str
   },
   microsoft: {
     title: "Microsoft Entra",
-    hosted: "Record this team's own Microsoft Entra tenant, test a sign-in through it as yourself, then turn it on. Only accounts in that tenant count for Require single sign-on.",
-    selfHosted: "Record the organization's own Microsoft Entra tenant, test a sign-in through it as yourself, then turn it on. Only accounts in that tenant count for Require single sign-on.",
+    hosted: "Use your own Entra app if you want, then require Microsoft for this team: one tenant, one Test sign-in as yourself, and the switch.",
+    selfHosted: "Add the organization's own Entra app, then require Microsoft if you want: one tenant, one Test sign-in as yourself, and the switch.",
   },
 };
 
@@ -58,13 +58,19 @@ function ProviderPageInner({ provider }: { provider: SsoProvider }) {
           <p className="text-sm text-fg-muted">Single sign-on is set up from the organization&apos;s own team.</p>
         ) : (
           <>
-            <p className="text-sm text-fg-muted" data-testid={`linked-count-${provider}`}>
-              {linked} of {people.length} {people.length === 1 ? "member has" : "members have"} linked {lead.title}.{" "}
-              <Link href={`${SIGN_IN_PAGES.members}?provider=${provider}`} className={linkButton}>
-                See who in Members
-              </Link>
-            </p>
-            {provider === "okta" ? <OktaSection selfHosted={selfHosted} /> : <MicrosoftSection selfHosted={selfHosted} isOwner={isOwner} />}
+            {provider === "okta" ? (
+              <>
+                <p className="text-sm text-fg-muted" data-testid="linked-count-okta">
+                  {linked} of {people.length} {people.length === 1 ? "member has" : "members have"} linked {lead.title}.{" "}
+                  <Link href={`${SIGN_IN_PAGES.members}?provider=okta`} className={linkButton}>
+                    See who in Members
+                  </Link>
+                </p>
+                <OktaSection selfHosted={selfHosted} />
+              </>
+            ) : (
+              <MicrosoftEntra selfHosted={selfHosted} isOwner={isOwner} linked={linked} members={people.length} />
+            )}
           </>
         )}
       </div>

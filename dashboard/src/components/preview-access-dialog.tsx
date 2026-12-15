@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useLayoutEffect } from "react";
 import { api, type PreviewAccess, type PreviewAccessKind } from "@/lib/api";
 import { SecretInput } from "./field";
 import { ModalFooter } from "./modal";
@@ -136,7 +136,9 @@ export function PreviewAccessForm({
   const dirty =
     !!saved &&
     (address !== (saved.address ?? "") || kind !== (saved.kind ?? "none") || !!secret());
-  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  // Told before the next keystroke or Escape is handled (a layout effect, not
+  // a passive one), so the panel never closes over a change it hasn't heard of.
+  useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   const secretHint = keepsSecret ? "Saved. Enter a new one to replace it." : "";
 

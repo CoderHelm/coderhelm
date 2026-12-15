@@ -24,6 +24,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { ChatIcon, CodeIcon, MemoryIcon, PinIcon, PlannerIcon, ReviewerIcon, ShieldCheckIcon, WarningIcon } from "@/components/icons";
 import { Page, PageHeader, SectionHeading } from "@/components/page";
 import { focusRing, inputClass, linkButton, primaryButton, secondaryButton } from "@/components/ui";
+import { ProposalReview } from "./proposals";
 
 // What each memory can be about, in the order they're shown. Mirrors the
 // platform's memory_meta::TOPICS.
@@ -266,6 +267,9 @@ function MemoryPage() {
               <TryIt repo={repo} />
             </SettingsDisclosure>
           </div>
+
+          {/* ── Suggested by local runs: the review list ─────── */}
+          <ProposalReview repo={repo} canDecide={isAdmin} onKept={refresh} />
 
           {/* ── Memories ─────────────────────────────────────── */}
           <div className="mt-6">

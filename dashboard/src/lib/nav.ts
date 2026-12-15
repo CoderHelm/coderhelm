@@ -210,6 +210,46 @@ export const NAV_SECTIONS: NavSection[] = [
 ];
 
 /**
+ * The sidebar's groups, in order: a few short lists with a small label each,
+ * so the menu reads at a glance. The first group has no label (where a day
+ * starts); the last is pinned at the foot of the sidebar beside Help. A
+ * destination is listed here by its key; one that is in no group (a new one)
+ * goes at the end of Work until it is given a place. Who sees what is still
+ * decided per destination (its pages' capabilities, its flag), never here.
+ */
+export interface NavGroup {
+  key: string;
+  /** The group's small label; none for the first group. */
+  label?: string;
+  sections: string[];
+  /** Pinned at the foot of the sidebar with Help (on a phone, the end of the Menu sheet's list). */
+  pinned?: boolean;
+}
+
+export const NAV_GROUPS: NavGroup[] = [
+  { key: "start", sections: ["foryou", "course", "chat"] },
+  { key: "work", label: "Work", sections: ["runs", "prs", "plans", "voyages", "machine", "plugins"] },
+  { key: "quality", label: "Quality", sections: ["reviews", "security", "logs"] },
+  { key: "know", label: "Know your app", sections: ["app-map", "knowledge", "insights"] },
+  { key: "team", sections: ["setup", "settings"], pinned: true },
+];
+
+/** The group a destination with no place of its own joins. */
+const NAV_GROUP_FALLBACK = "work";
+
+/** The destinations this person can open, in their groups; a group with none is left out. */
+export function navGroups<T extends { section: NavSection }>(visible: T[], groups: NavGroup[] = NAV_GROUPS): { group: NavGroup; items: T[] }[] {
+  const listed = new Set(groups.flatMap((g) => g.sections));
+  return groups
+    .map((group) => {
+      const items = group.sections.flatMap((key) => visible.filter((x) => x.section.key === key));
+      if (group.key === NAV_GROUP_FALLBACK) items.push(...visible.filter((x) => !listed.has(x.section.key)));
+      return { group, items };
+    })
+    .filter((g) => g.items.length > 0);
+}
+
+/**
  * On a phone, the bottom bar holds four destinations and a Menu button; Menu
  * opens a sheet with every destination, searchable. The four, in order:
  * For you (where a phone opens, and the only count in the bar), Runs, Pull
@@ -285,10 +325,13 @@ export function sectionFor(pathname: string | null | undefined, sections: NavSec
  * more than one the person can open and the path is one of them (not an
  * item's page underneath).
  */
-export function sectionTabs(pathname: string | null | undefined, allowed: (need?: string) => boolean): { section: NavSection; pages: NavPage[]; current: string } | null {
+export function sectionTabs(pathname: string | null | undefined, allowed: (need?: string) => boolean, pluginsOn = true): { section: NavSection; pages: NavPage[]; current: string } | null {
   const path = normalizePath(pathname);
   const section = sectionFor(path, NAV_SECTIONS);
   if (!section) return null;
+  // A section behind a flag that's off has no tabs, as it has no menu entry
+  // (the audit log opens on its own whatever the plugins flag).
+  if (section.flag === "plugins" && !pluginsOn) return null;
   const pages = visiblePages(section, allowed);
   if (pages.length < 2) return null;
   const current = pages.find((p) => normalizePath(p.href) === path);

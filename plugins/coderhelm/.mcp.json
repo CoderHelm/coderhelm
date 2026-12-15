@@ -2,6 +2,10 @@
   "mcpServers": {
     "coderhelm": {
       "type": "http",
+      "url": "https://api.coderhelm.com/mcp"
+    },
+    "coderhelm-selfhosted": {
+      "type": "http",
       "url": "${user_config.server_url}"
     }
   }

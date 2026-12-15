@@ -12,13 +12,14 @@ const SHOTS_DIR = process.env.E2E_SHOTS_DIR || path.join("test-results", "shots"
 
 const LINKS = ["Runs", "Pull requests", "Plans", "Code review", "Logs", "Insights", "Settings", "Admin", "Support queue"];
 
-async function mockApi(page: Page) {
+async function mockApi(page: Page, opts: { member?: boolean } = {}) {
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
   await page.route((url) => url.hostname === "localhost" && /^\/(api|auth)\//.test(url.pathname), async (route) => {
     const p = new URL(route.request().url()).pathname;
-    if (p === "/api/me") return json(route, { user_id: "u_1", team_id: "t_1", github_login: "an-admin", email: "admin@coderhelm.com", avatar_url: "", role: "owner" });
+    // A team owner who is not one of the install's platform admins (no Platform group), or the platform admin.
+    if (p === "/api/me") return json(route, opts.member ? { user_id: "u_2", team_id: "t_1", github_login: "an-owner", email: "owner@example.com", avatar_url: "", role: "owner", platform_admin: false } : { user_id: "u_1", team_id: "t_1", github_login: "an-admin", email: "admin@coderhelm.com", avatar_url: "", role: "owner" });
     if (p === "/api/usage") return json(route, { month: "2026-01", tokens_in: 0, tokens_out: 0, total_runs: 0, total_tokens: 400_000, max_tokens: 1_000_000 });
     if (p === "/api/banners") return json(route, { banners: [] });
     // Security is off: no count beside it in the sidebar.
@@ -58,19 +59,28 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: path.join(SHOTS_DIR, `${name}.png`) });
 }
 
-test("1280×800: the whole menu fits without scrolling, and help and the person stay in view", async ({ page }) => {
+test("1280×800: a team's whole menu fits without scrolling; the platform admin's reaches every link; help and the person stay in view", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await mockApi(page);
+  await mockApi(page, { member: true });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Runs", exact: true })).toBeVisible();
   const area = nav.locator("[data-scroll-fade]");
-  // A short menu: nothing hides below the fold.
+  // A team's menu, in its groups: nothing hides below the fold.
   await expect(area).not.toHaveAttribute("data-more-end", "true");
   await shot(page, "shell-1280x800-top");
   await expectReachable(page, nav.getByTestId("nav-help"), "Help");
   await expect(nav.getByTestId("account-button")).toBeInViewport();
-  for (const name of LINKS) await expect(menuLink(nav, name), name).toBeInViewport();
+  for (const name of LINKS.filter((n) => n !== "Admin" && n !== "Support queue")) await expect(menuLink(nav, name), name).toBeInViewport();
+
+  // The platform admin's menu has the Platform group too, a little longer
+  // than the window: every link is still one scroll away and never covered.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mockApi(page);
+  await page.goto("/");
+  await expect(menuLink(nav, "Admin")).toBeAttached();
+  for (const name of LINKS) await expectReachable(page, menuLink(nav, name), name);
+  await expect(nav.getByTestId("account-button")).toBeInViewport();
 
   // A settings page turns the menu into Settings' own, marking itself, with a way back to the page it came from.
   await page.goto("/settings/budget");

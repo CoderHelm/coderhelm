@@ -19,8 +19,8 @@ import { routeFor, tabTitle as routeTabTitle } from "@/lib/routes";
 import { NotFoundView } from "./not-found-view";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
-import { BookIcon, ChatIcon, FlagIcon, LaptopIcon, NavigatorIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ReviewerIcon, ShieldCheckIcon, ShieldIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
-import { ADMIN_SECTIONS, NAV_SECTIONS, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
+import { BookIcon, ChatIcon, ChevronRightIcon, FlagIcon, CodeReviewIcon, GlobeIcon, LaptopIcon, NavigatorIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ShieldCheckIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
+import { ADMIN_SECTIONS, NAV_SECTIONS, navGroups, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
 import { forYouCount, githubLinkHref, rememberLinkAfterSignIn, takeLinkAfterSignIn, FORYOU_CHANGED, FORYOU_COUNTED, knownCount, LANDING_HREF, readLanding } from "@/lib/foryou";
 import { MenuSearch } from "./menu-search";
 import { PhoneBar, type PhoneBarItem } from "./phone-bar";
@@ -89,21 +89,23 @@ function isPlatformAdmin(user: User | null): boolean {
   return !isSelfHosted() && user?.email === "admin@coderhelm.com";
 }
 
+// One icon per destination, each drawn on the same 24px grid with the same
+// stroke (icons.tsx), so no two places in the menu look alike.
 const NAV_ICONS: Record<NavIconKey, ReactNode> = {
   foryou: <TargetIcon />,
   course: <NavigatorIcon />,
-  voyages: <FlagIcon />,
   runs: <PlayIcon />,
   prs: <PullRequestIcon />,
   plans: <PlanIcon />,
-  reviews: <ReviewerIcon />,
+  voyages: <FlagIcon />,
+  reviews: <CodeReviewIcon />,
   logs: <LogFindingsIcon />,
   chat: <ChatIcon />,
   knowledge: <BookIcon />,
   map: <MapIcon />,
   insights: <TrendingUpIcon />,
   settings: <GearIcon />,
-  admin: <ShieldIcon />,
+  admin: <GlobeIcon />,
   queue: <LifeBuoyIcon />,
   plugins: <TemplateIcon />,
   machine: <LaptopIcon />,
@@ -653,7 +655,7 @@ export function ClientShell({ children }: { children: React.ReactNode }) {
               </div>
             ) : (
               <>
-                <SectionTabs allowed={allowedFor(user)} />
+                <SectionTabs allowed={allowedFor(user)} pluginsOn={pluginsOn} />
                 {children}
               </>
             )}
@@ -994,6 +996,22 @@ function Sidebar({
 
   const currentTeam = teams.find((t) => t.current);
 
+  // The team's destinations in their groups, a group folded or open as this
+  // person left it; and the counts beside Security, For you and Setup.
+  const [closedGroups, toggleGroup] = useClosedNavGroups(user?.user_id);
+  const mainSections = visibleSections(user, pluginsOn).filter((x) => !x.section.superAdminOnly);
+  const pinnedItems = navGroups(mainSections).filter((g) => g.group.pinned).flatMap((g) => g.items);
+  // The menu shows its destinations (not Settings' or Chat's own list, nor search results).
+  const showMainNav = !(sheetOpen && !settingsMode && query.trim()) && !((chatMode || settingsMode) && user);
+  const navBadge = (section: NavSection): ReactNode =>
+    section.countKey === "securityUrgent" ? (
+      <CountBadge n={securityUrgent} label="urgent security findings" tone="danger" />
+    ) : section.countKey === "foryou" ? (
+      <CountBadge n={foryou} text={exactCount(foryou)} label={foryou === 1 ? "thing needs you" : "things need you"} tone="danger" />
+    ) : section.countKey === "setupTodo" ? (
+      <CountBadge n={setupTodo} text={badgeText(setupTodo)} label={setupTodo === 1 ? "thing to set up" : "things to set up"} tone="info" />
+    ) : null;
+
   // The current page's menu item is always in view, even when it sits below
   // the fold of the menu (Token limit, Members on a short window).
   const navRef = useRef<HTMLElement>(null);
@@ -1060,48 +1078,43 @@ function Sidebar({
         />
       ) : (
       <>
-      <ul className="space-y-0.5" data-testid="main-nav">
-        {visibleSections(user, pluginsOn).filter((x) => !x.section.superAdminOnly).map(({ section, href }) => (
-          <NavItemLink
-            key={section.key}
-            href={href}
-            label={section.label}
-            icon={NAV_ICONS[section.icon]}
-            current={currentSection === section.key}
-            badge={
-              section.countKey === "securityUrgent" ? (
-                <CountBadge n={securityUrgent} label="urgent security findings" tone="danger" />
-              ) : section.countKey === "foryou" ? (
-                <CountBadge n={foryou} text={exactCount(foryou)} label={foryou === 1 ? "thing needs you" : "things need you"} tone="danger" />
-              ) : section.countKey === "setupTodo" ? (
-                <CountBadge n={setupTodo} text={badgeText(setupTodo)} label={setupTodo === 1 ? "thing to set up" : "things to set up"} tone="info" />
-              ) : null
-            }
-          />
+      {/* The destinations in their groups (lib/nav.ts NAV_GROUPS). The pinned
+          group sits by Help in the footer; on a phone, at the end of this list. */}
+      <div data-testid="main-nav">
+        {navGroups(mainSections).map(({ group, items }) => (
+          <NavGroupList
+            key={group.key}
+            id={group.key}
+            label={group.label}
+            open={!closedGroups.includes(group.key)}
+            onToggle={() => toggleGroup(group.key)}
+            className={group.pinned ? "md:hidden" : undefined}
+          >
+            {items.map(({ section, href }) => (
+              <NavItemLink key={section.key} href={href} label={section.label} icon={NAV_ICONS[section.icon]} current={currentSection === section.key} badge={navBadge(section)} />
+            ))}
+          </NavGroupList>
         ))}
-      </ul>
+      </div>
 
       {/* Platform pages (all teams, the support queue) are the hosted service's; a self-hosted install has neither. */}
       {!isSelfHosted() && visibleSections(user).some((x) => x.section.superAdminOnly) && (
-        <div className="mt-3 md:[@media(max-height:820px)]:mt-2">
-          <p className="mb-1 px-2 text-xs font-medium text-fg-muted">Platform</p>
-          <ul className="space-y-0.5">
-            {visibleSections(user).filter((x) => x.section.superAdminOnly).map(({ section, href }) => (
-              <NavItemLink
-                key={section.key}
-                href={href}
-                label={section.label}
-                icon={NAV_ICONS[section.icon]}
-                current={currentSection === section.key}
-                badge={
-                  section.countKey === "supportQueue" ? (
-                    <CountBadge n={support.queue_open ?? 0} label="need a reply" />
-                  ) : null
-                }
-              />
-            ))}
-          </ul>
-        </div>
+        <NavGroupList id="platform" label="Platform" open={!closedGroups.includes("platform")} onToggle={() => toggleGroup("platform")}>
+          {visibleSections(user).filter((x) => x.section.superAdminOnly).map(({ section, href }) => (
+            <NavItemLink
+              key={section.key}
+              href={href}
+              label={section.label}
+              icon={NAV_ICONS[section.icon]}
+              current={currentSection === section.key}
+              badge={
+                section.countKey === "supportQueue" ? (
+                  <CountBadge n={support.queue_open ?? 0} label="need a reply" />
+                ) : null
+              }
+            />
+          ))}
+        </NavGroupList>
       )}
 
       </>
@@ -1111,8 +1124,16 @@ function Sidebar({
       </ScrollFade>
 
       <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3" data-testid="sidebar-footer">
-      {/* Help: one menu, always in view, so help is one click from any page. */}
+      {/* Help: one menu, always in view, so help is one click from any page.
+          Setup and Settings are pinned above it (from md: up). */}
       <div className="border-t border-line pt-2">
+        {showMainNav && pinnedItems.length > 0 && (
+          <ul className="mb-0.5 space-y-0.5 max-md:hidden" data-testid="main-nav-pinned">
+            {pinnedItems.map(({ section, href }) => (
+              <NavItemLink key={section.key} href={href} label={section.label} icon={NAV_ICONS[section.icon]} current={currentSection === section.key} badge={navBadge(section)} />
+            ))}
+          </ul>
+        )}
         <HelpMenu issueHref={issueHref} waiting={support.waiting} current={pathname.startsWith("/support")} />
       </div>
 
@@ -1133,6 +1154,82 @@ function Sidebar({
 }
 
 const USAGE_OPEN_KEY = "coderhelm:sidebar-usage-open";
+
+
+function CountBadge({ n, text, label, tone = "waiting" }: { n: number; text?: string; label: string; tone?: "waiting" | "danger" | "info" }) {
+  if (!n) return null;
+  const look = tone === "danger" ? "bg-bad-soft text-bad" : tone === "info" ? "bg-info-soft text-info" : "bg-warn-soft text-warn";
+  return (
+    <span className={`min-w-5 rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-5 ${look}`} data-testid="count-badge">
+      {text ?? n}
+      <span className="sr-only"> {label}</span>
+    </span>
+  );
+}
+
+/** The sidebar groups a person folded, remembered in this browser per person. */
+const NAV_CLOSED_KEY = "coderhelm:sidebar-groups-closed";
+
+function useClosedNavGroups(userId: string | undefined): [string[], (group: string) => void] {
+  const key = userId ? `${NAV_CLOSED_KEY}:${userId}` : NAV_CLOSED_KEY;
+  // Every group starts open.
+  const [closed, setClosed] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
+      setClosed(Array.isArray(saved) ? saved.filter((g): g is string => typeof g === "string") : []);
+    } catch {
+      // Storage can be blocked or hold something else; every group stays open.
+      setClosed([]);
+    }
+  }, [key]);
+  const toggle = (group: string) =>
+    setClosed((prev) => {
+      const next = prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group];
+      try {
+        window.localStorage.setItem(key, JSON.stringify(next));
+      } catch {
+        // Not remembered; it still folds for now.
+      }
+      return next;
+    });
+  return [closed, toggle];
+}
+
+/**
+ * One group of the menu: its small label (a button that folds the group) and
+ * its rows. A folded group still shows the current page's row, so the menu
+ * always says where you are. The first group has no label and never folds.
+ */
+function NavGroupList({ id, label, open, onToggle, className, children }: { id: string; label?: string; open: boolean; onToggle: () => void; className?: string; children: ReactNode }) {
+  const listId = `nav-group-${id}`;
+  const rows = (Array.isArray(children) ? children : [children]).filter(Boolean) as React.ReactElement<{ current?: boolean }>[];
+  const shown = !label || open ? rows : rows.filter((r) => r.props.current);
+  return (
+    <div className={`mt-4 first:mt-0 [@media(max-height:940px)]:mt-3 [@media(max-height:820px)]:mt-1 max-md:mt-5 ${className ?? ""}`} data-testid={`nav-group-${id}`}>
+      {label && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={onToggle}
+          className={`group/label mb-0.5 flex min-h-6 w-full items-center gap-1 rounded-md px-2 text-left text-xs font-medium text-fg-muted hover:text-fg max-md:min-h-11 max-md:px-3 max-md:text-sm ${focusRing}`}
+        >
+          {label}
+          <span
+            aria-hidden="true"
+            className={`flex size-3 items-center justify-center transition-[transform,opacity] motion-reduce:transition-none [&>svg]:size-3 ${open ? "rotate-90 opacity-0 group-hover/label:opacity-100 group-focus-visible/label:opacity-100" : "opacity-100"}`}
+          >
+            <ChevronRightIcon />
+          </span>
+        </button>
+      )}
+      <ul id={listId} className="space-y-0.5">
+        {shown}
+      </ul>
+    </div>
+  );
+}
 
 /** The token meters: a collapsible card (its state remembered) in the sidebar's footer, or scrolling with the phone's Menu sheet. */
 /** A window short enough that the sidebar menu needs the usage card folded (the menu rows tighten at the same height). */
@@ -2068,17 +2165,6 @@ function OktaEmailForm({ email, onEmail }: { email: string; onEmail: (v: string)
 }
 
 /** A small count beside a menu item; nothing when zero. */
-function CountBadge({ n, text, label, tone = "waiting" }: { n: number; text?: string; label: string; tone?: "waiting" | "danger" | "info" }) {
-  if (!n) return null;
-  const look = tone === "danger" ? "bg-bad-soft text-bad" : tone === "info" ? "bg-info-soft text-info" : "bg-warn-soft text-warn";
-  return (
-    <span className={`min-w-5 rounded-full px-1.5 text-center text-xs font-semibold tabular-nums leading-5 ${look}`} data-testid="count-badge">
-      {text ?? n}
-      <span className="sr-only"> {label}</span>
-    </span>
-  );
-}
-
 function NavItemLink({ href, label, icon, current, badge }: { href: string; label: string; icon: ReactNode; current: boolean; badge?: ReactNode }) {
   return (
     <li>

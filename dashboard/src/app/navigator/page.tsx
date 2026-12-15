@@ -46,6 +46,8 @@ import { Verdict } from "./verdict";
 import { Waves } from "./waves";
 import { RuleForm } from "./rule-form";
 import { addedWords, TicketDrawer } from "./ticket";
+import { PlannedBanner } from "./planned";
+import { cardNotes, sprintPlanApi, type ChangeSet } from "@/lib/sprint-plan";
 
 const POLL_MS = 30_000;
 /** While a newer answer is being made behind the one shown, or just after a change. */
@@ -170,6 +172,29 @@ function CoursePage() {
   const pendingDismiss = useRef(new Set<string>());
   const opener = useRef<HTMLElement | null>(null);
   const pushed = useRef(false);
+  // The newest sprint plan saved from Claude, with its banner (null: none).
+  const [planSet, setPlanSet] = useState<ChangeSet | null>(null);
+  const readPlan = useCallback(() => {
+    sprintPlanApi.latest().then(
+      (s) => setPlanSet(s),
+      () => {
+        /* the banner waits for the next read; the page itself is unaffected */
+      },
+    );
+  }, []);
+  useEffect(() => readPlan(), [readPlan]);
+  const planned = useMemo(() => cardNotes(planSet), [planSet]);
+  const banner = planSet ? (
+    <PlannedBanner
+      set={planSet}
+      onChanged={(s) => {
+        setPlanSet(s);
+        forYouChanged();
+        void load(true);
+      }}
+      onGone={() => setPlanSet(null)}
+    />
+  ) : null;
 
   // ── Reading ───────────────────────────────────────────────────────────
   const load = useCallback(
@@ -266,10 +291,13 @@ function CoursePage() {
   const updating = data?.updating === true;
   useEffect(() => {
     const t = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load(true);
+      if (document.visibilityState === "visible") {
+        void load(true);
+        readPlan();
+      }
     }, updating ? POLL_UPDATING_MS : POLL_MS);
     return () => window.clearInterval(t);
-  }, [load, updating]);
+  }, [load, updating, readPlan]);
 
   // ── Suggestions: act at once, undo on a no ───────────────────────────
   const setL = useCallback((id: string, v: Local | null) => {
@@ -761,6 +789,7 @@ function CoursePage() {
         {header}
         {back}
         {askWho}
+        {banner}
         {noSprint ? (
           <EmptyState icon={<NavigatorIcon />} title="No active sprint" testId="navigator-no-sprint">
             Navigator shows a sprint once one is started in Jira. Pick another board or sprint above, or start the next sprint in Jira.
@@ -829,6 +858,7 @@ function CoursePage() {
       {header}
       {back}
       {askWho}
+      {banner}
       <div className={`mt-6 ${switching ? "opacity-60 transition-opacity motion-reduce:transition-none" : ""}`} aria-busy={switching}>
         <Verdict data={data} filters={filters} show={show} onShow={showOnly} onOpen={openHere} />
         {plainUnknowns.length > 0 && (
@@ -877,7 +907,7 @@ function CoursePage() {
             {data.view === "mine" ? "Your tickets" : "All tickets"}
           </SectionHeading>
           <div className="mt-3">
-            <AllTickets items={data.items} mine={data.view === "mine"} doneRead={data.forecast.done_read !== false} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} />
+            <AllTickets items={data.items} mine={data.view === "mine"} doneRead={data.forecast.done_read !== false} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} planned={planned} />
           </div>
         </section>
       </div>

@@ -195,15 +195,50 @@ test("Token limits is a major section: three points, the panel with a paused fea
   await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
 
-test("the Features menu fits a small laptop, with Rewards and Token limits under Control", async ({ page }) => {
+test("the Product menu fits a small laptop, Your own Claude first, every item with one line", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/");
-  await page.locator("header summary", { hasText: "Features" }).click();
+  await page.locator("header summary", { hasText: "Product" }).click();
   const panel = page.locator("header details[open] > div");
-  await expect(panel.locator("p")).toHaveText(["Write and review", "In production", "Context", "Control"]);
+  // Two columns of groups: Write and review over Control, In production over Context.
+  await expect(panel.locator("p")).toHaveText(["Write and review", "Control", "In production", "Context"]);
+  const first = panel.locator("a").first();
+  await expect(first).toHaveAttribute("href", "/run-on-your-machine/");
+  await expect(first).toContainText("Your own Claude");
+  await expect(first).toContainText("on your own Claude plan");
+  for (const label of ["Code review", "Security fixes", "Chat", "Trust"]) {
+    const link = panel.getByRole("link", { name: new RegExp(`^${label}`) });
+    await expect(link).toHaveCount(1);
+    expect((await link.locator("span").nth(1).textContent())?.length ?? 0, label).toBeGreaterThan(10);
+  }
   const box = (await panel.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(1024);
+  expect(box.y + box.height).toBeLessThanOrEqual(768);
+});
+
+test("the desktop nav is four plain items with one gap, then Sign in and one Get started", async ({ page }) => {
+  for (const width of [1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const items = page.locator("header nav > ul > li");
+    await expect(page.locator("header nav > ul > li > details > summary, header nav > ul > li > a")).toHaveText(["Product", "Self-host", "Pricing", "Docs"]);
+    const rects = await items.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    const gaps = rects.slice(1).map((r, i) => Math.round(r.left - rects[i].right));
+    expect(new Set(gaps).size, gaps.join(",")).toBe(1);
+    const right = page.locator("header nav > div > a");
+    await expect(right).toHaveText(["Sign in", "Get started"]);
+    const [signIn, start] = await right.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    expect(Math.round(start.left - signIn.right)).toBe(gaps[0]);
+    // Sign in matches the links: same size, same line.
+    const docs = page.locator("header nav > ul").getByRole("link", { name: "Docs" });
+    const size = (l: typeof docs) => l.evaluate((el) => getComputedStyle(el).fontSize);
+    const signInLink = right.first();
+    expect(await size(signInLink)).toBe(await size(docs));
+    const docsBox = (await docs.boundingBox())!;
+    expect(Math.abs(signIn.top + signIn.height / 2 - (docsBox.y + docsBox.height / 2))).toBeLessThanOrEqual(1);
+    await expect(page.locator("header").getByRole("link", { name: "Get started" }).locator("visible=true")).toHaveCount(1);
+  }
 });
 
 test("every section shares one container width", async ({ page }) => {
@@ -218,9 +253,14 @@ test("the footer and nav describe the platform", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("footer")).toContainText("An engineering platform");
   await expect(page.locator("footer")).not.toContainText("AI engineer");
+  // Trust is in the Product menu and under Company in the footer.
   const nav = page.locator("header nav > ul");
-  await expect(nav.getByRole("link", { name: "Trust" })).toHaveAttribute("href", "/security/");
+  await expect(nav.locator(":scope > li > a", { hasText: "Trust" })).toHaveCount(0);
+  await nav.locator("summary", { hasText: "Product" }).click();
+  await expect(nav.locator("details[open]").getByRole("link", { name: /^Trust/ })).toHaveAttribute("href", "/security/");
   await expect(nav.getByRole("link", { name: "Security", exact: true })).toHaveCount(0);
+  const company = page.locator("footer div", { has: page.locator("h2", { hasText: "Company" }) }).last();
+  await expect(company.getByRole("link", { name: "Trust" })).toHaveAttribute("href", "/security/");
 });
 
 test("the link preview shows the platform headline", async ({ page, request }) => {
@@ -283,7 +323,7 @@ test("every link on the page leads to a page or anchor that exists", async ({ pa
   }
 });
 
-// The three feature pages: in the Features menu, in the sitemap and llms.txt,
+// The three feature pages: in the Product menu, in the sitemap and llms.txt,
 // each with a screenshot that loads, and a link to its docs.
 const featurePages = [
   { path: "/navigator/", h1: "Your sprint in order, and what is stuck", docs: "https://docs.coderhelm.com/getting-started/navigator/", label: "Navigator" },
@@ -317,11 +357,11 @@ for (const f of featurePages) {
     });
   }
 
-  test(`${f.path} is in the Features menu, llms.txt, the sitemap and has a Markdown twin`, async ({ page, request }) => {
+  test(`${f.path} is in the Product menu, llms.txt, the sitemap and has a Markdown twin`, async ({ page, request }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.locator("header summary", { hasText: "Features" }).click();
-    await expect(page.locator("header details[open]").getByRole("link", { name: f.label, exact: true })).toHaveAttribute("href", f.path);
+    await page.locator("header summary", { hasText: "Product" }).click();
+    await expect(page.locator("header details[open]").getByRole("link", { name: new RegExp(`^${f.label}`) })).toHaveAttribute("href", f.path);
     expect(await (await request.get("/llms.txt")).text()).toContain(`https://coderhelm.com${f.path.replace(/\/$/, "")}.md`);
     expect(await (await request.get("/sitemap.xml")).text()).toContain(`https://coderhelm.com${f.path}`);
     const md = await request.get(`${f.path.replace(/\/$/, "")}.md`);

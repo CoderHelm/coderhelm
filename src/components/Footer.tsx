@@ -4,7 +4,9 @@ import { Logo } from "./Logo";
 import { CookieSettingsLink } from "./Consent";
 
 export default function Footer() {
-  const product = pages.filter((p) => p.slug !== "" && p.kind !== "legal");
+  // Trust is about the company, not a feature, so it sits under Company.
+  const product = pages.filter((p) => p.slug !== "" && p.slug !== "security" && p.kind !== "legal");
+  const trust = pages.find((p) => p.slug === "security")!;
   const legal = pages.filter((p) => p.kind === "legal" && p.slug !== "contact");
   return (
     <footer className="border-t border-line">
@@ -47,6 +49,7 @@ export default function Footer() {
         <div>
           <h2 className="text-sm font-semibold text-text-primary">Company</h2>
           <ul className="mt-3 space-y-2 text-sm">
+            <li><Link href={trust.path} className="text-text-secondary hover:text-text-primary">{trust.navLabel}</Link></li>
             <li><Link href="/contact/" className="text-text-secondary hover:text-text-primary">Contact</Link></li>
             {legal.map((p) => (
               <li key={p.slug}>

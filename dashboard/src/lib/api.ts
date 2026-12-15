@@ -269,8 +269,10 @@ export interface ClaimLink {
 
 /** The team's own Microsoft Entra tenant (`GET /api/sign-in/microsoft`). */
 export interface MicrosoftTenantSettings {
-  /** The deployment has its Entra app registration. */
+  /** An Entra app is there to sign in through: the team's own, or the deployment's. */
   available: boolean;
+  /** The team (self-hosted: the organization) has its own Entra app saved. */
+  own_app?: boolean;
   redirect_uri: string;
   setup: {
     tenant_id: string;
@@ -283,6 +285,31 @@ export interface MicrosoftTenantSettings {
   } | null;
   self_hosted: boolean;
   domains: OktaDomainProof[];
+}
+
+/** A team's (self-hosted: the organization's) own Microsoft Entra app, live or draft. Never its secret. */
+export interface MicrosoftAppSetup {
+  /** A tenant ID, or `organizations` (self-hosted, multi-tenant). */
+  tenant: string;
+  client_id: string;
+  has_secret: boolean;
+  /** When a Test sign-in of exactly these values passed, and as whom. */
+  tested_at: string | null;
+  tested_email: string | null;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+/** `GET /api/sign-in/microsoft/app`: the app, its unsaved draft, and the redirect URI to copy into Entra. */
+export interface MicrosoftAppSettings {
+  redirect_uri: string;
+  live: MicrosoftAppSetup | null;
+  draft: MicrosoftAppSetup | null;
+  /** The install's own app (from its secret) is there as the fallback. */
+  deployment_app: boolean;
+  /** The team's tenant, when one is set up below. */
+  tenant_id: string | null;
+  self_hosted: boolean;
 }
 
 /** A member's own link to the team's tenant (`GET /api/users/microsoft/link`). */
@@ -1223,6 +1250,16 @@ export const api = {
   microsoftTenantEnabled: (enabled: boolean) =>
     request<MicrosoftTenantSettings>("/api/sign-in/microsoft/enabled", { method: "PUT", body: JSON.stringify({ enabled }) }),
   microsoftTenantRemove: () => request<MicrosoftTenantSettings>("/api/sign-in/microsoft", { method: "DELETE" }),
+  microsoftApp: () => request<MicrosoftAppSettings>("/api/sign-in/microsoft/app"),
+  /** Saves the values as a draft (the secret sealed on the server) and answers the Test sign-in link. */
+  /** `with_tenant`: the page's one tenant field changed the team's tenant too: write it to both. */
+  microsoftAppTest: (body: { tenant: string; client_id: string; client_secret?: string; with_tenant?: boolean }) =>
+    request<{ test_url: string; draft: MicrosoftAppSetup }>("/api/sign-in/microsoft/app/test", { method: "POST", body: JSON.stringify(body) }),
+  /** Owner only, after their own Test sign-in within the hour. Names the draft being saved. */
+  microsoftAppSave: (draft: { tenant: string; client_id: string; updated_at: string | null }) =>
+    request<MicrosoftAppSettings>("/api/sign-in/microsoft/app/save", { method: "POST", body: JSON.stringify(draft) }),
+  microsoftAppRemove: () => request<MicrosoftAppSettings>("/api/sign-in/microsoft/app", { method: "DELETE" }),
+  microsoftAppDiscardDraft: () => request<MicrosoftAppSettings>("/api/sign-in/microsoft/app/draft", { method: "DELETE" }),
   microsoftLinkStatus: () => request<MicrosoftLinkStatus>("/api/users/microsoft/link"),
   microsoftLinkStart: () => request<{ url: string }>("/api/users/microsoft/link", { method: "POST" }),
   microsoftUnlink: () => request<{ linked: boolean }>("/api/users/microsoft/link", { method: "DELETE" }),
@@ -1452,6 +1489,22 @@ export const api = {
   getMemoryStats: (repo: string) =>
     request<MemoryStats>(
       `/api/memories/stats?repo=${encodeURIComponent(repo)}`,
+    ),
+  getLocalRunPlan: (runId: string) =>
+    request<LocalRunPlan>(`/api/local-runs/plan?run=${encodeURIComponent(runId)}`),
+  listMemoryProposals: (repo: string, show: "open" | "all" = "open") =>
+    request<MemoryProposalList>(
+      `/api/memories/proposals?repo=${encodeURIComponent(repo)}&show=${show}`,
+    ),
+  keepMemoryProposal: (id: string, repo: string) =>
+    request<{ state: string; memory_id: string }>(
+      `/api/memories/proposals/${encodeURIComponent(id)}/keep`,
+      { method: "POST", body: JSON.stringify({ repo }) },
+    ),
+  dismissMemoryProposal: (id: string, repo: string) =>
+    request<{ state: string }>(
+      `/api/memories/proposals/${encodeURIComponent(id)}/dismiss`,
+      { method: "POST", body: JSON.stringify({ repo }) },
     ),
   deleteMemory: (id: string, repo: string) =>
     request<{ deleted: string }>(
@@ -3888,8 +3941,6 @@ export interface NotificationPrefs {
   /** Receipts and plan changes (hosted, once billing is live). Missing means on. */
   email_billing?: boolean;
   email_weekly_summary: boolean;
-  email_run_complete?: boolean;
-  email_run_failed?: boolean;
 }
 
 /** The team's templates; an empty one keeps CoderHelm's default. */
@@ -5044,6 +5095,56 @@ export interface MemoryFilters {
   topic?: string;
   pinned?: boolean;
   sort?: "newest" | "most_used";
+}
+
+/** One time a run on a person's machine said it left the plan (`deviate`). */
+export interface RunDeviation {
+  round: number;
+  task: string;
+  change: string;
+  why: string;
+  plan_version: string;
+  at: string;
+}
+
+/** The plan a run works from, as its local rounds read it. */
+export interface LocalRunPlan {
+  run_id: string;
+  ticket: string;
+  repo: string;
+  plan_version?: string;
+  summary?: string;
+  rationale?: string;
+  deviations: RunDeviation[];
+}
+
+/** A memory a local run (or a person's own session) proposed: nobody
+ * recalls it until outcomes back it or an admin keeps it. */
+export interface MemoryProposal {
+  id: string;
+  repo: string;
+  kind: "lesson" | "flaky" | "build_needs" | "fix_location" | string;
+  kind_label: string;
+  text: string;
+  files: string[];
+  run_id: string;
+  round: number;
+  ticket: string;
+  proposed_by: string;
+  via: "run" | "session" | string;
+  created_at: string;
+  state: "proposed" | "promoted" | "kept" | "dismissed" | string;
+  agreeing_runs: string[];
+  memory_id: string;
+  decided_by: string;
+  decided_at: string;
+  waiting_for: string;
+}
+
+export interface MemoryProposalList {
+  proposals: MemoryProposal[];
+  waiting: number;
+  can_decide: boolean;
 }
 
 export interface MemoryPreview {

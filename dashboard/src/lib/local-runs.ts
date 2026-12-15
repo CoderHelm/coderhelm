@@ -11,6 +11,7 @@
 
 import { ApiError, request } from "./api";
 import { apiOrigin } from "./runtime-config";
+import type { RepoSetup, SetupInventory, SetupPolicy } from "./own-setup";
 
 export type { LocalRunDetail, LocalRunState, LocalEvent, Place } from "./local-run-view";
 
@@ -68,9 +69,15 @@ export interface Machine {
   last_seen: string;
   running: RunRef[];
   created_at: string;
+  /** Docker as the runner found it, while the person has local services on here. */
+  docker?: DockerFound;
+  /** What of the person's own Claude setup this machine has (theirs only; names and descriptions). */
+  setup?: SetupInventory | null;
 }
 
 export type FixChoice = "always" | "while_active" | "never";
+/** "Follow-ups on my runs": where the run started, any of my machines, or always the cloud. */
+export type FollowUps = "origin" | "any_machine" | "cloud";
 export type LimitChoice = "wait" | "cloud" | "ask";
 
 export interface PersonSettings {
@@ -90,6 +97,54 @@ export interface PersonSettings {
   allowed_commands?: Record<string, AllowedCommand[]>;
   /** which machine gets new tickets: the one used last, or these in order. */
   preferred_machine?: { pick: "last_used" } | { pick: "in_order"; order: string[] };
+  /** "Docker and local services" on each machine (device_id to one choice per repo), clamped to the team's bounds. */
+  services?: Record<string, RepoServices[]>;
+  /** "Follow-ups on my runs"; where the run started when absent. */
+  follow_ups?: FollowUps;
+  /** "My own dev database" on each machine (device_id to on), within what the team allows. */
+  my_dev_database?: Record<string, boolean>;
+  /** "Review my change before it uploads": on unless turned off. */
+  local_review?: boolean;
+  /** "Use my setup": device_id, then repo, to what runs may use. */
+  setup?: Record<string, Record<string, RepoSetup>>;
+}
+
+/** The team's data block of the local runs policy (`runner_api::data::DataPolicy`). */
+export interface DataPolicy {
+  /** db_query, logs_search and api_get in local runs, run by CoderHelm with the team's connections. */
+  team_sources: boolean;
+  /** Source ids local runs may use; empty: every source the repo may use. */
+  sources: string[];
+  infra_tools: boolean;
+  team_tools: boolean;
+  /** Connection ids; empty: every connection agents may use. */
+  team_tool_connections: string[];
+  own_databases: boolean;
+  /** localhost, *.dev.acme.internal, 10.20.0.0/16. */
+  allowed_hosts: string[];
+  /** A word (prod), *.suffix, an address or a range. */
+  never_hosts: string[];
+  engines: ("postgres" | "mysql")[];
+}
+
+export const DATA_DEFAULTS: DataPolicy = {
+  team_sources: false,
+  sources: [],
+  infra_tools: false,
+  team_tools: false,
+  team_tool_connections: [],
+  own_databases: false,
+  allowed_hosts: ["localhost"],
+  never_hosts: ["prod"],
+  engines: [],
+};
+
+/** The team's data rules, as a person's settings show them. */
+export interface DataSide {
+  team_sources: boolean;
+  own_databases: boolean;
+  allowed_hosts?: string[];
+  never_hosts?: string[];
 }
 
 /** A command shape the team permits, for a repo or every repo ("" or "*"). */
@@ -114,6 +169,8 @@ export interface TeamSide {
   paused_by?: string;
   /** Absent when the team waits for the machine. */
   fallback_minutes?: number;
+  /** What the team allows for data from local runs. */
+  data?: DataSide;
 }
 
 /** `GET /api/local-runs/me`. */
@@ -198,6 +255,22 @@ export interface LocalRunsPolicy {
   isolation?: "sandbox" | "container";
   /** The command shapes people may allow on their machines; they bound each person's allowed_commands. */
   allowable_commands?: AllowableCommand[];
+  /** Local services with Docker, owned by the runner. Off until an admin turns it on. */
+  services?: ServicesPolicy;
+  /** Team data sources, infra tools and team connections in local runs, and people's own dev databases. All off by default. */
+  data?: DataPolicy;
+  /** The local self-review before upload; on by default. Advisory. */
+  local_review?: boolean;
+  /** "People's own setup": off until an admin turns it on. */
+  own_setup?: SetupPolicy;
+  /** CI fix rounds on a machine reproduce the failing check first. */
+  ci_reproduce?: boolean;
+  /** The most a round's evidence may weigh, in MB (0 to 20). */
+  evidence_max_mb?: number;
+  /** Where follow-ups go: the machine the run started on (the default), or the assignee's preferred machine. */
+  follow_through?: "origin_machine" | "assignee_rule";
+  /** "A round waiting behind another ticket goes to the cloud after", in minutes (30 by default). */
+  busy_wait_minutes?: number;
 }
 
 export type Executor = "cloud" | "local";
@@ -214,7 +287,11 @@ export type RouteReason =
   | "coderhelm_assignee"
   | "local_runs_off"
   | "round_cloud_only"
-  | "round_cap";
+  | "round_cap"
+  | "origin_machine"
+  | "origin_machine_waited"
+  | "origin_machine_busy_cloud"
+  | "reassigned";
 
 export type LocalState =
   | "awaiting_start"
@@ -231,7 +308,8 @@ export type LocalState =
   | "held_files"
   | "refused"
   | "moved_to_cloud"
-  | "pushed";
+  | "pushed"
+  | "taken_over";
 
 export type RoundKind = "initial" | "review_fix" | "human_review" | "ci_fix" | "answer" | "continue";
 
@@ -262,6 +340,7 @@ export type ProgressEvent = { seq: number; at: string } & (
   | { kind: "diff"; hash: string; files: number }
   | { kind: "stall"; minutes: number }
   | { kind: "waiting"; questions: number }
+  | { kind: "services"; used: ServicesUsed }
 );
 
 export interface GateNote {
@@ -288,8 +367,54 @@ export interface RunLocal {
   gate: GateNote[];
   trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "";
   rounds: RoundView[];
+  /** How the current CI fix round reproduces the failing check (secret names only, never values). */
+  repro?: import("./local-evidence").ReproBrief | null;
+  /** Each round's evidence, newest round first: a note for people, never a pass. */
+  evidence?: import("./local-evidence").EvidenceRound[];
+  /** The machine passed it, CI failed it. */
+  differs?: import("./local-evidence").Differs | null;
   can_choose_local: boolean;
+  /** Where this run's follow-ups go, and the one waiting now. */
+  follow?: FollowView | null;
 }
+
+/** A follow-up round waiting for the run's machine. */
+export interface PendingFollowUp {
+  round: number;
+  kind: RoundKind;
+  state: "waiting_for_machine" | "queued_behind" | "offered" | "running";
+  /** The server's words: "2 review findings", "CI fix", "@coderhelm ask from Sam Lee". */
+  what: string;
+  asked_at: string;
+  /** When the cloud takes it; absent while it holds with no time set. */
+  cloud_at?: string;
+  /** The ticket the machine is busy with. */
+  after_ticket?: string;
+  ahead?: number;
+  parts?: number;
+}
+
+/** The run page's "Where follow-ups run" card. */
+export interface FollowView {
+  goes_to: "origin_machine" | "any_machine" | "cloud" | "assignee_rule";
+  origin_executor: Executor;
+  machine?: string;
+  machine_state?: "ready" | "busy" | "asleep" | "paused" | "removed";
+  if_off: Fallback;
+  if_off_minutes: number;
+  max_hold_hours: number;
+  busy_wait_minutes: number;
+  pr_rounds_today: number;
+  max_pr_rounds: number;
+  person_rounds_today: number;
+  max_person_rounds: number;
+  run_choice?: "" | "cloud" | "local_once";
+  pending?: PendingFollowUp | null;
+  can_act: boolean;
+}
+
+/** `POST /api/runs/{run_id}/local/follow-up`, the run's person only. */
+export type FollowAction = "cloud_now" | "wait_for_machine" | "follow_ups_to_cloud" | "follow_ups_to_machine" | "next_on_my_machine";
 
 export type Where = "local" | "cloud" | "wait_for_machine";
 
@@ -314,6 +439,8 @@ export interface LocalForYouRun {
 export interface LocalForYou {
   running: LocalForYouRun[];
   elsewhere: LocalForYouRun[];
+  /** Runs parked on a question for the person ("Waiting on you"). */
+  waiting?: LocalForYouRun[];
 }
 
 /** Learning's "Where it ran": the cloud coder against the local pool. */
@@ -339,21 +466,42 @@ export interface LocalLearning {
   findings: { title: string; body: string }[];
 }
 
-export type Moment = "plan_ready" | "needs_answer" | "started" | "pr_ready" | "fixed" | "limit" | "failed";
+export type Moment =
+  | "plan_ready"
+  | "needs_answer"
+  | "ask_start"
+  | "started"
+  | "pr_ready"
+  | "review_findings"
+  | "ci_failed"
+  | "fixed"
+  | "machine_off"
+  | "limit"
+  | "moved_to_cloud"
+  | "failed";
+/** Where a moment is told. `push` is Web Push to a phone or browser, offered when the install can send it. Slack messages are not sent, so they are not offered. */
 export type Channel = "desktop" | "push" | "email" | "digest";
 
-/** A person's notification choices (15.3 to 15.6). */
+/** A person's notification choices. */
 export interface LocalNotify {
-  grid: Record<Moment, Record<Channel, boolean>>;
+  grid: Partial<Record<Moment, Partial<Record<Channel, boolean>>>>;
   quiet: { on: boolean; from: string; to: string; urgent_through: boolean };
   digest: { on: boolean; at: string };
-  closed: "cloud" | "hold" | "hold_until";
-  hold_until?: string;
-  max_hold_hours: number;
-  /** IANA zone the quiet hours and the digest read; the browser's when absent. */
+  /** IANA zone the quiet hours and the digest read; empty until the page saves the browser's. */
   time_zone?: string;
   /** Bumped on every save; a save that read an older one is refused. */
   version: number;
+}
+
+/** One channel's last delivery and last failure. */
+export interface ChannelHealth {
+  channel: "desktop" | "push" | "email";
+  target: string;
+  state: "delivered" | "failed" | "none";
+  last_ok_what?: string;
+  last_ok_at?: string;
+  last_fail_reason?: string;
+  last_fail_at?: string;
 }
 
 // ── Calls ─────────────────────────────────────────────────────────────
@@ -410,6 +558,9 @@ export const localApi = {
   /** A run's local side; null when local runs don't apply to it. */
   run: (runId: string) => maybe(request<RunLocal>(`/api/runs/${enc(runId)}/local`).then(shaped<RunLocal>((l) => !!l.run_id && !!l.executor)).then(runLocalOf)),
   where: (runId: string, where: Where) => request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify({ where }) }),
+  /** The run's person acts on its follow-ups (403 for anyone else). */
+  followUp: (runId: string, action: FollowAction) =>
+    request<RunLocal>(`/api/runs/${enc(runId)}/local/follow-up`, { method: "POST", body: JSON.stringify({ action }) }),
   /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
   start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
   held: (runId: string, keep: string[], drop: string[]) =>
@@ -422,6 +573,9 @@ export const localApi = {
   forYou: () => maybe(request<LocalForYou>("/api/local-runs/foryou").then(shaped<LocalForYou>((f) => Array.isArray(f.running) && Array.isArray(f.elsewhere)))),
   learning: () => maybe(request<LocalLearning>("/api/local-runs/learning").then(shaped<LocalLearning>((l) => !!l.cloud && !!l.local && Array.isArray(l.by_machine)))),
   notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications").then(shaped<LocalNotify>((n) => !!n.grid && !!n.quiet)).then((n) => ({ ...n, version: n.version ?? 0 }))),
+  notifyHealth: () => request<{ channels: ChannelHealth[] }>("/api/local-runs/notifications/health"),
+  notifyTest: (channel: "desktop" | "push" | "email") =>
+    request<{ sent: boolean; line: string }>("/api/local-runs/notifications/test", { method: "POST", body: JSON.stringify({ channel }) }),
   saveNotify: (n: LocalNotify) =>
     request<LocalNotify>("/api/local-runs/notifications", { method: "PUT", body: JSON.stringify(n), headers: { "If-Match": String(n.version) } }),
 };
@@ -500,4 +654,96 @@ export function installCommands(serverCommand: string) {
     brew: "brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm && coderhelm setup",
     plugin: "/coderhelm:runner install",
   };
+}
+
+// ── Local services (Docker owned by the runner, never by Claude) ──────
+
+export type Engine = "docker_desktop" | "colima" | "orbstack" | "podman" | "rootless" | "docker_engine";
+export type EngineChoice = "auto" | "docker_desktop" | "colima" | "orbstack" | "podman";
+
+/** The team's block, `local_runs.services`. */
+export interface ServicesPolicy {
+  on: boolean;
+  /** Image patterns: `docker.io/library/*`, `ghcr.io/acme/*`. */
+  registries: string[];
+  builds: boolean;
+  max_cpus: number;
+  max_memory_gb: number;
+  max_disk_gb: number;
+  max_minutes: number;
+  engines: Engine[];
+  require_isolated_engine: boolean;
+  /** "Run job steps in the job's own container". */
+  job_container: boolean;
+}
+
+export const SERVICES_DEFAULTS: ServicesPolicy = {
+  on: false,
+  registries: ["docker.io/library/*"],
+  builds: false,
+  max_cpus: 4,
+  max_memory_gb: 4,
+  max_disk_gb: 10,
+  max_minutes: 30,
+  engines: ["docker_desktop", "colima", "orbstack", "podman"],
+  require_isolated_engine: false,
+  job_container: false,
+};
+
+/** A person's choice for one repo on one machine. */
+export interface RepoServices {
+  repo: string;
+  on: boolean;
+  engine: EngineChoice;
+  cpus: number;
+  memory_gb: number;
+  disk_gb: number;
+  pull: "team" | "never";
+}
+
+export interface ServiceUse {
+  name: string;
+  image: string;
+  digest?: string;
+  state: string;
+  port?: string;
+  memory_mb: number;
+  peak_memory_mb: number;
+  emulated?: boolean;
+}
+
+/** What a round's services came to, from the runner's `services` progress summary. */
+export interface ServicesUsed {
+  state: "running" | "stopped" | "refused" | "unavailable";
+  engine?: string;
+  source?: string;
+  services: ServiceUse[];
+  limits: { cpus: number; memory_gb: number; disk_gb: number; max_minutes: number };
+  minutes: number;
+  disk_mb: number;
+  note?: string;
+  ready_seconds: number;
+}
+
+/** Docker as the runner found it on a machine (only while the person has services on). */
+export interface DockerFound {
+  state: "running" | "not_running" | "not_installed";
+  engine?: string;
+}
+
+export const ENGINE_WORD: Record<Engine, string> = {
+  docker_desktop: "Docker Desktop",
+  colima: "Colima",
+  orbstack: "OrbStack",
+  podman: "Podman",
+  rootless: "Docker (rootless)",
+  docker_engine: "Docker Engine",
+};
+
+/** A registry pattern as people read it: `docker.io/library/*` is "Docker Hub official images". */
+export function registryWord(p: string): string {
+  const t = p.trim().replace(/\/?\*$/, "");
+  if (t === "docker.io/library" || t === "library") return "Docker Hub official images";
+  if (t === "docker.io") return "Docker Hub";
+  return t.replace(/^docker\.io\//, "Docker Hub ");
 }

@@ -12,6 +12,10 @@ export const metadata: Metadata = {
   // (client-shell.tsx), and RouteHead writes each page's description and link
   // preview from lib/routes.ts.
   applicationName: "CoderHelm",
+  // An app a phone can add to its Home Screen: on an iPhone, notifications
+  // from CoderHelm need it (iOS 16.4 and later).
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "CoderHelm", statusBarStyle: "black-translucent" },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32" },

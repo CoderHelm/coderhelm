@@ -277,6 +277,27 @@ export const settingsData: Handler = ({ method, path, url }) => {
       claim_links: [{ user_id: "u3", email: EMAIL, role: "member", provider: "microsoft", expires_at: iso(-60 * 24 * 3), used: false, used_at: null, issued_by: EMAIL, issued_at: iso(10) }],
     };
   }
+  // The organization's own Entra app: a long redirect, both IDs, a draft being tested.
+  if (p === "/api/sign-in/microsoft/app") {
+    const app = (over: Record<string, unknown>) => ({
+      tenant: "11111111-2222-3333-4444-555555555555",
+      client_id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      has_secret: true,
+      tested_at: iso(30),
+      tested_email: EMAIL,
+      updated_at: iso(40),
+      updated_by: EMAIL,
+      ...over,
+    });
+    return {
+      redirect_uri: "https://coderhelm-api.payments-reconciliation.engineering-platform.example.com/auth/microsoft/callback",
+      live: app({}),
+      draft: app({ client_id: "aaaaaaaa-bbbb-cccc-dddd-ffffffffffff" }),
+      deployment_app: false,
+      tenant_id: "11111111-2222-3333-4444-555555555555",
+      self_hosted: true,
+    };
+  }
   // The organization's own Microsoft Entra tenant: a long redirect and domains.
   if (p === "/api/sign-in/microsoft") {
     return {
@@ -396,7 +417,7 @@ export const settingsData: Handler = ({ method, path, url }) => {
   if (p === "/api/users/permissions") {
     return { roles: ROLES, capabilities: CAPABILITIES, your_role: "owner", grantable_roles: ["viewer", "member", "admin", "owner"], manageable_roles: ["viewer", "member", "admin", "owner"], can_manage_invites: true };
   }
-  if (p === "/api/notifications") return { email_token_warning: true, email_weekly_summary: true, email_run_complete: false, email_run_failed: true };
+  if (p === "/api/notifications") return { email_token_warning: true, email_weekly_summary: true };
   if (p === "/api/github/installation-status") return { status: "connected", github_org: `${ORG}-engineering-platform-organization`, installation_id: 123456789 };
 
   // Integrations
