@@ -1,0 +1,284 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { Drawer } from "@/components/drawer";
+import { Code } from "@/components/settings";
+import { Skeleton } from "@/components/skeleton";
+import { Callout } from "@/components/callout";
+import { CheckIcon, CloudIcon } from "@/components/icons";
+import { buttonClass, focusRing } from "@/components/ui";
+import { runHref } from "@/lib/links";
+import { voyagesApi, type ItemDetail, type QuestionOption, type Voyage } from "@/lib/voyages";
+import { Chip, ItemStatePill, RunPlaceChip, SIZE_LABEL } from "../parts";
+import { WithCode } from "./overview";
+import { clock, onDay } from "./words";
+
+// One item beside the voyage page: where it is (plan, code, check, review,
+// merge), what done means, the spec's own words, what it touches, its order
+// and who works it. The address carries `item=`, so it can be shared.
+
+const STAGE_BAR: Record<string, string> = { done: "bg-good-solid", now: "bg-info-solid", failed: "bg-severe-solid", todo: "bg-control-hover" };
+const STAGE_TEXT: Record<string, string> = { done: "text-fg-muted", now: "font-medium text-info", failed: "font-medium text-severe", todo: "text-fg-muted" };
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-xs font-medium text-fg-muted">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+export function ItemPanel({
+  v,
+  itemId,
+  onClose,
+  onAct,
+}: {
+  v: Voyage;
+  itemId: string | null;
+  onClose: () => void;
+  /** A one-click action (send to the cloud, start). */
+  onAct: (itemId: string, action: QuestionOption) => Promise<boolean>;
+}) {
+  const [detail, setDetail] = useState<ItemDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const item = (v.items ?? []).find((i) => i.id === itemId);
+
+  useEffect(() => {
+    if (!itemId) return;
+    let live = true;
+    setDetail(null);
+    setError(null);
+    voyagesApi
+      .getVoyageItem(v.id, itemId)
+      .then((d) => live && setDetail(d))
+      .catch((e: Error) => live && setError(e.message || "This item didn’t load."));
+    return () => {
+      live = false;
+    };
+  }, [v.id, itemId]);
+
+  const it = detail?.item ?? item;
+  const msN = v.milestones?.find((m) => m.id === it?.milestone_id)?.n;
+  const msWords = msN ? `Milestone ${msN}` : detail?.milestone_title ?? "";
+
+  const action = (a: QuestionOption) => {
+    if (a.id === "open_run") {
+      return (
+        <Link key={a.id} href={runHref(it?.run_id)} className={buttonClass("secondary", "sm")}>
+          {a.label}
+        </Link>
+      );
+    }
+    if (a.id === "replan") {
+      return (
+        <Link key={a.id} href={`/voyages/replan?id=${encodeURIComponent(v.id)}&item=${encodeURIComponent(itemId ?? "")}`} className={buttonClass("secondary", "sm")}>
+          {a.label}
+        </Link>
+      );
+    }
+    return (
+      <button
+        key={a.id}
+        type="button"
+        data-testid="panel-action"
+        data-action={a.id}
+        disabled={busy !== null}
+        onClick={async () => {
+          setBusy(a.id);
+          await onAct(itemId ?? "", a);
+          setBusy(null);
+        }}
+        className={buttonClass("ghost", "sm")}
+      >
+        {a.id === "send_to_cloud" && (
+          <span className="-ml-0.5 mr-1.5 inline-flex" aria-hidden="true">
+            <CloudIcon />
+          </span>
+        )}
+        {busy === a.id ? "Working…" : a.label}
+      </button>
+    );
+  };
+
+  return (
+    <Drawer
+      open={!!itemId}
+      onOpenChange={(o) => !o && onClose()}
+      testId="item-panel"
+      title={it?.title ?? "Item"}
+      description={
+        it ? (
+          <span className="block">
+            <span className="block text-xs text-fg-muted">
+              {it.key} · {msWords}
+            </span>
+            <span className="mt-2 flex flex-wrap gap-2">
+              <ItemStatePill state={it.state ?? "not_started"} />
+              <Chip>{it.repo}</Chip>
+              {it.size && <Chip>{SIZE_LABEL[it.size]}</Chip>}
+            </span>
+          </span>
+        ) : undefined
+      }
+    >
+      {error ? (
+        <Callout variant="error" title="This item didn’t load">
+          {error}
+        </Callout>
+      ) : !detail ? (
+        <div className="space-y-3" aria-busy="true" aria-label="Loading the item">
+          <Skeleton className="h-2 w-full" />
+          <Skeleton className="h-4 w-full max-w-md" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ) : (
+        <div className="space-y-6" data-testid="item-panel-body">
+          <Block title="Where it is">
+            <ol className="grid grid-cols-5 gap-1.5" aria-label="Stages">
+              {detail.stages.map((s) => (
+                <li key={s.id} className="flex min-w-0 flex-col gap-1.5" aria-current={s.status === "now" ? "step" : undefined}>
+                  <span aria-hidden="true" className={`h-1 rounded-sm ${STAGE_BAR[s.status] ?? STAGE_BAR.todo}`} />
+                  <span className={`truncate text-xs ${STAGE_TEXT[s.status] ?? STAGE_TEXT.todo}`}>
+                    {s.label}
+                    <span className="sr-only">{s.status === "done" ? ", done" : s.status === "now" ? ", now" : s.status === "failed" ? ", failed" : ""}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-sm text-fg-secondary" data-testid="item-now">
+              <WithCode text={detail.now_text} />
+            </p>
+            {detail.actions.length > 0 && <div className="flex flex-wrap gap-2">{detail.actions.map(action)}</div>}
+          </Block>
+
+          <DoneWhen detail={detail} />
+
+          {detail.quotes.length > 0 && (
+            <Block title="From the spec">
+              {detail.quotes.map((q) => (
+                <blockquote key={q.anchor} className="rounded-md border border-line bg-inset px-3 py-2 text-sm text-fg-secondary">
+                  “{q.text}”
+                  <footer className="mt-1 text-xs text-fg-muted">{q.anchor}</footer>
+                </blockquote>
+              ))}
+            </Block>
+          )}
+
+          {detail.touches.length > 0 && (
+            <Block title="Touches">
+              <ul className="space-y-1.5">
+                {detail.touches.map((t) => (
+                  <li key={t.path} className="flex items-center justify-between gap-2">
+                    <Code>{t.path}</Code>
+                    {t.note && <span className="shrink-0 text-right text-xs text-fg-muted">{t.note}</span>}
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
+
+          {detail.order.length > 0 && (
+            <Block title="Order">
+              <ul className="space-y-2">
+                {detail.order.map((o) => (
+                  <li key={o.text} className={`rounded-lg border px-3 py-2 ${o.met ? "border-good-line bg-good-soft" : "border-line"}`} data-testid="order-line" data-met={o.met}>
+                    <p className="text-sm text-fg">{o.text}</p>
+                    <p className={`text-xs ${o.met ? "text-good" : "text-fg-muted"}`}>{o.note}</p>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
+
+          <Block title="Details">
+            <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+              <dt className="text-fg-muted">Who</dt>
+              <dd className="min-w-0 text-fg [overflow-wrap:anywhere]" data-testid="item-who">
+                {it?.runner ? <RunPlaceChip runner={it.runner} pill /> : <span>{detail.who}</span>} {detail.who_why}
+              </dd>
+              <dt className="text-fg-muted">Size</dt>
+              <dd className="min-w-0 text-fg">{detail.size_text}</dd>
+              {it?.ticket || v.settings.tracker?.jira || v.settings.tracker?.github ? (
+                <>
+                  <dt className="text-fg-muted">{it?.ticket?.tracker === "github" ? "GitHub" : v.settings.tracker?.jira ? "Jira" : "GitHub"}</dt>
+                  <dd className="min-w-0 text-fg">
+                    {it?.ticket?.url ? (
+                      <a href={it.ticket.url} target="_blank" rel="noreferrer" className={`rounded text-accent underline-offset-4 hover:text-accent-strong hover:underline ${focusRing}`}>
+                        {it.ticket.key}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    ) : (
+                      it?.key
+                    )}
+                    {detail.ticket_status ? ` · ${detail.ticket_status}` : ""}
+                  </dd>
+                </>
+              ) : null}
+              <dt className="text-fg-muted">Plan</dt>
+              <dd className="min-w-0 text-fg">{detail.plan_text}</dd>
+              {detail.branch && (
+                <>
+                  <dt className="text-fg-muted">Branch</dt>
+                  <dd className="min-w-0">
+                    <Code>{detail.branch}</Code>
+                  </dd>
+                </>
+              )}
+            </dl>
+          </Block>
+
+          {detail.history.length > 0 && (
+            <Block title="History">
+              <ul className="space-y-1.5">
+                {detail.history.map((h, i) => (
+                  <li key={`${h.at}-${i}`} className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="min-w-0 text-fg">
+                      {h.title}
+                      {h.detail ? <span className="text-fg-muted"> · {h.detail}</span> : null}
+                    </span>
+                    <span className="shrink-0 text-xs text-fg-muted text-numeric">
+                      {onDay(h.at)} {clock(h.at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          )}
+        </div>
+      )}
+    </Drawer>
+  );
+}
+
+function DoneWhen({ detail }: { detail: ItemDetail }) {
+  const checks = detail.item.done_when ?? [];
+  if (!checks.length) return null;
+  return (
+    <Block title="Done when">
+      <ul className="space-y-1.5">
+        {checks.map((c) => (
+          <li key={c.text} className="flex items-start gap-2 text-sm" data-testid="done-when" data-met={!!c.met}>
+            <span aria-hidden="true" className={`mt-0.5 inline-flex shrink-0 [&_svg]:h-4 [&_svg]:w-4 ${c.met ? "text-good" : "text-fg-muted"}`}>
+              {c.met ? <CheckIcon /> : <Ring />}
+            </span>
+            <span className={c.met ? "text-fg" : "text-fg-secondary"}>
+              {c.text}
+              <span className="sr-only">{c.met ? " (met)" : " (not yet)"}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  );
+}
+
+const Ring = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+  </svg>
+);

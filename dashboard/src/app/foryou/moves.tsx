@@ -91,7 +91,7 @@ export function Confirm({ op, onYes, onNo }: { op: ActOp; onYes: () => void; onN
   );
 }
 
-const BAD = new Set(["checks_failing", "main_red", "deploy_failed", "security_sla", "checks_red", "run_failed"]);
+const BAD = new Set(["checks_failing", "main_red", "deploy_failed", "security_sla", "checks_red", "run_failed", "voyage_stuck"]);
 const GOOD = new Set(["ready_to_merge", "approved_not_merged"]);
 /** The group's own title already says it. */
 const SAID = new Set(["needs_review"]);

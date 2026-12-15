@@ -64,6 +64,11 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/plans/detail": { label: "Plan", parent: "/plans", detail: true, description: "One plan: its spec, tasks and the runs that carry it out." },
   "/plans/new": { label: "New plan", parent: "/plans", description: "Write a new plan with CoderHelm: describe the change, then review the spec and tasks." },
   "/plans/templates": { label: "Templates", parent: "/plans", description: "Plan templates your team starts from, so similar changes are planned the same way." },
+  "/voyages": { label: "Voyages", description: "Bigger pieces of work CoderHelm runs from an idea, a spec or tickets: broken into milestones and items, put in order and kept on track." },
+  "/voyages/new": { label: "New voyage", parent: "/voyages", description: "Start a voyage from an idea, a spec or tickets, review its breakdown and order, then create its tickets." },
+  "/voyages/detail": { label: "Voyage", parent: "/voyages", detail: true, description: "One voyage: where it stands, what needs you, its items, order and forecast." },
+  "/voyages/approve": { label: "Approve a plan", parent: "/voyages", tab: "Approve a plan", description: "Approve a voyage's plan, or ask for changes: its steps, files and tokens, and what one yes covers." },
+  "/voyages/replan": { label: "Replan", parent: "/voyages", tab: "Replan a stuck item", description: "A stuck item of a voyage: what it holds up, what failed and the ways on." },
 
   "/data-sources": { label: "Data sources", description: "The data CoderHelm can read while it works: databases, logs, documents and team tools." },
   "/data-sources/activity": { label: "Activity", parent: "/data-sources", tab: "Data source activity", description: "What each data source was asked recently, by which run, and how it answered." },
