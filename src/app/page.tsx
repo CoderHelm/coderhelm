@@ -7,7 +7,6 @@ import { Inline } from "@/components/Md";
 import { PullRequestView } from "@/components/PullRequest";
 import { fadeClass, ProductShot, SHOT_FRAME } from "@/components/ProductShot";
 import { SHOTS } from "@/content/shots";
-import { PRICING_LIVE } from "@/content/flags";
 
 const page = pageBySlug("")!;
 
@@ -98,22 +97,7 @@ function Hero() {
                 Run it on your own Claude
               </Link>
             </div>
-            <p className="mt-5 text-[15px] text-text-secondary">
-              Or{" "}
-              <Link href="/self-host/" className="font-medium text-text-primary underline decoration-text-muted/50 underline-offset-4 hover:decoration-text-primary">
-                self-host it
-              </Link>{" "}
-              in your own AWS account.
-            </p>
-            <p className="mt-3 text-sm text-text-secondary">
-              {PRICING_LIVE
-                ? "Free to start. $99 a month per team."
-                : "One price per team: $99 a month, coming soon. Free today. Self-hosted always free."}{" "}
-              <Link href="/pricing/" className="underline decoration-text-muted/50 underline-offset-4 hover:decoration-text-primary">
-                Pricing
-              </Link>
-            </p>
-            <p className="mt-1 text-sm text-text-muted">{SITE.ctaNote}</p>
+            <p className="mt-5 text-sm text-text-muted">{SITE.ctaNote}</p>
           </div>
         </div>
         <div className={`mt-12 lg:mt-16 ${frame}`}>
