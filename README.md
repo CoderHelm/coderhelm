@@ -27,7 +27,7 @@
   <a href="https://docs.coderhelm.com/llms.txt"><img src="https://img.shields.io/badge/docs-llms.txt-555" alt="Docs index for LLMs: llms.txt"></a>
 </p>
 
-CoderHelm is a source-available, self-hostable engineering platform for teams on GitHub and Jira. Assign it a GitHub issue or a Jira ticket and it turns the ticket into a pull request: it plans the change, writes it on its own branch, runs your build and tests in a sandbox with no credentials, reviews its own work and opens the pull request. After that it keeps the code healthy: it fixes failing CI, answers review comments, reviews your team's pull requests, turns CloudWatch alarms into fixes, opens fix pull requests for dependency vulnerabilities your code actually reaches, closes stale pull requests, keeps flaky tests from blocking builds and tags releases with notes. Chat answers questions about your code, knowledge syncs from your team's tools and the App map shows how your repositories fit together. It runs on Claude, hosted at [app.coderhelm.com](https://app.coderhelm.com) or in your own AWS account.
+CoderHelm is a source-available, self-hostable engineering platform for teams on GitHub and Jira. Assign it a GitHub issue or a Jira ticket and it turns the ticket into a pull request: it plans the change, writes it on its own branch, runs your build and tests in a sandbox with no credentials, reviews its own work and opens the pull request. After that it keeps the code healthy: it fixes failing CI, answers review comments, reviews your team's pull requests, turns CloudWatch alarms into fixes, opens fix pull requests for dependency vulnerabilities your code actually reaches, closes stale pull requests, keeps flaky tests from blocking builds and tags releases with notes. Chat answers questions about your code, knowledge syncs from your team's tools and the App map shows how your repositories fit together. Your own tickets can also be coded by your own Claude Code on your own machine, while CoderHelm still plans them, checks the work and opens the pull request. It runs on Claude, hosted at [app.coderhelm.com](https://app.coderhelm.com) or in your own AWS account.
 
 This repository holds the dashboard, the docs site and the website. The agent, the AWS infrastructure and the self-host installer live in [CoderHelm/coderhelm-platform](https://github.com/CoderHelm/coderhelm-platform).
 
@@ -49,8 +49,8 @@ This repository holds the dashboard, the docs site and the website. The agent, t
 | [Chat](https://docs.coderhelm.com/concepts/chat) | Ask about your repositories and knowledge. Chat opens the code itself and cites real file paths and lines. |
 | [Knowledge bases](https://docs.coderhelm.com/concepts/knowledge-sources) | Notion, Confluence, Google Drive, Sanity, GitHub, websites and uploaded files, kept in sync. **Use in Bedrock** lets [Amazon Bedrock agents](https://docs.coderhelm.com/bedrock) search them. |
 | [MCP server](https://docs.coderhelm.com/mcp) | Add CoderHelm to Claude, Cursor or VS Code: see and start runs, ask for reviews and search your team's knowledge. |
-| [Run on your machine](https://docs.coderhelm.com/run-on-your-machine) | Tickets given to CoderHelm run in your own Claude Code on your laptop when they're yours and it's on, otherwise in CoderHelm's cloud. CoderHelm still plans, checks the work again and opens the pull request. Set up with `curl -fsSL https://coderhelm.com/install \| sh`. |
-| [Claude Code plugin](https://docs.coderhelm.com/mcp#the-claude-code-plugin) | `/plugin install coderhelm --marketplace CoderHelm/coderhelm`: CoderHelm's server, skills for your next step, a ticket's plan, reviews and handoffs, and `/coderhelm:runner install`. |
+| [Run on your machine](https://docs.coderhelm.com/run-on-your-machine) | Your tickets, coded by your own Claude, on your own machine: your toolchain and warm caches, local services you allow and your own Claude plan's tokens. CoderHelm still plans, checks the work again in a clean copy and opens the pull request. Set up with `curl -fsSL https://coderhelm.com/install \| sh`. |
+| [Claude Code plugin](https://docs.coderhelm.com/mcp#the-claude-code-plugin) | `/plugin marketplace add CoderHelm/coderhelm`, then `/plugin install coderhelm@coderhelm`: CoderHelm's server, skills for your next step, a ticket's plan, reviews and handoffs, two read-only helpers and `/coderhelm:runner install`. |
 | [Repository guide](https://docs.coderhelm.com/concepts/agents#what-coderhelm-learned-about-a-repository) | A short guide to each repository for its agents (stack, build, tests, CI, review guidance) that refreshes itself when `AGENTS.md`, `CLAUDE.md`, manifests or CI change. |
 | [Plans](https://docs.coderhelm.com/getting-started/plans) | Describe a bigger change and get an ordered list of tickets to approve. |
 | [Agent permissions](https://docs.coderhelm.com/concepts/agent-permissions) | Allow, ask or deny each thing an agent can do, with [roles](https://docs.coderhelm.com/concepts/roles), [token limits](https://docs.coderhelm.com/concepts/token-limits) and an [audit record](https://docs.coderhelm.com/concepts/usage-and-audit). |
@@ -70,6 +70,14 @@ This repository holds the dashboard, the docs site and the website. The agent, t
 ## Get started
 
 **Hosted (open beta).** Sign up at [app.coderhelm.com](https://app.coderhelm.com), add your Anthropic API key, connect GitHub (and Jira if you use it) and assign your first issue. The [quickstart](https://docs.coderhelm.com/getting-started) takes about ten minutes.
+
+**Run your tickets on your own machine.** Once your team uses CoderHelm, open **Your machine** in the dashboard and run one line in a terminal (macOS, Linux, or Windows with WSL2):
+
+```sh
+curl -fsSL https://coderhelm.com/install | sh
+```
+
+Or with Homebrew: `brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm && coderhelm setup`. Check the four digits in your browser, sign in to Claude once, and tickets given to CoderHelm for you are coded by your own Claude Code. [Run on your machine](https://docs.coderhelm.com/run-on-your-machine) has the details, and the [Claude Code plugin](https://docs.coderhelm.com/mcp#the-claude-code-plugin) adds `/coderhelm:runner install`.
 
 **Self-hosted in your own AWS account.** The [install guide](https://docs.coderhelm.com/self-host/install/) does it from your browser: one click opens AWS quick create, then it creates your GitHub App, checks model access on Amazon Bedrock and helps with your domain. Or from a terminal:
 

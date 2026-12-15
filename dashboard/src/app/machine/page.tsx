@@ -25,7 +25,7 @@ import { buttonClass, linkButton } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
 import { api } from "@/lib/api";
 import { can } from "@/lib/capabilities";
-import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, shortMachine, type Machine, type Me, type RecentRun } from "@/lib/local-runs";
+import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, shortMachine, type Fallback, type Machine, type Me, type RecentRun } from "@/lib/local-runs";
 
 const POLL_MS = 3000;
 
@@ -446,16 +446,65 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
             </button>
           </section>
 
-          <section aria-labelledby="off-h" className={cardClass}>
-            <h2 id="off-h" className="text-sm font-semibold text-fg">When it&rsquo;s off</h2>
-            <p className="mt-1 text-sm text-fg-secondary">{fallback ? `Wait ${fallback} minutes, then CoderHelm's cloud.` : "Tickets wait for it to come back."}</p>
-            <Link href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`} className={`${buttonClass("secondary", "sm")} mt-3`}>
-              All settings
-            </Link>
-          </section>
+          <WhenOff me={me} machine={m} onChanged={onChanged} />
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * What happens to a ticket while this machine is asleep or off: the person's
+ * own choice for this machine (`machine_offline`), one click to change, saved
+ * through the same settings as the machine's settings page.
+ */
+function WhenOff({ me, machine: m, onChanged }: { me: Me; machine: Machine; onChanged: () => void }) {
+  const { toast } = useToast();
+  const minutes = me.team.fallback_minutes ?? 10;
+  const saved: Fallback = me.settings.machine_offline?.[m.device_id] ?? "wait_then_cloud";
+  const [value, setValue] = useState<Fallback>(saved);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setValue(saved), [saved]);
+  const options: { value: Fallback; label: string; help?: string }[] = [
+    { value: "wait_then_cloud", label: `CoderHelm's cloud after ${minutes} minutes`, help: "The default. Good for a laptop that naps." },
+    { value: "cloud_now", label: "CoderHelm's cloud right away", help: "Never waits for this machine." },
+    { value: "wait", label: `Wait for the ${shortMachine(m.machine_name)}`, help: "Nothing runs until it's back, up to your team's longest wait." },
+  ];
+  const pick = async (v: Fallback) => {
+    if (v === value || busy) return;
+    const before = value;
+    setValue(v);
+    setBusy(true);
+    try {
+      await localApi.saveSettings({ ...me.settings, machine_offline: { ...(me.settings.machine_offline ?? {}), [m.device_id]: v } });
+      toast("When your laptop is off saved", "success");
+      onChanged();
+    } catch {
+      setValue(before);
+      toast("Couldn't save that. Try again in a moment.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section aria-labelledby="off-h" className={cardClass} data-testid="machine-when-off">
+      <h2 id="off-h" className="text-sm font-semibold text-fg">When your laptop is off</h2>
+      <p className="mt-1 text-xs text-fg-muted">If it&rsquo;s asleep or off when a ticket is ready, you choose what happens.</p>
+      <div role="radiogroup" aria-labelledby="off-h" className="mt-3 space-y-1">
+        {options.map((o) => (
+          <label key={o.value} className="-mx-2 flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-hover">
+            <input type="radio" name="when-off" checked={value === o.value} disabled={busy} onChange={() => void pick(o.value)} className="mt-1 h-4 w-4 shrink-0 accent-accent-solid" />
+            <span className="min-w-0">
+              <span className="block text-sm text-fg">{o.label}</span>
+              {o.help && <span className="block text-xs text-fg-muted">{o.help}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+      <Link href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`} className={`${linkButton} mt-3 inline-block`}>
+        All settings
+      </Link>
+    </section>
   );
 }
 

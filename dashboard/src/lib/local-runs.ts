@@ -493,7 +493,7 @@ export function installCommands(serverCommand: string) {
     macos: one,
     linux: one,
     wsl: `wsl -- ${one}`,
-    brew: "brew install coderhelm/tap/coderhelm && coderhelm setup",
+    brew: "brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm && coderhelm setup",
     plugin: "/coderhelm:runner install",
   };
 }

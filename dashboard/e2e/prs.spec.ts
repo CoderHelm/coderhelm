@@ -453,3 +453,32 @@ test.describe("on a phone", () => {
     await expect(panel).toHaveCount(0);
   });
 });
+
+// The docs pictures (docs/public/images/pull-requests), at 1440 by 900: the
+// list, one pull request open, and the list scoped to one repository. Only
+// with E2E_DOCS_SHOTS_DIR set.
+test("docs pictures of the list, a pull request open and one repository", async ({ page }) => {
+  const docs = process.env.E2E_DOCS_SHOTS_DIR;
+  test.skip(!docs, "E2E_DOCS_SHOTS_DIR is not set");
+  fs.mkdirSync(docs!, { recursive: true });
+  const take = async (name: string) => {
+    await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(docs!, `${name}.png`) });
+  };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // The list answers for the repository picked, as the backend does.
+  await mockApi(page, { list: (url) => { const repo = url.searchParams.get("repo"); return prsPage(repo ? ROWS.filter((r) => r.repo === repo) : ROWS); } });
+  await page.goto("/prs");
+  await expect(page.getByTestId("pr-row").first()).toBeVisible();
+  await take("prs-desktop");
+  await page.locator("[data-pr-key='acme/web#212']").getByRole("link", { name: "Round cart totals per currency" }).click();
+  await expect(page.getByRole("region", { name: "Round cart totals per currency" })).toContainText("Waits on");
+  await take("prs-detail");
+  await page.goto("/prs");
+  await page.getByTestId("prs-scope-picker").click();
+  await page.getByRole("option", { name: "acme/web" }).click();
+  await expect(page.getByTestId("prs-scope-picker")).toContainText("web");
+  await expect(page.getByTestId("pr-row").first()).toBeVisible();
+  await take("prs-repo");
+});

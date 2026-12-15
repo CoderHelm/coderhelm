@@ -49,7 +49,9 @@ export const SITE = {
     "Sign in: email and password, Google, GitHub or Microsoft. A team can also sign in with its own Okta, set up by an admin in Settings; on CoderHelm's cloud each email domain is proved with a DNS record first. Admins can require two factor sign in.",
     "Stale pull requests: off by default. Once a team turns it on, CoderHelm marks a pull request stale after 7 days with no activity from a person and closes it 7 days later if nothing happened, with a comment that says how to reopen. Its own comments and other bots never count as activity; exempt labels, drafts, chosen authors and pull requests CoderHelm is working on are never touched; it starts in Preview only and keeps the branch.",
     "Learning: it scores its own work from what happens next, counting only what people, CI, merges that stay, reverts and incidents did: a pull request merged and still in place after 14 days, closed or reverted; CI passing on the first try; review comments acted on or dismissed; ratings. Credit CoderHelm could give itself, such as its own coding agent fixing what its own reviewer asked on its own pull request, scores zero. Every agent (coding, review, planning, chat, follow-up work, alert and log fixes, security fixes) can work in more than one way; the ways compete on how much of their work was kept for the tokens they used, a way that delivers earns up to twice its base budget and one that does not earns half, and a way clearly worse than the best is retired. Each agent is told its budget truthfully and may stop and ask a person at no cost. A random tenth of credited results is checked again by a separate Claude model in a clean context; if credit and outcomes drift apart, budgets hold at their base and admins are emailed. Lessons, memories, examples and every change are listed with their evidence, and admins can delete, retire or turn off any of them.",
-    "Not: a code editor or IDE plugin. It works through issues, tickets and pull requests.",
+    "Run on your machine: a ticket given to CoderHelm, or labelled `coderhelm`, can be coded by its assignee's own Claude Code on their own Mac or Linux machine (Windows through WSL2), on their own Claude plan. Set up with `curl -fsSL https://coderhelm.com/install | sh`, a browser check of four digits and one Claude sign in; it is on from the start for the person who sets it up. CoderHelm still plans the ticket, checks the work again in a clean copy and opens the pull request. The run works in its own copy of the repository and can't push, and keys, live databases and log connections never reach the machine. If the machine is asleep or off, its owner chooses: CoderHelm's cloud after 10 minutes (the default), the cloud right away, or wait for it. Docs: https://docs.coderhelm.com/run-on-your-machine/",
+    "Claude Code plugin: `/plugin marketplace add CoderHelm/coderhelm`, then `/plugin install coderhelm@coderhelm`. CoderHelm's MCP server, skills for your next step, a ticket's plan, reviews and handoffs, two read-only helpers and `/coderhelm:runner install`.",
+    "Not: a code editor. It works through issues, tickets and pull requests; its Claude Code plugin brings that work into Claude Code.",
     ...(PRICING_LIVE
       ? [
           "Pricing (https://coderhelm.com/pricing/): CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us. Self-hosted is free: no limits and no license key; an install that uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay) pays $19 a month per install, with the first month free and included for teams on Team.",
@@ -319,28 +321,27 @@ const home: Page = {
     },
     {
       id: "on-your-machine",
-      heading: "Your tickets, coded by your own Claude, on your machine",
+      heading: "Your tickets, coded by your own Claude, on your own machine",
       blocks: [
         {
           type: "p",
-          text: "Give a ticket to CoderHelm and, if it's yours and your laptop is on, it runs in your own Claude Code on your machine. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
+          text: "Give a ticket to CoderHelm and, when it's assigned to you, your own Claude Code writes the code on your laptop. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
         },
         {
           type: "list",
           items: [
-            "No 15 minute limit on a command: long builds and test suites run to the end.",
-            "Your own toolchain and warm caches, and local services such as `docker compose` if you allow them.",
-            "Your Claude plan, not the team's token budget.",
-            "Its own copy of each repo, so your files are never touched. Keys, live databases and log connections stay on CoderHelm.",
-            "Nothing starts by itself, and a laptop that sleeps hands the ticket to CoderHelm's cloud after your team's wait.",
+            "Your own toolchain and warm caches.",
+            "Local services such as `docker compose`, if you allow them.",
+            "Your own Claude plan's tokens, not the team's.",
+            "Your company network, for the hosts your team allows.",
           ],
         },
         {
           type: "steps",
           items: [
-            { title: "Install", text: "One line in your terminal: `curl -fsSL https://coderhelm.com/install | sh`. It installs only signed runner releases, checked before anything runs." },
-            { title: "Allow", text: "One click in your browser, after checking the four digits your terminal shows, and one Claude sign in." },
-            { title: "Give it a ticket", text: "The run page shows where each part ran and why, with your machine's progress as it happens." },
+            { title: "Install", text: "One line in your terminal: `curl -fsSL https://coderhelm.com/install | sh`. It installs only signed releases, checked before anything runs." },
+            { title: "Allow", text: "Check that your browser shows the same four digits as your terminal, choose Allow, and sign in to Claude once." },
+            { title: "Give it a ticket", text: "Running your tickets on your machine is on from the start. Nothing starts until someone adds the CoderHelm label or gives the ticket to CoderHelm." },
           ],
         },
         {
@@ -348,6 +349,14 @@ const home: Page = {
           items: [
             { label: "How it works", href: `${SITE.docsUrl}/run-on-your-machine/` },
             { label: "The Claude Code plugin", href: `${SITE.docsUrl}/mcp/#the-claude-code-plugin` },
+          ],
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "Running on Dana's MacBook", text: "The run page says where each part runs and why: CoderHelm plans, Claude Code codes on the laptop, CoderHelm checks it again and opens the pull request. The plan's tasks tick off as the machine reports, with the tokens used on Dana's own plan.", href: `${SITE.docsUrl}/run-on-your-machine/#what-the-run-page-shows`, shot: "homeLocalRun" },
+            { title: "Your machine", text: "What runs now, what waits, recent runs and the repos that are ready. Pause sends new tickets to CoderHelm's cloud, and you choose what happens while your laptop is off: the cloud after 10 minutes (the default), the cloud right away, or wait for it.", href: `${SITE.docsUrl}/run-on-your-machine/#when-your-laptop-is-off`, shot: "homeLocalMachine" },
+            { title: "Set up in about two minutes", text: "One line for macOS, Linux or Windows (WSL), and the page turns to Connected by itself. Each run works in its own copy of the repo, so your files are never touched, and keys, live databases and log connections never leave CoderHelm.", href: `${SITE.docsUrl}/run-on-your-machine/#set-it-up`, shot: "homeLocalInstall" },
           ],
         },
       ],
@@ -2243,7 +2252,7 @@ const pricing: Page = {
                 ]),
             {
               q: "Do you charge for model usage?",
-              a: "No. You connect your own Anthropic API key, or Bedrock when self-hosted, and your provider bills you directly.",
+              a: "No. You connect your own Anthropic API key, or Bedrock when self-hosted, and your provider bills you directly. A ticket coded on someone's own machine uses their own Claude plan's tokens for the coding.",
             },
             {
               q: "What happens when we hit the Free limits?",

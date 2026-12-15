@@ -52,6 +52,9 @@ export type ShotId =
   | "homeLearning"
   | "homeTokenLimits"
   | "homeTokenPrices"
+  | "homeLocalRun"
+  | "homeLocalMachine"
+  | "homeLocalInstall"
   // Phone screens, kept at their own width (750 at 2x) with no crop.
   | "homePhonePrs"
   | "homePhoneMerge"

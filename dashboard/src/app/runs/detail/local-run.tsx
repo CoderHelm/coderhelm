@@ -596,7 +596,7 @@ function SideReach({ who }: { who: string }) {
 }
 
 function SideGains({ d }: { d: LocalRunDetail }) {
-  const g = ["No 15 minute limit on a command", "Your own toolchain and caches", "Local services like docker compose, if you allow them", "Your Claude plan, not the team's budget"];
+  const g = ["Your own toolchain and warm caches", "Local services like docker compose, if you allow them", "Your own Claude plan's tokens, not the team's", "Your company network, for hosts your team allows"];
   const short = d.machine?.name.includes("'s ") ? d.machine.name.slice(d.machine.name.indexOf("'s ") + 3) : "machine";
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="gain-h">
@@ -607,7 +607,7 @@ function SideGains({ d }: { d: LocalRunDetail }) {
         ))}
       </ul>
       <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted">
-        The trade: the {short} has to stay awake.{d.fallback_minutes ? ` Asleep for ${d.fallback_minutes} minutes, and the cloud carries on.` : ""}
+        If the {short} is asleep or off, its owner chooses what happens: CoderHelm&rsquo;s cloud after {d.fallback_minutes ?? 10} minutes (the default), the cloud right away, or wait for it.
       </p>
     </section>
   );
