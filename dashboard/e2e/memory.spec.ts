@@ -105,6 +105,7 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
       if (db.fail) return json(route, { error: "boom" }, 500);
       return json(route, { repo: url.searchParams.get("repo"), profiles: PROFILES });
     }
+    if (p === "/api/memories/proposals") return json(route, { proposals: [], waiting: 0, can_decide: db.role === "admin" });
     if (p === "/api/memories/preview") {
       const pinned = db.mems.filter((m) => m.pinned).map(toItem);
       const recalled = /coupon|price/i.test(body?.text ?? "") ? [{ memory: toItem(db.mems.find((m) => m.id === "m2")!), score: 0.06 }] : [];
