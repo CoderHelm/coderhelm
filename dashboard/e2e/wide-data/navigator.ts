@@ -1,8 +1,9 @@
 import type { Handler } from "./index";
-import { FILE, REPO, TITLE, TOKEN } from "./long";
+import { FILE, LONG_URL, REPO, TICKET, TITLE, TOKEN } from "./long";
 import { BOARDS, scrum } from "../navigator-data";
+import { planned } from "../navigator-planned-data";
 
-// Navigator (`GET /api/navigator`, `GET /api/navigator/boards`) with long titles, an
+// Navigator (`GET /api/navigator`, `GET /api/navigator/boards`, the sprint plan banner) with long titles, an
 // unbroken token in every reason and long repository and file names, so the
 // board, the order of work, the suggestions and the stuck list wrap instead of
 // scrolling sideways.
@@ -13,6 +14,20 @@ export const courseData: Handler = ({ method, path }) => {
   if (method !== "GET") return undefined;
   if (path === "/api/navigator/boards") {
     return { boards: BOARDS.map((b) => ({ ...b, name: `${b.name} ${TITLE}` })) };
+  }
+  // The newest sprint plan saved from Claude, with long words in every line.
+  if (path === "/api/navigator/change-sets/latest") {
+    const set = planned();
+    return {
+      change_set: {
+        ...set,
+        by: `${set.by} ${TOKEN}`,
+        summary: `${set.summary} ${TITLE}`,
+        pending: `${set.pending} ${TOKEN}`,
+        send_failed: [{ key: TICKET, words: TITLE, why: `${TOKEN} ${LONG_URL}` }],
+        changes: set.changes.map((c) => ({ ...c, words: `${c.words} ${TOKEN}`, note: `${c.note} ${LONG_URL}` })),
+      },
+    };
   }
   if (path !== "/api/navigator") return undefined;
   const d = scrum();
