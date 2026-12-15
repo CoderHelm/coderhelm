@@ -243,6 +243,46 @@ test.describe("App map", () => {
     expect(calls.filter((c) => c === "POST /api/app-map/rebuild")).toHaveLength(1);
   });
 
+  test("an update held by the month's new tokens limit says so plainly, links to raise it, and offers no Build again", async ({ page }) => {
+    // The last update stopped because the team reached its monthly limit:
+    // held, not failed. It goes on by itself; a build now would only wait again.
+    const held: Status = {
+      ...READY,
+      built_at: NOW - 10 * 3600,
+      built_repos: 2,
+      last_build: "failed",
+      note: "You've used 25M of your 25M new tokens limit this month.",
+      held: "You've used 25M of your 25M new tokens limit this month.",
+      held_until: NOW + 16 * 86_400,
+      held_kind: "month",
+    };
+    const calls = await mockApi(page, { status: held, rebuild: "accept" });
+    await page.goto("/app-map");
+    const note = page.getByTestId("app-map-held");
+    await expect(note).toContainText("Paused: your team reached its new tokens limit this month");
+    await expect(note).toContainText("You've used 25M of your 25M new tokens limit this month.");
+    await expect(note).toContainText("The map updates by itself when the limit resets");
+    await expect(note).toContainText("or is raised");
+    await expect(note.getByRole("link", { name: "Raise the limit" })).toHaveAttribute("href", /^\/settings\/budget\/?$/);
+    await expect(page.getByTestId("app-map-built")).toContainText("Built 10 hours ago from 2 repositories.");
+    // Never the generic failure, never a pointless Build again.
+    await expect(page.getByTestId("app-map-update-failed")).toHaveCount(0);
+    await expect(page.getByText("couldn't be worked out")).toHaveCount(0);
+    await expect(page.getByTestId("app-map-rebuild")).toHaveCount(0);
+    await bothSizes(page, "held-month", async () => {
+      await expect(note).toBeVisible();
+    });
+    expect(calls.filter((c) => c === "POST /api/app-map/rebuild")).toHaveLength(0);
+  });
+
+  test("an update held by a daily limit still says the daily limit", async ({ page }) => {
+    const held: Status = { ...READY, last_build: "failed", held: "App map reached its daily limit and its automatic work is paused until 00:00 UTC.", held_until: NOW + 3600, held_kind: "day" };
+    await mockApi(page, { status: held });
+    await page.goto("/app-map");
+    await expect(page.getByTestId("app-map-held")).toContainText("by a daily limit");
+    await expect(page.getByTestId("app-map-raise-limit")).toHaveCount(0);
+  });
+
   test("nothing to map yet points to Setup", async ({ page }) => {
     await mockApi(page, { status: EMPTY });
     await page.goto("/app-map");
