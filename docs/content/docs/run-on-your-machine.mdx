@@ -8,7 +8,7 @@ Your tickets, coded by your own Claude, on your own machine. When a ticket assig
 What you get:
 
 - **Your own toolchain and warm caches.** The versions you already have installed, already warm.
-- **A failed CI check, reproduced on your machine** the way the job runs it, before Claude fixes it. See [CI fixes on your machine](#ci-fixes-on-your-machine).
+- **Local services**, such as `docker compose`, if you allow them.
 - **Your own Claude plan's tokens**, not the team's.
 - **Your company network**, for the hosts your team allows, such as a private package registry.
 
@@ -93,38 +93,22 @@ Each state says what happened, why, and what you can do. A few of them:
 | CoderHelm didn't accept this change | It changes something runs can't change, or adds what looks like a secret. Nothing was pushed. | Fix in the cloud, or on your machine |
 | Moved to CoderHelm's cloud | The machine was asleep past the wait. Nothing was lost. | Open on my machine |
 
-Review comments and failed CI on the pull request are fixed where the run's settings say: on your machine while it's on, if **Fix my PRs on my machine** is set to Always, otherwise in the cloud.
+## Follow-ups on your pull request
 
-## CI fixes on your machine
+After the pull request opens, its follow-ups go where the run started: CI failures, review findings, `@coderhelm` asks on the pull request, and the coding after a new plan. A run that started on your MacBook sends them back to that MacBook, where its copy and caches are warm. A run that started in CoderHelm's cloud keeps its follow-ups there; you can still send its next round to your machine from the run page.
 
-When CI fails on a pull request whose run is on your machine, CoderHelm reads the failing job at the pull request's commit: the step that failed, the tests it named, the tool versions it used and what it needs. Your machine then runs the failing tests the way the job does, before Claude changes anything, so the fix starts from the same failure CI saw. The runner runs them, not Claude, in the same sandbox as everything else, and Claude can't change what it runs.
+![A follow-up waiting for an asleep MacBook: when the cloud takes it, Run in cloud now and Wait for my MacBook, and the Where follow-ups run card](/images/local-runs/follow-ups.png)
 
-![The proof after a CI fix on Dana's MacBook: the check, the command before and after the fix, the versions it ran with, and "Checked on Dana's MacBook only"](/images/local-runs/ci-proof.png)
+- **The machine is asleep or off.** Your choice for that machine applies, the same one new tickets use: the cloud at once, wait some minutes then the cloud, or wait for it up to your team's longest wait. While it waits, the run page says when the cloud takes it, and you can press **Run in cloud now** or **Wait for my MacBook**.
+- **The machine is busy with another ticket.** The follow-up waits behind that ticket, ahead of new tickets, because someone is usually waiting on a pull request. It never stops the ticket that's running. Past your team's limit (30 minutes by default) it goes to the cloud. The run page says which ticket it waits for, and **Run in cloud now** sends it at once.
+- **More arrives while it waits.** A CI failure and two review comments that come in while a round waits become one round, not three.
+- **Some work always stays on CoderHelm:** merge conflicts, reruns of flaky checks, reverts and lockfile repairs. They need no code work on a laptop, so they never wait for one.
+- **Limits.** Local rounds a day per pull request (3) and per person (10) still apply, and rounds count the same in the cloud and on a machine, so a loop can't start over by moving. A comment sends a round to your machine only when its author can write to the repo or is on your team.
+- **The ticket is reassigned.** The next round follows the new assignee's settings.
 
-What you see on the run page:
+Choose where follow-ups go in your machine's settings, under **Follow-through**: **Where the run started** (the default), **Any of my machines**, or **Always the cloud**. **Fix my PRs on my machine** still decides whether fix rounds run on a machine at all. On a run page, **Send follow-ups to the cloud** does the same for that one run.
 
-| What you see | What it means |
-| --- | --- |
-| Reproducing the failed check on Dana's MacBook | The failing tests run first; their result shows as they finish. |
-| Reproduced locally, then passed locally | The test failed on the machine the way it failed in CI, and passed after the fix. |
-| Reproduced locally, still failing | It still fails on the machine after the fix. |
-| Didn't reproduce locally | It passed three times on the machine. That's a flaky check, not a code problem: CoderHelm runs the check again instead of changing code, when its GitHub App may re-run checks (the run says so when it may not). |
-| This check can't run on a laptop, so Claude works from the log | The job needs the team's secrets or GitHub's sign-in to a cloud account. Claude fixes it from the failing log, and CI decides. |
-| Passed on Dana's MacBook, failed in CI | The fix passed on the machine and the same test failed in CI. The run page shows the two environments side by side and names the likeliest difference, such as the time zone. If it happens twice in a row, the next round runs in CoderHelm's cloud. |
-
-**What a laptop's result means.** It's a note for people, never a pass. The run page marks it **Checked on Dana's MacBook only**, and only CI on the pull request turns the check green. Nothing a machine sends back can approve a review, merge a pull request, mark a test as flaky or change how CoderHelm learns. CoderHelm's reviewer reads it labelled "Checked on the author's machine only", and the next fix round reads it as data.
-
-**What's skipped, and why.** Some steps never run on a laptop, and the run page and the pull request say which:
-
-- Steps that need the team's secrets, or GitHub's token. Only their names are shown; the values stay on GitHub.
-- Steps that sign in to a cloud account with GitHub's OIDC token, such as a deploy.
-- Jobs that need services such as Postgres or Redis. Local services aren't available in local runs yet.
-- Steps from a workflow the pull request itself changed, until someone with write access approves the pull request.
-- Actions (`uses:`), steps in a shell other than bash or sh, and jobs for Windows.
-
-The machine compares its tool versions with the job's (`.nvmrc`, `.tool-versions`, `mise.toml`, `rust-toolchain.toml`, `go.mod` and the like) and says when they differ, such as "you have node 20.18.0, the job uses 22.11.0". It never installs a version for you.
-
-**What the pull request says.** One line per round in the review fixes section, such as "Round 2, on Dana Ortiz's machine: CI fix. The failing test was reproduced there, then passed there. CI on this pull request decides." What only the machine saw is listed under open items. The pull request never shows logs or anything about the machine, because repositories can be public.
+The pull request says where each round ran and why, in one line of its review fixes section, such as "Round 4, in CoderHelm's cloud (Dana's machine was asleep): 2 review findings." While a round works on your machine, the auto-merge comment lists "Fixing review findings on Dana's machine" and doesn't merge before it lands.
 
 ## When your laptop is off
 
@@ -154,43 +138,15 @@ A run on your machine works in **its own copy** of the repo, never your checkout
 
 - It reaches only package registries, GitHub for reading, and the hosts your team adds. It can't use `curl`, `wget`, `gh`, `ssh` or `sudo`.
 - It can't read outside its copy, or read your SSH, AWS or `.env` files.
-- It loads none of your own Claude setup unless you turn an item on under **Use my setup** (below), and never your hooks or Claude settings, or the repo's.
+- It loads no personal MCP servers or plugins, and no hooks or Claude settings from the repo.
 - It can't push to GitHub. Your machine sends the work to CoderHelm, which checks it again in a clean copy and pushes it as CoderHelm's GitHub App, with you as the author.
 - Through CoderHelm, with your own permissions, it can read the app map, code search, your team's knowledge, your team's rules and the plan.
 
 **These stay on CoderHelm and are never sent to your machine:** credentials and keys, live database connections and log connections.
 
-**What your machine sends CoderHelm:** short progress summaries built from what Claude does (task done, files edited, test counts, tokens used), never Claude's own words, and the change itself. For CI fixes and test runs it also sends what the runner recorded: the command, its exit code and counts, and the last 40 lines of the output (at most 8 KB), with secrets and your team's hidden fields removed on your machine and checked again by CoderHelm. A result that still holds something that looks like a secret is refused. Claude sessions are never saved: when a run ends, nothing of the session is left on your machine or sent anywhere.
+**What your machine sends CoderHelm:** short progress summaries built from what Claude does (task done, files edited, test counts, tokens used), never Claude's own words, and the change itself. Claude sessions are never saved: when a run ends, nothing of the session is left on your machine or sent anywhere.
 
-Commands a run may use beyond the repo's own (such as `make test-integration`) are off. You can allow a command in the machine's settings before a run, only from the shapes your team permits; a blocked action can't be approved from the run page. Claude never gets Docker, `curl`, `sudo` or the like: a command that starts with one of them can't be saved, and the settings page says why.
-
-## Review before upload
-
-With **Review my change before it uploads** on (the default when your team has local runs), your machine reviews each change before it sends it. A second, short Claude session reads the change against the team's review rules and review lessons. It can read files and run `git diff` and `git show`, and nothing else: it can't edit anything. The rules always come from CoderHelm, never from the branch, so a change can't rewrite the rules it is reviewed by.
-
-Claude then fixes the notes it agrees with and says why it left the rest. The run page shows each note in **Local review**, fixed or left and why, and the tokens the review used on your Claude plan. The pull request says, for example, "Reviewed on Dana's machine before upload: 3 notes, 1 fixed."
-
-
-The local review is advice. It never approves or blocks anything: CoderHelm's reviewer still reviews the pull request, and it is shown the local notes so it doesn't repeat what was already fixed. Local notes are never scored by Learning. CoderHelm only counts how many of its reviewer's findings the local review had already caught, to tell whether the review is worth its tokens. Turn it off in the machine's settings if you'd rather not spend them.
-
-## Use my setup
-
-Runs on your machine use a locked copy of Claude Code. **Use my setup**, in the machine's settings, lets runs of one repo on one machine use parts of your own Claude setup, one switch each. Everything is off until you turn it on, and only within what your team allows.
-
-
-What you can turn on:
-
-- **Skills**, from `~/.claude/skills` or your plugins. Before every run the runner checks each one again and leaves it out if it runs shell commands when it loads, has hooks, or asks for tools the run doesn't have. Its scripts come only if you allow them and each starts with a command runs may use.
-- **Helper agents**, without their own permission mode, MCP servers or hooks, and with only the run's tools.
-- **MCP servers** on your team's list, and of those only the tools their authors mark as read only. Every other tool of the server is denied by name. A remote server needs a sign in for CoderHelm runs first: the settings page shows the command.
-- **Your CLAUDE.md**. Claude reads it before your team's rules, which come last and win.
-- **Toolchains**: the runner runs `mise install` for the repo before Claude starts.
-- **Hosts on your company network**, only the ones your team lists.
-- **Your auto memory**, read only, when your team allows it. Off by default.
-
-**Never used, whatever you turn on:** your hooks, your shell profile, `.env` files, and cloud or GitHub credentials. Hooks and plugins run outside Claude's sandbox and credentials are your whole access, so a run steered by ticket text must never reach them.
-
-Your choices are per machine and per repo: a run on your other machine uses that machine's choices. A run that used your setup says so on its page (**From Dana's setup**) and in the pull request, by name only, never the contents. CoderHelm's reviewer and any later round in the cloud are told what they don't have, so they don't try to repeat it. If an item changed since you turned it on, the run uses it only if it passes the check again, and the run page says so. Turning an item off takes effect at the next round.
+Commands a run may use beyond the repo's own (such as `docker compose up`) are off. You can allow a command in the machine's settings before a run, only from the shapes your team permits; a blocked action can't be approved from the run page.
 
 ## For admins
 
@@ -199,13 +155,10 @@ Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed f
 - **Runs on people's machines**: Off (everything runs in the cloud), Allowed (on for everyone who sets up a machine; each person can turn it off) or Preferred (on after setup; people can turn it off). Choose the repos and the people or roles it applies to.
 - **When the machine is offline**: wait some minutes then the cloud, the cloud at once, or wait for the machine.
 - **Claude accounts allowed**: Team or Enterprise seats, API keys, Bedrock or Vertex, and personal plans.
+- **Follow-through**: whether follow-ups go to the machine the run started on (the default) or the assignee's machine that is on, the local rounds a day per pull request and per person, and how long a round waits behind another ticket before the cloud (30 minutes by default).
 - **Sessions, fixes and versions**: whether repo copies are kept between runs, whether fix rounds may run on machines, and the lowest Claude Code and runner versions. A machine below them gets no tickets, and its owner sees the one line that fixes it.
 - **Isolation**: Claude Code's sandbox. A container on the machine isn't available yet; a team that chooses it keeps its runs in the cloud.
-- **CI on machines**: whether CI fix rounds on machines reproduce the failed check first. Secrets and cloud sign-ins are never sent.
-- **What machines send back**: the largest upload a round may send back, 20 MB at most. Logs are cut to their last 8 KB after secrets are removed.
-- **Commands people may allow**: the command shapes people can turn on for their own machines. A shape that starts with a command runs never get (Docker, `curl`, `sudo` and the like) can't be saved.
-- **Review each change on the machine before it uploads**: on by default; each person can turn it off.
-- **People's own setup**: off until you turn it on. Choose which kinds people may pick (skills, helper agents, read-only MCP tools, CLAUDE.md, toolchain installs, auto memory), the MCP servers they may use, and the hosts on your company network runs may reach. Only tools marked read only are ever offered.
+- **Commands people may allow**: the command shapes people can turn on for their own machines.
 - **Machines**: every machine on the team with its version, whether it's ready, when it was last seen and what it runs. **Remove machine** stops it at once.
 - **Pause all local runs** stops runs on every machine at once. New tickets run in the cloud, and runs in progress move there from their last work.
 
