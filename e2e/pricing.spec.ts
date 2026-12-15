@@ -107,7 +107,8 @@ test.describe("after paid plans start", () => {
       await page.goto(path);
       expect((await page.locator("main").innerText()).toLowerCase(), path).not.toContain("coming soon");
     }
-    await expect(page.getByText("Free to start. $99 a month per team.")).toBeVisible();
+    // Price lines live on the pricing page, not the home page hero.
+    await expect(page.getByText("Free to start. $99 a month per team.")).toHaveCount(0);
     expect((await (await request.get("/pricing.md")).text()).toLowerCase()).not.toContain("coming soon");
     expect((await (await request.get("/llms.txt")).text()).toLowerCase()).not.toContain("coming soon");
     const terms = await (await request.get("/terms.md")).text();
