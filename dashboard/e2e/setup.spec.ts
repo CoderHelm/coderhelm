@@ -13,10 +13,10 @@ const lastDecisions = (db: SetupDb) => calls(db, "PUT /api/setup/runs/run_03/dec
 const decisionOf = (d: Decisions, repo: string, id: string) => d.items.find((i) => i.repo === repo && i.setting_id === id)?.decision;
 
 test.describe("Setup", () => {
-  test("the menu lists Setup above Settings, with a count of new recommendations plus repos not set up or failed", async ({ page }) => {
+  test("the menu pins Setup above Settings, with a count of new recommendations plus repos not set up or failed", async ({ page }) => {
     const db = await mockSetup(page);
     await page.goto("/setup");
-    const links = page.getByTestId("main-nav").getByRole("link");
+    const links = page.getByTestId("main-nav-pinned").getByRole("link");
     const link = links.filter({ hasText: /^Setup/ });
     await expect(links.last()).toHaveText("Settings");
     await expect(links.nth((await links.count()) - 2)).toHaveText(/^Setup/);
@@ -42,7 +42,7 @@ test.describe("Setup", () => {
     const repos = Array.from({ length: 12 }, (_, i) => ({ ...HOME.repos[2], repo: `acme/service-${i + 1}` }));
     await mockSetup(page, { home: { ...HOME, repos } });
     await page.goto("/");
-    await expect(page.getByTestId("main-nav").getByRole("link", { name: /^Setup/ }).getByTestId("count-badge")).toHaveText(/^9\+/);
+    await expect(page.getByTestId("main-nav-pinned").getByRole("link", { name: /^Setup/ }).getByTestId("count-badge")).toHaveText(/^9\+/);
   });
 
   test("the command palette offers Setup", async ({ page }) => {
@@ -84,7 +84,7 @@ test.describe("Setup", () => {
     await mockSetup(page, { home: { repos: [], new_recommendations: [], auto_setup_new_repos: false }, runs: { runs: [] } });
     await page.goto("/setup");
     await expect(page.getByTestId("setup-empty")).toContainText("CoderHelm reads each repo you connect");
-    await expect(page.getByTestId("main-nav").getByRole("link", { name: /^Setup/ }).getByTestId("count-badge")).toHaveCount(0);
+    await expect(page.getByTestId("main-nav-pinned").getByRole("link", { name: /^Setup/ }).getByTestId("count-badge")).toHaveCount(0);
   });
 
   test("picking repos starts a run, shows what each repo has found, then moves on to Review", async ({ page }) => {
@@ -363,7 +363,7 @@ test.describe("Setup", () => {
     await page.goto("/setup");
     await expect(page.getByTestId("setup-error")).toContainText("can't read");
     // No badge from an answer it can't read.
-    await expect(page.getByTestId("main-nav").getByRole("link", { name: /^Setup/ }).getByTestId("count-badge")).toHaveCount(0);
+    await expect(page.getByTestId("main-nav-pinned").getByRole("link", { name: /^Setup/ }).getByTestId("count-badge")).toHaveCount(0);
     await page.goto("/setup/run?id=run_03");
     await expect(page.getByTestId("run-error")).toContainText("can't read");
     expect(errors).toEqual([]);

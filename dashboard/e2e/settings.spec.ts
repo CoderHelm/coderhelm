@@ -222,6 +222,8 @@ test("a member sees the hub with view only items", async ({ page }) => {
 
 for (const role of ["owner", "admin"] as Role[]) {
 test(`the ${role} sets and removes each token limit on its own`, async ({ page }) => {
+  // Tall enough that the sidebar's usage card starts open (a short window folds it to its line).
+  await page.setViewportSize({ width: 1280, height: 1000 });
   const db = await mockApi(page, { role });
   await page.goto("/settings/");
   await hubLink(page, "Token limits").click();
@@ -283,6 +285,8 @@ test(`the ${role} sets and removes each token limit on its own`, async ({ page }
 }
 
 test("all three limits: three bars, and a reached cache write limit is the one named", async ({ page }) => {
+  // Tall enough that the sidebar's usage card starts open (a short window folds it to its line).
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await mockApi(page, { role: "owner", limits: { new_tokens: 20_000_000, cache_read: 100_000_000, cache_write: 4_000_000 } });
   await page.goto("/settings/budget/");
   const side = page.getByTestId("sidebar-token-meter");
@@ -299,6 +303,8 @@ test("all three limits: three bars, and a reached cache write limit is the one n
 });
 
 test("an old single limit that counts every kind keeps showing until the new limits are saved", async ({ page }) => {
+  // Tall enough that the sidebar's usage card starts open (a short window folds it to its line).
+  await page.setViewportSize({ width: 1280, height: 1000 });
   const db = await mockApi(page, { role: "admin", limits: { new_tokens: 0, cache_read: 0, cache_write: 0 }, legacyAllTokens: 200_000_000 });
   await page.goto("/settings/budget/");
   await expect(page.getByText("Current limit: 200M tokens of every kind")).toBeVisible();
@@ -326,6 +332,8 @@ test("a member sees the token limits without a form", async ({ page }) => {
 });
 
 test("each meter counts what its limit counts; the page total is all four parts", async ({ page }) => {
+  // Tall enough that the sidebar's usage card starts open (a short window folds it to its line).
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await mockApi(page, { role: "member" });
   // What the gateway returns: total_tokens is the four parts added up; each
   // limit carries its own count (new tokens = new input + output).
