@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { capture, prepare, SHOTS_DIR, bottomOf } from "./landing-shots-kit";
-import { openCourse } from "./navigator-data";
+import { mockCourse, openCourse, type Sent } from "./navigator-data";
+import { mockPlanned, NOW } from "./navigator-planned-data";
+import { hideDevOverlay } from "./needs-data";
 import { skipLanding } from "./needs-data";
 
 // Navigator, for the docs and coderhelm.com, from the same made up data as
@@ -25,6 +27,20 @@ test.describe("desktop", () => {
     await page.getByTestId("navigator-unknowns").evaluate((el) => el.remove());
     const end = await bottomOf(page.getByTestId("navigator-board"));
     await capture(page, "navigator-board", undefined, end + 16);
+  });
+
+  test("navigator-planned: a sprint planned in Claude, with the moves that wait for Jira", async ({ page }) => {
+    const sent: Sent[] = [];
+    await mockCourse(page, "scrum", sent, {});
+    await mockPlanned(page, sent);
+    await page.clock.setFixedTime(new Date(NOW));
+    await hideDevOverlay(page);
+    await page.setViewportSize({ width: 1440, height: 2400 });
+    await page.goto("/navigator");
+    await expect(page.getByTestId("navigator-planned")).toBeVisible();
+    await expect(page.getByTestId("navigator-card").first()).toBeVisible();
+    await page.getByTestId("navigator-unknowns").evaluate((el) => el.remove());
+    await capture(page, "navigator-planned", undefined, (await bottomOf(page.getByTestId("navigator-forecast"))) + 24);
   });
 
   test("navigator-order: the order of work as waves", async ({ page }) => {
