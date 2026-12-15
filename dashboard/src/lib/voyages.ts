@@ -318,6 +318,12 @@ export interface Forecast {
   working_day?: number;
 }
 
+/** Turning a plan into a voyage. */
+export interface FromPlan {
+  /** A new title; the plan's own title when missing. */
+  title?: string | null;
+}
+
 /** Existing tickets to start from. They are linked, not copied. */
 export interface FromTickets {
   /** Github issues. */
@@ -510,6 +516,16 @@ export interface Made {
   tracker: string;
   /** Url. */
   url: string;
+}
+
+/** The plan a voyage was made from. */
+export interface MadeFromPlan {
+  /** The plan chat the plan was written in, when it had one: the voyage links to it. */
+  chat_id?: string;
+  /** The plan's id (the voyage's own id: the plan became the voyage). */
+  plan_id: string;
+  /** The plan's title when it became a voyage. */
+  title: string;
 }
 
 
@@ -1158,6 +1174,7 @@ export interface Voyage {
   lanes?: Lane[];
   /** Laptop tokens. */
   laptop_tokens?: number;
+  made_from_plan?: null | MadeFromPlan;
   /** Milestones. */
   milestones?: Milestone[];
   /** Needs you. */
@@ -1300,6 +1317,9 @@ function queryString(q: Record<string, string | undefined>): string {
 
 /** The voyages endpoints. */
 export const voyagesApi = {
+  /** Turn a plan into a voyage */
+  turnPlanIntoVoyage: (planId: string, body: FromPlan) =>
+    request<Voyage>(`/api/plans/${encodeURIComponent(planId)}/voyage`, { method: "POST", body: JSON.stringify(body) }),
   /** List voyages */
   listVoyages: (query: { tab?: string } = {}) =>
     request<VoyageList>(`/api/voyages${queryString(query)}`),
