@@ -28,7 +28,7 @@ export function InstallHero({
   /** The server's one-line install command (a self-hosted install's own address). */
   command: string;
   /** Set once a machine has connected: the status line says so and every step is done. */
-  connected: { name: string; claude: string } | null;
+  connected: { name: string; claude: string; mac?: boolean } | null;
   /** Opens the control centre once connected. */
   onOpen?: () => void;
   os?: Os;
@@ -120,7 +120,8 @@ export function InstallHero({
             {connected ? (
               <>
                 <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-good-soft text-good"><Ico size="h-3 w-3"><CheckIcon /></Ico></span>
-                <span className="text-sm font-medium text-fg">Connected: {connected.name}</span>
+                <span className="min-w-0 text-sm font-medium text-fg">You&rsquo;re set. Tickets given to CoderHelm that are assigned to you now run on this {connected.mac === false ? "machine" : "Mac"}.</span>
+                <span className="text-xs text-fg-muted">{connected.name}</span>
                 {connected.claude && <span className="text-xs text-fg-muted">{connected.claude}</span>}
                 {onOpen && (
                   <button type="button" onClick={onOpen} className={`${buttonClass("primary", "sm")} ml-auto`} data-testid="open-machine">

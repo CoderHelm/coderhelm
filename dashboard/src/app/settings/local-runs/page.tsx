@@ -240,12 +240,12 @@ function LocalRunsSettings() {
           onChange={(v) => edit && form.set("mode", v)}
           options={[
             { value: "off", label: "Off", help: "Always CoderHelm's cloud." },
-            { value: "allow", label: "Allowed", help: "For people who turn it on after setting up their machine." },
+            { value: "allow", label: "Allowed", help: "On for everyone who sets up their machine; each person can turn it off." },
             { value: "prefer", label: "Preferred", help: "On after setup, and CoderHelm suggests setting a machine up. People can turn it off." },
           ]}
         />
 
-        <SettingsSection id="who" title="Who and where" description="A ticket runs on a machine only when its repo allows it and its assignee has turned it on.">
+        <SettingsSection id="who" title="Who and where" description="A ticket runs on a machine only when its repo allows it and its assignee has a machine set up and has not turned it off.">
           <SettingsRow label="Repos" help="Empty: every repo. Repos not listed always run in CoderHelm's cloud." layout="stacked" control={() => <ListEditor values={p.repos} placeholder="owner/repo" disabled={!edit} onChange={(v) => form.set("repos", v)} empty="Every repo" mono />} unsaved={form.isDirty("repos")} />
           <SettingsRow
             label="People and roles"

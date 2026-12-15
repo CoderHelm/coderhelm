@@ -383,7 +383,7 @@ function machineOf(m: Machine): Machine {
   return { ...m, claude_version: m.claude_version ?? "", auth: m.auth ?? "unknown", readiness: m.readiness ?? [], repos: m.repos ?? [], last_seen: m.last_seen ?? "", running: m.running ?? [] };
 }
 
-const SETTINGS_DEFAULTS: PersonSettings = { on: false, repos: [], fixes: "always", limit: "ask", pause_on_low_battery: true, slots: 1, paused: false, version: 0 };
+const SETTINGS_DEFAULTS: PersonSettings = { on: true, repos: [], fixes: "always", limit: "ask", pause_on_low_battery: true, slots: 1, paused: false, version: 0 };
 
 function meOf(m: Me): Me {
   return { ...m, machines: m.machines.map(machineOf), settings: { ...SETTINGS_DEFAULTS, ...m.settings } };

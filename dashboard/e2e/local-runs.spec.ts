@@ -23,7 +23,8 @@ test("install: the status line flips from waiting to connected by itself", async
   // The machine connects: the page notices on its next look.
   db.me = me();
   await expect(status).toHaveAttribute("data-state", "connected", { timeout: 10_000 });
-  await expect(status).toContainText("Connected: Dana's MacBook");
+  await expect(status).toContainText("You’re set. Tickets given to CoderHelm that are assigned to you now run on this Mac.");
+  await expect(status).toContainText("Dana's MacBook");
   await expect(page.getByTestId("setup-step-3")).toHaveAttribute("data-state", "now");
   await page.getByTestId("open-machine").click();
   await expect(page.getByTestId("control-centre")).toBeVisible();

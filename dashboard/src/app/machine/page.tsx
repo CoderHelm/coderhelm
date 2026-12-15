@@ -160,7 +160,7 @@ export default function MachinePage() {
           )}
           <InstallHero
             command={me.install_command}
-            connected={justConnected ? { name: justConnected.machine_name, claude: [justConnected.claude_version && `Claude Code ${justConnected.claude_version}`, authWord(justConnected.auth)].filter(Boolean).join(", ") } : null}
+            connected={justConnected ? { name: justConnected.machine_name, mac: justConnected.os === "macos", claude: [justConnected.claude_version && `Claude Code ${justConnected.claude_version}`, authWord(justConnected.auth)].filter(Boolean).join(", ") } : null}
             onOpen={() => {
               setJustConnected(null);
               setAdding(false);
