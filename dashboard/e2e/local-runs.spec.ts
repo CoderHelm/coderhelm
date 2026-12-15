@@ -234,3 +234,45 @@ test("phone: the run page puts the progress first and stays inside the screen", 
   await expect(page.getByTestId("local-progress")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("notifications: each channel's last delivery, a test, the grid without a channel that isn't sent, and the browser's time zone saved once", async ({ page }) => {
+  const db = await mockLocal(page, { timeZone: "" });
+  await page.goto("/settings/notifications");
+  const desktop = page.getByTestId("notify-health-desktop");
+  await expect(desktop).toContainText("Dana's MacBook");
+  await expect(desktop).toContainText("Delivered");
+  const email = page.getByTestId("notify-health-email");
+  await expect(email).toContainText("Failed");
+  await expect(email).toContainText("The address bounced");
+  // No Phone column when the install can't send Web Push; no Slack anywhere.
+  const grid = page.getByRole("table");
+  await expect(grid.getByRole("columnheader", { name: "Phone" })).toHaveCount(0);
+  await expect(page.getByText("Slack")).toHaveCount(0);
+  await expect(page.getByText("When my machine is closed")).toHaveCount(0);
+  // Asking before a start is desktop only.
+  await expect(page.getByRole("checkbox", { name: "Ask before starting on my machine: Email" })).toHaveCount(0);
+  // The first visit saved the browser's time zone.
+  const zone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").map((c) => (c.body as { time_zone?: string }).time_zone)).toEqual([zone]);
+  await desktop.getByRole("button", { name: "Send a test" }).click();
+  await expect(page.getByText("Sent to your machines.")).toBeVisible();
+  expect(db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/notifications/test" && (c.body as { channel?: string }).channel === "desktop")).toBe(true);
+  // A change saves the grid.
+  await page.getByRole("checkbox", { name: "Pull request ready: Email" }).check();
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").length).toBe(2);
+});
+
+test("notifications: the Phone channel when the install sends Web Push", async ({ page }) => {
+  await mockLocal(page, { push: true });
+  await page.goto("/settings/notifications");
+  await expect(page.getByRole("table").getByRole("columnheader", { name: "Phone" })).toBeVisible();
+  await expect(page.getByTestId("notify-health-push")).toContainText("iPhone, Safari");
+  await expect(page.getByRole("checkbox", { name: "Plan ready for you: Phone" })).toBeChecked();
+});
+
+test("a notice's link opens the right page signed in: the answer box for a question", async ({ page }) => {
+  await mockLocal(page);
+  await page.goto("/foryou/answer?run=run_412");
+  await expect(page).toHaveURL(/\/foryou\/answer\/?\?run=run_412/);
+  await expect(page.getByRole("heading").first()).toBeVisible();
+});

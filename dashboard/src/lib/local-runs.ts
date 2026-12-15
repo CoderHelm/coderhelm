@@ -439,6 +439,8 @@ export interface LocalForYouRun {
 export interface LocalForYou {
   running: LocalForYouRun[];
   elsewhere: LocalForYouRun[];
+  /** Runs parked on a question for the person ("Waiting on you"). */
+  waiting?: LocalForYouRun[];
 }
 
 /** Learning's "Where it ran": the cloud coder against the local pool. */
@@ -464,21 +466,42 @@ export interface LocalLearning {
   findings: { title: string; body: string }[];
 }
 
-export type Moment = "plan_ready" | "needs_answer" | "started" | "pr_ready" | "fixed" | "limit" | "failed";
+export type Moment =
+  | "plan_ready"
+  | "needs_answer"
+  | "ask_start"
+  | "started"
+  | "pr_ready"
+  | "review_findings"
+  | "ci_failed"
+  | "fixed"
+  | "machine_off"
+  | "limit"
+  | "moved_to_cloud"
+  | "failed";
+/** Where a moment is told. `push` is Web Push to a phone or browser, offered when the install can send it. Slack messages are not sent, so they are not offered. */
 export type Channel = "desktop" | "push" | "email" | "digest";
 
-/** A person's notification choices (15.3 to 15.6). */
+/** A person's notification choices. */
 export interface LocalNotify {
-  grid: Record<Moment, Record<Channel, boolean>>;
+  grid: Partial<Record<Moment, Partial<Record<Channel, boolean>>>>;
   quiet: { on: boolean; from: string; to: string; urgent_through: boolean };
   digest: { on: boolean; at: string };
-  closed: "cloud" | "hold" | "hold_until";
-  hold_until?: string;
-  max_hold_hours: number;
-  /** IANA zone the quiet hours and the digest read; the browser's when absent. */
+  /** IANA zone the quiet hours and the digest read; empty until the page saves the browser's. */
   time_zone?: string;
   /** Bumped on every save; a save that read an older one is refused. */
   version: number;
+}
+
+/** One channel's last delivery and last failure. */
+export interface ChannelHealth {
+  channel: "desktop" | "push" | "email";
+  target: string;
+  state: "delivered" | "failed" | "none";
+  last_ok_what?: string;
+  last_ok_at?: string;
+  last_fail_reason?: string;
+  last_fail_at?: string;
 }
 
 // ── Calls ─────────────────────────────────────────────────────────────
@@ -550,6 +573,9 @@ export const localApi = {
   forYou: () => maybe(request<LocalForYou>("/api/local-runs/foryou").then(shaped<LocalForYou>((f) => Array.isArray(f.running) && Array.isArray(f.elsewhere)))),
   learning: () => maybe(request<LocalLearning>("/api/local-runs/learning").then(shaped<LocalLearning>((l) => !!l.cloud && !!l.local && Array.isArray(l.by_machine)))),
   notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications").then(shaped<LocalNotify>((n) => !!n.grid && !!n.quiet)).then((n) => ({ ...n, version: n.version ?? 0 }))),
+  notifyHealth: () => request<{ channels: ChannelHealth[] }>("/api/local-runs/notifications/health"),
+  notifyTest: (channel: "desktop" | "push" | "email") =>
+    request<{ sent: boolean; line: string }>("/api/local-runs/notifications/test", { method: "POST", body: JSON.stringify({ channel }) }),
   saveNotify: (n: LocalNotify) =>
     request<LocalNotify>("/api/local-runs/notifications", { method: "PUT", body: JSON.stringify(n), headers: { "If-Match": String(n.version) } }),
 };

@@ -23,6 +23,7 @@ import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, linkButton } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
+import { PhonePush } from "@/components/local/phone-push";
 import { api } from "@/lib/api";
 import { can } from "@/lib/capabilities";
 import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, shortMachine, type Fallback, type Machine, type Me, type RecentRun } from "@/lib/local-runs";
@@ -143,6 +144,9 @@ export default function MachinePage() {
             sent={sent}
             onSend={() => localApi.sendLink().then((r) => setSent(r.to)).catch(() => toast("Couldn't send the link. Try again in a moment.", "error"))}
           />
+          <div className="mt-6">
+            <PhonePush />
+          </div>
         </div>
       </Page>
     );
@@ -181,6 +185,11 @@ export default function MachinePage() {
   return (
     <Page testId="machine-page">
       {header}
+      {phone && (
+        <div className="mb-6">
+          <PhonePush />
+        </div>
+      )}
       <ControlCentre
         me={me}
         name={name}

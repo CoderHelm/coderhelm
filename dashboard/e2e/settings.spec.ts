@@ -45,7 +45,7 @@ interface Backend {
 }
 
 async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend> {
-  const db: Backend = { role: "admin", limits: { new_tokens: 5_000_000, cache_read: 0, cache_write: 0 }, legacyAllTokens: 0, usedTokens: 1_200_000, cacheRead: 30_000_000, cacheWrite: 4_000_000, prefs: { email_run_complete: true, email_run_failed: true, email_weekly_summary: true, email_token_warning: true }, calls: [], ...init };
+  const db: Backend = { role: "admin", limits: { new_tokens: 5_000_000, cache_read: 0, cache_write: 0 }, legacyAllTokens: 0, usedTokens: 1_200_000, cacheRead: 30_000_000, cacheWrite: 4_000_000, prefs: { email_weekly_summary: true, email_token_warning: true }, calls: [], ...init };
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   const forbidden = (route: Route) => json(route, { error: "Forbidden" }, 403);
   await page.route((url) => url.hostname !== "localhost", (route) => route.abort());
