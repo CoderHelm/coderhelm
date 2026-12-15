@@ -1,0 +1,10 @@
+{
+  "name": "coderhelm",
+  "version": "1.2.0",
+  "description": "Your team's CoderHelm in Claude Code: what to do next, a ticket's plan, what a change reaches, reviews, failed checks reproduced here, sprint planning, handoffs and takeovers, voyages, team rules, and the runner that runs your tickets on this machine.",
+  "mcpServers": {
+    "coderhelm": {
+      "httpUrl": "https://api.coderhelm.com/mcp"
+    }
+  }
+}

@@ -513,6 +513,17 @@ export const runsData: Handler = ({ method, path, url }) => {
   // Memory
   if (path === "/api/memories") return { memories: MEMORIES, total: MEMORIES.length, page: 1, page_size: 100 };
   if (path === "/api/memories/agents") return { repo: url.searchParams.get("repo") || REPO, profiles: PROFILES };
+  if (path === "/api/memories/proposals") {
+    return {
+      proposals: [{
+        id: "p1", repo: REPO, kind: "flaky", kind_label: "Flaky test", text: `${TOKEN} failed once and passed twice`, files: [FILE, FILE_2],
+        run_id: "run_412", round: 1, ticket: "ENG-142", proposed_by: TITLE, via: "run", created_at: iso(1), state: "proposed",
+        agreeing_runs: [], memory_id: "", decided_by: "", decided_at: "", waiting_for: `Waits for ${TOKEN}'s pull request to merge.`,
+      }],
+      waiting: 1,
+      can_decide: true,
+    };
+  }
   if (path === "/api/memories/stats") return { total: MEMORIES.length, by_type: { semantic: MEMORIES.length } };
 
   // Health

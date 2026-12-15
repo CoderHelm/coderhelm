@@ -146,6 +146,10 @@ function ItemRows({ s, round, commit, mac }: { s: StoredItem; round: number; com
     if (it.verdict === "couldnt_run" && it.reason) rows.push(["Why", it.reason]);
     const skipped = it.skipped ?? [];
     if (skipped.length) rows.push(["Skipped", skipped.map((k) => `${k.step} (needs ${skipWords(k)})`).join("; ")]);
+  } else if (it.kind === "query_summary" && it.query) {
+    const q = it.query;
+    rows.push(["Query", <><Mono key="q">{q.shape}</Mono><Small>Values are taken out; no row is ever sent.</Small></>]);
+    rows.push(["Answer", `${q.rows.toLocaleString("en-US")} ${q.rows === 1 ? "row" : "rows"} in ${q.ms} ms${q.columns.length ? `; ${q.columns.map((c) => `${c.name} (${c.type})`).join(", ")}` : ""}`]);
   } else if (it.result) {
     rows.push(["Command", <Mono key="c">{cmd}</Mono>]);
     rows.push(["Result", failedLine(it.result)]);
@@ -160,11 +164,19 @@ function ItemRows({ s, round, commit, mac }: { s: StoredItem; round: number; com
 /** One round's evidence: what the machine recorded, with where it came from. */
 export function EvidencePanel({ d, e }: { d: LocalRunDetail; e: EvidenceRound }) {
   const mac = machineOf(d);
-  const main = reproOf(e) ?? e.items[e.items.length - 1];
+  // Local services have their own panel; this one is for test results.
+  const main = reproOf(e) ?? e.items.filter((i) => i.item.kind !== "services").pop();
   if (!main) return null;
   const it = main.item;
   const pill = trustPill(main.trust, mac);
-  const title = it.kind === "ci_repro" ? verdictWords(it.verdict, it.reason) : it.result && it.result.exit === 0 ? "Passed locally" : "Failed locally";
+  const title =
+    it.kind === "ci_repro"
+      ? verdictWords(it.verdict, it.reason)
+      : it.kind === "query_summary"
+        ? `Queried a dev database on ${mac}`
+        : it.result && it.result.exit === 0
+          ? "Passed locally"
+          : "Failed locally";
   const tails = it.before || it.after || it.result;
   return (
     <Panel
@@ -198,7 +210,12 @@ export function EvidencePanel({ d, e }: { d: LocalRunDetail; e: EvidenceRound })
 
 /** Every round's evidence, newest first (the last two). */
 export function EvidencePanels({ d }: { d: LocalRunDetail }) {
-  const rounds = (d.evidence ?? []).filter((e) => e.items.length).slice(0, 2);
+  // The local review and the setup used have their own panels (own-setup-run.tsx),
+  // and services theirs (services-panel.tsx).
+  const rounds = (d.evidence ?? [])
+    .map((e) => ({ ...e, items: e.items.filter((s) => (s.item.kind as string) !== "local_review" && (s.item.kind as string) !== "setup_used") }))
+    .filter((e) => e.items.some((i) => i.item.kind !== "services"))
+    .slice(0, 2);
   if (!rounds.length) return null;
   return (
     <>

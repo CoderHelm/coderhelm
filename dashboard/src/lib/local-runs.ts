@@ -11,6 +11,7 @@
 
 import { ApiError, request } from "./api";
 import { apiOrigin } from "./runtime-config";
+import type { RepoSetup, SetupInventory, SetupPolicy } from "./own-setup";
 
 export type { LocalRunDetail, LocalRunState, LocalEvent, Place } from "./local-run-view";
 
@@ -68,6 +69,10 @@ export interface Machine {
   last_seen: string;
   running: RunRef[];
   created_at: string;
+  /** Docker as the runner found it, while the person has local services on here. */
+  docker?: DockerFound;
+  /** What of the person's own Claude setup this machine has (theirs only; names and descriptions). */
+  setup?: SetupInventory | null;
 }
 
 export type FixChoice = "always" | "while_active" | "never";
@@ -92,8 +97,54 @@ export interface PersonSettings {
   allowed_commands?: Record<string, AllowedCommand[]>;
   /** which machine gets new tickets: the one used last, or these in order. */
   preferred_machine?: { pick: "last_used" } | { pick: "in_order"; order: string[] };
+  /** "Docker and local services" on each machine (device_id to one choice per repo), clamped to the team's bounds. */
+  services?: Record<string, RepoServices[]>;
   /** "Follow-ups on my runs"; where the run started when absent. */
   follow_ups?: FollowUps;
+  /** "My own dev database" on each machine (device_id to on), within what the team allows. */
+  my_dev_database?: Record<string, boolean>;
+  /** "Review my change before it uploads": on unless turned off. */
+  local_review?: boolean;
+  /** "Use my setup": device_id, then repo, to what runs may use. */
+  setup?: Record<string, Record<string, RepoSetup>>;
+}
+
+/** The team's data block of the local runs policy (`runner_api::data::DataPolicy`). */
+export interface DataPolicy {
+  /** db_query, logs_search and api_get in local runs, run by CoderHelm with the team's connections. */
+  team_sources: boolean;
+  /** Source ids local runs may use; empty: every source the repo may use. */
+  sources: string[];
+  infra_tools: boolean;
+  team_tools: boolean;
+  /** Connection ids; empty: every connection agents may use. */
+  team_tool_connections: string[];
+  own_databases: boolean;
+  /** localhost, *.dev.acme.internal, 10.20.0.0/16. */
+  allowed_hosts: string[];
+  /** A word (prod), *.suffix, an address or a range. */
+  never_hosts: string[];
+  engines: ("postgres" | "mysql")[];
+}
+
+export const DATA_DEFAULTS: DataPolicy = {
+  team_sources: false,
+  sources: [],
+  infra_tools: false,
+  team_tools: false,
+  team_tool_connections: [],
+  own_databases: false,
+  allowed_hosts: ["localhost"],
+  never_hosts: ["prod"],
+  engines: [],
+};
+
+/** The team's data rules, as a person's settings show them. */
+export interface DataSide {
+  team_sources: boolean;
+  own_databases: boolean;
+  allowed_hosts?: string[];
+  never_hosts?: string[];
 }
 
 /** A command shape the team permits, for a repo or every repo ("" or "*"). */
@@ -118,6 +169,8 @@ export interface TeamSide {
   paused_by?: string;
   /** Absent when the team waits for the machine. */
   fallback_minutes?: number;
+  /** What the team allows for data from local runs. */
+  data?: DataSide;
 }
 
 /** `GET /api/local-runs/me`. */
@@ -202,6 +255,14 @@ export interface LocalRunsPolicy {
   isolation?: "sandbox" | "container";
   /** The command shapes people may allow on their machines; they bound each person's allowed_commands. */
   allowable_commands?: AllowableCommand[];
+  /** Local services with Docker, owned by the runner. Off until an admin turns it on. */
+  services?: ServicesPolicy;
+  /** Team data sources, infra tools and team connections in local runs, and people's own dev databases. All off by default. */
+  data?: DataPolicy;
+  /** The local self-review before upload; on by default. Advisory. */
+  local_review?: boolean;
+  /** "People's own setup": off until an admin turns it on. */
+  own_setup?: SetupPolicy;
   /** CI fix rounds on a machine reproduce the failing check first. */
   ci_reproduce?: boolean;
   /** The most a round's evidence may weigh, in MB (0 to 20). */
@@ -247,7 +308,8 @@ export type LocalState =
   | "held_files"
   | "refused"
   | "moved_to_cloud"
-  | "pushed";
+  | "pushed"
+  | "taken_over";
 
 export type RoundKind = "initial" | "review_fix" | "human_review" | "ci_fix" | "answer" | "continue";
 
@@ -278,6 +340,7 @@ export type ProgressEvent = { seq: number; at: string } & (
   | { kind: "diff"; hash: string; files: number }
   | { kind: "stall"; minutes: number }
   | { kind: "waiting"; questions: number }
+  | { kind: "services"; used: ServicesUsed }
 );
 
 export interface GateNote {
@@ -591,4 +654,96 @@ export function installCommands(serverCommand: string) {
     brew: "brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm && coderhelm setup",
     plugin: "/coderhelm:runner install",
   };
+}
+
+// ── Local services (Docker owned by the runner, never by Claude) ──────
+
+export type Engine = "docker_desktop" | "colima" | "orbstack" | "podman" | "rootless" | "docker_engine";
+export type EngineChoice = "auto" | "docker_desktop" | "colima" | "orbstack" | "podman";
+
+/** The team's block, `local_runs.services`. */
+export interface ServicesPolicy {
+  on: boolean;
+  /** Image patterns: `docker.io/library/*`, `ghcr.io/acme/*`. */
+  registries: string[];
+  builds: boolean;
+  max_cpus: number;
+  max_memory_gb: number;
+  max_disk_gb: number;
+  max_minutes: number;
+  engines: Engine[];
+  require_isolated_engine: boolean;
+  /** "Run job steps in the job's own container". */
+  job_container: boolean;
+}
+
+export const SERVICES_DEFAULTS: ServicesPolicy = {
+  on: false,
+  registries: ["docker.io/library/*"],
+  builds: false,
+  max_cpus: 4,
+  max_memory_gb: 4,
+  max_disk_gb: 10,
+  max_minutes: 30,
+  engines: ["docker_desktop", "colima", "orbstack", "podman"],
+  require_isolated_engine: false,
+  job_container: false,
+};
+
+/** A person's choice for one repo on one machine. */
+export interface RepoServices {
+  repo: string;
+  on: boolean;
+  engine: EngineChoice;
+  cpus: number;
+  memory_gb: number;
+  disk_gb: number;
+  pull: "team" | "never";
+}
+
+export interface ServiceUse {
+  name: string;
+  image: string;
+  digest?: string;
+  state: string;
+  port?: string;
+  memory_mb: number;
+  peak_memory_mb: number;
+  emulated?: boolean;
+}
+
+/** What a round's services came to, from the runner's `services` progress summary. */
+export interface ServicesUsed {
+  state: "running" | "stopped" | "refused" | "unavailable";
+  engine?: string;
+  source?: string;
+  services: ServiceUse[];
+  limits: { cpus: number; memory_gb: number; disk_gb: number; max_minutes: number };
+  minutes: number;
+  disk_mb: number;
+  note?: string;
+  ready_seconds: number;
+}
+
+/** Docker as the runner found it on a machine (only while the person has services on). */
+export interface DockerFound {
+  state: "running" | "not_running" | "not_installed";
+  engine?: string;
+}
+
+export const ENGINE_WORD: Record<Engine, string> = {
+  docker_desktop: "Docker Desktop",
+  colima: "Colima",
+  orbstack: "OrbStack",
+  podman: "Podman",
+  rootless: "Docker (rootless)",
+  docker_engine: "Docker Engine",
+};
+
+/** A registry pattern as people read it: `docker.io/library/*` is "Docker Hub official images". */
+export function registryWord(p: string): string {
+  const t = p.trim().replace(/\/?\*$/, "");
+  if (t === "docker.io/library" || t === "library") return "Docker Hub official images";
+  if (t === "docker.io") return "Docker Hub";
+  return t.replace(/^docker\.io\//, "Docker Hub ");
 }

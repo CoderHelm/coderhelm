@@ -8,7 +8,8 @@
 // the security notes): "your machine" where a person reads it, the machine's
 // own name where it helps, "runner" only in setup and admin.
 
-import type { FollowView, Me, RunLocal, ProgressEvent } from "./local-runs";
+import type { FollowView, Me, RunLocal, ProgressEvent, ServicesUsed } from "./local-runs";
+import type { LocalReview, SetupUsed } from "./own-setup";
 import type { Differs, EvidenceRound, ReproBrief, StoredItem } from "./local-evidence";
 
 /** Where a part of a run happens. */
@@ -48,6 +49,7 @@ export type LocalRunState =
   | "checking"
   | "held_files"
   | "refused"
+  | "taken_over"
   | "ci_reproducing"
   | "ci_checking"
   | "ci_from_log"
@@ -60,7 +62,7 @@ export const LOCAL_RUN_STATES: LocalRunState[] = [
   "moved_to_cloud", "woke_after_move", "cloud_to_local", "blocked_command", "missing_toolchain", "runner_too_old",
   "claude_signed_out", "repo_not_allowed", "device_removed", "team_paused", "plan_limit", "recheck_failed",
   "review_fixes", "ci_fix", "conflict", "finished", "closed_unmerged", "reverted", "reassigned", "not_set_up",
-  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy",
+  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy", "taken_over",
 ];
 
 export interface LocalEvent {
@@ -115,6 +117,8 @@ export interface LocalRunDetail {
   ahead?: { ticket: string; minutes_left: number } | null;
   question?: { text: string; asked_at: string; task: number; options: { label: string; hint?: string; suggested?: boolean }[] } | null;
   blocked?: { at: string; kind: string; command: string; why?: string }[];
+  /** The round's local services, from the runner's own summary. */
+  services?: ServicesUsed | null;
   toolchain?: { tool: string; need: string; fix: string } | null;
   runner?: { version: string; min_version: string; fix: string } | null;
   limit?: { resets_at: string; since: string; est_tokens: number } | null;
@@ -138,6 +142,10 @@ export interface LocalRunDetail {
   refused?: { path?: string; line?: number; message: string }[];
   /** "Checked on {person}'s machine only" when the server couldn't re-run a step. */
   trust?: "verified" | "machine_only" | null;
+  /** The local self-review before upload (advisory), from the round's evidence. */
+  local_review?: LocalReview | null;
+  /** What the run used of the person's own setup, from the round's evidence. */
+  setup_used?: SetupUsed | null;
   /** How the CI fix round reproduces the failing check. */
   repro?: ReproBrief | null;
   /** Each round's evidence, newest first. */
@@ -771,6 +779,19 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         stages: [P(), C("done", `${minutesShort(d.minutes)} on ${who}'s plan`), R("done", recheck(d)), PR("stop", "Merged, then reverted")],
         progress: null,
       };
+    case "taken_over":
+      return {
+        ...base,
+        pill: { label: "Taken over", tone: "muted" },
+        here: null,
+        outcome: {
+          tone: "waiting", headline: `${who} took this over`,
+          why: `${who} is finishing it in ${pronoun(who)} own Claude Code session, from its branch. CoderHelm writes nothing for it until it is handed back with Retry.`,
+          who: `Waiting for ${who}`, actions: [], extras: [],
+        },
+        stages: [P(), C("wait", `${who} finishes it`), R(), PR()],
+        progress: null,
+      };
     case "reassigned": {
       const to = d.reassigned?.to ?? "someone else";
       const toFirst = to.split(" ")[0];
@@ -858,7 +879,7 @@ export function cannotWords(r: ReproBrief): string {
   if (needs.length) return `${job} needs ${needs.join(" and ")}. ${needs.length > 1 ? "Neither ever reaches" : "It never reaches"} a laptop.`;
   if (r.services?.length) {
     const svc = r.services.map((s) => SERVICE_WORDS[(s.image.split("/").pop() ?? s.image).split(/[:@]/)[0].toLowerCase()] ?? s.name);
-    return `This job needs ${svc.join(" and ")}; local services aren't available in local runs yet.`;
+    return `This job needs ${svc.join(" and ")}, and local services are off for this repo on this machine.`;
   }
   if (r.workflow_changed) return `This pull request changed the workflow ${job} runs in, and nobody with write access has approved it yet.`;
   return `${job} can't run here: ${r.cannot || "the job's setup isn't one a laptop can run"}.`;
@@ -1000,6 +1021,7 @@ function eventLine(e: ProgressEvent, tasks: string[]): { text: string; tone: Loc
     case "stall": return { text: `No update for ${e.minutes} min`, tone: "warn" };
     case "waiting": return { text: e.questions === 1 ? "Asked a question" : `Asked ${e.questions} questions`, tone: "warn" };
     case "tests": return e.failed ? { text: `Tests: ${e.passed} passed, ${e.failed} failed`, tone: "done" } : null;
+    case "services": return servicesLine(e.used);
     default: return null;
   }
 }
@@ -1029,6 +1051,26 @@ function activityOf(events: ProgressEvent[]): string | undefined {
  * run (nobody assigned, CoderHelm assigned, or off for the team, and it never
  * ran on a machine).
  */
+const USED_DEFAULT: SetupUsed = { skills: [], agents: [], mcp: [], private_hosts: [], claude_md: false, auto_memory: false, toolchain_install: false, dropped: [] };
+
+type ItemOf = { kind?: string; local_review?: LocalReview; setup_used?: Partial<SetupUsed> };
+
+/** The newest round's local review and setup from a run's evidence (any shape the server sent; absent parts are null). */
+export function ownFromLocal(l: unknown): { local_review: LocalReview | null; setup_used: SetupUsed | null } {
+  const rounds = ((l as { evidence?: { round?: number; items?: { item?: ItemOf }[] }[] })?.evidence ?? []).slice();
+  rounds.sort((a, b) => (b.round ?? 0) - (a.round ?? 0));
+  let review: LocalReview | null = null;
+  let used: SetupUsed | null = null;
+  for (const r of rounds) {
+    for (const it of r.items ?? []) {
+      const i = it.item;
+      if (!review && i?.kind === "local_review" && i.local_review) review = { ...i.local_review, findings: i.local_review.findings ?? [], fixed: i.local_review.fixed ?? [] };
+      if (!used && i?.kind === "setup_used" && i.setup_used) used = { ...USED_DEFAULT, ...i.setup_used };
+    }
+  }
+  return { local_review: review, setup_used: used };
+}
+
 export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "team"> | null, now: number = Date.now()): LocalRunDetail | null {
   const ranLocal = l.executor === "local" || l.rounds.some((r) => r.executor === "local") || l.progress.length > 0;
   if (!ranLocal && (l.route_reason === "unassigned" || l.route_reason === "coderhelm_assignee" || l.route_reason === "local_runs_off")) return null;
@@ -1119,6 +1161,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
         : "moved_to_cloud";
       break;
     case "pushed": state = "finished"; break;
+    case "taken_over": state = "taken_over"; break;
     default:
       if (l.executor === "cloud") {
         state = l.route_reason === "policy_denied" ? "repo_not_allowed" : l.route_reason === "no_runner" ? "not_set_up" : l.route_reason === "runner_not_ready" ? "runner_too_old" : "cloud_to_local";
@@ -1157,6 +1200,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     commits: ev.filter((e) => e.kind === "plan_task" && e.status === "done").length,
     pr: f.pr ?? null,
     blocked,
+    services: latestServices(l.progress),
     limit: l.resets_at ? { resets_at: l.resets_at, since: [...ev].reverse().find((e) => e.kind === "limit")?.at ?? heard ?? startedAt, est_tokens: 0 } : null,
     toolchain: (() => {
       const r = mine?.repos.find((x) => x.code === "toolchain_missing" && x.repo.toLowerCase() === f.repo.toLowerCase());
@@ -1172,6 +1216,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     refused: l.gate.filter((g) => g.code !== "out_of_scope").map((g) => ({ path: g.path, line: g.line, message: g.message })),
     trust: l.trust === "verified_on_coderhelm" ? "verified" : l.trust === "checked_on_machine_only" ? "machine_only" : null,
     moved_at: l.rounds.find((r) => r.executor === "cloud" && r.started_at)?.started_at,
+    ...ownFromLocal(l),
     repro: l.repro ?? null,
     evidence: l.evidence ?? [],
     differs: l.differs ?? null,
@@ -1181,4 +1226,43 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     })(),
     follow: l.follow ?? null,
   };
+}
+
+// ── Local services ──
+
+/** The latest services summary of the round's progress, if any. */
+export function latestServices(progress: ProgressEvent[] | undefined): ServicesUsed | null {
+  for (let i = (progress ?? []).length - 1; i >= 0; i--) {
+    const e = progress![i];
+    if (e.kind === "services") return e.used;
+  }
+  return null;
+}
+
+/** Where a round's services came from, in words. */
+export function servicesSource(u: ServicesUsed) {
+  return u.source ? u.source : "the repo's compose file";
+}
+
+/** A line for "What happened" from a services summary. */
+export function servicesLine(u: ServicesUsed): { text: string; tone: "done" | "now" | "warn" | "bad" | "good" } | null {
+  const names = u.services.map((s) => s.name);
+  const list = names.length === 2 ? `${names[0]} and ${names[1]}` : names.join(", ");
+  switch (u.state) {
+    case "running": {
+      if (!names.length) return null;
+      const healthy = u.services.every((s) => s.state === "healthy" || s.state === "running");
+      const all = names.length === 2 ? "both" : names.length > 2 ? "all" : "";
+      const tail = healthy ? `: ${all ? `${all} healthy` : "healthy"}${u.ready_seconds ? ` in ${u.ready_seconds} s` : ""}` : "";
+      return { text: `Started ${list} from ${servicesSource(u)}${tail}`, tone: "done" };
+    }
+    case "stopped":
+      return { text: u.note ? `Local services stopped: ${u.note}` : `Stopped and removed ${list || "the local services"} with their volumes`, tone: "done" };
+    case "refused":
+      return { text: u.note || "The local services didn't start", tone: "warn" };
+    case "unavailable":
+      return { text: `Local services weren't started: ${u.note || "Docker isn't available here"}`, tone: "warn" };
+    default:
+      return null;
+  }
 }

@@ -57,6 +57,8 @@ export interface EvidenceItem {
   verdict?: Verdict;
   reason?: string;
   diff_hash?: string;
+  /** `query_summary`: a query on the person's own dev database, its literals replaced by `?`. Never a row. */
+  query?: { source: string; shape: string; rows: number; columns: { name: string; type: string }[]; ms: number; engine?: string };
 }
 
 export interface StoredItem {
