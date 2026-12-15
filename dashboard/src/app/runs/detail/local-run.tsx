@@ -5,7 +5,8 @@
 // the outcome with at most two actions, who does each part where, the live
 // checklist with its one pulsing dot, what happened (each line saying where),
 // and the side panels: Where it runs, What this run can reach, Why run it
-// locally.
+// locally. A CI fix round adds its reproduction and the machine's evidence
+// (components/local/evidence.tsx).
 
 import { runHref } from "@/lib/links";
 import Link from "next/link";
@@ -17,6 +18,7 @@ import {
 } from "@/components/icons";
 import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
 import { ServicesPanel } from "@/components/local/services-panel";
+import { CannotPanel, DiffersTable, EvidencePanels, ReproProgress } from "@/components/local/evidence";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type Me, type Where } from "@/lib/local-runs";
@@ -157,6 +159,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
     a.id === "open_pr" ? prUrl ?? null
       : a.id === "see_review" ? (prUrl ? `${prUrl.replace(/\/$/, "")}/files` : null)
       : a.id === "read_revert" ? prUrl ?? null
+      : a.id === "see_commit" ? (prUrl ? `${prUrl.replace(/\/$/, "")}/commits` : null)
       : a.id === "read_plan" ? runHref(d.run_id, { tab: "plan" })
       : a.id === "settings" || a.id === "two_at_once" ? `/machine/settings${d.machine?.id ? `?id=${encodeURIComponent(d.machine.id)}` : ""}`
       : a.id === "team_rule" ? "/settings/local-runs"
@@ -322,6 +325,8 @@ function Extra({ x, ctx }: { x: LocalRunView["outcome"]["extras"][number]; ctx: 
       );
     case "rate":
       return <Rate runId={d.run_id} />;
+    case "differs":
+      return <DiffersTable d={d} />;
     case "held":
       return (
         <ul className="mt-3 max-w-xl divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="local-held">
@@ -597,7 +602,7 @@ function SideReach({ who }: { who: string }) {
 }
 
 function SideGains({ d }: { d: LocalRunDetail }) {
-  const g = ["Your own toolchain and warm caches", "Local services like docker compose, if you allow them", "Your own Claude plan's tokens, not the team's", "Your company network, for hosts your team allows"];
+  const g = ["Your own toolchain and warm caches", "A failed CI check, run the way the job runs it", "Local services from the repo's compose file, if you allow them", "Your own Claude plan's tokens, not the team's", "Your company network, for hosts your team allows"];
   const short = d.machine?.name.includes("'s ") ? d.machine.name.slice(d.machine.name.indexOf("'s ") + 3) : "machine";
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="gain-h">
@@ -625,10 +630,12 @@ export function LocalOverview({ detail: d, top, files, bottom }: { detail: Local
           <Stages stages={v.stages} why={v.whyHere} />
           {v.progress && (
             <div className="min-w-0 max-sm:order-first">
-              <Progress d={d} v={v} />
+              {v.progress.repro ? <ReproProgress d={d} v={v} /> : <Progress d={d} v={v} />}
             </div>
           )}
           {d.services && <ServicesPanel used={d.services} machine={d.machine?.name ?? "the machine"} />}
+          {d.state === "ci_from_log" && d.repro && <CannotPanel d={d} r={d.repro} />}
+          {d.state !== "ci_differs" && d.state !== "ci_reproducing" && <EvidencePanels d={d} />}
           <Timeline d={d} />
           {files}
           <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 text-sm" data-testid="local-stats">

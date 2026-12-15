@@ -204,6 +204,10 @@ export interface LocalRunsPolicy {
   allowable_commands?: AllowableCommand[];
   /** Local services with Docker, owned by the runner. Off until an admin turns it on. */
   services?: ServicesPolicy;
+  /** CI fix rounds on a machine reproduce the failing check first. */
+  ci_reproduce?: boolean;
+  /** The most a round's evidence may weigh, in MB (0 to 20). */
+  evidence_max_mb?: number;
 }
 
 export type Executor = "cloud" | "local";
@@ -295,6 +299,12 @@ export interface RunLocal {
   gate: GateNote[];
   trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "";
   rounds: RoundView[];
+  /** How the current CI fix round reproduces the failing check (secret names only, never values). */
+  repro?: import("./local-evidence").ReproBrief | null;
+  /** Each round's evidence, newest round first: a note for people, never a pass. */
+  evidence?: import("./local-evidence").EvidenceRound[];
+  /** The machine passed it, CI failed it. */
+  differs?: import("./local-evidence").Differs | null;
   can_choose_local: boolean;
 }
 

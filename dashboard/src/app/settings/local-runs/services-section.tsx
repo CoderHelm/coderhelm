@@ -170,12 +170,11 @@ export function LocalServicesSection({
         testId="services-isolated"
         control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={v.require_isolated_engine} disabled={!edit || !v.on} onChange={(require_isolated_engine) => set({ require_isolated_engine })} />}
       />
-      <JobContainerRow value={v} edit={edit} dirty={dirty} onChange={onChange} />
     </SettingsSection>
   );
 }
 
-/** "Run job steps in the job's own container": a CI reproduction runs the failing step in the image the workflow pins. */
+/** "Run job steps in the job's own container" (under CI on machines): a CI reproduction runs the failing step in the image the workflow pins. Needs local services on. */
 export function JobContainerRow({ value, edit, dirty, onChange }: { value: ServicesPolicy | undefined; edit: boolean; dirty: boolean; onChange: (next: ServicesPolicy) => void }) {
   const v: ServicesPolicy = { ...SERVICES_DEFAULTS, ...(value ?? {}) };
   return (
