@@ -262,7 +262,7 @@ test.describe("support access", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Support access" })).toBeVisible();
     const control = page.getByTestId("support-access-control");
     await expect(control).toHaveAttribute("data-active", "false");
-    await expect(control).toContainText("Off.");
+    await expect(page.getByTestId("support-access-status")).toHaveText("Off");
     // The log names the page support looked at, not the raw request.
     await expect(page.getByTestId("support-access-log")).toContainText("Viewed the runs list");
     await expect(page.getByTestId("support-access-log")).not.toContainText("GET /runs");
@@ -271,7 +271,7 @@ test.describe("support access", () => {
     await page.getByLabel(/Note for support/).fill("Look at the failed run");
     await page.getByTestId("support-access-grant").click();
     await expect(control).toHaveAttribute("data-active", "true");
-    await expect(control).toContainText("CoderHelm support can see your workspace, read only, until");
+    await expect(page.getByTestId("support-access-status")).toContainText("On until");
     expect(db.posts.find((x) => x.path === "/api/support/access" && x.method === "POST")!.body).toEqual({ hours: 24, note: "Look at the failed run" });
     await expect(page.getByTestId("support-access-log").locator('[data-kind="granted"]')).toHaveCount(1);
     await shot(page, "support-access-on");
