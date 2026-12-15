@@ -68,6 +68,8 @@ export interface Machine {
   last_seen: string;
   running: RunRef[];
   created_at: string;
+  /** Docker as the runner found it, while the person has local services on here. */
+  docker?: DockerFound;
 }
 
 export type FixChoice = "always" | "while_active" | "never";
@@ -90,6 +92,8 @@ export interface PersonSettings {
   allowed_commands?: Record<string, AllowedCommand[]>;
   /** which machine gets new tickets: the one used last, or these in order. */
   preferred_machine?: { pick: "last_used" } | { pick: "in_order"; order: string[] };
+  /** "Docker and local services" on each machine (device_id to one choice per repo), clamped to the team's bounds. */
+  services?: Record<string, RepoServices[]>;
 }
 
 /** A command shape the team permits, for a repo or every repo ("" or "*"). */
@@ -198,6 +202,8 @@ export interface LocalRunsPolicy {
   isolation?: "sandbox" | "container";
   /** The command shapes people may allow on their machines; they bound each person's allowed_commands. */
   allowable_commands?: AllowableCommand[];
+  /** Local services with Docker, owned by the runner. Off until an admin turns it on. */
+  services?: ServicesPolicy;
 }
 
 export type Executor = "cloud" | "local";
@@ -262,6 +268,7 @@ export type ProgressEvent = { seq: number; at: string } & (
   | { kind: "diff"; hash: string; files: number }
   | { kind: "stall"; minutes: number }
   | { kind: "waiting"; questions: number }
+  | { kind: "services"; used: ServicesUsed }
 );
 
 export interface GateNote {
@@ -500,4 +507,133 @@ export function installCommands(serverCommand: string) {
     brew: "brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm && coderhelm setup",
     plugin: "/coderhelm:runner install",
   };
+}
+
+// ── Local services (Docker owned by the runner, never by Claude) ──────
+
+export type Engine = "docker_desktop" | "colima" | "orbstack" | "podman" | "rootless" | "docker_engine";
+export type EngineChoice = "auto" | "docker_desktop" | "colima" | "orbstack" | "podman";
+
+/** The team's block, `local_runs.services`. */
+export interface ServicesPolicy {
+  on: boolean;
+  /** Image patterns: `docker.io/library/*`, `ghcr.io/acme/*`. */
+  registries: string[];
+  builds: boolean;
+  max_cpus: number;
+  max_memory_gb: number;
+  max_disk_gb: number;
+  max_minutes: number;
+  engines: Engine[];
+  require_isolated_engine: boolean;
+  /** "Run job steps in the job's own container". */
+  job_container: boolean;
+}
+
+export const SERVICES_DEFAULTS: ServicesPolicy = {
+  on: false,
+  registries: ["docker.io/library/*"],
+  builds: false,
+  max_cpus: 4,
+  max_memory_gb: 4,
+  max_disk_gb: 10,
+  max_minutes: 30,
+  engines: ["docker_desktop", "colima", "orbstack", "podman"],
+  require_isolated_engine: false,
+  job_container: false,
+};
+
+/** A person's choice for one repo on one machine. */
+export interface RepoServices {
+  repo: string;
+  on: boolean;
+  engine: EngineChoice;
+  cpus: number;
+  memory_gb: number;
+  disk_gb: number;
+  pull: "team" | "never";
+}
+
+export interface ServiceUse {
+  name: string;
+  image: string;
+  digest?: string;
+  state: string;
+  port?: string;
+  memory_mb: number;
+  peak_memory_mb: number;
+  emulated?: boolean;
+}
+
+/** What a round's services came to, from the runner's `services` progress summary. */
+export interface ServicesUsed {
+  state: "running" | "stopped" | "refused" | "unavailable";
+  engine?: string;
+  source?: string;
+  services: ServiceUse[];
+  limits: { cpus: number; memory_gb: number; disk_gb: number; max_minutes: number };
+  minutes: number;
+  disk_mb: number;
+  note?: string;
+  ready_seconds: number;
+}
+
+/** Docker as the runner found it on a machine (only while the person has services on). */
+export interface DockerFound {
+  state: "running" | "not_running" | "not_installed";
+  engine?: string;
+}
+
+export const ENGINE_WORD: Record<Engine, string> = {
+  docker_desktop: "Docker Desktop",
+  colima: "Colima",
+  orbstack: "OrbStack",
+  podman: "Podman",
+  rootless: "Docker (rootless)",
+  docker_engine: "Docker Engine",
+};
+
+/** A registry pattern as people read it: `docker.io/library/*` is "Docker Hub official images". */
+export function registryWord(p: string): string {
+  const t = p.trim().replace(/\/?\*$/, "");
+  if (t === "docker.io/library" || t === "library") return "Docker Hub official images";
+  if (t === "docker.io") return "Docker Hub";
+  return t.replace(/^docker\.io\//, "Docker Hub ");
+}
+
+/** The latest services summary of the round's progress, if any. */
+export function latestServices(progress: ProgressEvent[] | undefined): ServicesUsed | null {
+  for (let i = (progress ?? []).length - 1; i >= 0; i--) {
+    const e = progress![i];
+    if (e.kind === "services") return e.used;
+  }
+  return null;
+}
+
+/** Where a round's services came from, in words. */
+export function servicesSource(u: ServicesUsed) {
+  return u.source ? u.source : "the repo's compose file";
+}
+
+/** A line for "What happened" from a services summary. */
+export function servicesLine(u: ServicesUsed): { text: string; tone: "done" | "now" | "warn" | "bad" | "good" } | null {
+  const names = u.services.map((s) => s.name);
+  const list = names.length === 2 ? `${names[0]} and ${names[1]}` : names.join(", ");
+  switch (u.state) {
+    case "running": {
+      if (!names.length) return null;
+      const healthy = u.services.every((s) => s.state === "healthy" || s.state === "running");
+      const all = names.length === 2 ? "both" : names.length > 2 ? "all" : "";
+      const tail = healthy ? `: ${all ? `${all} healthy` : "healthy"}${u.ready_seconds ? ` in ${u.ready_seconds} s` : ""}` : "";
+      return { text: `Started ${list} from ${servicesSource(u)}${tail}`, tone: "done" };
+    }
+    case "stopped":
+      return { text: u.note ? `Local services stopped: ${u.note}` : `Stopped and removed ${list || "the local services"} with their volumes`, tone: "done" };
+    case "refused":
+      return { text: u.note || "The local services didn't start", tone: "warn" };
+    case "unavailable":
+      return { text: `Local services weren't started: ${u.note || "Docker isn't available here"}`, tone: "warn" };
+    default:
+      return null;
+  }
 }

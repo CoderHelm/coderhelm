@@ -16,6 +16,7 @@ import {
   MapIcon, MergeIcon, PauseIcon, PlanIcon, ShieldIcon, ThumbsDownIcon, ThumbsUpIcon, UndoIcon, WarningIcon, XIcon, AlertCircleIcon, ClockIcon,
 } from "@/components/icons";
 import { CopyLine, Ico, MachinePill, Pill, WhereChip } from "@/components/local/parts";
+import { ServicesPanel } from "@/components/local/services-panel";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type Me, type Where } from "@/lib/local-runs";
@@ -627,6 +628,7 @@ export function LocalOverview({ detail: d, top, files, bottom }: { detail: Local
               <Progress d={d} v={v} />
             </div>
           )}
+          {d.services && <ServicesPanel used={d.services} machine={d.machine?.name ?? "the machine"} />}
           <Timeline d={d} />
           {files}
           <dl className="flex flex-wrap gap-x-6 gap-y-2 px-4 text-sm" data-testid="local-stats">

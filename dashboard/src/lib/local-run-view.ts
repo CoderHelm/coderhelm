@@ -8,7 +8,8 @@
 // the security notes): "your machine" where a person reads it, the machine's
 // own name where it helps, "runner" only in setup and admin.
 
-import type { Me, RunLocal, ProgressEvent } from "./local-runs";
+import type { Me, RunLocal, ProgressEvent, ServicesUsed } from "./local-runs";
+import { latestServices, servicesLine } from "./local-runs";
 
 /** Where a part of a run happens. */
 export type Place = "local" | "cloud";
@@ -108,6 +109,8 @@ export interface LocalRunDetail {
   ahead?: { ticket: string; minutes_left: number } | null;
   question?: { text: string; asked_at: string; task: number; options: { label: string; hint?: string; suggested?: boolean }[] } | null;
   blocked?: { at: string; kind: string; command: string; why?: string }[];
+  /** The round's local services, from the runner's own summary. */
+  services?: ServicesUsed | null;
   toolchain?: { tool: string; need: string; fix: string } | null;
   runner?: { version: string; min_version: string; fix: string } | null;
   limit?: { resets_at: string; since: string; est_tokens: number } | null;
@@ -811,6 +814,7 @@ function eventLine(e: ProgressEvent, tasks: string[]): { text: string; tone: Loc
     case "stall": return { text: `No update for ${e.minutes} min`, tone: "warn" };
     case "waiting": return { text: e.questions === 1 ? "Asked a question" : `Asked ${e.questions} questions`, tone: "warn" };
     case "tests": return e.failed ? { text: `Tests: ${e.passed} passed, ${e.failed} failed`, tone: "done" } : null;
+    case "services": return servicesLine(e.used);
     default: return null;
   }
 }
@@ -956,6 +960,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     commits: ev.filter((e) => e.kind === "plan_task" && e.status === "done").length,
     pr: f.pr ?? null,
     blocked,
+    services: latestServices(l.progress),
     limit: l.resets_at ? { resets_at: l.resets_at, since: [...ev].reverse().find((e) => e.kind === "limit")?.at ?? heard ?? startedAt, est_tokens: 0 } : null,
     toolchain: (() => {
       const r = mine?.repos.find((x) => x.code === "toolchain_missing" && x.repo.toLowerCase() === f.repo.toLowerCase());

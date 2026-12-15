@@ -8,7 +8,7 @@ Your tickets, coded by your own Claude, on your own machine. When a ticket assig
 What you get:
 
 - **Your own toolchain and warm caches.** The versions you already have installed, already warm.
-- **Local services**, such as `docker compose`, if you allow them.
+- **Local services** from your repo's compose file, such as Postgres and Redis for its tests, if you and your team allow them. See [Local services](#local-services).
 - **Your own Claude plan's tokens**, not the team's.
 - **Your company network**, for the hosts your team allows, such as a private package registry.
 
@@ -131,7 +131,43 @@ A run on your machine works in **its own copy** of the repo, never your checkout
 
 **What your machine sends CoderHelm:** short progress summaries built from what Claude does (task done, files edited, test counts, tokens used), never Claude's own words, and the change itself. Claude sessions are never saved: when a run ends, nothing of the session is left on your machine or sent anywhere.
 
-Commands a run may use beyond the repo's own (such as `docker compose up`) are off. You can allow a command in the machine's settings before a run, only from the shapes your team permits; a blocked action can't be approved from the run page.
+Commands a run may use beyond the repo's own (such as `make test-integration`) are off; Docker is never one of them (see [Local services](#local-services)). You can allow a command in the machine's settings before a run, only from the shapes your team permits; a blocked action can't be approved from the run page.
+
+## Local services
+
+A run can start your repo's own services for its tests, such as Postgres and Redis, on your machine. CoderHelm's runner starts them, never Claude: Claude asks the runner, and the runner decides. That keeps Docker, which can reach everything on your machine, out of Claude's hands.
+
+![The run page's Local services panel: postgres and redis, healthy, on ports of this Mac only, stopped and removed with their volumes when the round ends](/images/local-runs/local-services.png)
+
+**Turn it on** in your machine's settings, under **Docker and local services**, for each repo: **Start this repo's services for tests**. It's off until you turn it on, and your admin has to allow it for the team first. You can also choose:
+
+- **Pull images**: as your team allows, or only images already on your machine.
+- **Most per round**: the CPUs, memory and disk the services may use, within your team's limits.
+- **Engine**: the one `docker` uses now, or Docker Desktop, Colima, OrbStack or Podman by name.
+
+**What the runner starts.** Your repo's compose file (`compose.yaml` or `docker-compose.yml`) as it is on the pull request's base in CoderHelm's copy, never the copy on your machine, which Claude may have edited. A change to the compose file in the pull request takes effect on the next round, after CoderHelm accepted it. When the repo has no compose file and a CI check failed, the runner starts the services the failing job names, with only the plain settings the job gives them; secrets are never filled in.
+
+**What the runner refuses.** Before anything starts, the runner checks the file and refuses it whole if any service has privileged mode, the host's network, process or IPC space, added capabilities, devices, security options, a mount of a folder outside the repo, the Docker socket, an env file outside the repo, a build when your team doesn't allow builds, a remote or outside `include` or `extends`, or an image from a registry your team doesn't list. The refusal names the setting and the service, and the round goes on without services.
+
+**How it runs.** Every port is published on your machine only (`127.0.0.1`), on a free port, so your own Postgres on 5432 is never in the way. The runner gives Claude the ports and values like `DATABASE_URL` for that round. Services get your CPU and memory limits, and stop after your team's time limit (30 minutes by default). Claude can read their logs with secrets removed, reset one to an empty database, and query the round's own databases. The run page shows what the round used.
+
+**When the round ends**, the runner stops and removes everything it started, with its volumes. It also does this when the round moves to the cloud, when your admin turns local runs off, and when the machine is removed. After a crash or a sleep, the runner cleans up what was left when it starts or wakes, and every hour. It only ever touches what it labelled itself: your own containers, volumes and images are never touched, and it never prunes Docker. Images it pulled stay 7 days for faster rounds, then go.
+
+**Engines.** Docker Desktop, Colima, OrbStack and Podman all work; Colima and Podman are free. CoderHelm never installs or starts an engine: if it isn't running, the round goes on without services and says so. On Docker Desktop and the default Colima profile, containers can see your home folder, which is why the runner refuses every mount outside the repo. To keep containers away from your files altogether, use a Colima profile that mounts only the runner's folder:
+
+```bash
+colima start ch --mounts ~/.coderhelm:w
+```
+
+Then choose Colima as the engine. Your team can require such an engine, or Docker Desktop with Enhanced Container Isolation.
+
+**Good to know:**
+
+- An image built only for Intel runs under emulation on Apple silicon; the run page says so, and tests may be slow.
+- A pull that fails behind a company proxy names the registry; check Docker Desktop's proxy settings.
+- If there isn't room for the round's disk limit plus 2 GB, services don't start, and the run page says why.
+- Tests that use Testcontainers need the Docker socket, which runs never get. They're noted as not run here.
+- On Linux, a test in Claude's sandbox can't reach the services' ports yet. With **Run job steps in the job's own container** on, a failing CI step runs in the job's own image on the services' network instead.
 
 ## For admins
 
@@ -143,6 +179,7 @@ Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed f
 - **Sessions, fixes and versions**: whether repo copies are kept between runs, whether fix rounds may run on machines, and the lowest Claude Code and runner versions. A machine below them gets no tickets, and its owner sees the one line that fixes it.
 - **Isolation**: Claude Code's sandbox. A container on the machine isn't available yet; a team that chooses it keeps its runs in the cloud.
 - **Commands people may allow**: the command shapes people can turn on for their own machines.
+- **Docker**: whether people may let the runner start their repo's services, the registries images come from, the most CPU, memory, disk and minutes a round's services get, the engines people may use, and whether only engines that can't see people's files are allowed. Builds from the repo's Dockerfiles are off unless you allow them. **Run job steps in the job's own container** runs a failing CI step inside the image the workflow names for the job, or the repo's dev container when it has one. Off by default. See [Local services](#local-services).
 - **Machines**: every machine on the team with its version, whether it's ready, when it was last seen and what it runs. **Remove machine** stops it at once.
 - **Pause all local runs** stops runs on every machine at once. New tickets run in the cloud, and runs in progress move there from their last work.
 
