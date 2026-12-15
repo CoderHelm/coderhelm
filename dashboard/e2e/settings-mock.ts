@@ -50,6 +50,9 @@ export interface Backend {
   connections: Record<string, unknown>[];
   routes: Record<string, unknown>[];
   jiraConfig: Record<string, unknown>;
+  /** Support access: the team's grant (null: never given) and its log, newest first. */
+  supportGrant: Record<string, unknown> | null;
+  supportLog: Record<string, unknown>[];
   calls: Call[];
 }
 
@@ -116,6 +119,8 @@ export async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<
         { key: "OPS", name: "Operations", enabled: false, repo: "" },
       ],
     },
+    supportGrant: null,
+    supportLog: [],
     calls: [],
     ...init,
   };
@@ -248,6 +253,26 @@ export async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<
     if (p === "/api/integrations/jira/events") return json(r, { events: [
       { event_id: "e1", event_type: "issue_updated", ticket_key: "WEB-12", title: "Fix the checkout total", status: "processed", repo: WEB, created_at: ago(2 * 3600_000) },
     ], total: 1 });
+
+    // Support access (admins and owners only, as the gateway checks).
+    if (p === "/api/support/access") {
+      if (!at("admin")) return json(r, { error: "Only a team admin or owner can see support access." }, 403);
+      const nowIso = new Date().toISOString();
+      const entry = (kind: string, detail = "") => ({ id: `sa${db.supportLog.length}`, at: nowIso, kind, actor_email: "person@example.com", method: "", route: "", ticket_id: "", detail });
+      if (method === "GET") return json(r, { grant: db.supportGrant, windows: [24, 72, 168], log: db.supportLog });
+      if (method === "POST") {
+        const hours = Number(body?.hours);
+        const until = new Date(Date.now() + hours * 3600_000).toISOString();
+        db.supportGrant = { id: "g1", granted_by_email: "person@example.com", granted_at: nowIso, until, note: body?.note ?? "", ticket_id: "", revoked_at: "", revoked_by_email: "", active: true };
+        db.supportLog.unshift(entry("granted", `until ${until}`));
+        return json(r, { grant: db.supportGrant });
+      }
+      if (method === "DELETE") {
+        if (db.supportGrant) db.supportGrant = { ...db.supportGrant, active: false, revoked_at: nowIso, revoked_by_email: "person@example.com" };
+        db.supportLog.unshift(entry("revoked"));
+        return json(r, { grant: db.supportGrant });
+      }
+    }
 
     return json(r, { error: `not mocked: ${method} ${p}` }, 404);
   });
