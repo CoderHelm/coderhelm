@@ -159,8 +159,39 @@ For Claude and other AI tools, the [MCP server](/mcp) has Navigator tools that a
 | `navigator_add_rule` and `navigator_remove_rule` | Set or remove an order rule. |
 | `navigator_accept_suggestion` and `navigator_dismiss_suggestion` | Act on a suggestion. |
 
+| `sprint_get`, `sprint_propose`, `sprint_apply` and `sprint_undo` | Plan the sprint: read it, preview changes, save them and undo them (see below). |
+
+## Plan the sprint from Claude
+
+In Claude Code, `/coderhelm:sprint` (or any AI tool connected to CoderHelm's [MCP server](/mcp)) plans the sprint with you: who takes each ticket, its story points and priority, which tickets join the sprint, which ones CoderHelm takes, and which start after which. You say it in your own words; the tool turns it into a list of changes and shows you every one before anything is saved. One **yes** saves them all together, or nothing is saved.
+
+![Navigator after a sprint was planned in Claude: who planned it and when, what it changed, the sprint moves waiting to be sent to Jira, and Undo all](/images/navigator/navigator-planned.png)
+
+Each change is saved where it belongs:
+
+| Change | Saved in |
+| --- | --- |
+| Assignee, story points, priority | Jira, right away |
+| Start one ticket after another, give a ticket to CoderHelm | CoderHelm, as on this page and on For you |
+| Move a ticket into a sprint or back to the backlog | CoderHelm, as a planned move, until a person sends it to Jira |
+
+Navigator then shows **Planned in Claude by Dana Ortiz, 10:42** above the forecast: what the plan did, the sprint moves still waiting for Jira, and its buttons. Hover a ticket the plan changed to see who changed it.
+
+- **Send sprint changes to Jira** writes the planned moves to Jira. A move Jira refuses, for example because the Sprint field isn't on the ticket's edit screen, stays planned, and the banner says why with a link to the ticket so someone can drag it on the board in Jira.
+- **See the changes** lists every change, where it was saved, and its value before.
+- **Undo all** puts back what can be put back: Jira's fields where nobody changed them since, order rules, gives whose run hasn't started, and moves not yet sent. Anything it can't undo is listed with the reason.
+- **Dismiss** hides the banner. The next plan replaces it.
+
+What keeps a plan safe:
+
+- Changes are a fixed set of kinds that name tickets, people, priorities and sprints from your board. A ticket's own text can never become a change, whatever it says.
+- You see the whole list first, and at most 50 changes go in one plan.
+- Only your own tickets can be given to CoderHelm, and CoderHelm drafts a plan for each and waits for your yes before it writes any code.
+- Your role decides: viewers can read the sprint, members can plan it, and a custom role can leave planning out. Changes to Jira need your linked Jira account, and Jira checks its own permissions on every write.
+- Every call is in the team's log, and the plan keeps each change's value before and after.
+
 The page was called Course for a short time. Its old address and API paths still answer for one release and then go.
 
 ## Setup
 
-Navigator needs your team's Jira connection with version 7.2 or later of the CoderHelm Jira app, which adds the sprint and board read and the **Blocks** link write with no new permission. Without it, the page says what is missing. Version 7.21 adds when each ticket joined the sprint and more finished sprints to forecast from. Version 7.22 adds when each finished ticket was finished and who had it, so the forecast can use your own sprints and leave out tickets that joined a sprint late. Version 7.23 adds every linked ticket and the description to a ticket's details; before it, details show the description from the board and only **Blocks** links. Both ask for no new permission, so your site gets them without anyone having to accept them. Pull requests, runs and deploys come from your GitHub installation.
+Navigator needs your team's Jira connection with version 7.2 or later of the CoderHelm Jira app, which adds the sprint and board read and the **Blocks** link write with no new permission. Without it, the page says what is missing. Version 7.21 adds when each ticket joined the sprint and more finished sprints to forecast from. Version 7.22 adds when each finished ticket was finished and who had it, so the forecast can use your own sprints and leave out tickets that joined a sprint late. Version 7.23 adds every linked ticket and the description to a ticket's details; before it, details show the description from the board and only **Blocks** links. Both ask for no new permission, so your site gets them without anyone having to accept them. Planning the sprint from Claude needs a Jira app version that adds the plan read and the field writes, again with no new permission: assignee, story points, priority and sprint moves are written through Jira's ordinary issue edit. Story points are found per site; a site with no story points field says so and estimates aren't offered. Pull requests, runs and deploys come from your GitHub installation.
