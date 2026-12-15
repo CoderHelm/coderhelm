@@ -27,7 +27,8 @@ import { useToast } from "@/components/toast";
 import { buttonClass, focusRing, inputClass, linkButton } from "@/components/ui";
 import { useCan } from "@/hooks/use-can";
 import { ApiError } from "@/lib/api";
-import { authWord, localApi, osWord, readinessLine, type AuthKind, type LocalRunsPolicy, type Machine } from "@/lib/local-runs";
+import { authWord, DATA_DEFAULTS, localApi, osWord, readinessLine, type AuthKind, type LocalRunsPolicy, type Machine } from "@/lib/local-runs";
+import { LocalDataSection } from "./data-section";
 
 export default function LocalRunsSettingsGuarded() {
   return (
@@ -61,6 +62,7 @@ const DEFAULT: LocalRunsPolicy = {
   stall_minutes: 15,
   isolation: "sandbox",
   allowable_commands: [],
+  data: DATA_DEFAULTS,
 };
 
 const AUTH: AuthKind[] = ["org_plan", "api_key", "cloud_provider", "personal_plan"];
@@ -376,6 +378,8 @@ function LocalRunsSettings() {
           ))}
           {edit && <AddCommand onAdd={(c) => form.set("allowable_commands", [...(p.allowable_commands ?? []), c])} />}
         </SettingsSection>
+
+        <LocalDataSection value={p.data} edit={edit} dirty={form.isDirty("data")} onChange={(v) => form.set("data", v)} />
 
         <Radios
           id="isolation"

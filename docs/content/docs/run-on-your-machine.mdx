@@ -127,11 +127,43 @@ A run on your machine works in **its own copy** of the repo, never your checkout
 - It can't push to GitHub. Your machine sends the work to CoderHelm, which checks it again in a clean copy and pushes it as CoderHelm's GitHub App, with you as the author.
 - Through CoderHelm, with your own permissions, it can read the app map, code search, your team's knowledge, your team's rules and the plan.
 
-**These stay on CoderHelm and are never sent to your machine:** credentials and keys, live database connections and log connections.
+**These stay on CoderHelm and are never sent to your machine:** credentials and keys, live database connections and log connections. When your team allows it, a run can still read from them through CoderHelm (see [Data from local runs](#data-from-local-runs)).
 
 **What your machine sends CoderHelm:** short progress summaries built from what Claude does (task done, files edited, test counts, tokens used), never Claude's own words, and the change itself. Claude sessions are never saved: when a run ends, nothing of the session is left on your machine or sent anywhere.
 
 Commands a run may use beyond the repo's own (such as `docker compose up`) are off. You can allow a command in the machine's settings before a run, only from the shapes your team permits; a blocked action can't be approved from the run page.
+
+## Data from local runs
+
+A run on your machine can look facts up the way a cloud run does, when your team turns it on. There are two ways, and both are off until an admin allows them.
+
+### Your team's data sources, through CoderHelm
+
+With **Team data sources in local runs** on, Claude on your machine can query the databases, logs and REST APIs your team connected under **Data sources**. CoderHelm runs each query with the team's own read-only connection, exactly as for a cloud run:
+
+- one `SELECT`, checked before it is sent, in a read-only transaction that is rolled back;
+- 50 rows unless more are asked for, 200 at most, and at most 16 KB of text a time;
+- the fields your team hid stay hidden;
+- 12 lookups a round.
+
+No password or key reaches your machine. Only people whose role may use data sources get these tools, and each query is checked again against your team's rules and your access when it runs. The audit log records which source was read, a fingerprint of the query and how many rows came back, never the rows.
+
+The rows themselves do reach Claude, which means they reach Anthropic through your own Claude plan rather than your team's Claude account. That is why it is off by default. A team that wants those rows on an organization plan only can allow just organization plans under **Claude accounts**.
+
+The same goes for two more switches: **Infra tools in local runs** (your AWS resources, infra findings, alerts and log findings) and **Team connections in local runs** (the read tools of your team's connections, such as an issue tracker). Connections are signed in as your team on CoderHelm; their tokens never leave it. Tools that can change things stay in the cloud, and a tool your team wants approved first waits for that approval in CoderHelm, on **Agent approvals**, never on your machine.
+
+### Your own dev database, on your machine
+
+Some databases are only reachable from your laptop, such as a dev database behind your VPN. With **People's own dev databases** allowed by your team, you can let runs on your machine read yours:
+
+1. Add the connection on your machine: `coderhelm data add`. It is kept in your machine's keychain. It is never sent to CoderHelm and Claude never sees it; the runner opens the connection for each query. `coderhelm data test` checks it, `coderhelm data remove` deletes it.
+2. Turn on **My own dev database** for that machine in **Your machine**, **Settings**.
+
+Postgres and MySQL are supported. Each query is read only three ways: the runner warns you if the database user could write, every query runs in a read-only transaction with a 10 second limit and is rolled back, and anything other than one `SELECT` is refused before it is sent, by the same check CoderHelm uses. A run gets at most 200 rows and 64 KB a query, and 20 queries a round. Fields your team hides are hidden here too, and you can add your own.
+
+The database's host must be on your team's list (for example `localhost` or `*.dev.acme.internal`). The runner checks the name after looking it up, including where it really points, so a host that leads to production is refused even when its name looks like a dev one. By default, any host with `prod` in its name is refused.
+
+**What goes back to CoderHelm** for each query: its shape with every value replaced by `?`, the row count, the column names and types, and how long it took. Never a row. It shows on the run as a note for reviewers ("the dev database has 3 duplicate user ids"), never as a pass. Your machine keeps its own list of the queries it ran for 7 days, and deletes it when you remove the connection or the machine.
 
 ## For admins
 
@@ -143,6 +175,7 @@ Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed f
 - **Sessions, fixes and versions**: whether repo copies are kept between runs, whether fix rounds may run on machines, and the lowest Claude Code and runner versions. A machine below them gets no tickets, and its owner sees the one line that fixes it.
 - **Isolation**: Claude Code's sandbox. A container on the machine isn't available yet; a team that chooses it keeps its runs in the cloud.
 - **Commands people may allow**: the command shapes people can turn on for their own machines.
+- **Data**: team data sources, infra tools and team connections in local runs, each run through CoderHelm, and people's own dev databases with the hosts they may be on. All off by default.
 - **Machines**: every machine on the team with its version, whether it's ready, when it was last seen and what it runs. **Remove machine** stops it at once.
 - **Pause all local runs** stops runs on every machine at once. New tickets run in the cloud, and runs in progress move there from their last work.
 

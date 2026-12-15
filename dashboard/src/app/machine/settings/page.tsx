@@ -22,6 +22,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { Time } from "@/components/list/time";
 import { ApiError } from "@/lib/api";
 import { localApi, mainMachine, type Fallback, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
+import { MachineDataSection } from "./data-section";
 
 export default function MachineSettingsPage() {
   return (
@@ -245,6 +246,14 @@ function Inner() {
             )}
           </SettingsRow>
         </SettingsSection>
+
+        <MachineDataSection
+          team={me.team.data}
+          on={!!s.my_dev_database?.[machine.device_id]}
+          machineWord={verb}
+          saving={saving}
+          onChange={(v) => set({ my_dev_database: { ...(s.my_dev_database ?? {}), [machine.device_id]: v } }, "My own dev database")}
+        />
 
         {machines.length > 1 && (
           <Radios
