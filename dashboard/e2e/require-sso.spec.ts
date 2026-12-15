@@ -151,6 +151,7 @@ async function mock(page: Page, over: Partial<State> = {}): Promise<State> {
       state.claims = [];
       return json(route, { revoked: true });
     }
+    if (p === "/api/sign-in/microsoft/app") return json(route, { redirect_uri: "http://localhost:3111/auth/microsoft/callback", live: null, draft: null, deployment_app: true, tenant_id: null, self_hosted: false });
     if (p === "/api/sign-in/okta") return json(route, { callback_url: "", sign_in_redirect_uri: "", sign_out_redirect_uri: "", live: null, draft: null, self_hosted: false, domains: [] });
     if (p === "/api/sign-in/microsoft") {
       return json(route, {

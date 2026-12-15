@@ -269,8 +269,10 @@ export interface ClaimLink {
 
 /** The team's own Microsoft Entra tenant (`GET /api/sign-in/microsoft`). */
 export interface MicrosoftTenantSettings {
-  /** The deployment has its Entra app registration. */
+  /** An Entra app is there to sign in through: the team's own, or the deployment's. */
   available: boolean;
+  /** The team (self-hosted: the organization) has its own Entra app saved. */
+  own_app?: boolean;
   redirect_uri: string;
   setup: {
     tenant_id: string;
@@ -283,6 +285,31 @@ export interface MicrosoftTenantSettings {
   } | null;
   self_hosted: boolean;
   domains: OktaDomainProof[];
+}
+
+/** A team's (self-hosted: the organization's) own Microsoft Entra app, live or draft. Never its secret. */
+export interface MicrosoftAppSetup {
+  /** A tenant ID, or `organizations` (self-hosted, multi-tenant). */
+  tenant: string;
+  client_id: string;
+  has_secret: boolean;
+  /** When a Test sign-in of exactly these values passed, and as whom. */
+  tested_at: string | null;
+  tested_email: string | null;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+/** `GET /api/sign-in/microsoft/app`: the app, its unsaved draft, and the redirect URI to copy into Entra. */
+export interface MicrosoftAppSettings {
+  redirect_uri: string;
+  live: MicrosoftAppSetup | null;
+  draft: MicrosoftAppSetup | null;
+  /** The install's own app (from its secret) is there as the fallback. */
+  deployment_app: boolean;
+  /** The team's tenant, when one is set up below. */
+  tenant_id: string | null;
+  self_hosted: boolean;
 }
 
 /** A member's own link to the team's tenant (`GET /api/users/microsoft/link`). */
@@ -1223,6 +1250,16 @@ export const api = {
   microsoftTenantEnabled: (enabled: boolean) =>
     request<MicrosoftTenantSettings>("/api/sign-in/microsoft/enabled", { method: "PUT", body: JSON.stringify({ enabled }) }),
   microsoftTenantRemove: () => request<MicrosoftTenantSettings>("/api/sign-in/microsoft", { method: "DELETE" }),
+  microsoftApp: () => request<MicrosoftAppSettings>("/api/sign-in/microsoft/app"),
+  /** Saves the values as a draft (the secret sealed on the server) and answers the Test sign-in link. */
+  /** `with_tenant`: the page's one tenant field changed the team's tenant too: write it to both. */
+  microsoftAppTest: (body: { tenant: string; client_id: string; client_secret?: string; with_tenant?: boolean }) =>
+    request<{ test_url: string; draft: MicrosoftAppSetup }>("/api/sign-in/microsoft/app/test", { method: "POST", body: JSON.stringify(body) }),
+  /** Owner only, after their own Test sign-in within the hour. Names the draft being saved. */
+  microsoftAppSave: (draft: { tenant: string; client_id: string; updated_at: string | null }) =>
+    request<MicrosoftAppSettings>("/api/sign-in/microsoft/app/save", { method: "POST", body: JSON.stringify(draft) }),
+  microsoftAppRemove: () => request<MicrosoftAppSettings>("/api/sign-in/microsoft/app", { method: "DELETE" }),
+  microsoftAppDiscardDraft: () => request<MicrosoftAppSettings>("/api/sign-in/microsoft/app/draft", { method: "DELETE" }),
   microsoftLinkStatus: () => request<MicrosoftLinkStatus>("/api/users/microsoft/link"),
   microsoftLinkStart: () => request<{ url: string }>("/api/users/microsoft/link", { method: "POST" }),
   microsoftUnlink: () => request<{ linked: boolean }>("/api/users/microsoft/link", { method: "DELETE" }),
