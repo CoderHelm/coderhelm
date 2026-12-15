@@ -9,7 +9,6 @@
 // own name where it helps, "runner" only in setup and admin.
 
 import type { Me, RunLocal, ProgressEvent, ServicesUsed } from "./local-runs";
-import { latestServices, servicesLine } from "./local-runs";
 import type { Differs, EvidenceRound, ReproBrief, StoredItem } from "./local-evidence";
 
 /** Where a part of a run happens. */
@@ -1097,4 +1096,43 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
       return t && t.kind === "tests" ? { passed: t.passed, failed: t.failed } : null;
     })(),
   };
+}
+
+// ── Local services ──
+
+/** The latest services summary of the round's progress, if any. */
+export function latestServices(progress: ProgressEvent[] | undefined): ServicesUsed | null {
+  for (let i = (progress ?? []).length - 1; i >= 0; i--) {
+    const e = progress![i];
+    if (e.kind === "services") return e.used;
+  }
+  return null;
+}
+
+/** Where a round's services came from, in words. */
+export function servicesSource(u: ServicesUsed) {
+  return u.source ? u.source : "the repo's compose file";
+}
+
+/** A line for "What happened" from a services summary. */
+export function servicesLine(u: ServicesUsed): { text: string; tone: "done" | "now" | "warn" | "bad" | "good" } | null {
+  const names = u.services.map((s) => s.name);
+  const list = names.length === 2 ? `${names[0]} and ${names[1]}` : names.join(", ");
+  switch (u.state) {
+    case "running": {
+      if (!names.length) return null;
+      const healthy = u.services.every((s) => s.state === "healthy" || s.state === "running");
+      const all = names.length === 2 ? "both" : names.length > 2 ? "all" : "";
+      const tail = healthy ? `: ${all ? `${all} healthy` : "healthy"}${u.ready_seconds ? ` in ${u.ready_seconds} s` : ""}` : "";
+      return { text: `Started ${list} from ${servicesSource(u)}${tail}`, tone: "done" };
+    }
+    case "stopped":
+      return { text: u.note ? `Local services stopped: ${u.note}` : `Stopped and removed ${list || "the local services"} with their volumes`, tone: "done" };
+    case "refused":
+      return { text: u.note || "The local services didn't start", tone: "warn" };
+    case "unavailable":
+      return { text: `Local services weren't started: ${u.note || "Docker isn't available here"}`, tone: "warn" };
+    default:
+      return null;
+  }
 }

@@ -6,7 +6,8 @@
 // ports on the machine only, and removes everything with its volumes when the
 // round ends. Shown from the runner's own summary, never from Claude's words.
 
-import { servicesSource as sourceWords, type ServiceUse, type ServicesUsed } from "@/lib/local-runs";
+import type { ServiceUse, ServicesUsed } from "@/lib/local-runs";
+import { servicesSource as sourceWords } from "@/lib/local-run-view";
 import { Pill } from "./parts";
 
 function statePill(s: ServiceUse) {
