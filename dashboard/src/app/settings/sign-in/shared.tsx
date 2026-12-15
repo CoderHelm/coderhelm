@@ -24,6 +24,7 @@ export function providerPage(p: SsoProvider): string {
 
 export const SSO_DOCS_URL = "https://docs.coderhelm.com/concepts/sign-in/#require-single-sign-on";
 export const SELF_HOST_SIGN_IN_DOCS_URL = "https://docs.coderhelm.com/self-host/sign-in/";
+export const SIGN_IN_DOCS_URL = "https://docs.coderhelm.com/concepts/sign-in/#your-own-microsoft-entra-app";
 
 /** GET /api/sign-in, loaded once per page. */
 export function useSignInSettings() {

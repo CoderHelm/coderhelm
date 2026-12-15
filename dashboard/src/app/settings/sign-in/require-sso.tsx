@@ -313,7 +313,8 @@ function ChosenProvider({
   const { available, on } = providerStatus(o, selfHosted, microsoftAvailable);
   // Each step links to the part of the provider's own page that does it.
   const page = providerPage(o.provider);
-  const setupHref = `${page}#${o.set_up ? "turn-on" : "setup"}`;
+  // Without an Entra app to sign in through, the first step is adding one.
+  const setupHref = `${page}#${!available ? "app-setup" : o.set_up ? "turn-on" : "setup"}`;
   const left = openSteps(o, selfHosted, microsoftAvailable);
   const total = selfHosted ? 3 : 4;
   const ready = o.ready && available;
@@ -333,9 +334,9 @@ function ChosenProvider({
           <Need ok={on} testId={`need-on-${o.provider}`} title={`${o.name} is set up and turned on for ${org}`}>
             {on ? null : (
               <span className="flex flex-wrap items-baseline gap-x-2">
-                {!available && <span className="text-fg-muted">This install has no Microsoft app yet.</span>}
+                {!available && <span className="text-fg-muted">Add your Microsoft Entra app first.</span>}
                 <Link href={setupHref} className={linkButton} data-testid={`go-setup-${o.provider}`}>
-                  {!available ? "See what it needs" : o.set_up ? `Turn on ${o.name} sign-in` : `Set up ${o.name}`}
+                  {!available ? "Add the app" : o.set_up ? `Turn on ${o.name} sign-in` : `Set up ${o.name}`}
                 </Link>
               </span>
             )}
