@@ -7,7 +7,7 @@
 import { ANY_CHANGE } from "./capabilities";
 import { KNOWLEDGE_HREF, normalizePath } from "./routes";
 
-export type NavIconKey = "foryou" | "machine" | "course" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
+export type NavIconKey = "foryou" | "machine" | "course" | "voyages" | "runs" | "prs" | "plans" | "reviews" | "logs" | "chat" | "knowledge" | "map" | "plugins" | "insights" | "settings" | "admin" | "queue" | "security" | "setup";
 
 export interface NavPage {
   href: string;
@@ -31,6 +31,8 @@ export interface NavSection {
   countKey?: "supportQueue" | "securityUrgent" | "setupTodo" | "foryou";
   /** Shown only while this team flag is on. */
   flag?: "plugins";
+  /** Other words ⌘K finds the section by ("project", "epic" for Voyages). */
+  keywords?: string[];
 }
 
 export const NAV_SECTIONS: NavSection[] = [
@@ -65,6 +67,16 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Navigator",
     icon: "course",
     pages: [{ href: "/navigator", label: "Navigator", need: "view" }],
+  },
+  {
+    // Bigger pieces of work CoderHelm runs from an idea, a spec or tickets:
+    // broken into milestones and items, put in order and kept on track
+    // (lib/voyages.ts). Navigator keeps the sprint; Voyages cross sprints.
+    key: "voyages",
+    label: "Voyages",
+    icon: "voyages",
+    pages: [{ href: "/voyages", label: "Voyages", need: "view" }],
+    keywords: ["voyage", "project", "epic", "spec", "milestone"],
   },
   { key: "runs", label: "Runs", icon: "runs", pages: [{ href: "/", label: "Runs" }, { href: "/runs/waits", label: "Open waits", need: "agent_settings" }], alsoUnder: ["/runs"] },
   // Every open pull request in the installed repos, people's and CoderHelm's,
