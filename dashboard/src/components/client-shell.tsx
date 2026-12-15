@@ -1039,7 +1039,7 @@ function Sidebar({
       <div className={settingsMode && user ? "md:hidden" : "contents"}>
       <Link
         href="/"
-        className={`mr-24 flex min-h-11 items-center gap-2.5 px-2 py-2 mb-1 rounded-md md:mr-0 md:min-h-0 ${focusRing}`}
+        className={`mr-24 flex min-h-11 items-center gap-2.5 px-2 py-2 mb-1 rounded-md md:mr-0 md:min-h-0 md:[@media(max-height:820px)]:mb-0 md:[@media(max-height:820px)]:py-1 ${focusRing}`}
       >
         <Logo />
         <span className="text-sm font-semibold text-fg">CoderHelm</span>
@@ -1060,7 +1060,7 @@ function Sidebar({
         />
       ) : (
       <>
-      <ul className="space-y-0.5" data-testid="main-nav">
+      <ul className="space-y-0.5 md:[@media(max-height:940px)]:space-y-0" data-testid="main-nav">
         {visibleSections(user, pluginsOn).filter((x) => !x.section.superAdminOnly).map(({ section, href }) => (
           <NavItemLink
             key={section.key}
@@ -1083,9 +1083,9 @@ function Sidebar({
 
       {/* Platform pages (all teams, the support queue) are the hosted service's; a self-hosted install has neither. */}
       {!isSelfHosted() && visibleSections(user).some((x) => x.section.superAdminOnly) && (
-        <div className="mt-3">
+        <div className="mt-3 md:[@media(max-height:820px)]:mt-2">
           <p className="mb-1 px-2 text-xs font-medium text-fg-muted">Platform</p>
-          <ul className="space-y-0.5">
+          <ul className="space-y-0.5 md:[@media(max-height:940px)]:space-y-0">
             {visibleSections(user).filter((x) => x.section.superAdminOnly).map(({ section, href }) => (
               <NavItemLink
                 key={section.key}
@@ -2070,12 +2070,12 @@ function NavItemLink({ href, label, icon, current, badge }: { href: string; labe
         href={href}
         prefetch={false}
         aria-current={current ? "page" : undefined}
-        // A little less air between items on a short window, so the whole
-        // menu (with the App map's own entry and the platform pages) still
-        // fits a 1280x800 screen without scrolling.
+        // A little less air between items on a short window (the list's own
+        // gaps close too), so the whole menu, the platform pages included,
+        // fits a 1280x800 or 1440x900 screen without scrolling.
         // On a phone (the Menu sheet) a row is 48px+ tall in 18px type, and the
         // current one also carries a bar on its left edge.
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:860px)]:py-0.5 [@media(max-height:820px)]:py-0! max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
+        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 [@media(max-height:940px)]:py-0.5 [@media(max-height:820px)]:py-0! max-md:min-h-[3.375rem] max-md:px-3 max-md:text-base text-sm transition-colors motion-reduce:transition-none ${focusRing} ${
           current ? "bg-control font-medium text-fg-strong max-md:shadow-[inset_3px_0_0_var(--color-blue-400)]" : "text-fg-secondary md:text-fg-muted hover:bg-hover hover:text-fg"
         }`}
       >
