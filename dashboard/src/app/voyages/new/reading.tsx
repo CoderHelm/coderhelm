@@ -238,10 +238,10 @@ export function Reading({ voyage: v, onChange }: { voyage: Voyage; onChange: (v:
             {found.length ? (
               <ol className="mt-2 divide-y divide-line">
                 {found.map((it, k) => (
-                  <li key={it.id} className={`flex items-start gap-3 py-2 ${drafting && k === found.length - 1 ? "opacity-60" : ""}`}>
+                  <li key={it.id} className="flex items-start gap-3 py-2" data-drafting={drafting && k === found.length - 1 ? "true" : undefined}>
                     <span className="mt-0.5 w-7 shrink-0 text-xs text-fg-muted text-numeric">{it.n}</span>
                     <div className="min-w-0">
-                      <p className="text-sm text-fg">
+                      <p className={`text-sm ${drafting && k === found.length - 1 ? "text-fg-muted" : "text-fg"}`}>
                         {it.title}
                         {drafting && k === found.length - 1 && <span className="text-fg-muted"> …</span>}
                       </p>

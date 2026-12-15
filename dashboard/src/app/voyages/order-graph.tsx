@@ -401,9 +401,7 @@ export function OrderGraph({
                           onRemoveRule?.(to, from);
                         }
                       }}
-                    >
-                      <title>{`${words}. Click to remove.`}</title>
-                    </path>
+                    />
                   )}
                 </g>
               );
@@ -451,7 +449,7 @@ export function OrderGraph({
                 <span className="flex items-center justify-between text-xs text-fg-muted text-numeric">
                   <span>{labelOf(item)}</span>
                   <RunIcon kind={p.kind} />
-                </span>
+                </span>{" "}
                 <span className="line-clamp-3 text-xs font-medium text-fg" title={item.title}>{item.title}</span>
               </button>
             );

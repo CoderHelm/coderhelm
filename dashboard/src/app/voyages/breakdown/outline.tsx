@@ -67,7 +67,7 @@ function ItemRow({
             onKeyMove(e.key === "ArrowUp" ? -1 : 1);
           }
         }}
-        className={`mt-0.5 cursor-grab rounded text-fg-subtle opacity-60 group-hover:opacity-100 focus-visible:opacity-100 max-md:hidden ${focusRing}`}
+        className={`-my-0.5 -ml-1 flex h-6 w-6 shrink-0 cursor-grab items-center justify-center rounded text-fg-subtle opacity-60 group-hover:opacity-100 focus-visible:opacity-100 max-md:hidden ${focusRing}`}
       >
         <GripIcon />
       </button>
@@ -82,7 +82,7 @@ function ItemRow({
       <span className="mt-0.5 w-8 shrink-0 text-xs text-fg-muted text-numeric">{it.n}</span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <button type="button" onClick={onOpen} aria-expanded={open} aria-controls={detailId} className={`min-w-0 rounded text-left text-sm font-medium text-fg hover:underline underline-offset-4 max-md:min-h-0 ${focusRing}`} data-testid="item-title">
+          <button type="button" onClick={onOpen} aria-expanded={open} aria-controls={detailId} className={`flex min-w-0 items-start rounded text-left text-sm font-medium text-fg hover:underline underline-offset-4 ${focusRing}`} data-testid="item-title">
             <span className="[overflow-wrap:anywhere]">{it.title}</span>
           </button>
           <div className="flex shrink-0 items-center gap-2 text-xs text-fg-muted">

@@ -528,7 +528,7 @@ export async function mockVoyages(page: Page, init: Partial<VoyageDb> = {}): Pro
       }
       if (rest === "sources/upload") {
         const f = body as { name: string; content_type: string };
-        return json(route, { source_id: `up_${f.name}`, kind: f.name.endsWith(".pdf") ? "pdf" : "markdown", upload_url: `http://localhost/upload/${encodeURIComponent(f.name)}`, expires_in: 600 });
+        return json(route, { source_id: `up_${f.name}`, kind: f.name.endsWith(".pdf") ? "pdf" : "markdown", upload_url: `${url.origin}/upload/${encodeURIComponent(f.name)}`, expires_in: 600 });
       }
       const up = rest.match(/^sources\/([^/]+)\/uploaded$/);
       if (up) {

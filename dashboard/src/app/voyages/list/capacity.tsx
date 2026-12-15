@@ -34,7 +34,7 @@ export function CapacityStrip({ tiles }: { tiles: CapacityTile[] }) {
         const slots = of && Number.isFinite(used) ? Array.from({ length: Math.min(of, 12) }, (_, k) => k < used) : null;
         const last = i === tiles.length - 1 && tiles.length % 2 === 1;
         return (
-          <div key={`${t.kind}:${t.label}`} className={`min-w-0 px-4 py-3 ${last ? "max-sm:col-span-2" : ""}`} data-testid="capacity-tile">
+          <div key={`${t.kind}:${t.label}`} className={`min-w-0 px-4 py-3 ${last ? "max-sm:col-span-2 max-sm:!border-r-0" : ""}`} data-testid="capacity-tile">
             <div className="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
               <TileIcon kind={t.kind} />
               <span className="truncate">{t.label}</span>

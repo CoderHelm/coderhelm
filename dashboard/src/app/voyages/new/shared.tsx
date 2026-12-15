@@ -7,7 +7,7 @@ const STEPS = ["Describe it", "Review the breakdown", "Create"];
 /** The three steps of a new voyage, across the page: done ones ticked, the current one filled. */
 export function Steps({ at }: { at: 1 | 2 | 3 }) {
   return (
-    <ol className="flex flex-wrap items-center gap-y-2" aria-label="New voyage, 3 steps" data-testid="voyage-steps">
+    <ol className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-0" aria-label="New voyage, 3 steps" data-testid="voyage-steps">
       {STEPS.map((name, i) => {
         const k = i + 1;
         const state = k < at ? "done" : k === at ? "now" : "todo";
@@ -24,7 +24,7 @@ export function Steps({ at }: { at: 1 | 2 | 3 }) {
               {name}
               <span className="sr-only">{state === "done" ? " (done)" : state === "now" ? " (current step)" : ""}</span>
             </span>
-            {i < STEPS.length - 1 && <span aria-hidden="true" className="mx-3 h-px w-6 bg-line-strong sm:w-12" />}
+            {i < STEPS.length - 1 && <span aria-hidden="true" className="mx-3 h-px w-12 bg-line-strong max-sm:hidden" />}
           </li>
         );
       })}

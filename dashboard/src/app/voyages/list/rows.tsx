@@ -41,6 +41,7 @@ function Row({
       data-id={v.id}
       className={`group relative flex min-w-0 items-start gap-3 px-4 py-4 hover:bg-hover ${dragging ? "opacity-50" : ""} ${over ? "shadow-[inset_0_2px_0_var(--ch-accent-solid)]" : ""}`}
     >
+      {reorder && <span className="mt-0.5 w-5 shrink-0 text-right text-xs font-medium text-fg-muted text-numeric md:hidden">{rank}</span>}
       {reorder ? (
         <button
           type="button"
@@ -52,7 +53,7 @@ function Row({
               onKeyMove(e.key === "ArrowUp" ? -1 : 1);
             }
           }}
-          className={`relative z-10 -my-1 -ml-2 flex w-7 shrink-0 cursor-grab items-center justify-end gap-0.5 rounded py-1 text-xs font-medium text-fg-muted text-numeric max-md:min-h-11 ${focusRing}`}
+          className={`relative z-10 -my-1 -ml-2 flex w-7 shrink-0 cursor-grab items-center justify-end gap-0.5 rounded py-1 text-xs font-medium text-fg-muted text-numeric max-md:hidden ${focusRing}`}
         >
           <span aria-hidden="true" className="text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
             <GripIcon size={12} />
