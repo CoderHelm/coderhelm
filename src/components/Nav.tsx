@@ -12,6 +12,7 @@ import { MenuCloser } from "./MenuCloser";
 export default function Nav() {
   const links = navPages();
   const groups = featureMenu();
+  const inMenu = (slug: string) => groups.some((g) => g.pages.some((p) => p.slug === slug));
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-surface/95">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded focus:bg-text-primary focus:px-3 focus:py-1.5 focus:text-sm focus:text-surface">
@@ -23,7 +24,7 @@ export default function Nav() {
           <span>{SITE.name}</span>
         </Link>
 
-        <ul className="hidden items-center gap-7 lg:flex">
+        <ul className="hidden items-center gap-6 lg:flex xl:gap-7">
           <li>
             <details data-menu className="group relative">
               <summary className="flex cursor-pointer select-none list-none items-center gap-1 text-sm text-text-secondary transition-colors hover:text-text-primary group-open:text-text-primary [&::-webkit-details-marker]:hidden">
@@ -51,8 +52,11 @@ export default function Nav() {
             </details>
           </li>
           {links.map((p) => (
-            <li key={p.slug}>
-              <Link href={p.path} className="text-sm text-text-secondary transition-colors hover:text-text-primary">
+            // On a small laptop the pages that are also in the Features menu
+            // wait for a wider screen, so the row never wraps. Your own Claude
+            // (local runs, a main feature) always shows.
+            <li key={p.slug} className={p.slug !== "run-on-your-machine" && inMenu(p.slug) ? "hidden xl:list-item" : undefined}>
+              <Link href={p.path} className="whitespace-nowrap text-sm text-text-secondary transition-colors hover:text-text-primary">
                 {p.navLabel}
               </Link>
             </li>

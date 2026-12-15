@@ -116,6 +116,13 @@ function BlockView({ block }: { block: Block }) {
           })}
         </div>
       );
+    case "code":
+      // Long lines break at a space on a phone, never in the middle of a word.
+      return (
+        <pre className="max-w-3xl whitespace-pre-wrap rounded-xl border border-line bg-panel px-5 py-4 font-mono text-[14px] leading-relaxed text-text-primary sm:text-[15px]">
+          <code>{block.text}</code>
+        </pre>
+      );
     case "note":
       return (
         <p className="max-w-2xl border-l-2 border-line pl-4 text-sm leading-relaxed text-text-muted">

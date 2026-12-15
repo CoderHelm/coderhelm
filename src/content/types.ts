@@ -87,7 +87,9 @@ export type Block =
   // Buttons that lead on: the first one is the main action.
   | { type: "actions"; items: { label: string; href: string }[] }
   // A short aside under the text, such as a note about releases.
-  | { type: "note"; text: string };
+  | { type: "note"; text: string }
+  // A command to copy, such as an install line, on its own line.
+  | { type: "code"; text: string };
 
 export type Section = {
   id: string;
