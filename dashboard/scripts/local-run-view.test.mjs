@@ -60,6 +60,10 @@ const EXPECT = {
   followup_asleep: ["Review findings are waiting for Dana's MacBook", "Waiting", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "asleep", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "review_fix", state: "waiting_for_machine", what: "2 review findings", asked_at: at("15:25"), cloud_at: at("15:35") } } }],
   followup_busy: ["Next on Dana's MacBook, after ACME-415", "Queued", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "busy", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "human_review", state: "queued_behind", what: "@coderhelm ask from Sam Lee", asked_at: at("15:28"), cloud_at: at("15:58"), after_ticket: "ACME-415", ahead: 1 } } }],
   refused: ["CoderHelm didn't accept this change", "Not accepted", { refused: [{ path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }],
+  ci_reproducing: ["Reproducing the failed check on Dana's MacBook", "Fixing", { pr: { number: 1287, url: "u" }, fix_round: { n: 2, kind: "ci", items: [] }, repro: { check: "test (node 22)", job: "test", reproducible: "partly" } }],
+  ci_checking: ["Fixed on Dana's MacBook. CoderHelm's CI is checking it", "Checking", { pr: { number: 1287, url: "u" }, evidence: [{ round: 2, items: [{ item: { kind: "ci_repro", id: "ev_1", produced_by: "runner", verdict: "reproduced_then_passed" }, trust: "recorded_by_runner", received_at: at("15:29"), content_sha256: "x" }] }] }],
+  ci_from_log: ["This check can't run on a laptop, so Claude works from the log", "Fixing", { pr: { number: 1287, url: "u" }, repro: { check: "preview-deploy", job: "preview-deploy", reproducible: "no", needs: { secrets: ["VERCEL_TOKEN"], oidc: true, github_token: false } } }],
+  ci_differs: ["Passed on Dana's MacBook, failed in CI", "Checks failed", { pr: { number: 1287, url: "u" }, differs: { round: 2, check: "test (node 22)", test: "restores the gift note", local: { os: "macos-15", arch: "arm64", tz: "America/New_York", locale: "", tools: {}, services: [] }, ci: { os: "ubuntu-24.04", arch: "x64", tz: "UTC", locale: "", tools: {}, services: [] }, local_passed: 3, local_runs: 3, ci_failed: 1, ci_runs: 1, likeliest: "the time zone", likeliest_row: "tz" } }],
 };
 
 test("every state has an expectation", () => {
@@ -145,6 +149,33 @@ test("a run local runs never touched has no local view", () => {
 test("a signed out machine gets its own state while the run waits", () => {
   const me = { ...ME, machines: [{ ...ME.machines[0], state: "not_ready", readiness: ["claude_signed_out"] }] };
   assert.equal(detailFrom(local({ state: "waiting_for_machine", fallback_at: at("15:40") }), FACTS, me, NOW).state, "claude_signed_out");
+});
+
+test("a CI fix round with a repro brief reproduces first; one that can't works from the log", () => {
+  const round = { round: 2, kind: "ci_fix", executor: "local", route_reason: "assignee_runner", state: "working", started_at: at("15:20") };
+  const repro = { check: "test (node 22)", job: "test", reproducible: "partly", failing_tests: ["a.test.ts > b"] };
+  let d = detailFrom(local({ state: "running", round: 2, rounds: [round], repro }), { ...FACTS, pr: { number: 1287, url: "u" } }, ME, NOW);
+  assert.equal(d.state, "ci_reproducing");
+  d = detailFrom(local({ state: "running", round: 2, rounds: [round], repro: { ...repro, reproducible: "no", needs: { secrets: ["VERCEL_TOKEN"], oidc: false, github_token: false } } }), FACTS, ME, NOW);
+  assert.equal(d.state, "ci_from_log");
+  assert.match(localRunView(d, clock).outcome.why, /never reaches a laptop/);
+  // Without a brief, the round reads as before.
+  d = detailFrom(local({ state: "running", round: 2, rounds: [round] }), FACTS, ME, NOW);
+  assert.equal(d.state, "ci_fix");
+});
+
+test("a pushed CI fix with evidence waits on CI; a contradicted one shows both sides", () => {
+  const round = { round: 2, kind: "ci_fix", executor: "local", route_reason: "assignee_runner", state: "done", started_at: at("15:20") };
+  const evidence = [{ round: 2, items: [{ item: { kind: "ci_repro", id: "ev_1", produced_by: "runner", verdict: "reproduced_then_passed" }, trust: "recorded_by_runner", received_at: at("15:29"), content_sha256: "x" }] }];
+  let d = detailFrom(local({ state: "pushed", round: 2, rounds: [round], evidence }), FACTS, ME, NOW);
+  assert.equal(d.state, "ci_checking");
+  const v = localRunView(d, clock);
+  assert.equal(v.stages[2].state, "now");
+  assert.doesNotMatch(JSON.stringify(v), /\bpassed\b.*\bverified\b/i);
+  const differs = EXPECT.ci_differs[2].differs;
+  d = detailFrom(local({ state: "pushed", round: 2, rounds: [round], evidence, differs }), FACTS, ME, NOW);
+  assert.equal(d.state, "ci_differs");
+  assert.deepEqual(localRunView(d, clock).outcome.extras, [{ kind: "differs" }]);
 });
 
 test("a follow-up waiting for an asleep machine: a countdown, the person's two choices, the cloud time", () => {
