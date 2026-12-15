@@ -92,7 +92,7 @@ for (const mode of ["hosted", "selfhosted"] as const) {
       if (selfHosted) {
         // Without an app, the first step is the app's own form.
         await expect(page.getByTestId("microsoft-unavailable")).toContainText("Add your Microsoft Entra app first");
-        await expect(page.getByLabel("Directory (tenant) ID")).toBeFocused();
+        await expect(page.getByLabel("Client ID")).toBeFocused();
       } else {
         await expect(page.getByLabel("Tenant ID")).toBeFocused();
       }

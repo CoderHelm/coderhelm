@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { RoleGuard } from "@/components/role-guard";
 import { Page, PageHeader } from "@/components/page";
 import { Problem } from "@/components/problem";
@@ -10,8 +9,7 @@ import { isSelfHosted } from "@/lib/runtime-config";
 import { linkButton } from "@/components/ui";
 import type { SsoProvider } from "@/lib/api";
 import { OktaSection } from "./okta-section";
-import { MicrosoftSection } from "./microsoft-section";
-import { MicrosoftAppSection } from "./microsoft-app-section";
+import { MicrosoftEntra } from "./microsoft-entra";
 import { SIGN_IN_PAGES, useSignInSettings } from "./shared";
 
 const LEAD: Record<SsoProvider, { title: string; hosted: string; selfHosted: string }> = {
@@ -22,8 +20,8 @@ const LEAD: Record<SsoProvider, { title: string; hosted: string; selfHosted: str
   },
   microsoft: {
     title: "Microsoft Entra",
-    hosted: "Add this team's own Microsoft Entra app if you want, then record the team's tenant, test a sign-in through it as yourself, and turn it on. Only accounts in that tenant count for Require single sign-on.",
-    selfHosted: "Add the organization's own Microsoft Entra app, then record its tenant, test a sign-in through it as yourself, and turn it on. Only accounts in that tenant count for Require single sign-on.",
+    hosted: "Use your own Entra app if you want, then require Microsoft for this team: one tenant, one Test sign-in as yourself, and the switch.",
+    selfHosted: "Add the organization's own Entra app, then require Microsoft if you want: one tenant, one Test sign-in as yourself, and the switch.",
   },
 };
 
@@ -43,8 +41,6 @@ function ProviderPageInner({ provider }: { provider: SsoProvider }) {
   const people = data?.people ?? [];
   const linked = people.filter((p) => (provider === "okta" ? p.okta_linked : p.microsoft_linked)).length;
   const isOwner = (data?.sso_options ?? []).some((o) => o.is_owner);
-  // A saved or removed Entra app changes whether a tenant can be added.
-  const [appVersion, setAppVersion] = useState(0);
 
   return (
     <Page>
@@ -62,19 +58,18 @@ function ProviderPageInner({ provider }: { provider: SsoProvider }) {
           <p className="text-sm text-fg-muted">Single sign-on is set up from the organization&apos;s own team.</p>
         ) : (
           <>
-            <p className="text-sm text-fg-muted" data-testid={`linked-count-${provider}`}>
-              {linked} of {people.length} {people.length === 1 ? "member has" : "members have"} linked {lead.title}.{" "}
-              <Link href={`${SIGN_IN_PAGES.members}?provider=${provider}`} className={linkButton}>
-                See who in Members
-              </Link>
-            </p>
             {provider === "okta" ? (
-              <OktaSection selfHosted={selfHosted} />
-            ) : (
               <>
-                <MicrosoftAppSection selfHosted={selfHosted} isOwner={isOwner} onChange={() => setAppVersion((v) => v + 1)} />
-                <MicrosoftSection key={appVersion} selfHosted={selfHosted} isOwner={isOwner} />
+                <p className="text-sm text-fg-muted" data-testid="linked-count-okta">
+                  {linked} of {people.length} {people.length === 1 ? "member has" : "members have"} linked {lead.title}.{" "}
+                  <Link href={`${SIGN_IN_PAGES.members}?provider=okta`} className={linkButton}>
+                    See who in Members
+                  </Link>
+                </p>
+                <OktaSection selfHosted={selfHosted} />
               </>
+            ) : (
+              <MicrosoftEntra selfHosted={selfHosted} isOwner={isOwner} linked={linked} members={people.length} />
             )}
           </>
         )}

@@ -1252,7 +1252,8 @@ export const api = {
   microsoftTenantRemove: () => request<MicrosoftTenantSettings>("/api/sign-in/microsoft", { method: "DELETE" }),
   microsoftApp: () => request<MicrosoftAppSettings>("/api/sign-in/microsoft/app"),
   /** Saves the values as a draft (the secret sealed on the server) and answers the Test sign-in link. */
-  microsoftAppTest: (body: { tenant: string; client_id: string; client_secret?: string }) =>
+  /** `with_tenant`: the page's one tenant field changed the team's tenant too: write it to both. */
+  microsoftAppTest: (body: { tenant: string; client_id: string; client_secret?: string; with_tenant?: boolean }) =>
     request<{ test_url: string; draft: MicrosoftAppSetup }>("/api/sign-in/microsoft/app/test", { method: "POST", body: JSON.stringify(body) }),
   /** Owner only, after their own Test sign-in within the hour. Names the draft being saved. */
   microsoftAppSave: (draft: { tenant: string; client_id: string; updated_at: string | null }) =>

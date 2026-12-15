@@ -13,7 +13,7 @@ A team's admins and owners can let people sign in with the team's own Okta: **Se
 
 1. In Okta, create an app integration: **OIDC - OpenID Connect**, **Web Application**, grant type Authorization Code. Its **Sign-in redirect URI** is `https://api.coderhelm.com/auth/okta/callback` (the section shows it with a **Copy** button). Assign the people or groups who use CoderHelm.
 2. In CoderHelm, enter your Okta domain (such as `acme.okta.com`) or issuer, the app's **Client ID** and **Client secret**, and your work email domains. The secret is encrypted with AWS KMS and never shown again.
-3. Choose **Test sign-in**: your Okta asks you to sign in, and CoderHelm makes every check a real sign-in makes. Nothing changes for anyone else.
+3. Choose **Test sign-in**: your Okta asks you to sign in, and CoderHelm makes every check a real sign-in makes. At that tenant it also counts as the test of the **Require Microsoft** card, so one Test sign-in covers both. Nothing changes for anyone else.
 4. Prove each email domain: add the TXT record the section shows (`_coderhelm-okta.<domain>`, value `coderhelm-okta=...`) in your DNS, then choose **Verify domains**. A domain can be proven by one team only, and Okta sign-in turns on only when every domain is verified.
 5. When the test passed and the domains are verified, choose **Save and turn on**.
 
@@ -21,11 +21,11 @@ Then each member links their own Okta account: **Settings, Security, Link Okta**
 
 ## Your own Microsoft Entra app
 
-Sign in with Microsoft uses CoderHelm's own Entra app. A team's owner can add the team's own app instead, set up the same way as Okta: **Settings, Sign-in rules, Microsoft Entra**, section **Microsoft Entra app**. Trips through the team's tenant ([below](#require-single-sign-on)) then use it; the plain **Continue with Microsoft** button stays on CoderHelm's app, since it signs in people of every team.
+Sign in with Microsoft uses CoderHelm's own Entra app. A team's owner can add the team's own app instead, set up the same way as Okta: **Settings, Sign-in rules, Microsoft Entra**, card **Your Microsoft Entra app (optional)**. Trips through the team's tenant ([below](#require-single-sign-on)) then use it; the plain **Continue with Microsoft** button stays on CoderHelm's app, since it signs in people of every team.
 
 1. In the Microsoft Entra admin center, register an app: platform **Web**, **Redirect URI** `https://api.coderhelm.com/auth/microsoft/callback` (the section shows it with a **Copy** button). Add the optional ID token claims `email` and `xms_edov`, and make a client secret.
-2. In CoderHelm, enter the app's **Directory (tenant) ID**, **Client ID** and **Client secret**. The secret is encrypted with AWS KMS, exactly as an Okta secret is, and never shown again. Leave the box empty to keep it while the tenant and Client ID stay the same.
-3. Choose **Test sign-in**: Microsoft asks you to sign in at that tenant, and CoderHelm makes every check a real sign-in makes (the issuer must be exactly the tenant's, guests don't count, and the email counts only with `xms_edov`). Nothing changes for anyone else.
+2. In CoderHelm, enter the app's **Client ID**, **Client secret** and **Tenant ID**. The tenant is asked once on the page: the **Require Microsoft for this team** card below uses the same one. The secret is encrypted with AWS KMS, exactly as an Okta secret is, and never shown again. Leave the box empty to keep it while the tenant and Client ID stay the same.
+3. Choose **Test sign-in**: Microsoft asks you to sign in at that tenant, and CoderHelm makes every check a real sign-in makes (the issuer must be exactly the tenant's, guests don't count, and the email counts only with `xms_edov`). At that tenant it also counts as the test of the **Require Microsoft** card, so one Test sign-in covers both. Nothing changes for anyone else.
 4. The owner chooses **Save and turn on** within an hour of their own passed test.
 
 To rotate the secret, enter the new one, test and save: the saved app keeps working until then. **Remove** goes back to CoderHelm's app, and is refused while the team requires single sign-on with Microsoft. While it is required, a new app is saved only by the owner from their own session through the tenant, after their own test as that same account. Every change and test goes in the log under **Settings, Roles**.
