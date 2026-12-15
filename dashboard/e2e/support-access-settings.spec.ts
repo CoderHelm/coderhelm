@@ -70,6 +70,10 @@ test.describe("Settings, Support access", () => {
     expect(Math.abs(s!.y - n!.y)).toBeLessThan(2);
     expect(s!.height).toBeLessThanOrEqual(n!.height + 1);
     expect(s!.width).toBeLessThan(n!.width);
+    // Both labels on one baseline, with the same gap to their field.
+    const [ls, ln] = [await page.locator('label[for="support-hours"]').boundingBox(), await page.locator('label[for="support-note"]').boundingBox()];
+    expect(Math.abs(ls!.y + ls!.height - (ln!.y + ln!.height))).toBeLessThan(1);
+    expect(Math.abs(s!.y - (ls!.y + ls!.height) - (n!.y - (ln!.y + ln!.height)))).toBeLessThan(1);
     // What support can see, in the same card.
     const what = card.getByTestId("support-access-scope");
     await expect(what.getByTestId("support-can")).toContainText("read only");

@@ -12,10 +12,10 @@ import { PAID_LABELS, planLabel, staffApi } from "@/lib/billing-staff";
 import { PlanChip } from "./billing-staff/plan-chip";
 import { Skeleton } from "./skeleton";
 import { Problem } from "./problem";
-import { buttonClass, focusRing, fullWidthOnPhone, inputClass, primaryButton, secondaryButton } from "./ui";
+import { buttonClass, focusRing, fullWidthOnPhone, primaryButton, secondaryButton } from "./ui";
 import { CheckIcon, XIcon } from "./icons";
 import { Ico } from "./local/parts";
-import { SettingsSection } from "./settings";
+import { Field, SettingsSection } from "./settings";
 import { Select } from "@/components/select";
 
 export const WINDOW_LABEL: Record<number, string> = { 24: "24 hours", 72: "72 hours", 168: "7 days" };
@@ -229,26 +229,29 @@ export function SupportAccessSettings() {
             </div>
           ) : (
             <div className="mt-4 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="shrink-0">
-                <label htmlFor="support-hours" className="mb-1.5 block text-sm font-medium text-fg-secondary">
-                  For how long
-                </label>
-                <Select id="support-hours" value={String(hours)} onChange={(h) => setHours(Number(h))} className="w-full !py-1.5 sm:w-auto" options={windowOptions(access)} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <label htmlFor="support-note" className="mb-1.5 block text-sm font-medium text-fg-secondary">
-                  Note for support <span className="font-normal text-fg-subtle">(optional)</span>
-                </label>
-                <input
-                  id="support-note"
-                  type="text"
-                  value={note}
-                  maxLength={500}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="What to look at"
-                  className={inputClass}
-                />
-              </div>
+              <Field
+                as="select"
+                id="support-hours"
+                label="For how long"
+                value={String(hours)}
+                onChange={(h) => setHours(Number(h))}
+                options={windowOptions(access)}
+                className="flex shrink-0 flex-col"
+                controlClassName="!py-1.5 sm:w-auto"
+              />
+              <Field
+                id="support-note"
+                label={
+                  <>
+                    Note for support <span className="font-normal text-fg-subtle">(optional)</span>
+                  </>
+                }
+                value={note}
+                maxLength={500}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="What to look at"
+                className="flex flex-1 flex-col"
+              />
               <button type="button" onClick={() => void turnOn()} disabled={busy} className={`${buttonClass("secondary")} shrink-0 ${fullWidthOnPhone}`} data-testid="support-access-grant">
                 {busy ? "Turning on…" : "Turn on"}
               </button>
