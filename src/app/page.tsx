@@ -7,7 +7,6 @@ import { Inline } from "@/components/Md";
 import { PullRequestView } from "@/components/PullRequest";
 import { fadeClass, ProductShot, SHOT_FRAME } from "@/components/ProductShot";
 import { SHOTS } from "@/content/shots";
-import { PRICING_LIVE } from "@/content/flags";
 
 const page = pageBySlug("")!;
 
@@ -83,27 +82,6 @@ function Hero() {
             <h1 id="hero-h" className="max-w-[27ch] text-balance font-serif text-[2.35rem] font-medium leading-[1.06] tracking-[-0.02em] sm:text-5xl lg:text-[2.75rem] xl:text-[3.3rem]">
               {page.h1}
             </h1>
-            {/* On wide screens, local runs also get the space under the
-                headline: what they are in one line, and a link to their page.
-                A phone has the button under the words instead. */}
-            <Link
-              href="/run-on-your-machine/"
-              className="group mt-12 hidden max-w-xl items-start gap-4 rounded-xl border border-line bg-panel p-5 transition-colors hover:border-text-primary/40 lg:flex"
-            >
-              <svg className="mt-0.5 h-6 w-6 flex-none text-text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
-                <rect x="4" y="5" width="16" height="11" rx="1.5" />
-                <path d="M2.5 19h19" strokeLinecap="round" />
-              </svg>
-              <span>
-                <span className="block text-[16px] font-semibold text-text-primary">New: your tickets, coded by your own Claude</span>
-                <span className="mt-1 block text-[15px] leading-relaxed text-text-secondary">
-                  Your own Claude Code writes the code on your laptop, on your own plan&apos;s tokens. CoderHelm still plans it, checks it and opens the pull request.
-                </span>
-                <span className="mt-2 block text-[15px] font-medium text-text-primary underline decoration-text-muted/50 underline-offset-4 group-hover:decoration-text-primary">
-                  See how it works
-                </span>
-              </span>
-            </Link>
           </div>
           <div className="lg:pt-2">
             <p className="max-w-xl text-[17px] leading-relaxed text-text-secondary sm:text-[18px]">
@@ -119,22 +97,7 @@ function Hero() {
                 Run it on your own Claude
               </Link>
             </div>
-            <p className="mt-5 text-[15px] text-text-secondary">
-              Or{" "}
-              <Link href="/self-host/" className="font-medium text-text-primary underline decoration-text-muted/50 underline-offset-4 hover:decoration-text-primary">
-                self-host it
-              </Link>{" "}
-              in your own AWS account.
-            </p>
-            <p className="mt-3 text-sm text-text-secondary">
-              {PRICING_LIVE
-                ? "Free to start. $99 a month per team."
-                : "One price per team: $99 a month, coming soon. Free today. Self-hosted always free."}{" "}
-              <Link href="/pricing/" className="underline decoration-text-muted/50 underline-offset-4 hover:decoration-text-primary">
-                Pricing
-              </Link>
-            </p>
-            <p className="mt-1 text-sm text-text-muted">{SITE.ctaNote}</p>
+            <p className="mt-5 text-sm text-text-muted">{SITE.ctaNote}</p>
           </div>
         </div>
         <div className={`mt-12 lg:mt-16 ${frame}`}>
