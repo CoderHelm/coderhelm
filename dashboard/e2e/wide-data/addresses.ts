@@ -1,4 +1,5 @@
 import { REPO, TOKEN } from "./long";
+import { VOYAGE_WIDE_ID, VOYAGE_WIDE_STUCK } from "./voyages";
 import { ALERT_ID, DRAFT_ID, PLAN_ID, PLUGIN_ID, PLUGIN_RUN_ID, REVIEW_SK, RUN_ID, SESSION_ID, SECURITY_FINDING_ID, SETUP_RUN_ID, SUPPORT_TICKET_ID, TEST_ID, TEST_RUN_KEY, TOOL_NAME } from "./ids";
 
 /**
@@ -24,6 +25,10 @@ export const SAMPLE_QUERY: Record<string, string> = {
   "/tests/run": `?key=${encodeURIComponent(TEST_RUN_KEY)}`,
   "/tests/test": `?id=${encodeURIComponent(TEST_ID)}`,
   "/plans/detail": `?id=${PLAN_ID}`,
+  "/voyages/detail": `?id=${VOYAGE_WIDE_ID}`,
+  // Not an item's page, but each is drawn for one voyage.
+  "/voyages/approve": `?id=${VOYAGE_WIDE_ID}`,
+  "/voyages/replan": `?id=${VOYAGE_WIDE_ID}&item=${VOYAGE_WIDE_STUCK}`,
   "/data-sources/tools/tool": `?name=${encodeURIComponent(TOOL_NAME)}`,
   "/alerts/detail": `?id=${encodeURIComponent(ALERT_ID)}`,
   "/setup/run": `?id=${SETUP_RUN_ID}`,

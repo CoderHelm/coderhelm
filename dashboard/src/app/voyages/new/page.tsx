@@ -40,7 +40,7 @@ export default function NewVoyagePage() {
 
 function Loading() {
   return (
-    <Page>
+    <Page className="[overflow-wrap:anywhere]">
       <PageHeader title="New voyage" />
       <div className="mt-6 space-y-3" aria-busy="true">
         <Skeleton className="h-6 w-80" />
@@ -109,7 +109,7 @@ function NewVoyage() {
 
   if (error) {
     return (
-      <Page>
+      <Page className="[overflow-wrap:anywhere]">
         <PageHeader title="New voyage" />
         <div className="mt-6">
           <Callout variant="error" title="This voyage didn't load" actions={<button type="button" onClick={load} className={buttonClass("secondary", "sm")}>Try again</button>}>
@@ -138,7 +138,7 @@ function NewVoyage() {
       />
     );
     return (
-      <Page narrow={shown !== "idea"} testId="new-voyage">
+      <Page className="[overflow-wrap:anywhere]" narrow={shown !== "idea"} testId="new-voyage">
         <PageHeader title="New voyage" crumb={false} lead={LEADS[shown]} />
         <div className="mt-6">
           <Steps at={1} />
@@ -163,7 +163,7 @@ function NewVoyage() {
   // ── Reading ───────────────────────────────────────────────────────
   if (voyage.state === "reading") {
     return (
-      <Page testId="new-voyage">
+      <Page className="[overflow-wrap:anywhere]" testId="new-voyage">
         <PageHeader
           eyebrow="New voyage"
           title={voyage.title}
@@ -190,7 +190,7 @@ function NewVoyage() {
         ? `${items} items become sub-issues of one parent issue, with ${links} “blocked by” ${links === 1 ? "link" : "links"} for the order.`
         : `${items} items stay in CoderHelm, with their order.`;
     return (
-      <Page narrow testId="new-voyage">
+      <Page className="[overflow-wrap:anywhere]" narrow testId="new-voyage">
         <PageHeader eyebrow="New voyage · Create" title={voyage.title} crumb={false} lead={lead} />
         <div className="mt-6">
           <Steps at={3} />
@@ -212,7 +212,7 @@ function NewVoyage() {
       : `${ms} ${ms === 1 ? "milestone" : "milestones"} and ${its} items from ${srcs} ${srcs === 1 ? "source" : "sources"}. Edit anything; nothing exists outside CoderHelm until you press Create.`;
   const reread = () => voyagesApi.readVoyage(voyage.id).then(setVoyage).catch((e) => setError(problemText(e, "Reading didn't start.")));
   return (
-    <Page testId="new-voyage">
+    <Page className="[overflow-wrap:anywhere]" testId="new-voyage">
       <PageHeader
         eyebrow="New voyage · Review the breakdown"
         title={voyage.title}

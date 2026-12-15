@@ -43,7 +43,7 @@ export default function VoyagePage() {
 
 function Loading() {
   return (
-    <Page>
+    <Page className="[overflow-wrap:anywhere]">
       <div className="space-y-3" aria-busy="true" aria-label="Loading the voyage">
         <Skeleton className="h-7 w-full max-w-md" />
         <Skeleton className="h-4 w-full max-w-lg" />
@@ -81,7 +81,7 @@ function VoyageDetail() {
 
   if (!id || error?.status === 404) {
     return (
-      <Page>
+      <Page className="[overflow-wrap:anywhere]">
         <PageHeader title="Voyage not found" lead="It may have been deleted, or the link is missing its id." />
         <div className="mt-6">
           <Link href="/voyages" className={secondaryButton}>
@@ -93,7 +93,7 @@ function VoyageDetail() {
   }
   if (error && !v) {
     return (
-      <Page>
+      <Page className="[overflow-wrap:anywhere]">
         <PageHeader title="Voyage" />
         <div className="mt-6">
           <Callout variant="error" title="The voyage didn’t load" actions={<button type="button" className={buttonClass("secondary", "sm")} onClick={load}>Try again</button>}>
@@ -206,7 +206,7 @@ function VoyageDetail() {
   const closePanel = () => router.replace(voyagePageHref(v.id, tab), { scroll: false });
 
   return (
-    <Page testId="voyage-page" narrow={tab === "settings"}>
+    <Page className="[overflow-wrap:anywhere]" testId="voyage-page" narrow={tab === "settings"}>
       <PageHeader
         detail
         title={v.title}
