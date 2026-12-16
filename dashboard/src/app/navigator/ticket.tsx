@@ -25,6 +25,7 @@ import { AssigneeChip, Chip, EvidenceLines } from "./parts";
 import { RuleForm } from "./rule-form";
 import { StartPicker, type After } from "./start-picker";
 import { TicketDetailsSections } from "./ticket-details";
+import { ReadySection } from "./readiness";
 
 const STEPS = ["Planned", "Building", "In review", "Merged", "Deployed"] as const;
 type StepState = "done" | "current" | "upcoming" | "skipped";
@@ -429,6 +430,8 @@ export function TicketDrawer({
           {waiting.length > 0 && !backMissing && <Waiting item={item} data={data} onChanged={onChanged} onCancel={() => void giveBack()} busy={backing} />}
 
           <WhereItIs item={item} data={data} />
+
+          <ReadySection ticketKey={item.key} open={open} onChanged={reload} />
 
           <TicketDetailsSections ticketKey={item.key} open={open} givable={givable} />
 

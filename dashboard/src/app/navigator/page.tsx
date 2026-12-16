@@ -37,10 +37,12 @@ import { courseHref, doneWords, endDay, settle, type BoardChoice, type CourseDat
 import { forYouChanged, waited } from "@/lib/foryou";
 import { PlanSheet } from "../foryou/plan";
 import { GiveSheet, type GiveTarget } from "../foryou/give-sheet";
-import { decisionsOf, filtersOf, noPlanOf, startNext, type Decision, type Show } from "@/lib/navigator-plan";
-import { Decisions, StartNext } from "./decide";
+import { decisionsOf, oneRowPerTicket, filtersOf, noPlanOf, startNext, type Decision, type Show } from "@/lib/navigator-plan";
+import { Decisions, StartNext, rowLabel } from "./decide";
 import { SuggestionCard, Unknowns, ViewSwitch, type Local } from "./parts";
 import { AllTickets } from "./tickets";
+import { PlanAllSheet, ReadySummary, RulesSheet } from "./readiness";
+import { readinessApi, VERDICTS, verdictCount, type SprintReadiness } from "@/lib/readiness";
 import { WhereRuns } from "./where-runs";
 import { GiveAllPanel, GiveAllStrip } from "./give-all";
 import { giveAllApi, placesOf, queueOpen, type GiveAllStatus } from "@/lib/give-all";
@@ -445,12 +447,41 @@ function CoursePage() {
     };
   }, []);
 
+  // ── Readiness: read beside the board, never holding it up ─────────────
+  const [ready, setReady] = useState<SprintReadiness | null>(null);
+  const [planAll, setPlanAll] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const readReady = useCallback(() => {
+    readinessApi.sprint(board || undefined, sprint || undefined).then(
+      (r) => setReady(r?.state === "ok" && Array.isArray(r.tickets) && r.counts ? r : null),
+      () => {
+        /* an older server, or a failed read: no chips, the board as it was */
+      },
+    );
+  }, [board, sprint]);
+  const syncedAt = data?.synced_at;
+  useEffect(() => {
+    if (syncedAt !== undefined) readReady();
+  }, [readReady, syncedAt]);
+  const readyMap = useMemo(() => new Map((ready?.tickets ?? []).map((t) => [t.key, t])), [ready]);
+
   // ── What shows ───────────────────────────────────────────────────────
-  const filters = useMemo(() => (data ? filtersOf(data) : []), [data]);
+  const filters = useMemo(() => {
+    if (!data) return [];
+    const base = filtersOf(data);
+    if (!ready) return base;
+    // Readiness says what "No plan yet" said, ticket by ticket.
+    const here = new Set(data.items.map((i) => i.key));
+    return [
+      ...base.filter((f) => f.key !== "noplan"),
+      ...VERDICTS.map((v) => ({ key: v, label: verdictCount(v, ready.counts[v] ?? 0), keys: new Set(ready.tickets.filter((t) => t.verdict === v && here.has(t.key)).map((t) => t.key)), hidden: true })),
+    ];
+  }, [data, ready]);
   const next = useMemo(() => (data ? startNext(data).slice(0, NEXT_ROWS) : []), [data]);
   const byKey = useMemo(() => new Map((data?.items ?? []).map((i) => [i.key, i])), [data]);
   const rows = useMemo(() => {
-    const list = data ? decisionsOf(data) : [];
+    // One row per ticket, and the readiness verdict over "CoderHelm can do it".
+    const list = data ? oneRowPerTicket(decisionsOf(data), readyMap, rowLabel) : [];
     // Navigator's suggestion to give what CoderHelm recommends: after what is stuck.
     const offer = giveAll?.offer;
     if (offer && offer.recommended > 0 && !queueOpen(giveAll?.queue)) {
@@ -462,7 +493,7 @@ function CoursePage() {
       if ((l.state === "accepted" || l.state === "dismissed") && !list.some((r) => r.s?.id === id)) list.splice(Math.min(l.index, list.length), 0, { id, type: "suggestion", s: l.s });
     }
     return list;
-  }, [data, local, giveAll]);
+  }, [data, local, giveAll, readyMap]);
   useEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
@@ -787,6 +818,26 @@ function CoursePage() {
           void load(true);
         }}
       />
+      <PlanAllSheet
+        open={planAll}
+        tickets={ready?.tickets ?? []}
+        titles={new Map(data.items.map((i) => [i.key, i.title]))}
+        onClose={() => setPlanAll(false)}
+        onDone={(message) => {
+          setPlanAll(false);
+          toast(message);
+          readReady();
+        }}
+      />
+      <RulesSheet
+        open={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        onSaved={() => {
+          setRulesOpen(false);
+          toast("The ready rules are saved.");
+          readReady();
+        }}
+      />
       <GiveSheet
         target={give}
         tickets={[]}
@@ -982,7 +1033,7 @@ function CoursePage() {
             {data.view === "mine" ? "Your tickets" : "All tickets"}
           </SectionHeading>
           <div className="mt-3">
-            <AllTickets items={data.items} mine={data.view === "mine"} doneRead={data.forecast.done_read !== false} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} planned={planned} places={places} queue={giveAll?.queue ?? null} />
+            <AllTickets items={data.items} mine={data.view === "mine"} doneRead={data.forecast.done_read !== false} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} planned={planned} places={places} queue={giveAll?.queue ?? null} ready={readyMap} readyBar={ready ? <ReadySummary ready={ready} show={show} onShow={(v) => setParams({ show: v }, { replace: true })} onPlanAll={() => setPlanAll(true)} onRules={() => setRulesOpen(true)} /> : null} />
           </div>
         </section>
       </div>

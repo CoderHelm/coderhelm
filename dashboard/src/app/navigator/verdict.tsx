@@ -21,6 +21,10 @@ const COUNT_WORDS: Record<Show, string> = {
   noplan: "with no plan yet",
   coderhelm: "with CoderHelm",
   added: "added after the start",
+  ready: "ready",
+  needs_plan: "need a plan",
+  needs_decision: "need a decision",
+  too_big: "too big",
 };
 
 export function Verdict({
@@ -45,7 +49,7 @@ export function Verdict({
   const late = v.state === "risk" || v.state === "ok" ? latePatternOf(data) : null;
   const curve = scrum && f.curve && f.curve.days.length > 1 && doneKnown(f) ? f.curve : null;
   // Only counts there is something behind: a zero or an unknown is left out.
-  const counts = filters.filter((x) => x.keys && x.keys.size > 0);
+  const counts = filters.filter((x) => !x.hidden && x.keys && x.keys.size > 0);
   const slip = v.state === "risk" ? f.at_risk[0] : undefined;
   const slipItem = slip ? data.items.find((i) => i.key === slip.key) : undefined;
   const mine = data.view === "mine";
