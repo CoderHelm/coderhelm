@@ -92,9 +92,17 @@ for (const state of LOCAL_RUN_STATES) {
 }
 
 test("work someone else assigned says who, and that it waits for the assignee", () => {
+  // The assignee reads "you" and gets their Accept as the main button.
   const v = localRunView(base("assigned_elsewhere", { assigned_by: "Sam Lee" }), clock);
-  assert.match(v.outcome.why, /^Assigned by Sam Lee, so it runs in CoderHelm's cloud until \w+ accepts\.$/);
+  assert.equal(v.outcome.why, "Assigned by Sam Lee, so it runs in CoderHelm's cloud until you accept.");
   assert.equal(v.whyHere, v.outcome.why);
+  assert.deepEqual(v.outcome.actions[0], { id: "accept", label: "Accept and run on my machine", primary: true, icon: "laptop" });
+  assert.equal(v.side.held_in_cloud, true);
+  assert.equal(v.side.reach, false);
+  // Anyone else reads the assignee's name, and has nothing to accept.
+  const o = localRunView(base("assigned_elsewhere", { assigned_by: "Sam Lee", viewer_is_assignee: false }), clock);
+  assert.equal(o.outcome.why, "Assigned by Sam Lee, so it runs in CoderHelm's cloud until Dana accepts.");
+  assert.ok(!o.outcome.actions.some((a) => a.id === "accept" || a.id === "local"));
 });
 
 test("the stalled run counts the minutes since the last update", () => {
@@ -206,4 +214,35 @@ test("a follow-up behind another ticket, and nothing to press for someone else's
   assert.equal(v.outcome.who, "1 ahead");
   assert.match(v.outcome.why, /The MacBook is busy with ACME-415\./);
   assert.equal(v.outcome.actions.length, 0);
+});
+
+test("a round that ended for a reason says the reason, not that the machine went quiet", () => {
+  const plain = localRunView(base("moved_to_cloud", { moved_at: at("15:28"), tasks_done: 2 }));
+  assert.match(plain.outcome.why, /stopped reporting/);
+  for (const [code, words] of [
+    ["R-CLAUDE-SIGNED-OUT", /Claude is signed out on Dana's MacBook.*coderhelm claude-login/],
+    ["R-PRODUCTION-ENV", /looks like production/],
+    ["R-SECRET-IN-CHANGE", /nothing was uploaded.*coderhelm logs names the file/],
+    ["R-CLAUDE-CHANGED", /changed version/],
+  ]) {
+    const v = localRunView(base("moved_to_cloud", { moved_at: at("15:28"), tasks_done: 2, end_code: code }));
+    assert.match(v.outcome.why, words, code);
+    assert.doesNotMatch(v.outcome.why, /stopped reporting/, code);
+  }
+  // A code with nothing to add keeps the plain words.
+  const other = localRunView(base("moved_to_cloud", { moved_at: at("15:28"), tasks_done: 2, end_code: "R-EPOCH-MOVED" }));
+  assert.match(other.outcome.why, /stopped reporting/);
+});
+
+test("the end code reaches the run page's detail", () => {
+  const FACTS2 = { ticket: "ACME-412", title: "t", repo: "acme/web", status: "running", created_at: at("15:15"), tasks: ["a", "b"] };
+  const d = detailFrom({ run_id: "run-1", executor: "cloud", route_reason: "runner_not_ready", state: "moved_to_cloud", round: 1, epoch: 2, progress: [{ seq: 1, at: at("15:16"), kind: "started", claude_version: "2.1.400", only_coderhelm_mcp: true }], gate: [], rounds: [], end_code: "R-CLAUDE-SIGNED-OUT", can_choose_local: false }, FACTS2, null, NOW);
+  assert.equal(d.end_code, "R-CLAUDE-SIGNED-OUT");
+});
+
+test("a round that ended for a reason doesn't say the machine slept", () => {
+  const v = localRunView(base("moved_to_cloud", { moved_at: at("15:28"), tasks_done: 2, end_code: "R-CLAUDE-SIGNED-OUT" }));
+  assert.doesNotMatch(v.whyHere ?? "", /asleep/);
+  assert.match(v.whyHere ?? "", /Claude was signed out there/);
+  assert.notEqual(v.side?.machine, "asleep");
 });

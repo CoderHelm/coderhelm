@@ -192,6 +192,7 @@ function Inner() {
         <SettingsSection id="tickets" title="Your tickets">
           <Row label={`Run tickets given to CoderHelm on this ${verb} when they're assigned to me`} help="A run starts only when someone adds the CoderHelm label or gives the ticket to CoderHelm. Assigning a ticket never starts anything; it only decides where the run goes." on={s.on !== false} onChange={(v) => set({ on: v }, "Run my tickets")} testId="setting-on" />
           <Row label="Ask before each start" help="A notification asks first. No answer in 2 minutes, and the ticket goes where your offline choice says." on={!!s.ask_before_start} onChange={(v) => set({ ask_before_start: v }, "Ask before each start")} />
+          <Row label="Accept voyage items others give me" help="Items a teammate gives you in a voyage are accepted without asking each time. Off: each one waits for your yes, and nothing of yours runs before it. These settings still decide where and when." on={!!s.accept_voyage_items} onChange={(v) => set({ accept_voyage_items: v }, "Accept voyage items others give me")} />
           <Row label="Pause on battery below 20%" help="A run that's going keeps going." on={s.pause_on_low_battery} onChange={(v) => set({ pause_on_low_battery: v }, "Battery pause")} />
           <SettingsRow
             label="Tickets at the same time"
