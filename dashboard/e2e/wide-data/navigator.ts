@@ -2,6 +2,7 @@ import type { Handler } from "./index";
 import { FILE, LONG_URL, REPO, TICKET, TITLE, TOKEN } from "./long";
 import { BOARDS, scrum } from "../navigator-data";
 import { planned } from "../navigator-planned-data";
+import { SPRINT } from "../navigator-readiness-data";
 
 // Navigator (`GET /api/navigator`, `GET /api/navigator/boards`, the sprint plan banner) with long titles, an
 // unbroken token in every reason and long repository and file names, so the
@@ -27,6 +28,14 @@ export const courseData: Handler = ({ method, path }) => {
         send_failed: [{ key: TICKET, words: TITLE, why: `${TOKEN} ${LONG_URL}` }],
         changes: set.changes.map((c) => ({ ...c, words: `${c.words} ${TOKEN}`, note: `${c.note} ${LONG_URL}` })),
       },
+    };
+  }
+  // Whether each ticket is ready, with an unbroken token in every reason.
+  if (path === "/api/navigator/readiness") {
+    return {
+      ...SPRINT,
+      note: `${SPRINT.note} ${TOKEN}`,
+      tickets: SPRINT.tickets.map((t) => ({ ...t, reasons: t.reasons.map((r) => ({ ...r, text: `${r.text} ${TOKEN} ${LONG_URL}` })) })),
     };
   }
   if (path !== "/api/navigator") return undefined;
