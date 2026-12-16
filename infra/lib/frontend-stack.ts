@@ -17,6 +17,15 @@ import {
   routeTable,
 } from "./static-site";
 
+/**
+ * Where coderhelm.com/install sends `curl -fsSL ... | sh`: the runner's
+ * install script in coderhelm-platform, as it is on main. The script never
+ * downloads the runner from where it was served: it installs only a GitHub
+ * release of coderhelm-platform whose signature it checks first.
+ */
+export const RUNNER_INSTALL_SCRIPT =
+  "https://raw.githubusercontent.com/CoderHelm/coderhelm-platform/main/scripts/runner/install.sh";
+
 interface FrontendStackProps extends cdk.StackProps {
   stage: string;
   webAclArn: string;
@@ -134,9 +143,17 @@ function handler(event) {
   var uri = request.uri;
   if (uri.startsWith('/errors/') || uri.startsWith('/_next/')) return request;
   // The runner's install script: curl -fsSL https://coderhelm.com/install | sh
-  if (uri === '/install' || uri === '/install/') {
-    request.uri = '/install.sh';
-    return request;
+  // A redirect to coderhelm-platform's own scripts/runner/install.sh on
+  // main (curl -L follows it), so there is no copy here to go stale.
+  if (uri === '/install' || uri === '/install/' || uri === '/install.sh') {
+    return {
+      statusCode: 302,
+      statusDescription: 'Found',
+      headers: {
+        location: { value: ${JSON.stringify(RUNNER_INSTALL_SCRIPT)} },
+        'cache-control': { value: 'no-store' }
+      }
+    };
   }
   // A path that is no page of the site opens the 404 page here (the
   // distribution has no 404 error response; see static-site.ts).
@@ -275,7 +292,7 @@ function handler(event) {
       bucket: siteBucket,
       distribution,
       outDir,
-      pageExclude: ["*.md", "llms.txt", "llms-full.txt", "install.sh"],
+      pageExclude: ["*.md", "llms.txt", "llms-full.txt"],
     });
 
     // Markdown twins and llms.txt files for agents, with an explicit UTF-8
@@ -302,22 +319,6 @@ function handler(event) {
         s3deploy.CacheControl.setPublic(),
         s3deploy.CacheControl.maxAge(cdk.Duration.hours(1)),
         s3deploy.CacheControl.sMaxAge(cdk.Duration.days(1)),
-      ],
-    });
-
-    // The runner's install script (/install), as plain text so `curl | sh`
-    // and a browser both read it. Cached briefly: a new copy of the script
-    // reaches people within minutes of a site deploy.
-    new s3deploy.BucketDeployment(this, "DeployInstallScript", {
-      sources: [s3deploy.Source.asset(outDir)],
-      destinationBucket: siteBucket,
-      include: ["install.sh"],
-      exclude: ["*"],
-      contentType: "text/plain; charset=utf-8",
-      cacheControl: [
-        s3deploy.CacheControl.setPublic(),
-        s3deploy.CacheControl.maxAge(cdk.Duration.minutes(5)),
-        s3deploy.CacheControl.sMaxAge(cdk.Duration.minutes(5)),
       ],
     });
 

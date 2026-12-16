@@ -70,6 +70,8 @@ async function mockApi(page: Page, behind: typeof BEHIND | null, run: Record<str
     if (p.endsWith("/agent-log")) return json(r, { passes: [], live_events: [] });
     if (p.endsWith("/asks")) return json(r, { asks: [] });
     if (p === "/api/security/overview") return json(r, { enabled: false, dry_run: true, counts: { open: 0, p0: 0, p1: 0 } });
+    // The bell's inbox (top bar): no local runs, nothing kept, so no bell.
+    if (p === "/api/local-runs/inbox") return json(r, { items: [], unread: 0, on: false });
     if (p === "/api/support/badge") return json(r, { waiting: 0, queue_open: null });
     return json(r, {});
   });

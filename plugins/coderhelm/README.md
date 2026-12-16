@@ -19,13 +19,14 @@ The plugin always reaches CoderHelm's cloud at `https://api.coderhelm.com/mcp`, 
 | --- | --- |
 | `/coderhelm:next` | What to do first, from your For you page, then helps you do it. |
 | `/coderhelm:ticket ACME-412` | Reads a ticket in full with how CoderHelm would do it, and writes `.coderhelm/plan.md`. |
+| `/coderhelm:plan ACME-412` | Says why a ticket isn't ready for work, plans it with you, and attaches the plan to the ticket in CoderHelm after your yes. Navigator shows it, and the ticket's run starts from it. |
 | `/coderhelm:implement` | Reads the plan's reasons and the team's lessons first, then works the plan, checking what a change reaches before it changes shared code. |
 | `/coderhelm:review` | Asks CoderHelm's reviewer to review a pull request now. With `--here`, your own Claude reviews it in this session with the team's review rules; you choose whether to post the findings as your own comments and whether to send your notes to CoderHelm. |
 | `/coderhelm:ci 1287` | Reproduces a pull request's failed check here, the way the job runs it, compares tool versions, runs it with your yes, and offers to send the before and after to the run as proof. CI on the pull request still decides. |
 | `/coderhelm:sprint` | Drafts the next sprint from the backlog, order rules and plans, shows every change before saving, and saves them with one yes. Undo is on Navigator. |
 | `/coderhelm:handoff ACME-412` | Hands the ticket to CoderHelm, which plans, codes and opens the pull request, on your machine, in the cloud, or where the assignee's settings choose. |
 | `/coderhelm:takeover <run>` | Takes a run over: pulls its branch, writes its plan and the reasons to `.coderhelm/plan.md`, and ends CoderHelm's round at its next checkpoint, so there is never a second writer. |
-| `/coderhelm:voyage new spec.md` | Starts a voyage from a spec on this machine and asks its questions here. `from-plan <plan>` turns a plan into a voyage; `status` says where your voyages stand; `approve` approves a plan waiting for you. |
+| `/coderhelm:voyage new <idea or file>` | Starts a voyage from an idea in a sentence, or from a spec on this machine, and asks its questions here. `from-plan <plan>` turns a plan into a voyage; `status` says where your voyages stand; `approve` approves a plan waiting for you. |
 | `/coderhelm:rule` | Keeps a rule for every CoderHelm agent. |
 | `/coderhelm:map` | Used by Claude by itself before it changes shared code. |
 | `/coderhelm:runs` | The runs on this machine: what runs, what waits for your yes and what ran lately, with progress, time, tokens and links, and one run's log when you ask. It reads only the runner on this machine (`coderhelm runs --json`, `coderhelm logs <ticket>`). |

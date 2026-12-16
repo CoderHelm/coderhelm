@@ -75,6 +75,31 @@ export interface Machine {
   setup?: SetupInventory | null;
   /** "How this repo runs on your machine": what the runner found of each repo here (theirs only; names, never contents). */
   projects?: import("./projects").ProjectInventory | null;
+  /** What the runner noticed that can stop an unattended run (proxy, CA, MDM, macOS dialogs), with what to do. Theirs only. */
+  notes?: MachineNote[];
+}
+
+export type MachineNoteKind =
+  | "proxy_not_set_up"
+  | "proxy_set_up"
+  | "custom_ca"
+  | "managed"
+  | "login_item_off"
+  | "keychain_dialog"
+  | "privacy_folder"
+  | "ssh_passphrase"
+  | "commits_unsigned"
+  | "kept_awake";
+
+export interface MachineNote {
+  kind: MachineNoteKind;
+  detail?: string;
+  /** what it means, in one sentence */
+  line?: string;
+  /** what to do; empty when nothing */
+  fix?: string;
+  /** it can stop a run */
+  warn?: boolean;
 }
 
 export type FixChoice = "always" | "while_active" | "never";
@@ -93,6 +118,8 @@ export interface PersonSettings {
   version: number;
   /** a notification asks before each start; no answer in 2 minutes and the offline choice decides. */
   ask_before_start?: boolean;
+  /** "Accept voyage items others give me": a standing yes to items a teammate assigns, so each isn't asked. The machine settings still decide where and when. */
+  accept_voyage_items?: boolean;
   /** each machine's own choice when it is off (device_id to choice); the team's when absent. */
   machine_offline?: Record<string, Fallback>;
   /** commands the person allows on each machine (device_id to commands). */
@@ -111,6 +138,10 @@ export interface PersonSettings {
   setup?: Record<string, Record<string, RepoSetup>>;
   /** "How this repo runs on your machine": device_id, then repo, to the person's confirmed choices. */
   projects?: Record<string, Record<string, import("./projects").RepoProject>>;
+  /** "Keep this Mac awake while a run is going" (plugged in only); on unless turned off. */
+  keep_awake?: boolean;
+  /** Claude runs at a lower CPU priority so the person's own work stays quick; on unless turned off. */
+  low_priority?: boolean;
 }
 
 /** The team's data block of the local runs policy (`runner_api::data::DataPolicy`). */
@@ -371,6 +402,8 @@ export interface RunLocal {
   lease_until?: string;
   fallback_at?: string;
   resets_at?: string;
+  /** How the last round ended on the machine: the runner's code (`R-CLAUDE-SIGNED-OUT`...). */
+  end_code?: string;
   progress: ProgressEvent[];
   gate: GateNote[];
   trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "";
@@ -512,6 +545,29 @@ export interface ChannelHealth {
   last_fail_at?: string;
 }
 
+/** One line of the person's notifications inbox (the bell): a moment CoderHelm told them about. */
+export interface InboxItem {
+  id: string;
+  kind: string;
+  moment?: Moment;
+  ticket_key: string;
+  run_id?: string;
+  /** The words a desktop notification shows. */
+  title: string;
+  body: string;
+  /** The dashboard page it opens (a path). */
+  link: string;
+  at: string;
+  read: boolean;
+}
+
+/** `GET /api/local-runs/inbox`: newest first, the unread count of every line, and whether the team runs tickets on people's machines. */
+export interface Inbox {
+  items: InboxItem[];
+  unread: number;
+  on: boolean;
+}
+
 // ── Calls ─────────────────────────────────────────────────────────────
 
 const enc = encodeURIComponent;
@@ -584,6 +640,11 @@ export const localApi = {
   notifyHealth: () => request<{ channels: ChannelHealth[] }>("/api/local-runs/notifications/health"),
   notifyTest: (channel: "desktop" | "push" | "email") =>
     request<{ sent: boolean; line: string }>("/api/local-runs/notifications/test", { method: "POST", body: JSON.stringify({ channel }) }),
+  /** The bell's lines; null from a server without the inbox. */
+  inbox: () => maybe(request<Inbox>("/api/local-runs/inbox").then(shaped<Inbox>((i) => Array.isArray(i.items)))),
+  /** Marks lines read; none named marks them all. */
+  inboxRead: (ids: string[] = []) =>
+    request<Inbox>("/api/local-runs/inbox/read", { method: "POST", body: JSON.stringify({ ids }) }).then(shaped<Inbox>((i) => Array.isArray(i.items))),
   saveNotify: (n: LocalNotify) =>
     request<LocalNotify>("/api/local-runs/notifications", { method: "PUT", body: JSON.stringify(n), headers: { "If-Match": String(n.version) } }),
 };

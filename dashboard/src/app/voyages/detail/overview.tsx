@@ -152,6 +152,14 @@ function NeedCard({ v, need, actions }: { v: Voyage; need: NeedsYou; actions: Ne
         </button>
       );
     }
+    if (["answer", "reassign", "run_cloud"].includes(o.id)) {
+      // Giving items to people: answered on the People tab's panels.
+      return (
+        <Link key={o.id} href={voyagePageHref(v.id, "people")} className={buttonClass(i === 0 ? "secondary" : "ghost", "sm")} data-testid="need-people">
+          {o.label}
+        </Link>
+      );
+    }
     if (o.id === "review_plan") {
       return (
         <Link key={o.id} href={`/voyages/approve?id=${encodeURIComponent(v.id)}`} className={buttonClass("secondary", "sm")}>
@@ -675,6 +683,7 @@ export function Rail({ v, onReviewScope, onEdit }: { v: Voyage; onReviewScope?: 
 }
 
 export const DECISION_WORDS: Record<string, string> = {
+  assignment: "Who has it",
   answer: "Answer",
   split: "Split",
   merge: "Merge",

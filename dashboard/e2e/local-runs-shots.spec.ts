@@ -31,7 +31,7 @@ async function shot(page: Page, name: string, size: Size) {
   await page.screenshot({ path: `${DIR}/${name}-${size}.png`, fullPage: true });
 }
 
-const RUNS = ["r05-running", "r03-offline-at-assign", "r07-needs-answer", "r09-moved-to-cloud", "r12-blocked-command", "r20-plan-limit", "r21-recheck-failed", "r22-review-fixes", "r25-finished", "r29-not-set-up", "r17-repo-not-allowed", "held-files", "taken-over"];
+const RUNS = ["r05-running", "r03-offline-at-assign", "r07-needs-answer", "r09-moved-to-cloud", "r09b-moved-signed-out", "r09c-moved-secret-in-change", "r12-blocked-command", "r20-plan-limit", "r21-recheck-failed", "r22-review-fixes", "r25-finished", "r29-not-set-up", "r17-repo-not-allowed", "held-files", "taken-over"];
 
 for (const size of Object.keys(SIZES) as Size[]) {
   test.describe(size, () => {

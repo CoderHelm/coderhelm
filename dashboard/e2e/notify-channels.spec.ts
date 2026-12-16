@@ -220,7 +220,19 @@ test.describe("shots", () => {
         const ctx = await page.context().browser()!.newContext({ viewport: vp, userAgent: MAC_CHROME, locale: "en-US", timezoneId: "America/New_York", deviceScaleFactor: size === "390" ? 2 : 1, reducedMotion: "reduce" });
         const p = await ctx.newPage();
         await fakeBrowserPush(p, { subscribed });
-        await mockLocal(p, { push: true, health: [...health] });
+        // The bell with two unread, as on a day with runs (invented).
+        const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+        await mockLocal(p, {
+          push: true,
+          health: [...health],
+          inbox: {
+            on: true,
+            items: [
+              { id: "02", kind: "needs_answer", ticket_key: "ACME-431", title: "ACME-431 needs your answer", body: "CoderHelm asked a question.", link: "/foryou/answer?run=run_431", at: at(4), read: false },
+              { id: "01", kind: "pr_ready", ticket_key: "ACME-412", title: "ACME-412: pull request open", body: "Written on your machine, checked by CoderHelm.", link: "/runs/detail?id=run_412", at: at(60), read: false },
+            ],
+          },
+        });
         await p.goto(`${baseURL}/settings/notifications`);
         await expect(p.getByText("Quiet hours").first()).toBeVisible();
         await expect(p.getByTestId("notify-health-push")).toBeVisible();
