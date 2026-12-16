@@ -113,6 +113,8 @@ async function mockApi(page: Page, init: Partial<Db> = {}): Promise<Db> {
     // Security is off: no count beside it in the sidebar.
     if (p === "/api/security/overview") return json(route, { enabled: false, dry_run: true, counts: { open: 0, p0: 0, p1: 0 } });
     if (p === "/api/setup") return json(route, { repos: [], new_recommendations: [], auto_setup_new_repos: false });
+    // The bell's inbox (top bar): no local runs, nothing kept, so no bell.
+    if (p === "/api/local-runs/inbox") return json(route, { items: [], unread: 0, on: false });
     if (p === "/api/support/badge") return json(route, { waiting: 0, queue_open: db.email === ADMIN_EMAIL ? 1 : null });
 
     if (p === "/api/search") {
