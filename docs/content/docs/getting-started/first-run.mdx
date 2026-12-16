@@ -81,6 +81,10 @@ New runs also pause when your team reaches a [token limit](/concepts/token-limit
 
 When a run finishes, its pull request is marked ready for review unless something only a person can decide holds it. In that case the run page, the top of the pull request description and For you say what, in one line. CoderHelm's own review never keeps a finished run's pull request a draft: whatever it still raises is listed on the pull request under **Review notes**, and your reviewer decides. A pull request that stays a draft while CoderHelm finishes something says what it waits on, and CoderHelm marks it ready by itself once that clears.
 
+## The plan on the branch
+
+With **Add the plan to the pull request** on (Settings, **Workflow**), the run commits its plan next to the code as an [OpenSpec](https://github.com/Fission-AI/OpenSpec) change folder, `openspec/changes/<ticket>/`: `proposal.md` (why and what changes), `design.md`, `tasks.md`, `acceptance.md` (the acceptance scenarios) and `.openspec.yaml`. A repository that already uses OpenSpec can run `openspec validate` and `openspec archive` on it like on any change of its own. The change says it edits none of your specs, so archiving it never rewrites `openspec/specs/`; add requirement deltas under the change's `specs/` folder yourself when it should.
+
 ## Make runs better
 
 - Write tickets with a clear goal and a way to check it. Name the exact file, component or screen when you know it, and the branch when it isn't the default.
