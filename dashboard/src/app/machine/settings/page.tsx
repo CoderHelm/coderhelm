@@ -194,6 +194,8 @@ function Inner() {
           <Row label="Ask before each start" help="A notification asks first. No answer in 2 minutes, and the ticket goes where your offline choice says." on={!!s.ask_before_start} onChange={(v) => set({ ask_before_start: v }, "Ask before each start")} />
           <Row label="Accept voyage items others give me" help="Items a teammate gives you in a voyage are accepted without asking each time. Off: each one waits for your yes, and nothing of yours runs before it. These settings still decide where and when." on={!!s.accept_voyage_items} onChange={(v) => set({ accept_voyage_items: v }, "Accept voyage items others give me")} />
           <Row label="Pause on battery below 20%" help="A run that's going keeps going." on={s.pause_on_low_battery} onChange={(v) => set({ pause_on_low_battery: v }, "Battery pause")} />
+          <Row label={`Keep this ${verb} awake while a run is going`} help={`Only while it's plugged in. A closed lid still sleeps most laptops; the run saves its work every 10 minutes and picks up after the ${verb} wakes.`} on={s.keep_awake !== false} onChange={(v) => set({ keep_awake: v }, "Keep awake")} testId="setting-keep-awake" />
+          <Row label="Run Claude at lower priority" help="Your own apps get the processor first, so the run never slows you down. A run may take a little longer while you're busy." on={s.low_priority !== false} onChange={(v) => set({ low_priority: v }, "Lower priority")} testId="setting-low-priority" />
           <SettingsRow
             label="Tickets at the same time"
             help="The rest wait in line on this machine."
