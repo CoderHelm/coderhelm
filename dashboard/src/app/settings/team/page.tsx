@@ -24,6 +24,8 @@ import {
   matchScore,
   relativeTime,
   roleLadder,
+  roleChoices,
+  lockedRoleReason,
   teamApi,
   type LinkSuggestion,
   type Member,
@@ -592,9 +594,8 @@ function MemberRow({
 }) {
   const githubOnly = isGithubOnly(m);
   const seen = relativeTime(m.last_active_at);
-  const grantable = perms?.grantable_roles ?? [];
-  // The current role stays selectable even when it isn't grantable (e.g. billing).
-  const options = roles.filter((r) => r.key === m.role || (r.assignable && grantable.includes(r.key)));
+  // Every role, those you can't give disabled with why; the current role always.
+  const options = roleChoices(roles, perms, m.role);
   const name = displayName(m);
   const actions: { label: string; onSelect: () => void; danger?: boolean; disabledReason?: string }[] = [];
   if (manageable && linkable) {
@@ -663,11 +664,12 @@ function MemberRow({
               value={m.role}
               disabled={busy}
               onChange={(v) => onRole(v)}
-              options={options.map((r) => ({ value: r.key, label: r.label }))}
+              options={options}
             />
           ) : (
-            <span title={lastOwner && manageable ? "Make someone else an owner before changing this role" : "You can't change this role"}>
+            <span title={lockedRoleReason(m, perms, lastOwner && manageable)} data-testid="role-locked">
               <RoleChip role={m.role} label={roleLabel(m.role)} />
+              <span className="sr-only">. {lockedRoleReason(m, perms, lastOwner && manageable)}</span>
             </span>
           )}
         </>

@@ -54,7 +54,8 @@ export const CAPABILITY_TABLE: CapabilityRow[] = [
   { key: "platform_admin", label: "See self-hosted installs that use CoderHelm's hosted parts, and pause their email (CoderHelm's own platform admins only)", short_label: "Manage hosted installs", min_role: "admin" },
   { key: "plugins.install", label: "Add plugin sources, install, update, pin or roll back plugins, and set their settings, approvers and limits", short_label: "Install and configure plugins", min_role: "admin" },
   { key: "plugins.audit", label: "Read the audit log", short_label: "Read the audit log", min_role: "admin" },
-  { key: "manage_admins", label: "Make someone an admin or owner, and change or remove admins and owners", short_label: "Manage admins and owners", min_role: "owner" },
+  { key: "manage_admins", label: "Make someone an admin, and change or remove other admins", short_label: "Manage admins", min_role: "admin" },
+  { key: "manage_owners", label: "Make someone an owner, and change or remove owners", short_label: "Manage owners", min_role: "owner" },
   { key: "team_name", label: "Rename the team", short_label: "Rename the team", min_role: "owner" },
   { key: "disconnect", label: "Remove the Jira integration or the model provider key", short_label: "Remove Jira or model key", min_role: "owner" },
   { key: "reset", label: "Reset account data", short_label: "Reset account data", min_role: "owner" },
@@ -75,7 +76,7 @@ const ROLES = [
   { key: "owner", label: "Owner", level: 4, summary: "Everything, plus budget, account-level changes and managing admins.", assignable: true },
 ];
 const LEVEL: Record<string, number> = { viewer: 0, member: 1, billing: 2, admin: 3, owner: 4 };
-const NEVER_IN_CUSTOM_ROLES = ["roles", "sign_in", "support", "system", "system.models", "emails", "platform_admin"];
+const NEVER_IN_CUSTOM_ROLES = ["roles", "manage_admins", "sign_in", "support", "system", "system.models", "emails", "platform_admin"];
 
 const keys = (rows: CapabilityRow[]) => [...new Set(rows.map((c) => c.key))];
 export const customizable = (c: CapabilityRow) => LEVEL[c.min_role] < LEVEL.owner && !NEVER_IN_CUSTOM_ROLES.includes(c.key);

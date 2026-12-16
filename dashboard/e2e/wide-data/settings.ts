@@ -35,7 +35,8 @@ const CAPABILITIES = [
   { key: "plans", label: "Create, edit, approve and run plans and templates", min_role: "member" },
   { key: "people", label: "Invite people, resend or revoke any pending invite, link GitHub accounts, and change or remove members and viewers", min_role: "admin" },
   { key: "integrations", label: "Connect GitHub, Jira, AWS accounts, monitoring and docs tools, Teams and MCP servers, and choose what each may do", min_role: "admin" },
-  { key: "manage_admins", label: "Make someone an admin or owner, and change or remove admins and owners", min_role: "owner" },
+  { key: "manage_admins", label: "Make someone an admin, and change or remove other admins", min_role: "admin" },
+  { key: "manage_owners", label: "Make someone an owner, and change or remove owners", min_role: "owner" },
 ];
 
 function awsAbilities() {

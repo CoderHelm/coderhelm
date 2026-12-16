@@ -147,7 +147,8 @@ test("list: health summary, relay note, sharing note and every row", async ({ pa
   await expect(rows.nth(0)).toContainText("pull_request.opened");
   await expect(rows.nth(0)).toContainText("Failed");
   await expect(rows.nth(1)).toContainText("Retrying");
-  await expect(rows.nth(1)).toContainText(/at \d/);
+  // A time today, or a date when four minutes from now is past midnight.
+  await expect(rows.nth(1)).toContainText(/at (\d|[A-Z][a-z]{2} \d)/);
   await expect(rows.nth(2)).toContainText("Handled");
   await expect(rows.nth(3)).toContainText("Ignored");
   // The exact time is on hover.
