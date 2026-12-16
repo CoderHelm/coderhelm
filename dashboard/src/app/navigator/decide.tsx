@@ -13,6 +13,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { runHref } from "@/lib/links";
 import { KIND_LOOK, shortRefs, since, type CourseItem, type CourseSuggestion } from "@/lib/navigator";
 import type { Decision, Next } from "@/lib/navigator-plan";
+import { placeWords, type GiveQueue, type QueueEntry } from "@/lib/give-all";
 import { EvidenceLines, itemLink, stuckWords, type Local, type Where } from "./parts";
 
 /** Rows before "Show more". */
@@ -32,6 +33,8 @@ export interface DecisionActions {
   onOpen: (el: HTMLElement | null, key: string) => void;
   onPlanAll: () => void;
   onShowUnplanned: () => void;
+  /** Opens the list of what CoderHelm recommends giving. */
+  onGiveAll?: () => void;
 }
 
 export function Decisions({ rows, a }: { rows: Decision[]; a: DecisionActions }) {
@@ -123,6 +126,15 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
     menu.push(openTicket(st.key, "Open the ticket"));
     if (pr) menu.push({ label: pr.label, onSelect: () => window.open(pr.href, "_blank", "noopener") });
     if (run) menu.push({ label: "Open the run", onSelect: () => window.location.assign(run) });
+  } else if (r.type === "give_all") {
+    title = `Give ${r.count} recommended ${r.count === 1 ? "ticket" : "tickets"} to CoderHelm`;
+    badge = { label: "CoderHelm can do it", tone: plain };
+    detail = `${r.count === 1 ? "It has" : "They have"} a clear plan and a small scope, and nobody holds ${r.count === 1 ? "it" : "them"}. You see the list in Navigator’s order and untick any before anything is given; CoderHelm runs them one after the other.`;
+    main = (
+      <button type="button" onClick={() => a.onGiveAll?.()} data-testid="navigator-give-all-offer" className={cls}>
+        Review the list
+      </button>
+    );
   } else if (r.type === "plan") {
     title = r.count === r.total ? (r.total === 1 ? "This ticket has no plan yet" : `None of the ${r.total} tickets has a plan yet`) : `${r.count} of ${r.total} tickets ${r.count === 1 ? "has" : "have"} no plan yet`;
     badge = { label: "Planning", tone: plain };
@@ -171,6 +183,8 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
       ? { "data-testid": "navigator-stuck", "data-key": r.st.key, "data-kind": r.st.kind }
       : r.type === "plan"
         ? { "data-testid": "navigator-unplanned" }
+        : r.type === "give_all"
+          ? { "data-testid": "navigator-suggestion", "data-kind": "give_all" }
         : { "data-testid": "navigator-suggestion", "data-kind": r.s.kind, "data-id": r.s.id };
   return (
     <article {...ids} className="grid min-w-0 gap-x-4 gap-y-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto]">
@@ -209,7 +223,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
       ) : (
         <div className="flex items-center gap-2 max-md:justify-end md:self-start">
           {main}
-          <MoreMenu compact buttonLabel={`More for ${r.type === "stuck" ? r.st.key : r.type === "plan" ? "the tickets with no plan" : r.s.text}`} items={menu} />
+          {r.type !== "give_all" && <MoreMenu compact buttonLabel={`More for ${r.type === "stuck" ? r.st.key : r.type === "plan" ? "the tickets with no plan" : r.s.text}`} items={menu} />}
         </div>
       )}
     </article>
@@ -217,7 +231,7 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
 }
 
 /** The next few tickets to start, each with why it is there. */
-export function StartNext({ rows, mine, where, onOpen }: { rows: Next[]; mine: boolean; where: Where; onOpen: (el: HTMLElement) => void }) {
+export function StartNext({ rows, mine, where, onOpen, places, queue }: { rows: Next[]; mine: boolean; where: Where; onOpen: (el: HTMLElement) => void; places?: Map<string, QueueEntry>; queue?: GiveQueue | null }) {
   if (rows.length === 0) {
     return (
       <p data-testid="navigator-next-empty" className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-secondary">
@@ -227,7 +241,9 @@ export function StartNext({ rows, mine, where, onOpen }: { rows: Next[]; mine: b
   }
   return (
     <ol className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface" data-testid="navigator-next">
-      {rows.map(({ item: i, why }) => (
+      {rows.map(({ item: i, why }) => {
+        const q = queue ? places?.get(i.key) : undefined;
+        return (
         <li key={i.key}>
           <Link href={itemLink(where, i.key)} scroll={false} onClick={(e) => onOpen(e.currentTarget)} data-testid="navigator-next-row" data-key={i.key} className={`block px-4 py-3 hover:bg-hover ${focusRing} focus-visible:outline-offset-[-2px]`}>
             <span className="block text-sm font-medium text-fg-strong text-pretty [overflow-wrap:anywhere]"><InlineCode text={i.title} /></span>
@@ -235,10 +251,16 @@ export function StartNext({ rows, mine, where, onOpen }: { rows: Next[]; mine: b
               <span className="text-data">{i.key}</span>
               <span className="text-fg-secondary [overflow-wrap:anywhere]">{why}</span>
               {!(mine && i.assignee.kind === "person") && <span>{i.assignee.kind === "coderhelm" ? "CoderHelm has it" : i.assignee.kind === "nobody" ? "Nobody has it yet" : i.assignee.name || "Someone has it"}</span>}
+              {q && queue && placeWords(q, queue) && (
+                <span className={q.state === "failed" ? "text-warn-strong" : "text-accent"} data-testid="navigator-queue-place">
+                  {placeWords(q, queue)}
+                </span>
+              )}
             </span>
           </Link>
         </li>
-      ))}
+        );
+      })}
     </ol>
   );
 }

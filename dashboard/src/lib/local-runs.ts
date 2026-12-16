@@ -291,7 +291,8 @@ export type RouteReason =
   | "origin_machine"
   | "origin_machine_waited"
   | "origin_machine_busy_cloud"
-  | "reassigned";
+  | "reassigned"
+  | "assigned_by_other";
 
 export type LocalState =
   | "awaiting_start"
@@ -356,6 +357,8 @@ export interface RunLocal {
   executor: Executor;
   route_reason: RouteReason;
   state?: LocalState;
+  /** Who gave the work to CoderHelm for the assignee, when someone else did (`assigned_by_other`). */
+  assigned_by?: string;
   person_name?: string;
   machine_name?: string;
   round: number;

@@ -83,6 +83,18 @@ export function looksLikeForYou(v: unknown): v is Record<string, unknown> {
   return isObject(v) && (isObject(v.needs) || isObject(v.accounts) || isObject(v.header));
 }
 
+/**
+ * A voyage's card (kind `voyage_*`) points at its voyage page by the app's
+ * full address; on this page it is a page of the same app, so it opens in
+ * place, never in a new tab as an outside link would.
+ */
+export function voyageCard<T extends Record<string, unknown>>(item: T): T {
+  if (typeof item.kind !== "string" || !item.kind.startsWith("voyage_")) return item;
+  const local = (href: unknown) => (typeof href === "string" ? href.replace(/^https?:\/\/[^/]+(?=\/voyages\/)/, "") : href);
+  const action = isObject(item.action) ? { ...item.action, href: local(item.action.href) } : item.action;
+  return { ...item, href: local(item.href), action };
+}
+
 /** A For you page from whatever the server sent: complete, with empty values for what was missing. */
 export function normalizeForYou(raw: unknown): ForYou {
   const r = (isObject(raw) ? raw : {}) as Record<string, unknown>;
@@ -91,9 +103,9 @@ export function normalizeForYou(raw: unknown): ForYou {
     reviews: listOf(n.reviews),
     suggested_reviews: listOf(n.suggested_reviews),
     returned: listOf(n.returned),
-    asks: listOf(n.asks),
+    asks: listOf(n.asks).map(voyageCard) as unknown as ForYou["needs"]["asks"],
   };
-  if (n.fix !== undefined) needs.fix = listOf(n.fix);
+  if (n.fix !== undefined) needs.fix = listOf(n.fix).map(voyageCard) as unknown as ForYou["needs"]["asks"];
   const working = listOf<ForYou["working"][number]>(r.working);
   const waiting = listOf<ForYou["waiting"][number]>(r.waiting);
   const count = needs.reviews.length + needs.returned.length + needs.asks.length + (needs.fix?.length ?? 0);

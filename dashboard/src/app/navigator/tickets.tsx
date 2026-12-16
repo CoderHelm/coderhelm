@@ -14,12 +14,13 @@ import { inShort, waitingOn, type CourseItem } from "@/lib/navigator";
 import { waitingFor, waitingOnOrder } from "@/lib/start";
 import { forPersonWords, groupsOf, type Group, type Filter, type Show } from "@/lib/navigator-plan";
 import { itemLink, type Where } from "./parts";
+import { placeWords, type GiveQueue, type QueueEntry } from "@/lib/give-all";
 
 /** Cards a column starts with, and more once a filter has narrowed the list. */
 const FIRST = 6;
 const FIRST_FILTERED = 12;
 
-export function AllTickets({ items, mine, doneRead, filters, show, phone, where, onShow, onOpen, planned }: { items: CourseItem[]; mine: boolean; doneRead: boolean; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void; planned?: Planned }) {
+export function AllTickets({ items, mine, doneRead, filters, show, phone, where, onShow, onOpen, planned, places, queue }: { items: CourseItem[]; mine: boolean; doneRead: boolean; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void; planned?: Planned; places?: Map<string, QueueEntry>; queue?: GiveQueue | null }) {
   const on = filters.find((f) => f.key === show && f.keys);
   const list = on ? items.filter((i) => on.keys!.has(i.key)) : items;
   const lateLabel = filters.find((f) => f.key === "late")?.label ?? "Likely late";
@@ -28,7 +29,7 @@ export function AllTickets({ items, mine, doneRead, filters, show, phone, where,
   const chips = filters.filter((f) => f.key === on?.key || (f.keys?.size ?? 0) > 0);
   const groups = groupsOf(list, doneRead);
   const first = on ? FIRST_FILTERED : FIRST;
-  const props = { mine, where, flags, onOpen, first, planned };
+  const props = { mine, where, flags, onOpen, first, planned, places, queue };
   return (
     <>
       {chips.length > 0 && (
@@ -96,13 +97,16 @@ interface CardsProps {
   boxed?: boolean;
   /** What the newest plan from Claude changed, by ticket. */
   planned?: Planned;
+  /** Each ticket's place in the sprint's CoderHelm queue. */
+  places?: Map<string, QueueEntry>;
+  queue?: GiveQueue | null;
 }
 
 /** By ticket: "Joins Sprint 24 when sent to Jira" and "Changed in Claude by Dana Ortiz". */
 export type Planned = Map<string, { joins: string; changed: string }>;
 
 /** The first few tickets of a stage, and a button for the rest. */
-function Cards({ items, mine, where, flags, onOpen, first, boxed = false, planned }: CardsProps) {
+function Cards({ items, mine, where, flags, onOpen, first, boxed = false, planned, places, queue }: CardsProps) {
   const [all, setAll] = useState(false);
   const rest = items.length - first;
   // One over is shown: "Show 1 more" would take its place.
@@ -110,7 +114,7 @@ function Cards({ items, mine, where, flags, onOpen, first, boxed = false, planne
   return (
     <>
       {list.map((i) => (
-        <TicketCard key={i.key} item={i} mine={mine} where={where} stuck={!!flags.stuck?.has(i.key)} late={flags.late?.has(i.key) ? flags.lateLabel : ""} noplan={!!flags.noplan?.has(i.key)} onOpen={onOpen} boxed={boxed} plan={planned?.get(i.key)} />
+        <TicketCard key={i.key} item={i} mine={mine} where={where} stuck={!!flags.stuck?.has(i.key)} late={flags.late?.has(i.key) ? flags.lateLabel : ""} noplan={!!flags.noplan?.has(i.key)} onOpen={onOpen} boxed={boxed} plan={planned?.get(i.key)} queued={queue ? placesWords(places?.get(i.key), queue) : undefined} />
       ))}
       {!all && rest > 1 && (
         <button type="button" onClick={() => setAll(true)} data-testid="navigator-show-more" className={boxed ? `${buttonClass("ghost", "sm")} w-full` : `block min-h-11 w-full px-4 text-left text-sm text-accent ${focusRing}`}>
@@ -123,7 +127,7 @@ function Cards({ items, mine, where, flags, onOpen, first, boxed = false, planne
 
 const FLAG = "rounded-sm border px-1.5 text-xs";
 
-export const TicketCard = memo(function TicketCard({ item, mine = false, where, stuck, late, noplan, boxed, onOpen, plan }: { item: CourseItem; mine?: boolean; where: Where; stuck: boolean; late: string; noplan: boolean; boxed: boolean; onOpen: (el: HTMLElement) => void; plan?: { joins: string; changed: string } }) {
+export const TicketCard = memo(function TicketCard({ item, mine = false, where, stuck, late, noplan, boxed, onOpen, plan, queued }: { item: CourseItem; mine?: boolean; where: Where; stuck: boolean; late: string; noplan: boolean; boxed: boolean; onOpen: (el: HTMLElement) => void; plan?: { joins: string; changed: string }; queued?: { words: string; failed: boolean } }) {
   const wait = waitingOn(item);
   const held = waitingOnOrder(item);
   const started = item.stage !== "to_plan" && item.stage !== "ready";
@@ -173,6 +177,11 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
       ) : (
         started &&
         item.status_line && <span className="mt-1.5 block text-xs text-fg-secondary [overflow-wrap:anywhere]">{inShort(item.status_line)}</span>
+      )}
+      {queued && (
+        <span data-testid="navigator-queue-place" className={`mt-1.5 block text-xs [overflow-wrap:anywhere] ${queued.failed ? "text-warn-strong" : "text-accent"}`}>
+          {queued.words}
+        </span>
       )}
       {plan?.joins && (
         <span data-testid="navigator-joins" className="mt-1.5 block text-xs text-fg-secondary">
@@ -243,4 +252,11 @@ function RunsOn({ r }: { r: NonNullable<CourseItem["runs_on"]> }) {
       ) : null}
     </span>
   );
+}
+
+/** A ticket's place in the queue, as its card says it. */
+function placesWords(e: QueueEntry | undefined, q: GiveQueue): { words: string; failed: boolean } | undefined {
+  if (!e) return undefined;
+  const words = placeWords(e, q);
+  return words ? { words, failed: e.state === "failed" } : undefined;
 }
