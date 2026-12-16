@@ -72,6 +72,21 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await shot(page, "connect-2-consent-no-github", size);
     });
 
+    test("your machine, just connected", async ({ page }) => {
+      const base = me();
+      const fresh = (repos: string[], machineRepos: { repo: string; ready: boolean }[]) =>
+        me({ machines: [machine({ repos: machineRepos, running: [] })], queue: [], recent: [], stats: null, settings: { ...base.settings, repos } });
+      const db = await mockLocal(page, { me: fresh([], []) });
+      await page.goto("/machine");
+      await expect(page.getByTestId("pick-repo").first()).toBeVisible();
+      await page.getByTestId("pick-repo").first().check();
+      await shot(page, "machine-4-pick-repos", size);
+      db.me = fresh(["acme/web", "acme/api"], [{ repo: "acme/web", ready: true }, { repo: "acme/api", ready: true }]);
+      await page.reload();
+      await expect(page.getByTestId("machine-ready")).toBeVisible();
+      await shot(page, "machine-5-ready", size);
+    });
+
     test("your machine, control centre and fixes", async ({ page }) => {
       const db = await mockLocal(page, { push: true });
       await page.goto("/machine");
