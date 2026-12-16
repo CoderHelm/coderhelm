@@ -3,7 +3,8 @@
 // The browser half of `coderhelm setup`: the terminal opens this page with
 // the request's id. It shows the machine, its OS user and the four digits the
 // terminal printed; Allow binds the machine to this person and team. A person
-// with no linked GitHub login can't allow it, so the page says how to link.
+// with no linked GitHub login can't allow it (the server refuses), so the page
+// says so in step 2's words and links GitHub, coming back here.
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -15,6 +16,9 @@ import { Page, PageHeader } from "@/components/page";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
 import { buttonClass } from "@/components/ui";
+import { GITHUB_NEEDED } from "@/components/local/install";
+import { githubLinkHref } from "@/lib/foryou";
+import { apiBase } from "@/lib/runtime-config";
 import { ApiError } from "@/lib/api";
 import { localApi, osWord, type ConsentView } from "@/lib/local-runs";
 
@@ -93,8 +97,8 @@ function Body({ view, busy, noGithub, onAnswer }: { view: ConsentView; busy: boo
   }
   if (noGithub) {
     return (
-      <Callout variant="warning" title="Link your GitHub account first" testId="consent-no-github" actions={<Link href="/foryou" className={buttonClass("primary", "sm")}>Link GitHub on For you</Link>}>
-        <p className="text-fg-secondary">CoderHelm opens your machine&rsquo;s pull requests with you as the author, so it needs to know who you are on GitHub. Link it, then come back to this page.</p>
+      <Callout variant="warning" title={`Link GitHub to allow ${view.machine_name}`} testId="consent-no-github" actions={<a href={githubLinkHref(apiBase())} className={buttonClass("primary", "sm")} data-testid="consent-link-github">Link GitHub</a>}>
+        <p className="text-fg-secondary">Allowing it {GITHUB_NEEDED.charAt(0).toLowerCase()}{GITHUB_NEEDED.slice(1)} Linking brings you back to this page.</p>
       </Callout>
     );
   }
