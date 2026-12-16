@@ -160,6 +160,12 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
     local: runLocal({ state: "moved_to_cloud", executor: "cloud", route_reason: "assignee_offline_waited", progress: progress(2, null, 14), rounds: [{ round: 1, kind: "continue", executor: "cloud", route_reason: "assignee_offline_waited", state: "working", started_at: iso(4) }] }),
     me: { machines: [machine({ state: "offline", last_seen: iso(14), running: [] }), LINUX] },
   },
+  "r09b-moved-signed-out": {
+    local: runLocal({ state: "moved_to_cloud", executor: "cloud", route_reason: "runner_not_ready", end_code: "R-CLAUDE-SIGNED-OUT", progress: progress(2, null, 14), rounds: [{ round: 1, kind: "continue", executor: "cloud", route_reason: "runner_not_ready", state: "working", started_at: iso(4) }] }),
+  },
+  "r09c-moved-secret-in-change": {
+    local: runLocal({ state: "moved_to_cloud", executor: "cloud", route_reason: "runner_not_ready", end_code: "R-SECRET-IN-CHANGE", progress: progress(3, null, 6), rounds: [{ round: 1, kind: "continue", executor: "cloud", route_reason: "runner_not_ready", state: "working", started_at: iso(2) }] }),
+  },
   "r12-blocked-command": { local: runLocal({ progress: [...progress(2, 3, 1), ev(40, 1, "blocked", { class: "network", tool: "Bash", first_word: "curl" })] }), run: { status: "failed" } },
   "r14-missing-toolchain": {
     local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-9) }),

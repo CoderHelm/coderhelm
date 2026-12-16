@@ -231,3 +231,10 @@ test("the end code reaches the run page's detail", () => {
   const d = detailFrom({ run_id: "run-1", executor: "cloud", route_reason: "runner_not_ready", state: "moved_to_cloud", round: 1, epoch: 2, progress: [{ seq: 1, at: at("15:16"), kind: "started", claude_version: "2.1.400", only_coderhelm_mcp: true }], gate: [], rounds: [], end_code: "R-CLAUDE-SIGNED-OUT", can_choose_local: false }, FACTS2, null, NOW);
   assert.equal(d.end_code, "R-CLAUDE-SIGNED-OUT");
 });
+
+test("a round that ended for a reason doesn't say the machine slept", () => {
+  const v = localRunView(base("moved_to_cloud", { moved_at: at("15:28"), tasks_done: 2, end_code: "R-CLAUDE-SIGNED-OUT" }));
+  assert.doesNotMatch(v.whyHere ?? "", /asleep/);
+  assert.match(v.whyHere ?? "", /Claude was signed out there/);
+  assert.notEqual(v.side?.machine, "asleep");
+});

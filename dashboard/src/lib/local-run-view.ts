@@ -419,9 +419,9 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         here: cloud(),
         outcome: { tone: "live", headline: `Moved to CoderHelm's cloud at ${d.moved_at ? clock(d.moved_at) : ""}`.trim(), why: endWhy(d.end_code, mac) ?? `${mac} stopped reporting for ${n} minutes, so the cloud picked up from task ${d.tasks_done}'s commit and the copy on the ${short} was deleted. Nothing was lost.`, who: "Nothing needed from you", actions: [{ id: "local", label: "Open on my machine", icon: "laptop" }], extras: [] },
         stages: [P(), C("now", `Tasks ${list(d, "local")} local, the rest in the cloud`, both), R(), PR()],
-        whyHere: `Assigned to ${who}. ${cap(pronoun(who))} ${short} was asleep for ${n} minutes.`,
+        whyHere: endShort(d.end_code) ? `Assigned to ${who}. It left ${pronoun(who)} ${short} because ${endShort(d.end_code)}.` : `Assigned to ${who}. ${cap(pronoun(who))} ${short} was asleep for ${n} minutes.`,
         progress: { ...prog("live", updated("CoderHelm cloud"), false) },
-        side: { ...base.side, machine: "asleep", why: `Assigned to you. Your ${short} slept for ${n} minutes, so it moved.` },
+        side: endShort(d.end_code) ? { ...base.side, why: `Assigned to you. It moved because ${endShort(d.end_code)}.` } : { ...base.side, machine: "asleep", why: `Assigned to you. Your ${short} slept for ${n} minutes, so it moved.` },
       };
     case "woke_after_move":
       return {
@@ -1114,6 +1114,26 @@ export function endWhy(code: string | undefined, mac: string): string | null {
     case "R-DENIALS": return `Claude kept needing something runs aren't allowed on ${mac}, so the cloud picked up from the last commit.`;
     case "R-UPLOAD-FAILED": return `${mac} couldn't upload the change, so the cloud picked up from the last commit.`;
     case "R-CLONE-403": return `${mac} couldn't read the repository on GitHub, so the cloud took the run.`;
+    default: return null;
+  }
+}
+
+/** The same reasons in a few words, for "Why here" and the side panel. */
+export function endShort(code: string | undefined): string | null {
+  switch (code) {
+    case "R-CLAUDE-SIGNED-OUT": return "Claude was signed out there";
+    case "R-CLAUDE-CHANGED": return "Claude Code changed version there";
+    case "R-CLAUDE-MISSING": return "Claude Code wasn't found there";
+    case "R-PRODUCTION-ENV": return "a local setting there looked like production";
+    case "R-SECRET-IN-CHANGE": return "the change held a value from its local files";
+    case "R-SANDBOX-UNAVAILABLE": return "Claude's sandbox couldn't start there";
+    case "R-DISK": return "it ran out of disk space";
+    case "R-RUNNER-RESTARTED": return "the CoderHelm app there restarted";
+    case "R-STALL": return "Claude made no progress for a while";
+    case "R-WALL-TIME": return "it reached the team's time limit";
+    case "R-DENIALS": return "Claude kept needing something runs aren't allowed";
+    case "R-UPLOAD-FAILED": return "the change couldn't be uploaded";
+    case "R-CLONE-403": return "it couldn't read the repository on GitHub";
     default: return null;
   }
 }
