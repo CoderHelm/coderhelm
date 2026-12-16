@@ -34,6 +34,7 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/machine": { label: "Your machine", description: "Run tickets given to CoderHelm in your own Claude Code, on your own machine: set it up, then see what runs there, its queue and its repos." },
   "/machine/settings": { label: "Machine settings", parent: "/machine", detail: true, description: "What your machine runs: your tickets, its repos, what happens when it's off, and the commands you allow." },
   "/machine/connect": { label: "Allow a machine", parent: "/machine", detail: true, description: "Allow a machine to run your tickets, after checking its code matches the one in your terminal." },
+  "/local-runs/connect": { label: "Allow a machine", parent: "/machine", detail: true, description: "The link coderhelm setup opens: the same page as Allow a machine." },
   "/navigator": { label: "Navigator", description: "Your team's sprint or board with where every ticket is, the order the work should happen in, what CoderHelm suggests and what is stuck." },
   "/prs": { label: "Pull requests", description: "Every open pull request in your repos, people's and CoderHelm's: whose turn it is, what each one needs next and from whom, and its path to merge." },
   "/prs/overview": { label: "Overview", parent: "/prs", tab: "Pull requests overview", description: "Where your org's pull requests wait, for whom, and whether that is usual: a summary, open work by age, each repo's health, review and CoderHelm's part." },
