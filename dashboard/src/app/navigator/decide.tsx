@@ -13,6 +13,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { runHref } from "@/lib/links";
 import { KIND_LOOK, shortRefs, since, type CourseItem, type CourseSuggestion } from "@/lib/navigator";
 import type { Decision, Next } from "@/lib/navigator-plan";
+import { verdictLabel, verdictTone } from "@/lib/readiness";
 import { placeWords, type GiveQueue, type QueueEntry } from "@/lib/give-all";
 import { EvidenceLines, itemLink, stuckWords, type Local, type Where } from "./parts";
 
@@ -62,6 +63,13 @@ export function Decisions({ rows, a }: { rows: Decision[]; a: DecisionActions })
       )}
     </div>
   );
+}
+
+/** A row's badge words, for a reason that joins another row of the same ticket. */
+export function rowLabel(r: Decision): string {
+  if (r.type === "stuck") return stuckWords(r.st.kind);
+  if (r.type === "suggestion") return KIND_LOOK[r.s.kind]?.label ?? r.s.kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  return "";
 }
 
 function Row({ r, a }: { r: Decision; a: DecisionActions }) {
@@ -156,7 +164,11 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
     ) : (
       r.s.text
     );
-    badge = { label: only && r.s.kind === "give_to_coderhelm" ? "CoderHelm can do it" : (look?.label ?? r.s.kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())), tone: plain };
+    // Readiness says it isn't ready: never "CoderHelm can do it", and its button opens the ticket.
+    const held = r.ready?.verdict && r.ready.verdict !== "ready" ? r.ready.verdict : null;
+    badge = held
+      ? { label: verdictLabel(held), tone: verdictTone(held) }
+      : { label: only && r.s.kind === "give_to_coderhelm" ? "CoderHelm can do it" : (look?.label ?? r.s.kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())), tone: plain };
     // The words name tickets by key: say which they are, when there are few.
     const named = r.s.keys.map((k) => a.byKey.get(k)).filter((i): i is CourseItem => !!i);
     if (only) meta = <span className="text-data">{only.key}</span>;
@@ -167,16 +179,24 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
         </Link>
       ));
     }
-    detail = r.s.why;
-    main = (
-      <button type="button" onClick={() => a.onAccept(r.s)} data-testid="navigator-accept" className={cls}>
-        {r.s.action.label}
-      </button>
-    );
+    detail = held && r.ready?.reasons[0] ? r.ready.reasons[0].text : r.s.why;
+    main =
+      held && only ? (
+        <Link href={itemLink(a.where, only.key)} scroll={false} onClick={(e) => a.onOpen(e.currentTarget, "")} data-testid="navigator-ready-open" className={cls}>
+          Open the ticket
+        </Link>
+      ) : (
+        <button type="button" onClick={() => a.onAccept(r.s)} data-testid="navigator-accept" className={cls}>
+          {r.s.action.label}
+        </button>
+      );
     for (const k of r.s.keys.slice(0, 3)) menu.push(openTicket(k));
     menu.push({ label: "Not now", note: "Hidden until something changes", onSelect: () => a.onDismiss(r.s) });
   }
 
+  // Other reasons about the same ticket, on this one row; their actions in the menu.
+  const also = r.type === "suggestion" || r.type === "stuck" ? (r.also ?? []) : [];
+  for (const x of also) if (x.s) menu.push({ label: x.s.action.label, onSelect: () => a.onAccept(x.s!) });
   const evidence = r.type === "suggestion" || r.type === "stuck" ? (s?.evidence ?? []) : [];
   const ids =
     r.type === "stuck"
@@ -197,6 +217,12 @@ function Row({ r, a }: { r: Decision; a: DecisionActions }) {
         <p className="mt-1 text-xs leading-5 text-fg-secondary text-pretty [overflow-wrap:anywhere]" data-testid="navigator-why">
           {detail}
         </p>
+        {also.map((x, i) => (
+          <p key={i} className="mt-1.5 text-xs leading-5 text-fg-secondary text-pretty [overflow-wrap:anywhere]" data-testid="navigator-also">
+            {x.label && <span className={`mr-2 rounded-sm border px-1.5 ${plain}`}>{x.label}</span>}
+            {shortRefs(x.text)}
+          </p>
+        ))}
         {evidence.length > 0 && (
           <details className="mt-1 text-xs text-fg-muted">
             <summary className={`inline-block cursor-pointer rounded underline underline-offset-4 hover:text-fg max-md:py-2 ${focusRing}`}>Why</summary>

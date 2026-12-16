@@ -454,6 +454,8 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
           </section>
           )}
 
+          <MachineNotes machine={m} />
+
           {others.length > 0 && (
           <section aria-labelledby="others-h" className={cardClass}>
             <h2 id="others-h" className="text-sm font-semibold text-fg">Other machines</h2>
@@ -597,4 +599,33 @@ function Outcome({ o }: { o: RecentRun["outcome"] }) {
     default:
       return <Pill tone="danger" label="Failed" icon="x" />;
   }
+}
+
+/** What the runner noticed about this machine that can stop an unattended run: the ones that can stop it first, then the ones worth knowing. Shown only when there is something. */
+function MachineNotes({ machine }: { machine: Machine }) {
+  const notes = [...(machine.notes ?? [])].filter((n) => n.line).sort((a, b) => Number(!!b.warn) - Number(!!a.warn));
+  if (!notes.length) return null;
+  const word = machine.os === "macos" ? "this Mac" : "this machine";
+  return (
+    <section aria-labelledby="notes-h" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-notes">
+      <div className="border-b border-line px-4 py-3">
+        <h2 id="notes-h" className="text-sm font-semibold text-fg">About {word}</h2>
+        <p className="mt-0.5 text-xs text-fg-muted">What can stop a run while you&rsquo;re away.</p>
+      </div>
+      <ul className="divide-y divide-line">
+        {notes.map((n) => (
+          <li key={n.kind} className="flex min-w-0 gap-3 px-4 py-3" data-testid={`machine-note-${n.kind}`}>
+            <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.warn ? "bg-warn" : "bg-line-strong"}`} />
+            <span className="min-w-0">
+              <span className="block text-sm text-fg [overflow-wrap:anywhere]">
+                {n.warn && <span className="sr-only">Needs a look: </span>}
+                {n.line}
+              </span>
+              {n.fix && <span className="mt-0.5 block text-xs text-fg-muted [overflow-wrap:anywhere]">{n.fix}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }

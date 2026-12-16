@@ -164,7 +164,39 @@ If your laptop is asleep or off when a ticket is ready, you choose what happens.
 
 Each machine has its own choice.
 
-If a machine stops reporting while it holds a run, the run moves to the cloud after the wait and the machine deletes its copy of that run's work. A machine that restarts in the middle of a run doesn't pick it up again: what was left goes to the cloud.
+A run saves its work to CoderHelm every 10 minutes while Claude works, and again the moment the machine wakes, without touching what Claude is doing. Whoever goes on with the run starts from the last save, so a sleep, a lost Wi-Fi or VPN connection, or a restart costs at most those minutes:
+
+- **Asleep or offline for a while.** Claude keeps working while the connection is down. When the machine is back within your wait, the run simply goes on. If the wait ran out, the cloud already took over from the last save, and the machine deletes its copy.
+- **A restart or a crash in the middle of a run.** When the runner starts again, it sends what the run had on disk first, then hands the round back. It doesn't pick the round up itself.
+- **Done, but no network to send it.** The finished work stays on the machine and goes up as soon as the network is back. A copy that couldn't be sent for 7 days is deleted.
+
+### While you work on the same machine
+
+![Your machine's settings: Keep this Mac awake while a run is going and Run Claude at lower priority, both on, under Pause on battery](/images/local-runs/sharing-the-machine.png)
+
+- **Keep this Mac awake while a run is going** (on by default) stops the Mac from sleeping while a run goes, only while it's plugged in. A closed lid still puts most MacBooks to sleep (macOS allows that only with an external display, or a system setting that needs an administrator); the run picks up when it wakes. On Linux it holds off idle sleep the same way.
+- **Run Claude at lower priority** (on by default) gives your own apps the processor first. Claude and every command it runs, tests and builds included, start at a lower priority, so a run never makes your editor slow. A run may take a little longer while you're busy.
+- A run works in its own copy of the repo and on its own branch, so your checkout and your branch are never touched. **Tickets at the same time** limits how many run at once.
+- If the disk drops under 1 GB during a run, the run stops after saving its work and the ticket goes on in the cloud.
+
+### About this Mac
+
+Your machine lists what the runner noticed that can stop a run while you're away, with what to do. A dot marks the ones that can stop a run:
+
+![About this Mac: an HTTPS proxy CoderHelm wasn't given, marked first, then the company certificate authority, Claude's sign-in in the keychain, unsigned run commits and keeping the Mac awake](/images/local-runs/about-this-mac.png)
+
+| What it says | What to do |
+| --- | --- |
+| Your shell uses an HTTPS proxy that CoderHelm wasn't given. | Runs pass it on to Claude. To make it the runner's own too: `coderhelm setup --proxy <url>` |
+| Runs trust your organization's own certificate authority. | Nothing, while the CA file still exists. |
+| This Mac is managed by your organization. | If CoderHelm stops after a restart, ask IT to allow its background item. |
+| CoderHelm's background item isn't running. | Turn it on in System Settings, General, Login Items, or run `coderhelm setup`. |
+| Claude's sign-in for runs is in your login keychain. | If macOS asks whether claude may use it, choose **Always Allow**. |
+| Runs read files from your Documents folder, which macOS guards. | Choose **Allow** when macOS asks, or keep the repo outside Documents, Desktop and Downloads. |
+| Your SSH keys need a passphrase. | Runs clone over HTTPS, so they aren't affected. |
+| You sign your own commits; commits a run makes aren't signed. | Nothing: a run never waits for Touch ID or a signing app. |
+
+The runner only looks: it never opens your keychain, never reads a key, and names a proxy by its host only.
 
 **Pause** on Your machine sends new tickets to the cloud until you resume. **Remove** disconnects the machine: anything running there moves to the cloud, and it deletes its repo copies the next time it connects.
 
@@ -460,6 +492,7 @@ Machines connecting, runs moving, blocked actions and policy changes are written
 | You can't read acme/web on GitHub. | Ask for access to the repo, or turn it off for this machine |
 | acme/web needs pnpm 9. | Install it, for example `corepack enable && corepack prepare pnpm@9 --activate` |
 | Less than 5 GB free. | Free some space on the disk |
+| The disk filled up during the run. | Free some space; the run saved its work first and goes on in the cloud |
 | Your team requires disk encryption. | Turn on FileVault (macOS) or your disk's encryption (Linux) |
 | The CoderHelm app on this machine keeps stopping. | `coderhelm diagnose` says why, and `coderhelm logs` shows its log; then `coderhelm update` |
 | The CoderHelm app on this machine needs an update. | It updates itself between runs, or now with `coderhelm update`. `coderhelm update --rollback` goes back to the version before |

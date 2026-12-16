@@ -75,6 +75,8 @@ export interface Machine {
   setup?: SetupInventory | null;
   /** Rules the runner suggests for the picked repos, to confirm (theirs only). */
   suggestions?: Suggestion[];
+  /** What the runner noticed that can stop an unattended run (proxy, CA, MDM, macOS dialogs), with what to do. Theirs only. */
+  notes?: MachineNote[];
 }
 
 /** A rule the runner suggests before the first run in a repo (`runner_api::asks::Suggestion`). */
@@ -120,6 +122,30 @@ export interface Ask {
   note?: string;
 }
 
+
+export type MachineNoteKind =
+  | "proxy_not_set_up"
+  | "proxy_set_up"
+  | "custom_ca"
+  | "managed"
+  | "login_item_off"
+  | "keychain_dialog"
+  | "privacy_folder"
+  | "ssh_passphrase"
+  | "commits_unsigned"
+  | "kept_awake";
+
+export interface MachineNote {
+  kind: MachineNoteKind;
+  detail?: string;
+  /** what it means, in one sentence */
+  line?: string;
+  /** what to do; empty when nothing */
+  fix?: string;
+  /** it can stop a run */
+  warn?: boolean;
+}
+
 export type FixChoice = "always" | "while_active" | "never";
 /** "Follow-ups on my runs": where the run started, any of my machines, or always the cloud. */
 export type FollowUps = "origin" | "any_machine" | "cloud";
@@ -156,6 +182,10 @@ export interface PersonSettings {
   local_review?: boolean;
   /** "Use my setup": device_id, then repo, to what runs may use. */
   setup?: Record<string, Record<string, RepoSetup>>;
+  /** "Keep this Mac awake while a run is going" (plugged in only); on unless turned off. */
+  keep_awake?: boolean;
+  /** Claude runs at a lower CPU priority so the person's own work stays quick; on unless turned off. */
+  low_priority?: boolean;
 }
 
 /** The team's data block of the local runs policy (`runner_api::data::DataPolicy`). */
