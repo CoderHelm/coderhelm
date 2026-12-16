@@ -503,6 +503,7 @@ export default function Home() {
       <Platform />
       <ShotSection id="pull-requests" />
       <ShotSection id="navigator" />
+      <ShotSection id="voyages" />
       <ShotSection id="rewards" />
       <ShotSection id="token-limits" />
       <HowItWorks />

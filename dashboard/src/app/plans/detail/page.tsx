@@ -24,6 +24,7 @@ import { CriteriaList } from "./criteria";
 import { SpecDocument, downloadOpenspec } from "./spec";
 import { PlanDetails, destinationWords } from "./details";
 import { SaveTemplateDialog } from "./template-dialog";
+import { NowAVoyage, TurnIntoVoyage, VoyageSuggestionCard } from "./voyage";
 
 // A plan page in the order a person needs it: the goal and one status line
 // with the main action; what needs them, each the exact ask; what done means
@@ -94,6 +95,7 @@ function PlanDetail() {
   const [writingSpec, setWritingSpec] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [turnOpen, setTurnOpen] = useState(false);
   // The spec is read while the plan is a draft, then folds below the work.
   const [specOpen, setSpecOpen] = useState<boolean | null>(null);
   const { toast } = useToast();
@@ -373,6 +375,19 @@ function PlanDetail() {
     );
   }
 
+  // Any plan can become a voyage; once it is one, the page says so and links to it instead.
+  const voyageId = plan.voyage_id ?? null;
+  const actionsRow = (
+    <>
+      {primary}
+      {!voyageId && (
+        <button type="button" onClick={() => setTurnOpen(true)} className={secondaryButton} data-testid="turn-into-voyage-action">
+          Turn into a voyage
+        </button>
+      )}
+    </>
+  );
+
   const more = [
     { label: "Save as template", onSelect: () => setTemplateOpen(true) },
     ...(openspec ? [{ label: "Download the spec", onSelect: () => downloadOpenspec(openspec) }] : []),
@@ -382,7 +397,7 @@ function PlanDetail() {
   return (
     <Page>
       <header className="min-w-0" data-testid="plan-header">
-        <PageHeader detail title={plan.title || "Untitled plan"} actions={primary} more={more} />
+        <PageHeader detail title={plan.title || "Untitled plan"} actions={actionsRow} more={more} />
         <ul className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted" aria-label="About this plan" data-testid="plan-summary">
           <li>
             <StatusText look={planStatusLook(state)} />
@@ -424,7 +439,17 @@ function PlanDetail() {
         {state === "stalled" && (
           <p className={`mt-3 text-xs ${TONES.waiting.text}`}>Nothing has moved on this plan for 3 days. Its open tasks are below.</p>
         )}
+        {voyageId ? (
+          <div className="mt-4">
+            <NowAVoyage voyageId={voyageId} />
+          </div>
+        ) : plan.voyage_suggestion ? (
+          <div className="mt-4">
+            <VoyageSuggestionCard plan={plan} onTurn={() => setTurnOpen(true)} />
+          </div>
+        ) : null}
       </header>
+      <TurnIntoVoyage plan={plan} open={turnOpen} onOpenChange={setTurnOpen} onAlready={(id) => setPlan((p) => (p ? { ...p, voyage_id: id } : p))} />
 
       <div className="mt-8 min-w-0 lg:grid lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-10">
         <SectionNav sections={sections} />

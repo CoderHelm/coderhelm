@@ -19,6 +19,7 @@ for (const width of widths) {
         "What the platform does",
         "Every open pull request, and whose turn it is",
         "Your sprint in order, and what is stuck",
+        "Projects too big for one run",
         "Rewards: more budget for what delivers",
         "You decide what it spends",
         "From ticket to pull request",
@@ -147,6 +148,18 @@ test("the Pull requests pictures keep their own height, and fade only where the 
     // Shown at the size the file has, never cropped to a fixed shape.
     expect(Math.abs(i.shown - i.attr), i.alt).toBeLessThan(0.02);
   }
+});
+
+test("Voyages is a section: three points, a voyage's page, and the docs link", async ({ page }) => {
+  await page.goto("/");
+  const s = page.locator("#voyages");
+  await expect(s.getByRole("heading", { level: 2, name: "Projects too big for one run" })).toBeVisible();
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(3);
+  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/voyages/");
+  const img = s.locator("img");
+  await expect(img).toHaveCount(1);
+  await img.scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
 
 test("Rewards is a major section: six points, the strategy board, and links to its page and docs", async ({ page }) => {

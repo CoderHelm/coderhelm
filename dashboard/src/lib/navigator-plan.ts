@@ -183,7 +183,9 @@ export function groupsOf(items: CourseItem[], doneRead = true): Group[] {
 export type Decision =
   | { id: string; type: "stuck"; st: Stuck; item: CourseItem | undefined; s: CourseSuggestion | undefined }
   | { id: string; type: "suggestion"; s: CourseSuggestion }
-  | { id: string; type: "plan"; count: number; total: number; forPeople: number; s: CourseSuggestion | undefined };
+  | { id: string; type: "plan"; count: number; total: number; forPeople: number; s: CourseSuggestion | undefined }
+  /** Give the tickets CoderHelm recommends (lib/give-all.ts): opens the list first. */
+  | { id: string; type: "give_all"; count: number; s?: undefined };
 
 /** Most urgent first: what a person holds up, then what is broken, then what only waits. */
 const STUCK_ORDER = ["needs_input", "checks_red", "merge_queue_failed", "run_stalled", "review_waiting", "approved_unmerged", "no_activity", "blocked_chain", "chain_at_risk"];

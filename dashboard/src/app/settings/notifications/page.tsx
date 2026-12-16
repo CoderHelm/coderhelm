@@ -72,7 +72,7 @@ export default function NotificationsPage() {
   return (
     <Page>
       <div className="mb-6">
-        <PageHeader title="Notifications" lead="One message per change, on the channels you pick. Approving and answering always open CoderHelm signed in; email never approves anything." />
+        <PageHeader title="Notifications" lead="Where and when CoderHelm tells you about your runs. A notification never approves anything: it opens CoderHelm, signed in." />
       </div>
 
       <div className="max-w-3xl space-y-10">

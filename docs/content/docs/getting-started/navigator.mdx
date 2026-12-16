@@ -3,7 +3,7 @@ title: Navigator
 description: CoderHelm as your team's project manager. Whether your sprint is on track, what needs a decision, what to start next, and where every ticket is.
 ---
 
-**Navigator** is in the menu right after For you. It reads your team's Jira sprint (or a kanban board) and your pull requests, runs and deploys, and answers three questions in order: is the sprint on track, what needs a decision, and what to start next. Every ticket is below that, by stage. Everyone on the team can read it. Members can change the order of work and act on suggestions.
+**Navigator** is in the menu right after For you. It reads your team's Jira sprint (or a kanban board) and your pull requests, runs and deploys, and answers three questions in order: is the sprint on track, what needs a decision, and what to start next. Every ticket is below that, by stage. Everyone on the team can read it. Members can change the order of work and act on suggestions. Work bigger than a sprint, such as a feature across repositories, is a [voyage](/getting-started/voyages): its items show here like any other ticket when they are in Jira, and its order rules are the same ones.
 
 The examples on this page use a made-up team: an online bookstore with the repositories `acme/web` and `acme/api`, a Jira project `ACME`, Dana Ortiz as the person reading the page, and Priya Raman and Marco Diaz as teammates.
 
@@ -136,6 +136,31 @@ While it waits, the ticket, its card on the board and For you say **Waiting for 
 With **Pause after the plan**, CoderHelm writes the plan when it starts, after the other ticket merges, so the plan is made against the code it builds on. It then waits for your OK before coding, as usual.
 
 An order rule added to a ticket CoderHelm has already started does not pause it, and the page says so.
+
+## Give the sprint to CoderHelm
+
+Once the order is set, you can give CoderHelm every ticket of yours in the sprint at once. Press **Give all to CoderHelm** beside **Full order**. It is there for members who can give tickets, and only one queue runs per sprint. Each ticket still has its own single **Give to CoderHelm** in its drawer.
+
+A side panel lists what it would give, in Navigator's order: the waves of the order rules first, then Jira priority. Nothing is given until you confirm.
+
+- **Recommended tickets are ticked.** Each row says in one line why it is or isn't recommended, for example "Clear plan and small scope", "3 similar tickets in acme/api merged cleanly before", "Better for a person: it asks which plan tier gets the feature", "Touches checkout code and its repository has no tests CoderHelm can run" or "Too vague: no acceptance criteria and a short description". The recommendation is read from what CoderHelm already knows: the ticket's plan and scope, what it touches on the app map, how CoderHelm's earlier runs in that repository went, and whether it is better for a person. No model is asked, so it uses no tokens. Untick or tick anything before you confirm.
+- **Where each one runs.** Your laptop or CoderHelm's cloud, by the same rule as any ticket you give ([Run on your machine](/run-on-your-machine)).
+- **What isn't given, and why:** already done, CoderHelm already has it, someone else has it (only a ticket's assignee can give it), it waits for an answer, or it has no repository CoderHelm can tell.
+- **How many at once.** One after the other is the default. Two at a time is the other choice.
+
+![The list before anything is given: two recommended tickets ticked and one not recommended, each with why, and where each runs](/images/navigator/navigator-give-all.png)
+
+One after the other is the same order rule you can add by hand: each ticket starts after the one before it merges. All of them are given at once, so they show as CoderHelm's in Jira, and each waits its turn. While they run, a strip at the top of Navigator says, for example, "0 of 3 done, running ACME-412, next ACME-415", and each ticket's card says its place, such as **Next in the queue**.
+
+- **A ticket that fails, or that someone stops or gives back,** doesn't hold the rest. CoderHelm moves on to the next one, and that ticket is flagged on its card and in the strip.
+- **Pause queue** stops new tickets from starting. What is running keeps going. **Resume queue** goes on.
+- **Stop queue** gives the tickets whose turn hasn't come back to you and removes the queue's order rules. What is running keeps going. To stop one of those, give it back from its ticket.
+- **When the team reaches a [token limit](/concepts/token-limits),** the queue pauses and the strip says which limit. It goes on by itself once the limit allows. It also pauses if the person who started it can no longer give tickets.
+- **Changes made elsewhere follow.** Because the order is made of ordinary order rules, a change from Chat or an AI tool's sprint tools is what CoderHelm holds to. A ticket that leaves the sprint is skipped.
+
+![The queue while it runs: what is done, what runs and what is next, with Pause queue and Stop queue, and each ticket's place under Start next](/images/navigator/navigator-give-all-running.png)
+
+When the order is set and there are recommended tickets nobody holds, **Needs a decision** also suggests it, for example "Give 5 recommended tickets to CoderHelm". **Review the list** opens the same panel. The audit log records who started a queue, which tickets it gave, and each pause and stop. Notifications are the ones every run sends.
 
 ## How CoderHelm knows what is deployed
 

@@ -8,7 +8,7 @@
         - link "Security":
           - /url: /settings/security/
   - heading "Notifications" [level=1]
-  - text: One message per change, on the channels you pick. Approving and answering always open CoderHelm signed in; email never approves anything.
+  - text: "Where and when CoderHelm tells you about your runs. A notification never approves anything: it opens CoderHelm, signed in."
   - region "Other emails":
     - heading "Other emails" [level=2]
     - text: Usage warnings

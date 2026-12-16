@@ -169,6 +169,7 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
     local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-9) }),
     me: { machines: [machine({ state: "not_ready", readiness: ["claude_signed_out"] }), LINUX] },
   },
+  "assigned-elsewhere": { local: runLocal({ state: undefined, executor: "cloud", route_reason: "assigned_by_other", assigned_by: "Sam Lee", progress: [], rounds: [{ round: 1, kind: "continue", executor: "cloud", route_reason: "assigned_by_other", state: "working", started_at: iso(6) }] }) },
   "r17-repo-not-allowed": { local: runLocal({ state: "moved_to_cloud", executor: "cloud", route_reason: "policy_denied", progress: [] }) },
   "r19-team-paused": { local: runLocal({ state: "moved_to_cloud", executor: "cloud", route_reason: "override_cloud", progress: progress(2, null, 2) }), me: { team: { policy_on: true, paused: true, paused_by: "Priya Nair", fallback_minutes: 10 } } },
   "r20-plan-limit": { local: runLocal({ state: "limit", resets_at: iso(-110), progress: [...progress(2, 3, 3), ev(50, 3, "limit", { status: "rejected", resets_at: iso(-110) })] }) },
@@ -217,6 +218,8 @@ export interface LocalDb {
   push?: boolean;
   /** The saved time zone ("" before the first visit). */
   timeZone?: string;
+  /** Each channel's last delivery, in place of the default answer. */
+  health?: Record<string, unknown>[];
 }
 
 /** Answers every API call the local runs pages make. `db` is live: a spec changes it to change the next answer. */
@@ -297,7 +300,9 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       return json(route, view);
     }
     if (p === "/api/local-runs/push/key") return json(route, db.push ? { available: true, public_key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } : { available: false });
+    if (p === "/api/local-runs/push/subscriptions" && method === "POST") return json(route, { id: "sub_1" });
     if (p === "/api/local-runs/notifications/health") {
+      if (db.health) return json(route, { channels: db.health });
       return json(route, {
         channels: [
           { channel: "desktop", target: "Dana's MacBook", state: "delivered", last_ok_what: "CoderHelm test notification", last_ok_at: iso(-31) },

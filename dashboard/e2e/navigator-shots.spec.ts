@@ -5,6 +5,7 @@ import { mockReadiness, ticket, V1 } from "./navigator-readiness-data";
 import { mockPlanned, NOW } from "./navigator-planned-data";
 import { hideDevOverlay } from "./needs-data";
 import type { Page } from "@playwright/test";
+import { hers, mockGiveAll, queueOf } from "./give-all-data";
 import { skipLanding } from "./needs-data";
 
 // Navigator, for the docs and coderhelm.com, from the same made up data as
@@ -37,12 +38,37 @@ test.describe("desktop", () => {
   };
 
   test("navigator: the forecast, what needs a decision, what to start next and every ticket", async ({ page }) => {
-    await openReady(page);
+    // Dana may give tickets: Give all to CoderHelm is beside the order; each ticket says whether it is ready.
+    const sent: Sent[] = [];
+    await openCourse(page, "scrum", { width: 1440, height: 2400 }, sent, { before: async (p) => { await mockGiveAll(p); await mockReadiness(p, sent, {}); } });
+    await expect(page.getByTestId("navigator-give-all")).toBeVisible();
     await expect(page.getByTestId("navigator-ready-summary")).toBeVisible();
     await expect(page.getByTestId("navigator-card").first()).toBeVisible();
     await page.getByTestId("navigator-unknowns").evaluate((el) => el.remove());
     const end = await bottomOf(page.getByTestId("navigator-board"));
     await capture(page, "navigator-board", undefined, end + 16);
+  });
+
+  test("navigator-give-all: the list, in Navigator's order, with what is recommended and why", async ({ page }) => {
+    await openCourse(page, "scrum", { width: 1440, height: 1000 }, [], { mutate: hers, before: (p) => mockGiveAll(p) });
+    await page.getByTestId("navigator-give-all").click();
+    const panel = page.getByTestId("give-all-panel");
+    await expect(panel.getByTestId("give-all-row")).toHaveCount(3);
+    await capture(page, "navigator-give-all");
+  });
+
+  test("navigator-give-all-running: the queue while it runs, with Pause and Stop", async ({ page }) => {
+    await openCourse(page, "scrum", { width: 1440, height: 2400 }, [], {
+      mutate: (d) => {
+        hers(d);
+        // The first one is at work: it has left Start next.
+        Object.assign(d.items.find((i) => i.key === "ACME-246")!, { stage: "building", run: { id: "run_246", state: "running", step: 2, steps_total: 6 }, status_line: "Writing the code, 2 of 6 steps" });
+      },
+      before: (p) => mockGiveAll(p, { queue: queueOf(["ACME-246", "ACME-244", "ACME-250"]) }),
+    });
+    await expect(page.getByTestId("give-all-strip")).toBeVisible();
+    await page.getByTestId("navigator-unknowns").evaluate((el) => el.remove());
+    await capture(page, "navigator-give-all-running", undefined, (await bottomOf(page.getByTestId("navigator-next"))) + 24);
   });
 
   test("navigator-planned: a sprint planned in Claude, with the moves that wait for Jira", async ({ page }) => {
