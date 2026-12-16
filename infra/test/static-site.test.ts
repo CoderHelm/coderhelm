@@ -13,7 +13,7 @@ import * as vm from "node:vm";
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { APP_MAP_FRAME_CSP, APP_MAP_FRAME_PATH, AppStack } from "../lib/app-stack";
-import { FrontendStack } from "../lib/frontend-stack";
+import { FrontendStack, RUNNER_INSTALL_SCRIPT } from "../lib/frontend-stack";
 import { DOCS_CSP, DocsStack, INSTALL_GUIDE_CSP, INSTALL_GUIDE_PATH, UNINSTALL_GUIDE_CSP, UNINSTALL_GUIDE_PATH, docsRedirects } from "../lib/docs-stack";
 import { ASSET_CACHE_CONTROL, PAGE_CACHE_CONTROL, SWEEP_CODE, pageRoutes } from "../lib/static-site";
 
@@ -206,9 +206,19 @@ test("site: Markdown for known pages, the 404 page for unknown ones, and the hos
   assert.equal(rewrite({ request: { uri: "/", headers: md } }).uri, "/index.md");
   assert.equal(rewrite({ request: { uri: "/support/ticket/", headers: md } }).uri, "/support/ticket.md");
   assert.equal(rewrite({ request: { uri: "/nope/", headers: md } }).uri, "/errors/404.html");
-  // coderhelm.com/install is the runner's install script, whatever Accept says.
-  assert.equal(rewrite({ request: { uri: "/install", headers: {} } }).uri, "/install.sh");
-  assert.equal(rewrite({ request: { uri: "/install/", headers: md } }).uri, "/install.sh");
+  // coderhelm.com/install redirects to the platform's own install script,
+  // whatever Accept says: there is no copy on the site to go stale.
+  for (const uri of ["/install", "/install/", "/install.sh"]) {
+    for (const headers of [{}, md]) {
+      const r = rewrite({ request: { uri, headers } });
+      assert.equal(r.statusCode, 302, uri);
+      assert.equal(r.headers.location.value, RUNNER_INSTALL_SCRIPT);
+    }
+  }
+  assert.equal(
+    RUNNER_INSTALL_SCRIPT,
+    "https://raw.githubusercontent.com/CoderHelm/coderhelm-platform/main/scripts/runner/install.sh",
+  );
   const redirect = rewrite({ request: { uri: "/x", headers: { host: { value: "www.coderhelm.ai" } } } });
   assert.equal(redirect.statusCode, 301);
 });

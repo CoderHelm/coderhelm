@@ -28,20 +28,6 @@ jobs:
       # main has no PR and passes. The Public text guard workflow reruns it
       # when the PR's text is edited. Title and body come from the event
       # file, never from a script.
-      # coderhelm.com/install serves a copy of coderhelm-platform's
-      # scripts/runner/install.sh (src/app/install.sh/route.ts). A stale copy
-      # once kept a PATH fix from people for hours, so the copy must equal
-      # the platform's main. Refresh it with the command in route.ts.
-      - name: Install script matches the platform
-        run: |
-          curl -fsSL --retry 3 \
-            "https://raw.githubusercontent.com/CoderHelm/coderhelm-platform/main/scripts/runner/install.sh" \
-            -o /tmp/platform-install.sh
-          if ! cmp -s /tmp/platform-install.sh src/content/runner-install.sh; then
-            echo "::error file=src/content/runner-install.sh::coderhelm.com/install is out of date with coderhelm-platform main. Refresh it with the command in src/app/install.sh/route.ts."
-            diff -u src/content/runner-install.sh /tmp/platform-install.sh | head -40
-            exit 1
-          fi
       - name: Public text guard
         run: |
           python3 -m unittest discover -s .github/scripts -p test_text_guard.py
