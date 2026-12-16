@@ -4,13 +4,17 @@
 // numbered steps, one big command with OS tabs, the Homebrew and Claude Code
 // ways, and a status line that flips from "Waiting for your Mac" to
 // "Connected" in place, with no animation. The ping on the waiting dot is the
-// page's only motion, and it stops with reduced motion.
+// page's only motion, and it stops with reduced motion. Installing needs no
+// GitHub link; only step 2, Allow, does, so that step says so where it applies.
 
 import { useState, type ReactNode } from "react";
-import { BoxIcon, CheckIcon, CloudIcon, FolderIcon, GaugeIcon, GlobeIcon, LaptopIcon, LockIcon, PlayIcon, TerminalIcon } from "../icons";
-import { buttonClass, focusRing } from "../ui";
+import { BoxIcon, CheckIcon, ChevronRightIcon, CloudIcon, FolderIcon, GlobeIcon, LaptopIcon, LockIcon, PlayIcon, TerminalIcon } from "../icons";
+import { buttonClass, focusRing, linkButton } from "../ui";
 import { installCommands, type Os } from "@/lib/local-runs";
 import { CopyLine, Ico, LiveDot, Pill, WhereChip } from "./parts";
+
+/** What step 2 says while GitHub isn't linked, on this page and on the allow page. */
+export const GITHUB_NEEDED = "Needs your GitHub account linked, so pull requests name you as the author.";
 
 type Tab = "macos" | "linux" | "wsl";
 const TABS: { value: Tab; label: string }[] = [
@@ -22,6 +26,7 @@ const TABS: { value: Tab; label: string }[] = [
 export function InstallHero({
   command,
   connected,
+  github,
   onOpen,
   os = "macos",
 }: {
@@ -29,6 +34,8 @@ export function InstallHero({
   command: string;
   /** Set once a machine has connected: the status line says so and every step is done. */
   connected: { name: string; claude: string; mac?: boolean } | null;
+  /** Whether the person's GitHub account is linked, and where Link GitHub goes (it comes back here). */
+  github: { linked: boolean; href: string };
   /** Opens the control centre once connected. */
   onOpen?: () => void;
   os?: Os;
@@ -36,19 +43,18 @@ export function InstallHero({
   const [tab, setTab] = useState<Tab>(os === "linux" ? "linux" : os === "wsl" ? "wsl" : "macos");
   const cmds = installCommands(command);
   const word = tab === "macos" ? "Mac" : "machine";
+  // Allow is the only step that needs GitHub: the server refuses it without the link.
+  const needsGithub = !connected && !github.linked;
   const steps: { n: number; title: string; sub: string; state: "done" | "now" | "next" }[] = [
     { n: 1, title: "Install", sub: "One line in your terminal", state: connected ? "done" : "now" },
-    { n: 2, title: "Allow", sub: "One click in your browser, and one Claude sign in", state: connected ? "done" : "next" },
+    { n: 2, title: "Allow", sub: needsGithub ? GITHUB_NEEDED : "One click in your browser, and one Claude sign in", state: connected ? "done" : "next" },
     { n: 3, title: "Done", sub: "Give it a ticket", state: connected ? "now" : "next" },
   ];
   return (
     <section aria-labelledby="install-title" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="install-hero">
       <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 p-5 sm:p-10">
-          <p className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-            <span className="rounded-sm border border-accent-line bg-accent-soft px-1.5 text-xs font-medium text-accent-strong">New</span>
-            About 2 minutes
-          </p>
+          <p className="text-xs text-fg-muted">About 2 minutes</p>
           <h2 id="install-title" className="mt-3 text-xl font-semibold text-fg-strong">Your tickets, coded by your own Claude, on your machine</h2>
           <p className="mt-2 max-w-prose text-sm text-fg-secondary">
             Give a ticket to CoderHelm and it runs in Claude Code on your laptop, on your Claude account. CoderHelm still plans it, checks the work and opens the pull request with you as the author.
@@ -61,6 +67,7 @@ export function InstallHero({
                 className={`flex min-w-0 items-start gap-3 rounded-lg border px-4 py-4 ${s.state === "now" ? "border-line-emphasis bg-raised" : "border-line bg-surface"}`}
                 data-testid={`setup-step-${s.n}`}
                 data-state={s.state}
+                data-github={s.n === 2 && !connected ? (github.linked ? "linked" : "needed") : undefined}
               >
                 <span
                   aria-hidden="true"
@@ -73,7 +80,18 @@ export function InstallHero({
                 <span className="min-w-0">
                   <span className="sr-only">{s.state === "done" ? "Done: " : s.state === "now" ? "Now: " : "Next: "}</span>
                   <span className="block text-sm font-medium text-fg">{s.title}</span>
-                  <span className="mt-0.5 block text-xs text-fg-muted">{s.sub}</span>
+                  <span className={`mt-0.5 block text-xs ${s.n === 2 && needsGithub ? "text-fg-secondary" : "text-fg-muted"}`}>{s.sub}</span>
+                  {s.n === 2 && needsGithub && (
+                    <a href={github.href} className={`${linkButton} mt-1.5 inline-block text-xs`} data-testid="step-link-github">
+                      Link GitHub
+                    </a>
+                  )}
+                  {s.n === 2 && !connected && github.linked && (
+                    <span className="mt-1.5 flex items-center gap-1 text-xs text-good" data-testid="step-github-linked">
+                      <Ico size="h-3 w-3"><CheckIcon /></Ico>
+                      GitHub linked
+                    </span>
+                  )}
                 </span>
               </li>
             ))}
@@ -136,7 +154,14 @@ export function InstallHero({
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-info-solid" />
                 </span>
                 <span className="text-sm font-medium text-fg">Waiting for your {word}…</span>
-                <span className="text-xs text-fg-muted">This flips by itself the moment it connects.</span>
+                {needsGithub ? (
+                  <span className="min-w-0 text-xs text-fg-secondary" data-testid="waiting-github">
+                    Allowing it in your browser needs your GitHub account linked, so pull requests name you as the author.{" "}
+                    <a href={github.href} className={`${linkButton} text-xs`}>Link GitHub</a>
+                  </span>
+                ) : (
+                  <span className="text-xs text-fg-muted">This flips by itself the moment it connects.</span>
+                )}
               </>
             )}
           </div>
@@ -188,7 +213,6 @@ function Preview() {
 const GETS: { icon: ReactNode; title: string; sub: string }[] = [
   { icon: <TerminalIcon />, title: "Your real toolchain", sub: "Your installed tools and warm caches." },
   { icon: <BoxIcon />, title: "Failed CI checks", sub: "Run the way the job runs them, on your own toolchain." },
-  { icon: <GaugeIcon />, title: "Your Claude plan", sub: "Your own plan's tokens, not the team's." },
   { icon: <GlobeIcon />, title: "Your company network", sub: "Internal hosts your team allows, such as a private registry." },
 ];
 
@@ -231,6 +255,116 @@ export function GoodToKnow({ minutes }: { minutes: number | undefined }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+type Cmd = { cmd: string; does: string };
+const COMMANDS: { title: string; cmds: Cmd[]; note?: string }[] = [
+  {
+    title: "See what's running",
+    cmds: [
+      { cmd: "coderhelm runs", does: "What runs here, what waits for your yes, and what ran lately." },
+      { cmd: "coderhelm watch", does: "Every run here, live, until you press Ctrl-C." },
+    ],
+  },
+  {
+    title: "See a run's log",
+    cmds: [
+      { cmd: "coderhelm logs <ticket>", does: "That run's log, followed live while it runs." },
+      { cmd: "coderhelm logs <ticket> --full", does: "Claude's raw output. It stays on your laptop." },
+    ],
+  },
+  {
+    title: "Status and control",
+    cmds: [
+      { cmd: "coderhelm status", does: "What it runs now, and whether each repo is ready." },
+      { cmd: "coderhelm pause", does: "New tickets go to CoderHelm's cloud until you resume." },
+      { cmd: "coderhelm resume", does: "Takes tickets again." },
+      { cmd: "coderhelm start <ticket>", does: "Says yes to a ticket waiting for you, when you ask before each start." },
+      { cmd: "coderhelm diagnose", does: "When something's wrong: a problem report, shown in full before anything is sent." },
+      { cmd: "coderhelm update", does: "Checks for a verified update and applies it now." },
+    ],
+  },
+  {
+    title: "From Claude Code",
+    cmds: [{ cmd: "/coderhelm:runs", does: "The same list in a Claude Code session, and a run's log when you name its ticket." }],
+  },
+  {
+    title: "From the browser",
+    cmds: [],
+    note: "Each run has its own page with its progress and log. Click a desktop notification to open it.",
+  },
+];
+
+function CommandList() {
+  return (
+    <div className="grid gap-x-6 gap-y-5 lg:grid-flow-dense lg:grid-cols-2 lg:content-start">
+      {COMMANDS.map((g) => (
+        // Status and control is the longest group: on a wide screen it takes the
+        // right column by itself, the others stack on the left, in reading order.
+        <div key={g.title} className={`min-w-0 ${g.cmds.length > 3 ? "lg:col-start-2 lg:row-span-4 lg:row-start-1" : "lg:col-start-1"}`}>
+          <h3 className="text-xs font-medium text-fg-secondary">{g.title}</h3>
+          {g.note && <p className="mt-2 text-xs text-fg-secondary">{g.note}</p>}
+          {g.cmds.length > 0 && (
+            <ul className="mt-2 space-y-3">
+              {g.cmds.map((c) => (
+                <li key={c.cmd} className="min-w-0" data-testid="machine-command">
+                  <CopyLine command={c.cmd} />
+                  <p className="mt-1 text-xs text-fg-muted">{c.does}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * How to see and control what runs on your own computer: the runner's real
+ * commands, each with a copy button. Open once a machine is connected; before
+ * that, collapsed under "After you install".
+ */
+export function OnYourMachine({ connected }: { connected: boolean }) {
+  const [open, setOpen] = useState(false);
+  const lead = "Run these in a terminal on the machine. They read only the runner there.";
+  if (connected) {
+    return (
+      <section aria-labelledby="mine-h" className="min-w-0 rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="machine-commands" data-open="true">
+        <h2 id="mine-h" className="text-sm font-semibold text-fg">On your machine</h2>
+        <p className="mt-1 text-xs text-fg-muted">{lead}</p>
+        <div className="mt-4">
+          <CommandList />
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section className="min-w-0 rounded-lg border border-line bg-surface" data-testid="machine-commands" data-open={open ? "true" : "false"}>
+      <h2 className="m-0">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="mine-body"
+          onClick={() => setOpen((o) => !o)}
+          data-testid="machine-commands-toggle"
+          className={`flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-4 py-3 text-left sm:px-5 ${focusRing}`}
+        >
+          <span aria-hidden="true" className={`shrink-0 text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
+            <ChevronRightIcon />
+          </span>
+          <span className="text-sm font-semibold text-fg">On your machine</span>
+          <span className="text-xs font-normal text-fg-muted">After you install: see what runs, read its logs and control it</span>
+        </button>
+      </h2>
+      {open && (
+        <div id="mine-body" className="border-t border-line px-4 pb-5 pt-4 sm:px-5">
+          <p className="mb-4 text-xs text-fg-muted">{lead}</p>
+          <CommandList />
+        </div>
+      )}
     </section>
   );
 }

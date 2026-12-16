@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Callout } from "@/components/callout";
 import { EmptyState } from "@/components/empty-state";
 import { LaptopIcon, PauseIcon, CloudIcon, MergeIcon, XIcon, PullRequestIcon } from "@/components/icons";
-import { GoodToKnow, InstallHero, PhoneSetup, WhatYouGet } from "@/components/local/install";
+import { GoodToKnow, InstallHero, OnYourMachine, PhoneSetup, WhatYouGet } from "@/components/local/install";
 import { CopyLine, Ico, LiveDot, MachinePill, Pill, Segments, Stat } from "@/components/local/parts";
 import { Time } from "@/components/list/time";
 import { Page, PageHeader, cardClass } from "@/components/page";
@@ -26,6 +26,8 @@ import { usePhone } from "@/hooks/use-phone";
 import { PhonePush } from "@/components/local/phone-push";
 import { api } from "@/lib/api";
 import { can } from "@/lib/capabilities";
+import { githubLinkHref } from "@/lib/foryou";
+import { apiBase } from "@/lib/runtime-config";
 import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, shortMachine, type Fallback, type Machine, type Me, type RecentRun } from "@/lib/local-runs";
 
 const POLL_MS = 3000;
@@ -157,13 +159,9 @@ export default function MachinePage() {
       <Page testId="machine-page">
         {header}
         <div className="mt-6 space-y-6">
-          {!me.github_linked && (
-            <Callout variant="warning" title="Link your GitHub account first" actions={<Link href="/foryou" className={buttonClass("secondary", "sm")}>Link GitHub on For you</Link>}>
-              <p className="text-fg-secondary">A machine can only be allowed by someone CoderHelm knows on GitHub, so its pull requests name you as the author.</p>
-            </Callout>
-          )}
           <InstallHero
             command={me.install_command}
+            github={{ linked: me.github_linked, href: githubLinkHref(apiBase()) }}
             connected={justConnected ? { name: justConnected.machine_name, mac: justConnected.os === "macos", claude: [justConnected.claude_version && `Claude Code ${justConnected.claude_version}`, authWord(justConnected.auth)].filter(Boolean).join(", ") } : null}
             onOpen={() => {
               setJustConnected(null);
@@ -177,6 +175,7 @@ export default function MachinePage() {
             <WhatYouGet />
             <GoodToKnow minutes={me.team.fallback_minutes} />
           </div>
+          <OnYourMachine connected={!!justConnected} />
         </div>
       </Page>
     );
@@ -458,6 +457,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
           <WhenOff me={me} machine={m} onChanged={onChanged} />
         </div>
       </div>
+      <OnYourMachine connected />
     </div>
   );
 }
@@ -545,7 +545,7 @@ function FixState({ machine: m, fallback }: { machine: Machine; fallback?: numbe
         </div>
       ) : code === "no_github_link" ? (
         <div className="pt-2">
-          <Link href="/foryou" className={buttonClass("secondary", "sm")}>Link GitHub on For you</Link>
+          <a href={githubLinkHref(apiBase())} className={buttonClass("secondary", "sm")}>Link GitHub</a>
         </div>
       ) : null}
     </Callout>

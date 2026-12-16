@@ -30,6 +30,62 @@ test("install: the status line flips from waiting to connected by itself", async
   await expect(page.getByTestId("control-centre")).toBeVisible();
 });
 
+test("install without GitHub linked: no warning up top, step 2 and the waiting line say what Allow needs, with Link GitHub", async ({ page }) => {
+  await mockLocal(page, { me: me({ machines: [], queue: [], recent: [], stats: null, github_linked: false }) });
+  await page.goto("/machine");
+  await expect(page.getByTestId("install-hero")).toBeVisible();
+  // Installing works without GitHub: nothing warns before the steps, and no "New" badge.
+  await expect(page.getByText("Link your GitHub account first")).toHaveCount(0);
+  await expect(page.getByTestId("install-hero").getByText("New", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("setup-step-1")).toHaveAttribute("data-state", "now");
+  const allow = page.getByTestId("setup-step-2");
+  await expect(allow).toHaveAttribute("data-github", "needed");
+  await expect(allow).toContainText("Needs your GitHub account linked, so pull requests name you as the author.");
+  // Link GitHub goes straight to the personal link flow and comes back to this page.
+  await expect(page.getByTestId("step-link-github")).toHaveAttribute("href", /\/auth\/github\?purpose=user_link&return_to=%2Fmachine/);
+  await expect(page.getByTestId("waiting-github")).toContainText("Allowing it in your browser needs your GitHub account linked, so pull requests name you as the author.");
+  // What runs on the machine: collapsed until it's installed, the real commands inside.
+  const cmds = page.getByTestId("machine-commands");
+  await expect(cmds).toHaveAttribute("data-open", "false");
+  await expect(cmds.getByTestId("machine-commands-toggle")).toHaveAttribute("aria-expanded", "false");
+  await expect(cmds.getByTitle("coderhelm watch", { exact: true })).toHaveCount(0);
+  await cmds.getByTestId("machine-commands-toggle").click();
+  await expect(cmds).toHaveAttribute("data-open", "true");
+  await expect(cmds.getByTestId("machine-command")).toHaveCount(11);
+  await expect(cmds).toContainText("coderhelm logs <ticket> --full");
+});
+
+test("install with GitHub linked: step 2 is ready, no GitHub note anywhere", async ({ page }) => {
+  const db = await mockLocal(page, { me: me({ machines: [], queue: [], recent: [], stats: null }) });
+  await page.goto("/machine");
+  const allow = page.getByTestId("setup-step-2");
+  await expect(allow).toHaveAttribute("data-github", "linked");
+  await expect(page.getByTestId("step-github-linked")).toHaveText("GitHub linked");
+  await expect(allow).toContainText("One click in your browser, and one Claude sign in");
+  await expect(page.getByTestId("step-link-github")).toHaveCount(0);
+  await expect(page.getByTestId("waiting-github")).toHaveCount(0);
+  await expect(page.getByTestId("machine-status")).toContainText("This flips by itself the moment it connects.");
+  // Connected: every step done, and the commands open.
+  db.me = me();
+  await expect(page.getByTestId("machine-status")).toHaveAttribute("data-state", "connected", { timeout: 10_000 });
+  await expect(page.getByTestId("setup-step-2")).toHaveAttribute("data-state", "done");
+  await expect(page.getByTestId("machine-commands")).toHaveAttribute("data-open", "true");
+  await page.getByTestId("open-machine").click();
+  const cmds = page.getByTestId("control-centre").getByTestId("machine-commands");
+  await expect(cmds).toHaveAttribute("data-open", "true");
+  for (const c of ["coderhelm runs", "coderhelm watch", "coderhelm logs <ticket>", "coderhelm status", "coderhelm pause", "coderhelm resume", "coderhelm start <ticket>", "coderhelm diagnose", "coderhelm update", "/coderhelm:runs"]) {
+    await expect(cmds.getByTitle(c, { exact: true })).toBeVisible();
+  }
+  await expect(cmds).toContainText("Click a desktop notification to open it.");
+});
+
+test("consent without GitHub linked: says what Allow needs, with Link GitHub back to this page", async ({ page }) => {
+  await mockLocal(page, { me: me({ github_linked: false }) });
+  await page.goto("/machine/connect?request=req_1");
+  await expect(page.getByTestId("consent-no-github")).toContainText("Allowing it needs your GitHub account linked, so pull requests name you as the author.");
+  await expect(page.getByTestId("consent-link-github")).toHaveAttribute("href", /return_to=%2Fmachine%2Fconnect(%2F)?%3Frequest%3Dreq_1/);
+});
+
 test("control centre: when your laptop is off is a choice, the default first, changed in one click", async ({ page }) => {
   const db = await mockLocal(page);
   await page.goto("/machine");

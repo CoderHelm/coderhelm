@@ -84,11 +84,15 @@ const CAPABILITIES = [
   { key: "people", label: "Invite people, resend or revoke any pending invite, link GitHub accounts, and change or remove members and viewers", min_role: "admin" },
   { key: "roles", label: "Create, edit and delete custom roles, give people a custom role, and see the log of role changes", min_role: "admin" },
   { key: "repos", label: "Manage repositories: sync, turn on, roles, code graph and infrastructure scans", min_role: "admin" },
-  { key: "manage_admins", label: "Make someone an admin or owner, and change or remove admins and owners", min_role: "owner" },
+  { key: "manage_admins", label: "Make someone an admin, and change or remove other admins", min_role: "admin" },
+  { key: "manage_owners", label: "Make someone an owner, and change or remove owners", min_role: "owner" },
   { key: "budget", label: "Set the monthly budget", min_role: "owner" },
 ];
 const LEVEL: Record<string, number> = { viewer: 0, member: 1, billing: 2, admin: 3, owner: 4 };
-const canManage = (actor: string, target: string) => LEVEL[actor] >= 4 || (LEVEL[actor] >= 3 && LEVEL[target] <= 2);
+// Like the gateway: admins manage everyone but owners, other admins included.
+const canManage = (actor: string, target: string) => LEVEL[actor] >= 4 || (LEVEL[actor] >= 3 && LEVEL[target] <= 3);
+const refusal = (actor: string, role: string) =>
+  LEVEL[actor] < 3 ? "Only admins and owners change roles." : role === "owner" ? "Only an owner can make someone an owner." : "Your role can't give this one.";
 
 interface CustomRole {
   id: string;
@@ -117,7 +121,7 @@ interface Backend {
 
 // The gateway's rules for custom roles, as the mock answers them.
 const BASELINE = ["view", "view_team"];
-const NEVER_CUSTOM = (key: string) => CAPABILITIES.find((c) => c.key === key)?.min_role === "owner" || key === "roles";
+const NEVER_CUSTOM = (key: string) => CAPABILITIES.find((c) => c.key === key)?.min_role === "owner" || key === "roles" || key === "manage_admins";
 const holds = (role: string) => CAPABILITIES.filter((c) => LEVEL[c.min_role] <= (LEVEL[role] ?? 0)).map((c) => c.key);
 const template = (role: string) => holds(role).filter((k) => !NEVER_CUSTOM(k));
 
@@ -178,6 +182,11 @@ async function mockApi(page: Page, selfRole = "admin", init: Partial<Backend> = 
         ],
         can_manage_invites: LEVEL[selfRole] >= 3,
         can_manage_roles: manages(),
+        // Like the gateway (permissions::grant_refusal): every role you can't give, and why.
+        role_reasons: Object.fromEntries(
+          ROLES.filter((r) => r.assignable && !canManage(selfRole, r.key)).map((r) => [r.key, refusal(selfRole, r.key)]),
+        ),
+        owners: db.members.filter((x) => x.role === "owner" && x.status === "active").map((x) => x.name ?? x.email ?? x.user_id),
       });
     }
     if (p === "/api/roles" && method === "GET") {
@@ -259,6 +268,12 @@ async function mockApi(page: Page, selfRole = "admin", init: Partial<Backend> = 
       if (m[2] === "role") {
         const next = String(body?.role);
         if (next.startsWith("custom:") && !manages()) return json(route, { error: "Only admins and owners can give someone a custom role." }, 403);
+        if (target.is_self) return json(route, { error: "You can't change your own role. Ask another owner." }, 400);
+        if (!next.startsWith("custom:") && (!canManage(selfRole, target.role) || !canManage(selfRole, next))) {
+          return json(route, { error: "Only an owner can make someone an owner." }, 403);
+        }
+        // Built-in roles given are logged here; the custom-role tests keep their own log.
+        if (!next.startsWith("custom:")) db.changes.unshift({ at: new Date().toISOString(), actor: self?.email ?? "", action: "assigned", role_id: next, role_name: next, detail: `${target.email}: ${target.role} to ${next}` });
         target.role = next;
         return json(route, { status: "updated", role: target.role });
       }
@@ -268,7 +283,7 @@ async function mockApi(page: Page, selfRole = "admin", init: Partial<Backend> = 
         return json(route, { error: "Only admins and owners can do that." }, 403);
       }
       if (method === "DELETE" && target.status !== "invited" && !canManage(selfRole, target.role)) {
-        return json(route, { error: "Only an owner can remove an admin or owner." }, 403);
+        return json(route, { error: "Only an owner can remove an owner." }, 403);
       }
       if (m[2] === "resend") {
         if (target.status !== "invited") return json(route, { error: "They've already joined; there's no invite to resend." }, 400);
@@ -333,9 +348,9 @@ test("admin sees one row per person, GitHub logins, statuses and the permissions
   // Admins can't touch owners or other admins, nor their own row.
   await expect(row(page, "Olivia Owner").getByRole("combobox")).toHaveCount(0);
   await expect(row(page, "Alex Admin").getByRole("combobox")).toHaveCount(0);
-  // Admins can grant viewer/member only.
+  // Admins give viewer and member; admin and owner are listed but can't be picked.
   const select = row(page, "Sam Rivera").getByRole("combobox", { name: "Role for Sam Rivera" });
-  expect(await selectLabels(select)).toEqual(["Viewer", "Member"]);
+  expect(await selectLabels(select)).toEqual(["Viewer", "Member", "Admin", "Owner"]);
   // Pending invites have their own section.
   const invites = page.getByRole("list", { name: /Pending invites/ });
   await expect(invites.getByText("new.hire@example.com")).toBeVisible();
@@ -416,11 +431,81 @@ test("an owner can make admins and owners, but the last owner's role is locked",
   await expect(row(page, "Olivia Owner").getByRole("button", { name: /More actions/ })).toHaveCount(0);
 });
 
+test("the owner makes a member an admin, sees it saved, and makes them a member again", async ({ page }) => {
+  const db = await mockApi(page, "owner");
+  await page.goto("/settings/team");
+  const select = row(page, "Sam Rivera").getByRole("combobox", { name: "Role for Sam Rivera" });
+  expect(await selectLabels(select)).toEqual(["Viewer", "Member", "Admin", "Owner"]);
+  await pickOption(select, "admin");
+  await expect(page.getByRole("heading", { name: "Make Sam Rivera an Admin?" })).toBeVisible();
+  await page.getByRole("button", { name: "Make Admin" }).click();
+  await expect(page.getByText("Sam Rivera is now an Admin")).toBeVisible();
+  expect(db.calls.find((c) => c.method === "PUT")).toMatchObject({ path: "/api/users/u-sam/role", body: { role: "admin" } });
+  // Saved: a reload reads it back from the server, and the role log has it.
+  await page.reload();
+  await expectSelectValue(row(page, "Sam Rivera").getByRole("combobox", { name: "Role for Sam Rivera" }), "admin");
+  expect(db.members.find((m) => m.user_id === "u-sam")?.role).toBe("admin");
+  expect(db.changes[0]).toMatchObject({ action: "assigned", detail: "sam.rivera@example.com: member to admin" });
+  // The Owner choice says how to hand the team over.
+  await row(page, "Sam Rivera").getByRole("combobox").click();
+  await expect(page.getByRole("option", { name: /Owner/ })).toContainText("To hand the team over, make them an owner");
+  await page.screenshot({ path: path.join(SHOTS_DIR, "team-owner-role-menu-1280.png") });
+  await page.keyboard.press("Escape");
+  // And back again.
+  await pickOption(row(page, "Sam Rivera").getByRole("combobox"), "member");
+  await page.getByRole("button", { name: "Make Member" }).click();
+  await expect(page.getByText("Sam Rivera is now a Member")).toBeVisible();
+  expect(db.members.find((m) => m.user_id === "u-sam")?.role).toBe("member");
+});
+
+test("an admin makes a member an admin and demotes another admin; Owner stays the owner's, with the reason", async ({ page }) => {
+  const db = await mockApi(page, "admin");
+  await page.goto("/settings/team");
+  const select = () => row(page, "Sam Rivera").getByRole("combobox", { name: "Role for Sam Rivera" });
+  await select().click();
+  const owner = page.getByRole("option", { name: /^Owner/ });
+  await expect(page.getByRole("option", { name: /^Admin/ })).not.toHaveAttribute("aria-disabled", "true");
+  await expect(owner).toHaveAttribute("aria-disabled", "true");
+  await expect(owner).toContainText("Only an owner can make someone an owner. Ask Olivia Owner.");
+  await page.screenshot({ path: path.join(SHOTS_DIR, "team-admin-role-menu-1280.png") });
+  // Picking Owner does nothing: no question, no request.
+  await owner.click({ force: true });
+  await expect(page.getByRole("heading", { name: /Make Sam Rivera/ })).toHaveCount(0);
+  expect(db.calls.some((c) => c.method === "PUT")).toBe(false);
+  await page.keyboard.press("Escape");
+
+  // The admin promotes Sam to Admin; it is saved and logged.
+  await pickOption(select(), "admin");
+  await page.getByRole("button", { name: "Make Admin" }).click();
+  await expect(page.getByText("Sam Rivera is now an Admin")).toBeVisible();
+  await page.reload();
+  await expectSelectValue(select(), "admin");
+  expect(db.changes[0]).toMatchObject({ action: "assigned", actor: "alex@example.com", detail: "sam.rivera@example.com: member to admin" });
+
+  // And demotes Sam, now another admin, back to Member.
+  await pickOption(select(), "member");
+  await page.getByRole("button", { name: "Make Member" }).click();
+  await expect(page.getByText("Sam Rivera is now a Member")).toBeVisible();
+  expect(db.members.find((m) => m.user_id === "u-sam")?.role).toBe("member");
+  expect(db.changes[0]).toMatchObject({ detail: "sam.rivera@example.com: admin to member" });
+
+  // Rows they can't change say why: their own, and the owner's.
+  await expect(row(page, "Alex Admin").getByTestId("role-locked")).toHaveAttribute("title", "You can't change your own role. Another owner or admin can.");
+  await expect(row(page, "Olivia Owner").getByTestId("role-locked")).toHaveAttribute("title", "Only an owner can change an owner's role. Ask Olivia Owner.");
+});
+
+test("a member sees no role menus, and each role says why", async ({ page }) => {
+  await mockApi(page, "member");
+  await page.goto("/settings/team");
+  await expect(members(page).getByRole("combobox")).toHaveCount(0);
+  await expect(row(page, "Sam Rivera").getByTestId("role-locked")).toHaveAttribute("title", "Only admins and owners change roles.");
+});
+
 test("invite: validates the email, then shows the invite as pending; resend and revoke", async ({ page }) => {
   const db = await mockApi(page);
   await page.goto("/settings/team");
   const form = page.getByRole("form", { name: "Invite someone" });
-  expect(await selectLabels(form.getByRole("combobox", { name: "Role" }))).toEqual(["Viewer", "Member"]);
+  expect(await selectLabels(form.getByRole("combobox", { name: "Role" }))).toEqual(["Viewer", "Member", "Admin"]);
   await form.getByPlaceholder("name@example.com").fill("not-an-email");
   await form.getByRole("button", { name: "Send invite" }).click();
   await expect(form.getByRole("alert")).toHaveText(/Enter a valid email address/);
@@ -655,9 +740,10 @@ test("an admin creates a role from a template, gives it to a member, and the cha
   await expect(editor).toBeVisible();
   await editor.getByRole("button", { name: "Expand all" }).click();
   // Owner-only abilities and role management are never offered.
-  await expect(editor.getByRole("checkbox", { name: /Make someone an admin or owner/ })).toHaveCount(0);
+  await expect(editor.getByRole("checkbox", { name: /Make someone an (admin|owner)/ })).toHaveCount(0);
   await expect(editor.getByRole("checkbox", { name: /custom roles/ })).toHaveCount(0);
-  await expect(page.getByTestId("role-left-out")).toContainText("make someone an admin or owner");
+  await expect(page.getByTestId("role-left-out")).toContainText("make someone an admin");
+  await expect(page.getByTestId("role-left-out")).toContainText("make someone an owner");
   await expect(page.getByTestId("role-left-out")).toContainText("custom roles");
   // Everyone can see the team: said once, not a checkbox to untick.
   await expect(editor.getByRole("checkbox", { name: /See who is on the team/ })).toHaveCount(0);
@@ -708,7 +794,7 @@ test("deleting a role people have needs a replacement role for them", async ({ p
   const go = dialog.getByRole("button", { name: "Move them and delete" });
   await expect(go).toBeDisabled();
   // Owner is never offered; the role being deleted isn't either.
-  expect(await selectLabels(dialog.getByLabel("Move them to"))).toEqual(["Pick a role", "Viewer", "Member", "Ops"]);
+  expect(await selectLabels(dialog.getByLabel("Move them to"))).toEqual(["Pick a role", "Viewer", "Member", "Admin", "Ops"]);
   await shotAt(page, "custom-role-delete");
   await pickOption(dialog.getByLabel("Move them to"), "member");
   await go.click();
