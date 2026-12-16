@@ -1,21 +1,27 @@
 "use client";
 
-// Notifications for runs on your own machine: where they reach you (each
-// channel's last delivery, a failure's reason, "Send a test"), which moments
-// go where, quiet hours in your time zone, and the daily digest. Shown when
-// the server answers. A notification never approves anything; every one
-// opens the signed-in page. Phone (Web Push) is offered when the install can
-// send it; Slack messages are not sent, so they are not offered.
+// Notifications for runs on your own machine: where they reach you (one row
+// per channel, with one status and one action), which moments go where,
+// quiet hours in your time zone, and the daily digest. Shown when the server
+// answers. A notification never approves anything; every one opens the
+// signed-in page.
+//
+// The channels are what the server sends: "Desktop app" is the CoderHelm app
+// on a connected machine (a kept notice it shows), "Browser and phone" is Web
+// Push to every browser or phone where the person turned it on (offered when
+// the install can send it), and email. Slack messages are not sent, so they
+// are not offered. The browser's permission prompt shows only after a click
+// on "Turn on in this browser", never when the page opens.
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Pill } from "@/components/local/parts";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Select } from "@/components/select";
 import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { localApi, type Channel, type ChannelHealth, type LocalNotify, type Moment } from "@/lib/local-runs";
-import { pushApi, turnOnPush } from "@/lib/push";
+import { deviceLabel, pushApi, pushState, turnOnPush, type PushState } from "@/lib/push";
 
 const MOMENTS: { key: Moment; label: string; urgent?: boolean; only?: Channel[] }[] = [
   { key: "plan_ready", label: "Plan ready for you", urgent: true },
@@ -33,8 +39,8 @@ const MOMENTS: { key: Moment; label: string; urgent?: boolean; only?: Channel[] 
 ];
 
 const CHANNELS: { key: Channel; label: string }[] = [
-  { key: "desktop", label: "Desktop" },
-  { key: "push", label: "Phone" },
+  { key: "desktop", label: "Desktop app" },
+  { key: "push", label: "Browser and phone" },
   { key: "email", label: "Email" },
   { key: "digest", label: "Digest" },
 ];
@@ -65,55 +71,59 @@ function zones(current: string): { value: string; label: string }[] {
   return all.map((z) => ({ value: z, label: z }));
 }
 
-/** "09:02" today, "yesterday", or the date. */
+/** "5:12 PM" today, "yesterday 5:12 PM", or the date. */
 function when(at?: string): string {
   if (!at) return "";
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return "";
   const now = new Date();
-  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-  if (d.toDateString() === now.toDateString()) return `at ${time}`;
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return time;
   const y = new Date(now);
   y.setDate(now.getDate() - 1);
-  if (d.toDateString() === y.toDateString()) return "yesterday";
+  if (d.toDateString() === y.toDateString()) return `yesterday ${time}`;
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-const CHANNEL_NAME: Record<ChannelHealth["channel"], string> = { desktop: "Desktop", push: "Phone", email: "Email" };
-
-function HealthRow({ h, onTest, testing, onTurnOn }: { h: ChannelHealth; onTest: () => void; testing: boolean; onTurnOn?: () => void }) {
-  const failedLast = h.state === "failed";
-  const detail = failedLast
-    ? h.last_fail_reason ?? ""
-    : h.state === "delivered"
-      ? `${h.last_ok_what ?? ""} ${when(h.last_ok_at)}`.trim()
-      : "Nothing sent yet";
+/** The one status a channel shows: its last delivery, its last failure, or never. */
+function ChannelStatus({ h }: { h: ChannelHealth }) {
+  const failed = h.state === "failed";
+  const ok = h.state === "delivered";
+  const text = failed ? `Last try ${when(h.last_fail_at)} · failed` : ok ? `Last sent ${when(h.last_ok_at)} · delivered` : "Never sent";
   return (
-    <li className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 py-2.5" data-testid={`notify-health-${h.channel}`}>
-      <span className="w-24 shrink-0 text-sm font-medium text-fg">{CHANNEL_NAME[h.channel]}</span>
-      <span className="min-w-0 flex-1 basis-40 truncate text-sm text-fg-secondary">{h.target || "Not set up"}</span>
-      {h.state === "delivered" ? (
-        <Pill tone="success" label="Delivered" />
-      ) : failedLast ? (
-        <Pill tone="danger" label="Failed" icon="x" />
-      ) : (
-        <Pill tone="muted" label="Nothing yet" />
-      )}
-      <span className="min-w-0 basis-56 text-xs text-fg-muted sm:w-56 sm:flex-none" title={detail}>
-        {detail}
-      </span>
-      {onTurnOn ? (
-        <button type="button" className={buttonClass("secondary", "sm")} onClick={onTurnOn} data-testid="push-turn-on">
-          Turn on here
-        </button>
-      ) : (
-        <button type="button" className={buttonClass("secondary", "sm")} disabled={testing} onClick={onTest}>
-          Send a test
-        </button>
+    <span data-testid="channel-status" className={`inline-flex min-w-0 items-center gap-1.5 text-sm sm:whitespace-nowrap ${failed ? "text-bad" : "text-fg-muted"}`}>
+      {(ok || failed) && <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${failed ? "bg-bad-solid" : "bg-good-solid"}`} />}
+      {text}
+    </span>
+  );
+}
+
+/** One channel: its name and what it reaches on the left; its status and one action on the right. */
+function ChannelRow({ channel, name, children, status, action }: { channel: ChannelHealth["channel"]; name: string; children: ReactNode; status?: ReactNode; action?: ReactNode }) {
+  return (
+    <li className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6" data-testid={`notify-health-${channel}`}>
+      {/* The name keeps at least 15rem; the status and action go under it when they don't fit beside it. */}
+      <div className="min-w-0 flex-1 sm:basis-60">
+        <p className="text-sm font-medium text-fg">{name}</p>
+        <div className="mt-0.5 space-y-0.5 break-words text-sm text-fg-muted">{children}</div>
+      </div>
+      {(status || action) && (
+        <div className="flex min-w-0 flex-col items-start gap-2 sm:shrink-0 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
+          {status}
+          {action}
+        </div>
       )}
     </li>
   );
 }
+
+/** A failure's reason, under the channel's detail. */
+function Reason({ h }: { h: ChannelHealth }) {
+  if (h.state !== "failed" || !h.last_fail_reason) return null;
+  return <p className="break-words text-bad">{h.last_fail_reason}</p>;
+}
+
+const NO_MACHINE = "No machine connected";
 
 export function LocalNotifySettings() {
   const { toast } = useToast();
@@ -122,6 +132,9 @@ export function LocalNotifySettings() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [push, setPush] = useState(false);
+  // This browser's own state, read without asking anything.
+  const [here, setHere] = useState<PushState | null>(null);
+  const [turningOn, setTurningOn] = useState(false);
   const zoneSaved = useRef(false);
 
   const loadHealth = useCallback(() => {
@@ -146,6 +159,7 @@ export function LocalNotifySettings() {
       .catch(() => setN(null));
     loadHealth();
     pushApi.key().then((k) => setPush(!!k.available)).catch(() => setPush(false));
+    pushState().then(setHere).catch(() => setHere("unsupported"));
   }, [loadHealth]);
   useEffect(load, [load]);
 
@@ -183,53 +197,109 @@ export function LocalNotifySettings() {
     }
   };
 
+  const turnOn = async () => {
+    setTurningOn(true);
+    try {
+      const st = await turnOnPush();
+      setHere(st);
+      if (st === "on") toast("Notifications are on for this browser", "success");
+      else if (st === "blocked") toast("The browser said no. Allow notifications for CoderHelm in its site settings.", "error");
+      else if (st === "add_to_home") toast("On an iPhone, add CoderHelm to your Home Screen first, then turn them on there.", "error");
+      else if (st === "unsupported") toast("This browser can't show notifications.", "error");
+      loadHealth();
+    } catch {
+      toast("Couldn't turn them on. Try again in a moment.", "error");
+    } finally {
+      setTurningOn(false);
+    }
+  };
+
   const channels = CHANNELS.filter((c) => c.key !== "push" || push);
-  const rows: ChannelHealth[] = (push ? (["desktop", "push", "email"] as const) : (["desktop", "email"] as const)).map(
-    (c) => health.find((h) => h.channel === c) ?? { channel: c, target: "", state: "none" },
+  const healthOf = (c: ChannelHealth["channel"]): ChannelHealth => health.find((h) => h.channel === c) ?? { channel: c, target: "", state: "none" };
+  const desktop = healthOf("desktop");
+  const pushH = healthOf("push");
+  const email = healthOf("email");
+  const noMachine = !desktop.target || desktop.target === NO_MACHINE;
+  const testButton = (c: ChannelHealth["channel"]) => (
+    <button type="button" className={buttonClass("secondary", "sm")} disabled={testing} onClick={() => void test(c)}>
+      Send a test
+    </button>
   );
+  const thisDevice = deviceLabel();
+  const onPhone = /^(iPhone|iPad|Android)/.test(thisDevice);
 
   return (
     <div className="space-y-10" data-testid="local-notify">
       <section aria-labelledby="where-h" className="min-w-0">
         <h2 id="where-h" className="text-sm font-semibold text-fg">Where you get them</h2>
-        <p className="mt-1 max-w-prose text-sm text-fg-muted">Each channel shows its last delivery. A failed one says why.</p>
-        <div className="mt-3 rounded-lg border border-line bg-surface px-4">
-          <ul className="divide-y divide-line">
-            {rows.map((h) => (
-              <HealthRow
-                key={h.channel}
-                h={h}
-                testing={testing}
-                onTest={() => void test(h.channel)}
-                onTurnOn={
-                  h.channel === "push" && !h.target
-                    ? () =>
-                        void turnOnPush()
-                          .then((s) => {
-                            if (s === "on") toast("Notifications are on for this browser", "success");
-                            else if (s === "add_to_home") toast("On an iPhone, add CoderHelm to your Home Screen first, then turn them on there.", "error");
-                            else toast("This browser didn't allow notifications.", "error");
-                            loadHealth();
-                          })
-                          .catch(() => toast("Couldn't turn them on. Try again in a moment.", "error"))
-                    : undefined
-                }
-              />
-            ))}
-          </ul>
-        </div>
+        <p className="mt-1 max-w-prose text-sm text-fg-muted">Each place CoderHelm can reach you about runs on your machine, and the last thing it sent there.</p>
+        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+          <ChannelRow
+            channel="desktop"
+            name="Desktop app"
+            status={noMachine && desktop.state === "none" ? undefined : <ChannelStatus h={desktop} />}
+            action={
+              noMachine ? (
+                <Link href="/machine" className={buttonClass("secondary", "sm")}>
+                  Set up your machine
+                </Link>
+              ) : (
+                testButton("desktop")
+              )
+            }
+          >
+            <p>{noMachine ? "No machine connected yet." : `From the CoderHelm app on ${desktop.target}`}</p>
+            <Reason h={desktop} />
+          </ChannelRow>
+
+          {push && (
+            <ChannelRow
+              channel="push"
+              name="Browser and phone"
+              status={<ChannelStatus h={pushH} />}
+              action={
+                here === "off" ? (
+                  <button type="button" className={buttonClass("secondary", "sm")} disabled={turningOn} onClick={() => void turnOn()} data-testid="push-turn-on">
+                    Turn on in this browser
+                  </button>
+                ) : pushH.target ? (
+                  testButton("push")
+                ) : undefined
+              }
+            >
+              {here === "on" ? (
+                <p className="text-fg-secondary">On in this browser ({thisDevice})</p>
+              ) : pushH.target ? (
+                <p className="text-fg-secondary">On for {pushH.target}</p>
+              ) : here === "off" ? (
+                <p className="text-fg-secondary">Not on in this browser ({thisDevice}) yet</p>
+              ) : null}
+              {here === "on" && pushH.target && pushH.target !== thisDevice && <p>Turned on for: {pushH.target}</p>}
+              {here === "off" && <p>Your browser will ask to allow notifications.{onPhone ? "" : " On a phone, open this page there and turn them on."}</p>}
+              {here === "blocked" && <p>Notifications are blocked for CoderHelm in this browser. Allow them in the browser&rsquo;s site settings, then reload.</p>}
+              {here === "add_to_home" && <p>On an iPhone or iPad, add CoderHelm to your Home Screen first (Share, then Add to Home Screen) and open this page from there.</p>}
+              {here === "unsupported" && <p>This browser can&rsquo;t show notifications. On a phone, open this page there.</p>}
+              <Reason h={pushH} />
+            </ChannelRow>
+          )}
+
+          <ChannelRow channel="email" name="Email" status={<ChannelStatus h={email} />} action={email.target ? testButton("email") : undefined}>
+            <p className="break-words">{email.target || "Your account has no email address."}</p>
+            <Reason h={email} />
+          </ChannelRow>
+        </ul>
       </section>
 
       <section aria-labelledby="what-h" className="min-w-0">
         <h2 id="what-h" className="text-sm font-semibold text-fg">What you get</h2>
-        <p className="mt-1 max-w-prose text-sm text-fg-muted">For runs on your machine. One message per change; a click opens CoderHelm signed in, and the lock screen shows only the ticket key.</p>
-        <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
+        <p className="mt-1 max-w-prose text-sm text-fg-muted">Pick which moments reach you, and where. Urgent ones are the ones someone is waiting on. Each message opens CoderHelm, signed in.</p>
+        <div className="relative mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-xs text-fg-muted">
                 <th className="py-2.5 pl-4 pr-2 text-left font-medium">Moment</th>
                 {channels.map((c) => (
-                  <th key={c.key} className="w-20 px-2 py-2.5 text-center font-medium sm:px-4">{c.label}</th>
+                  <th key={c.key} className="w-28 px-2 py-2.5 text-center font-medium sm:px-4">{c.label}</th>
                 ))}
               </tr>
             </thead>

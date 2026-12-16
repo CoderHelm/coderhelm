@@ -217,6 +217,8 @@ export interface LocalDb {
   push?: boolean;
   /** The saved time zone ("" before the first visit). */
   timeZone?: string;
+  /** Each channel's last delivery, in place of the default answer. */
+  health?: Record<string, unknown>[];
 }
 
 /** Answers every API call the local runs pages make. `db` is live: a spec changes it to change the next answer. */
@@ -297,7 +299,9 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       return json(route, view);
     }
     if (p === "/api/local-runs/push/key") return json(route, db.push ? { available: true, public_key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } : { available: false });
+    if (p === "/api/local-runs/push/subscriptions" && method === "POST") return json(route, { id: "sub_1" });
     if (p === "/api/local-runs/notifications/health") {
+      if (db.health) return json(route, { channels: db.health });
       return json(route, {
         channels: [
           { channel: "desktop", target: "Dana's MacBook", state: "delivered", last_ok_what: "CoderHelm test notification", last_ok_at: iso(-31) },
