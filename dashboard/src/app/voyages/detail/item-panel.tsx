@@ -9,7 +9,8 @@ import { Callout } from "@/components/callout";
 import { CheckIcon, CloudIcon } from "@/components/icons";
 import { buttonClass, focusRing } from "@/components/ui";
 import { runHref } from "@/lib/links";
-import { voyagesApi, type ItemDetail, type QuestionOption, type Voyage } from "@/lib/voyages";
+import { voyagesApi, type EditOp, type ItemDetail, type QuestionOption, type Voyage } from "@/lib/voyages";
+import { AnswerPanel, AssignPanel, AssigneeChip, HowChip, answerOf } from "../assign";
 import { Chip, ItemStatePill, RunPlaceChip, SIZE_LABEL } from "../parts";
 import { WithCode } from "./overview";
 import { clock, onDay } from "./words";
@@ -35,13 +36,21 @@ export function ItemPanel({
   itemId,
   onClose,
   onAct,
+  onEdit,
+  onVoyage,
 }: {
   v: Voyage;
   itemId: string | null;
   onClose: () => void;
   /** A one-click action (send to the cloud, start). */
   onAct: (itemId: string, action: QuestionOption) => Promise<boolean>;
+  /** A breakdown edit (giving the item to someone). */
+  onEdit?: (ops: EditOp[]) => Promise<boolean>;
+  /** The voyage after the assignee's answer. */
+  onVoyage?: (v: Voyage) => void;
 }) {
+  const [giving, setGiving] = useState(false);
+  const [answering, setAnswering] = useState(false);
   const [detail, setDetail] = useState<ItemDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -137,6 +146,7 @@ export function ItemPanel({
         </div>
       ) : (
         <div className="space-y-6" data-testid="item-panel-body">
+          {(item ?? it) && <WhoHasIt v={v} it={(item ?? it)!} onGive={onEdit && v.can?.includes("edit") ? () => setGiving(true) : undefined} onAnswer={() => setAnswering(true)} />}
           <Block title="Where it is">
             <ol className="grid grid-cols-5 gap-1.5" aria-label="Stages">
               {detail.stages.map((s) => (
@@ -250,7 +260,60 @@ export function ItemPanel({
           )}
         </div>
       )}
+      {(item ?? it) && onEdit && <AssignPanel open={giving} onOpenChange={setGiving} items={[(item ?? it)!]} onEdit={onEdit} />}
+      {(item ?? it) && <AnswerPanel open={answering} onOpenChange={setAnswering} voyage={v} items={[(item ?? it)!]} onDone={(nv) => onVoyage?.(nv)} />}
     </Drawer>
+  );
+}
+
+/**
+ * Who answers for the item and how it gets done. Its assignee answers a
+ * request here (Accept, or Decline with a reason); an editor gives it to
+ * someone else.
+ */
+function WhoHasIt({ v, it, onGive, onAnswer }: { v: Voyage; it: NonNullable<Voyage["items"]>[number]; onGive?: () => void; onAnswer: () => void }) {
+  const mine = !!v.viewer && it.assignee_id === v.viewer;
+  const a = answerOf(it);
+  const w = it.run_where ?? v.settings?.run_where ?? "assignee";
+  const by = it.assigned_by ? it.assigned_by : "Someone";
+  const firstName = (it.assignee || "").split(/\s+/)[0] || "They";
+  let line = "";
+  if (!it.assignee) line = `Nobody has it yet: ${v.owner_name || "the voyage’s owner"} answers for it.`;
+  else if (a === "pending")
+    line = mine
+      ? w === "cloud"
+        ? `${by} gave it to you. It runs in CoderHelm’s cloud; you own it and review it.`
+        : w === "person"
+          ? `${by} gave it to you, by hand. CoderHelm wrote the brief; you do the work.`
+          : `${by} gave it to you. It runs on your machine, with your Claude plan, only after you accept; your machine settings still decide.`
+      : `${by} gave it to ${firstName}. ${w === "cloud" ? "It can run in the cloud meanwhile." : `Nothing of ${firstName}’s runs until ${firstName} accepts.`}`;
+  else if (a === "declined") line = `${firstName} declined it${it.decline_reason ? `: “${it.decline_reason}”` : "."} It needs someone else.`;
+  else line = mine ? "It’s yours." : `${firstName} has it.`;
+  return (
+    <Block title="Who has it">
+      <div className="flex flex-wrap items-center gap-2" data-testid="who-has-it">
+        <AssigneeChip item={it} />
+        <HowChip item={it} />
+      </div>
+      <p className="text-sm text-fg-secondary" data-testid="who-line">{line}</p>
+      <div className="flex flex-wrap gap-2">
+        {mine && a === "pending" && (
+          <button type="button" onClick={onAnswer} className={buttonClass("primary", "sm")} data-testid="answer-open">
+            {w === "machine" || w === "assignee" ? "Accept and run on my machine…" : "Accept or decline…"}
+          </button>
+        )}
+        {mine && a !== "pending" && a !== "declined" && it.assigned_by_id && it.assigned_by_id !== it.assignee_id && (
+          <button type="button" onClick={onAnswer} className={buttonClass("ghost", "sm")} data-testid="give-back">
+            Give it back…
+          </button>
+        )}
+        {onGive && (
+          <button type="button" onClick={onGive} className={buttonClass("secondary", "sm")} data-testid="give-open">
+            {it.assignee ? "Give to someone else" : "Give to someone"}
+          </button>
+        )}
+      </div>
+    </Block>
   );
 }
 

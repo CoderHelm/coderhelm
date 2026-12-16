@@ -86,9 +86,43 @@ export function voyageList(tab = "active"): VoyageList {
 export const EMPTY_LIST: VoyageList = { can_reorder: true, capacity: [], counts: { active: 0, planning: 0, done: 0, archived: 0 }, done_recently: [], voyages: [] };
 
 export const TEMPLATES: VoyageTemplate[] = [
-  { id: "tpl_endpoint", title: "New endpoint plus UI", text: "API, client, screen, e2e, docs: 5 to 8 items", builtin: true },
-  { id: "tpl_design", title: "Move a page to the new design", text: "Tokens, components, states, screenshots", builtin: true },
-  { id: "tpl_dep", title: "Upgrade a dependency across repos", text: "One item per repo, in order", builtin: true },
+  {
+    id: "new-endpoint-plus-ui",
+    title: "New endpoint plus UI",
+    text: "API, client, screen, e2e, docs: 5 to 8 items",
+    builtin: true,
+    milestones: [
+      { title: "The endpoint, behind a flag", end_check: "requests_staging", end_check_detail: "requests suite on staging" },
+      { title: "The screen that uses it", end_check: "e2e_preview", end_check_detail: "e2e suite on the preview" },
+      { title: "Docs and the flag on", end_check: "person", end_check_detail: "a person reads the docs page" },
+    ],
+    checks: ["Tests cover the change", "The API reference lists any new field"],
+    gates: ["Each milestone's first plan is approved before it runs", "A person looks at each milestone's end check before the next starts"],
+  },
+  {
+    id: "move-page-to-new-design",
+    title: "Move a page to the new design",
+    text: "Tokens, components, states, screenshots",
+    builtin: true,
+    milestones: [
+      { title: "Tokens and shared components", end_check: "e2e_preview", end_check_detail: "e2e suite on the preview" },
+      { title: "The page in the new design, every state", end_check: "person", end_check_detail: "a person compares light and dark screenshots" },
+    ],
+    checks: ["Screenshots in light and dark are attached"],
+    gates: ["Each milestone's first plan is approved before it runs", "A person looks at each milestone's end check before the next starts"],
+  },
+  {
+    id: "upgrade-dependency-across-repos",
+    title: "Upgrade a dependency across repos",
+    text: "One item per repo, in order",
+    builtin: true,
+    milestones: [
+      { title: "The shared library first", end_check: "requests_staging", end_check_detail: "requests suite on staging" },
+      { title: "Every repo that uses it", end_check: "e2e_preview", end_check_detail: "e2e suite on the preview" },
+    ],
+    checks: ["The build and tests pass on the new version"],
+    gates: ["Every item's plan is approved before it runs", "A person looks at each milestone's end check before the next starts"],
+  },
 ];
 
 // ── One voyage, from the idea to Create ─────────────────────────────
@@ -494,10 +528,12 @@ export async function mockVoyages(page: Page, init: Partial<VoyageDb> = {}): Pro
       return json(route, db.list);
     }
     if (p === "/api/voyages" && method === "POST") {
-      const b = body as { text?: string; from?: unknown; title?: string };
-      const id = b.from ? "v_tickets" : b.text && !b.title ? "v_idea" : "v_new";
-      const base = b.from ? { ...readingVoyage(), id, state: "describing" as VoyageState, sources: [{ id: "sj", kind: "jira" as const, name: "ACME-500", status: "read", added_at: iso(0), added_by: "u_dana" }] } : id === "v_idea" ? ideaVoyage({ turns: ideaVoyage().turns!.slice(0, 2) }) : { ...breakdownVoyage(), id, state: "describing" as VoyageState, sources: [], items: [], title: b.title ?? "New voyage" };
-      db.voyages[id] = base as Voyage;
+      const b = body as { text?: string; from?: unknown; title?: string; template?: string };
+      // Like the server: a template that isn't a voyage template is refused.
+      if (b.template && !TEMPLATES.some((t) => t.id === b.template)) return json(route, { error: "Unknown template" }, 400);
+      const id = b.from ? "v_tickets" : b.text ? "v_idea" : "v_new";
+      const base = b.from ? { ...readingVoyage(), id, state: "describing" as VoyageState, sources: [{ id: "sj", kind: "jira" as const, name: "ACME-500", status: "read", added_at: iso(0), added_by: "u_dana" }] } : id === "v_idea" ? ideaVoyage({ turns: ideaVoyage().turns!.slice(0, 2), ...(b.title ? { title: b.title } : {}) }) : { ...breakdownVoyage(), id, state: "describing" as VoyageState, sources: [], items: [], title: b.title ?? "New voyage" };
+      db.voyages[id] = { ...base, ...(b.template ? { template: b.template } : {}) } as Voyage;
       return json(route, db.voyages[id]);
     }
     const m = p.match(/^\/api\/voyages\/([^/]+)(?:\/(.*))?$/);

@@ -13,7 +13,7 @@ import { PaperclipIcon } from "@/components/icons";
 import { Modal, ModalCancel } from "@/components/modal";
 import { cardClass } from "@/components/page";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
-import { voyagesApi, type Question, type Voyage } from "@/lib/voyages";
+import { voyagesApi, type NewVoyage, type Question, type Voyage, type VoyageTemplate } from "@/lib/voyages";
 import { RepoChip, SideCard, Words, problemText } from "./shared";
 
 function Logo() {
@@ -68,8 +68,13 @@ function Bubble({ children, testId }: { children: React.ReactNode; testId?: stri
   );
 }
 
-export function IdeaFlow({ voyage, onChange, onRead }: { voyage: Voyage | null; onChange: (v: Voyage) => void; onRead: (v: Voyage) => void }) {
+/**
+ * `template`: a new voyage starts shaped by it, named after it until the
+ * person names it.
+ */
+export function IdeaFlow({ voyage, template, onChange, onRead }: { voyage: Voyage | null; template?: VoyageTemplate | null; onChange: (v: Voyage) => void; onRead: (v: Voyage) => void }) {
   const [text, setText] = useState("");
+  const [name, setName] = useState(template?.title ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
@@ -98,7 +103,8 @@ export function IdeaFlow({ voyage, onChange, onRead }: { voyage: Voyage | null; 
     const t = text.trim();
     if (!t) return;
     void run(async () => {
-      const v = voyage ? await voyagesApi.sayToVoyage(voyage.id, { text: t }) : await voyagesApi.createVoyage({ text: t });
+      const first: NewVoyage = template ? { text: t, title: name.trim() || null, template: template.id } : { text: t };
+      const v = voyage ? await voyagesApi.sayToVoyage(voyage.id, { text: t }) : await voyagesApi.createVoyage(first);
       setText("");
       return v;
     });
@@ -176,6 +182,12 @@ export function IdeaFlow({ voyage, onChange, onRead }: { voyage: Voyage | null; 
           send();
         }}
       >
+        {template && !voyage && (
+          <label className="mb-2 flex items-center gap-2 border-b border-line px-2 pb-2">
+            <span className="shrink-0 text-xs text-fg-muted">Name</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm text-fg placeholder-fg-subtle focus:outline-none" placeholder="CoderHelm names it from the idea when you leave it empty" data-testid="idea-name" />
+          </label>
+        )}
         <label className="block">
           <span className="sr-only">{turns.length ? "Answer, add detail, or paste notes" : "Describe the change"}</span>
           <textarea

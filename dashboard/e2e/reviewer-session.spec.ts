@@ -196,6 +196,8 @@ async function mockApi(page: Page, init: Partial<Backend> = {}): Promise<Backend
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "acme", status: "active", current: true }] });
     if (p === "/api/repos") return json(route, { repos: [{ name: "acme/web", enabled: true, ticket_source: "github" }] });
     if (p === "/api/aws-connections") return json(route, { connections: [] });
+    // The bell's inbox: no local runs, nothing kept, so no bell.
+    if (p === "/api/local-runs/inbox") return json(route, { items: [], unread: 0, on: false });
     if (p === "/api/reviewer/session") {
       const answer = db.sessions[Math.min(served, db.sessions.length - 1)];
       served += 1;

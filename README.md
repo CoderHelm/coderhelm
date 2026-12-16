@@ -77,7 +77,7 @@ This repository holds the dashboard, the docs site and the website. The agent, t
 curl -fsSL https://coderhelm.com/install | sh
 ```
 
-Or with Homebrew: `brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm && coderhelm setup`. Check the four digits in your browser, sign in to Claude once, and tickets given to CoderHelm for you are coded by your own Claude Code. [Run on your machine](https://docs.coderhelm.com/run-on-your-machine) has the details, and the [Claude Code plugin](https://docs.coderhelm.com/mcp#the-claude-code-plugin) adds `/coderhelm:runner install`.
+`coderhelm` works in that same terminal as soon as it finishes. Or with Homebrew: `brew tap coderhelm/tap && brew trust coderhelm/tap && brew install coderhelm && coderhelm setup`. Check the four digits in your browser, sign in to Claude once, and tickets given to CoderHelm for you are coded by your own Claude Code. [Run on your machine](https://docs.coderhelm.com/run-on-your-machine) has the details, and the [Claude Code plugin](https://docs.coderhelm.com/mcp#the-claude-code-plugin) adds `/coderhelm:runner install`.
 
 **Self-hosted in your own AWS account.** The [install guide](https://docs.coderhelm.com/self-host/install/) does it from your browser: one click opens AWS quick create, then it creates your GitHub App, checks model access on Amazon Bedrock and helps with your domain. Or from a terminal:
 

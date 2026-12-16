@@ -11,7 +11,7 @@ import { Callout } from "@/components/callout";
 import { CheckIcon, LockIcon, XIcon } from "@/components/icons";
 import { cardClass } from "@/components/page";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
-import { voyagesApi, type NewVoyage, type Source, type Voyage } from "@/lib/voyages";
+import { voyagesApi, type NewVoyage, type Source, type Voyage, type VoyageTemplate } from "@/lib/voyages";
 import { Chip, FigmaIcon, FileIcon, PlusIcon, UploadIcon, tokensText } from "../parts";
 import { RepoChip, problemText } from "./shared";
 
@@ -131,8 +131,8 @@ export function TrustNote() {
  * repos. The first thing added makes a draft voyage (`onDraft`), so the
  * address keeps it.
  */
-export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage | null; template?: string | null; onDraft: (v: Voyage) => void; onRead: (v: Voyage) => void }) {
-  const [name, setName] = useState(draft?.title ?? "");
+export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage | null; template?: VoyageTemplate | null; onDraft: (v: Voyage) => void; onRead: (v: Voyage) => void }) {
+  const [name, setName] = useState(draft?.title ?? template?.title ?? "");
   const [mode, setMode] = useState<"upload" | "paste">("upload");
   const [paste, setPaste] = useState("");
   const [link, setLink] = useState("");
@@ -147,7 +147,7 @@ export function SpecForm({ draft, template, onDraft, onRead }: { draft: Voyage |
 
   const ensure = async (): Promise<Voyage> => {
     if (voyage.current) return voyage.current;
-    const body: NewVoyage = { title: name.trim() || null, repos, template: template ?? null };
+    const body: NewVoyage = { title: name.trim() || null, repos, template: template?.id ?? null };
     const v = await voyagesApi.createVoyage(body);
     voyage.current = v;
     onDraft(v);

@@ -77,6 +77,8 @@ export interface LocalEvent {
 export interface LocalRunDetail {
   run_id: string;
   state: LocalRunState;
+  /** How the last round ended on the machine (the runner's code), when it said. */
+  end_code?: string;
   ticket: string;
   title: string;
   repo: string;
@@ -167,7 +169,7 @@ export type PillTone = "live" | "queued" | "waiting" | "danger" | "success" | "m
 export type ActionId =
   | "cloud" | "wait" | "pause" | "local" | "retry" | "stop" | "hand_over" | "two_at_once"
   | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud"
-  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit";
+  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "accept";
 
 export interface Action {
   id: ActionId;
@@ -226,7 +228,7 @@ export interface LocalRunView {
   whyHere: string;
   progress: Progress | null;
   stats: [string, string][];
-  side: { where: boolean; reach: boolean; gains: boolean; machine: "online" | "asleep" | "offline" | "busy" | "removed" | "old" | "paused"; why: string };
+  side: { where: boolean; reach: boolean; gains: boolean; machine: "online" | "asleep" | "offline" | "busy" | "removed" | "old" | "paused"; why: string; held_in_cloud?: boolean };
 }
 
 export type Clock = (iso: string) => string;
@@ -415,11 +417,11 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         ...base,
         pill: { label: "Running", tone: "live" },
         here: cloud(),
-        outcome: { tone: "live", headline: `Moved to CoderHelm's cloud at ${d.moved_at ? clock(d.moved_at) : ""}`.trim(), why: `${mac} stopped reporting for ${n} minutes, so the cloud picked up from task ${d.tasks_done}'s commit and the copy on the ${short} was deleted. Nothing was lost.`, who: "Nothing needed from you", actions: [{ id: "local", label: "Open on my machine", icon: "laptop" }], extras: [] },
+        outcome: { tone: "live", headline: `Moved to CoderHelm's cloud at ${d.moved_at ? clock(d.moved_at) : ""}`.trim(), why: endWhy(d.end_code, mac) ?? `${mac} stopped reporting for ${n} minutes, so the cloud picked up from task ${d.tasks_done}'s commit and the copy on the ${short} was deleted. Nothing was lost.`, who: "Nothing needed from you", actions: [{ id: "local", label: "Open on my machine", icon: "laptop" }], extras: [] },
         stages: [P(), C("now", `Tasks ${list(d, "local")} local, the rest in the cloud`, both), R(), PR()],
-        whyHere: `Assigned to ${who}. ${cap(pronoun(who))} ${short} was asleep for ${n} minutes.`,
+        whyHere: endShort(d.end_code) ? `Assigned to ${who}. It left ${pronoun(who)} ${short} because ${endShort(d.end_code)}.` : `Assigned to ${who}. ${cap(pronoun(who))} ${short} was asleep for ${n} minutes.`,
         progress: { ...prog("live", updated("CoderHelm cloud"), false) },
-        side: { ...base.side, machine: "asleep", why: `Assigned to you. Your ${short} slept for ${n} minutes, so it moved.` },
+        side: endShort(d.end_code) ? { ...base.side, why: `Assigned to you. It moved because ${endShort(d.end_code)}.` } : { ...base.side, machine: "asleep", why: `Assigned to you. Your ${short} slept for ${n} minutes, so it moved.` },
       };
     case "woke_after_move":
       return {
@@ -447,21 +449,28 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         side: { ...base.side, why: `Your ${short} was offline when the ticket came in.` },
       };
     case "assigned_elsewhere": {
+      // Someone else gave it: CoderHelm's cloud runs it until the assignee
+      // says yes. The assignee reads "you" and gets their Accept here.
       const by = d.assigned_by || "someone else";
-      const line = `Assigned by ${by}, so it runs in CoderHelm's cloud until ${who} accepts.`;
+      const you = d.viewer_is_assignee;
+      const line = you
+        ? `Assigned by ${by}, so it runs in CoderHelm's cloud until you accept.`
+        : `Assigned by ${by}, so it runs in CoderHelm's cloud until ${who} accepts.`;
       return {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: cloud(),
         outcome: {
-          tone: "live", headline: "Running in CoderHelm's cloud", why: line, who: "Nothing needed from you",
-          actions: [{ id: "local", label: "Open on my machine", primary: true, icon: "laptop" }, { id: "pause", label: "Pause", icon: "pause" }],
-          extras: [{ kind: "note", text: `Nothing runs on ${who}'s ${short} until ${who} takes it.` }],
+          tone: "live", headline: "Running in CoderHelm's cloud", why: line, who: you ? "Accept to run it on your machine" : "Nothing needed from you",
+          actions: you
+            ? [{ id: "accept", label: "Accept and run on my machine", primary: true, icon: "laptop" }, { id: "pause", label: "Pause", icon: "pause" }]
+            : [{ id: "pause", label: "Pause", icon: "pause" }],
+          extras: [{ kind: "note", text: you ? `Nothing runs on your ${short} until you accept. Your machine settings still decide where and when.` : `Nothing runs on ${who}'s ${short} until ${who} accepts.` }],
         },
-        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR()],
+        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR("next", "Opened by CoderHelm's app")],
         whyHere: line,
         progress: prog("live", updated("CoderHelm cloud"), false),
-        side: { ...base.side, why: line },
+        side: { ...base.side, where: true, reach: false, held_in_cloud: true, why: line },
       };
     }
     case "blocked_command": {
@@ -1092,6 +1101,50 @@ export function ownFromLocal(l: unknown): { local_review: LocalReview | null; se
   return { local_review: review, setup_used: used };
 }
 
+/**
+ * Why a round ended on the machine and moved on, from the runner's code: one
+ * sentence for the run page, or null when the code has nothing to add.
+ * `{mac}` is the machine's name.
+ */
+export function endWhy(code: string | undefined, mac: string): string | null {
+  switch (code) {
+    case "R-CLAUDE-SIGNED-OUT": return `Claude is signed out on ${mac}, so the cloud picked up from the last commit. Run coderhelm claude-login there to bring the next run back.`;
+    case "R-CLAUDE-CHANGED": return `Claude Code changed version on ${mac} during the run, so the cloud picked up from the last commit.`;
+    case "R-CLAUDE-MISSING": return `Claude Code wasn't found on ${mac}, so the cloud picked up. Run coderhelm fix there.`;
+    case "R-PRODUCTION-ENV": return `A setting in the run's local files on ${mac} looks like production, so the run stopped before anything ran and the cloud took it. coderhelm logs on ${mac} names it.`;
+    case "R-SECRET-IN-CHANGE": return `The change held a value from ${mac}'s local files, so nothing was uploaded and the cloud took the run. The copy stays on ${mac}; coderhelm logs names the file.`;
+    case "R-SANDBOX-UNAVAILABLE": return `Claude's sandbox couldn't start on ${mac}, so the cloud picked up. Run coderhelm fix there.`;
+    case "R-DISK": return `${mac} ran out of disk space for the run's copy, so the cloud picked up.`;
+    case "R-RUNNER-RESTARTED": return `The CoderHelm app on ${mac} restarted during the run, so the cloud picked up from the last saved commit.`;
+    case "R-STALL": return `Claude made no progress for a while on ${mac}, so the cloud picked up from the last commit.`;
+    case "R-WALL-TIME": return `The run reached the team's time limit on ${mac}, so the cloud picked up from the last commit.`;
+    case "R-DENIALS": return `Claude kept needing something runs aren't allowed on ${mac}, so the cloud picked up from the last commit.`;
+    case "R-UPLOAD-FAILED": return `${mac} couldn't upload the change, so the cloud picked up from the last commit.`;
+    case "R-CLONE-403": return `${mac} couldn't read the repository on GitHub, so the cloud took the run.`;
+    default: return null;
+  }
+}
+
+/** The same reasons in a few words, for "Why here" and the side panel. */
+export function endShort(code: string | undefined): string | null {
+  switch (code) {
+    case "R-CLAUDE-SIGNED-OUT": return "Claude was signed out there";
+    case "R-CLAUDE-CHANGED": return "Claude Code changed version there";
+    case "R-CLAUDE-MISSING": return "Claude Code wasn't found there";
+    case "R-PRODUCTION-ENV": return "a local setting there looked like production";
+    case "R-SECRET-IN-CHANGE": return "the change held a value from its local files";
+    case "R-SANDBOX-UNAVAILABLE": return "Claude's sandbox couldn't start there";
+    case "R-DISK": return "it ran out of disk space";
+    case "R-RUNNER-RESTARTED": return "the CoderHelm app there restarted";
+    case "R-STALL": return "Claude made no progress for a while";
+    case "R-WALL-TIME": return "it reached the team's time limit";
+    case "R-DENIALS": return "Claude kept needing something runs aren't allowed";
+    case "R-UPLOAD-FAILED": return "the change couldn't be uploaded";
+    case "R-CLONE-403": return "it couldn't read the repository on GitHub";
+    default: return null;
+  }
+}
+
 export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "team"> | null, now: number = Date.now()): LocalRunDetail | null {
   const ranLocal = l.executor === "local" || l.rounds.some((r) => r.executor === "local") || l.progress.length > 0;
   if (!ranLocal && (l.route_reason === "unassigned" || l.route_reason === "coderhelm_assignee" || l.route_reason === "local_runs_off")) return null;
@@ -1194,6 +1247,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   return {
     run_id: l.run_id,
     state,
+    end_code: l.end_code || undefined,
     ticket: f.ticket,
     title: f.title,
     repo: f.repo,
