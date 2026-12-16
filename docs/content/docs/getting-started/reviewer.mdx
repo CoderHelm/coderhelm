@@ -34,6 +34,32 @@ Every other finding is a labeled note on the approval:
 
 A request for changes lasts only while what it names does: once those threads are fixed or answered, the next review approves.
 
+## What it reads closely
+
+Some changes are easy to read past in a large pull request, so the reviewer checks them on purpose:
+
+- **A name changed in one place but still used in another.** That includes names written as text, such as routes, job and event names, config keys and test ids.
+- **A guard or limit the change removed.** The reviewer checks whether the replacement handles the same inputs.
+- **A changed default, error or status** that another part of the code, a test or an alert relies on.
+- **A tidy-up that changes what the code computes,** such as a flipped boundary or an inverted condition.
+- **A type checker or linter told to look away.**
+- **A test that was skipped, loosened or cut.**
+
+When it finds one of these, it looks for the same kind of problem in the other changed files. None of this adds a reason to block: a finding still holds the merge only for the four reasons above.
+
+Before the review starts, a quick scan of the diff marks lines worth a second look and hands them to the reviewer with what to check there:
+
+- event text a person writes (an issue title, a branch name) placed straight into a workflow script;
+- a workflow trigger that runs with your repository's secrets on other people's pull requests;
+- an action moved off a pinned commit;
+- a skipped or focused test;
+- assertions removed from a test file;
+- a silenced checker.
+
+A mark is not a finding. The reviewer reads the line and raises something only when the code shows a problem. Most pull requests have no marks.
+
+Every finding quotes the code it is about. If a blocking finding's quote isn't in the file at that commit or in what the change removed, the finding becomes a note that says which line it couldn't find. A finding about code that isn't there never holds your merge.
+
 ## Tests and end-to-end specs
 
 It asks for a test only when a behavior in the pull request's diff has none. It never asks you to cut tests, unless two of them repeat each other, and then it says which cases to fold, as a note.

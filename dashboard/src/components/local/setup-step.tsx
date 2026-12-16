@@ -27,7 +27,6 @@ export function LocalSetupStep() {
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
             <span className="sr-only">{m ? "Done: " : "To do: "}</span>
             Run tickets on your machine
-            {!m && <span className="rounded-sm border border-accent-line bg-accent-soft px-1.5 text-xs font-medium text-accent-strong">New</span>}
           </p>
           <p className="text-sm text-fg-muted">{m ? `${m.machine_name} runs your tickets.` : "Your own Claude, on your laptop. About 2 minutes."}</p>
         </div>

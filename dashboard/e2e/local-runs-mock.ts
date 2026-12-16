@@ -289,7 +289,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     }
     if (p === "/api/local-runs/send-link" || p === "/api/local-runs/ask-admin") return json(route, { sent: true, to: p.endsWith("link") ? "dana@acme.dev" : "Priya Nair" });
     if (p.startsWith("/api/local-runs/enrol/")) {
-      const view = { request_id: "req_1", machine_name: "Dana's MacBook", os_user: "dana", os: "macos", match_code: "4821", team_name: "acme", github_linked: true, local_runs_on: true, state: method === "POST" ? ((body as { allow?: boolean })?.allow ? "allowed" : "denied") : "pending", expires_at: iso(-10) };
+      const view = { request_id: "req_1", machine_name: "Dana's MacBook", os_user: "dana", os: "macos", match_code: "4821", team_name: "acme", github_linked: db.me.github_linked !== false, local_runs_on: true, state: method === "POST" ? ((body as { allow?: boolean })?.allow ? "allowed" : "denied") : "pending", expires_at: iso(-10) };
       return json(route, view);
     }
     if (p === "/api/local-runs/push/key") return json(route, db.push ? { available: true, public_key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } : { available: false });

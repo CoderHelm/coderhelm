@@ -57,7 +57,8 @@ test.describe("desktop", () => {
     await expect(page.getByTestId("control-centre")).toBeVisible();
     await expect(page.getByTestId("machine-when-off")).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
-    await capture(page, "local-machine", undefined, (await bottomOf(page.getByTestId("control-centre"))) + 24);
+    // The page down to When your laptop is off; the commands under it are left out.
+    await capture(page, "local-machine", undefined, (await bottomOf(page.getByTestId("machine-when-off"))) + 24);
   });
 
   // Your machine before setup: the three steps, the one line to run, and
