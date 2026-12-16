@@ -366,6 +366,8 @@ export interface RunLocal {
   lease_until?: string;
   fallback_at?: string;
   resets_at?: string;
+  /** How the last round ended on the machine: the runner's code (`R-CLAUDE-SIGNED-OUT`...). */
+  end_code?: string;
   progress: ProgressEvent[];
   gate: GateNote[];
   trust?: "verified_on_coderhelm" | "checked_on_machine_only" | "";
