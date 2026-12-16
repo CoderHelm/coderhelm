@@ -42,10 +42,13 @@ export function ProjectSection({
   const mine = s.allowed_commands?.[machine.device_id] ?? [];
   const [checks, setChecks] = useState<string[]>([]);
   const detectedChecks = found?.checks ?? [];
+  const detectedKey = JSON.stringify(detectedChecks);
+  const mineKey = JSON.stringify(mine);
   const checksBase = useMemo(
     () => (saved?.confirmed ? detectedChecks.filter((c) => isOn(mine, repo, c)) : detectedChecks),
+    // The lists are compared by value: a fresh array with the same commands is no change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [saved?.confirmed, repo, JSON.stringify(detectedChecks), JSON.stringify(mine)],
+    [saved?.confirmed, repo, detectedKey, mineKey],
   );
   useEffect(() => setChecks(checksBase), [checksBase]);
   const verb = machine.os === "macos" ? "Mac" : "machine";
