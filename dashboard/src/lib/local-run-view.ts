@@ -167,7 +167,7 @@ export type PillTone = "live" | "queued" | "waiting" | "danger" | "success" | "m
 export type ActionId =
   | "cloud" | "wait" | "pause" | "local" | "retry" | "stop" | "hand_over" | "two_at_once"
   | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud"
-  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit";
+  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "take_over" | "give_back";
 
 export interface Action {
   id: ActionId;
@@ -367,7 +367,7 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         ...base,
         pill: { label: "Running", tone: "live" },
         here: local,
-        outcome: { tone: "live", headline: `Running on ${mac}`, why: `Claude Code works in its own copy of ${d.repo}, on ${who}'s Claude plan.`, who: "Nothing needed from you", actions: [{ id: "pause", label: "Pause", icon: "pause" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }], extras },
+        outcome: { tone: "live", headline: `Running on ${mac}`, why: `Claude Code works in its own copy of ${d.repo}, on ${who}'s Claude plan.`, who: "Nothing needed from you", actions: d.viewer_is_assignee ? [{ id: "take_over", label: "Take over on my machine", icon: "laptop" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }] : [{ id: "pause", label: "Pause", icon: "pause" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }], extras },
         stages: [P(), C("now", `Task ${task} of ${of}`), R(), PR()],
         progress: prog("live", updated(mac)),
         side: { ...base.side, gains: true },
@@ -803,12 +803,14 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
     case "taken_over":
       return {
         ...base,
-        pill: { label: "Taken over", tone: "muted" },
+        pill: { label: "With you", tone: "muted" },
         here: null,
         outcome: {
-          tone: "waiting", headline: `${who} took this over`,
-          why: `${who} is finishing it in ${pronoun(who)} own Claude Code session, from its branch. CoderHelm writes nothing for it until it is handed back with Retry.`,
-          who: `Waiting for ${who}`, actions: [], extras: [],
+          tone: "waiting", headline: d.viewer_is_assignee ? "You took this over" : `${who} took this over`,
+          why: `Its copy stays on ${mac} with the work so far, and Claude's conversation when your team keeps them. CoderHelm writes nothing for it until it's given back, then goes on from ${pronoun(who)} changes.`,
+          who: `With ${who}`,
+          actions: d.viewer_is_assignee ? [{ id: "give_back", label: "Give it back", primary: true }] : [],
+          extras: d.viewer_is_assignee ? [{ kind: "note", text: `In a terminal on the ${short}: coderhelm giveback ${d.ticket}` }] : [],
         },
         stages: [P(), C("wait", `${who} finishes it`), R(), PR()],
         progress: null,

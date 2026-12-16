@@ -566,6 +566,12 @@ export const localApi = {
     request<RunLocal>(`/api/runs/${enc(runId)}/local/follow-up`, { method: "POST", body: JSON.stringify({ action }) }),
   /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
   start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
+  /** "Take over on my machine": the run is the assignee's; the round on their machine stops and keeps its copy for them. */
+  takeover: (runId: string) =>
+    request<{ message: string; copy_on: string; branch: string; was_writing: boolean }>(`/api/runs/${enc(runId)}/local/takeover`, { method: "POST", body: "{}" }),
+  /** "Give it back": the machine keeping the copy sends the changes, or the run goes on from its branch. */
+  giveBack: (runId: string) =>
+    request<{ message: string; waiting_for: string }>(`/api/runs/${enc(runId)}/local/giveback`, { method: "POST", body: "{}" }),
   held: (runId: string, keep: string[], drop: string[]) =>
     request<RunLocal>(`/api/runs/${enc(runId)}/local/held`, { method: "POST", body: JSON.stringify({ keep, drop }) }),
   sendLink: () => request<{ sent: boolean; to: string }>("/api/local-runs/send-link", { method: "POST", body: "{}" }),
