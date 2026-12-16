@@ -188,7 +188,7 @@ test("narrow screens: long names and reasons stay inside the screen, and words a
   await fakeBrowserPush(page, { answer: "denied" });
   await page.addInitScript(() => Object.defineProperty(Notification, "permission", { configurable: true, get: () => "denied" }));
   await open(page, [{ ...MACHINE, target: long }, { ...PHONE_PUSH, target: long }, { ...EMAIL_FAILED, target: `${long}@acme.dev`, last_fail_reason: long }]);
-  for (const width of [320, 390, 768]) {
+  for (const width of [280, 320, 390, 768]) {
     await page.setViewportSize({ width, height: 844 });
     await expect(page.getByTestId("notify-health-push")).toContainText("blocked");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `wider than ${width}px`).toBe(true);

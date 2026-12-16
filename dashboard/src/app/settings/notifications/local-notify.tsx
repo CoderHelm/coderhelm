@@ -293,7 +293,7 @@ export function LocalNotifySettings() {
       <section aria-labelledby="what-h" className="min-w-0">
         <h2 id="what-h" className="text-sm font-semibold text-fg">What you get</h2>
         <p className="mt-1 max-w-prose text-sm text-fg-muted">Pick which moments reach you, and where. Urgent ones are the ones someone is waiting on. Each message opens CoderHelm, signed in.</p>
-        <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
+        <div className="relative mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-xs text-fg-muted">
