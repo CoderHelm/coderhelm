@@ -191,7 +191,20 @@ With **Ask before each start** on, your machine asks before it starts a ticket. 
 
 CoderHelm tells you once about each change on a run that started on your machine: the plan is ready, a run needs your answer, your machine asks before it starts a ticket, a run started, the pull request is open, review findings or a failed check are being fixed, a fix was pushed, your machine is off while work waits for it, your Claude plan hit its limit, a run moved to the cloud, or a run stopped. The same change told twice, such as a question and the pause that waits for it, is still one message.
 
-In **Settings**, **Notifications** you choose where each one reaches you:
+### Where they show up
+
+Every notification lands in two places at once:
+
+- **On your computer.** The CoderHelm app on your machine shows it as a normal notification from CoderHelm, in the corner of the screen and in the notification list. Click it and the run opens in your browser, signed in.
+- **Under the bell in CoderHelm.** The bell at the top of every page counts what you haven't read. Open it for the list, newest first; click a line to open the run, or **Mark all read**. The bell keeps every moment for 30 days, whichever channels you picked and even during quiet hours, so nothing depends on your machine being on or on a permission.
+
+![The bell at the top right of CoderHelm, opened: two unread notifications, a question and a failed check, each with a blue dot, one read pull request notification, Mark all read, and a link to the notification settings](/images/local-runs/notifications-bell.png)
+
+When you finish `coderhelm setup`, your machine shows its first notification, **CoderHelm is set up on this machine**, so your Mac asks to allow CoderHelm's notifications while you are there to say yes. If you said no, turn them back on in System Settings, Notifications, CoderHelm.
+
+### Choosing where each one goes
+
+In **Settings**, **Notifications** you choose where each one reaches you besides the bell:
 
 ![Notifications: one row for each channel with its last delivery and Send a test, which moments go to the desktop app, browser and phone, email or the digest, quiet hours with a time zone, and the daily digest](/images/local-runs/notifications.png)
 
@@ -206,7 +219,7 @@ In **Settings**, **Notifications** you choose where each one reaches you:
 
 A notification never approves or answers anything by itself; it opens the page where you decide. A notification carries only the ticket key, fixed words and the link, never the ticket's text or code. Slack messages to you aren't sent, so they aren't offered.
 
-On a Mac, a click opens the run when the CoderHelm notification helper or `terminal-notifier` is installed; with neither, notifications still show, without the click. On Linux, CoderHelm uses `notify-send` from your desktop session.
+On a Mac, notifications come from a small CoderHelm app installed with the runner, so they carry CoderHelm's name and a click opens the run. If it is missing (an install from before it shipped), `coderhelm update` adds it; until then notifications still show, and `terminal-notifier`, when installed, makes them clickable. On Linux, CoderHelm uses `notify-send` from your desktop session. `coderhelm notify test` shows one of each and says what shows them.
 
 ## What a run can reach, and what never leaves CoderHelm
 
