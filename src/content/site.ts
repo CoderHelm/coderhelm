@@ -136,7 +136,7 @@ const home: Page = {
             "The plan and its reasons, your team's rules, lessons and memories, and what the change reaches, as a cloud run has them.",
             "A failed CI check, run on your laptop the way the job runs it, before Claude fixes it, with your repo's own services such as Postgres and Redis if you allow them.",
             "A review of each change on your machine before it uploads, and the parts of your own Claude setup you choose.",
-            "Your own Claude plan's tokens, not the team's, and your company network, for the hosts your team allows.",
+            "Your company network, for the hosts your team allows.",
           ],
         },
         {
@@ -2305,7 +2305,6 @@ const runOnYourMachine: Page = {
             "As much to go on as a cloud run: the plan and why it is shaped that way, your team's rules, lessons and memories, and what the change reaches across your repositories.",
             "A failed CI check, run on your laptop the way the job runs it, before Claude fixes it. Your repo's own services, such as Postgres and Redis, started by the runner for its tests if you allow them.",
             "A review of each change on your machine before it uploads, and the parts of your own Claude setup you choose: skills, read-only MCP tools, your CLAUDE.md.",
-            "Your own Claude plan's tokens, not the team's. The run page shows the tokens each run used.",
             "Your company network, for the hosts your team allows, such as a private package registry.",
             "Nothing new to learn: tickets start the way they always do, from Jira, GitHub, For you or Navigator.",
           ],
