@@ -54,6 +54,7 @@ const EXPECT = {
   reverted: ["#1287 was merged, then reverted", "Reverted", { pr: { number: 1287, url: "u" }, reverted: { by: "Sam Lee", pr: 1302, reason: "restored carts lost their gift notes" } }],
   reassigned: ["Reassigned to Sam Lee while running", "Running", { reassigned: { to: "Sam Lee", at: at("15:20"), by: "Priya Nair" } }],
   not_set_up: ["Running in CoderHelm's cloud", "Running", { machine: null }],
+  assigned_elsewhere: ["Running in CoderHelm's cloud", "Running", { assigned_by: "Sam Lee" }],
   uploading: ["Sending the work to CoderHelm", "Sending"],
   checking: ["Checking the work on CoderHelm", "Checking"],
   held_files: ["This change also edits a file the plan didn't name", "Needs you", { held: [{ path: "web/src/theme.css", message: "Not in the plan." }] }],
@@ -89,6 +90,12 @@ for (const state of LOCAL_RUN_STATES) {
     assert.doesNotMatch(words, /\$\d/, "model cost is tokens, never dollars");
   });
 }
+
+test("work someone else assigned says who, and that it waits for the assignee", () => {
+  const v = localRunView(base("assigned_elsewhere", { assigned_by: "Sam Lee" }), clock);
+  assert.match(v.outcome.why, /^Assigned by Sam Lee, so it runs in CoderHelm's cloud until \w+ accepts\.$/);
+  assert.equal(v.whyHere, v.outcome.why);
+});
 
 test("the stalled run counts the minutes since the last update", () => {
   const v = localRunView(base("stalled", { updated_at: at("15:25"), cloud_at: at("15:41"), heard_at: at("15:25") }), clock);

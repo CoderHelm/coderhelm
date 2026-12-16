@@ -14,6 +14,7 @@ import { Callout } from "@/components/callout";
 import { EmptyState } from "@/components/empty-state";
 import { LaptopIcon, PauseIcon, CloudIcon, MergeIcon, XIcon, PullRequestIcon } from "@/components/icons";
 import { GoodToKnow, InstallHero, OnYourMachine, PhoneSetup, WhatYouGet } from "@/components/local/install";
+import { everyRepoChosen, PickRepos, ReadyCard, SlotsHelp, SlotsSelect } from "@/components/local/first-run";
 import { CopyLine, Ico, LiveDot, MachinePill, Pill, Segments, Stat } from "@/components/local/parts";
 import { Time } from "@/components/list/time";
 import { Page, PageHeader, cardClass } from "@/components/page";
@@ -258,6 +259,11 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
   const stateWord = me.team.paused ? "team_paused" : m.state === "ready" && m.running.length ? "online" : m.state === "ready" ? "online" : m.state;
   const bits = [m.os !== "other" && osWord(m.os), `CoderHelm ${m.runner_version}`, m.claude_version && `Claude Code ${m.claude_version}`, m.auth !== "unknown" && authWord(m.auth)].filter(Boolean);
   const repoProblems = m.repos.filter((r) => !r.ready && r.code);
+  // Right after connecting: no repos chosen here yet, then nothing run yet.
+  const [every, setEvery] = useState(false);
+  useEffect(() => setEvery(everyRepoChosen(m.device_id)), [m.device_id]);
+  const noRepos = me.settings.repos.length === 0 && m.repos.length === 0 && !every;
+  const hasRun = !!nowRun || runningRefs.length > 0 || waitingLine.length > 0 || (me.recent?.length ?? 0) > 0 || (me.stats?.runs_30d ?? 0) > 0;
 
   const sendQueue = async () => {
     try {
@@ -317,12 +323,19 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
         </div>
       </section>
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-6">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
+          {noRepos && <PickRepos me={me} deviceId={m.device_id} onChanged={onChanged} onEvery={() => setEvery(true)} />}
+          {!noRepos && !hasRun && <ReadyCard me={me} machineName={m.machine_name} onChanged={onChanged} />}
+          {hasRun && (
           <section aria-labelledby="now-h" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-now">
-            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-2.5">
               <h2 id="now-h" className="text-sm font-semibold text-fg">Now</h2>
-              <span className="text-xs text-fg-muted">{me.settings.slots} at a time</span>
+              <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                <span className="max-sm:hidden"><SlotsHelp /></span>
+                <SlotsSelect me={me} onChanged={onChanged} />
+              </span>
+              <span className="w-full sm:hidden"><SlotsHelp /></span>
             </div>
             {nowRun ? (
               <Link href={runHref(nowRun.run_id)} className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3 hover:bg-hover">
@@ -380,6 +393,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
               </>
             )}
           </section>
+          )}
 
           {me.recent && me.recent.length > 0 && (
             <section aria-labelledby="recent-h" className="min-w-0">
@@ -406,7 +420,8 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
           )}
         </div>
 
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {!noRepos && (
           <section aria-labelledby="repos-h" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-repos">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <h2 id="repos-h" className="text-sm font-semibold text-fg">Repos</h2>
@@ -423,41 +438,55 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="px-4 py-4 text-sm text-fg-muted">No repos yet. Choose them in Settings.</p>
-            )}
-          </section>
-
-          <section aria-labelledby="others-h" className={cardClass}>
-            <h2 id="others-h" className="text-sm font-semibold text-fg">Other machines</h2>
-            {others.length ? (
-              <ul className="mt-3 space-y-3">
-                {others.map((o) => (
-                  <li key={o.device_id}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-line-strong px-2 py-0.5 text-sm text-fg">
-                        <Ico><LaptopIcon /></Ico>
-                        <span className="min-w-0 truncate">{o.machine_name}</span>
-                      </span>
-                      <MachinePill state={o.state === "ready" ? "online" : o.state} />
-                    </div>
-                    <p className="mt-1 text-xs text-fg-muted">seen <Time iso={o.last_seen} /></p>
+            ) : me.settings.repos.length ? (
+              <ul className="divide-y divide-line">
+                {me.settings.repos.map((r) => (
+                  <li key={r} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <span className="min-w-0 truncate font-mono text-sm text-fg">{r}</span>
+                    <span className="shrink-0 text-xs text-fg-muted">Checking</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-1 text-sm text-fg-muted">Only this one.</p>
+              <p className="px-4 py-4 text-sm text-fg-secondary">Every repo you can read.</p>
             )}
-            {others.length > 0 && <p className="mt-3 text-xs text-fg-muted">New tickets go to the one you used last.</p>}
+          </section>
+          )}
+
+          {others.length > 0 && (
+          <section aria-labelledby="others-h" className={cardClass}>
+            <h2 id="others-h" className="text-sm font-semibold text-fg">Other machines</h2>
+            <ul className="mt-3 space-y-3">
+              {others.map((o) => (
+                <li key={o.device_id}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-line-strong px-2 py-0.5 text-sm text-fg">
+                      <Ico><LaptopIcon /></Ico>
+                      <span className="min-w-0 truncate">{o.machine_name}</span>
+                    </span>
+                    <MachinePill state={o.state === "ready" ? "online" : o.state} />
+                  </div>
+                  <p className="mt-1 text-xs text-fg-muted">seen <Time iso={o.last_seen} /></p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-fg-muted">New tickets go to the one you used last.</p>
             <button type="button" onClick={onAdd} className={`${buttonClass("secondary", "sm")} mt-3`} data-testid="add-machine">
               Add a machine
             </button>
           </section>
+          )}
 
           <WhenOff me={me} machine={m} onChanged={onChanged} />
         </div>
+        {/* Nothing has run yet: the commands sit under the next step on a wide screen, and after the side cards on a phone. */}
+        {!hasRun && (
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+            <OnYourMachine connected />
+          </div>
+        )}
       </div>
-      <OnYourMachine connected />
+      {hasRun && <OnYourMachine connected />}
     </div>
   );
 }
