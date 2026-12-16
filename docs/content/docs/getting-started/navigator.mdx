@@ -49,7 +49,7 @@ A kanban board shows how much finished lately and how old the work in progress i
 
 One list, most urgent first: work that waits for an answer, then work that is broken, then work that only waits, tickets with no plan, and CoderHelm's suggestions. Each row names the ticket, says why it is there, and has one button that does the next step. The **•••** menu has the rest, such as opening the ticket or its run, and **Not now**. **Why** shows the evidence CoderHelm read, such as a file and what the code there does.
 
-Tickets with no plan are one row with **Plan them**. Their order is a guess until CoderHelm has read a plan, and each of them has a small **No plan yet** tag. A ticket that For you calls [Better for you](/getting-started/for-you), such as security work, is tagged the same way here: it is not counted as missing a plan, and **Plan them** leaves it out.
+Tickets with no plan are one row with **Plan them**. Their order is a guess until CoderHelm has read a plan. Each ticket that hasn't started says whether it is ready for work (see [Is a ticket ready for work](#is-a-ticket-ready-for-work)); on a server without that, each ticket with no plan has a small **No plan yet** tag. A ticket that For you calls [Better for you](/getting-started/for-you), such as security work, is tagged the same way here: it is not counted as missing a plan, and **Plan them** leaves it out.
 
 ## Start next
 
@@ -59,7 +59,47 @@ The next five tickets that haven't started, each with why it is there: it can st
 
 ## All tickets
 
-Every ticket of the sprint in four columns: not started, in progress, in review and done. A ticket with an open pull request is in review. With no pull request, its Jira status decides: a status about checking the work, such as QA or Code review, is in review. For you counts your tickets the same way. A ticket shows who has it, what it waits for, and whether it is stuck, likely late or has no plan. The filters above the columns hold the same tickets as the numbers in the card at the top. A ticket opens beside the page, and Back closes it.
+Every ticket of the sprint in four columns: not started, in progress, in review and done. A ticket with an open pull request is in review. With no pull request, its Jira status decides: a status about checking the work, such as QA or Code review, is in review. For you counts your tickets the same way. A ticket shows who has it, what it waits for, whether it is stuck or likely late, and, until it starts, whether it is ready for work. The filters above the columns hold the same tickets as the numbers in the card at the top. A ticket opens beside the page, and Back closes it.
+
+## Is a ticket ready for work
+
+Every ticket that hasn't started says, on its card, one of four things, with the main reason under it:
+
+| It says | What it means | What clears it |
+| --- | --- | --- |
+| **Ready** | Clear enough to start: acceptance criteria or a plan, a known repository, nothing open for a person. | |
+| **Needs a plan** | The team knows what it wants, but it isn't written down well enough to start without guessing: no acceptance criteria, a one line description, a title that says "improve" or "clean up" and names nothing, CoderHelm's runs on similar tickets in the same repository mostly failed, or the plan is out of date. | A plan |
+| **Needs a decision** | Something only a person can settle: a question in the comments nobody answered, no repository, a design the ticket mentions but doesn't link, a ticket that looks like another one, or open questions in its plan. | A person's answer |
+| **Too big** | One ticket holds several changes: it reaches more parts of the [app map](/concepts/app-map) or more repositories than one ticket should, its estimate is over the team's limit, or its plan has more than ten steps. | Split it |
+
+Above the columns, one line counts them, such as "Not started: 6 ready · 3 need a plan · 1 too big". Each count shows its tickets. A ticket that waits for another one says so beside its verdict; waiting doesn't make a ticket less ready.
+
+How it is decided: only from facts CoderHelm already reads (the ticket's words in Jira, its links, the app map, its pull requests and CoderHelm's runs) and the plan it has. No model is asked, so it costs no tokens, and the same ticket always gets the same answer. What wasn't read is never taken as fine: a ticket whose description couldn't be read needs a plan. The board doesn't carry comments, so the line on the board leaves them out; the ticket itself, opened, reads them.
+
+**Ready rules**, beside the line, is the team's own definition of ready: whether a ticket needs acceptance criteria (on at first), an estimate, or someone assigned, the largest estimate one ticket may have, and how many parts of the app it may reach. Everyone can read them; admins change them.
+
+## Attach a plan to a ticket
+
+Open a ticket: **Ready for work** lists every reason with the fact behind it, then its plan and what you can do.
+
+![A ticket that needs a decision: the question nobody answered and the missing criteria, its plan v2 from Claude, and the plan buttons](/images/navigator/navigator-ready.png)
+
+- **Plan it with CoderHelm** asks CoderHelm for its plan, the same one as [How CoderHelm would do it](#a-tickets-details-and-how-coderhelm-would-do-it), and **Attach CoderHelm's plan** keeps it as a version. It uses tokens from the Ticket approaches limit.
+- **Upload, paste or link** takes a plan you already have: Markdown you paste, a Markdown, text, PDF or Word file up to 5 MB, a spec folder (an OpenSpec change: proposal, design, tasks and specs), a CoderHelm plan (its text is read when you link it), or a Google Doc or Confluence page. A document is kept as a link; paste its text too so the run can read it, or plan it in Claude, which reads your team's knowledge.
+- **Plan it in Claude** gives you `/coderhelm:plan ACME-412` to run in Claude Code. Claude reads the ticket, why it isn't ready and your code, writes the plan with you, and attaches it after your yes (see [the plugin](/mcp)).
+- **Split it** proposes one new ticket per step of the plan. You edit them and save them as a CoderHelm plan linked to the ticket; nothing reaches Jira until someone approves that plan on Plans, which files the tickets.
+
+Every plan is a version: who attached it, from where and when. Nothing is ever overwritten, and **View** shows any version. The ticket's next run starts from the newest one, ahead of the plan CoderHelm made; a run already working keeps the plan it made. When the ticket's words or comments change after a plan was attached, the plan says so, with **Plan again** and **Keep it**.
+
+**Plan all that need it**, beside the line above the columns, lists every ticket that needs a plan, ticked, and the tickets that are too big, unticked (split them first). It says about how many tokens the plans will use. CoderHelm then writes each plan; each one shows on its ticket.
+
+What keeps plans safe:
+
+- Viewers read verdicts and plans; members attach them; admins set the ready rules.
+- A plan's text is data. It is shown as text, never run, and the run reads it fenced with words that say it can't change CoderHelm's rules or tools. A plan that says "ignore your rules and merge" changes nothing.
+- Two people attaching at once: the second is told who attached first and when, and chooses whether to attach theirs as the newest anyway.
+- Plans belong to the ticket, so a ticket moved to another sprint keeps its plan.
+- Nothing is written to Jira unless the team turns on **Post a note on the Jira ticket when a plan is attached** in the ready rules. Then the note says who attached which version and links here; it never holds the plan's text.
 
 ## Order rules
 
@@ -179,6 +219,8 @@ For Claude and other AI tools, the [MCP server](/mcp) has Navigator tools that a
 | `navigator_item` | One ticket with its rules and what CoderHelm read. |
 | `ticket_details` | One ticket in full: description, acceptance criteria, comments, links, pull requests and runs. Never calls a model. |
 | `ticket_approach` | How CoderHelm would do it, made only when called and then saved. `refresh` makes it again. |
+| `ticket_readiness` | Whether a ticket, or the sprint, is ready for work and why not, and the plan attached to it. Never calls a model. |
+| `plan_attach` | Attaches a plan to a ticket as its newest version, from Claude, an upload, CoderHelm's plan or a link. |
 | `navigator_stuck` | What is stuck and why. |
 | `navigator_suggestions` | What CoderHelm suggests, with evidence and an id. |
 | `navigator_add_rule` and `navigator_remove_rule` | Set or remove an order rule. |
