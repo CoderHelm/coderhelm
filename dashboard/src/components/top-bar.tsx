@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { CommandPaletteButton } from "./command-palette";
+import { NotificationsBell } from "./notifications-bell";
 import { ChevronRightIcon } from "./icons";
 import { focusRing } from "./ui";
 import { normalizePath, parentHref, routeFor, tabTitle, trailFor, type Crumb } from "@/lib/routes";
@@ -21,7 +22,8 @@ import { inSettings, settingsTrail } from "./settings-items";
 import { useSettingsReturn } from "./settings-nav";
 
 // The one bar at the top of every page. Left: where you are, as a trail of
-// links ending on the current page. Right: search. On a phone: a back arrow
+// links ending on the current page. Right: search and the notifications
+// bell. On a phone: a back arrow
 // and the current page's name.
 //
 // The shell renders exactly one TopBar; pages never render one themselves.
@@ -270,6 +272,8 @@ function TopBarFrame({ teamName, canGoBack, previous }: { teamName?: string; can
           <div className="hidden md:block">
             <CommandPaletteButton inline />
           </div>
+          {/* Every notification about your runs, whatever reached your computer (components/notifications-bell.tsx). */}
+          <NotificationsBell />
         </div>
       </div>
     </div>

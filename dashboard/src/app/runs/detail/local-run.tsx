@@ -166,7 +166,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       : a.id === "read_plan" ? runHref(d.run_id, { tab: "plan" })
       : a.id === "settings" || a.id === "two_at_once" ? `/machine/settings${d.machine?.id ? `?id=${encodeURIComponent(d.machine.id)}` : ""}`
       : a.id === "team_rule" ? "/settings/local-runs"
-      : a.id === "new_run" || a.id === "tell_why" ? "/foryou"
+      : a.id === "new_run" || a.id === "tell_why" || a.id === "accept" ? "/foryou"
       : null;
   if (href) {
     const external = href.startsWith("http");
@@ -563,6 +563,30 @@ function Timeline({ d }: { d: LocalRunDetail }) {
 }
 
 function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
+  if (v.side.held_in_cloud) {
+    // Someone else gave it: the cloud runs it until the assignee says yes.
+    const who = d.assignee.first;
+    const you = d.viewer_is_assignee;
+    const held: [string, ReactNode][] = [
+      ["Machine", "CoderHelm's cloud"],
+      ["Tokens", "The team's budget"],
+      ["Pull request", "Opened by CoderHelm's app"],
+      [you ? "Your machine" : `${who}'s machine`, <>{you ? "Only after you accept" : `Only after ${who} accepts`}<span className="block text-xs text-fg-muted">{you ? "Your" : `${who}'s`} machine settings still decide where and when.</span></>],
+    ];
+    return (
+      <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="where-h" data-testid="local-side-where" data-held="cloud">
+        <h2 id="where-h" className="text-sm font-semibold text-fg">Where it runs</h2>
+        <dl className="mt-3 divide-y divide-line">
+          {held.map(([k, val]) => (
+            <div key={k} className="py-2 first:pt-0 last:pb-0">
+              <dt className="text-xs text-fg-muted">{k}</dt>
+              <dd className="mt-0.5 text-sm text-fg">{val}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    );
+  }
   const rows: [string, ReactNode][] = [
     ["Machine", <span key="m" className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2 [overflow-wrap:anywhere]">{d.machine?.name ?? "None"} <MachinePill state={v.side.machine} /></span>],
   ];

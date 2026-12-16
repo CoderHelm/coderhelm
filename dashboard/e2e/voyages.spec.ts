@@ -96,19 +96,82 @@ test.describe("the list", () => {
     await expect(page.getByTestId("voyage-row").nth(1).getByTestId("voyage-grip")).toBeFocused();
   });
 
-  test("no voyage yet: the first voyage, how it works, and templates", async ({ page }) => {
+  test("no voyage yet: the first voyage, an idea first, how it works, and templates", async ({ page }) => {
     await mockVoyages(page, { list: EMPTY_LIST });
     await page.goto("/voyages");
-    await expect(page.getByTestId("first-voyage")).toContainText("Start your first voyage");
+    const first = page.getByTestId("first-voyage");
+    await expect(first).toContainText("Start your first voyage");
+    await expect(first).toContainText("from an idea or a spec to merged code");
+    // An idea first, then a spec, then a Jira epic.
+    await expect(first.getByRole("link")).toHaveText(["Describe an idea", "Upload a spec", "Start from a Jira epic"]);
+    await expect(page.getByRole("link", { name: "Describe an idea" })).toHaveAttribute("href", /^\/voyages\/new\/?\?way=idea$/);
     await expect(page.getByRole("link", { name: "Upload a spec" })).toHaveAttribute("href", /^\/voyages\/new\/?\?way=spec$/);
     await expect(page.getByRole("link", { name: "Start from a Jira epic" })).toHaveAttribute("href", /^\/voyages\/new\/?\?way=tickets$/);
     await expect(page.getByText("How it works")).toBeVisible();
+    await expect(page.getByText("Describe the idea in a sentence or rough notes")).toBeVisible();
+    // Only the voyage templates, never a plan template.
     await expect(page.getByTestId("templates").getByRole("link")).toHaveCount(3);
-    await page.getByRole("link", { name: /New endpoint plus UI/ }).click();
-    await expect(page).toHaveURL(/\/voyages\/new\/?\?way=spec&template=tpl_endpoint/);
-    await expect(page.getByTestId("from-template")).toBeVisible();
-    await page.goto("/voyages");
     await axe(page);
+    await page.getByRole("link", { name: "Describe an idea" }).click();
+    await expect(page).toHaveURL(/\/voyages\/new\/?\?way=idea$/);
+    await expect(page.getByRole("link", { name: "From an idea" })).toHaveAttribute("aria-current", "page");
+  });
+
+  test("a template opens a new voyage shaped by it: from an idea by default, then created with it", async ({ page }) => {
+    const db = await mockVoyages(page, { list: EMPTY_LIST });
+    await page.goto("/voyages");
+    await page.getByRole("link", { name: /New endpoint plus UI/ }).click();
+    await expect(page).toHaveURL(/\/voyages\/new\/?\?way=idea&template=new-endpoint-plus-ui$/);
+    await expect(page.getByRole("link", { name: "From an idea" })).toHaveAttribute("aria-current", "page");
+    // The template is applied: its milestones, checks and gates, and its title as the name.
+    const shape = page.getByTestId("from-template");
+    await expect(shape).toContainText("From the template New endpoint plus UI");
+    await expect(shape.getByTestId("template-milestones").getByRole("listitem")).toHaveCount(3);
+    await expect(shape.getByTestId("template-milestones")).toContainText("The endpoint, behind a flag");
+    await expect(shape.getByTestId("template-milestones")).toContainText("Ends: e2e suite on the preview");
+    await expect(shape.getByTestId("template-checks")).toContainText("Tests cover the change");
+    await expect(shape.getByTestId("template-gates")).toContainText("first plan is approved");
+    await expect(page.getByTestId("idea-name")).toHaveValue("New endpoint plus UI");
+    // The spec way keeps it too.
+    await expect(page.getByRole("link", { name: "From a spec or files" })).toHaveAttribute("href", /template=new-endpoint-plus-ui/);
+    await axe(page);
+    // Describe the idea: the voyage is made with the template.
+    await page.getByTestId("idea-name").fill("Order history export");
+    await page.getByTestId("idea-text").fill("let shoppers download their order history as a CSV");
+    await page.getByTestId("idea-send").click();
+    await expect(page).toHaveURL(/\/voyages\/new\/?\?id=v_idea/);
+    expect(sent(db, "/api/voyages")[0].body).toEqual({ text: "let shoppers download their order history as a CSV", title: "Order history export", template: "new-endpoint-plus-ui" });
+    // The draft keeps showing the shape it will be broken down into.
+    await expect(page.getByTestId("from-template")).toContainText("The screen that uses it");
+    await expect(page.getByTestId("turn-coderhelm")).toBeVisible();
+    await page.getByTestId("draft-breakdown").click();
+    await expect(page.getByTestId("reading")).toBeVisible();
+    expect(sent(db, "/api/voyages/v_idea/read").length).toBe(1);
+  });
+
+  test("a template with a spec: the name is the template's, and the upload makes the voyage with it", async ({ page }) => {
+    const db = await mockVoyages(page);
+    await page.goto("/voyages/new?way=spec&template=upgrade-dependency-across-repos");
+    await expect(page.getByTestId("from-template")).toContainText("Every item's plan is approved before it runs");
+    await expect(page.getByLabel("Name")).toHaveValue("Upgrade a dependency across repos");
+    await page.getByTestId("file-input").setInputFiles([{ name: "date-library-upgrade.md", mimeType: "text/markdown", buffer: Buffer.from("# Upgrade\n") }]);
+    await expect(page.getByTestId("source-row")).toHaveCount(1);
+    expect(sent(db, "/api/voyages")[0].body).toMatchObject({ title: "Upgrade a dependency across repos", template: "upgrade-dependency-across-repos" });
+    // Start without it: the same way in, no template.
+    await page.goto("/voyages/new?way=spec&template=upgrade-dependency-across-repos");
+    await page.getByRole("link", { name: "Start without it" }).click();
+    await expect(page).toHaveURL(/\/voyages\/new\/?\?way=spec$/);
+    await expect(page.getByTestId("from-template")).toHaveCount(0);
+  });
+
+  test("a template that isn't a voyage template is said, never silently dropped", async ({ page }) => {
+    await mockVoyages(page);
+    await page.goto("/voyages/new?template=T1");
+    await expect(page.getByRole("status").filter({ hasText: "That template isn't available" })).toBeVisible();
+    await expect(page.getByTestId("idea-text")).toHaveCount(0);
+    await page.getByRole("link", { name: "Start without it" }).click();
+    await expect(page).toHaveURL(/\/voyages\/new\/?\?way=idea$/);
+    await expect(page.getByTestId("idea-text")).toBeVisible();
   });
 
   test("Voyages is in the menu's Work group after Plans, and ⌘K finds it by project and epic", async ({ page }) => {
@@ -300,7 +363,8 @@ test.describe("the breakdown: outline", () => {
     await expect(row(page, "1.1")).toContainText("starts first");
     await expect(row(page, "1.1").getByTestId("run-place")).toHaveAttribute("data-kind", "cloud");
     await expect(row(page, "1.2").getByTestId("run-place")).toContainText("Dana’s MacBook");
-    await expect(row(page, "3.1").getByTestId("run-place")).toContainText("Sam Lee");
+    await expect(row(page, "3.1").getByTestId("assignee-chip")).toContainText("Sam Lee");
+    await expect(row(page, "3.1").getByTestId("run-place")).toContainText("By hand");
     await expect(row(page, "3.1").getByTestId("readiness")).toHaveText("For a person");
     await expect(row(page, "3.3").getByTestId("readiness")).toHaveText("Needs an answer");
     await expect(row(page, "2.4")).toContainText("Large: 9 files in 2 areas. Split it?");
@@ -361,7 +425,8 @@ test.describe("the breakdown: outline", () => {
     await page.getByTestId("edit-submit").click();
     await expect.poll(() => edits(db).length).toBe(5);
     expect(edits(db).at(-1)).toEqual({ op: "run_on", items: ["i11"], run_where: "person", assignee: "Sam Lee" });
-    await expect(row(page, "1.1").getByTestId("run-place")).toContainText("Sam Lee");
+    await expect(row(page, "1.1").getByTestId("assignee-chip")).toContainText("Sam Lee");
+    await expect(row(page, "1.1").getByTestId("run-place")).toContainText("By hand");
     // Ask CoderHelm to change it, about nothing in particular.
     await page.getByTestId("act-ask").click();
     await page.getByTestId("ask-text").fill("fewer items in milestone 3");

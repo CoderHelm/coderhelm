@@ -232,7 +232,7 @@ export function LocalNotifySettings() {
     <div className="space-y-10" data-testid="local-notify">
       <section aria-labelledby="where-h" className="min-w-0">
         <h2 id="where-h" className="text-sm font-semibold text-fg">Where you get them</h2>
-        <p className="mt-1 max-w-prose text-sm text-fg-muted">Each place CoderHelm can reach you about runs on your machine, and the last thing it sent there.</p>
+        <p className="mt-1 max-w-prose text-sm text-fg-muted">Each place CoderHelm can reach you about runs on your machine, and the last thing it sent there. Every notification also stays under the bell at the top of CoderHelm.</p>
         <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
           <ChannelRow
             channel="desktop"

@@ -142,6 +142,8 @@ export async function mockDemoApi(page: Page, opts: DemoOptions = {}) {
     // Security is off: no count beside it in the sidebar.
     if (p === "/api/security/overview") return json(route, { enabled: false, dry_run: true, counts: { open: 0, p0: 0, p1: 0 } });
     if (p === "/api/setup") return json(route, { repos: [], new_recommendations: [], auto_setup_new_repos: false });
+    // The bell's inbox (top bar): no local runs, nothing kept, so no bell.
+    if (p === "/api/local-runs/inbox") return json(route, { items: [], unread: 0, on: false });
     if (p === "/api/support/badge") return json(route, { waiting: 0, queue_open: null });
     if (p === "/api/integrations") return json(route, { can_edit: false, items: [], migrated: 0 });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_1", org: "your-team", status: "active", current: true }] });

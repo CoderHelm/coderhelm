@@ -2,7 +2,7 @@
 
 // The outline (screen 05): milestones and their items, each with its
 // readiness, repo, size, where it runs and its order. Pick items with their
-// boxes and Split, Merge, Move, Run on or Ask; drag an item (or its handle
+// boxes and Split, Merge, Move, Assign, Run on or Ask; drag an item (or its handle
 // with the arrow keys) to reorder; open one to see what done means and the
 // files it touches; add an item or a milestone at the end.
 
@@ -13,9 +13,10 @@ import { cardClass } from "@/components/page";
 import { Select } from "@/components/select";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import type { EditOp, Item, Milestone, Voyage } from "@/lib/voyages";
-import { Chip, ChevronIcon, GateIcon, GripIcon, PlusIcon, ReadinessDot, RunPlaceChip, SIZE_LABEL, SparkleIcon, SplitIcon, andList } from "../parts";
+import { Chip, ChevronIcon, GateIcon, GripIcon, PersonIcon, PlusIcon, ReadinessDot, RunPlaceChip, SIZE_LABEL, SparkleIcon, SplitIcon, andList } from "../parts";
 import { LaptopIcon, MergeIcon } from "@/components/icons";
 import { EditDialog, type Action } from "./dialogs";
+import { AssignPanel, AssigneeChip, HowChip } from "../assign";
 
 const END: Record<string, string> = { e2e_preview: "e2e on the preview", requests_staging: "requests suite on staging", person: "a person checks it" };
 
@@ -98,7 +99,8 @@ function ItemRow({
           </div>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <RunPlaceChip item={it} />
+          <AssigneeChip item={it} />
+          <HowChip item={it} />
           {deps.length ? deps.map((d) => <Chip key={d} testId="dep-chip">after {d}</Chip>) : <span className="text-xs text-fg-muted">starts first</span>}
           {it.size_note && (
             <span className="inline-flex items-center gap-1 text-xs text-warn">
@@ -163,6 +165,7 @@ export function Outline({ voyage, busy, onEdit }: { voyage: Voyage; busy: boolea
   const [open, setOpen] = useState<string | null>(null);
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [action, setAction] = useState<Action | null>(null);
+  const [giving, setGiving] = useState<Item[] | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [adding, setAdding] = useState<"item" | "milestone" | null>(null);
@@ -222,6 +225,10 @@ export function Outline({ voyage, busy, onEdit }: { voyage: Voyage; busy: boolea
           {toolbarBtn("split", "Split", <SplitIcon />, n === 1)}
           {toolbarBtn("merge", "Merge with…", <MergeIcon />)}
           {toolbarBtn("move", "Move")}
+          <button type="button" disabled={n === 0 || busy} onClick={() => setGiving(selected)} className={`${buttonClass("secondary", "sm")} whitespace-nowrap`} data-testid="act-assign">
+            <span className="-ml-0.5 mr-1.5 inline-flex h-3.5 w-3.5 [&_svg]:h-full [&_svg]:w-full"><PersonIcon /></span>
+            Assign…
+          </button>
           {toolbarBtn("run_on", "Run on…", <LaptopIcon />)}
           {toolbarBtn("ask", "Ask CoderHelm to change it", <SparkleIcon />, true)}
         </div>
@@ -262,12 +269,19 @@ export function Outline({ voyage, busy, onEdit }: { voyage: Voyage; busy: boolea
                   <h3 className="text-section-title text-fg">Milestone {m.n}: {m.title}</h3>
                   <span className="text-xs text-fg-muted text-numeric">{list.length} {list.length === 1 ? "item" : "items"}</span>
                 </button>
-                {end && (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
-                    <GateIcon />
-                    Ends with: {end}
-                  </span>
-                )}
+                <span className="flex flex-wrap items-center gap-3">
+                  {end && (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                      <GateIcon />
+                      Ends with: {end}
+                    </span>
+                  )}
+                  {list.length > 0 && (
+                    <button type="button" disabled={busy} onClick={() => setGiving(list)} className={`rounded text-xs text-accent hover:text-accent-strong ${focusRing}`} data-testid="assign-milestone">
+                      Give the milestone to someone
+                    </button>
+                  )}
+                </span>
               </div>
               {!isClosed && (
                 <ul className="space-y-0.5 sm:pl-5">
@@ -352,6 +366,16 @@ export function Outline({ voyage, busy, onEdit }: { voyage: Voyage; busy: boolea
           </button>
         </div>
       )}
+      <AssignPanel
+        open={!!giving}
+        onOpenChange={(o) => !o && setGiving(null)}
+        items={giving ?? []}
+        onEdit={async (ops) => {
+          const ok = await onEdit(ops);
+          if (ok) setSel([]);
+          return ok;
+        }}
+      />
       <EditDialog
         action={action}
         selected={selected}
