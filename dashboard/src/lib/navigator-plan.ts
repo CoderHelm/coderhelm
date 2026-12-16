@@ -180,9 +180,23 @@ export function groupsOf(items: CourseItem[], doneRead = true): Group[] {
 
 // ── What needs a decision ──────────────────────────────────────────────
 
+/** Another reason about the same ticket, held on its one row. */
+export interface Also {
+  label: string;
+  text: string;
+  /** Its own action, in the row's menu. */
+  s?: CourseSuggestion;
+}
+
+/** Whether a ticket is ready for work, as the readiness answer says (lib/readiness.ts). */
+export interface RowVerdict {
+  verdict: "ready" | "needs_plan" | "needs_decision" | "too_big" | null;
+  reasons: { text: string }[];
+}
+
 export type Decision =
-  | { id: string; type: "stuck"; st: Stuck; item: CourseItem | undefined; s: CourseSuggestion | undefined }
-  | { id: string; type: "suggestion"; s: CourseSuggestion }
+  | { id: string; type: "stuck"; st: Stuck; item: CourseItem | undefined; s: CourseSuggestion | undefined; also?: Also[] }
+  | { id: string; type: "suggestion"; s: CourseSuggestion; also?: Also[]; ready?: RowVerdict }
   | { id: string; type: "plan"; count: number; total: number; forPeople: number; s: CourseSuggestion | undefined }
   /** Give the tickets CoderHelm recommends (lib/give-all.ts): opens the list first. */
   | { id: string; type: "give_all"; count: number; s?: undefined };
@@ -211,6 +225,43 @@ export function decisionsOf(d: CourseData): Decision[] {
   // The no-plan row carries the plan suggestion's action, so it is not a row of its own.
   const rest = d.suggestions.filter((s) => !used.has(s.id) && !(count > 0 && s.kind === "plan_more")).map((s) => ({ id: s.id, type: "suggestion" as const, s }));
   return [...stuck, ...rest.filter((r) => r.s.kind === "unblock"), ...plan, ...rest.filter((r) => r.s.kind !== "unblock")];
+}
+
+/** The ticket a row is about, when it is about one. */
+function rowKey(r: Decision): string | null {
+  if (r.type === "stuck") return r.st.key;
+  if (r.type === "suggestion" && r.s.keys.length === 1) return r.s.keys[0];
+  return null;
+}
+
+/**
+ * One row per ticket: a second reason about the same ticket joins the first
+ * row (its badge and words, and its action in the row's menu). And a ticket
+ * that readiness says isn't ready is never offered as "CoderHelm can do it":
+ * that row carries the verdict instead.
+ */
+export function oneRowPerTicket(rows: Decision[], ready?: Map<string, RowVerdict>, label?: (r: Decision) => string): Decision[] {
+  const out: Decision[] = [];
+  const at = new Map<string, number>();
+  for (const r0 of rows) {
+    let r = r0;
+    const key = rowKey(r);
+    if (r.type === "suggestion" && r.s.kind === "give_to_coderhelm" && key) {
+      const v = ready?.get(key);
+      if (v?.verdict && v.verdict !== "ready") r = { ...r, ready: v };
+    }
+    if (key && at.has(key)) {
+      const first = out[at.get(key)!];
+      if (first.type === "stuck" || first.type === "suggestion") {
+        const text = r.type === "stuck" ? r.st.reason : r.type === "suggestion" ? r.s.why : "";
+        first.also = [...(first.also ?? []), { label: label ? label(r) : "", text, s: r.type === "suggestion" ? r.s : r.type === "stuck" ? r.s : undefined }];
+        continue;
+      }
+    }
+    if (key) at.set(key, out.length);
+    out.push(r.type === "stuck" || r.type === "suggestion" ? { ...r, also: r.also ? [...r.also] : undefined } : r);
+  }
+  return out;
 }
 
 // ── What can start next ────────────────────────────────────────────────

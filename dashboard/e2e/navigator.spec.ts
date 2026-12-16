@@ -193,8 +193,11 @@ test("a suggestion says why, with the repo and path it read", async ({ page }) =
   await expect(ev).toHaveCount(2);
   await expect(ev.first()).toContainText("acme/web");
   await expect(ev.first()).toContainText("receipt.tsx:31");
-  // Two stuck tickets and four suggestions.
-  await expect(page.getByTestId("navigator-decide").getByRole("heading", { level: 2 })).toContainText("6");
+  // Two stuck tickets and three suggestions: ACME-249's plan suggestion is on its stuck row, one row per ticket.
+  await expect(page.getByTestId("navigator-decide").getByRole("heading", { level: 2 })).toContainText("5");
+  const r249 = page.getByTestId("navigator-decide").locator('[data-testid="navigator-stuck"][data-key="ACME-249"]');
+  await expect(r249.getByTestId("navigator-also")).toContainText("Plan more");
+  await expect(sug(page, "sg-plan-249")).toHaveCount(0);
 });
 
 test("accepting a suggestion does it at once, and Undo takes a rule back", async ({ page }) => {
@@ -222,24 +225,24 @@ test("a suggestion the server refuses comes back with its words", async ({ page 
 test("Not now is held a few seconds so it can be taken back, then sent", async ({ page }) => {
   await page.clock.install();
   const sent = await open(page);
-  const s = sug(page, "sg-plan-249");
-  await notNow(page, "sg-plan-249");
+  const s = sug(page, "sg-par-244");
+  await notNow(page, "sg-par-244");
   await expect(s.getByTestId("navigator-suggestion-done")).toContainText("Hidden until something changes");
   await s.getByTestId("navigator-undo").click();
   await expect(s.getByTestId("navigator-accept")).toBeVisible();
   await page.clock.runFor(7000);
-  expect(bodies(sent, "/api/navigator/suggestions/sg-plan-249/dismiss")).toHaveLength(0);
-  await notNow(page, "sg-plan-249");
+  expect(bodies(sent, "/api/navigator/suggestions/sg-par-244/dismiss")).toHaveLength(0);
+  await notNow(page, "sg-par-244");
   await page.clock.runFor(7000);
-  await expect.poll(() => bodies(sent, "/api/navigator/suggestions/sg-plan-249/dismiss").length).toBe(1);
-  await expect(page.getByTestId("navigator-decide").getByRole("heading", { level: 2 })).toContainText("5");
+  await expect.poll(() => bodies(sent, "/api/navigator/suggestions/sg-par-244/dismiss").length).toBe(1);
+  await expect(page.getByTestId("navigator-decide").getByRole("heading", { level: 2 })).toContainText("4");
 });
 
 test("a Not now the server can't save brings the suggestion back", async ({ page }) => {
   await page.clock.install();
   await open(page, "scrum", { failDismiss: true });
-  const s = sug(page, "sg-plan-249");
-  await notNow(page, "sg-plan-249");
+  const s = sug(page, "sg-par-244");
+  await notNow(page, "sg-par-244");
   await page.clock.runFor(7000);
   await expect(s.getByTestId("navigator-suggestion-error")).toBeVisible();
   await expect(s.getByTestId("navigator-accept")).toBeVisible();
@@ -453,9 +456,9 @@ test("a long list of decisions shows the first five and the rest on request", as
   await expect(rows.nth(0)).toHaveAttribute("data-testid", "navigator-stuck");
   await expect(rows.nth(1)).toHaveAttribute("data-testid", "navigator-stuck");
   const more = page.getByTestId("navigator-decide-more");
-  await expect(more).toHaveText("Show 7 more");
+  await expect(more).toHaveText("Show 6 more");
   await more.click();
-  await expect(rows).toHaveCount(12);
+  await expect(rows).toHaveCount(11);
   await expect(more).toHaveText("Show fewer");
 });
 

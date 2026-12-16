@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ago, mockCourse, type Sent } from "./navigator-data";
 import { hideDevOverlay, skipLanding } from "./needs-data";
-import { mockReadiness, ticket, V1, type ReadyOpts } from "./navigator-readiness-data";
+import { mockReadiness, QUESTION, ticket, V1, type ReadyOpts } from "./navigator-readiness-data";
 import type { PlanHead } from "../src/lib/readiness";
 
 // Whether each ticket is ready for work, and attaching a plan, on Navigator:
@@ -31,8 +31,8 @@ test("each not-started card says whether it is ready, and the summary line filte
   const card = (k: string) => page.locator(`[data-testid="navigator-card"][data-key="${k}"]`);
   await expect(card("ACME-249").getByTestId("navigator-ready")).toHaveText("Too big");
   await expect(card("ACME-249").getByTestId("navigator-ready-why")).toContainText("Reaches 5 parts of the app");
-  await expect(card("ACME-251").getByTestId("navigator-ready")).toHaveText("Needs a plan");
-  await expect(card("ACME-246").getByTestId("navigator-ready")).toHaveText("Needs a decision");
+  await expect(card("ACME-251").getByTestId("navigator-ready")).toHaveText("Needs a decision");
+  await expect(card("ACME-246").getByTestId("navigator-ready")).toHaveText("Needs a plan");
   await expect(card("ACME-244").getByTestId("navigator-ready")).toHaveText("Ready");
   // Readiness says what "No plan yet" said: no second tag.
   await expect(page.getByTestId("navigator-noplan")).toHaveCount(0);
@@ -42,7 +42,7 @@ test("each not-started card says whether it is ready, and the summary line filte
   await expect(summary).toContainText("Not started:2 ready·1 needs a plan·1 needs a decision·1 too big");
   await summary.getByRole("button", { name: "1 needs a plan" }).click();
   await expect(page.getByTestId("navigator-card")).toHaveCount(1);
-  await expect(card("ACME-251")).toBeVisible();
+  await expect(card("ACME-246")).toBeVisible();
   await expect(page).toHaveURL(/show=needs_plan/);
   await summary.getByRole("button", { name: "1 needs a plan" }).click();
   await expect(page).not.toHaveURL(/show=/);
@@ -53,8 +53,16 @@ test("the drawer says why and pasting a plan attaches it as v1", async ({ page }
   const sent = await open(page, {}, "/navigator?item=ACME-251");
   const s = page.getByTestId("ready-section");
   await expect(s.getByTestId("ready-verdict")).toHaveText("Needs a decision");
-  await expect(s.getByTestId("ready-reason")).toHaveCount(2);
-  await expect(s.getByTestId("ready-reason").first()).toContainText("Which currency do we show?");
+  await expect(s.getByTestId("ready-reason")).toHaveCount(1);
+  await expect(s.getByTestId("ready-reason").first()).toContainText(QUESTION);
+  // The panel's details list the criteria; the verdict never says there are none.
+  await expect(page.getByTestId("ticket-acceptance").getByRole("listitem")).toHaveCount(2);
+  await expect(s).not.toContainText("No acceptance criteria");
+  await expect(s.getByTestId("ready-fine")).toContainText("Acceptance criteria (2).");
+  // The card says the same verdict and the same first reason.
+  const c = page.locator('[data-testid="navigator-card"][data-key="ACME-251"]');
+  await expect(c.getByTestId("navigator-ready")).toHaveText("Needs a decision");
+  await expect(c.getByTestId("navigator-ready-why")).toContainText(QUESTION);
   await expect(s.getByTestId("ready-plan-none")).toBeVisible();
   await s.getByTestId("ready-attach").click();
   const sheet = page.getByTestId("attach-sheet");
@@ -96,7 +104,7 @@ test("Plan it in Claude gives the command to run", async ({ page }) => {
 test("a viewer reads the reasons and the plan but has no plan buttons", async ({ page }) => {
   await open(page, { ticket: ticket({ can_attach: false }) }, "/navigator?item=ACME-251");
   const s = page.getByTestId("ready-section");
-  await expect(s.getByTestId("ready-reason")).toHaveCount(2);
+  await expect(s.getByTestId("ready-reason")).toHaveCount(1);
   await expect(s.getByTestId("ready-actions")).toHaveCount(0);
   await expect(s.getByTestId("ready-viewer")).toHaveText("Your role can read plans. A member of the team attaches them.");
 });
@@ -107,7 +115,7 @@ test("Plan all that need it previews the tickets with a token estimate and asks 
   const sheet = page.getByTestId("plan-all-sheet");
   await expect(sheet.getByTestId("plan-all-row")).toHaveCount(2);
   // Needs a plan is ticked; Too big is not, and says to split it first.
-  await expect(sheet.locator('[data-key="ACME-251"] input')).toBeChecked();
+  await expect(sheet.locator('[data-key="ACME-246"] input')).toBeChecked();
   await expect(sheet.locator('[data-key="ACME-249"] input')).not.toBeChecked();
   await expect(sheet.locator('[data-key="ACME-249"]')).toContainText("Too big: split it first.");
   await expect(sheet.getByTestId("plan-all-estimate")).toHaveText("1 ticket · about 12k tokens, from today’s Ticket approaches limit");
@@ -116,7 +124,7 @@ test("Plan all that need it previews the tickets with a token estimate and asks 
   await sheet.getByTestId("plan-all-go").click();
   await expect(sheet).toHaveCount(0);
   const asked = sent.filter((x) => x.method === "POST" && x.path.endsWith("/approach")).map((x) => x.path);
-  expect(asked).toEqual(["/api/tickets/ACME-249/approach", "/api/tickets/ACME-251/approach"]);
+  expect(asked).toEqual(["/api/tickets/ACME-249/approach", "/api/tickets/ACME-246/approach"]);
 });
 
 test("plan text is shown as text, never run as page code", async ({ page }) => {
@@ -134,4 +142,20 @@ test("an older server shows the board as it was", async ({ page }) => {
   await expect(page.getByTestId("navigator-card").first()).toBeVisible();
   await expect(page.getByTestId("navigator-ready")).toHaveCount(0);
   await expect(page.getByTestId("navigator-ready-summary")).toHaveCount(0);
+});
+
+test("Needs a decision: one row per ticket, and a ticket that isn't ready is never offered as CoderHelm can do it", async ({ page }) => {
+  await open(page);
+  const decide = page.getByTestId("navigator-decide");
+  // ACME-251's give suggestion carries its verdict instead.
+  const give = decide.locator('[data-testid="navigator-suggestion"][data-kind="give_to_coderhelm"]');
+  await expect(give).toContainText("Needs a decision");
+  await expect(give).toContainText(QUESTION);
+  await expect(give).not.toContainText("CoderHelm can do it");
+  await expect(give.getByTestId("navigator-ready-open")).toHaveText("Open the ticket");
+  await expect(give.getByTestId("navigator-accept")).toHaveCount(0);
+  // ACME-249: one row, holding both reasons.
+  const rows249 = decide.locator("article").filter({ hasText: "ACME-249" }).filter({ hasText: "Show delivery windows at checkout" });
+  await expect(rows249).toHaveCount(1);
+  await expect(rows249.getByTestId("navigator-also")).toContainText("Plan more");
 });

@@ -37,8 +37,8 @@ import { courseHref, doneWords, endDay, settle, type BoardChoice, type CourseDat
 import { forYouChanged, waited } from "@/lib/foryou";
 import { PlanSheet } from "../foryou/plan";
 import { GiveSheet, type GiveTarget } from "../foryou/give-sheet";
-import { decisionsOf, filtersOf, noPlanOf, startNext, type Decision, type Show } from "@/lib/navigator-plan";
-import { Decisions, StartNext } from "./decide";
+import { decisionsOf, oneRowPerTicket, filtersOf, noPlanOf, startNext, type Decision, type Show } from "@/lib/navigator-plan";
+import { Decisions, StartNext, rowLabel } from "./decide";
 import { SuggestionCard, Unknowns, ViewSwitch, type Local } from "./parts";
 import { AllTickets } from "./tickets";
 import { PlanAllSheet, ReadySummary, RulesSheet } from "./readiness";
@@ -480,7 +480,8 @@ function CoursePage() {
   const next = useMemo(() => (data ? startNext(data).slice(0, NEXT_ROWS) : []), [data]);
   const byKey = useMemo(() => new Map((data?.items ?? []).map((i) => [i.key, i])), [data]);
   const rows = useMemo(() => {
-    const list = data ? decisionsOf(data) : [];
+    // One row per ticket, and the readiness verdict over "CoderHelm can do it".
+    const list = data ? oneRowPerTicket(decisionsOf(data), readyMap, rowLabel) : [];
     // Navigator's suggestion to give what CoderHelm recommends: after what is stuck.
     const offer = giveAll?.offer;
     if (offer && offer.recommended > 0 && !queueOpen(giveAll?.queue)) {
@@ -492,7 +493,7 @@ function CoursePage() {
       if ((l.state === "accepted" || l.state === "dismissed") && !list.some((r) => r.s?.id === id)) list.splice(Math.min(l.index, list.length), 0, { id, type: "suggestion", s: l.s });
     }
     return list;
-  }, [data, local, giveAll]);
+  }, [data, local, giveAll, readyMap]);
   useEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
