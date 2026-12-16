@@ -39,7 +39,9 @@ It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2) a
 
    The script installs only signed releases of the CoderHelm runner from GitHub. It checks each one's signature and checksum with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) before it installs anything (`brew install cosign` on a Mac; without it the script stops and installs nothing, and Homebrew doesn't need it). It never runs as root: the runner and its files belong to you, under `~/.coderhelm`.
 
-2. **Allow.** `coderhelm setup` opens your browser at a CoderHelm page that names the machine, your user on it and four digits. Check that your terminal shows the same four digits, then choose **Allow**. Allow needs your GitHub account linked: if it isn't yet, the page says so instead of Allow, with **Link GitHub**, and brings you back to the same request once it's linked. If the codes don't match, choose **Cancel**: someone else may be trying to connect a machine to your account. Then sign in to Claude once for CoderHelm runs. Runs use their own Claude settings folder, so your own hooks, plugins and history stay yours.
+   It also puts `coderhelm` on your PATH for every new terminal, the way rustup does: one line in your shell's startup files (`~/.zshenv`, `~/.bashrc`, `~/.profile`, or fish's `conf.d`), never added twice, and taken out again by `coderhelm uninstall`. It names the files it changed. In the terminal you installed from, run `. "$HOME/.coderhelm/env"` first, or open a new one. Add `--no-modify-path` to leave your startup files alone. Running the command again is safe: it keeps what is already set up and asks only for what's missing.
+
+2. **Allow.** `coderhelm setup` opens your browser at a CoderHelm page that names the machine, your user on it and four digits. Check that your terminal shows the same four digits, then choose **Allow**. Allow needs your GitHub account linked: if it isn't yet, the page says so instead of Allow, with **Link GitHub**, and brings you back to the same request once it's linked. If the codes don't match, choose **Cancel**: someone else may be trying to connect a machine to your account. Then Claude signs in for CoderHelm runs, in your browser. Runs use their own Claude settings folder, so your own hooks, plugins and history stay yours, and that folder needs its own sign-in: Claude Code keeps one per folder, and sharing yours would sign one of them out. If you're already signed in to Claude Code, setup says so and asks for one approval; with claude.ai open in your browser that's one click, no password, and your own Claude Code stays as it was. If it doesn't finish, setup ends with the command to try again, `coderhelm claude-login`.
 
 3. **Done.** Your machine page turns from "Waiting for your Mac" to "Connected" by itself and becomes the machine's page. Its first step is picking the repos the machine runs, one click each, right there; the rest run in CoderHelm's cloud. Until you pick, it takes tickets for any repo you can read, and **Use every repo** keeps it that way. Then the page shows how to give it its first ticket: Give to CoderHelm from For you or Navigator, or the `coderhelm` label. Once tickets have run, it shows what runs now, its queue, its recent runs, its repos and what happens while it's off. Under **On your machine** it lists the commands that show and control runs on your computer, each with a copy button (see [Your runs in a terminal](#your-runs-in-a-terminal)).
 
@@ -419,7 +421,7 @@ Other commands:
 | Command | What it does |
 | --- | --- |
 | `coderhelm setup` | Connects this machine to CoderHelm: the browser check, your Claude sign in for runs, and the repos it runs. |
-| `coderhelm status` | What the machine runs now, what waits, and whether each repo is ready. |
+| `coderhelm status` | What the machine runs now, what waits, whether each repo is ready, and which Claude account runs use. |
 | `coderhelm start ENG-142` | Starts a ticket the machine is asking about, when **Ask before each start** is on. |
 | `coderhelm pause` | New tickets run in CoderHelm's cloud until you resume. |
 | `coderhelm resume` | Takes tickets again. |
@@ -430,6 +432,6 @@ Other commands:
 | `coderhelm watch` | Every run on this machine, live. |
 | `coderhelm logs` | Shows the runner's own log. It holds no code and no Claude session. |
 | `coderhelm data add` | Adds your own dev database for runs on this machine. See [Your own dev database](#your-own-dev-database-on-your-machine). |
-| `coderhelm claude-login` | Signs Claude in for CoderHelm runs, apart from your own Claude settings. |
+| `coderhelm claude-login` | Signs Claude in for CoderHelm runs, apart from your own Claude settings, or switches the account they use. |
 | `coderhelm update` | Updates the runner now; `--rollback` goes back to the version before. |
 | `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. |
