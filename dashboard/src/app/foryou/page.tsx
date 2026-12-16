@@ -57,6 +57,8 @@ import { daysLeftWords } from "@/lib/workdays";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
 import { Customize } from "./customize";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
+import { AnswerPanel, answerOf } from "../voyages/assign";
+import { voyagesApi, type Item as VoyageItem, type Voyage } from "@/lib/voyages";
 import { LocalBanner, LocalRunsBlock, useLocalForYou } from "./local";
 import { Fold, SuggestedRow, UpNext, type MoveActions, type SuggestionActions, type SuggestionSaid } from "./moves";
 import { BundleLine, SummaryLine, TurnSection, WaitLine, WorkLine, YourLine } from "./turns";
@@ -433,6 +435,7 @@ function ForYouPageBody() {
   };
 
   // ── Plans and nudges ────────────────────────────────────────────────
+  const [answering, setAnswering] = useState<{ v: Voyage; items: VoyageItem[] } | null>(null);
   const [planRun, setPlanRun] = useState<string | null>(null);
   const onPlanAnswered = (approved: boolean) => {
     setPlanRun(null);
@@ -594,6 +597,19 @@ function ForYouPageBody() {
     return () => window.removeEventListener("keydown", onKey);
   }, [focusKey]);
 
+  // A voyage item someone gave you: every request of yours in that voyage,
+  // answered in one panel here.
+  const openAnswer = async (item: { key: string }) => {
+    const [, voyageId, , itemId] = item.key.split(":");
+    if (!voyageId) return;
+    try {
+      const v = await voyagesApi.getVoyage(voyageId);
+      const mine = (v.items ?? []).filter((i) => i.assignee_id && i.assignee_id === v.viewer && answerOf(i) === "pending");
+      setAnswering({ v, items: mine.length ? mine : (v.items ?? []).filter((i) => i.id === itemId) });
+    } catch {
+      window.location.assign(`/voyages/detail?id=${encodeURIComponent(voyageId)}&item=${encodeURIComponent(itemId ?? "")}`);
+    }
+  };
   const rowActions: MoveActions = {
     onSnooze: (item, when) => void mark(item, "snooze", when === "next_week" ? nextMonday() : undefined),
     onDone: (item) => void mark(item, "done"),
@@ -601,6 +617,7 @@ function ForYouPageBody() {
     onAct: actMissing ? undefined : (item, op) => void act(item, op),
     acting,
     onGive: (item) => item.ticket && setGive({ keys: [item.ticket], planFirst: data?.sprint.tickets.find((t) => t.key === item.ticket)?.fit?.band === "maybe" }),
+    onAnswer: (item) => void openAnswer(item),
   };
   const sugActions: SuggestionActions = {
     onAccept: (s) => void accept(s),
@@ -868,6 +885,15 @@ function ForYouPageBody() {
       </Modal>
       <ChangeJiraSheet open={changeOpen} onClose={() => setChangeOpen(false)} onPicked={jiraPicked} onUseCode={() => { setChangeOpen(false); void connectJira(); }} />
       <PlanSheet run={planRun} onClose={() => setPlanRun(null)} onAnswered={onPlanAnswered} />
+      {answering && (
+        <AnswerPanel
+          open
+          onOpenChange={(o) => !o && setAnswering(null)}
+          voyage={answering.v}
+          items={answering.items}
+          onDone={() => void load(true)}
+        />
+      )}
       <GiveSheet target={give} tickets={data?.sprint.tickets ?? []} onClose={() => setGive(null)} onGiven={onGiven} />
       <Customize
         open={customize}

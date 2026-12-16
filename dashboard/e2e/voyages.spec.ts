@@ -300,7 +300,8 @@ test.describe("the breakdown: outline", () => {
     await expect(row(page, "1.1")).toContainText("starts first");
     await expect(row(page, "1.1").getByTestId("run-place")).toHaveAttribute("data-kind", "cloud");
     await expect(row(page, "1.2").getByTestId("run-place")).toContainText("Dana’s MacBook");
-    await expect(row(page, "3.1").getByTestId("run-place")).toContainText("Sam Lee");
+    await expect(row(page, "3.1").getByTestId("assignee-chip")).toContainText("Sam Lee");
+    await expect(row(page, "3.1").getByTestId("run-place")).toContainText("By hand");
     await expect(row(page, "3.1").getByTestId("readiness")).toHaveText("For a person");
     await expect(row(page, "3.3").getByTestId("readiness")).toHaveText("Needs an answer");
     await expect(row(page, "2.4")).toContainText("Large: 9 files in 2 areas. Split it?");
@@ -361,7 +362,8 @@ test.describe("the breakdown: outline", () => {
     await page.getByTestId("edit-submit").click();
     await expect.poll(() => edits(db).length).toBe(5);
     expect(edits(db).at(-1)).toEqual({ op: "run_on", items: ["i11"], run_where: "person", assignee: "Sam Lee" });
-    await expect(row(page, "1.1").getByTestId("run-place")).toContainText("Sam Lee");
+    await expect(row(page, "1.1").getByTestId("assignee-chip")).toContainText("Sam Lee");
+    await expect(row(page, "1.1").getByTestId("run-place")).toContainText("By hand");
     // Ask CoderHelm to change it, about nothing in particular.
     await page.getByTestId("act-ask").click();
     await page.getByTestId("ask-text").fill("fewer items in milestone 3");

@@ -88,11 +88,35 @@ Each item runs in one of three places:
 
 The voyage sets the default, and any item can override it. The default is **Where the assignee runs their tickets**: the assignee's machine when it is online and they allow it, the cloud otherwise. The other defaults are **Always the cloud** and **Ask for each item**. Only the assignee can choose their own machine, the same rule as giving a ticket. Who has an item is read when it starts, not when the breakdown was made.
 
-An item runs on someone's machine only when they gave it to CoderHelm themselves: they own the voyage, assigned the item to themselves, or chose their own machine for it. An item someone else assigned to them runs in CoderHelm's cloud until they take it, and its run page says so: "Assigned by Sam Lee, so it runs in CoderHelm's cloud until Dana accepts." If your team's laptops wait for their machine rather than move to the cloud, the item waits for them instead.
+An item runs on someone's machine only when they gave it to CoderHelm themselves, or said yes to it: they own the voyage, assigned the item to themselves, chose their own machine for it, or accepted it (see [Give items to people](#give-items-to-people)). Until then an item someone else gave them runs in CoderHelm's cloud, and its run page says so: "Assigned by Sam Lee, so it runs in CoderHelm's cloud until you accept." If your team's laptops wait for their machine rather than move to the cloud, the item waits for them instead.
 
 Choose a person's machine when the work needs what is only there: their own toolchain and caches, services running locally, their company network, or their own Claude plan's tokens instead of the team's. Everything else runs in the cloud just as well, builds and test suites of any length included. When a machine is asleep, its item waits the team's set time, then moves to the cloud; the voyage shows the countdown. Conflict fixes and reruns always run in the cloud.
 
 **At most at once** caps how many items run together, the cloud and laptops counted together, under the team's own limits. The **Lanes** on the voyage's page show what each place runs now and next, and say when a free lane has nothing ready.
+
+## Give items to people
+
+A voyage is often run by someone who won't write its code, such as a project manager or a lead. They can give each item to a teammate, and choose how it gets done:
+
+- **CoderHelm on their machine**: their own Claude Code and Claude plan. It runs only after they accept, and their machine settings still decide where and when.
+- **CoderHelm in the cloud**: they own it and review it. Nothing of theirs is used, so it can run before they answer.
+- **Them, by hand**: CoderHelm writes the brief, and they do the work and open the pull request.
+
+Select items in the breakdown and choose **Assign…**, use **Give the milestone to someone**, or open an item and choose **Give to someone**. The list shows each teammate's machine and whether it is online, whether they linked GitHub, and how many open items they already answer for, beside your team's middle. A teammate who hasn't linked GitHub can be given work in the cloud or by hand. People who can only read can't be given work, and only members of your team can.
+
+![Giving items to a teammate: who has a machine online, how many items each already has, and how the items get done](/images/voyages/give.png)
+
+**Giving someone else an item is a request.** They get one email for everything you gave them in the voyage, and a row on [For you](/getting-started/for-you). They **accept**, or **decline** with a reason that comes back to you. Their yes is to the item as it stands: if anyone changes the item afterwards, it waits for their yes again. A teammate who would rather not answer each one can turn on **Accept voyage items others give me** on [Your machine](/run-on-your-machine); their machine settings still decide where and when. Giving an item to yourself needs no answer.
+
+![Answering items a teammate gave you: accept each one, or decline with a reason](/images/voyages/answer.png)
+
+The voyage's **People** tab shows who answers for what: each person's items waiting for a yes, running, in review and merged, and their next one. It lists what needs you first: an item someone declined, with their reason and **Give it to someone else**, and a request with no answer after a working day, with **Run it in the cloud** or **Give it to someone else**. Nothing moves to someone else by itself. Every item someone answers for counts in their load, including the ones CoderHelm does, because they review them.
+
+![The People tab: who still owes a yes, who declined and why, and each person's items](/images/voyages/people.png)
+
+When the voyage has tickets, the assignee is set there too: in Jira by the person's linked Jira account, and in GitHub by their login, through the Jira app and the GitHub app's existing permissions. Jira and GitHub then notify them as usual. Giving an item to someone else while it runs never stops it: the round running now finishes where it is, and later rounds follow the new person once they accept. Each give, answer and standing yes is logged in the voyage's decisions and your team's audit log.
+
+**Who pays and whose name is on it.** In the cloud, CoderHelm's app opens the pull request and the team's tokens pay. On someone's machine, their Claude plan pays and CoderHelm's app still opens the pull request after its own check. By hand, their own GitHub account does the work. Whoever gave the item is recorded as the one who asked for it.
 
 ## The order, gates and milestone checks
 
@@ -163,7 +187,9 @@ Uploads are kept in your team's storage, encrypted, and deleted 30 days after th
 - **Turn on Auto-run** (start each item when its order is met, without anyone pressing Start): the **Auto-run voyages** permission. Admins and owners have it, and an admin can give it to a custom role under Settings, Roles. Without it, a voyage runs item by item on a person's press.
 - **Make tickets**: done as you, checked in the dry run.
 - **Raise a budget above the team's default**: admins.
-- **Run an item on someone's machine**: only that person.
+- **Give an item to someone**: anyone who can edit the voyage. Only members of your team who can do more than read can be given items.
+- **Accept or decline an item**: only the person it was given to.
+- **Run an item on someone's machine**: only that person, by choosing it, or by accepting an item someone gave them.
 
 ## Limits
 
@@ -173,8 +199,8 @@ Uploads are kept in your team's storage, encrypted, and deleted 30 days after th
 
 ## Voyages in For you, Chat and AI tools
 
-The parts of a voyage that wait on you, such as a question, a plan to approve or a stuck item you own, are also rows on [For you](/getting-started/for-you), with the same buttons. A daily digest goes to the owner by default: the forecast and what moved it, what needs you, stuck items, since yesterday and tokens. A weekly summary goes to everyone on the voyage.
+The parts of a voyage that wait on you, such as an item someone gave you, a question, a plan to approve or a stuck item you own, are also rows on [For you](/getting-started/for-you), with the same buttons. A daily digest goes to the owner by default: the forecast and what moved it, what needs you, stuck items, since yesterday and tokens. A weekly summary goes to everyone on the voyage.
 
 In [Chat](/concepts/chat), ask "where is the saved addresses voyage?", "what's stuck?", "what needs me in the voyages?", "why did the forecast move?" or "why did we split ENG-142?". Chat reads voyages with a read only tool, `work_voyages`, and never changes one.
 
-For Claude and other AI tools, the [MCP server](/mcp#what-the-app-can-do) has `voyage_*` tools to list voyages, ask where one stands, start one from an idea or a spec, answer its questions, edit its breakdown, create its tickets, approve plans, pause, resume and replan. In Claude Code, the [plugin](/mcp#the-claude-code-plugin) adds `/coderhelm:voyage new spec.md`, `/coderhelm:voyage status` and `/coderhelm:voyage approve`.
+For Claude and other AI tools, the [MCP server](/mcp#what-the-app-can-do) has `voyage_*` tools to list voyages, ask where one stands, start one from an idea or a spec, answer its questions, edit its breakdown (including giving items to people), create its tickets, approve plans, pause, resume and replan. `voyage_accept` answers items given to you; it answers only yours. In Claude Code, the [plugin](/mcp#the-claude-code-plugin) adds `/coderhelm:voyage new spec.md`, `/coderhelm:voyage status` and `/coderhelm:voyage approve`.
