@@ -71,13 +71,20 @@ export const pushApi = {
   forget: (id: string) => request<unknown>(`/api/local-runs/push/subscriptions/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 
-/** Asks for permission, subscribes this browser and tells the server. */
+/**
+ * Asks for permission, subscribes this browser and tells the server. Call it
+ * only from a click: the browser's own prompt must never appear on its own.
+ * The permission is asked first, before any network wait, so the click still
+ * counts (Safari refuses a request that isn't part of one).
+ */
 export async function turnOnPush(): Promise<PushState> {
   if (!supported()) return isIos() && !isStandalone() ? "add_to_home" : "unsupported";
+  const activation = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+  if (activation && !activation.isActive) return "off";
+  const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  if (permission !== "granted") return permission === "denied" ? "blocked" : "off";
   const key = await pushApi.key();
   if (!key.available || !key.public_key) return "unsupported";
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") return permission === "denied" ? "blocked" : "off";
   const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   await navigator.serviceWorker.ready;
   const sub =
