@@ -153,7 +153,65 @@ export interface Decision {
 }
 
 /** What a decision was. */
-export type DecisionKind = "answer" | "split" | "merge" | "order_rule" | "scope" | "tracker" | "setting" | "approval" | "replan" | "forecast_overruled" | "drop";
+export type DecisionKind = "answer" | "split" | "merge" | "order_rule" | "scope" | "tracker" | "setting" | "approval" | "replan" | "forecast_overruled" | "drop" | "assignment";
+
+/** The assignee's answer to an assignment someone else made. */
+export type Accept = "none" | "pending" | "accepted" | "declined";
+
+/** One person in the assign picker. */
+export interface Person {
+  /** User id. */
+  id: string;
+  /** Name. */
+  name: string;
+  /** GitHub is linked: CoderHelm can run on their machine. */
+  github_linked: boolean;
+  /** Their machine in words ("Dana's MacBook"), empty without one. */
+  machine?: string;
+  /** The machine is online now. */
+  machine_online: boolean;
+  /** Open voyage items they answer for, across running voyages. */
+  open: number;
+  /** They accept voyage items others give them without being asked. */
+  accepts_without_asking: boolean;
+  /** Can be given work (members and up; viewers only read). */
+  can_be_given: boolean;
+  /** Why they can't, or why "on their machine" isn't offered. */
+  note?: string;
+  /** This is the caller. */
+  you: boolean;
+}
+
+/** What `GET /api/voyages/people` answers. */
+export interface People {
+  people: Person[];
+  /** The middle of the team's open items per person. */
+  middle: number;
+}
+
+/** One answer. */
+export interface AnswerOne {
+  /** The item: its id, position (`2.1`) or key. */
+  item: string;
+  /** Yes: accept it. No: decline it, with a reason. */
+  yes: boolean;
+  /** Why, for a no ("Not my area"). */
+  reason?: string;
+}
+
+/** The assignee's answers on items given to them. */
+export interface Answers {
+  answers: AnswerOne[];
+  /** Also accept voyage items others give me from now on. */
+  always?: boolean;
+}
+
+/** What the answers did. */
+export interface Answered {
+  voyage: Voyage;
+  /** Answers refused, with why. */
+  refused?: string[];
+}
 
 /** The decisions log. */
 export interface DecisionList {
@@ -196,6 +254,12 @@ export type EditOp =
   items: string[];
   op: "run_on";
   run_where: RunWhere;
+}
+  | {
+  how?: null | RunWhere;
+  items: string[];
+  op: "assign";
+  to?: string | null;
 }
   | {
   item: string;
@@ -351,8 +415,24 @@ export interface Item {
   areas?: string[];
   /** Who set the assignee, by name ("Alex Kim"); empty when it came from the tracker or the breakdown. The item runs on the assignee's machine only when they gave it to CoderHelm themselves (they set it, picked their machine, or own the voyage): someone else's assignment runs in CoderHelm's cloud until they take it. */
   assigned_by?: string;
+  /** Who set the assignee, as a user id. */
+  assigned_by_id?: string;
+  /** When the assignee was set (RFC 3339). */
+  assigned_at?: string;
+  /** The assignee's answer to someone else's assignment. */
+  accept?: Accept;
+  /** What the assignee said yes to: the fingerprint of the item when they accepted. An edit after that asks again. */
+  accept_print?: string;
+  /** When they answered. */
+  answered_at?: string;
+  /** Why they declined, in their words. */
+  decline_reason?: string;
+  /** When the assignee was told about the request (one message a batch). */
+  told_at?: string;
   /** Assignee. */
   assignee?: string;
+  /** The assignee as a member's user id (`USER#...`). */
+  assignee_id?: string;
   /** What to do, written by CoderHelm. */
   brief?: string;
   /** The requirements it covers (`R1`, ...). */
@@ -1231,6 +1311,8 @@ export interface Voyage {
   waits_on?: string[];
   /** Waves. */
   waves?: Wave[];
+  /** The caller's user id, so a page knows which items are theirs to answer (`assignee_id`). */
+  viewer?: string;
 }
 
 /** The voyages list. */
@@ -1438,6 +1520,12 @@ export const voyagesApi = {
   /** Start the next ready item (auto-run off) */
   startNextVoyageItem: (voyageId: string, body: Note) =>
     request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/start-next`, { method: "POST", body: JSON.stringify(body) }),
+  /** Who items can be given to */
+  listVoyagePeople: () =>
+    request<People>(`/api/voyages/people`),
+  /** Accept or decline items given to you */
+  answerVoyageAssignment: (voyageId: string, body: Answers) =>
+    request<Answered>(`/api/voyages/${encodeURIComponent(voyageId)}/assignment`, { method: "POST", body: JSON.stringify(body) }),
   /** Switch where tickets live */
   switchVoyageTracker: (voyageId: string, body: SwitchTracker) =>
     request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/tracker`, { method: "POST", body: JSON.stringify(body) }),

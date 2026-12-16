@@ -2,17 +2,21 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "cadd256eaa4cae002f41f3ad93bdd10a331b5874";
+export const OPENAPI_REF = "331a8d2fb9083b405654c9726c89cc728207079b";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
   AbandonResult: "summary" | "voyage";
+  Accept: never;
   ActivityGroup: "ended_at" | "items" | "kind" | "started_at" | "text" | "title";
   ActivityItem: "at" | "detail" | "failed" | "label";
   AddSource: "name" | "text" | "url";
   Answer: "leave_open" | "option" | "question_id" | "text";
+  AnswerOne: "item" | "reason" | "yes";
   AnswerRun: "answers";
   AnswerRunResult: "comment_url" | "posted" | "run_id" | "status";
+  Answered: "refused" | "voyage";
+  Answers: "always" | "answers";
   Approve: "decision" | "item" | "milestone" | "note";
   Backfill: "complete";
   CapacityTile: "kind" | "label" | "of" | "text" | "tone" | "value";
@@ -52,7 +56,7 @@ export interface OpenApiFields {
   FromTickets: "github_issues" | "github_milestone" | "github_repo" | "jira_epic" | "jira_keys";
   GivenAnswer: "answer" | "question_id";
   Health: never;
-  Item: "added_at" | "aliases" | "areas" | "assigned_by" | "assignee" | "brief" | "covers" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "state" | "status_line" | "ticket" | "title" | "tokens" | "touches" | "touches_note" | "tracker";
+  Item: "accept" | "accept_print" | "added_at" | "aliases" | "answered_at" | "areas" | "assigned_at" | "assigned_by" | "assigned_by_id" | "assignee" | "assignee_id" | "brief" | "covers" | "decline_reason" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "state" | "status_line" | "ticket" | "title" | "tokens" | "told_at" | "touches" | "touches_note" | "tracker";
   ItemDetail: "actions" | "branch" | "history" | "item" | "milestone_title" | "now_text" | "order" | "plan_text" | "quotes" | "size_text" | "stages" | "ticket_status" | "touches" | "who" | "who_why";
   ItemPatch: "assignee" | "brief" | "done_when" | "not_in_item" | "repo" | "size" | "title" | "tracker";
   ItemState: never;
@@ -84,6 +88,8 @@ export interface OpenApiFields {
   OrderLine: "met" | "note" | "text";
   OverviewFile: "description" | "path";
   PassState: "lines" | "pass" | "status";
+  People: "middle" | "people";
+  Person: "accepts_without_asking" | "can_be_given" | "github_linked" | "id" | "machine" | "machine_online" | "name" | "note" | "open" | "you";
   Plan: "attempts" | "chat_id" | "cost_usd" | "counts" | "created_at" | "criteria_count" | "criteria_met" | "description" | "destination" | "executed_at" | "executed_by" | "last_activity_at" | "mcp_servers" | "needs_count" | "plan_id" | "repo" | "run_tokens" | "state" | "status" | "success_criteria" | "summary" | "task_count" | "title" | "tokens_in" | "tokens_out" | "updated_at";
   PlanApproval: never;
   PlanDestination: never;
@@ -204,7 +210,7 @@ export interface OpenApiFields {
   UsageFeature: "cache_read_tokens" | "cache_write_tokens" | "feature" | "label" | "tokens_in" | "tokens_out" | "total_tokens";
   UsageLimit: "kind" | "max" | "projected_at" | "used" | "warn_level";
   UsageModel: "cache_hit_rate" | "cache_read_tokens" | "cache_write_tokens" | "calls" | "model" | "tokens_in" | "tokens_out" | "total_tokens";
-  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "template" | "title" | "tokens" | "turns" | "waits_on" | "waves";
+  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "template" | "title" | "tokens" | "turns" | "viewer" | "waits_on" | "waves";
   VoyageList: "can_reorder" | "capacity" | "counts" | "done_recently" | "voyages";
   VoyageState: never;
   VoyageSuggestion: "reason" | "signals";

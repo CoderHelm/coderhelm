@@ -8,6 +8,7 @@
 // GitHub link; only step 2, Allow, does, so that step says so where it applies.
 
 import { useState, type ReactNode } from "react";
+import { CopyIconButton } from "../copy-button";
 import { BoxIcon, CheckIcon, ChevronRightIcon, CloudIcon, FolderIcon, GlobeIcon, LaptopIcon, LockIcon, PlayIcon, TerminalIcon } from "../icons";
 import { buttonClass, focusRing, linkButton } from "../ui";
 import { installCommands, type Os } from "@/lib/local-runs";
@@ -260,30 +261,37 @@ export function GoodToKnow({ minutes }: { minutes: number | undefined }) {
 }
 
 type Cmd = { cmd: string; does: string };
-const COMMANDS: { title: string; cmds: Cmd[]; note?: string }[] = [
+type Group = { title: string; cmds: Cmd[]; note?: string };
+
+// The runner's real commands (services/runner/src/cli.rs in the platform).
+// The three people reach for most come first; the rest follow in the same list.
+const COMMANDS: Group[] = [
+  {
+    title: "Most used",
+    cmds: [
+      { cmd: "coderhelm runs", does: "What runs here, what waits for your yes, and what ran lately." },
+      { cmd: "coderhelm logs <ticket>", does: "That run's log, followed live while it runs." },
+      { cmd: "coderhelm pause", does: "New tickets run in CoderHelm's cloud until you resume." },
+    ],
+  },
   {
     title: "See what's running",
     cmds: [
-      { cmd: "coderhelm runs", does: "What runs here, what waits for your yes, and what ran lately." },
       { cmd: "coderhelm watch", does: "Every run here, live, until you press Ctrl-C." },
+      { cmd: "coderhelm status", does: "This machine's state, its Claude sign in, what it runs now and each repo's readiness." },
     ],
   },
   {
-    title: "See a run's log",
-    cmds: [
-      { cmd: "coderhelm logs <ticket>", does: "That run's log, followed live while it runs." },
-      { cmd: "coderhelm logs <ticket> --full", does: "Claude's raw output. It stays on your laptop." },
-    ],
+    title: "Logs",
+    cmds: [{ cmd: "coderhelm logs <ticket> --full", does: "Claude's raw output for that run, kept only on this machine." }],
   },
   {
-    title: "Status and control",
+    title: "Control",
     cmds: [
-      { cmd: "coderhelm status", does: "What it runs now, and whether each repo is ready." },
-      { cmd: "coderhelm pause", does: "New tickets go to CoderHelm's cloud until you resume." },
       { cmd: "coderhelm resume", does: "Takes tickets again." },
-      { cmd: "coderhelm start <ticket>", does: "Says yes to a ticket waiting for you, when you ask before each start." },
-      { cmd: "coderhelm diagnose", does: "When something's wrong: a problem report, shown in full before anything is sent." },
-      { cmd: "coderhelm update", does: "Checks for a verified update and applies it now." },
+      { cmd: "coderhelm start <ticket>", does: "Says yes to a ticket waiting for you; it starts here when CoderHelm offers it again." },
+      { cmd: "coderhelm update", does: "Checks for a verified update and applies it now, between runs." },
+      { cmd: "coderhelm diagnose", does: "When something's wrong: a problem report, shown in full and sent only if you say yes." },
     ],
   },
   {
@@ -297,26 +305,38 @@ const COMMANDS: { title: string; cmds: Cmd[]; note?: string }[] = [
   },
 ];
 
+function CommandRow({ c }: { c: Cmd }) {
+  return (
+    <li className="group flex min-w-0 items-center gap-3 py-2 pl-4 pr-2" data-testid="machine-command">
+      <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
+        <code className="block min-w-0 text-data text-fg [overflow-wrap:anywhere] sm:w-64 sm:shrink-0" title={c.cmd}>
+          {c.cmd}
+        </code>
+        <p className="mt-0.5 min-w-0 text-xs text-fg-muted sm:mt-0">{c.does}</p>
+      </div>
+      <CopyIconButton
+        text={c.cmd}
+        idleClassName="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+      />
+    </li>
+  );
+}
+
 function CommandList() {
   return (
-    <div className="grid gap-x-6 gap-y-5 lg:grid-flow-dense lg:grid-cols-2 lg:content-start">
-      {COMMANDS.map((g) => (
-        // Status and control is the longest group: on a wide screen it takes the
-        // right column by itself, the others stack on the left, in reading order.
-        <div key={g.title} className={`min-w-0 ${g.cmds.length > 3 ? "lg:col-start-2 lg:row-span-4 lg:row-start-1" : "lg:col-start-1"}`}>
-          <h3 className="text-xs font-medium text-fg-secondary">{g.title}</h3>
-          {g.note && <p className="mt-2 text-xs text-fg-secondary">{g.note}</p>}
+    <div className="overflow-hidden rounded-lg border border-line" data-testid="machine-command-list">
+      {COMMANDS.map((g, i) => (
+        <section key={g.title} aria-label={g.title} className={i > 0 ? "border-t border-line" : ""}>
+          <h3 className="bg-raised px-4 py-1.5 text-xs font-medium text-fg-secondary">{g.title}</h3>
           {g.cmds.length > 0 && (
-            <ul className="mt-2 space-y-3">
+            <ul className="divide-y divide-line border-t border-line">
               {g.cmds.map((c) => (
-                <li key={c.cmd} className="min-w-0" data-testid="machine-command">
-                  <CopyLine command={c.cmd} />
-                  <p className="mt-1 text-xs text-fg-muted">{c.does}</p>
-                </li>
+                <CommandRow key={c.cmd} c={c} />
               ))}
             </ul>
           )}
-        </div>
+          {g.note && <p className="border-t border-line px-4 py-2.5 text-xs text-fg-muted">{g.note}</p>}
+        </section>
       ))}
     </div>
   );
@@ -350,7 +370,7 @@ export function OnYourMachine({ connected }: { connected: boolean }) {
           aria-controls="mine-body"
           onClick={() => setOpen((o) => !o)}
           data-testid="machine-commands-toggle"
-          className={`flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-4 py-3 text-left sm:px-5 ${focusRing}`}
+          className={`flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-4 py-3 text-left outline-none sm:px-5 ${open ? "rounded-b-none" : ""} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-emphasis`}
         >
           <span aria-hidden="true" className={`shrink-0 text-fg-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>
             <ChevronRightIcon />

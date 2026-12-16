@@ -54,6 +54,19 @@ test("install without GitHub linked: no warning up top, step 2 and the waiting l
   await expect(cmds).toHaveAttribute("data-open", "true");
   await expect(cmds.getByTestId("machine-command")).toHaveCount(11);
   await expect(cmds).toContainText("coderhelm logs <ticket> --full");
+  // The three most used lead the list; no prompt sign before any command.
+  const first = await cmds.getByTestId("machine-command").locator("code").allTextContents();
+  expect(first.slice(0, 3)).toEqual(["coderhelm runs", "coderhelm logs <ticket>", "coderhelm pause"]);
+  await expect(cmds.getByTestId("machine-command-list")).not.toContainText("$");
+  // Each row's copy button is named for what it copies, reachable by keyboard, and says Copied.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copy = cmds.getByRole("button", { name: "Copy coderhelm runs", exact: true });
+  await copy.focus();
+  await expect(copy).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Enter");
+  await expect(copy).toHaveAttribute("data-copied", "true");
+  await expect(cmds.getByTestId("machine-command").first()).toContainText("Copied");
+  await expect(cmds.getByRole("button", { name: "Copy /coderhelm:runs", exact: true })).toHaveCount(1);
 });
 
 test("install with GitHub linked: step 2 is ready, no GitHub note anywhere", async ({ page }) => {

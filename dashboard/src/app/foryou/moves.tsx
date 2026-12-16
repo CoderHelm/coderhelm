@@ -27,6 +27,8 @@ export interface MoveActions {
   onAct?: (item: NeedItem, op: ActOp) => void;
   acting: { key: string; op: ActOp } | null;
   onGive?: (item: NeedItem) => void;
+  /** A voyage item given to you: the answer panel, here. */
+  onAnswer?: (item: NeedItem) => void;
 }
 
 interface Choice {
@@ -67,6 +69,7 @@ export function MainButton({ item, main, primary, a }: { item: NeedItem; main: C
   const shared = { "data-testid": "fy-need-action", "data-primary": "", className: cls } as const;
   const give = !item.on_it && item.kind === "sprint_risk" && !!a.onGive && /give/i.test(main.label);
   if (give) return <button type="button" onClick={() => a.onGive?.(item)} {...shared}>{main.label}</button>;
+  if (!item.on_it && item.kind === "voyage_accept" && a.onAnswer) return <button type="button" onClick={() => a.onAnswer?.(item)} {...shared}>{main.label}</button>;
   if (!item.on_it && item.kind === "plan" && item.run_id) return <button type="button" onClick={() => a.onOpenPlan(item.run_id as string)} {...shared}>{main.label}</button>;
   const href = main.href ?? "";
   return isExternal(href) ? (
