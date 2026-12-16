@@ -414,3 +414,39 @@ test("a notice's link opens the right page signed in: the answer box for a quest
   await expect(page).toHaveURL(/\/foryou\/answer\/?\?run=run_412/);
   await expect(page.getByRole("heading").first()).toBeVisible();
 });
+
+const NOTES = [
+  { kind: "kept_awake", line: "This Mac stays awake while a run goes, when it's plugged in.", fix: "A closed lid still sleeps most Macs; the run picks up when it wakes.", warn: false },
+  { kind: "proxy_not_set_up", detail: "proxy.acme.dev:3128", line: "Your shell uses an HTTPS proxy (proxy.acme.dev:3128) that CoderHelm wasn't given.", fix: "Runs pass it on to Claude. To make it the runner's own too, run: coderhelm setup --proxy <url>", warn: true },
+  { kind: "managed", line: "This Mac is managed by your organization.", fix: "If CoderHelm stops after a restart, ask IT to allow its background item (com.coderhelm.runner).", warn: false },
+];
+
+test("about this Mac: what can stop a run, the ones that can stop it first; nothing when there's nothing", async ({ page }) => {
+  const db = await mockLocal(page, { me: me({ machines: [machine({ notes: NOTES }), LINUX] }) });
+  await page.goto("/machine");
+  const card = page.getByTestId("machine-notes");
+  await expect(card).toContainText("About this Mac");
+  const items = card.locator("li");
+  await expect(items).toHaveCount(3);
+  await expect(items.first()).toHaveAttribute("data-testid", "machine-note-proxy_not_set_up");
+  await expect(items.first()).toContainText("Needs a look:");
+  await expect(card).toContainText("coderhelm setup --proxy <url>");
+  db.me = me();
+  await page.reload();
+  await expect(page.getByTestId("control-centre")).toBeVisible();
+  await expect(page.getByTestId("machine-notes")).toHaveCount(0);
+});
+
+test("machine settings: keep awake and lower priority are on by default and save", async ({ page }) => {
+  const db = await mockLocal(page);
+  await page.goto("/machine/settings?id=dev_mac");
+  const awake = page.getByTestId("setting-keep-awake").getByRole("switch");
+  const low = page.getByTestId("setting-low-priority").getByRole("switch");
+  await expect(page.getByTestId("setting-keep-awake")).toContainText("Keep this Mac awake while a run is going");
+  await expect(awake).toHaveAttribute("aria-checked", "true");
+  await expect(low).toHaveAttribute("aria-checked", "true");
+  await awake.click();
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { keep_awake?: boolean }).keep_awake)).toEqual([false]);
+  await low.click();
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { low_priority?: boolean }).low_priority).at(-1)).toBe(false);
+});
