@@ -230,6 +230,12 @@ test("consent: the code to match, then Allow", async ({ page }) => {
   await expect(page.getByTestId("consent-allowed")).toContainText("You’re set. Go back to your terminal.");
 });
 
+test("consent: the runner's /local-runs/connect link opens the same page, never a 404", async ({ page }) => {
+  await mockLocal(page);
+  await page.goto("/local-runs/connect?request=req_1");
+  await expect(page.getByTestId("consent-code")).toHaveText("4821");
+});
+
 /** For you with its own mock, and local runs answered on top. */
 async function openForYouLocal(page: Page, sent: Sent[], localMe: Record<string, unknown>) {
   await page.setViewportSize({ width: 1440, height: 900 });
