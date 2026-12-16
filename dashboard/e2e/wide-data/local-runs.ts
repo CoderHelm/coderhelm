@@ -22,6 +22,13 @@ export const localRunsData: Handler = ({ method, path }) => {
       settings: { ...(m.settings as object), repos: [REPO], allowed_commands: { dev_mac: [{ shape: TOKEN, repo: REPO, note: TITLE, on: true }] } },
     };
   }
+  // Permission asks: a long command and a long host, waiting.
+  const asks = [
+    { ask_id: "01JASKWIDE1", run_id: "run_412", ticket_key: "ACME-412", repo: REPO, device_id: "dev_mac", machine_name: NAME, round: 1, kind: "command", subject: `${TOKEN} --${TOKEN}`, can_always: true, asked_at: "2026-12-16T10:00:00Z", deadline: "2026-12-16T10:10:00Z", answer: "pending" },
+    { ask_id: "01JASKWIDE2", run_id: "run_412", ticket_key: "ACME-412", repo: REPO, device_id: "dev_mac", machine_name: NAME, round: 1, kind: "domain", subject: `${TOKEN.toLowerCase()}.example.com`, learned: true, can_always: true, asked_at: "2026-12-16T10:01:00Z", deadline: "2026-12-23T10:01:00Z", answer: "pending" },
+  ];
+  if (path === "/api/local-runs/asks") return { asks };
+  if (/^\/api\/runs\/[^/]+\/local\/asks$/.test(path)) return { asks };
   if (path === "/api/local-runs/plan") {
     return {
       run_id: "run_412", ticket: "ENG-142", repo: REPO, plan_version: TOKEN, summary: TITLE, rationale: TITLE,
