@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "34747efe582cdafde3debaf78aa777e0a839ca3f";
+export const OPENAPI_REF = "8491e5330eaa120d9b93e1aed15af60f68b81479";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -52,7 +52,7 @@ export interface OpenApiFields {
   FromTickets: "github_issues" | "github_milestone" | "github_repo" | "jira_epic" | "jira_keys";
   GivenAnswer: "answer" | "question_id";
   Health: never;
-  Item: "added_at" | "aliases" | "areas" | "assignee" | "brief" | "covers" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "state" | "status_line" | "ticket" | "title" | "tokens" | "touches" | "touches_note" | "tracker";
+  Item: "added_at" | "aliases" | "areas" | "assigned_by" | "assignee" | "brief" | "covers" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "state" | "status_line" | "ticket" | "title" | "tokens" | "touches" | "touches_note" | "tracker";
   ItemDetail: "actions" | "branch" | "history" | "item" | "milestone_title" | "now_text" | "order" | "plan_text" | "quotes" | "size_text" | "stages" | "ticket_status" | "touches" | "who" | "who_why";
   ItemPatch: "assignee" | "brief" | "done_when" | "not_in_item" | "repo" | "size" | "title" | "tracker";
   ItemState: never;

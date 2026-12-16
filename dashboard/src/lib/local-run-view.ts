@@ -55,14 +55,15 @@ export type LocalRunState =
   | "ci_from_log"
   | "ci_differs"
   | "followup_asleep"
-  | "followup_busy";
+  | "followup_busy"
+  | "assigned_elsewhere";
 
 export const LOCAL_RUN_STATES: LocalRunState[] = [
   "awaiting_start", "planning", "offered", "waiting_machine", "queued", "running", "stalled", "needs_answer", "asleep",
   "moved_to_cloud", "woke_after_move", "cloud_to_local", "blocked_command", "missing_toolchain", "runner_too_old",
   "claude_signed_out", "repo_not_allowed", "device_removed", "team_paused", "plan_limit", "recheck_failed",
   "review_fixes", "ci_fix", "conflict", "finished", "closed_unmerged", "reverted", "reassigned", "not_set_up",
-  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy", "taken_over",
+  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy", "taken_over", "assigned_elsewhere",
 ];
 
 export interface LocalEvent {
@@ -134,6 +135,8 @@ export interface LocalRunDetail {
   team_paused?: { by: string; at: string } | null;
   woke_at?: string;
   moved_at?: string;
+  /** Who assigned it, when someone other than the assignee gave it to CoderHelm. */
+  assigned_by?: string;
   /** Where the current fix round runs. */
   fix_place?: Place;
   /** Files the plan didn't name, waiting for keep or drop. */
@@ -443,6 +446,24 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         progress: prog("live", updated("CoderHelm cloud"), false),
         side: { ...base.side, why: `Your ${short} was offline when the ticket came in.` },
       };
+    case "assigned_elsewhere": {
+      const by = d.assigned_by || "someone else";
+      const line = `Assigned by ${by}, so it runs in CoderHelm's cloud until ${who} accepts.`;
+      return {
+        ...base,
+        pill: { label: "Running", tone: "live" },
+        here: cloud(),
+        outcome: {
+          tone: "live", headline: "Running in CoderHelm's cloud", why: line, who: "Nothing needed from you",
+          actions: [{ id: "local", label: "Open on my machine", primary: true, icon: "laptop" }, { id: "pause", label: "Pause", icon: "pause" }],
+          extras: [{ kind: "note", text: `Nothing runs on ${who}'s ${short} until ${who} takes it.` }],
+        },
+        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR()],
+        whyHere: line,
+        progress: prog("live", updated("CoderHelm cloud"), false),
+        side: { ...base.side, why: line },
+      };
+    }
     case "blocked_command": {
       const b = d.blocked?.[d.blocked.length - 1];
       return {
@@ -1163,7 +1184,8 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     case "pushed": state = "finished"; break;
     case "taken_over": state = "taken_over"; break;
     default:
-      if (l.executor === "cloud") {
+      if (l.executor === "cloud" && l.route_reason === "assigned_by_other") state = "assigned_elsewhere";
+      else if (l.executor === "cloud") {
         state = l.route_reason === "policy_denied" ? "repo_not_allowed" : l.route_reason === "no_runner" ? "not_set_up" : l.route_reason === "runner_not_ready" ? "runner_too_old" : "cloud_to_local";
       } else state = /plan/.test(status) || status === "pending" ? "planning" : "running";
   }
@@ -1225,6 +1247,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
       return t && t.kind === "tests" ? { passed: t.passed, failed: t.failed } : null;
     })(),
     follow: l.follow ?? null,
+    assigned_by: l.route_reason === "assigned_by_other" ? l.assigned_by || "someone else" : undefined,
   };
 }
 

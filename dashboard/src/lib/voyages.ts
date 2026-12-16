@@ -349,6 +349,8 @@ export interface Item {
   aliases?: string[];
   /** App map areas it touches. */
   areas?: string[];
+  /** Who set the assignee, by name ("Alex Kim"); empty when it came from the tracker or the breakdown. The item runs on the assignee's machine only when they gave it to CoderHelm themselves (they set it, picked their machine, or own the voyage): someone else's assignment runs in CoderHelm's cloud until they take it. */
+  assigned_by?: string;
   /** Assignee. */
   assignee?: string;
   /** What to do, written by CoderHelm. */
@@ -1246,6 +1248,14 @@ export interface VoyageList {
 /** A voyage's state. */
 export type VoyageState = "describing" | "reading" | "breakdown" | "creating" | "running" | "paused" | "over_budget" | "done" | "archived" | "abandoned";
 
+/** CoderHelm's suggestion that a plan is too big for one run and would do better as a voyage, with the signals that said so. */
+export interface VoyageSuggestion {
+  /** The reason in plain words, naming what said so. */
+  reason: string;
+  /** The signals that fired: `tasks`, `repos`, `estimate`. */
+  signals: string[];
+}
+
 /** One voyage in the list. */
 export interface VoyageSummary {
   /** Counts per state, for the progress bar. */
@@ -1298,14 +1308,6 @@ export interface VoyageTemplate {
   text: string;
   /** Title. */
   title: string;
-}
-
-/** CoderHelm's suggestion that a plan is too big for one run and would do better as a voyage, with the signals that said so. */
-export interface VoyageSuggestion {
-  /** The reason in plain words, naming what said so. */
-  reason: string;
-  /** The signals that fired: `tasks`, `repos`, `estimate`. */
-  signals: string[];
 }
 
 /** One wave of the parallel plan ("Days 2 to 3: 1.2, 1.3 and 3.3 at once"). */

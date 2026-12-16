@@ -88,6 +88,8 @@ Each item runs in one of three places:
 
 The voyage sets the default, and any item can override it. The default is **Where the assignee runs their tickets**: the assignee's machine when it is online and they allow it, the cloud otherwise. The other defaults are **Always the cloud** and **Ask for each item**. Only the assignee can choose their own machine, the same rule as giving a ticket. Who has an item is read when it starts, not when the breakdown was made.
 
+An item runs on someone's machine only when they gave it to CoderHelm themselves: they own the voyage, assigned the item to themselves, or chose their own machine for it. An item someone else assigned to them runs in CoderHelm's cloud until they take it, and its run page says so: "Assigned by Sam Lee, so it runs in CoderHelm's cloud until Dana accepts." If your team's laptops wait for their machine rather than move to the cloud, the item waits for them instead.
+
 Choose a person's machine when the work needs what is only there: their own toolchain and caches, services running locally, their company network, or their own Claude plan's tokens instead of the team's. Everything else runs in the cloud just as well, builds and test suites of any length included. When a machine is asleep, its item waits the team's set time, then moves to the cloud; the voyage shows the countdown. Conflict fixes and reruns always run in the cloud.
 
 **At most at once** caps how many items run together, the cloud and laptops counted together, under the team's own limits. The **Lanes** on the voyage's page show what each place runs now and next, and say when a free lane has nothing ready.
