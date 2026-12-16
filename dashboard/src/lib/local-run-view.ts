@@ -167,7 +167,7 @@ export type PillTone = "live" | "queued" | "waiting" | "danger" | "success" | "m
 export type ActionId =
   | "cloud" | "wait" | "pause" | "local" | "retry" | "stop" | "hand_over" | "two_at_once"
   | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud"
-  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit";
+  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "accept";
 
 export interface Action {
   id: ActionId;
@@ -226,7 +226,7 @@ export interface LocalRunView {
   whyHere: string;
   progress: Progress | null;
   stats: [string, string][];
-  side: { where: boolean; reach: boolean; gains: boolean; machine: "online" | "asleep" | "offline" | "busy" | "removed" | "old" | "paused"; why: string };
+  side: { where: boolean; reach: boolean; gains: boolean; machine: "online" | "asleep" | "offline" | "busy" | "removed" | "old" | "paused"; why: string; held_in_cloud?: boolean };
 }
 
 export type Clock = (iso: string) => string;
@@ -447,21 +447,28 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         side: { ...base.side, why: `Your ${short} was offline when the ticket came in.` },
       };
     case "assigned_elsewhere": {
+      // Someone else gave it: CoderHelm's cloud runs it until the assignee
+      // says yes. The assignee reads "you" and gets their Accept here.
       const by = d.assigned_by || "someone else";
-      const line = `Assigned by ${by}, so it runs in CoderHelm's cloud until ${who} accepts.`;
+      const you = d.viewer_is_assignee;
+      const line = you
+        ? `Assigned by ${by}, so it runs in CoderHelm's cloud until you accept.`
+        : `Assigned by ${by}, so it runs in CoderHelm's cloud until ${who} accepts.`;
       return {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: cloud(),
         outcome: {
-          tone: "live", headline: "Running in CoderHelm's cloud", why: line, who: "Nothing needed from you",
-          actions: [{ id: "local", label: "Open on my machine", primary: true, icon: "laptop" }, { id: "pause", label: "Pause", icon: "pause" }],
-          extras: [{ kind: "note", text: `Nothing runs on ${who}'s ${short} until ${who} takes it.` }],
+          tone: "live", headline: "Running in CoderHelm's cloud", why: line, who: you ? "Accept to run it on your machine" : "Nothing needed from you",
+          actions: you
+            ? [{ id: "accept", label: "Accept and run on my machine", primary: true, icon: "laptop" }, { id: "pause", label: "Pause", icon: "pause" }]
+            : [{ id: "pause", label: "Pause", icon: "pause" }],
+          extras: [{ kind: "note", text: you ? `Nothing runs on your ${short} until you accept. Your machine settings still decide where and when.` : `Nothing runs on ${who}'s ${short} until ${who} accepts.` }],
         },
-        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR()],
+        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR("next", "Opened by CoderHelm's app")],
         whyHere: line,
         progress: prog("live", updated("CoderHelm cloud"), false),
-        side: { ...base.side, why: line },
+        side: { ...base.side, where: true, reach: false, held_in_cloud: true, why: line },
       };
     }
     case "blocked_command": {

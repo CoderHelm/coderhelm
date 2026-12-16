@@ -306,7 +306,47 @@ export const STATES: Record<string, () => Voyage> = {
       forecast: { ...voyage().forecast!, merged: 12, counts: { merged: 12, running: 0, stuck: 0, needs_answer: 0, waiting: 0, not_started: 0, dropped: 0 }, likely_to_slip: null },
     }),
   no_autorun: () => voyage({ can: ["edit"], settings: { ...voyage().settings, auto_run: false } }),
+  // Priya runs the voyage; she gave 2.3 to Dana (waiting for her yes), Sam
+  // declined 3.5, and 3.3 has nobody.
+  assigning: () => assigned("u_priya"),
+  // The same voyage as Dana sees it.
+  assigned_to_me: () => assigned("u_dana"),
 };
+
+/** The people the assign picker lists. */
+export const PEOPLE = {
+  middle: 1,
+  people: [
+    { id: "u_ana", name: "Ana Ruiz", github_linked: true, machine: "Ana's Mac mini", machine_online: false, open: 0, accepts_without_asking: false, can_be_given: true, you: false },
+    { id: "u_dana", name: "Dana Ortiz", github_linked: true, machine: "Dana's MacBook", machine_online: true, open: 3, accepts_without_asking: false, can_be_given: true, you: false },
+    { id: "u_leo", name: "Leo Park", github_linked: false, machine_online: false, open: 0, accepts_without_asking: false, can_be_given: true, note: "Hasn't linked GitHub: in the cloud or by hand only", you: false },
+    { id: "u_priya", name: "Priya Shah", github_linked: true, machine_online: false, open: 0, accepts_without_asking: false, can_be_given: true, note: "No machine set up", you: true },
+    { id: "u_sam", name: "Sam Lee", github_linked: true, machine_online: false, open: 1, accepts_without_asking: false, can_be_given: true, note: "No machine set up", you: false },
+  ],
+};
+
+function assigned(viewer: string): Voyage {
+  const give = { assigned_by: "Priya Shah", assigned_by_id: "u_priya", assigned_at: at(14, "09:12") };
+  const items = ITEMS.map((i): Item => {
+    if (i.key === "ACME-517") return { ...i, state: "waiting", runner: null, run_id: undefined, status_line: "Waits for Dana's yes", assignee: "Dana Ortiz", assignee_id: "u_dana", run_where: "machine", run_where_by: "u_priya", accept: "pending", ...give };
+    if (i.key === "ACME-518") return { ...i, assignee: "Dana Ortiz", assignee_id: "u_dana", run_where: "cloud", accept: "pending", ...give };
+    if (i.key === "ACME-523") return { ...i, assignee: "Sam Lee", assignee_id: "u_sam", run_where: "person", accept: "declined", decline_reason: "Not my area: Ana wrote the help center pages last month.", answered_at: at(14, "11:40"), ...give };
+    if (i.key === "ACME-521" || i.key === "ACME-522") return { ...i, assignee: undefined, assignee_id: undefined };
+    return i;
+  });
+  return voyage({
+    owner: "u_priya",
+    owner_name: "Priya Shah",
+    viewer,
+    can: ["edit", "abandon"],
+    items,
+    needs_you: [
+      ...(voyage().needs_you ?? []),
+      { kind: "accept_waiting", item_id: "t517", item_key: "ACME-517", item_title: "Preselect the default address", title: "Dana Ortiz hasn't answered yet", text: "ACME-517 waits for their yes. Nothing of theirs runs until then.", when: "given 1 day ago", actions: [{ id: "run_cloud", label: "Run it in the cloud" }, { id: "reassign", label: "Give it to someone else" }], waits_on: "Priya Shah" },
+      { kind: "declined", item_id: "t523", item_key: "ACME-523", item_title: "Help article for saved addresses", title: "Sam Lee declined Help article for saved addresses", text: "\u201cNot my area: Ana wrote the help center pages last month.\u201d", when: "5 h ago", actions: [{ id: "reassign", label: "Give it to someone else" }, { id: "run_cloud", label: "Run it in the cloud" }], waits_on: "Priya Shah" },
+    ],
+  });
+}
 
 export interface VoyageDb {
   voyage: Voyage;
@@ -328,12 +368,17 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
     let body: unknown = null;
     try { body = req.postDataJSON(); } catch { body = null; }
     db.calls.push({ method, path: p, body });
-    if (p === "/api/me") return json(route, { user_id: "u_dana", team_id: "t_acme", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@acme.dev", avatar_url: "", role });
+    if (p === "/api/me") {
+      // The voyage's viewer is who is signed in (Priya when she runs it).
+      if (db.voyage.viewer === "u_priya") return json(route, { user_id: "u_priya", team_id: "t_acme", github_login: "priya-shah", name: "Priya Shah", email: "priya@acme.dev", avatar_url: "", role });
+      return json(route, { user_id: "u_dana", team_id: "t_acme", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@acme.dev", avatar_url: "", role });
+    }
     if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
     if (p === "/api/banners") return json(route, { banners: [] });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
     if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true, email_run_complete: false, email_run_failed: true });
     const base = `/api/voyages/${VOYAGE_ID}`;
+    if (p === "/api/voyages/people") return json(route, PEOPLE);
     if (!p.startsWith("/api/voyages/")) return json(route, { error: "not found" }, 404);
     if (method !== "GET" && db.refuse) return json(route, { error: db.refuse.message }, db.refuse.status);
     const v = db.voyage;
@@ -345,6 +390,30 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
       return json(route, { decisions: DECISIONS.filter(hit) });
     }
     if (p === `${base}/approval`) return json(route, APPROVAL);
+    if (p === `${base}/breakdown`) {
+      // Giving items to someone: a request for anyone but the giver.
+      const ops = (body as { ops: { op: string; items: string[]; to?: string | null; how?: Item["run_where"] }[] }).ops;
+      let items = v.items ?? [];
+      for (const op of ops.filter((o) => o.op === "assign")) {
+        const who = PEOPLE.people.find((x) => x.id === op.to);
+        items = items.map((i) =>
+          op.items.includes(i.id)
+            ? { ...i, assignee: who?.name, assignee_id: who?.id, run_where: op.how ?? i.run_where, assigned_by: "Priya Shah", assigned_by_id: v.viewer, accept: who && who.id !== v.viewer ? "pending" : "none", decline_reason: undefined }
+            : i,
+        );
+      }
+      db.voyage = { ...v, items };
+      return json(route, { voyage: db.voyage, refused: [], notes: [] });
+    }
+    if (p === `${base}/assignment`) {
+      const b = body as { answers: { item: string; yes: boolean; reason?: string }[] };
+      const items = (v.items ?? []).map((i) => {
+        const a = b.answers.find((x) => x.item === i.id);
+        return a ? { ...i, accept: (a.yes ? "accepted" : "declined") as Item["accept"], decline_reason: a.yes ? undefined : a.reason } : i;
+      });
+      db.voyage = { ...v, items, needs_you: (v.needs_you ?? []).filter((n) => n.kind !== "accept_waiting") };
+      return json(route, { voyage: db.voyage, refused: [] });
+    }
     if (p === `${base}/approve`) {
       db.voyage = { ...v, needs_you: (v.needs_you ?? []).filter((n) => n.kind !== "approve_plan") };
       return json(route, db.voyage);

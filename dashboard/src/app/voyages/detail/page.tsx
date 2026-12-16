@@ -18,6 +18,7 @@ import { HealthPill } from "../parts";
 import { MadeFromPlanLine } from "../from-plan";
 import { ForecastCard, Lanes, Milestones, NeedsYouSection, NotMergedYet, Rail, SinceYesterday } from "./overview";
 import { ItemPanel } from "./item-panel";
+import { PeopleTab } from "./people";
 import { ScopeReview, type ScopeChoice } from "./scope-review";
 import { RiskList } from "../risks";
 import { SectionHeading, cardClass } from "@/components/page";
@@ -33,9 +34,9 @@ import { onDay, voyagePageHref } from "./words";
 // On a phone (screen 13) the forecast, what needs you, since yesterday and
 // what's not merged yet, in that order.
 
-const TABS = ["overview", "items", "order", "decisions", "spec", "settings"] as const;
+const TABS = ["overview", "items", "people", "order", "decisions", "spec", "settings"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_LABEL: Record<Tab, string> = { overview: "Overview", items: "Items", order: "Order", decisions: "Decisions", spec: "Spec", settings: "Settings" };
+const TAB_LABEL: Record<Tab, string> = { overview: "Overview", items: "Items", people: "People", order: "Order", decisions: "Decisions", spec: "Spec", settings: "Settings" };
 
 export default function VoyagePage() {
   return (
@@ -345,12 +346,13 @@ function VoyageDetail() {
         </div>
       )}
       {tab === "items" && <ItemsTab v={v} initial={params.get("state")} />}
+      {tab === "people" && <PeopleTab v={v} onEdit={editBreakdown} onVoyage={setV} />}
       {tab === "order" && <OrderTab v={v} />}
       {tab === "decisions" && <DecisionsTab v={v} />}
       {tab === "spec" && <SpecTab v={v} />}
       {tab === "settings" && <SettingsTab v={v} save={saveSettings} onArchive={archive} onAbandon={abandon} onTracker={switchTracker} />}
 
-      <ItemPanel v={v} itemId={itemId} onClose={closePanel} onAct={actOnItem} />
+      <ItemPanel v={v} itemId={itemId} onClose={closePanel} onAct={actOnItem} onEdit={editBreakdown} onVoyage={setV} />
       <ScopeReview v={v} open={scopeOpen} onOpenChange={setScopeOpen} onDecide={decideScope} />
     </Page>
   );

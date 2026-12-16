@@ -52,6 +52,11 @@ export const localRunsData: Handler = ({ method, path }) => {
   if (path === "/api/local-runs/notifications/health") {
     return { channels: [{ channel: "desktop", target: NAME, state: "failed", last_fail_reason: TOKEN, last_fail_at: "2026-01-14T10:10:00Z" }, { channel: "push", target: TITLE, state: "delivered", last_ok_what: TITLE, last_ok_at: "2026-01-14T10:10:00Z" }, { channel: "email", target: TITLE, state: "delivered", last_ok_what: TITLE, last_ok_at: "2026-01-14T10:10:00Z" }] };
   }
+  // The bell in the top bar: long lines, more than 9 unread.
+  if (path === "/api/local-runs/inbox") {
+    const items = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, kind: "needs_answer", ticket_key: TOKEN, run_id: `r_${i}`, title: `${TOKEN} needs your answer`, body: TITLE, link: `/runs/detail?id=r_${i}`, at: "2026-01-14T10:00:00Z", read: i > 10 }));
+    return { items, unread: 11, on: true };
+  }
   if (/^\/api\/runs\/[^/]+\/local$/.test(path)) return { ...runLocal(), machine_name: NAME, person_name: TITLE };
   return undefined;
 };
