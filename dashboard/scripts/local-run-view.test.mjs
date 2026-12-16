@@ -92,9 +92,17 @@ for (const state of LOCAL_RUN_STATES) {
 }
 
 test("work someone else assigned says who, and that it waits for the assignee", () => {
+  // The assignee reads "you" and gets their Accept as the main button.
   const v = localRunView(base("assigned_elsewhere", { assigned_by: "Sam Lee" }), clock);
-  assert.match(v.outcome.why, /^Assigned by Sam Lee, so it runs in CoderHelm's cloud until \w+ accepts\.$/);
+  assert.equal(v.outcome.why, "Assigned by Sam Lee, so it runs in CoderHelm's cloud until you accept.");
   assert.equal(v.whyHere, v.outcome.why);
+  assert.deepEqual(v.outcome.actions[0], { id: "accept", label: "Accept and run on my machine", primary: true, icon: "laptop" });
+  assert.equal(v.side.held_in_cloud, true);
+  assert.equal(v.side.reach, false);
+  // Anyone else reads the assignee's name, and has nothing to accept.
+  const o = localRunView(base("assigned_elsewhere", { assigned_by: "Sam Lee", viewer_is_assignee: false }), clock);
+  assert.equal(o.outcome.why, "Assigned by Sam Lee, so it runs in CoderHelm's cloud until Dana accepts.");
+  assert.ok(!o.outcome.actions.some((a) => a.id === "accept" || a.id === "local"));
 });
 
 test("the stalled run counts the minutes since the last update", () => {
