@@ -201,6 +201,8 @@ export async function mockNeedSources(page: Page, opts: NeedSourcesMock = {}) {
     if (p === "/api/usage") return json(route, { month: "2026-01", total_tokens: 0, tokens_in: 0, tokens_out: 0, new_tokens: 0, total_runs: 0, max_tokens: 0, limits_legacy: false, limits: [] });
     if (p === "/api/banners") return json(route, { banners: [] });
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
+    // The bell's inbox (top bar): no local runs, nothing kept, so no bell.
+    if (p === "/api/local-runs/inbox") return json(route, { items: [], unread: 0, on: false });
     if (p === "/api/support/badge") return json(route, { waiting: 0, queue_open: null });
 
     if (p === "/api/runs" && m === "GET") {

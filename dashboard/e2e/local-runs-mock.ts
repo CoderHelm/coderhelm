@@ -220,6 +220,8 @@ export interface LocalDb {
   timeZone?: string;
   /** Each channel's last delivery, in place of the default answer. */
   health?: Record<string, unknown>[];
+  /** The bell's lines and whether local runs are on; unset: the server has no inbox. */
+  inbox?: { items: { id: string; read: boolean; [k: string]: unknown }[]; on: boolean };
 }
 
 /** Answers every API call the local runs pages make. `db` is live: a spec changes it to change the next answer. */
@@ -298,6 +300,14 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     if (p.startsWith("/api/local-runs/enrol/")) {
       const view = { request_id: "req_1", machine_name: "Dana's MacBook", os_user: "dana", os: "macos", match_code: "4821", team_name: "acme", github_linked: db.me.github_linked !== false, local_runs_on: true, state: method === "POST" ? ((body as { allow?: boolean })?.allow ? "allowed" : "denied") : "pending", expires_at: iso(-10) };
       return json(route, view);
+    }
+    if (p === "/api/local-runs/inbox" || p === "/api/local-runs/inbox/read") {
+      if (!db.inbox) return json(route, { code: "not_found", message: "Not found" }, 404);
+      if (method === "POST") {
+        const ids = ((body as { ids?: string[] })?.ids ?? []);
+        db.inbox.items = db.inbox.items.map((i) => (ids.length === 0 || ids.includes(i.id) ? { ...i, read: true } : i));
+      }
+      return json(route, { items: db.inbox.items.slice(0, 50), unread: db.inbox.items.filter((i) => !i.read).length, on: db.inbox.on });
     }
     if (p === "/api/local-runs/push/key") return json(route, db.push ? { available: true, public_key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } : { available: false });
     if (p === "/api/local-runs/push/subscriptions" && method === "POST") return json(route, { id: "sub_1" });
