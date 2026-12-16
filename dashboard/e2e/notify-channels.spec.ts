@@ -183,14 +183,25 @@ test("the moments, quiet hours and digest still save", async ({ page }) => {
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").length).toBe(3);
 });
 
-test("phone: each channel's row stays inside the screen", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await fakeBrowserPush(page);
-  await open(page, [NO_MACHINE, PHONE_PUSH, EMAIL_FAILED]);
-  await expect(page.getByTestId("notify-health-push")).toBeVisible();
-  for (const c of ["desktop", "push", "email"]) {
-    const box = await page.getByTestId(`notify-health-${c}`).boundingBox();
-    expect(box && box.x + box.width).toBeLessThanOrEqual(390);
+test("narrow screens: long names and reasons stay inside the screen, and words aren't squeezed apart", async ({ page }) => {
+  const long = "a-very-long-machine-name-without-any-spaces-in-it-at-all.example.internal";
+  await fakeBrowserPush(page, { answer: "denied" });
+  await page.addInitScript(() => Object.defineProperty(Notification, "permission", { configurable: true, get: () => "denied" }));
+  await open(page, [{ ...MACHINE, target: long }, { ...PHONE_PUSH, target: long }, { ...EMAIL_FAILED, target: `${long}@acme.dev`, last_fail_reason: long }]);
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.getByTestId("notify-health-push")).toContainText("blocked");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `wider than ${width}px`).toBe(true);
+    // The left column keeps room for whole words: "Notifications" stays on one line.
+    const p = page.getByTestId("notify-health-push").getByText("Notifications are blocked", { exact: false });
+    const first = await p.evaluate((el) => {
+      const r = document.createRange();
+      const t = el.firstChild as Text;
+      r.setStart(t, 0);
+      r.setEnd(t, "Notifications".length);
+      return r.getClientRects().length;
+    });
+    expect(first, `"Notifications" split at ${width}px`).toBe(1);
   }
 });
 

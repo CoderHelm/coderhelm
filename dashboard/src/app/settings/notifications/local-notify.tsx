@@ -91,7 +91,7 @@ function ChannelStatus({ h }: { h: ChannelHealth }) {
   const ok = h.state === "delivered";
   const text = failed ? `Last try ${when(h.last_fail_at)} · failed` : ok ? `Last sent ${when(h.last_ok_at)} · delivered` : "Never sent";
   return (
-    <span data-testid="channel-status" className={`inline-flex items-center gap-1.5 whitespace-nowrap text-sm ${failed ? "text-bad" : "text-fg-muted"}`}>
+    <span data-testid="channel-status" className={`inline-flex min-w-0 items-center gap-1.5 text-sm sm:whitespace-nowrap ${failed ? "text-bad" : "text-fg-muted"}`}>
       {(ok || failed) && <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${failed ? "bg-bad-solid" : "bg-good-solid"}`} />}
       {text}
     </span>
@@ -101,10 +101,11 @@ function ChannelStatus({ h }: { h: ChannelHealth }) {
 /** One channel: its name and what it reaches on the left; its status and one action on the right. */
 function ChannelRow({ channel, name, children, status, action }: { channel: ChannelHealth["channel"]; name: string; children: ReactNode; status?: ReactNode; action?: ReactNode }) {
   return (
-    <li className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6" data-testid={`notify-health-${channel}`}>
-      <div className="min-w-0 flex-1">
+    <li className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6" data-testid={`notify-health-${channel}`}>
+      {/* The name keeps at least 15rem; the status and action go under it when they don't fit beside it. */}
+      <div className="min-w-0 flex-1 sm:basis-60">
         <p className="text-sm font-medium text-fg">{name}</p>
-        <div className="mt-0.5 space-y-0.5 text-sm text-fg-muted">{children}</div>
+        <div className="mt-0.5 space-y-0.5 break-words text-sm text-fg-muted">{children}</div>
       </div>
       {(status || action) && (
         <div className="flex min-w-0 flex-col items-start gap-2 sm:shrink-0 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
