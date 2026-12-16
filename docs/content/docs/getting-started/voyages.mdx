@@ -13,13 +13,16 @@ The examples on this page use a made up team, acme, with the repositories `acme/
 
 ## Start from an idea, files, links or tickets
 
-Press **New voyage** and start from whatever you have:
+Press **New voyage** and start from whatever you have. With no voyage yet, the Voyages page offers the same ways in: **Describe an idea** first, then **Upload a spec** and **Start from a Jira epic**, with the templates below them.
+
+![Voyages with no voyage yet: Describe an idea, Upload a spec or Start from a Jira epic, how a voyage works in three steps, and three templates to start from](/images/voyages/first-voyage.png)
 
 - **An idea**: a sentence, rough notes, or what was said on a call. CoderHelm reads your code and [app map](/concepts/app-map) first and says what it found ("Today every order stores its own address; nothing is saved per shopper"). Then it asks at most four questions at a time, each with answers to pick, why it matters and **Leave it open**. An open question becomes a note on the items it affects instead of a guess. **The voyage so far** fills in beside the questions: the goal, the repositories, likely milestones, what is left out and what is still open. **Draft the breakdown** is there as soon as there is enough; more answers make the draft sharper, never required.
 - **A spec or files**: Markdown, text, Word, PDF, images and CSV, read together. When two sources disagree, such as "recent orders" in the spec and "all" in a PDF, CoderHelm asks with both quotes and never picks one for you.
 - **Links**: Figma, Google Docs and Confluence, read through the services your team has connected. Links to anything else are not opened.
 - **Tickets**: an existing Jira epic or tickets, or a GitHub issue list or milestone. They are linked, not copied, and their links become the order.
 - **A plan**: see [Turn a plan into a voyage](#turn-a-plan-into-a-voyage).
+- **A template**: a shape to start from, such as **New endpoint plus UI**, **Move a page to the new design** or **Upgrade a dependency across repos**. Pick one under **Templates** and New voyage opens already shaped by it: its title as the name, its milestones in order with each one's end check, the checks every item carries, and its gates (which plans are approved first, and whether a person looks at each milestone before the next starts). Then describe the idea, or switch to a spec, and the breakdown keeps that shape. A plan template (Plans, **Save as template**) is a list of tasks for one plan and isn't offered here.
 
 If the idea is one run's worth of work, CoderHelm says so and offers **Just run it** instead.
 
@@ -203,4 +206,4 @@ The parts of a voyage that wait on you, such as an item someone gave you, a ques
 
 In [Chat](/concepts/chat), ask "where is the saved addresses voyage?", "what's stuck?", "what needs me in the voyages?", "why did the forecast move?" or "why did we split ENG-142?". Chat reads voyages with a read only tool, `work_voyages`, and never changes one.
 
-For Claude and other AI tools, the [MCP server](/mcp#what-the-app-can-do) has `voyage_*` tools to list voyages, ask where one stands, start one from an idea or a spec, answer its questions, edit its breakdown (including giving items to people), create its tickets, approve plans, pause, resume and replan. `voyage_accept` answers items given to you; it answers only yours. In Claude Code, the [plugin](/mcp#the-claude-code-plugin) adds `/coderhelm:voyage new spec.md`, `/coderhelm:voyage status` and `/coderhelm:voyage approve`.
+For Claude and other AI tools, the [MCP server](/mcp#what-the-app-can-do) has `voyage_*` tools to list voyages, ask where one stands, start one from an idea or a spec, answer its questions, edit its breakdown (including giving items to people), create its tickets, approve plans, pause, resume and replan. `voyage_accept` answers items given to you; it answers only yours. In Claude Code, the [plugin](/mcp#the-claude-code-plugin) adds `/coderhelm:voyage new <idea or spec file>`, `/coderhelm:voyage status` and `/coderhelm:voyage approve`.
