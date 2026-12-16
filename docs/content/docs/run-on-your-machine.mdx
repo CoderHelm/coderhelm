@@ -224,6 +224,37 @@ Everything in it is marked as data, not instructions, and capped in size. When t
 
 Each answer is checked against your access when it is asked, never cached on your machine, and written to the team's audit log. Code in another repository is readable only when the plan's change reaches it and you can read that repository on GitHub. The same tools work in your own Claude session through CoderHelm's MCP server, with your own access.
 
+### What a run may do, and when it asks you
+
+A run doesn't use your own Claude mode or allow list, and it never sits waiting on a prompt in a terminal nobody is watching. It builds, tests, lints and formats with the repository's own tools, and runs the repository's own scripts (`package.json` scripts and `Makefile` targets), inside a sandbox that keeps every write in the run's own copy and every connection on the package registries and GitHub.
+
+When it needs a command beyond that, it asks you: "Claude wants to run `node scripts/check-prices.mjs --all`". The ask shows on the run page, in a notification and in `coderhelm asks`, with three answers:
+
+- **Allow once**: this time only.
+- **Always in this repo**: added to your list for that repository on that machine, so later runs don't ask. The command must also be on your team's list of commands people may allow; otherwise it's allowed once.
+- **Deny**: the run does the work another way, or says in its summary what it needed.
+
+The run waits up to 10 minutes for an answer, without counting it as stalled. With no answer it denies and goes on, and the run page says so. After three asks with no answer the round stops asking.
+
+A host outside the run's list, such as your private registry or a staging API, is refused at once by the sandbox, and the run goes on. CoderHelm then asks you about it: "Claude couldn't reach npm.registry.example.com", with **Allow in this repo** or **Keep blocked**. Your answer is for the next runs in that repository. A host that looks like production is never allowed for good.
+
+![The run page asking: a command waiting for Allow once, Always in this repo or Deny, a private registry it couldn't reach, and a command it was allowed once](/images/local-runs/run-asks.png)
+
+From a terminal:
+
+```sh
+coderhelm asks                       # what runs are asking you
+coderhelm allow 01JF8Q once          # or always, or deny
+```
+
+Credentials and `.env` files, your home folder, pushes, `curl`, `sudo`, containers and the other commands runs never get are never asked about: they stay blocked. A `.env` file your setup brings into the run's copy is for the app's own commands, which load it as usual; Claude itself can't open it.
+
+**What runs can do in each repo** on Your machine lists, for each repository, its own scripts that runs have by default, each with Remove (a removed script is never run, even though its tool is allowed), and the commands and hosts you added. Before the first run in a repository it also suggests commands from your own Claude allow rules (your `~/.claude/settings.json` and the repository's `.claude/settings.json`) that runs don't already have. Only allow rules are read, never your mode, denials or hooks, and nothing is used until you confirm it.
+
+![Your machine: what runs can do in each repo, with the repo's own scripts allowed by default, a host and a command added, two suggestions from your Claude settings to confirm, and a recent ask](/images/local-runs/what-runs-can-do.png)
+
+Your own Claude hooks and the repository's never run in a run: a hook runs outside the sandbox with your full access.
+
 ### Memory suggestions from a run
 
 A run on your machine never writes the team's memory. It can only **suggest** something the next run should know, such as "the integration tests need Redis 7" or "this test is flaky". A suggestion that repeats the ticket, a comment or a CI log is dropped, so words planted in a comment can't become a memory. A suggestion becomes a memory when CoderHelm sees it hold up: the pull request merged and stayed, and a second run found the same thing. Until then nobody's runs use it. Admins can also keep or dismiss suggestions on the **Memory** page.
