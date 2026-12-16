@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { FlagIcon, TemplateIcon } from "@/components/icons";
+import { Section } from "@/components/page";
+import { buttonClass, focusRing } from "@/components/ui";
+import type { VoyageTemplate } from "@/lib/voyages";
+import { UploadIcon } from "../parts";
+
+const STEPS = [
+  { title: "Upload", text: "A spec, a PDF, a Figma link, a Jira epic or GitHub issues. Or paste text." },
+  { title: "Review", text: "CoderHelm reads it with your code and App map, and proposes milestones and items. You edit before anything is made." },
+  { title: "Run", text: "Items run in order, on the cloud, a laptop or by a person. You see where it stands every day." },
+];
+
+/** Templates as cards that start a voyage from them. */
+export function TemplateCards({ templates }: { templates: VoyageTemplate[] }) {
+  return (
+    <ul className="grid gap-3 md:grid-cols-3" data-testid="templates">
+      {templates.map((t) => (
+        <li key={t.id} className="min-w-0">
+          <Link href={`/voyages/new?way=spec&template=${encodeURIComponent(t.id)}`} className={`flex h-full items-start gap-3 rounded-lg border border-line bg-surface p-3 hover:border-line-emphasis ${focusRing}`}>
+            <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 text-fg-muted [&_svg]:h-full [&_svg]:w-full"><TemplateIcon /></span>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-fg">{t.title}</span>
+              <span className="block text-xs text-fg-muted">{t.text}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** No voyage yet: what a voyage is, the two usual ways in, how it works, and templates. */
+export function FirstVoyage({ templates, canStart }: { templates: VoyageTemplate[]; canStart: boolean }) {
+  return (
+    <>
+      <div className="mt-6 rounded-lg border border-line bg-surface" data-testid="first-voyage">
+        <div className="flex flex-col items-center px-6 py-12 text-center">
+          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-inset text-fg-muted [&_svg]:h-5 [&_svg]:w-5">
+            <FlagIcon />
+          </span>
+          <h2 className="mt-4 text-xl font-semibold text-fg-strong">Start your first voyage</h2>
+          <p className="mt-2 max-w-md text-sm text-fg-muted">
+            A voyage is a bigger piece of work, from a spec to merged code. CoderHelm breaks it down with your code in view and runs it in order. Jira is optional.
+          </p>
+          {canStart && (
+            <div className="mt-6 flex w-full flex-col justify-center gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
+              <Link href="/voyages/new?way=spec" className={`${buttonClass("primary", "lg")} whitespace-nowrap`}>
+                <span className="-ml-0.5 mr-1.5 inline-flex"><UploadIcon size={14} /></span>
+                Upload a spec
+              </Link>
+              <Link href="/voyages/new?way=tickets" className={`${buttonClass("secondary", "lg")} whitespace-nowrap`}>
+                Start from a Jira epic
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+      <Section title="How it works">
+        <ol className="grid gap-3 md:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="min-w-0 rounded-lg border border-line bg-surface p-4">
+              <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-control text-xs font-semibold text-fg">{i + 1}</span>
+              <p className="mt-3 text-sm font-medium text-fg">{s.title}</p>
+              <p className="mt-1 text-sm text-fg-muted">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+      {templates.length > 0 && canStart && (
+        <Section title="Or start from a template">
+          <TemplateCards templates={templates} />
+        </Section>
+      )}
+    </>
+  );
+}

@@ -19,7 +19,7 @@ import { routeFor, tabTitle as routeTabTitle } from "@/lib/routes";
 import { NotFoundView } from "./not-found-view";
 import { focusRing } from "./ui";
 import { helpHref, helpTargetFromUrl } from "@/lib/support";
-import { BookIcon, ChatIcon, ChevronRightIcon, CodeReviewIcon, GlobeIcon, LaptopIcon, NavigatorIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ShieldCheckIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
+import { BookIcon, ChatIcon, ChevronRightIcon, FlagIcon, CodeReviewIcon, GlobeIcon, LaptopIcon, NavigatorIcon, GearIcon, TargetIcon, LifeBuoyIcon, MapIcon, PlanIcon, PlayIcon, PullRequestIcon, ShieldCheckIcon, SlidersIcon, TemplateIcon, TrendingUpIcon } from "./icons";
 import { ADMIN_SECTIONS, NAV_SECTIONS, navGroups, phoneBar, phoneLabel, sectionFor, visiblePages, type NavIconKey, type NavSection } from "@/lib/nav";
 import { forYouCount, githubLinkHref, rememberLinkAfterSignIn, takeLinkAfterSignIn, FORYOU_CHANGED, FORYOU_COUNTED, knownCount, LANDING_HREF, readLanding } from "@/lib/foryou";
 import { MenuSearch } from "./menu-search";
@@ -97,6 +97,7 @@ const NAV_ICONS: Record<NavIconKey, ReactNode> = {
   runs: <PlayIcon />,
   prs: <PullRequestIcon />,
   plans: <PlanIcon />,
+  voyages: <FlagIcon />,
   reviews: <CodeReviewIcon />,
   logs: <LogFindingsIcon />,
   chat: <ChatIcon />,
@@ -136,7 +137,7 @@ function palettePages(user: User | null, pluginsOn = false, billingOn = false): 
   for (const section of [...NAV_SECTIONS, ...ADMIN_SECTIONS]) {
     if (section.superAdminOnly && !admin) continue;
     if (section.flag === "plugins" && !pluginsOn) continue;
-    for (const p of visiblePages(section, allowed)) pages.push({ href: p.href, label: p.label, section: section.label });
+    for (const p of visiblePages(section, allowed)) pages.push({ href: p.href, label: p.label, section: section.label, keywords: section.keywords });
   }
   for (const item of SETTINGS_ITEMS) {
     if (!can(user, item.view) || !offered(item, isSelfHosted(), user?.platform_admin === true, billingOn)) continue;
