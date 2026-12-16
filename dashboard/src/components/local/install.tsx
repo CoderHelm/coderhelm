@@ -7,7 +7,7 @@
 // page's only motion, and it stops with reduced motion.
 
 import { useState, type ReactNode } from "react";
-import { BoxIcon, CheckIcon, CloudIcon, FolderIcon, GaugeIcon, GlobeIcon, LaptopIcon, LockIcon, PlayIcon, TerminalIcon } from "../icons";
+import { BoxIcon, CheckIcon, CloudIcon, FolderIcon, GlobeIcon, LaptopIcon, LockIcon, PlayIcon, TerminalIcon } from "../icons";
 import { buttonClass, focusRing } from "../ui";
 import { installCommands, type Os } from "@/lib/local-runs";
 import { CopyLine, Ico, LiveDot, Pill, WhereChip } from "./parts";
@@ -188,7 +188,6 @@ function Preview() {
 const GETS: { icon: ReactNode; title: string; sub: string }[] = [
   { icon: <TerminalIcon />, title: "Your real toolchain", sub: "Your installed tools and warm caches." },
   { icon: <BoxIcon />, title: "Failed CI checks", sub: "Run the way the job runs them, on your own toolchain." },
-  { icon: <GaugeIcon />, title: "Your Claude plan", sub: "Your own plan's tokens, not the team's." },
   { icon: <GlobeIcon />, title: "Your company network", sub: "Internal hosts your team allows, such as a private registry." },
 ];
 
