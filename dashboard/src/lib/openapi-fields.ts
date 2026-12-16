@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "8491e5330eaa120d9b93e1aed15af60f68b81479";
+export const OPENAPI_REF = "cadd256eaa4cae002f41f3ad93bdd10a331b5874";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -190,6 +190,7 @@ export interface OpenApiFields {
   SyncState: "last_change" | "parent_key" | "parent_url" | "status";
   TaskCounts: "draft" | "dropped" | "failed" | "in_review" | "merged" | "needs_you" | "queued" | "working";
   TemplateList: "templates";
+  TemplateMilestone: "end_check" | "end_check_detail" | "title";
   TicketLink: "key" | "linked" | "tracker" | "url";
   Totals: "deliveries" | "failed" | "handled" | "ignored" | "p50_ms" | "p95_ms" | "p99_ms" | "retried" | "retried_ok" | "retries" | "success_rate";
   Touch: "note" | "path";
@@ -203,12 +204,12 @@ export interface OpenApiFields {
   UsageFeature: "cache_read_tokens" | "cache_write_tokens" | "feature" | "label" | "tokens_in" | "tokens_out" | "total_tokens";
   UsageLimit: "kind" | "max" | "projected_at" | "used" | "warn_level";
   UsageModel: "cache_hit_rate" | "cache_read_tokens" | "cache_write_tokens" | "calls" | "model" | "tokens_in" | "tokens_out" | "total_tokens";
-  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "title" | "tokens" | "turns" | "waits_on" | "waves";
+  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "template" | "title" | "tokens" | "turns" | "waits_on" | "waves";
   VoyageList: "can_reorder" | "capacity" | "counts" | "done_recently" | "voyages";
   VoyageState: never;
   VoyageSuggestion: "reason" | "signals";
   VoyageSummary: "counts" | "done_at" | "done_note" | "forecast_sub" | "forecast_text" | "health" | "id" | "merged" | "needs" | "owner" | "owner_name" | "paused_note" | "priority" | "repos" | "state" | "title" | "total" | "tracker_text" | "waits_on";
-  VoyageTemplate: "builtin" | "id" | "text" | "title";
+  VoyageTemplate: "builtin" | "checks" | "gates" | "id" | "milestones" | "text" | "title";
   Wave: "items" | "label";
   WebhookDelivery: "attempts" | "created_at" | "event" | "event_id" | "headers" | "id" | "next_retry_at" | "outcome" | "payload_preview" | "reason" | "reason_fix" | "reason_message" | "status";
   WebhookEndpoint: "created_at" | "created_by" | "description" | "disabled_reason" | "enabled" | "events" | "failing_since" | "id" | "last_failure_at" | "last_success_at" | "previous_secret_expires_at" | "secret_hint" | "updated_at" | "url";

@@ -1219,6 +1219,8 @@ export interface Voyage {
   state: VoyageState;
   /** Sync. */
   sync?: SyncState;
+  /** The template it started from, when it did: its milestones, checks and gates shape the breakdown. */
+  template?: string;
   /** Title. */
   title: string;
   /** Tokens used so far (laptop tokens shown apart). */
@@ -1298,12 +1300,28 @@ export interface VoyageSummary {
   waits_on: string[];
 }
 
+/** One milestone of a template. */
+export interface TemplateMilestone {
+  /** How the milestone is checked when its items are merged. */
+  end_check: EndCheckKind;
+  /** What the end check runs or who looks. */
+  end_check_detail?: string;
+  /** Title. */
+  title: string;
+}
+
 /** A voyage template: milestones, item shapes, checks and gates. */
 export interface VoyageTemplate {
-  /** Built in, or made from a finished voyage. */
+  /** Built in. Every voyage template is built in; plan templates are not voyage templates and never list here. */
   builtin: boolean;
+  /** Checks every item carries. */
+  checks?: string[];
+  /** Gates the voyage starts with, as a person reads them. */
+  gates?: string[];
   /** Id. */
   id: string;
+  /** The milestones, in order, each with its end check. */
+  milestones?: TemplateMilestone[];
   /** "API, client, screen, e2e, docs: 5 to 8 items". */
   text: string;
   /** Title. */

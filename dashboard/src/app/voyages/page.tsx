@@ -29,7 +29,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "done", label: "Done" },
   { value: "archived", label: "Archived" },
 ];
-const LEAD = "Bigger pieces of work that CoderHelm runs from a spec: broken into items, put in order, worked by the cloud, laptops and people, and kept on track.";
+const LEAD = "Bigger pieces of work that CoderHelm runs from an idea or a spec: broken into items, put in order, worked by the cloud, laptops and people, and kept on track.";
 
 export default function VoyagesPage() {
   return (

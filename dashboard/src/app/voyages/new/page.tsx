@@ -2,11 +2,13 @@
 
 // New voyage: Describe it, Review the breakdown, Create. Without `?id=` it
 // is the first step, with three ways in (an idea, a spec or files, tickets;
-// `?way=`). Once a draft exists the address carries its id, and the step
+// `?way=`, an idea when missing). `?template=` starts it shaped by a voyage
+// template: its milestones, checks and gates shown, its title as the name. Once a draft exists the address carries its id, and the step
 // comes from the voyage's state: describing, reading, the breakdown review
 // (`&tab=order|coverage`), and Create (`&step=create`). A voyage past
 // Create opens on its own page.
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Callout } from "@/components/callout";
@@ -14,7 +16,7 @@ import { Page, PageHeader } from "@/components/page";
 import { Skeleton } from "@/components/skeleton";
 import { Tabs } from "@/components/tabs";
 import { buttonClass } from "@/components/ui";
-import { voyagesApi, type Voyage } from "@/lib/voyages";
+import { voyagesApi, type Voyage, type VoyageTemplate } from "@/lib/voyages";
 import { Breakdown, type BreakdownTab } from "../breakdown/breakdown";
 import { HealthPill } from "../parts";
 import { MadeFromPlanLine } from "../from-plan";
@@ -23,6 +25,7 @@ import { SpecForm, TicketsForm } from "./describe";
 import { IdeaFlow } from "./idea";
 import { Reading } from "./reading";
 import { Steps, problemText } from "./shared";
+import { TemplateShape } from "./template-shape";
 
 type Way = "idea" | "spec" | "tickets";
 const LEADS: Record<Way, string> = {
@@ -61,7 +64,21 @@ function NewVoyage() {
   const template = params.get("template");
   const [voyage, setVoyage] = useState<Voyage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [templates, setTemplates] = useState<VoyageTemplate[] | null>(null);
   const known = useRef<string | null>(null);
+  // The template: the draft's own once there is one, else the address's.
+  const templateId = voyage ? voyage.template || null : template;
+  useEffect(() => {
+    if (!templateId || templates) return;
+    voyagesApi
+      .listVoyageTemplates()
+      .then((t) => setTemplates(t.templates))
+      .catch(() => setTemplates([]));
+  }, [templateId, templates]);
+  const tpl = templateId ? templates?.find((t) => t.id === templateId) ?? null : null;
+  const unknownTemplate = !!templateId && !voyage && templates !== null && !tpl;
+  // The forms start from the template (its title as the name): wait for it.
+  const templateLoading = !!templateId && templates === null;
 
   const load = useCallback(() => {
     if (!id) return;
@@ -126,14 +143,16 @@ function NewVoyage() {
   if (!voyage || voyage.state === "describing") {
     const draftWay: Way = voyage ? ((voyage.sources ?? []).some((s) => s.kind === "idea") || (voyage.turns ?? []).length ? "idea" : (voyage.sources ?? []).some((s) => s.kind === "jira" || s.kind === "github") ? "tickets" : "spec") : way;
     const shown = voyage ? draftWay : way;
+    // The template goes along to the idea and the spec, not to tickets (their own links are the order).
+    const withTemplate = template && !voyage && tpl ? `&template=${encodeURIComponent(template)}` : "";
     const wayTabs = (
       <Tabs
         label="Ways to start"
         value={shown}
         className=""
         items={[
-          { value: "idea", label: "From an idea", href: "/voyages/new?way=idea" },
-          { value: "spec", label: "From a spec or files", href: `/voyages/new?way=spec${template ? `&template=${encodeURIComponent(template)}` : ""}` },
+          { value: "idea", label: "From an idea", href: `/voyages/new?way=idea${withTemplate}` },
+          { value: "spec", label: "From a spec or files", href: `/voyages/new?way=spec${withTemplate}` },
           { value: "tickets", label: "From tickets", href: "/voyages/new?way=tickets" },
         ]}
       />
@@ -145,11 +164,23 @@ function NewVoyage() {
           <Steps at={1} />
         </div>
         {wayTabs && <div className="mt-6">{wayTabs}</div>}
-        {shown === "idea" && <IdeaFlow voyage={voyage} onChange={(v) => (voyage ? setVoyage(v) : adopt(v))} onRead={(v) => adopt(v)} />}
-        {shown === "spec" && (
+        {unknownTemplate && (
           <div className="mt-6">
-            {template && !voyage && <p className="mb-4 text-sm text-fg-muted" data-testid="from-template">Starting from a template: its milestones, checks and gates shape the breakdown.</p>}
-            <SpecForm draft={voyage} template={template} onDraft={(v) => adopt(v, "&way=spec")} onRead={(v) => adopt(v)} />
+            <Callout variant="warning" title="That template isn't available" actions={<Link href={`/voyages/new?way=${shown}`} className={buttonClass("secondary", "sm")}>Start without it</Link>}>
+              <p className="text-fg-secondary">Only voyage templates shape a voyage. Pick one from Templates on the Voyages page, or start without one.</p>
+            </Callout>
+          </div>
+        )}
+        {tpl && shown !== "tickets" && (
+          <div className="mt-6">
+            <TemplateShape template={tpl} leave={voyage ? undefined : `/voyages/new?way=${shown}`} />
+          </div>
+        )}
+        {templateLoading && <Skeleton className="mt-6 h-72 w-full" />}
+        {!unknownTemplate && !templateLoading && shown === "idea" && <IdeaFlow voyage={voyage} template={voyage ? null : tpl} onChange={(v) => (voyage ? setVoyage(v) : adopt(v))} onRead={(v) => adopt(v)} />}
+        {!unknownTemplate && !templateLoading && shown === "spec" && (
+          <div className="mt-6">
+            <SpecForm key={tpl?.id ?? "none"} draft={voyage} template={voyage ? null : tpl} onDraft={(v) => adopt(v, "&way=spec")} onRead={(v) => adopt(v)} />
           </div>
         )}
         {shown === "tickets" && (
