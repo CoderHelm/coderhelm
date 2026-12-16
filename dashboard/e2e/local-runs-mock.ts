@@ -255,6 +255,10 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
     if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true });
     if (p === "/api/local-runs/me") return json(route, db.me);
+    // The team's repos, for picking the ones a new machine runs. Invented.
+    if (p === "/api/repos") {
+      return json(route, { repos: ["acme/web", "acme/api", "acme/billing", "acme/mobile", "acme/docs"].map((name) => ({ name, enabled: name !== "acme/docs", ticket_source: "jira" })) });
+    }
     // Where the run left its plan, for the run page's side card. Invented.
     if (p === "/api/local-runs/plan") {
       return json(route, {
@@ -291,7 +295,7 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     }
     if (p === "/api/local-runs/send-link" || p === "/api/local-runs/ask-admin") return json(route, { sent: true, to: p.endsWith("link") ? "dana@acme.dev" : "Priya Nair" });
     if (p.startsWith("/api/local-runs/enrol/")) {
-      const view = { request_id: "req_1", machine_name: "Dana's MacBook", os_user: "dana", os: "macos", match_code: "4821", team_name: "acme", github_linked: true, local_runs_on: true, state: method === "POST" ? ((body as { allow?: boolean })?.allow ? "allowed" : "denied") : "pending", expires_at: iso(-10) };
+      const view = { request_id: "req_1", machine_name: "Dana's MacBook", os_user: "dana", os: "macos", match_code: "4821", team_name: "acme", github_linked: db.me.github_linked !== false, local_runs_on: true, state: method === "POST" ? ((body as { allow?: boolean })?.allow ? "allowed" : "denied") : "pending", expires_at: iso(-10) };
       return json(route, view);
     }
     if (p === "/api/local-runs/push/key") return json(route, db.push ? { available: true, public_key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" } : { available: false });

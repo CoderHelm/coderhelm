@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mockForYou, type Sent } from "./foryou-data";
 import { skipLanding } from "./needs-data";
 import { LINUX, machine, me, mockLocal, openRunState } from "./local-runs-mock";
+import { pickOption } from "./select";
 
 // Local runs: Your machine (install, waiting to connected, the control
 // centre, off by team, a phone), the consent page, Give's "Where it runs",
@@ -28,6 +29,137 @@ test("install: the status line flips from waiting to connected by itself", async
   await expect(page.getByTestId("setup-step-3")).toHaveAttribute("data-state", "now");
   await page.getByTestId("open-machine").click();
   await expect(page.getByTestId("control-centre")).toBeVisible();
+});
+
+test("install without GitHub linked: no warning up top, step 2 and the waiting line say what Allow needs, with Link GitHub", async ({ page }) => {
+  await mockLocal(page, { me: me({ machines: [], queue: [], recent: [], stats: null, github_linked: false }) });
+  await page.goto("/machine");
+  await expect(page.getByTestId("install-hero")).toBeVisible();
+  // Installing works without GitHub: nothing warns before the steps, and no "New" badge.
+  await expect(page.getByText("Link your GitHub account first")).toHaveCount(0);
+  await expect(page.getByTestId("install-hero").getByText("New", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("setup-step-1")).toHaveAttribute("data-state", "now");
+  const allow = page.getByTestId("setup-step-2");
+  await expect(allow).toHaveAttribute("data-github", "needed");
+  await expect(allow).toContainText("Needs your GitHub account linked, so pull requests name you as the author.");
+  // Link GitHub goes straight to the personal link flow and comes back to this page.
+  await expect(page.getByTestId("step-link-github")).toHaveAttribute("href", /\/auth\/github\?purpose=user_link&return_to=%2Fmachine/);
+  await expect(page.getByTestId("waiting-github")).toContainText("Allowing it in your browser needs your GitHub account linked, so pull requests name you as the author.");
+  // What runs on the machine: collapsed until it's installed, the real commands inside.
+  const cmds = page.getByTestId("machine-commands");
+  await expect(cmds).toHaveAttribute("data-open", "false");
+  await expect(cmds.getByTestId("machine-commands-toggle")).toHaveAttribute("aria-expanded", "false");
+  await expect(cmds.getByTitle("coderhelm watch", { exact: true })).toHaveCount(0);
+  await cmds.getByTestId("machine-commands-toggle").click();
+  await expect(cmds).toHaveAttribute("data-open", "true");
+  await expect(cmds.getByTestId("machine-command")).toHaveCount(11);
+  await expect(cmds).toContainText("coderhelm logs <ticket> --full");
+});
+
+test("install with GitHub linked: step 2 is ready, no GitHub note anywhere", async ({ page }) => {
+  const db = await mockLocal(page, { me: me({ machines: [], queue: [], recent: [], stats: null }) });
+  await page.goto("/machine");
+  const allow = page.getByTestId("setup-step-2");
+  await expect(allow).toHaveAttribute("data-github", "linked");
+  await expect(page.getByTestId("step-github-linked")).toHaveText("GitHub linked");
+  await expect(allow).toContainText("One click in your browser, and one Claude sign in");
+  await expect(page.getByTestId("step-link-github")).toHaveCount(0);
+  await expect(page.getByTestId("waiting-github")).toHaveCount(0);
+  await expect(page.getByTestId("machine-status")).toContainText("This flips by itself the moment it connects.");
+  // Connected: every step done, and the commands open.
+  db.me = me();
+  await expect(page.getByTestId("machine-status")).toHaveAttribute("data-state", "connected", { timeout: 10_000 });
+  await expect(page.getByTestId("setup-step-2")).toHaveAttribute("data-state", "done");
+  await expect(page.getByTestId("machine-commands")).toHaveAttribute("data-open", "true");
+  await page.getByTestId("open-machine").click();
+  const cmds = page.getByTestId("control-centre").getByTestId("machine-commands");
+  await expect(cmds).toHaveAttribute("data-open", "true");
+  for (const c of ["coderhelm runs", "coderhelm watch", "coderhelm logs <ticket>", "coderhelm status", "coderhelm pause", "coderhelm resume", "coderhelm start <ticket>", "coderhelm diagnose", "coderhelm update", "/coderhelm:runs"]) {
+    await expect(cmds.getByTitle(c, { exact: true })).toBeVisible();
+  }
+  await expect(cmds).toContainText("Click a desktop notification to open it.");
+});
+
+test("consent without GitHub linked: says what Allow needs, with Link GitHub back to this page", async ({ page }) => {
+  await mockLocal(page, { me: me({ github_linked: false }) });
+  await page.goto("/machine/connect?request=req_1");
+  await expect(page.getByTestId("consent-no-github")).toContainText("Allowing it needs your GitHub account linked, so pull requests name you as the author.");
+  await expect(page.getByTestId("consent-link-github")).toHaveAttribute("href", /return_to=%2Fmachine%2Fconnect(%2F)?%3Frequest%3Dreq_1/);
+});
+
+/** Just connected: one machine, nothing run, and the given settings repos and machine repos. */
+function fresh(repos: string[], machineRepos: { repo: string; ready: boolean }[] = []) {
+  const base = me();
+  return me({
+    machines: [machine({ repos: machineRepos, running: [] })],
+    queue: [],
+    recent: [],
+    stats: null,
+    settings: { ...base.settings, repos },
+  });
+}
+
+test("connected with no repos: the one next step is picking them, saved in place, with no empty cards", async ({ page }) => {
+  const db = await mockLocal(page, { me: fresh([]) });
+  await page.goto("/machine");
+  const pick = page.getByTestId("pick-repos");
+  await expect(pick).toContainText("Pick the repos this machine runs");
+  // Nothing empty around it: no Now card, no Repos card, no Other machines card with "Only this one".
+  await expect(page.getByTestId("machine-now")).toHaveCount(0);
+  await expect(page.getByTestId("machine-repos")).toHaveCount(0);
+  await expect(page.getByTestId("add-machine")).toHaveCount(0);
+  await expect(page.getByText("Only this one.")).toHaveCount(0);
+  await expect(page.getByText("Choose them in Settings")).toHaveCount(0);
+  // The commands stay.
+  await expect(page.getByTestId("machine-commands")).toBeVisible();
+  // The team's enabled repos, one click each; save needs at least one.
+  await expect(pick.getByTestId("pick-repo")).toHaveCount(4);
+  await expect(page.getByTestId("pick-repos-save")).toBeDisabled();
+  await pick.getByText("acme/web", { exact: true }).click();
+  await pick.getByText("acme/api", { exact: true }).click();
+  await page.getByTestId("pick-repos-save").click();
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && /me\/settings$/.test(c.path)).map((c) => (c.body as { repos: string[] }).repos)).toEqual([["acme/web", "acme/api"]]);
+  await expect(page.getByText("2 repos saved")).toBeVisible();
+  // Saved: the step becomes Ready.
+  await expect(page.getByTestId("machine-ready")).toContainText("Ready. Give it a ticket");
+  await expect(page.getByTestId("machine-repos")).toContainText("acme/api");
+});
+
+test("connected with no repos: Use every repo closes the step", async ({ page }) => {
+  await mockLocal(page, { me: fresh([]) });
+  await page.goto("/machine");
+  await page.getByTestId("pick-every-repo").click();
+  await expect(page.getByTestId("machine-ready")).toBeVisible();
+  await expect(page.getByTestId("machine-repos")).toContainText("Every repo you can read.");
+});
+
+test("repos picked, nothing run yet: Ready with the three ways, and tickets at the same time changed in place", async ({ page }) => {
+  const db = await mockLocal(page, { me: fresh(["acme/web"], [{ repo: "acme/web", ready: true }]) });
+  await page.goto("/machine");
+  const ready = page.getByTestId("machine-ready");
+  await expect(ready).toContainText("Give to CoderHelm");
+  await expect(ready).toContainText("Navigator");
+  await expect(ready).toContainText("coderhelm");
+  await expect(page.getByTestId("pick-repos")).toHaveCount(0);
+  await expect(page.getByTestId("machine-now")).toHaveCount(0);
+  await expect(page.getByTestId("slots-line")).toHaveText("Runs 1 ticket at a time. Change");
+  await page.getByTestId("slots-change").click();
+  await expect(page.getByTestId("slots-line")).toContainText("More at once uses more of your laptop and your Claude plan's limits.");
+  await pickOption(page.getByTestId("slots-select"), "2");
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && /me\/settings$/.test(c.path)).map((c) => (c.body as { slots: number; version: number })).at(-1)).toMatchObject({ slots: 2, version: 3 });
+  await expect(page.getByText("Tickets at the same time saved")).toBeVisible();
+});
+
+test("populated: Now changes tickets at the same time in place, up to 3", async ({ page }) => {
+  const db = await mockLocal(page);
+  await page.goto("/machine");
+  const now = page.getByTestId("machine-now");
+  await expect(now).toContainText("More at once uses more of your laptop");
+  await pickOption(now.getByTestId("slots-select"), "3");
+  await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && /me\/settings$/.test(c.path)).map((c) => (c.body as { slots: number }).slots)).toEqual([3]);
+  await expect(page.getByText("Tickets at the same time saved")).toBeVisible();
+  // Other machines shows when there is another one.
+  await expect(page.getByTestId("add-machine")).toBeVisible();
 });
 
 test("control centre: when your laptop is off is a choice, the default first, changed in one click", async ({ page }) => {
@@ -96,6 +228,12 @@ test("consent: the code to match, then Allow", async ({ page }) => {
   await expect(page.getByTestId("consent-code")).toHaveText("4821");
   await page.getByTestId("consent-allow").click();
   await expect(page.getByTestId("consent-allowed")).toContainText("You’re set. Go back to your terminal.");
+});
+
+test("consent: the runner's /local-runs/connect link opens the same page, never a 404", async ({ page }) => {
+  await mockLocal(page);
+  await page.goto("/local-runs/connect?request=req_1");
+  await expect(page.getByTestId("consent-code")).toHaveText("4821");
 });
 
 /** For you with its own mock, and local runs answered on top. */

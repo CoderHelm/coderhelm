@@ -51,6 +51,42 @@ for (const size of Object.keys(SIZES) as Size[]) {
       await shot(page, "machine-control-centre", size);
     });
 
+    test("your machine, GitHub not linked", async ({ page }) => {
+      await mockLocal(page, { me: me({ machines: [], queue: [], recent: [], stats: null, github_linked: false }) });
+      await page.goto("/machine");
+      await expect(page.getByTestId(size === "phone" ? "phone-setup" : "install-hero")).toBeVisible();
+      if (size === "phone") return;
+      await expect(page.getByTestId("waiting-github")).toBeVisible();
+      await shot(page, "machine-1-install-no-github", size);
+      await page.getByTestId("machine-commands-toggle").click();
+      await expect(page.getByTestId("machine-command").first()).toBeVisible();
+      // A full-page capture paints only what was laid out before the click, so
+      // grow the screen to the opened page and take it as a person sees it.
+      const h = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.setViewportSize({ width: SIZES[size].width, height: h });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${DIR}/machine-1-install-commands-open-${size}.png` });
+      await page.setViewportSize(SIZES[size]);
+      await page.goto("/machine/connect?request=req_1");
+      await expect(page.getByTestId("consent-no-github")).toBeVisible();
+      await shot(page, "connect-2-consent-no-github", size);
+    });
+
+    test("your machine, just connected", async ({ page }) => {
+      const base = me();
+      const fresh = (repos: string[], machineRepos: { repo: string; ready: boolean }[]) =>
+        me({ machines: [machine({ repos: machineRepos, running: [] })], queue: [], recent: [], stats: null, settings: { ...base.settings, repos } });
+      const db = await mockLocal(page, { me: fresh([], []) });
+      await page.goto("/machine");
+      await expect(page.getByTestId("pick-repo").first()).toBeVisible();
+      await page.getByTestId("pick-repo").first().check();
+      await shot(page, "machine-4-pick-repos", size);
+      db.me = fresh(["acme/web", "acme/api"], [{ repo: "acme/web", ready: true }, { repo: "acme/api", ready: true }]);
+      await page.reload();
+      await expect(page.getByTestId("machine-ready")).toBeVisible();
+      await shot(page, "machine-5-ready", size);
+    });
+
     test("your machine, control centre and fixes", async ({ page }) => {
       const db = await mockLocal(page, { push: true });
       await page.goto("/machine");
