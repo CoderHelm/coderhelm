@@ -73,6 +73,8 @@ export interface Machine {
   docker?: DockerFound;
   /** What of the person's own Claude setup this machine has (theirs only; names and descriptions). */
   setup?: SetupInventory | null;
+  /** "How this repo runs on your machine": what the runner found of each repo here (theirs only; names, never contents). */
+  projects?: import("./projects").ProjectInventory | null;
 }
 
 export type FixChoice = "always" | "while_active" | "never";
@@ -107,6 +109,8 @@ export interface PersonSettings {
   local_review?: boolean;
   /** "Use my setup": device_id, then repo, to what runs may use. */
   setup?: Record<string, Record<string, RepoSetup>>;
+  /** "How this repo runs on your machine": device_id, then repo, to the person's confirmed choices. */
+  projects?: Record<string, Record<string, import("./projects").RepoProject>>;
 }
 
 /** The team's data block of the local runs policy (`runner_api::data::DataPolicy`). */
@@ -342,6 +346,7 @@ export type ProgressEvent = { seq: number; at: string } & (
   | { kind: "stall"; minutes: number }
   | { kind: "waiting"; questions: number }
   | { kind: "services"; used: ServicesUsed }
+  | { kind: "project"; used: import("./projects").ProjectUsed }
 );
 
 export interface GateNote {

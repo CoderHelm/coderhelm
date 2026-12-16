@@ -8,6 +8,7 @@
 // locally. A CI fix round adds its reproduction and the machine's evidence
 // (components/local/evidence.tsx).
 
+import { usedLines, worksIn, yourFiles } from "@/lib/projects";
 import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -566,8 +567,13 @@ function SideWhere({ d, v }: { d: LocalRunDetail; v: LocalRunView }) {
     ["Machine", <span key="m" className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2 [overflow-wrap:anywhere]">{d.machine?.name ?? "None"} <MachinePill state={v.side.machine} /></span>],
   ];
   if (d.claude?.version) rows.push(["Claude", <>Claude Code {d.claude.version}{d.claude.account && <span className="block text-xs text-fg-muted">{d.claude.account}{d.claude.plan ? `, ${d.claude.plan}` : ""}</span>}</>]);
-  rows.push(["Works in", <>{d.workdir ? <span className="font-mono text-xs">{d.workdir}</span> : "Its own copy"}<span className="block text-xs text-fg-muted">Its own copy of {d.repo}</span></>]);
-  rows.push(["Your files", <><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>Not touched</span>{d.own_checkout && <span className="block text-xs text-fg-muted">{d.own_checkout.path}, {d.own_checkout.uncommitted} uncommitted files</span>}</>]);
+  const proj = d.project ?? d.setup_used?.project ?? null;
+  const w = worksIn(proj, d.repo);
+  const f = yourFiles(proj);
+  rows.push(["Works in", <span key="w" data-testid="local-works-in"><span className="[overflow-wrap:anywhere]">{w.main}</span><span className="block text-xs text-fg-muted">{w.sub}</span></span>]);
+  rows.push(["Your files", <span key="f" data-testid="local-your-files"><span className="inline-flex items-center gap-1.5"><Ico className="text-good"><CheckIcon /></Ico>{f.main}</span><span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{f.sub}</span></span>]);
+  const more = usedLines(proj);
+  if (more.length) rows.push(["Set up", <ul key="s" className="space-y-0.5" data-testid="local-project-lines">{more.map((l) => <li key={l} className="[overflow-wrap:anywhere]">{l}</li>)}</ul>]);
   rows.push(["If it goes offline", d.fallback_minutes ? `Wait ${d.fallback_minutes} min, then the cloud` : "Wait for the machine"]);
   return (
     <section className="min-w-0 rounded-lg border border-line bg-surface p-4" aria-labelledby="where-h" data-testid="local-side-where">

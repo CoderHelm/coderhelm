@@ -120,6 +120,8 @@ export interface LocalRunDetail {
   blocked?: { at: string; kind: string; command: string; why?: string }[];
   /** The round's local services, from the runner's own summary. */
   services?: ServicesUsed | null;
+  /** How the round uses the person's own project, from the runner's summary before Claude started. */
+  project?: import("./projects").ProjectUsed | null;
   toolchain?: { tool: string; need: string; fix: string } | null;
   runner?: { version: string; min_version: string; fix: string } | null;
   limit?: { resets_at: string; since: string; est_tokens: number } | null;
@@ -367,7 +369,7 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         ...base,
         pill: { label: "Running", tone: "live" },
         here: local,
-        outcome: { tone: "live", headline: `Running on ${mac}`, why: `Claude Code works in its own copy of ${d.repo}, on ${who}'s Claude plan.`, who: "Nothing needed from you", actions: [{ id: "pause", label: "Pause", icon: "pause" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }], extras },
+        outcome: { tone: "live", headline: `Running on ${mac}`, why: `Claude Code works in ${d.project?.copy === "your_clone" && d.project.clone ? `a new worktree of ${d.project.clone}` : `its own copy of ${d.repo}`}, on ${who}'s Claude plan.`, who: "Nothing needed from you", actions: [{ id: "pause", label: "Pause", icon: "pause" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }], extras },
         stages: [P(), C("now", `Task ${task} of ${of}`), R(), PR()],
         progress: prog("live", updated(mac)),
         side: { ...base.side, gains: true },
@@ -1028,7 +1030,8 @@ const BLOCKED_LINE: Record<string, string> = {
 /** Words for one progress summary on the timeline, or null when it isn't worth a line. */
 function eventLine(e: ProgressEvent, tasks: string[]): { text: string; tone: LocalEvent["tone"] } | null {
   switch (e.kind) {
-    case "started": return { text: `Picked it up. Claude Code ${e.claude_version} started in its own copy`, tone: "done" };
+    case "started": return { text: `Picked it up. Claude Code ${e.claude_version} started`, tone: "done" };
+    case "project": return e.used.copy === "your_clone" ? { text: `Working in a new worktree of ${e.used.clone || "your clone"}${e.used.files?.length ? `, with ${e.used.files.length} local file${e.used.files.length === 1 ? "" : "s"} copied in` : ""}`, tone: "done" } : null;
     case "plan_task": {
       const i = taskIndex(e.task_id, tasks);
       if (!i) return e.status === "done" ? { text: `Finished: ${e.note || e.task_id}`, tone: "done" } : e.status === "started" ? { text: `Working on: ${e.note || e.task_id}`, tone: "now" } : null;
@@ -1223,6 +1226,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     pr: f.pr ?? null,
     blocked,
     services: latestServices(l.progress),
+    project: latestProject(l.progress),
     limit: l.resets_at ? { resets_at: l.resets_at, since: [...ev].reverse().find((e) => e.kind === "limit")?.at ?? heard ?? startedAt, est_tokens: 0 } : null,
     toolchain: (() => {
       const r = mine?.repos.find((x) => x.code === "toolchain_missing" && x.repo.toLowerCase() === f.repo.toLowerCase());
@@ -1254,6 +1258,14 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
 // ── Local services ──
 
 /** The latest services summary of the round's progress, if any. */
+export function latestProject(progress: ProgressEvent[] | undefined): import("./projects").ProjectUsed | null {
+  for (let i = (progress ?? []).length - 1; i >= 0; i--) {
+    const e = progress![i];
+    if (e.kind === "project") return e.used;
+  }
+  return null;
+}
+
 export function latestServices(progress: ProgressEvent[] | undefined): ServicesUsed | null {
   for (let i = (progress ?? []).length - 1; i >= 0; i--) {
     const e = progress![i];

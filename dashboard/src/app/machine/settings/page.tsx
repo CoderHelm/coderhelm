@@ -25,6 +25,7 @@ import { MachineServicesSection } from "./services-section";
 import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
 import { MachineDataSection } from "./data-section";
 import { OwnSetupSection } from "./own-setup-section";
+import { ProjectSection } from "./project-section";
 
 export default function MachineSettingsPage() {
   return (
@@ -245,6 +246,15 @@ function Inner() {
             );
           })}
         </SettingsSection>
+
+        <ProjectSection
+          machine={machine}
+          settings={s}
+          allowable={policy?.allowable_commands ?? []}
+          repos={allRepos.filter((r) => !teamOff(r))}
+          saving={saving}
+          onSave={(next, what) => void save(next, what)}
+        />
 
         <SettingsSection id="commands" title="Your own commands">
           <SettingsRow
