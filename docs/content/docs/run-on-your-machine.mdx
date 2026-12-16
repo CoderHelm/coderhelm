@@ -43,7 +43,7 @@ It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2) a
 
 2. **Allow.** `coderhelm setup` opens your browser at a CoderHelm page that names the machine, your user on it and four digits. Check that your terminal shows the same four digits, then choose **Allow**. Allow needs your GitHub account linked: if it isn't yet, the page says so instead of Allow, with **Link GitHub**, and brings you back to the same request once it's linked. If the codes don't match, choose **Cancel**: someone else may be trying to connect a machine to your account. Then Claude signs in for CoderHelm runs, in your browser. Runs use their own Claude settings folder, so your own hooks, plugins and history stay yours, and that folder needs its own sign-in: Claude Code keeps one per folder, and sharing yours would sign one of them out. If you're already signed in to Claude Code, setup says so and asks for one approval; with claude.ai open in your browser that's one click, no password, and your own Claude Code stays as it was. If it doesn't finish, setup ends with the command to try again, `coderhelm claude-login`.
 
-3. **Done.** Your machine page turns from "Waiting for your Mac" to "Connected" by itself and becomes the machine's page. Its first step is picking the repos the machine runs, one click each, right there; the rest run in CoderHelm's cloud. Until you pick, it takes tickets for any repo you can read, and **Use every repo** keeps it that way. Then the page shows how to give it its first ticket: Give to CoderHelm from For you or Navigator, or the `coderhelm` label. Once tickets have run, it shows what runs now, its queue, its recent runs, its repos and what happens while it's off. Under **On your machine** it lists the commands that show and control runs on your computer, each with a copy button (see [Your runs in a terminal](#your-runs-in-a-terminal)).
+3. **Done.** Your machine page turns from "Waiting for your Mac" to "Connected" by itself and becomes the machine's page. Its first step is picking the repos the machine runs, one click each, right there; the rest run in CoderHelm's cloud. Until you pick, it takes tickets for any repo you can read, and **Use every repo** keeps it that way. Then the page shows how to give it its first ticket: Give to CoderHelm from For you or Navigator, or the `coderhelm` label. Once tickets have run, it shows what runs now, its queue, its recent runs, its repos and what happens while it's off. Under **On your machine** it lists the commands that show and control runs on your computer, the three most used first, each with a copy button (see [Your runs in a terminal](#your-runs-in-a-terminal)).
 
    **Run my tickets on my machine** is on from the start: there is nothing else to turn on. It's the first setting in the machine's settings ("Run tickets given to CoderHelm on this machine when they're assigned to me"), if you ever want tickets back in the cloud.
 
@@ -174,7 +174,20 @@ With **Ask before each start** on, your machine asks before it starts a ticket. 
 
 CoderHelm tells you once about each change on a run that started on your machine: the plan is ready, a run needs your answer, your machine asks before it starts a ticket, a run started, the pull request is open, review findings or a failed check are being fixed, a fix was pushed, your machine is off while work waits for it, your Claude plan hit its limit, a run moved to the cloud, or a run stopped. The same change told twice, such as a question and the pause that waits for it, is still one message.
 
-In **Settings**, **Notifications** you choose where each one reaches you:
+### Where they show up
+
+Every notification lands in two places at once:
+
+- **On your computer.** The CoderHelm app on your machine shows it as a normal notification from CoderHelm, in the corner of the screen and in the notification list. Click it and the run opens in your browser, signed in.
+- **Under the bell in CoderHelm.** The bell at the top of every page counts what you haven't read. Open it for the list, newest first; click a line to open the run, or **Mark all read**. The bell keeps every moment for 30 days, whichever channels you picked and even during quiet hours, so nothing depends on your machine being on or on a permission.
+
+![The bell at the top right of CoderHelm, opened: two unread notifications, a question and a failed check, each with a blue dot, one read pull request notification, Mark all read, and a link to the notification settings](/images/local-runs/notifications-bell.png)
+
+When you finish `coderhelm setup`, your machine shows its first notification, **CoderHelm is set up on this machine**, so your Mac asks to allow CoderHelm's notifications while you are there to say yes. If you said no, turn them back on in System Settings, Notifications, CoderHelm.
+
+### Choosing where each one goes
+
+In **Settings**, **Notifications** you choose where each one reaches you besides the bell:
 
 ![Notifications: one row for each channel with its last delivery and Send a test, which moments go to the desktop app, browser and phone, email or the digest, quiet hours with a time zone, and the daily digest](/images/local-runs/notifications.png)
 
@@ -189,7 +202,7 @@ In **Settings**, **Notifications** you choose where each one reaches you:
 
 A notification never approves or answers anything by itself; it opens the page where you decide. A notification carries only the ticket key, fixed words and the link, never the ticket's text or code. Slack messages to you aren't sent, so they aren't offered.
 
-On a Mac, a click opens the run when the CoderHelm notification helper or `terminal-notifier` is installed; with neither, notifications still show, without the click. On Linux, CoderHelm uses `notify-send` from your desktop session.
+On a Mac, notifications come from a small CoderHelm app installed with the runner, so they carry CoderHelm's name and a click opens the run. If it is missing (an install from before it shipped), `coderhelm update` adds it; until then notifications still show, and `terminal-notifier`, when installed, makes them clickable. On Linux, CoderHelm uses `notify-send` from your desktop session. `coderhelm notify test` shows one of each and says what shows them.
 
 ## What a run can reach, and what never leaves CoderHelm
 
@@ -359,11 +372,11 @@ To control the machine from the same terminal:
 
 | Command | What it does |
 | --- | --- |
-| `coderhelm status` | What the machine runs now, and whether each repo is ready. |
+| `coderhelm status` | The machine's state, the Claude sign in runs use, what it runs now, and whether each repo is ready. |
 | `coderhelm pause` / `coderhelm resume` | Pause sends new tickets to CoderHelm's cloud until you resume. |
 | `coderhelm start ACME-412` | Says yes to a ticket waiting for you, when the machine is set to ask before each start. |
 | `coderhelm diagnose` | When something's wrong: builds a problem report and shows it in full before anything is sent. |
-| `coderhelm update` | Checks for a verified update and applies it now. |
+| `coderhelm update` | Checks for a verified update and applies it now. While a run is going it waits, and updates between runs by itself. |
 | `coderhelm safe acme/web NODE_ENV` | Marks a setting that looks like production as safe for runs of that repo on this machine. `coderhelm safe` lists them; add `--remove` to take one back. |
 
 In the browser, each run has its own page, and a click on a desktop notification opens it.
@@ -425,12 +438,12 @@ Other commands:
 | Command | What it does |
 | --- | --- |
 | `coderhelm setup` | Connects this machine to CoderHelm: the browser check, your Claude sign in for runs, and the repos it runs. |
-| `coderhelm status` | What the machine runs now, what waits, whether each repo is ready, and which Claude account runs use. |
+| `coderhelm status` | The machine's state, what it runs now, whether each repo is ready, and which Claude account runs use. |
 | `coderhelm start ENG-142` | Starts a ticket the machine is asking about, when **Ask before each start** is on. |
 | `coderhelm pause` | New tickets run in CoderHelm's cloud until you resume. |
 | `coderhelm resume` | Takes tickets again. |
 | `coderhelm fix` | Lists each problem with its fix and offers to run the safe ones. |
-| `coderhelm diagnose` | Checks the machine, Claude Code, the sandbox and each repo, and says what fails. |
+| `coderhelm diagnose` | Builds a problem report about the machine, Claude Code and each repo, shows it in full, and sends it only if you say yes. `--save-only` keeps it on the machine. |
 | `coderhelm runs` | The runs on this machine: running, waiting for your yes, and recent. See [Your runs in a terminal](#your-runs-in-a-terminal). |
 | `coderhelm logs ACME-412` | One run's own log, followed while it runs. |
 | `coderhelm watch` | Every run on this machine, live. |
