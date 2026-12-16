@@ -100,6 +100,10 @@ export interface Permissions {
   your_custom_role?: { id: string; name: string } | null;
   /** The capability keys you hold. */
   your_capabilities?: string[];
+  /** Each built-in role you can't give, and why. Missing from a gateway older than it. */
+  role_reasons?: Record<string, string>;
+  /** The team's active owners, by name: who to ask for what only an owner does. */
+  owners?: string[];
 }
 
 /** A team's own role, made by its admins from the capabilities above. */
@@ -244,6 +248,62 @@ export function isLinkTarget(m: Member): boolean {
 /** A custom role as a role option: in selectors, chips and the invite form. */
 export function customRoleInfo(r: CustomRole): RoleInfo {
   return { key: r.key, label: r.name, level: 0, summary: r.description || "A custom role for this team.", assignable: true };
+}
+
+/** One choice in a member's role menu. */
+export interface RoleChoice {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  /** Under the label: why it can't be picked, or what picking it means. */
+  description?: string;
+}
+
+/** "Ana", "Ana or Ben", "Ana, Ben or Cy". */
+function either(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+}
+
+const HAND_OVER = "Can manage admins too. To hand the team over, make them an owner; they can then change your role.";
+
+/**
+ * The role menu for one member. Every built-in role is listed: the ones you
+ * can't give are there but can't be picked, each with the gateway's reason
+ * and, for what only an owner does, who to ask. Custom roles you can give,
+ * and their current role, whatever it is. A gateway older than `role_reasons`
+ * gets the old menu: only what you can give.
+ */
+export function roleChoices(roles: RoleInfo[], perms: Permissions | null, current: string): RoleChoice[] {
+  const grantable = perms?.grantable_roles ?? [];
+  const reasons = perms?.role_reasons;
+  const owners = perms?.owners ?? [];
+  const out: RoleChoice[] = [];
+  for (const r of roles) {
+    const mine = r.key === current;
+    const gives = r.assignable && grantable.includes(r.key);
+    const why = r.assignable && !gives ? reasons?.[r.key] : undefined;
+    if (!mine && !gives && !why) continue;
+    if (why && !mine) {
+      const ask = /^Only an owner/.test(why) && owners.length > 0 ? ` Ask ${either(owners)}.` : "";
+      out.push({ value: r.key, label: r.label, disabled: true, description: `${why}${ask}` });
+      continue;
+    }
+    out.push({ value: r.key, label: r.label, description: r.key === "owner" && gives && !mine ? HAND_OVER : undefined });
+  }
+  return out;
+}
+
+/** Why a member's role shows without a menu. */
+export function lockedRoleReason(m: Pick<Member, "is_self" | "role">, perms: Permissions | null, lastOwner: boolean): string {
+  if (m.is_self) return "You can't change your own role. Another owner or admin can.";
+  if (lastOwner) return "Make someone else an owner before changing this role.";
+  const manages = (perms?.manageable_roles.length ?? 0) > 0;
+  if (!manages) return "Only admins and owners change roles.";
+  if (m.role === "owner") {
+    const owners = perms?.owners ?? [];
+    return `Only an owner can change an owner's role.${owners.length ? ` Ask ${either(owners)}.` : ""}`;
+  }
+  return "Your role can't change this one.";
 }
 
 /** Roles a capability list is cumulative over, lowest first (assignable ones). */
