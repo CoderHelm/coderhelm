@@ -6,7 +6,7 @@
 
 import { Segments, WhereChip } from "@/components/local/parts";
 import Link from "next/link";
-import { memo, useState } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { buttonClass, focusRing } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/icons";
 import { InlineCode } from "@/components/inline-code";
@@ -14,26 +14,29 @@ import { inShort, waitingOn, type CourseItem } from "@/lib/navigator";
 import { waitingFor, waitingOnOrder } from "@/lib/start";
 import { forPersonWords, groupsOf, type Group, type Filter, type Show } from "@/lib/navigator-plan";
 import { itemLink, type Where } from "./parts";
+import { ReadinessChip } from "./readiness";
+import type { ReadyTicket } from "@/lib/readiness";
 
 /** Cards a column starts with, and more once a filter has narrowed the list. */
 const FIRST = 6;
 const FIRST_FILTERED = 12;
 
-export function AllTickets({ items, mine, doneRead, filters, show, phone, where, onShow, onOpen, planned }: { items: CourseItem[]; mine: boolean; doneRead: boolean; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void; planned?: Planned }) {
+export function AllTickets({ items, mine, doneRead, filters, show, phone, where, onShow, onOpen, planned, ready, readyBar }: { items: CourseItem[]; mine: boolean; doneRead: boolean; filters: Filter[]; show: string; phone: boolean; where: Where; onShow: (s: Show | "") => void; onOpen: (el: HTMLElement) => void; planned?: Planned; ready?: Map<string, ReadyTicket>; readyBar?: ReactNode }) {
   const on = filters.find((f) => f.key === show && f.keys);
   const list = on ? items.filter((i) => on.keys!.has(i.key)) : items;
   const lateLabel = filters.find((f) => f.key === "late")?.label ?? "Likely late";
   const flags = { lateLabel, stuck: filters.find((f) => f.key === "stuck")?.keys, late: filters.find((f) => f.key === "late")?.keys, noplan: filters.find((f) => f.key === "noplan")?.keys };
   // A filter with nothing in it isn't offered; the one in use always is.
-  const chips = filters.filter((f) => f.key === on?.key || (f.keys?.size ?? 0) > 0);
+  const chips = filters.filter((f) => !f.hidden && (f.key === on?.key || (f.keys?.size ?? 0) > 0));
   const groups = groupsOf(list, doneRead);
   const first = on ? FIRST_FILTERED : FIRST;
-  const props = { mine, where, flags, onOpen, first, planned };
+  const props = { mine, where, flags, onOpen, first, planned, ready };
   return (
     <>
+      {readyBar}
       {chips.length > 0 && (
         <div role="group" aria-label="Show tickets" data-testid="navigator-filters" className="mb-3 flex flex-wrap gap-2">
-          <Chip on={!on} label="All" n={items.length} onClick={() => onShow("")} testKey="all" />
+          <Chip on={!on || !!on.hidden} label="All" n={items.length} onClick={() => onShow("")} testKey="all" />
           {chips.map((f) => (
             <Chip key={f.key} on={f.key === on?.key} label={f.label} n={f.keys?.size ?? 0} onClick={() => onShow(f.key === on?.key ? "" : f.key)} testKey={f.key} />
           ))}
@@ -96,13 +99,15 @@ interface CardsProps {
   boxed?: boolean;
   /** What the newest plan from Claude changed, by ticket. */
   planned?: Planned;
+  /** Whether each not-started ticket is ready for work. */
+  ready?: Map<string, ReadyTicket>;
 }
 
 /** By ticket: "Joins Sprint 24 when sent to Jira" and "Changed in Claude by Dana Ortiz". */
 export type Planned = Map<string, { joins: string; changed: string }>;
 
 /** The first few tickets of a stage, and a button for the rest. */
-function Cards({ items, mine, where, flags, onOpen, first, boxed = false, planned }: CardsProps) {
+function Cards({ items, mine, where, flags, onOpen, first, boxed = false, planned, ready }: CardsProps) {
   const [all, setAll] = useState(false);
   const rest = items.length - first;
   // One over is shown: "Show 1 more" would take its place.
@@ -110,7 +115,7 @@ function Cards({ items, mine, where, flags, onOpen, first, boxed = false, planne
   return (
     <>
       {list.map((i) => (
-        <TicketCard key={i.key} item={i} mine={mine} where={where} stuck={!!flags.stuck?.has(i.key)} late={flags.late?.has(i.key) ? flags.lateLabel : ""} noplan={!!flags.noplan?.has(i.key)} onOpen={onOpen} boxed={boxed} plan={planned?.get(i.key)} />
+        <TicketCard key={i.key} item={i} mine={mine} where={where} stuck={!!flags.stuck?.has(i.key)} late={flags.late?.has(i.key) ? flags.lateLabel : ""} noplan={!!flags.noplan?.has(i.key)} onOpen={onOpen} boxed={boxed} plan={planned?.get(i.key)} ready={ready?.get(i.key)} />
       ))}
       {!all && rest > 1 && (
         <button type="button" onClick={() => setAll(true)} data-testid="navigator-show-more" className={boxed ? `${buttonClass("ghost", "sm")} w-full` : `block min-h-11 w-full px-4 text-left text-sm text-accent ${focusRing}`}>
@@ -123,13 +128,16 @@ function Cards({ items, mine, where, flags, onOpen, first, boxed = false, planne
 
 const FLAG = "rounded-sm border px-1.5 text-xs";
 
-export const TicketCard = memo(function TicketCard({ item, mine = false, where, stuck, late, noplan, boxed, onOpen, plan }: { item: CourseItem; mine?: boolean; where: Where; stuck: boolean; late: string; noplan: boolean; boxed: boolean; onOpen: (el: HTMLElement) => void; plan?: { joins: string; changed: string } }) {
+export const TicketCard = memo(function TicketCard({ item, mine = false, where, stuck, late, noplan: noPlanFlag, boxed, onOpen, plan, ready }: { item: CourseItem; mine?: boolean; where: Where; stuck: boolean; late: string; noplan: boolean; boxed: boolean; onOpen: (el: HTMLElement) => void; plan?: { joins: string; changed: string }; ready?: ReadyTicket }) {
   const wait = waitingOn(item);
   const held = waitingOnOrder(item);
   const started = item.stage !== "to_plan" && item.stage !== "ready";
   const who = item.assignee;
   // Said until someone starts it, as For you does.
   const person = !started && !!item.for_person;
+  // Readiness says what "No plan yet" said, and why.
+  const verdict = !started && ready?.verdict ? ready : null;
+  const noplan = noPlanFlag && !verdict;
   return (
     <Link
       href={itemLink(where, item.key)}
@@ -143,11 +151,13 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
       <span className="block text-sm font-medium text-fg-strong text-pretty [overflow-wrap:anywhere]"><InlineCode text={item.title} /></span>
       <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-fg-muted">
         <span className="text-data whitespace-nowrap">{item.key}</span>
+        {ready?.plan?.kind === "attached" && <span data-testid="navigator-plan-version">Plan v{ready.plan.version}</span>}
         {!(mine && who.kind === "person") && <span className={who.kind === "coderhelm" ? "text-accent" : "[overflow-wrap:anywhere]"}>{who.kind === "coderhelm" ? "CoderHelm" : who.kind === "nobody" ? "Nobody yet" : who.name || "A person"}</span>}
       </span>
       {item.runs_on && <RunsOn r={item.runs_on} />}
-      {(stuck || late || noplan || person) && (
+      {(stuck || late || noplan || person || verdict) && (
         <span className="mt-1.5 flex flex-wrap gap-1.5">
+          {verdict && <ReadinessChip r={verdict} withReason={false} />}
           {stuck && <span className={`${FLAG} border-warn-line bg-warn-soft text-warn-strong`}>Stuck</span>}
           {late && <span className={`${FLAG} border-line-strong bg-control text-fg-secondary`}>{late}</span>}
           {noplan && (
@@ -160,6 +170,11 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
               {forPersonWords(mine)}
             </span>
           )}
+        </span>
+      )}
+      {verdict && verdict.reasons[0] && (
+        <span data-testid="navigator-ready-why" className="mt-1 block text-xs text-fg-muted [overflow-wrap:anywhere]">
+          {verdict.reasons[0].text.replace(/\.$/, "")}
         </span>
       )}
       {held.length ? (

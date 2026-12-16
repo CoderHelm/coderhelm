@@ -119,13 +119,15 @@ export function latePatternOf(d: CourseData): string | null {
 
 // ── Filters ────────────────────────────────────────────────────────────
 
-export type Show = "stuck" | "late" | "noplan" | "coderhelm" | "added";
+export type Show = "stuck" | "late" | "noplan" | "coderhelm" | "added" | "ready" | "needs_plan" | "needs_decision" | "too_big";
 
 export interface Filter {
   key: Show;
   label: string;
   /** The tickets it holds; null when that isn't known. */
   keys: Set<string> | null;
+  /** Not a chip of its own: the readiness summary line is its control. */
+  hidden?: boolean;
 }
 
 /** The tickets with no plan, of those on the page; null when the server didn't say. */

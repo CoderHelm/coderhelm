@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { capture, prepare, SHOTS_DIR, bottomOf } from "./landing-shots-kit";
-import { mockCourse, openCourse, type Sent } from "./navigator-data";
+import { ago, mockCourse, openCourse, type Sent } from "./navigator-data";
+import { mockReadiness, ticket, V1 } from "./navigator-readiness-data";
 import { mockPlanned, NOW } from "./navigator-planned-data";
 import { hideDevOverlay } from "./needs-data";
+import type { Page } from "@playwright/test";
 import { skipLanding } from "./needs-data";
 
 // Navigator, for the docs and coderhelm.com, from the same made up data as
@@ -21,8 +23,22 @@ test.describe("desktop", () => {
   test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 2400 } });
   const open = (page: import("@playwright/test").Page, path = "/navigator", state: "scrum" | "kanban" = "scrum") => openCourse(page, state, { width: 1440, height: 2400 }, [], {}, path);
 
+  /** Navigator with whether each ticket is ready, and ACME-251's plan. */
+  const openReady = async (page: Page, path = "/navigator", height = 2400) => {
+    const sent: Sent[] = [];
+    await mockCourse(page, "scrum", sent, {});
+    const v2 = { ...V1, n: 2, source: "claude", source_words: "Claude", by: "Marco Diaz", title: "Saved address on the receipt", steps: 4, paths: 3, questions: 1 };
+    await mockReadiness(page, sent, { ticket: ticket({ plan_head: { state: "attached", current: 2, version: v2, versions: [v2, V1] } }) });
+    await page.clock.setFixedTime(new Date(ago(0)));
+    await hideDevOverlay(page);
+    await skipLanding(page);
+    await page.setViewportSize({ width: 1440, height });
+    await page.goto(path);
+  };
+
   test("navigator: the forecast, what needs a decision, what to start next and every ticket", async ({ page }) => {
-    await open(page);
+    await openReady(page);
+    await expect(page.getByTestId("navigator-ready-summary")).toBeVisible();
     await expect(page.getByTestId("navigator-card").first()).toBeVisible();
     await page.getByTestId("navigator-unknowns").evaluate((el) => el.remove());
     const end = await bottomOf(page.getByTestId("navigator-board"));
@@ -53,6 +69,12 @@ test.describe("desktop", () => {
     await openCourse(page, "scrum", { width: 1440, height: 1250 }, [], {}, "/navigator?item=ACME-247");
     await expect(page.getByTestId("navigator-rules")).toBeVisible();
     await capture(page, "navigator-ticket");
+  });
+
+  test("navigator-ready: a ticket that needs a decision, why, and its plan", async ({ page }) => {
+    await openReady(page, "/navigator?item=ACME-251", 1250);
+    await expect(page.getByTestId("ready-plan-version")).toHaveText("Plan v2");
+    await capture(page, "navigator-ready");
   });
 
   test("navigator-kanban: throughput and how old work in progress is", async ({ page }) => {

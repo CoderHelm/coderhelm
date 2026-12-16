@@ -19,6 +19,7 @@ The plugin always reaches CoderHelm's cloud at `https://api.coderhelm.com/mcp`, 
 | --- | --- |
 | `/coderhelm:next` | What to do first, from your For you page, then helps you do it. |
 | `/coderhelm:ticket ACME-412` | Reads a ticket in full with how CoderHelm would do it, and writes `.coderhelm/plan.md`. |
+| `/coderhelm:plan ACME-412` | Says why a ticket isn't ready for work, plans it with you, and attaches the plan to the ticket in CoderHelm after your yes. Navigator shows it, and the ticket's run starts from it. |
 | `/coderhelm:implement` | Reads the plan's reasons and the team's lessons first, then works the plan, checking what a change reaches before it changes shared code. |
 | `/coderhelm:review` | Asks CoderHelm's reviewer to review a pull request now. With `--here`, your own Claude reviews it in this session with the team's review rules; you choose whether to post the findings as your own comments and whether to send your notes to CoderHelm. |
 | `/coderhelm:ci 1287` | Reproduces a pull request's failed check here, the way the job runs it, compares tool versions, runs it with your yes, and offers to send the before and after to the run as proof. CI on the pull request still decides. |
