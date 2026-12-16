@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { bottomOf, capture, captureArea, captureInside, prepare, SHOTS_DIR, topOf } from "./landing-shots-kit";
 import { learningFixture, learningHealthFixture, outcomeLessonsFixture, strategyBoardFixture } from "./wide-data/learning";
 import { openCourse } from "./navigator-data";
+import { mockGiveAll } from "./give-all-data";
 import { mockOverview } from "./prs-overview-mock";
 import { overview } from "./prs-overview-data";
 import { SITE } from "./spend-data";
@@ -20,6 +21,7 @@ test.use({ deviceScaleFactor: 2, viewport: { width: 1440, height: 2400 } });
 // a decision and what to start next.
 test("navigator-mine: is your sprint on track, what to decide and what is next", async ({ page }) => {
   await openCourse(page, "big", { width: 1440, height: 2400 }, [], {
+    before: (p) => mockGiveAll(p),
     tweak: (d) => {
       d.sprints = [
         { id: "s24", name: "Acme Storefront Sprint 24", tickets: 110, chosen: true, team: true },

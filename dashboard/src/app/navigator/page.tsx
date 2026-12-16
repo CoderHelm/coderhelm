@@ -42,6 +42,8 @@ import { Decisions, StartNext } from "./decide";
 import { SuggestionCard, Unknowns, ViewSwitch, type Local } from "./parts";
 import { AllTickets } from "./tickets";
 import { WhereRuns } from "./where-runs";
+import { GiveAllPanel, GiveAllStrip } from "./give-all";
+import { giveAllApi, placesOf, queueOpen, type GiveAllStatus } from "@/lib/give-all";
 import { Verdict } from "./verdict";
 import { Waves } from "./waves";
 import { RuleForm } from "./rule-form";
@@ -155,6 +157,9 @@ function CoursePage() {
   const [local, setLocal] = useState<Record<string, Local>>({});
   const [planFor, setPlanFor] = useState<{ run: string; change: boolean } | null>(null);
   const [give, setGive] = useState<GiveTarget | null>(null);
+  // Give the sprint to CoderHelm: the sprint's queue, and the panel.
+  const [giveAll, setGiveAll] = useState<GiveAllStatus | null>(null);
+  const [giveAllOpen, setGiveAllOpen] = useState(false);
   const [ruleOpen, setRuleOpen] = useState(false);
   // Linking the viewer's own Jira account, right on this page.
   const [linkedAs, setLinkedAs] = useState<string | null>(null);
@@ -253,6 +258,34 @@ function CoursePage() {
     },
     [board, sprint, who, toast],
   );
+
+  // The sprint's queue: read with the page, again every 30 seconds while it
+  // runs. An older server has none: no button, no strip.
+  const sprintId = data?.sprint?.id ?? "";
+  const loadGiveAll = useCallback(async () => {
+    try {
+      setGiveAll(await giveAllApi.status(board || undefined, sprint || undefined));
+    } catch {
+      setGiveAll(null);
+    }
+  }, [board, sprint]);
+  useEffect(() => {
+    if (status === "ok") void loadGiveAll();
+  }, [status, sprintId, loadGiveAll]);
+  const queueRuns = queueOpen(giveAll?.queue);
+  const queueSeen = useRef("");
+  useEffect(() => {
+    if (!queueRuns) return;
+    const t = window.setInterval(() => void loadGiveAll(), 30_000);
+    return () => window.clearInterval(t);
+  }, [queueRuns, loadGiveAll]);
+  useEffect(() => {
+    // The queue moved on: the tickets' cards follow.
+    const now = giveAll?.queue ? `${giveAll.queue.words}|${giveAll.queue.state}` : "";
+    if (queueSeen.current && now !== queueSeen.current) void load(true);
+    queueSeen.current = now;
+  }, [giveAll, load]);
+  const places = useMemo(() => placesOf(giveAll?.queue), [giveAll]);
 
   // A new board or sprint is a new page. Switching Mine and Everyone keeps
   // what is on screen, dimmed, until the answer for the other view lands.
@@ -418,12 +451,18 @@ function CoursePage() {
   const byKey = useMemo(() => new Map((data?.items ?? []).map((i) => [i.key, i])), [data]);
   const rows = useMemo(() => {
     const list = data ? decisionsOf(data) : [];
+    // Navigator's suggestion to give what CoderHelm recommends: after what is stuck.
+    const offer = giveAll?.offer;
+    if (offer && offer.recommended > 0 && !queueOpen(giveAll?.queue)) {
+      const at = list.findIndex((r) => r.type !== "stuck");
+      list.splice(at < 0 ? list.length : at, 0, { id: "give_all", type: "give_all", count: offer.recommended });
+    }
     // A row just answered stays in its place, saying what happened, until it is done with.
     for (const [id, l] of Object.entries(local)) {
       if ((l.state === "accepted" || l.state === "dismissed") && !list.some((r) => r.s?.id === id)) list.splice(Math.min(l.index, list.length), 0, { id, type: "suggestion", s: l.s });
     }
     return list;
-  }, [data, local]);
+  }, [data, local, giveAll]);
   useEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
@@ -759,6 +798,19 @@ function CoursePage() {
           void load(true);
         }}
       />
+      <GiveAllPanel
+        open={giveAllOpen}
+        board={board || undefined}
+        sprint={sprint || undefined}
+        onClose={() => setGiveAllOpen(false)}
+        onStarted={(q, message) => {
+          setGiveAllOpen(false);
+          setGiveAll((g) => (g ? { ...g, queue: q, offer: null } : { sprint: { id: q.sprint, name: q.sprint_name }, queue: q, can_give: true, offer: null }));
+          toast(message);
+          forYouChanged();
+          void load(true);
+        }}
+      />
       <Modal open={ruleOpen} onOpenChange={setRuleOpen} title="Add an order rule" description="Say which ticket waits for which. CoderHelm holds to it." testId="navigator-rule-modal">
         <RuleForm
           items={data.items}
@@ -861,9 +913,24 @@ function CoursePage() {
       {banner}
       <div className={`mt-6 ${switching ? "opacity-60 transition-opacity motion-reduce:transition-none" : ""}`} aria-busy={switching}>
         <Verdict data={data} filters={filters} show={show} onShow={showOnly} onOpen={openHere} />
+
         {plainUnknowns.length > 0 && (
           <div className="mt-3">
             <Unknowns lines={plainUnknowns} />
+          </div>
+        )}
+        {giveAll?.queue && queueRuns && (
+          <div className="mt-6">
+            <GiveAllStrip
+              queue={giveAll.queue}
+              board={board || undefined}
+              onChanged={(q) => {
+                setGiveAll((g) => (g ? { ...g, queue: q } : g));
+                forYouChanged();
+                void load(true);
+              }}
+              onOpen={(key) => setParams({ item: key })}
+            />
           </div>
         )}
         <div className="mt-10 grid items-start gap-x-6 gap-y-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -885,6 +952,7 @@ function CoursePage() {
                   onOpen: openHere,
                   onPlanAll: () => setGive({ keys: [...(noPlanOf(data) ?? [])], planFirst: true, board: board || undefined, sprint: sprint || undefined }),
                   onShowUnplanned: () => showOnly("noplan"),
+                  onGiveAll: () => setGiveAllOpen(true),
                 }}
               />
             </div>
@@ -892,12 +960,19 @@ function CoursePage() {
           <section aria-labelledby="h-next" className="min-w-0">
             <div className="flex items-baseline justify-between gap-3">
               <SectionHeading id="h-next">Start next</SectionHeading>
-              <Link href={courseHref({ board, sprint, tab: "order" })} className={`rounded text-sm text-accent underline underline-offset-4 ${focusRing}`} data-testid="navigator-full-order">
-                Full order
-              </Link>
+              <span className="flex items-center gap-3">
+                <Link href={courseHref({ board, sprint, tab: "order" })} className={`rounded text-sm text-accent underline underline-offset-4 ${focusRing}`} data-testid="navigator-full-order">
+                  Full order
+                </Link>
+                {giveAll?.can_give && !queueRuns && (
+                  <button type="button" onClick={() => setGiveAllOpen(true)} className={buttonClass("secondary", "sm")} data-testid="navigator-give-all">
+                    Give all to CoderHelm
+                  </button>
+                )}
+              </span>
             </div>
             <div className="mt-3">
-              <StartNext rows={next} mine={data.view === "mine"} where={where} onOpen={onOpenItem} />
+              <StartNext rows={next} mine={data.view === "mine"} where={where} onOpen={onOpenItem} places={places} queue={giveAll?.queue ?? null} />
             </div>
           </section>
         </div>
@@ -907,7 +982,7 @@ function CoursePage() {
             {data.view === "mine" ? "Your tickets" : "All tickets"}
           </SectionHeading>
           <div className="mt-3">
-            <AllTickets items={data.items} mine={data.view === "mine"} doneRead={data.forecast.done_read !== false} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} planned={planned} />
+            <AllTickets items={data.items} mine={data.view === "mine"} doneRead={data.forecast.done_read !== false} filters={filters} show={show} phone={phone} where={where} onShow={(s) => setParams({ show: s }, { replace: true })} onOpen={onOpenItem} planned={planned} places={places} queue={giveAll?.queue ?? null} />
           </div>
         </section>
       </div>
