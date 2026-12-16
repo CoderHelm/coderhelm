@@ -354,6 +354,8 @@ export interface CourseOpts {
 keptUntilRefresh?: boolean;
   /** With `unlinked`: the account Navigator suggests. */
   suggestion?: { account_id: string; name: string } | null;
+  /** More routes of a spec's own, set after these (so they answer first) and before the page opens. */
+  before?: (page: Page) => Promise<void>;
   /** Changes each real-sized answer before it is sent. */
   tweak?: (d: CourseData) => void;
   mutate?: (d: CourseData) => void;
@@ -632,6 +634,7 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
 
 export async function openCourse(page: Page, state: CourseState = "scrum", viewport = { width: 1440, height: 900 }, sent: Sent[] = [], opts: CourseOpts = {}, path = "/navigator") {
   await mockCourse(page, state, sent, opts);
+  await opts.before?.(page);
   // The data is "2 minutes ago" as of `now`; the page's clock stands there
   // too, so a slow shard that runs the spec long after the worker started
   // reads the same times as a fast one.
