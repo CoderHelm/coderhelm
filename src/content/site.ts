@@ -49,7 +49,7 @@ export const SITE = {
     "Sign in: email and password, Google, GitHub or Microsoft. A team can also sign in with its own Okta, set up by an admin in Settings; on CoderHelm's cloud each email domain is proved with a DNS record first. Admins can require two factor sign in.",
     "Stale pull requests: off by default. Once a team turns it on, CoderHelm marks a pull request stale after 7 days with no activity from a person and closes it 7 days later if nothing happened, with a comment that says how to reopen. Its own comments and other bots never count as activity; exempt labels, drafts, chosen authors and pull requests CoderHelm is working on are never touched; it starts in Preview only and keeps the branch.",
     "Learning: it scores its own work from what happens next, counting only what people, CI, merges that stay, reverts and incidents did: a pull request merged and still in place after 14 days, closed or reverted; CI passing on the first try; review comments acted on or dismissed; ratings. Credit CoderHelm could give itself, such as its own coding agent fixing what its own reviewer asked on its own pull request, scores zero. Every agent (coding, review, planning, chat, follow-up work, alert and log fixes, security fixes) can work in more than one way; the ways compete on how much of their work was kept for the tokens they used, a way that delivers earns up to twice its base budget and one that does not earns half, and a way clearly worse than the best is retired. Each agent is told its budget truthfully and may stop and ask a person at no cost. A random tenth of credited results is checked again by a separate Claude model in a clean context; if credit and outcomes drift apart, budgets hold at their base and admins are emailed. Lessons, memories, examples and every change are listed with their evidence, and admins can delete, retire or turn off any of them.",
-    "Run on your machine: a ticket given to CoderHelm, or labelled `coderhelm`, can be coded by its assignee's own Claude Code on their own Mac or Linux machine (Windows through WSL2), on their own Claude plan. Set up with `curl -fsSL https://coderhelm.com/install | sh`, a browser check of four digits and one Claude sign in; it is on from the start for the person who sets it up. CoderHelm still plans the ticket, checks the work again in a clean copy and opens the pull request. The run works in its own copy of the repository (a new git worktree of the person's clone at the base branch, with the gitignored local files they choose copied in and never uploaded, their shell's toolchain and their setup command) and can't push, and keys, live databases and log connections never reach the machine. If the machine is asleep or off, its owner chooses: CoderHelm's cloud after 10 minutes (the default), the cloud right away, or wait for it. A run gets the plan with its reasons, the team's rules, lessons and memories and what the change reaches, and can ask CoderHelm for more; it reproduces a failed CI check the way the job runs it, can start the repo's own services through the runner when allowed, reviews each change on the machine before it uploads, and can use the parts of the person's own Claude setup they turn on. People follow runs through desktop, phone or email notifications, `coderhelm runs`, `coderhelm logs <ticket>` and `coderhelm watch`. Docs: https://docs.coderhelm.com/run-on-your-machine/",
+    "Run on your machine: a ticket given to CoderHelm, or labelled `coderhelm`, can be coded by its assignee's own Claude Code on their own Mac or Linux machine (Windows through WSL2), on their own Claude plan. Set up with `curl -fsSL https://coderhelm.com/install | sh`, a browser check of four digits, one Claude sign in and one screen that lists the clones of the team's repositories found on the machine, ticked, with every choice at its default (`coderhelm add`, `coderhelm repos` and `coderhelm settings` change them later); it is on from the start for the person who sets it up. CoderHelm still plans the ticket, checks the work again in a clean copy and opens the pull request. The run works in its own copy of the repository (a new git worktree of the person's clone at the base branch, with the gitignored local files they choose copied in and never uploaded, their shell's toolchain and their setup command) and can't push, and keys, live databases and log connections never reach the machine. If the machine is asleep or off, its owner chooses: CoderHelm's cloud after 10 minutes (the default), the cloud right away, or wait for it. A run gets the plan with its reasons, the team's rules, lessons and memories and what the change reaches, and can ask CoderHelm for more; it reproduces a failed CI check the way the job runs it, can start the repo's own services through the runner when allowed, reviews each change on the machine before it uploads, and can use the parts of the person's own Claude setup they turn on. People follow runs through desktop, phone or email notifications, `coderhelm runs`, `coderhelm logs <ticket>` and `coderhelm watch`. Docs: https://docs.coderhelm.com/run-on-your-machine/",
     "Claude Code plugin: `/plugin marketplace add CoderHelm/coderhelm`, then `/plugin install coderhelm@coderhelm`. CoderHelm's MCP server, skills for your next step, a ticket's plan, reviews and handoffs, two read-only helpers and `/coderhelm:runner install`.",
     "Not: a code editor. It works through issues, tickets and pull requests; its Claude Code plugin brings that work into Claude Code.",
     ...(PRICING_LIVE
@@ -67,7 +67,7 @@ export const SITE = {
     "AI code review on any GitHub pull request",
     "Every open pull request across repositories in plain words: what can be merged, what is stuck and on whom, and what changed and why",
     "Navigator: your sprint in order, what is stuck and why, whether each ticket is ready for work, order rules, suggestions, a forecast, and the sprint given to CoderHelm in one go",
-    "Voyages: work too big for one run, from an idea, a spec or a Jira epic, in milestones and items given to people who accept or decline",
+    "Voyages: work too big for one run, from an idea, a spec or a Jira epic synced both ways, in milestones and items given to people who accept or decline",
     "Rewards: budget that follows what actually happened, with a strategy board",
     "Stale pull request cleanup that warns before it closes and never counts bot noise",
     "Code reviews that show every step they took and a file by file overview",
@@ -144,7 +144,7 @@ const home: Page = {
           type: "steps",
           items: [
             { title: "Install", text: "One line in your terminal: `curl -fsSL https://coderhelm.com/install | sh`. It installs only signed releases, checked before anything runs." },
-            { title: "Allow", text: "Check that your browser shows the same four digits as your terminal, choose Allow, and sign in to Claude once." },
+            { title: "Allow", text: "Check that your browser shows the same four digits as your terminal, choose Allow, and sign in to Claude once. One screen then lists the clones of your team's repos it found on your machine, ticked, and how runs use it, each with its default: Enter takes them all." },
             { title: "Give it a ticket", text: "Running your tickets on your machine is on from the start. Nothing starts until someone adds the CoderHelm label or gives the ticket to CoderHelm." },
           ],
         },
@@ -159,8 +159,8 @@ const home: Page = {
           type: "cards",
           items: [
             { title: "Running on Dana's MacBook", text: "The run page says where each part runs and why: CoderHelm plans, Claude Code codes on the laptop, CoderHelm checks it again and opens the pull request. The plan's tasks tick off as the machine reports, with where the run left the plan and why, and the tokens used on Dana's own plan.", href: `${SITE.docsUrl}/run-on-your-machine/#what-the-run-page-shows`, shot: "homeLocalRun" },
-            { title: "Your machine", text: "What runs now, what waits, recent runs and the repos that are ready. Pause sends new tickets to CoderHelm's cloud, you choose what happens while your laptop is off, and notifications reach your desktop, your phone or your email when a run needs you.", href: `${SITE.docsUrl}/run-on-your-machine/#when-your-laptop-is-off`, shot: "homeLocalMachine" },
-            { title: "Set up in about two minutes", text: "One line for macOS, Linux or Windows (WSL), and the page turns to Connected by itself. Each run works in its own copy of the repo, so your files are never touched, and keys, live databases and log connections never leave CoderHelm.", href: `${SITE.docsUrl}/run-on-your-machine/#set-it-up`, shot: "homeLocalInstall" },
+            { title: "Your machine", text: "First the choices that decide what runs there, each changeable in place. Then what runs now, what waits, recent runs and the repos that are ready. Pause sends new tickets to CoderHelm's cloud, you choose what happens while your laptop is off, and when a run needs you a notification reaches your desktop from the CoderHelm app, your phone or your email.", href: `${SITE.docsUrl}/run-on-your-machine/#when-your-laptop-is-off`, shot: "homeLocalMachine" },
+            { title: "Set up in about two minutes", text: "One line for macOS, Linux or Windows (WSL), and the page turns to Connected by itself. Your clones are found for you, and `coderhelm add`, `coderhelm repos` and `coderhelm settings` change what runs there later. Each run works in its own copy of the repo, so your files are never touched, and keys, live databases and log connections never leave CoderHelm.", href: `${SITE.docsUrl}/run-on-your-machine/#set-it-up`, shot: "homeLocalInstall" },
           ],
         },
       ],
@@ -173,7 +173,7 @@ const home: Page = {
           type: "cards",
           items: [
             { title: "Tickets to pull requests", text: "Assign a GitHub issue or Jira ticket and it opens a pull request, fixes its failing checks and answers review comments until a person merges it.", href: "/pull-requests/", shot: "homeRun" },
-            { title: "Code review", text: "It reviews any pull request your team labels, not only its own, and comments on the lines that need a change.", href: "/reviewer/", shot: "homeReview" },
+            { title: "Code review", text: "It reviews any pull request your team labels, not only its own, and comments on the lines that need a change. Each rule, built in or your team's, speaks only to the changes it is about.", href: "/reviewer/", shot: "homeReview" },
             { title: "Alerts", text: "A production alarm becomes a read of the likely cause and a fix pull request that a person approves.", href: "/alerts/", shot: "homeAlert" },
             { title: "Releases", text: "After merges it tags the release and writes notes your team can read, in the GitHub release, Confluence or email.", href: "/maintenance/", shot: "homeRelease" },
             { title: "Chat and knowledge", text: "Ask about your code and documents, and the answer cites the files and lines it came from.", href: "/chat/", shot: "homeChat" },
@@ -264,12 +264,12 @@ const home: Page = {
       blocks: [
         {
           type: "p",
-          text: "A voyage starts from an idea, a spec or a Jira epic, shaped by a template if you like. CoderHelm reads your code first, asks only what it can't find out, and breaks the work into milestones and items you review before anything is made. Then it runs them in order and tells you when it is likely done.",
+          text: "A voyage starts from an idea, a spec or a Jira epic, shaped by a template if you like, and a voyage from a Jira epic stays in sync with it both ways. CoderHelm reads your code first, asks only what it can't find out, and breaks the work into milestones and items you review before anything is made. Then it runs them in order and tells you when it is likely done.",
         },
         {
           type: "list",
           items: [
-            "Tickets in Jira, GitHub Issues, both or neither, chosen for each voyage and each item, and switched later without deleting anything.",
+            "Tickets in Jira, GitHub Issues, both or neither, chosen for each voyage and each item, and switched later without deleting anything. A voyage synced with a Jira epic follows what people change in Jira, CoderHelm moves each issue there as its run goes, and a clash shows both sides for you to choose.",
             "Each item runs in CoderHelm's cloud, on its assignee's own machine, or with a person by hand, in the order its rules set.",
             "Whoever runs the voyage gives items to teammates, who accept or decline with a reason. The People tab shows who answers for what.",
             "A likely date and an 8 in 10 date, what moved them, what needs you and what is stuck, with the ways on.",
@@ -663,6 +663,7 @@ const reviewer: Page = {
             "Comments on the exact lines, with GitHub suggestions you can apply",
             "A risk level of low, medium or high; migrations, auth, secrets and payments always rate high",
             "Changes are requested only for a named correctness, security or data loss problem, with where it is and the evidence; everything else is a note on the approval",
+            "Each rule, built in or stated by your team, speaks only to a change in its scope: the review decides that first, and a rule never blocks a change it isn't about",
             "CI read the way GitHub shows it: check runs and commit statuses, so CI outside GitHub Actions counts",
             "GitHub Code Quality findings already open on the changed files are never reported twice, and a change that fixes them says so",
             "A new review on every push, and its own comments resolved once they are fixed",
@@ -2321,10 +2322,10 @@ const runOnYourMachine: Page = {
   navLabel: "Your own Claude",
   title: "Run your tickets on your own Claude, on your own machine",
   description:
-    "Give a ticket to CoderHelm and your own Claude Code writes the code on your Mac or Linux machine, on your own Claude plan's tokens. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
+    "Give a ticket to CoderHelm and your own Claude Code writes the code on your Mac or Linux machine. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
   h1: "Your tickets, coded by your own Claude, on your own machine",
   lede:
-    "Give a ticket to CoderHelm and, when it's assigned to you, your own Claude Code writes the code on your laptop, with your toolchain and your own Claude plan's tokens. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
+    "Give a ticket to CoderHelm and, when it's assigned to you, your own Claude Code writes the code on your laptop, with your own toolchain. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
   heroCta: { label: "Set it up in two minutes", href: `${LOCAL_DOCS}#set-it-up` },
   sections: [
     {
@@ -2355,7 +2356,7 @@ const runOnYourMachine: Page = {
           type: "steps",
           items: [
             { title: "Install", text: "Run the one line below in a terminal on your Mac or Linux machine, or in WSL on Windows. It installs only signed releases, checks each one before anything runs, and never runs as root." },
-            { title: "Allow", text: "Your browser opens on a CoderHelm page with four digits. Check that your terminal shows the same four, choose Allow, and sign in to Claude once for CoderHelm runs." },
+            { title: "Allow", text: "Your browser opens on a CoderHelm page with four digits. Check that your terminal shows the same four, choose Allow, and sign in to Claude once for CoderHelm runs. Then one screen lists the clones of your team's repos found on your machine, ticked, and how runs use it, each with its default: Enter takes them all." },
             { title: "Give it a ticket", text: "Running your tickets on your machine is on from the start. Nothing starts until someone adds the CoderHelm label or gives the ticket to CoderHelm." },
           ],
         },
@@ -2363,7 +2364,7 @@ const runOnYourMachine: Page = {
         { type: "shot", shot: "homeLocalInstall", caption: "Your machine before setup: the one line for macOS, Linux or Windows (WSL), and a status line that turns to Connected by itself. Example data." },
         {
           type: "p",
-          text: "Homebrew works too, and in Claude Code with the CoderHelm plugin it is `/coderhelm:runner install`. A self-hosted install serves the same script from its own address.",
+          text: "Later, `coderhelm add` in a clone's folder runs that repo here, `coderhelm repos` lists what runs here and what was found, and `coderhelm settings` changes how runs use the machine. Homebrew works too, and in Claude Code with the CoderHelm plugin it is `/coderhelm:runner install`. A self-hosted install serves the same script from its own address.",
         },
       ],
     },
@@ -2419,7 +2420,7 @@ const runOnYourMachine: Page = {
         {
           type: "list",
           items: [
-            "Every moment under the bell in CoderHelm, and a notification on your Mac, your phone or by email, once for each moment a run needs you: a plan to approve, a question, a start to say yes to. Quiet hours hold everything that isn't urgent until they end, or for your daily digest; nothing is dropped.",
+            "Every moment under the bell in CoderHelm, and a notification on your Mac from the CoderHelm app, on your phone or by email, once for each moment a run needs you: a plan to approve, a question, a start to say yes to. Quiet hours hold everything that isn't urgent until they end, or for your daily digest; nothing is dropped.",
             "In a terminal on the machine: `coderhelm runs` lists what runs, waits and ran lately, `coderhelm logs ACME-412` follows one run's own log, and `coderhelm watch` shows them all live.",
             "In Claude Code with the CoderHelm plugin, `/coderhelm:runs` shows the same, and run updates can appear in the session you have open.",
           ],

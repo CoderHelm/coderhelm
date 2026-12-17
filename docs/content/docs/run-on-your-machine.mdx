@@ -10,7 +10,6 @@ What you get:
 - **Your own toolchain and warm caches.** The versions you already have installed, already warm.
 - **Local services** from your repo's compose file, such as Postgres and Redis for its tests, if you and your team allow them. See [Local services](#local-services).
 - **A failed CI check, reproduced on your machine** the way the job runs it, before Claude fixes it. See [CI fixes on your machine](#ci-fixes-on-your-machine).
-- **Your own Claude plan's tokens**, not the team's.
 - **Your company network**, for the hosts your team allows, such as a private package registry.
 
 If your laptop is asleep or off when a ticket is ready, you choose what happens: CoderHelm's cloud takes over after 10 minutes (the default), it starts right away in the cloud, or it waits for your laptop. See [When your laptop is off](#when-your-laptop-is-off).
@@ -283,7 +282,7 @@ Every notification lands in two places at once:
 
 ![The bell at the top right of CoderHelm, opened: two unread notifications, a question and a failed check, each with a blue dot, one read pull request notification, Mark all read, and a link to the notification settings](/images/local-runs/notifications-bell.png)
 
-When you finish `coderhelm setup`, your machine shows its first notification, **CoderHelm is set up on this machine**, so your Mac asks to allow CoderHelm's notifications while you are there to say yes. If you said no, turn them back on in System Settings, Notifications, CoderHelm.
+When you finish `coderhelm setup`, your machine shows its first notification, **CoderHelm is set up on this machine**, so your Mac asks to allow CoderHelm's notifications while you are there to say yes. The question and every notification carry CoderHelm's icon. If you said no, turn them back on in System Settings, Notifications, CoderHelm.
 
 ### Choosing where each one goes
 
@@ -309,7 +308,7 @@ For the desktop app, **Send a test** waits for each of your machines that is on 
 
 A notification never approves or answers anything by itself; it opens the page where you decide. A notification carries only the ticket key, fixed words and the link, never the ticket's text or code. Slack messages to you aren't sent, so they aren't offered.
 
-On a Mac, notifications come from a small app installed with the runner, CoderHelm Notifier, so they carry CoderHelm's name and a click opens the run. If it is missing (an install from before it shipped), `coderhelm update` adds it; until then notifications may show as Script Editor, a click doesn't open the run unless `terminal-notifier` is installed, and the settings page says they are not confirmed. On Linux, CoderHelm uses `notify-send` from your desktop session. `coderhelm notify test` shows one of each and says what shows them.
+On a Mac, notifications come from a small app installed with the runner, CoderHelm Notifier, so they carry CoderHelm's name and icon and a click opens the run. The icon came with runner 0.1.4; an older install shows a blank app icon until it updates, which it does by itself between runs, or now with `coderhelm update`. If it is missing (an install from before it shipped), `coderhelm update` adds it; until then notifications may show as Script Editor, a click doesn't open the run unless `terminal-notifier` is installed, and the settings page says they are not confirmed. On Linux, CoderHelm uses `notify-send` from your desktop session. `coderhelm notify test` shows one of each and says what shows them.
 
 ## What a run can reach, and what never leaves CoderHelm
 
