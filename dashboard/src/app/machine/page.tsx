@@ -7,6 +7,7 @@
 // machines, Pause). A phone can't run the install, so it offers to email the
 // link to the computer.
 
+import { RunChoices } from "@/components/local/run-choices";
 import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -266,6 +267,20 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
   const noRepos = me.settings.repos.length === 0 && m.repos.length === 0 && !every;
   const hasRun = !!nowRun || runningRefs.length > 0 || waitingLine.length > 0 || (me.recent?.length ?? 0) > 0 || (me.stats?.runs_30d ?? 0) > 0;
 
+  const [savingChoice, setSavingChoice] = useState(false);
+  const saveChoice = async (patch: Partial<Me["settings"]>, what: string) => {
+    setSavingChoice(true);
+    try {
+      await localApi.saveSettings({ ...me.settings, ...patch });
+      toast(`${what} saved`, "success");
+      onChanged();
+    } catch {
+      toast("Couldn't save that. Try again in a moment.", "error");
+    } finally {
+      setSavingChoice(false);
+    }
+  };
+
   const sendQueue = async () => {
     try {
       await Promise.all(waitingLine.map((q) => localApi.where(q.run_id, "cloud")));
@@ -323,6 +338,8 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
           <Stat label="Last seen" value={<Time iso={m.last_seen} />} sub="heartbeat every 30 s" />
         </div>
       </section>
+
+      <RunChoices settings={me.settings} verb={m.os === "macos" ? "Mac" : "machine"} saving={savingChoice} onSave={(p, w) => void saveChoice(p, w)} />
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">

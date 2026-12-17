@@ -164,7 +164,7 @@ export interface PersonSettings {
   version: number;
   /** a notification asks before each start; no answer in 2 minutes and the offline choice decides. */
   ask_before_start?: boolean;
-  /** "Accept voyage items others give me": a standing yes to items a teammate assigns, so each isn't asked. The machine settings still decide where and when. */
+  /** "Accept items teammates give me": a standing yes to items a teammate assigns, so each isn't asked. The machine settings still decide where and when. */
   accept_voyage_items?: boolean;
   /** each machine's own choice when it is off (device_id to choice); the team's when absent. */
   machine_offline?: Record<string, Fallback>;

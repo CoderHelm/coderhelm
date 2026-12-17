@@ -11,6 +11,7 @@ import { SidePanel, ModalCancel } from "@/components/modal";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { CloudIcon, LaptopIcon } from "@/components/icons";
 import { voyagesApi, type Accept, type EditOp, type Item, type Person, type RunWhere, type Voyage } from "@/lib/voyages";
+import { localApi } from "@/lib/local-runs";
 import { Chip, PersonIcon, RunPlaceChip } from "./parts";
 
 const first = (name?: string) => (name || "").trim().split(/\s+/)[0] || "They";
@@ -230,6 +231,9 @@ export function AnswerPanel({
   const [yes, setYes] = useState<Record<string, boolean>>({});
   const [why, setWhy] = useState<Record<string, string>>({});
   const [always, setAlways] = useState(false);
+  // Whether you already accept what teammates give you: then there is nothing
+  // to offer. Unknown (no machine set up, or not read yet) still offers it.
+  const [standing, setStanding] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -239,6 +243,14 @@ export function AnswerPanel({
     setWhy({});
     setAlways(false);
     setError(null);
+    let live = true;
+    localApi
+      .me()
+      .then((m) => live && setStanding(!!m.settings?.accept_voyage_items))
+      .catch(() => live && setStanding(null));
+    return () => {
+      live = false;
+    };
   }, [open, items]);
 
   const from = [...new Set(items.map((i) => i.assigned_by).filter(Boolean))] as string[];
@@ -282,6 +294,15 @@ export function AnswerPanel({
       }}
       footer={
         <>
+          {standing !== true && accepted > 0 && (
+            <label className="mr-auto flex min-w-0 items-start gap-2 text-sm text-fg" data-testid="answer-always-row">
+              <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`} data-testid="answer-always" />
+              <span className="min-w-0">
+                Accept items teammates give me from now on
+                <span className="block text-xs text-fg-muted">Off, they run in CoderHelm&rsquo;s cloud until you accept. Change it on Your machine.</span>
+              </span>
+            </label>
+          )}
           <ModalCancel />
           <button type="submit" disabled={busy || missing} className={buttonClass("primary", "md")} data-testid="answer-submit">
             {busy ? "Sending…" : label}
@@ -320,13 +341,6 @@ export function AnswerPanel({
             );
           })}
         </ul>
-        <label className="flex items-start gap-2 text-sm text-fg">
-          <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`} data-testid="answer-always" />
-          <span>
-            Accept voyage items others give me from now on
-            <span className="block text-xs text-fg-muted">Your machine settings still decide where and when. Change it on Your machine.</span>
-          </span>
-        </label>
         {error && <p className="text-sm text-bad" role="alert">{error}</p>}
       </div>
     </SidePanel>

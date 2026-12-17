@@ -59,8 +59,8 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     id: "account",
     label: "Your account",
     items: [
-      { href: "/settings/notifications", title: "Your account", description: "The emails you get, and your password and authenticator app. Yours alone.", keywords: "notifications email emails weekly summary run failed profile personal", icon: <BellIcon />, view: "own_account", edit: "own_account", status: "security", tabs: "account" },
-      { href: "/settings/security", title: "Security", description: "Your password and your authenticator app.", keywords: "password two-factor 2fa mfa authenticator code security", icon: <LockIcon />, view: "own_account", edit: "own_account", navUnder: "/settings/notifications", tabs: "account" },
+      { href: "/settings/notifications", title: "Notifications", description: "Where CoderHelm tells you things: the desktop app, your phone, email and the daily digest, and quiet hours. Yours alone.", keywords: "notifications notify notification bell alerts desktop app phone push email emails digest quiet hours weekly summary run failed profile personal your account", icon: <BellIcon />, view: "own_account", edit: "own_account" },
+      { href: "/settings/security", title: "Security", description: "Your password and your authenticator app.", keywords: "password two-factor 2fa mfa authenticator code security your account", icon: <LockIcon />, view: "own_account", edit: "own_account", status: "security" },
     ],
   },
   {
@@ -125,6 +125,7 @@ export interface SettingsFind {
 export const SETTINGS_FINDS: SettingsFind[] = [
   { label: "Your password", href: "/settings/security", keywords: "change password" },
   { label: "Authenticator app", href: "/settings/security", keywords: "two-factor 2fa mfa code" },
+  { label: "Notification settings", href: "/settings/notifications", keywords: "notifications notify bell desktop app phone push quiet hours digest" },
   { label: "Which emails you get", href: "/settings/notifications", keywords: "weekly summary run failed token warning" },
   { label: "Invoices", href: "/settings/billing", keywords: "receipt pdf download" },
   { label: "Cancel the plan", href: "/settings/billing", keywords: "downgrade free" },

@@ -58,7 +58,10 @@ test("the bell shows the unread count and opens the notifications", async ({ pag
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId("notification-line")).toHaveCount(3);
   await expect(panel.getByTestId("notification-line").first()).toContainText("ACME-431 needs your answer");
-  await expect(panel.getByRole("link", { name: "Notification settings" })).toHaveAttribute("href", /\/settings\/notifications\/?$/);
+  // Two ways to the settings: the gear in the header and the link at the foot.
+  await expect(panel.getByRole("link", { name: "Notification settings" })).toHaveCount(2);
+  await expect(panel.getByTestId("notifications-settings-gear")).toHaveAttribute("href", /\/settings\/notifications\/?$/);
+  await expect(panel.getByRole("link", { name: "Notification settings" }).last()).toHaveAttribute("href", /\/settings\/notifications\/?$/);
 });
 
 test("a line opens its page and is marked read", async ({ page }) => {

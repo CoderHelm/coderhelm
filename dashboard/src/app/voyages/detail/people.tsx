@@ -88,7 +88,7 @@ export function PeopleTab({ v, onEdit, onVoyage }: { v: Voyage; onEdit: (ops: Ed
                 testId="people-mine"
                 actions={<button type="button" onClick={() => setAnswering(mine)} className={buttonClass("primary", "sm")} data-testid="people-answer">Answer</button>}
               >
-                Nothing of yours runs until you accept, and your machine settings still decide where and when.
+                Until you accept, they run in CoderHelm&rsquo;s cloud; then they can run on your machine, as your machine settings decide.
               </Callout>
             )}
             {waiting.map((n) => {
