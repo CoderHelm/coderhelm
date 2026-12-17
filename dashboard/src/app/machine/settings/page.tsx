@@ -26,6 +26,7 @@ import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPol
 import { MachineDataSection } from "./data-section";
 import { OwnSetupSection } from "./own-setup-section";
 import { ProjectSection } from "./project-section";
+import { foundOnMachine } from "@/components/local/first-run";
 
 export default function MachineSettingsPage() {
   return (
@@ -122,6 +123,9 @@ function Inner() {
       : followUps === "cloud" ? "CI failures, review findings, @coderhelm asks and new plans run in CoderHelm's cloud."
       : "CI failures, review findings, @coderhelm asks and new plans go to the machine the run started on.";
   const allRepos = Array.from(new Set([...machine.repos.map((r) => r.repo), ...s.repos]));
+  // Clones found on this machine that aren't picked are listed too, off: suggested, never added by themselves.
+  const foundHere = foundOnMachine(machine);
+  const repoRows = Array.from(new Set([...allRepos, ...foundHere.map((f) => f.repo)]));
   const teamOff = (repo: string) => !!policy && policy.repos.length > 0 && !policy.repos.some((r) => r.toLowerCase() === repo.toLowerCase());
   const verb = machine.os === "macos" ? "Mac" : "machine";
 
@@ -230,18 +234,19 @@ function Inner() {
         </SettingsSection>
 
         <SettingsSection id="repos" title="Repos" description="Only these repos run here. The rest run in CoderHelm's cloud.">
-          {allRepos.length === 0 && <p className="px-4 py-4 text-sm text-fg-muted">No repos yet. The runner lists the ones you can read on GitHub when it connects.</p>}
-          {allRepos.map((repo) => {
+          {repoRows.length === 0 && <p className="px-4 py-4 text-sm text-fg-muted">No repos yet. Run <code className="font-mono text-xs">coderhelm add</code> in a repo&rsquo;s folder on this {verb}, or pick them on Your machine.</p>}
+          {repoRows.map((repo) => {
             const r = machine.repos.find((x) => x.repo === repo);
             const off = teamOff(repo);
             const on = !off && s.repos.includes(repo);
+            const here = foundHere.find((f) => f.repo === repo);
             return (
               <SettingsRow
                 key={repo}
                 layout="toggle"
                 label={repo}
                 marks={off ? <span className="rounded-sm border border-line-strong bg-control px-1.5 text-xs text-fg-secondary">Team rule</span> : undefined}
-                help={off ? "This repo runs in CoderHelm's cloud" : r?.ready ? "Ready on this machine" : r?.code === "toolchain_missing" ? `Needs ${r.tool ?? "a tool"}` : "Copies on its first run"}
+                help={off ? "This repo runs in CoderHelm's cloud" : !on && here && !s.repos.includes(repo) ? `Found on this ${verb} at ${here.path}. Turn it on to run it here.` : `${r?.ready ? "Ready on this machine" : r?.code === "toolchain_missing" ? `Needs ${r.tool ?? "a tool"}` : "Copies on its first run"}${here ? ` · ${here.path}` : ""}`}
                 control={(ids) => (
                   <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={on} disabled={off || saving} onChange={(v) => set({ repos: v ? [...s.repos, repo] : s.repos.filter((x) => x !== repo) }, repo)} />
                 )}
