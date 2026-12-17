@@ -155,7 +155,7 @@ export function voyage(over: Partial<Voyage> = {}): Voyage {
     milestones: MILESTONES,
     items: ITEMS,
     scope: { at_start: 11, now: 12, changes: ["+1 split on 10 Dec.", "1 proposed from the spec update, waiting for your OK."], proposal_waiting: true },
-    sync: { status: "in_sync", parent_key: "ACME-511", parent_url: "https://acme.atlassian.net/browse/ACME-511", last_change: "Last change from Jira 12 min ago: Sam moved ACME-523 to Sprint 49." },
+    sync: { status: "in_sync", mode: "two_way", children: 12, last_synced_at: ago(3), parent_key: "ACME-511", parent_url: "https://acme.atlassian.net/browse/ACME-511", epic_title: "Saved addresses at checkout", last_change: "Last change from Jira 12 min ago: Sam moved ACME-523 to Sprint 49." },
     recent_decisions: [DECISIONS[3], DECISIONS[2], DECISIONS[1], DECISIONS[0]],
     sources: [
       { id: "s1", kind: "markdown", name: "saved-addresses-spec.md", status: "read", added_at: at(4, "10:02"), added_by: "Dana Ortiz", requirements: 9, version: 2 },
@@ -306,12 +306,56 @@ export const STATES: Record<string, () => Voyage> = {
       forecast: { ...voyage().forecast!, merged: 12, counts: { merged: 12, running: 0, stuck: 0, needs_answer: 0, waiting: 0, not_started: 0, dropped: 0 }, likely_to_slip: null },
     }),
   no_autorun: () => voyage({ can: ["edit"], settings: { ...voyage().settings, auto_run: false } }),
+  // Synced with the Jira epic ACME-511 (invented): two-way, a clash Jira
+  // won and one waiting for a person, one-way on an older app, failing on
+  // a rate limit, and a Jira voyage not synced with an epic yet.
+  epic_synced: () => synced(),
+  epic_clash: () =>
+    synced({
+      status: "conflict",
+      conflicts: [
+        { id: "c-t519-summary", item_id: "t519", key: "ACME-519", field: "summary", jira: "Addresses page in account settings", coderhelm: "Manage saved addresses", kept: "jira", by: "Sam Lee", at: ago(2) },
+        { id: "c-t517-description", item_id: "t517", key: "ACME-517", field: "description", jira: "Preselect the default address, and the billing one too.", coderhelm: "Preselect the shopper’s default address on the shipping step.", kept: "", by: "Sam Lee", at: ago(4) },
+      ],
+    }),
+  epic_one_way: () =>
+    synced({
+      mode: "one_way",
+      reason: "The CoderHelm app on your Jira site is an older version: CoderHelm keeps writing to Jira, but can’t read the epic back until the app updates. The update needs no new permissions, so Jira installs it on its own; a Jira admin can also update it under Apps, Manage apps.",
+    }),
+  epic_failing: () =>
+    synced({ status: "failing", last_synced_at: ago(18), reason: "Jira asked CoderHelm to slow down. Nothing was changed; the next read is after 19:20 UTC." }),
+  epic_none: () =>
+    voyage({ settings: { ...voyage().settings, tracker: { jira: true, jira_project: "ACME" } }, sync: { status: "off" } }),
   // Priya runs the voyage; she gave 2.3 to Dana (waiting for her yes), Sam
   // declined 3.5, and 3.3 has nobody.
   assigning: () => assigned("u_priya"),
   // The same voyage as Dana sees it.
   assigned_to_me: () => assigned("u_dana"),
 };
+
+/** An ISO time `min` minutes before now (the card says "3 min ago"). */
+function ago(min: number): string {
+  return new Date(Date.now() - min * 60_000).toISOString();
+}
+
+/** The voyage synced with ACME-511, with `over` on its sync state. */
+function synced(over: Partial<NonNullable<Voyage["sync"]>> = {}): Voyage {
+  return voyage({
+    sync: {
+      status: "in_sync",
+      mode: "two_way",
+      parent_key: "ACME-511",
+      parent_url: "https://acme.atlassian.net/browse/ACME-511",
+      epic_title: "Saved addresses at checkout",
+      epic_status: "In Progress",
+      children: 12,
+      last_synced_at: ago(3),
+      last_change: "Last change from Jira: Sam Lee moved ACME-523 to In Progress.",
+      ...over,
+    },
+  });
+}
 
 /** The people the assign picker lists. */
 export const PEOPLE = {
@@ -425,6 +469,22 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
     if (p === `${base}/abandon`) {
       db.voyage = { ...v, state: "abandoned" };
       return json(route, { voyage: db.voyage, summary: ["Stopped ACME-517 at its next checkpoint.", "Closed 1 open pull request and deleted its branch.", "Left a comment on 5 Jira tickets.", "Removed 9 order rules."] });
+    }
+    if (p === `${base}/epic-sync`) {
+      const b = body as { action: string; epic?: string; conflict?: string; keep?: string };
+      const sync = v.sync ?? { status: "off" };
+      if (b.action === "link") {
+        if (b.epic === "ACME-600") return json(route, { error: "ACME-600 is synced with the voyage \u201cAddress book\u201d. An epic syncs with one voyage: unlink it there first." }, 409);
+        db.voyage = { ...v, settings: { ...v.settings, tracker: { ...v.settings.tracker, jira: true, jira_epic: b.epic } }, sync: { ...synced().sync!, parent_key: b.epic, parent_url: `https://acme.atlassian.net/browse/${b.epic}`, last_synced_at: new Date().toISOString() } };
+      } else if (b.action === "unlink") {
+        db.voyage = { ...v, settings: { ...v.settings, tracker: { ...v.settings.tracker, jira_epic: undefined } }, sync: { status: "off" } };
+      } else if (b.action === "sync_now") {
+        db.voyage = { ...v, sync: { ...sync, status: (sync.conflicts ?? []).some((c) => !c.kept) ? "conflict" : "in_sync", reason: sync.mode === "one_way" ? sync.reason : undefined, last_synced_at: new Date().toISOString() } };
+      } else if (b.action === "keep") {
+        const left = (sync.conflicts ?? []).filter((c) => c.id !== b.conflict);
+        db.voyage = { ...v, sync: { ...sync, conflicts: left, status: left.some((c) => !c.kept) ? "conflict" : "in_sync" } };
+      }
+      return json(route, db.voyage);
     }
     if (p === `${base}/tracker`) return json(route, (db.voyage = { ...v, settings: { ...v.settings, tracker: (body as { tracker: Voyage["settings"]["tracker"] }).tracker } }));
     if (p === `${base}/answer`) {

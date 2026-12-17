@@ -34,7 +34,9 @@ The Jira app is installed in your Atlassian site. It sends ticket events to Code
 2. **Paste your Team ID and secret.** The dashboard shows both. In Jira, open the app's **Coderhelm Settings** admin page and paste them. This links your Jira site to your CoderHelm team.
 3. **Label and assign a ticket.** See below.
 
-The app listens for tickets being created, assigned, updated and commented on.
+The app listens for tickets being created, assigned, updated, commented on and deleted.
+
+A [voyage](/getting-started/voyages#synced-with-a-jira-epic) can be synced with a Jira epic through the same app and the same permissions: the app reads the epic and its child issues in rank order, and writes back only what CoderHelm owns (a story it made, a comment, a status move as a run goes, a **Blocks** link). It never sets rank or sprints, so it needs no Jira Software access. This works on Jira Cloud; the Jira app doesn't run on Jira Data Center.
 
 </Tab>
 <Tab value="Jira webhook">

@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "331a8d2fb9083b405654c9726c89cc728207079b";
+export const OPENAPI_REF = "e671f2efafa0cbe0d80c18a91188f2dc65da2349";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -48,6 +48,7 @@ export interface OpenApiFields {
   EndCheck: "at" | "detail" | "kind" | "status";
   EndCheckKind: never;
   EndpointRow: "deleted" | "deliveries" | "description" | "disabled_reason" | "enabled" | "failed" | "failing_since" | "id" | "last_failure_at" | "last_failure_message" | "last_failure_reason" | "last_success_at" | "ok" | "p50_ms" | "p95_ms" | "streak" | "success_rate" | "url";
+  EpicSync: "action" | "conflict" | "epic" | "keep";
   ErrorBody: "code" | "error" | "scope";
   Event: "at" | "detail" | "item_id" | "kind" | "runner" | "title";
   EventRow: "event" | "failed" | "source";
@@ -193,7 +194,8 @@ export interface OpenApiFields {
   StartEstimate: "cost_high" | "cost_low" | "per_run_high" | "per_run_low" | "per_run_tokens_high" | "per_run_tokens_low" | "runs_high" | "runs_low" | "sample" | "tasks" | "tokens_high" | "tokens_low";
   StateCounts: "dropped" | "merged" | "needs_answer" | "not_started" | "running" | "stuck" | "waiting";
   SwitchTracker: "include_merged" | "tracker";
-  SyncState: "last_change" | "parent_key" | "parent_url" | "status";
+  SyncConflict: "at" | "by" | "coderhelm" | "field" | "id" | "item_id" | "jira" | "kept" | "key";
+  SyncState: "children" | "conflicts" | "epic_status" | "epic_title" | "last_change" | "last_synced_at" | "mode" | "parent_key" | "parent_url" | "reason" | "status";
   TaskCounts: "draft" | "dropped" | "failed" | "in_review" | "merged" | "needs_you" | "queued" | "working";
   TemplateList: "templates";
   TemplateMilestone: "end_check" | "end_check_detail" | "title";

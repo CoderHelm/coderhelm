@@ -79,6 +79,29 @@ You can switch later, from the voyage's settings, without deleting anything. Mov
 
 When Jira and CoderHelm both change an item, Jira keeps the status, assignee and sprint, and CoderHelm keeps the checks, the order and where it runs. A description edited on both sides asks you which to keep, in For you.
 
+## Synced with a Jira epic
+
+A voyage can be synced with one Jira epic, both ways. Use it when your team plans in Jira and wants CoderHelm to do the work without keeping two lists. Under the voyage's **Settings**, **Jira epic**, type the epic's key and press **Sync with the epic**; a voyage made with **Create** is synced with the epic Create made.
+
+- **The epic's issues become the items**, in the epic's rank order, with its **Blocks** links as the order, each issue's assignee, and its story points as the size. An issue already done in Jira comes in as done; one closed as won't do stays out. Sub-tasks stay with their stories.
+- **One epic, one voyage.** An epic another voyage is synced with is refused with that voyage's name.
+- **Jira keeps what people write and arrange**: each issue's summary, description, assignee, rank and estimate, and which issues are in the epic. **CoderHelm keeps run state and its own links**: whether an item is running, in review or merged, and the order rules it made.
+- **An issue added to the epic** while the voyage runs is proposed, so nothing new runs before someone says yes. An issue taken out of the epic, moved to another epic, turned into a sub-task, or deleted leaves the voyage; merged code stays.
+- **A change to a running item is never made under it.** A description edited in Jira while its item runs, a running item closed in Jira, or a running item moved out of the epic: the run goes on, and the voyage asks you.
+- **A status moved by hand** closes an item that isn't running (done, or dropped when the resolution says it won't be done), and reopening it puts it back. Moving a ticket to In Progress never starts a run.
+- **CoderHelm moves the issue as the run goes**: to an in-progress status when it starts, to a review status when the pull request opens (if your workflow has one), and to done when it merges, with a resolution when your workflow asks for one. A move that needs other fields, or doesn't exist from where the issue is, leaves the issue where it is with a comment saying so. If you move it back, CoderHelm doesn't move it again.
+- **The epic renamed** renames the voyage. **The epic closed** with items open asks whether to pause the voyage. **The epic deleted** stops the sync; the voyage keeps its items.
+
+![A voyage synced with a Jira epic: when it was last read, two-way, and Sync now](/images/voyages/epic-sync.png)
+
+When both sides changed the same thing since they last matched, the side that owns it wins at once, and the voyage's **Jira** card shows the clash with both values. **Keep Jira's** or **Keep CoderHelm's** applies your choice: CoderHelm's summary is written back to Jira, keeping Jira's close stops the run. Under **When both sides change**, **Ask each time** applies nothing until you pick.
+
+![Two clashes: a summary where Jira's stands, with Keep CoderHelm's, and a description waiting for you](/images/voyages/epic-sync-clash.png)
+
+The card also says when the epic was last read and why it can't be, in words: Jira asking CoderHelm to slow down, an archived project, an issue the app can't see any more, or a field your edit screen doesn't have. A read that fails part way changes nothing. CoderHelm reads the epic again on every Jira change, every 15 minutes in case a change didn't arrive, and when you press **Sync now**. Every change from either side is in the decisions log, with who made it and where.
+
+The sync uses the CoderHelm Jira app's existing permissions, on Jira Cloud. If your site still runs an older version of the app, the card says **One-way** and CoderHelm keeps writing to Jira until the app updates, which Jira does on its own. See [Atlassian](/getting-started/atlassian).
+
 ![Create: where the tickets go, the fields Jira asks for, and what the dry run found](/images/voyages/create.png)
 
 ## Where items run, and the assignee rule

@@ -10,6 +10,7 @@ import { Callout } from "@/components/callout";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import type { ConflictRule, DeletedTicket, PlanApproval, PrMode, RunWhere, Settings, Tracker, Voyage } from "@/lib/voyages";
 import { RUN_WHERE_WORDS, firstName } from "./words";
+import { EpicSettings, type SyncEpic } from "./epic-sync";
 
 // The voyage's own settings (screen 11). Each change saves at once; the team's
 // limits in Settings still apply on top. Model use is in tokens: the budget's
@@ -39,6 +40,8 @@ export function SettingsTab({
   onArchive,
   onAbandon,
   onTracker,
+  onSyncEpic,
+  busy = null,
 }: {
   v: Voyage;
   /** Saves the whole settings; resolves false (and shows why) when refused. */
@@ -46,6 +49,9 @@ export function SettingsTab({
   onArchive: () => void;
   onAbandon: () => void;
   onTracker: (t: Tracker) => Promise<boolean>;
+  /** Links, unlinks or reads the voyage's Jira epic. */
+  onSyncEpic?: SyncEpic;
+  busy?: string | null;
 }) {
   const s = v.settings;
   const can = v.can ?? [];
@@ -257,6 +263,9 @@ export function SettingsTab({
               </button>
             )}
           />
+          {onSyncEpic && (tracker.jira || !trackerName) && (
+            <SettingsRow label="Jira epic" layout="stacked" control={() => <EpicSettings v={v} editable={editable} act={onSyncEpic} busy={busy} />} />
+          )}
           {trackerName && (
             <>
               <SettingsRow
@@ -270,7 +279,11 @@ export function SettingsTab({
                     value={s.on_conflict ?? "split"}
                     onChange={(c) => void set({ on_conflict: c }, "When both sides change")}
                     options={[
-                      { value: "split", label: `${trackerName} wins status, assignee and sprint; CoderHelm wins checks and order`, help: "Recommended" },
+                      {
+                        value: "split",
+                        label: tracker.jira && tracker.jira_epic ? "Jira wins what people write (summary, description, assignee, rank, estimate); CoderHelm wins run state and its links" : `${trackerName} wins status, assignee and sprint; CoderHelm wins checks and order`,
+                        help: "Recommended. You can keep the other side’s value on any clash.",
+                      },
                       { value: "ask_each_time", label: "Ask each time", help: "A line in For you for every clash" },
                     ]}
                   />
