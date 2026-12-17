@@ -39,8 +39,8 @@ for (const width of widths) {
       for (const title of ["Mine, the sprint switcher and what is stuck", "Give it after another ticket merges", "The board and the forecast", "The order of work", "On a phone, and in Chat"]) {
         await expect(section.getByText(title, { exact: true })).toBeVisible();
       }
-      // Its pitch has four points, and links to its own page and its docs.
-      await expect(section.locator("ul").first().locator("li")).toHaveCount(4);
+      // Its pitch has six points (readiness and giving the sprint among them), and links to its own page and its docs.
+      await expect(section.locator("ul").first().locator("li")).toHaveCount(6);
       await expect(section.getByRole("link", { name: "More about Navigator" })).toHaveAttribute("href", "/navigator/");
       await expect(section.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/navigator/");
       const links = section.locator('a[href*="/getting-started/navigator/"]');
@@ -150,11 +150,11 @@ test("the Pull requests pictures keep their own height, and fade only where the 
   }
 });
 
-test("Voyages is a section: three points, a voyage's page, and the docs link", async ({ page }) => {
+test("Voyages is a section: four points, a voyage's page, and the docs link", async ({ page }) => {
   await page.goto("/");
   const s = page.locator("#voyages");
   await expect(s.getByRole("heading", { level: 2, name: "Projects too big for one run" })).toBeVisible();
-  await expect(s.locator("ul").first().locator("li")).toHaveCount(3);
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(4);
   await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/voyages/");
   const img = s.locator("img");
   await expect(img).toHaveCount(1);
