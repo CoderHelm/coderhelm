@@ -20,6 +20,8 @@ It requests changes for four reasons, and only these:
 
 Each comes with the file and line and the evidence that shows it: the code path, a test or CI result, a data query, or the documentation of the tool involved. If the code is correct, the review approves. It never holds an approval for something outside the pull request's own change.
 
+A rule, built in or stated by your team, speaks only to a change in its scope: the reviewer first decides whether the change does what the rule is about, and says nothing from that rule when it doesn't. See [Rules your team states](/concepts/agents#rules-your-team-states).
+
 Everything else is a note on the approval. That includes a rule from your instructions written in capitals (MUST, NEVER, ALWAYS), a critical path nothing proves, a main path nobody checked, scope, naming and style. Such a finding becomes a block only when it also comes with one of the four reasons. A critical path with no test is a note until the review can name an input that fails; with that input it is a block.
 
 The one exception is your own setting. When **Require tests** is on, a missing test for a behavior change in the pull request may hold the merge, and only that.
