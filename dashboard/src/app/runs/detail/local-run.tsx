@@ -21,6 +21,7 @@ import { ServicesPanel } from "@/components/local/services-panel";
 import { LocalReviewPanel, SideFromSetup } from "@/components/local/own-setup-run";
 import { CannotPanel, DiffersTable, EvidencePanels, ReproProgress } from "@/components/local/evidence";
 import { useToast } from "@/components/toast";
+import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type FollowAction, type FollowView, type Me, type Where } from "@/lib/local-runs";
 import { detailFrom, localRunView, offWords, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
@@ -147,6 +148,7 @@ export function LocalOutcome({ detail: d, me, onChanged, onClose, question }: { 
 
 function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
   const { toast } = useToast();
+  const { confirm } = useConfirm();
   const [busy, setBusy] = useState(false);
   const { d } = ctx;
   const cls = `${buttonClass(a.primary ? "primary" : "secondary", "md")} gap-2`;
@@ -199,6 +201,24 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
         toast("Kept. CoderHelm checks the whole change now.", "success");
       } else if (a.id === "close") {
         ctx.onClose();
+      } else if (a.id === "take_over") {
+        const yes = await confirm({
+          title: `Take ${d.ticket} over?`,
+          message: `Claude stops on ${d.machine?.name ?? "your machine"} at its next check-in and the run's copy opens there, with the command to resume Claude. CoderHelm writes nothing for it until you give it back.`,
+          confirmLabel: "Take it over",
+        });
+        if (yes !== "primary") return;
+        const r = await localApi.takeover(d.run_id);
+        toast(r.copy_on ? `Yours now. The copy opens on ${r.copy_on}.` : `Yours now. Its branch is ${r.branch}.`, "success");
+      } else if (a.id === "give_back") {
+        const yes = await confirm({
+          title: `Give ${d.ticket} back?`,
+          message: "Everything in the copy goes back, committed or not, and CoderHelm carries on from it. The copy is then removed.",
+          confirmLabel: "Give it back",
+        });
+        if (yes !== "primary") return;
+        const r = await localApi.giveBack(d.run_id);
+        toast(r.waiting_for ? `${r.waiting_for} sends your changes when it's next online.` : "Given back. CoderHelm carries on.", "success");
       } else if (a.id === "hand_over") {
         await localApi.where(d.run_id, "cloud");
         toast("Handed over. The rest runs where the new assignee's settings say.", "success");

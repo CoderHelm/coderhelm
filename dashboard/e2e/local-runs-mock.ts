@@ -417,6 +417,13 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       db.local = { ...local, follow: next };
       return json(route, db.local);
     }
+    if (/^\/api\/runs\/[^/]+\/local\/takeover$/.test(p) && method === "POST") {
+      db.local = { ...(db.local as object), state: "taken_over" };
+      return json(route, { message: "Dana Ortiz took over.", copy_on: "Dana's MacBook", branch: "coderhelm/ACME-412-save-cart", was_writing: true });
+    }
+    if (/^\/api\/runs\/[^/]+\/local\/giveback$/.test(p) && method === "POST") {
+      return json(route, { message: "Dana's MacBook sends your changes when it's next online; the run goes on from them.", waiting_for: "Dana's MacBook" });
+    }
     const where = p.match(/^\/api\/runs\/([^/]+)\/local\/(where|held|rating|start)$/);
     if (where) return json(route, db.local ?? {});
     if (/^\/api\/runs\/[^/]+\/local$/.test(p)) return db.local ? json(route, db.local) : json(route, { error: "not found" }, 404);
