@@ -228,6 +228,8 @@ export interface LocalDb {
   health?: Record<string, unknown>[];
   /** Permission asks across the person's runs (none unless a spec sets them). */
   asks?: Record<string, unknown>[];
+  /** A desktop test: what "Send a test" answers, and what each status read answers in turn (the last one repeats). */
+  desktopTest?: { answer?: Record<string, unknown>; statuses?: Record<string, unknown>[] };
   /** The bell's lines and whether local runs are on; unset: the server has no inbox. */
   inbox?: { items: { id: string; read: boolean; [k: string]: unknown }[]; on: boolean };
 }
@@ -352,7 +354,14 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     }
     if (p === "/api/local-runs/notifications/test") {
       const channel = (body as { channel?: string })?.channel;
-      return json(route, { sent: true, line: channel === "email" ? "Sent to dana@acme.dev." : "Sent to your machines. It shows within a minute on each one that's on." });
+      if (channel === "desktop") return json(route, db.desktopTest?.answer ?? { sent: true, line: "Sent to Dana's MacBook. Waiting for it to show...", id: "test:01JTEST" });
+      return json(route, { sent: true, line: channel === "email" ? "Sent to dana@acme.dev." : "Sent to Mac, Chrome." });
+    }
+    if (p.startsWith("/api/local-runs/notifications/test/")) {
+      const id = decodeURIComponent(p.slice("/api/local-runs/notifications/test/".length));
+      const seq = db.desktopTest?.statuses ?? [];
+      const next = seq.length > 1 ? seq.shift() : seq[0];
+      return json(route, next ?? { id, done: true, machines: [{ name: "Dana's MacBook", state: "delivered", via: "helper" }] });
     }
     if (p === "/api/local-runs/notifications") {
       if (method === "PUT") return json(route, { ...(body as object), version: Number((body as { version?: number })?.version ?? 0) + 1 });

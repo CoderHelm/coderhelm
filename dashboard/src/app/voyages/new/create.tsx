@@ -16,6 +16,7 @@ import { Select } from "@/components/select";
 import { Skeleton } from "@/components/skeleton";
 import { useToast } from "@/components/toast";
 import { buttonClass, inputClass } from "@/components/ui";
+import { api } from "@/lib/api";
 import { voyagesApi, type CreateRequest, type CreateResult, type Voyage } from "@/lib/voyages";
 import { Chip } from "../parts";
 import { problemText } from "./shared";
@@ -59,7 +60,22 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
   const [error, setError] = useState<string | null>(null);
   const tracker = voyage.settings.tracker ?? {};
   const project = tracker.jira_project ?? "Jira";
-  const owner = voyage.owner_name.split(" ")[0];
+  // The dry run checks as the person signed in, who presses Create: name
+  // them, not the voyage's owner.
+  const [checker, setChecker] = useState("you");
+  useEffect(() => {
+    let live = true;
+    api
+      .me()
+      .then((m) => {
+        const name = (m.name || "").trim().split(/\s+/)[0] || m.github_login || m.email.split("@")[0];
+        if (live && name) setChecker(name);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -183,7 +199,7 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
   return (
     <div className="mt-8" data-testid="create-step">
       {tracker.jira && (
-        <Section title="Jira" description={`Checked against ${project} just now, as ${owner}.`} className="!mt-0">
+        <Section title="Jira" description={`Checked against ${project} just now, as ${checker}.`} className="!mt-0">
           <div className="min-w-0 divide-y divide-line rounded-lg border border-line bg-surface" data-testid="jira-mapping">
             <Row label="Jira project">
               <p className="text-sm text-fg sm:pt-1.5">{project}</p>

@@ -14,8 +14,9 @@ import { Select } from "../select";
 import { buttonClass, linkButton } from "../ui";
 import { useToast } from "../toast";
 import { Ico } from "./parts";
+import { SectionHeading } from "../page";
 import { api, ApiError } from "@/lib/api";
-import { localApi, type Me, type PersonSettings } from "@/lib/local-runs";
+import { localApi, type Machine, type Me, type PersonSettings } from "@/lib/local-runs";
 
 /** Saves the person's settings with the version check, says so with a toast, and reloads on a conflict. */
 export function useSaveSettings(onChanged: () => void) {
@@ -107,16 +108,48 @@ export function everyRepoChosen(deviceId: string): boolean {
   }
 }
 
+/** The team's repos with a clone on this machine, and where: what the runner reported (names only). */
+export function foundOnMachine(m: Machine): { repo: string; path: string }[] {
+  return (m.projects?.repos ?? [])
+    .map((f) => ({ repo: f.repo, path: f.clones.find((c) => !c.gone)?.path ?? "" }))
+    .filter((f) => f.path !== "");
+}
+
+/** The one org every repo is under, if there is one: then rows show only the repo name. */
+export function oneOrg(repos: string[]): string | null {
+  const orgs = new Set(repos.map((r) => r.split("/")[0]));
+  return orgs.size === 1 && repos.length > 0 ? [...orgs][0] : null;
+}
+
+/** One repo row: a checkbox, the name (wrapped, never cut) and where its clone is. */
+function RepoCheck({ repo, org, path, checked, busy, onToggle }: { repo: string; org: string | null; path?: string; checked: boolean; busy: boolean; onToggle: () => void }) {
+  const name = org ? repo.slice(org.length + 1) : repo;
+  return (
+    <li className="min-w-0">
+      <label className="-mx-2 flex min-h-10 cursor-pointer items-start gap-2.5 rounded-md px-2 py-2 hover:bg-hover">
+        <input type="checkbox" checked={checked} disabled={busy} onChange={onToggle} aria-label={repo} className="mt-0.5 h-4 w-4 shrink-0 accent-accent-solid" data-testid="pick-repo" data-repo={repo} />
+        <span className="min-w-0">
+          <span className="block font-mono text-sm text-fg [overflow-wrap:anywhere]" data-testid="pick-repo-name">{name}</span>
+          {path && <span className="mt-0.5 block font-mono text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="pick-repo-path">{path}</span>}
+        </span>
+      </label>
+    </li>
+  );
+}
+
 /**
- * The first step after connecting: the repos this machine runs, one click
- * each. Until some are picked, the runner takes tickets for any repo the
- * person can read, so "Use every repo" keeps that and just closes the step.
+ * The first step after connecting: the repos this machine runs. The ones
+ * the runner found a clone of on this machine come ticked, with their
+ * folder; the team's other repos follow, unticked. So with the defaults it
+ * is one click. Until some are picked, the runner takes tickets for any
+ * repo the person can read, so "Use every repo" keeps that and just closes
+ * the step.
  */
-export function PickRepos({ me, deviceId, onChanged, onEvery }: { me: Me; deviceId: string; onChanged: () => void; onEvery: () => void }) {
+export function PickRepos({ me, machine, onChanged, onEvery }: { me: Me; machine: Machine; onChanged: () => void; onEvery: () => void }) {
   const save = useSaveSettings(onChanged);
   const [repos, setRepos] = useState<string[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     api
@@ -124,40 +157,70 @@ export function PickRepos({ me, deviceId, onChanged, onEvery }: { me: Me; device
       .then((r) => setRepos(r.repos.filter((x) => x.enabled !== false).map((x) => x.name).sort((a, b) => a.localeCompare(b))))
       .catch(() => setFailed(true));
   }, []);
-  const toggle = (repo: string) => setPicked((p) => (p.includes(repo) ? p.filter((x) => x !== repo) : [...p, repo]));
+  const team = repos ?? [];
+  const found = foundOnMachine(machine).filter((f) => team.some((t) => t.toLowerCase() === f.repo.toLowerCase())).sort((a, b) => a.repo.localeCompare(b.repo));
+  const foundKey = found.map((f) => f.repo).join(",");
+  const others = team.filter((t) => !found.some((f) => f.repo.toLowerCase() === t.toLowerCase()));
+  // The clones found start ticked, until the person changes something.
+  const chosen = picked ?? found.map((f) => f.repo);
+  useEffect(() => setPicked(null), [foundKey]);
+  const org = oneOrg(team);
+  const toggle = (repo: string) => setPicked(chosen.includes(repo) ? chosen.filter((x) => x !== repo) : [...chosen, repo]);
+  const mac = machine.os === "macos" ? "Mac" : "machine";
   return (
-    <section aria-labelledby="pick-h" className="min-w-0 rounded-lg border border-line-emphasis bg-surface p-4 sm:p-5" data-testid="pick-repos">
+    <section aria-labelledby="pick-h" className="min-w-0 rounded-lg border border-line-emphasis bg-surface p-4 sm:p-5" data-testid="pick-repos" data-found={found.length}>
       <h2 id="pick-h" className="text-base font-semibold text-fg-strong">Pick the repos this machine runs</h2>
       <p className="mt-1 text-sm text-fg-secondary">Only these run here; the rest run in CoderHelm&rsquo;s cloud. Until you pick, it takes tickets for any repo you can read.</p>
+      {org && (
+        <p className="mt-1 text-xs text-fg-muted">
+          All in <span className="font-mono text-fg-secondary" data-testid="pick-org">{org}</span>
+        </p>
+      )}
       {repos === null && !failed ? (
         <p className="mt-4 text-sm text-fg-muted">Loading your team&rsquo;s repos…</p>
-      ) : failed || !repos?.length ? (
+      ) : failed || !team.length ? (
         <p className="mt-4 text-sm text-fg-muted">{failed ? "Your team's repos couldn't be read. Try again in a moment." : "CoderHelm doesn't see any repos for your team yet."}</p>
       ) : (
-        <ul className="mt-4 grid gap-1 sm:grid-cols-2" aria-label="Repos">
-          {repos.map((repo) => (
-            <li key={repo} className="min-w-0">
-              <label className="-mx-2 flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-hover">
-                <input type="checkbox" checked={picked.includes(repo)} disabled={busy} onChange={() => toggle(repo)} className="h-4 w-4 shrink-0 accent-accent-solid" data-testid="pick-repo" />
-                <span className="min-w-0 truncate font-mono text-sm text-fg">{repo}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4 space-y-4">
+          {found.length > 0 ? (
+            <div data-testid="pick-found">
+              <SectionHeading level={3} count={found.length}>Found on this {mac}</SectionHeading>
+              <ul className="mt-1 grid gap-x-4 sm:grid-cols-2" aria-label={`Found on this ${mac}`}>
+                {found.map((f) => (
+                  <RepoCheck key={f.repo} repo={f.repo} org={org} path={f.path} checked={chosen.includes(f.repo)} busy={busy} onToggle={() => toggle(f.repo)} />
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="text-sm text-fg-muted" data-testid="pick-none-found">
+              No clones of these found on this {mac} yet. Run <code className="rounded-sm border border-line bg-inset px-1 font-mono text-xs text-fg-secondary">coderhelm add</code> in a repo&rsquo;s folder and it&rsquo;s picked here.
+            </p>
+          )}
+          {others.length > 0 && (
+            <div data-testid="pick-others">
+              <SectionHeading level={3} count={others.length}>{found.length ? "Other repos you can access" : "Repos you can access"}</SectionHeading>
+              <ul className="mt-1 grid gap-x-4 sm:grid-cols-2" aria-label="Other repos you can access">
+                {others.map((repo) => (
+                  <RepoCheck key={repo} repo={repo} org={org} checked={chosen.includes(repo)} busy={busy} onToggle={() => toggle(repo)} />
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          disabled={busy || picked.length === 0}
+          disabled={busy || chosen.length === 0}
           className={buttonClass("primary", "md")}
           data-testid="pick-repos-save"
           onClick={async () => {
             setBusy(true);
-            await save({ ...me.settings, repos: picked }, picked.length === 1 ? "1 repo" : `${picked.length} repos`);
+            await save({ ...me.settings, repos: chosen }, chosen.length === 1 ? "1 repo" : `${chosen.length} repos`);
             setBusy(false);
           }}
         >
-          {picked.length > 1 ? `Run these ${picked.length} repos here` : "Run it here"}
+          {chosen.length > 1 ? `Run these ${chosen.length} here` : "Run it here"}
         </button>
         <button
           type="button"
@@ -166,7 +229,7 @@ export function PickRepos({ me, deviceId, onChanged, onEvery }: { me: Me; device
           data-testid="pick-every-repo"
           onClick={() => {
             try {
-              window.localStorage.setItem(allKey(deviceId), "1");
+              window.localStorage.setItem(allKey(machine.device_id), "1");
             } catch {
               /* the step just closes for this visit */
             }
@@ -177,6 +240,48 @@ export function PickRepos({ me, deviceId, onChanged, onEvery }: { me: Me; device
         </button>
       </div>
     </section>
+  );
+}
+
+/**
+ * Clones of the team's repos found on this machine after repos were
+ * picked: suggested with an Add button, never added by themselves.
+ */
+export function FoundSuggestions({ me, machine, onChanged }: { me: Me; machine: Machine; onChanged: () => void }) {
+  const save = useSaveSettings(onChanged);
+  const [busy, setBusy] = useState("");
+  const picked = me.settings.repos.map((r) => r.toLowerCase());
+  const extra = picked.length ? foundOnMachine(machine).filter((f) => !picked.includes(f.repo.toLowerCase())) : [];
+  if (!extra.length) return null;
+  const mac = machine.os === "macos" ? "Mac" : "machine";
+  return (
+    <div className="border-t border-line px-4 py-3" data-testid="found-suggestions">
+      <SectionHeading level={3}>Also on this {mac}, not picked</SectionHeading>
+      <ul className="mt-1 space-y-1">
+        {extra.map((f) => (
+          <li key={f.repo} className="flex items-center justify-between gap-3 py-1" data-testid="found-suggestion">
+            <span className="min-w-0">
+              <span className="block font-mono text-sm text-fg [overflow-wrap:anywhere]">{f.repo}</span>
+              <span className="block font-mono text-xs text-fg-muted [overflow-wrap:anywhere]">{f.path}</span>
+            </span>
+            <button
+              type="button"
+              disabled={!!busy}
+              className={`${buttonClass("secondary", "sm")} shrink-0`}
+              aria-label={`Add ${f.repo}`}
+              data-testid="found-add"
+              onClick={async () => {
+                setBusy(f.repo);
+                await save({ ...me.settings, repos: [...me.settings.repos, f.repo] }, f.repo);
+                setBusy("");
+              }}
+            >
+              Add
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

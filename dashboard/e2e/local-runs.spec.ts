@@ -128,8 +128,10 @@ test("connected with no repos: the one next step is picking them, saved in place
   // The team's enabled repos, one click each; save needs at least one.
   await expect(pick.getByTestId("pick-repo")).toHaveCount(4);
   await expect(page.getByTestId("pick-repos-save")).toBeDisabled();
-  await pick.getByText("acme/web", { exact: true }).click();
-  await pick.getByText("acme/api", { exact: true }).click();
+  // One org: named once, the rows show only the repo names.
+  await expect(pick.getByTestId("pick-org")).toHaveText("acme");
+  await pick.getByText("web", { exact: true }).click();
+  await pick.getByRole("checkbox", { name: "acme/api" }).check();
   await page.getByTestId("pick-repos-save").click();
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && /me\/settings$/.test(c.path)).map((c) => (c.body as { repos: string[] }).repos)).toEqual([["acme/web", "acme/api"]]);
   await expect(page.getByText("2 repos saved")).toBeVisible();
@@ -406,7 +408,7 @@ test("notifications: each channel's last delivery, a test, the grid without a ch
   const zone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").map((c) => (c.body as { time_zone?: string }).time_zone)).toEqual([zone]);
   await desktop.getByRole("button", { name: "Send a test" }).click();
-  await expect(page.getByText("Sent to your machines.")).toBeVisible();
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last sent \d{1,2}:\d{2}\s?[AP]M · delivered$/);
   expect(db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/notifications/test" && (c.body as { channel?: string }).channel === "desktop")).toBe(true);
   // A change saves the grid.
   await page.getByRole("checkbox", { name: "Pull request ready: Email" }).check();

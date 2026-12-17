@@ -26,6 +26,7 @@ import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPol
 import { MachineDataSection } from "./data-section";
 import { OwnSetupSection } from "./own-setup-section";
 import { ProjectSection } from "./project-section";
+import { foundOnMachine } from "@/components/local/first-run";
 
 export default function MachineSettingsPage() {
   return (
@@ -122,6 +123,9 @@ function Inner() {
       : followUps === "cloud" ? "CI failures, review findings, @coderhelm asks and new plans run in CoderHelm's cloud."
       : "CI failures, review findings, @coderhelm asks and new plans go to the machine the run started on.";
   const allRepos = Array.from(new Set([...machine.repos.map((r) => r.repo), ...s.repos]));
+  // Clones found on this machine that aren't picked are listed too, off: suggested, never added by themselves.
+  const foundHere = foundOnMachine(machine);
+  const repoRows = Array.from(new Set([...allRepos, ...foundHere.map((f) => f.repo)]));
   const teamOff = (repo: string) => !!policy && policy.repos.length > 0 && !policy.repos.some((r) => r.toLowerCase() === repo.toLowerCase());
   const verb = machine.os === "macos" ? "Mac" : "machine";
 
@@ -193,7 +197,7 @@ function Inner() {
         <SettingsSection id="tickets" title="Your tickets">
           <Row label={`Run tickets given to CoderHelm on this ${verb} when they're assigned to me`} help="A run starts only when someone adds the CoderHelm label or gives the ticket to CoderHelm. Assigning a ticket never starts anything; it only decides where the run goes." on={s.on !== false} onChange={(v) => set({ on: v }, "Run my tickets")} testId="setting-on" />
           <Row label="Ask before each start" help="A notification asks first. No answer in 2 minutes, and the ticket goes where your offline choice says." on={!!s.ask_before_start} onChange={(v) => set({ ask_before_start: v }, "Ask before each start")} />
-          <Row label="Accept voyage items others give me" help="Items a teammate gives you in a voyage are accepted without asking each time. Off: each one waits for your yes, and nothing of yours runs before it. These settings still decide where and when." on={!!s.accept_voyage_items} onChange={(v) => set({ accept_voyage_items: v }, "Accept voyage items others give me")} />
+          <Row label="Accept items teammates give me" help="On: items a teammate gives you in a voyage are accepted without asking, and can run on your machine; these settings still decide where and when. Off: items others give you run in CoderHelm's cloud until you accept; then they can run on your machine." on={!!s.accept_voyage_items} onChange={(v) => set({ accept_voyage_items: v }, "Accept items teammates give me")} testId="setting-teammates" />
           <Row label="Pause on battery below 20%" help="A run that's going keeps going." on={s.pause_on_low_battery} onChange={(v) => set({ pause_on_low_battery: v }, "Battery pause")} />
           <Row label={`Keep this ${verb} awake while a run is going`} help={`Only while it's plugged in. A closed lid still sleeps most laptops; the run saves its work every 10 minutes and picks up after the ${verb} wakes.`} on={s.keep_awake !== false} onChange={(v) => set({ keep_awake: v }, "Keep awake")} testId="setting-keep-awake" />
           <Row label="Run Claude at lower priority" help="Your own apps get the processor first, so the run never slows you down. A run may take a little longer while you're busy." on={s.low_priority !== false} onChange={(v) => set({ low_priority: v }, "Lower priority")} testId="setting-low-priority" />
@@ -230,18 +234,19 @@ function Inner() {
         </SettingsSection>
 
         <SettingsSection id="repos" title="Repos" description="Only these repos run here. The rest run in CoderHelm's cloud.">
-          {allRepos.length === 0 && <p className="px-4 py-4 text-sm text-fg-muted">No repos yet. The runner lists the ones you can read on GitHub when it connects.</p>}
-          {allRepos.map((repo) => {
+          {repoRows.length === 0 && <p className="px-4 py-4 text-sm text-fg-muted">No repos yet. Run <code className="font-mono text-xs">coderhelm add</code> in a repo&rsquo;s folder on this {verb}, or pick them on Your machine.</p>}
+          {repoRows.map((repo) => {
             const r = machine.repos.find((x) => x.repo === repo);
             const off = teamOff(repo);
             const on = !off && s.repos.includes(repo);
+            const here = foundHere.find((f) => f.repo === repo);
             return (
               <SettingsRow
                 key={repo}
                 layout="toggle"
                 label={repo}
                 marks={off ? <span className="rounded-sm border border-line-strong bg-control px-1.5 text-xs text-fg-secondary">Team rule</span> : undefined}
-                help={off ? "This repo runs in CoderHelm's cloud" : r?.ready ? "Ready on this machine" : r?.code === "toolchain_missing" ? `Needs ${r.tool ?? "a tool"}` : "Copies on its first run"}
+                help={off ? "This repo runs in CoderHelm's cloud" : !on && here && !s.repos.includes(repo) ? `Found on this ${verb} at ${here.path}. Turn it on to run it here.` : `${r?.ready ? "Ready on this machine" : r?.code === "toolchain_missing" ? `Needs ${r.tool ?? "a tool"}` : "Copies on its first run"}${here ? ` · ${here.path}` : ""}`}
                 control={(ids) => (
                   <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={on} disabled={off || saving} onChange={(v) => set({ repos: v ? [...s.repos, repo] : s.repos.filter((x) => x !== repo) }, repo)} />
                 )}
