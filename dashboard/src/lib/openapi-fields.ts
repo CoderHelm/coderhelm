@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "eae944079f5090a9f85143bc57f0c826d768c1de";
+export const OPENAPI_REF = "9a93aa511db85a66253a25e136809ab64ef6d65c";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
