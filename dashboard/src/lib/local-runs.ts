@@ -164,7 +164,7 @@ export interface PersonSettings {
   version: number;
   /** a notification asks before each start; no answer in 2 minutes and the offline choice decides. */
   ask_before_start?: boolean;
-  /** "Accept voyage items others give me": a standing yes to items a teammate assigns, so each isn't asked. The machine settings still decide where and when. */
+  /** "Accept items teammates give me": a standing yes to items a teammate assigns, so each isn't asked. The machine settings still decide where and when. */
   accept_voyage_items?: boolean;
   /** each machine's own choice when it is off (device_id to choice); the team's when absent. */
   machine_offline?: Record<string, Fallback>;
@@ -591,6 +591,26 @@ export interface ChannelHealth {
   last_ok_at?: string;
   last_fail_reason?: string;
   last_fail_at?: string;
+  /** What showed the last delivery (desktop: "helper", "osascript", ...). */
+  last_ok_via?: string;
+  /** False: handed to macOS by a tool that can't tell whether it showed. Missing from an older server. */
+  last_ok_confirmed?: boolean;
+  /** One line to act on ("Run coderhelm update on Dana's MacBook ..."). */
+  fix?: string;
+}
+
+/** What "Send a test" answered; a desktop test carries the id to follow. */
+export interface TestAnswer {
+  sent: boolean;
+  line: string;
+  id?: string;
+}
+
+/** What each machine did with a desktop test. */
+export interface TestStatus {
+  id: string;
+  done: boolean;
+  machines: { name: string; state: "waiting" | "taken" | "delivered" | "handed" | "failed" | "missed"; line?: string; via?: string }[];
 }
 
 /** One line of the person's notifications inbox (the bell): a moment CoderHelm told them about. */
@@ -693,7 +713,8 @@ export const localApi = {
   notify: () => maybe(request<LocalNotify>("/api/local-runs/notifications").then(shaped<LocalNotify>((n) => !!n.grid && !!n.quiet)).then((n) => ({ ...n, version: n.version ?? 0 }))),
   notifyHealth: () => request<{ channels: ChannelHealth[] }>("/api/local-runs/notifications/health"),
   notifyTest: (channel: "desktop" | "push" | "email") =>
-    request<{ sent: boolean; line: string }>("/api/local-runs/notifications/test", { method: "POST", body: JSON.stringify({ channel }) }),
+    request<TestAnswer>("/api/local-runs/notifications/test", { method: "POST", body: JSON.stringify({ channel }) }),
+  notifyTestStatus: (id: string) => request<TestStatus>(`/api/local-runs/notifications/test/${enc(id)}`),
   /** A run's permission asks, newest first. */
   runAsks: (runId: string) => request<{ asks: Ask[] }>(`/api/runs/${enc(runId)}/local/asks`).then((l) => (Array.isArray(l?.asks) ? l.asks : [])),
   /** The person's recent asks across their runs, newest first. */

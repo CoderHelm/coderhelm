@@ -15,7 +15,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BellIcon } from "./icons";
+import { BellIcon, GearIcon } from "./icons";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { buttonClass, focusRing } from "./ui";
 import { localApi, type Inbox, type InboxItem } from "@/lib/local-runs";
@@ -140,11 +140,23 @@ export function NotificationsBell() {
             Notifications
             {unread > 0 && <span className="ml-2 font-normal text-fg-muted text-numeric">{unread} unread</span>}
           </h2>
-          {unread > 0 && (
-            <button type="button" className={buttonClass("ghost", "sm")} disabled={marking} onClick={() => void markAll()}>
-              Mark all read
-            </button>
-          )}
+          <div className="flex shrink-0 items-center gap-1">
+            {unread > 0 && (
+              <button type="button" className={buttonClass("ghost", "sm")} disabled={marking} onClick={() => void markAll()}>
+                Mark all read
+              </button>
+            )}
+            <Link
+              href="/settings/notifications"
+              onClick={() => setOpen(false)}
+              aria-label="Notification settings"
+              title="Notification settings"
+              data-testid="notifications-settings-gear"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-muted hover:bg-hover hover:text-fg max-md:h-11 max-md:w-11 [&_svg]:h-4 [&_svg]:w-4 ${focusRing}`}
+            >
+              <GearIcon />
+            </Link>
+          </div>
         </div>
         {inbox.items.length === 0 ? (
           <div className="px-4 py-8 text-center" data-testid="notifications-empty">

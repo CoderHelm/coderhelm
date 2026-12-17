@@ -129,7 +129,7 @@ test("viewers are unchanged: member pages stay closed and out of the menu", asyn
     await expect(page.getByText(/Only a team member can open this page/)).toBeVisible();
     // Settings' own menu lists none of the member pages.
     const settings = nav(page).getByRole("navigation", { name: "Settings" });
-    await expect(settings.getByRole("link", { name: /^Your account/ })).toBeVisible();
+    await expect(settings.getByRole("link", { name: /^Notifications/ })).toBeVisible();
     for (const name of [/^Repositories/, /^Integrations/, /^Token limits/, /^Instructions/]) {
       await expect(settings.getByRole("link", { name })).toHaveCount(0);
     }

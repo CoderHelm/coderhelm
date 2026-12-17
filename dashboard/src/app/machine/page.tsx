@@ -7,6 +7,7 @@
 // machines, Pause). A phone can't run the install, so it offers to email the
 // link to the computer.
 
+import { RunChoices } from "@/components/local/run-choices";
 import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,7 +15,7 @@ import { Callout } from "@/components/callout";
 import { EmptyState } from "@/components/empty-state";
 import { LaptopIcon, PauseIcon, CloudIcon, MergeIcon, XIcon, PullRequestIcon } from "@/components/icons";
 import { GoodToKnow, InstallHero, OnYourMachine, PhoneSetup, WhatYouGet } from "@/components/local/install";
-import { everyRepoChosen, PickRepos, ReadyCard, SlotsHelp, SlotsSelect } from "@/components/local/first-run";
+import { everyRepoChosen, FoundSuggestions, PickRepos, ReadyCard, SlotsHelp, SlotsSelect } from "@/components/local/first-run";
 import { CopyLine, Ico, LiveDot, MachinePill, Pill, Segments, Stat } from "@/components/local/parts";
 import { Time } from "@/components/list/time";
 import { Page, PageHeader, cardClass } from "@/components/page";
@@ -266,6 +267,20 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
   const noRepos = me.settings.repos.length === 0 && m.repos.length === 0 && !every;
   const hasRun = !!nowRun || runningRefs.length > 0 || waitingLine.length > 0 || (me.recent?.length ?? 0) > 0 || (me.stats?.runs_30d ?? 0) > 0;
 
+  const [savingChoice, setSavingChoice] = useState(false);
+  const saveChoice = async (patch: Partial<Me["settings"]>, what: string) => {
+    setSavingChoice(true);
+    try {
+      await localApi.saveSettings({ ...me.settings, ...patch });
+      toast(`${what} saved`, "success");
+      onChanged();
+    } catch {
+      toast("Couldn't save that. Try again in a moment.", "error");
+    } finally {
+      setSavingChoice(false);
+    }
+  };
+
   const sendQueue = async () => {
     try {
       await Promise.all(waitingLine.map((q) => localApi.where(q.run_id, "cloud")));
@@ -324,9 +339,11 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
         </div>
       </section>
 
+      <RunChoices settings={me.settings} verb={m.os === "macos" ? "Mac" : "machine"} saving={savingChoice} onSave={(p, w) => void saveChoice(p, w)} />
+
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
-          {noRepos && <PickRepos me={me} deviceId={m.device_id} onChanged={onChanged} onEvery={() => setEvery(true)} />}
+          {noRepos && <PickRepos me={me} machine={m} onChanged={onChanged} onEvery={() => setEvery(true)} />}
           {!noRepos && !hasRun && <ReadyCard me={me} machineName={m.machine_name} onChanged={onChanged} />}
           {hasRun && (
           <section aria-labelledby="now-h" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-now">
@@ -432,7 +449,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
               <ul className="divide-y divide-line">
                 {m.repos.map((r) => (
                   <li key={r.repo} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span className="min-w-0 truncate font-mono text-sm text-fg">{r.repo}</span>
+                    <span className="min-w-0 font-mono text-sm text-fg [overflow-wrap:anywhere]">{r.repo}</span>
                     <span className={`shrink-0 text-xs ${r.ready ? "text-good" : r.code === "toolchain_missing" ? "text-warn" : "text-fg-muted"}`}>
                       {r.ready ? "Ready" : r.code === "toolchain_missing" ? `Needs ${r.tool ?? "a tool"}` : r.code ? "Not ready" : "Copying"}
                     </span>
@@ -443,7 +460,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
               <ul className="divide-y divide-line">
                 {me.settings.repos.map((r) => (
                   <li key={r} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span className="min-w-0 truncate font-mono text-sm text-fg">{r}</span>
+                    <span className="min-w-0 font-mono text-sm text-fg [overflow-wrap:anywhere]">{r}</span>
                     <span className="shrink-0 text-xs text-fg-muted">Checking</span>
                   </li>
                 ))}
@@ -451,6 +468,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
             ) : (
               <p className="px-4 py-4 text-sm text-fg-secondary">Every repo you can read.</p>
             )}
+            <FoundSuggestions me={me} machine={m} onChanged={onChanged} />
           </section>
           )}
 

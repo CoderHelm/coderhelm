@@ -31,10 +31,11 @@ test.describe("the list and its search, as data", () => {
     }
     // Two levels at most: a tab is never the parent of another tab.
     for (const i of SETTINGS_ITEMS) if (i.navUnder) expect(SETTINGS_ITEMS.find((p) => p.href === i.navUnder)?.navUnder, i.href).toBeUndefined();
-    // 15 entries at most for anyone (the Android and Material guidance): hosted has
-    // Billing and no install pages, a self-hosted install the install pages and no Billing.
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.selfHostOnly).length).toBe(15);
-    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.billing).length).toBe(15);
+    // 16 entries for anyone: hosted has Billing and no install pages, a
+    // self-hosted install the install pages and no Billing. Notifications and
+    // Security are entries of their own, so notifications are found at once.
+    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.selfHostOnly).length).toBe(16);
+    expect(SETTINGS_ITEMS.filter((i) => !i.navUnder && !i.billing).length).toBe(16);
     // What moved out of Settings is no longer in its list.
     for (const href of ["/skills", "/connections", "/settings/connected-apps", "/settings/alerts", "/alerts/routes"]) expect(settingsItemFor(href), href).toBeUndefined();
   });
@@ -45,7 +46,7 @@ test.describe("the list and its search, as data", () => {
     expect(okta[0]).toMatchObject({ label: "Sign-in rules", kind: "page" });
     // A tab is found by its own name and says which entry it is in.
     expect(searchSettings("deliveries", all)[0]).toMatchObject({ label: "Deliveries", where: "Connections, Webhooks", kind: "page" });
-    expect(searchSettings("password", all).map((r) => r.where)).toContain("Your account");
+    expect(searchSettings("password", all).map((r) => r.label)).toContain("Your password");
     // The old names still find the renamed pages.
     expect(searchSettings("workflow", all)[0]).toMatchObject({ label: "Pull requests and plans" });
     expect(searchSettings("agent permissions", all)[0]).toMatchObject({ label: "Agent approvals" });
@@ -166,7 +167,7 @@ test("a member sees only the pages they can open, and search finds nothing behin
   await open(page, "member");
   await page.goto("/settings/notifications");
   const nav = menu(page);
-  for (const name of ["Your account", "Members and roles", "Repositories", "Token limits", "Agent approvals", "Integrations"]) {
+  for (const name of ["Notifications", "Security", "Members and roles", "Repositories", "Token limits", "Agent approvals", "Integrations"]) {
     // A page that needs attention says so after its name.
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) }), name).toBeVisible();
   }
@@ -224,20 +225,20 @@ test("390 wide: Settings is a list, each button says where it goes, and the list
 
 test("entries with more than one page show them as tabs, and a tab goes up to its entry on a phone", async ({ page }) => {
   await open(page);
+  // Notifications and Security are entries of their own: no tab row.
   await page.goto("/settings/notifications");
-  const tabs = page.getByRole("navigation", { name: "Your account pages" });
-  await expect(tabs.getByRole("link")).toHaveText(["Notifications", "Security"]);
-  await tabs.getByRole("link", { name: "Security" }).click();
+  await expect(page.getByTestId("settings-page-tabs")).toHaveCount(0);
+  await expect(menu(page).getByRole("link", { name: "Notifications" })).toHaveAttribute("aria-current", "page");
+  await menu(page).getByRole("link", { name: /^Security/ }).click();
   await expect(page).toHaveURL(/\/settings\/security\/?$/);
-  await expect(menu(page).getByRole("link", { name: "Your account" })).toHaveAttribute("aria-current", "page");
   await expect(crumbs(page).getByTestId("breadcrumb-current")).toHaveText("Security");
   await page.goto("/settings/webhooks");
   await expect(page.getByRole("navigation", { name: "Webhooks pages" }).getByRole("link")).toHaveText(["Endpoints", "Deliveries"]);
   // A page with no siblings has no tab row.
   await page.goto("/settings/api-keys");
   await expect(page.getByTestId("settings-page-tabs")).toHaveCount(0);
-  // A group that is one entry of its own name has no heading over it.
-  await expect(menu(page).locator("#settings-nav-account")).toHaveClass(/sr-only/);
+  // Your account has two entries now, so its heading shows.
+  await expect(menu(page).locator("#settings-nav-account")).not.toHaveClass(/sr-only/);
   await expect(menu(page).locator("#settings-nav-team")).not.toHaveClass(/sr-only/);
 
   await page.setViewportSize({ width: 390, height: 844 });
