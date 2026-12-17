@@ -36,6 +36,7 @@ import { api, ApiError } from "@/lib/api";
 import { courseHref, doneWords, endDay, settle, type BoardChoice, type CourseData, type CourseSuggestion, type Rule } from "@/lib/navigator";
 import { forYouChanged, waited } from "@/lib/foryou";
 import { PlanSheet } from "../foryou/plan";
+import { resumeGive } from "@/components/jira-proof";
 import { GiveSheet, type GiveTarget } from "../foryou/give-sheet";
 import { decisionsOf, oneRowPerTicket, filtersOf, noPlanOf, startNext, type Decision, type Show } from "@/lib/navigator-plan";
 import { Decisions, StartNext, rowLabel } from "./decide";
@@ -159,6 +160,11 @@ function CoursePage() {
   const [local, setLocal] = useState<Record<string, Local>>({});
   const [planFor, setPlanFor] = useState<{ run: string; change: boolean } | null>(null);
   const [give, setGive] = useState<GiveTarget | null>(null);
+  // Back from confirming Jira with Atlassian: the same Give sheet opens again.
+  useEffect(() => {
+    const again = resumeGive<GiveTarget>();
+    if (again) setGive(again);
+  }, []);
   // Give the sprint to CoderHelm: the sprint's queue, and the panel.
   const [giveAll, setGiveAll] = useState<GiveAllStatus | null>(null);
   const [giveAllOpen, setGiveAllOpen] = useState(false);

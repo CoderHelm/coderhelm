@@ -56,6 +56,7 @@ import {
 import { daysLeftWords } from "@/lib/workdays";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
 import { Customize } from "./customize";
+import { resumeGive } from "@/components/jira-proof";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
 import { AnswerPanel, answerOf } from "../voyages/assign";
 import { voyagesApi, type Item as VoyageItem, type Voyage } from "@/lib/voyages";
@@ -114,6 +115,11 @@ function ForYouPageBody() {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [local, setLocal] = useState<Record<string, Local>>({});
   const [give, setGive] = useState<GiveTarget | null>(null);
+  // Back from confirming Jira with Atlassian: the same Give sheet opens again.
+  useEffect(() => {
+    const again = resumeGive<GiveTarget>();
+    if (again) setGive(again);
+  }, []);
   // Local runs (the team's local_runs flag): what runs on the person's machine.
   const localRuns = useLocalForYou();
   const [customize, setCustomize] = useState(false);

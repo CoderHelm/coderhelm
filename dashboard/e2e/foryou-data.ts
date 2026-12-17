@@ -430,7 +430,7 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
       // Jira sends the code a moment later: the page then reads the link.
       if (opts.linkFlips) {
         body = JSON.parse(JSON.stringify(body));
-        body.accounts.jira = { state: "linked", name: "Dana Ortiz", suggestion: null };
+        body.accounts.jira = { state: "linked", name: "Dana Ortiz", method: "code", suggestion: null };
       }
       return json(route, { code: "K7QF-2MXA-9RTB-HC4D", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), steps: ["Open any issue in Jira.", "Open the issue's ••• menu and choose Link my CoderHelm account.", "Paste this code and choose Link my account."], atlassian: !!opts.atlassian });
     }

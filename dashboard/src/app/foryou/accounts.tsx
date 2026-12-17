@@ -124,7 +124,9 @@ export function LinkSheet({ code, onClose, onLinked }: { code: { code: string; e
     const t = window.setInterval(() => {
       loadForYou().then(
         (r) => {
-          if (!live || r.accounts.jira.state !== "linked") return;
+          // A code makes a proven link: a pick or a match already there isn't it.
+          const m = r.accounts.jira.method;
+          if (!live || r.accounts.jira.state !== "linked" || (m !== "code" && m !== "atlassian")) return;
           const name = r.accounts.jira.name || "your Atlassian account";
           setLinked(name);
           window.clearInterval(t);

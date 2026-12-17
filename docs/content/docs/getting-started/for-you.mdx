@@ -88,6 +88,8 @@ When CoderHelm can do some of your tickets, your sprint card offers it once, for
 
 ![The Give to CoderHelm preview](/images/for-you/desktop-give-sheet.png)
 
+Only a ticket's assignee can give it, so giving needs Jira itself to confirm which account is yours: a link made with Atlassian sign-in or a code. A match or your own pick under **Change** shows your sprint but isn't that. When Jira hasn't confirmed it yet, the preview says so and confirms it in place: **Confirm with Atlassian** (when your install has Atlassian sign-in) brings you back to the same preview, and **Get a code for Jira** shows the code and its steps, then shows the preview by itself once Jira has confirmed. You do this once. **Give all** in Navigator does the same. If you signed in to CoderHelm another way before (another sign-in with the same email) and confirmed Jira there, CoderHelm carries that over.
+
 On **Give to CoderHelm**, CoderHelm adds your team's trigger label to the ticket in Jira, exactly as if you had added it, and the run starts the usual way. You stay the owner: the ticket stays assigned to you, the run is recorded as yours, and CoderHelm is the delegate. It opens one pull request on its own branch, and someone other than you approves it.
 
 The preview asks **When should CoderHelm start?**: now, or after another ticket merges, is in staging or is in production. Picked to wait, the ticket and the run say **Waiting for ENG-142 to merge, then CoderHelm starts**, with **Start now**, **Change** (in Navigator) and **Cancel**. See [Navigator](/getting-started/navigator#give-a-ticket-after-another-one-merges).
