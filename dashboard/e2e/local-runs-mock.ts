@@ -226,8 +226,19 @@ export interface LocalDb {
   timeZone?: string;
   /** Each channel's last delivery, in place of the default answer. */
   health?: Record<string, unknown>[];
+  /** Permission asks across the person's runs (none unless a spec sets them). */
+  asks?: Record<string, unknown>[];
   /** The bell's lines and whether local runs are on; unset: the server has no inbox. */
   inbox?: { items: { id: string; read: boolean; [k: string]: unknown }[]; on: boolean };
+}
+
+/** One permission ask, invented. */
+export function ask(over: Record<string, unknown> = {}) {
+  return {
+    ask_id: "01JASK0001", run_id: "run_412", ticket_key: "ACME-412", repo: "acme/web", device_id: "dev_mac", machine_name: "Dana's MacBook", round: 1,
+    kind: "domain", subject: "npm.registry.acme.dev", can_always: true, asked_at: iso(2), deadline: iso(-8), answer: "pending",
+    ...over,
+  };
 }
 
 /** Answers every API call the local runs pages make. `db` is live: a spec changes it to change the next answer. */
@@ -264,6 +275,18 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
     if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true });
     if (p === "/api/local-runs/me") return json(route, db.me);
+    if (p === "/api/local-runs/asks") return json(route, { asks: db.asks ?? [] });
+    const runAsks = p.match(/^\/api\/runs\/([^/]+)\/local\/asks$/);
+    if (runAsks) return json(route, { asks: (db.asks ?? []).filter((a) => a.run_id === runAsks[1]) });
+    const answerAsk = p.match(/^\/api\/runs\/([^/]+)\/local\/asks\/([^/]+)$/);
+    if (answerAsk && method === "POST") {
+      const choice = (body as { answer?: string })?.answer ?? "deny";
+      const a = (db.asks ?? []).find((x) => x.ask_id === answerAsk[2]);
+      if (!a) return json(route, { code: "invalid", message: "There's no such ask on this run." }, 404);
+      const done: Record<string, unknown> = { ...a, answer: choice === "always" && !a.can_always ? "once" : choice, answered_at: iso(0), answered_in: "dashboard" };
+      db.asks = (db.asks ?? []).map((x) => (x.ask_id === done.ask_id ? done : x));
+      return json(route, done);
+    }
     // The team's repos, for picking the ones a new machine runs. Invented.
     if (p === "/api/repos") {
       return json(route, { repos: ["acme/web", "acme/api", "acme/billing", "acme/mobile", "acme/docs"].map((name) => ({ name, enabled: name !== "acme/docs", ticket_source: "jira" })) });
@@ -393,6 +416,13 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
         : { ...f, pending: f.pending ? { ...(f.pending as object), cloud_at: undefined } : null };
       db.local = { ...local, follow: next };
       return json(route, db.local);
+    }
+    if (/^\/api\/runs\/[^/]+\/local\/takeover$/.test(p) && method === "POST") {
+      db.local = { ...(db.local as object), state: "taken_over" };
+      return json(route, { message: "Dana Ortiz took over.", copy_on: "Dana's MacBook", branch: "coderhelm/ACME-412-save-cart", was_writing: true });
+    }
+    if (/^\/api\/runs\/[^/]+\/local\/giveback$/.test(p) && method === "POST") {
+      return json(route, { message: "Dana's MacBook sends your changes when it's next online; the run goes on from them.", waiting_for: "Dana's MacBook" });
     }
     const where = p.match(/^\/api\/runs\/([^/]+)\/local\/(where|held|rating|start)$/);
     if (where) return json(route, db.local ?? {});

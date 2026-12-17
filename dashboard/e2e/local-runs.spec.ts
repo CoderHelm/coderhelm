@@ -301,7 +301,7 @@ const RUN_CASES: [string, string, string][] = [
   ["refused", "CoderHelm didn't accept this change", "Not accepted"],
   ["r25-finished", "PR #1287 opened", "PR open"],
   ["r29-not-set-up", "Running in CoderHelm's cloud", "Running"],
-  ["taken-over", "Dana took this over", "Taken over"],
+  ["taken-over", "You took this over", "With you"],
 ];
 
 for (const [name, headline, pill] of RUN_CASES) {

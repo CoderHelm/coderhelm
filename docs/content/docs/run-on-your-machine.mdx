@@ -97,6 +97,23 @@ Each state says what happened, why, and what you can do. A few of them:
 | This change also edits a file the plan didn't name | Nothing is pushed until you choose. | Keep them, or drop each file |
 | CoderHelm didn't accept this change | It changes something runs can't change, or adds what looks like a secret. Nothing was pushed. | Fix in the cloud, or on your machine |
 | Moved to CoderHelm's cloud | The machine was asleep past the wait. Nothing was lost. | Open on my machine |
+| You took this over | Its copy is on your machine, with the command to resume Claude there. CoderHelm writes nothing for it. | Give it back |
+
+## Take a run over, and give it back
+
+Sometimes you want to finish a run yourself. On a running run, **Take over on my machine** (or `coderhelm takeover ACME-412` in a terminal) stops Claude on your machine at its next check-in and keeps everything for you:
+
+- The run's copy stays on your machine with the work so far committed, and opens in VS Code or Cursor (or Finder when neither is installed).
+- The exact command to go on is printed and shown as a notification, such as `cd ~/.coderhelm/work/run_412 && claude --resume <session>`. Claude's conversation comes along when your team keeps Claude sessions; when it doesn't, Claude starts fresh in the copy, with every change so far there.
+- CoderHelm also keeps the work so far on the run page. It writes nothing for the run while you have it, and never moves it to the cloud on its own.
+
+![A taken-over run: With you, its copy on Dana's MacBook, and Give it back](/images/local-runs/taken-over.png)
+
+When you're done, **Give it back** on the run page (or `coderhelm giveback ACME-412`). Everything in the copy goes back, your commits and your uncommitted edits, after one check that nothing in it looks like a secret. CoderHelm goes on from your changes, and the copy is removed. From the run page, a machine that's asleep sends them when it wakes.
+
+### Start from your current work
+
+If you already started on a ticket, run `coderhelm start ACME-412 --from-here` inside your clone. It lists your branch and how many files you changed, and asks once. The run then starts from your branch and your uncommitted changes, on this machine, within a day. Your branch, your staged files and your working files are never touched: CoderHelm takes a snapshot next to them.
 
 ## Follow-ups on your pull request
 
@@ -273,6 +290,37 @@ Everything in it is marked as data, not instructions, and capped in size. When t
 | `propose_memory` | A suggestion for the team's memory (see below) |
 
 Each answer is checked against your access when it is asked, never cached on your machine, and written to the team's audit log. Code in another repository is readable only when the plan's change reaches it and you can read that repository on GitHub. The same tools work in your own Claude session through CoderHelm's MCP server, with your own access.
+
+### What a run may do, and when it asks you
+
+A run doesn't use your own Claude mode or allow list, and it never sits waiting on a prompt in a terminal nobody is watching. It builds, tests, lints and formats with the repository's own tools, and runs the repository's own scripts (`package.json` scripts and `Makefile` targets), inside a sandbox that keeps every write in the run's own copy and every connection on the package registries and GitHub.
+
+When it needs a command beyond that, it asks you: "Claude wants to run `node scripts/check-prices.mjs --all`". The ask shows on the run page, in a notification and in `coderhelm asks`, with three answers:
+
+- **Allow once**: this time only.
+- **Always in this repo**: added to your list for that repository on that machine, so later runs don't ask. The command must also be on your team's list of commands people may allow; otherwise it's allowed once.
+- **Deny**: the run does the work another way, or says in its summary what it needed.
+
+The run waits up to 10 minutes for an answer, without counting it as stalled. With no answer it denies and goes on, and the run page says so. After three asks with no answer the round stops asking.
+
+A host outside the run's list, such as your private registry or a staging API, is refused at once by the sandbox, and the run goes on. CoderHelm then asks you about it: "Claude couldn't reach npm.registry.example.com", with **Allow in this repo** or **Keep blocked**. Your answer is for the next runs in that repository. A host that looks like production is never allowed for good.
+
+![The run page asking: a command waiting for Allow once, Always in this repo or Deny, a private registry it couldn't reach, and a command it was allowed once](/images/local-runs/run-asks.png)
+
+From a terminal:
+
+```sh
+coderhelm asks                       # what runs are asking you
+coderhelm allow 01JF8Q once          # or always, or deny
+```
+
+Credentials and `.env` files, your home folder, pushes, `curl`, `sudo`, containers and the other commands runs never get are never asked about: they stay blocked. A `.env` file your setup brings into the run's copy is for the app's own commands, which load it as usual; Claude itself can't open it.
+
+**What runs can do in each repo** on Your machine lists, for each repository, its own scripts that runs have by default, each with Remove (a removed script is never run, even though its tool is allowed), and the commands and hosts you added. Before the first run in a repository it also suggests commands from your own Claude allow rules (your `~/.claude/settings.json` and the repository's `.claude/settings.json`) that runs don't already have. Only allow rules are read, never your mode, denials or hooks, and nothing is used until you confirm it.
+
+![Your machine: what runs can do in each repo, with the repo's own scripts allowed by default, a host and a command added, two suggestions from your Claude settings to confirm, and a recent ask](/images/local-runs/what-runs-can-do.png)
+
+Your own Claude hooks and the repository's never run in a run: a hook runs outside the sandbox with your full access.
 
 ### Memory suggestions from a run
 

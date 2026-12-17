@@ -25,6 +25,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, linkButton } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
 import { PhonePush } from "@/components/local/phone-push";
+import { WhatRunsCanDo } from "@/components/local/run-asks";
 import { api } from "@/lib/api";
 import { can } from "@/lib/capabilities";
 import { githubLinkHref } from "@/lib/foryou";
@@ -478,6 +479,8 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
             </button>
           </section>
           )}
+
+          <WhatRunsCanDo me={me} machine={m} onChanged={onChanged} />
 
           <WhenOff me={me} machine={m} onChanged={onChanged} />
         </div>
