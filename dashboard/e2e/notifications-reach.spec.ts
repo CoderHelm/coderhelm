@@ -38,9 +38,13 @@ test("Notifications is its own entry near the top of the Settings menu", async (
 test("search: typing notif finds notification settings", async ({ page }) => {
   await mockLocal(page, {});
   await page.goto("/machine");
-  await page.keyboard.press("Control+k");
+  // The shortcut listens once the page is up: wait for it, then press.
+  await expect(page.getByTestId("run-choices")).toBeVisible();
   const palette = page.getByRole("dialog", { name: "Search and commands" });
-  await expect(palette).toBeVisible();
+  await expect(async () => {
+    if (!(await palette.isVisible())) await page.keyboard.press("Control+k");
+    await expect(palette).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await palette.getByRole("combobox").fill("notif");
   const hit = palette.getByRole("option", { name: /Notification/ }).first();
   await expect(hit).toBeVisible();
