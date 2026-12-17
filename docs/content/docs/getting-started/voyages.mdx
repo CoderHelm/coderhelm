@@ -92,7 +92,7 @@ A voyage can be synced with one Jira epic, both ways. Use it when your team plan
 - **CoderHelm moves the issue as the run goes**: to an in-progress status when it starts, to a review status when the pull request opens (if your workflow has one), and to done when it merges, with a resolution when your workflow asks for one. A move that needs other fields, or doesn't exist from where the issue is, leaves the issue where it is with a comment saying so. If you move it back, CoderHelm doesn't move it again.
 - **The epic renamed** renames the voyage. **The epic closed** with items open asks whether to pause the voyage. **The epic deleted** stops the sync; the voyage keeps its items.
 
-![A voyage synced with the Jira epic ACME-511: when it was last read, two-way, and Sync now](/images/voyages/epic-sync.png)
+![A voyage synced with a Jira epic: when it was last read, two-way, and Sync now](/images/voyages/epic-sync.png)
 
 When both sides changed the same thing since they last matched, the side that owns it wins at once, and the voyage's **Jira** card shows the clash with both values. **Keep Jira's** or **Keep CoderHelm's** applies your choice: CoderHelm's summary is written back to Jira, keeping Jira's close stops the run. Under **When both sides change**, **Ask each time** applies nothing until you pick.
 
