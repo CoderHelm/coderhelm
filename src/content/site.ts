@@ -2405,7 +2405,7 @@ const runOnYourMachine: Page = {
             ["Wait for the laptop", "Nothing runs until the laptop is back, up to your team's longest wait."],
           ],
         },
-        { type: "shot", shot: "homeLocalMachine", caption: "Your machine: what runs now, what waits, recent runs, the repos that are ready, what runs can do in each repo and what happens while the laptop is off. Example data." },
+        { type: "shot", shot: "homeLocalMachine", caption: "Your machine: what runs now, what waits, recent runs, the repos that are ready and what happens while the laptop is off. Example data." },
         {
           type: "p",
           text: "Pause sends new tickets to the cloud until you resume. If a machine stops reporting in the middle of a run, the cloud carries on from the last work it sent, and nothing is lost.",

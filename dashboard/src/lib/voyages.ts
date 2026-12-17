@@ -202,7 +202,7 @@ export interface AnswerOne {
 /** The assignee's answers on items given to them. */
 export interface Answers {
   answers: AnswerOne[];
-  /** Also accept voyage items others give me from now on. */
+  /** Also accept items teammates give me from now on. */
   always?: boolean;
 }
 

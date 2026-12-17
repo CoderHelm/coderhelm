@@ -106,7 +106,7 @@ function ChannelStatus({ h }: { h: ChannelHealth }) {
 /** One channel: its name and what it reaches on the left; its status and one action on the right. */
 function ChannelRow({ channel, name, children, status, action }: { channel: ChannelHealth["channel"]; name: string; children: ReactNode; status?: ReactNode; action?: ReactNode }) {
   return (
-    <li className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6" data-testid={`notify-health-${channel}`}>
+    <li id={`notify-${channel}`} className="flex min-w-0 scroll-mt-20 flex-col gap-3 px-4 py-4 target:bg-accent-soft sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6" data-testid={`notify-health-${channel}`}>
       {/* The name keeps at least 15rem; the status and action go under it when they don't fit beside it. */}
       <div className="min-w-0 flex-1 sm:basis-60">
         <p className="text-sm font-medium text-fg">{name}</p>
@@ -218,6 +218,12 @@ export function LocalNotifySettings() {
     pushState().then(setHere).catch(() => setHere("unsupported"));
   }, [loadHealth]);
   useEffect(load, [load]);
+  // Arriving from "Change" on Your machine (#notify-desktop): the row exists
+  // once the choices have loaded, so scroll to it then.
+  useEffect(() => {
+    if (!n || typeof window === "undefined" || !window.location.hash.startsWith("#notify-")) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "center" });
+  }, [n]);
 
   if (!n) return null;
   const zone = n.time_zone || browserZone();

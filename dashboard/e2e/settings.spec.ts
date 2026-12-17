@@ -12,8 +12,9 @@ type Role = "viewer" | "member" | "billing" | "admin" | "owner";
 // lowest role that can change it, and the page heading it leads to. This is
 // the spec for the hub: an item added to the hub without a row here fails.
 const ITEMS: { title: string; href: string; view: Role; edit: Role; heading: string | RegExp; crumb?: string }[] = [
-  // Your account is one entry; Notifications and Security are its tabs.
-  { title: "Your account", href: "/settings/notifications", view: "viewer", edit: "viewer", heading: "Notifications", crumb: "Notifications" },
+  // Your account: Notifications and Security, each an entry of its own.
+  { title: "Notifications", href: "/settings/notifications", view: "viewer", edit: "viewer", heading: "Notifications", crumb: "Notifications" },
+  { title: "Security", href: "/settings/security", view: "viewer", edit: "viewer", heading: "Security", crumb: "Security" },
   { title: "Members and roles", href: "/settings/team", view: "viewer", edit: "admin", heading: "Members and roles" },
   { title: "API keys", href: "/settings/api-keys", view: "admin", edit: "admin", heading: "API keys" },
   { title: "Token limits", href: "/settings/budget", view: "member", edit: "admin", heading: "Token limits" },
@@ -191,14 +192,14 @@ test("hub shows current values at a glance", async ({ page }) => {
   await expect(hubLink(page, "Repositories")).toContainText("1 of 2 repositories on");
   await expect(hubLink(page, "Integrations")).toContainText("1 needs credentials · 1 connected");
   await expect(hubLink(page, "Members and roles")).toContainText("1 person");
-  await expect(hubLink(page, "Your account")).toContainText("Two step sign in off");
-  // An entry with tabs names them, so its pages are found from the overview.
-  await expect(hubLink(page, "Your account").getByTestId("settings-row-tabs")).toHaveText("Pages: Notifications · Security");
+  await expect(hubLink(page, "Security")).toContainText("Two step sign in off");
+  // Notifications is an entry of its own, with no pages under it.
+  await expect(hubLink(page, "Notifications").getByTestId("settings-row-tabs")).toHaveCount(0);
   // What needs someone comes first, and the menu marks the same pages.
   const attention = page.getByTestId("settings-attention");
   await expect(attention.getByRole("link")).toHaveCount(2);
   await expect(attentionLink(page, "Integrations")).toContainText("1 needs credentials · 1 connected");
-  await expect(attentionLink(page, "Your account")).toContainText("Two step sign in off");
+  await expect(attentionLink(page, "Security")).toContainText("Two step sign in off");
   const menu = page.getByRole("navigation", { name: "Settings" });
   await expect(menu.getByRole("link", { name: /^Integrations/ })).toContainText("Needs attention");
   await expect(menu.getByRole("link", { name: /^Repositories/ })).not.toContainText("Needs attention");
@@ -512,7 +513,7 @@ test("the Settings search finds pages and the settings on them, and / jumps to i
   await filter.fill("nothing like this");
   await expect(menu.getByText("No setting matches")).toBeVisible();
   await filter.fill("");
-  await expect(menu.getByRole("link", { name: "Your account" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Notifications" })).toBeVisible();
 });
 
 test("limits on one run: saved on their own, empty is the default, and they never touch the monthly limits", async ({ page }) => {
