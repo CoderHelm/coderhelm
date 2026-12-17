@@ -11,7 +11,9 @@ import { Time } from "@/components/list/time";
 import { useToast } from "@/components/toast";
 import { buttonClass, linkButton } from "@/components/ui";
 import { localApi, type AllowedCommand, type AllowedDomain, type Ask, type Machine, type Me } from "@/lib/local-runs";
+import { teamAllowsOnly, whyAllowed, firstWordRefusal } from "@/lib/run-rules";
 import { Code } from "@/components/settings/code";
+import { Select } from "@/components/select";
 import { Pill } from "./parts";
 
 function askLine(a: Ask): { verb: string; what: string } {
@@ -148,8 +150,16 @@ export function WhatRunsCanDo({ me, machine: m, onChanged }: { me: Me; machine: 
   const { toast } = useToast();
   const [asks, setAsks] = useState<Ask[]>([]);
   const [busy, setBusy] = useState(false);
+  const [team, setTeam] = useState<string[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [addRepo, setAddRepo] = useState("");
+  const [addShape, setAddShape] = useState("");
   useEffect(() => {
     localApi.myAsks().then(setAsks).catch(() => setAsks([]));
+    localApi
+      .policy()
+      .then((p) => setTeam((p.allowable_commands ?? []).map((a) => a.shape)))
+      .catch(() => setTeam([]));
   }, []);
   const commands = (me.settings.allowed_commands?.[m.device_id] ?? []).filter((c) => c.on);
   const domains = (me.settings.allowed_domains?.[m.device_id] ?? []).filter((d) => d.on);
@@ -158,6 +168,8 @@ export function WhatRunsCanDo({ me, machine: m, onChanged }: { me: Me; machine: 
   const defaults = (m.suggestions ?? []).filter((s) => s.default);
   const suggestions = (m.suggestions ?? []).filter((s) => !s.default && !have.has(`${s.repo} ${s.shape}`));
   const repos = Array.from(new Set([...commands.map((c) => c.repo), ...domains.map((d) => d.repo), ...suggestions.map((s) => s.repo), ...defaults.map((s) => s.repo)])).sort();
+  const machineRepos = Array.from(new Set([...m.repos.map((r) => r.repo), ...me.settings.repos, ...repos])).sort();
+  const narrowed = teamAllowsOnly(team);
   const mineAsks = asks.filter((a) => a.device_id === m.device_id).slice(0, 5);
 
   const save = async (next: { commands?: AllowedCommand[]; domains?: AllowedDomain[] }, said: string) => {
@@ -190,6 +202,22 @@ export function WhatRunsCanDo({ me, machine: m, onChanged }: { me: Me; machine: 
       block ? `Runs won't run ${shape.replace(/ \*$/, "")}` : `${shape.replace(/ \*$/, "")} allowed again`,
     );
   };
+  const add = () => {
+    const shape = addShape.trim().replace(/\s+/g, " ");
+    const repo = addRepo || machineRepos[0] || "";
+    const refused = firstWordRefusal(shape);
+    if (!shape || !repo) return;
+    if (refused) {
+      toast(refused, "error");
+      return;
+    }
+    const day = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const rest = all.filter((c) => !(c.repo === repo && c.shape === shape));
+    void save({ commands: [...rest, { shape, repo, note: `You added it on ${day}`, on: true }] }, `${shape} allowed in ${repo}`).then(() => {
+      setAddShape("");
+      setAdding(false);
+    });
+  };
   const confirm = (repo: string) => {
     const add = suggestions.filter((s) => s.repo === repo).map((s) => ({ shape: s.shape, repo: s.repo, note: `From ${s.from}`, on: true }));
     return save({ commands: [...all.filter((c) => !add.some((a) => a.repo === c.repo && a.shape === c.shape)), ...add] }, `${add.length === 1 ? "1 command" : `${add.length} commands`} allowed in ${repo}`);
@@ -200,8 +228,13 @@ export function WhatRunsCanDo({ me, machine: m, onChanged }: { me: Me; machine: 
       <div className="border-b border-line px-4 py-3">
         <h2 id="can-do-h" className="text-sm font-semibold text-fg">What runs can do in each repo</h2>
         <p className="mt-0.5 text-xs text-fg-muted">
-          Runs build, test, lint and format with the repo&rsquo;s own tools and scripts, in a sandbox that keeps writes in its own copy. Anything else, they ask you first.
+          Runs build, test, lint and format with the repo&rsquo;s own tools and scripts, in a sandbox that keeps writes in its own copy. Anything else, they ask you first, and <span className="font-medium text-fg-secondary">Always in this repo</span> adds it here.
         </p>
+        {narrowed && (
+          <p className="mt-1.5 text-xs text-fg-secondary" data-testid="can-do-team-narrows">
+            {narrowed.charAt(0).toUpperCase() + narrowed.slice(1)} for good; anything else runs ask about each time.
+          </p>
+        )}
       </div>
 
       {repos.length === 0 ? (
@@ -229,6 +262,9 @@ export function WhatRunsCanDo({ me, machine: m, onChanged }: { me: Me; machine: 
                           <span className="min-w-0">
                             <span className="mr-2 text-xs text-fg-muted">{r.kind === "command" ? "Runs" : "Reaches"}</span>
                             <Code>{label}</Code>
+                            <span className="block text-xs text-fg-muted" data-testid="can-do-why">
+                              {whyAllowed(r.item.note, r.kind === "command" ? team : [], r.kind === "command" ? r.item.shape : "")}
+                            </span>
                           </span>
                           <button type="button" className={`${linkButton} shrink-0`} disabled={busy} onClick={() => void remove(r)} aria-label={`Remove ${label}`}>
                             Remove
@@ -281,6 +317,44 @@ export function WhatRunsCanDo({ me, machine: m, onChanged }: { me: Me; machine: 
         </ul>
       )}
 
+      <div className="border-t border-line px-4 py-2.5" data-testid="can-do-add">
+        {!adding ? (
+          <button type="button" className={linkButton} onClick={() => setAdding(true)} disabled={busy || machineRepos.length === 0}>
+            Add a command
+          </button>
+        ) : (
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              add();
+            }}
+          >
+            <div className="flex min-w-0 flex-col gap-1 text-xs text-fg-muted">
+              <span id="can-do-add-repo-l">Repo</span>
+              <Select id="can-do-add-repo" aria-labelledby="can-do-add-repo-l" value={addRepo || machineRepos[0] || ""} onChange={(v) => setAddRepo(v)} options={machineRepos.map((r) => ({ value: r, label: r }))} />
+            </div>
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-fg-muted">
+              Command
+              <input
+                className="h-8 min-w-0 rounded-md border border-line bg-control px-2 text-sm text-fg"
+                placeholder="make test-integration *"
+                value={addShape}
+                onChange={(e) => setAddShape(e.target.value)}
+                data-testid="can-do-add-shape"
+                autoFocus
+              />
+            </label>
+            <button type="submit" className={buttonClass("secondary", "sm")} disabled={busy || !addShape.trim()} data-testid="can-do-add-save">
+              Allow
+            </button>
+            <button type="button" className={linkButton} onClick={() => setAdding(false)}>
+              Cancel
+            </button>
+          </form>
+        )}
+      </div>
+
       {mineAsks.length > 0 && (
         <div className="border-t border-line">
           <h3 className="px-4 pt-3 text-xs font-medium text-fg-secondary">Recent asks</h3>
@@ -292,7 +366,7 @@ export function WhatRunsCanDo({ me, machine: m, onChanged }: { me: Me; machine: 
         </div>
       )}
       <p className="border-t border-line px-4 py-2.5 text-xs text-fg-muted">
-        Never asked about, never allowed: credentials and <Code>.env</Code> files, pushes, <Code>curl</Code>, <Code>sudo</Code> and containers.
+        Never allowed: cloud logins, <Code>kubectl</Code>, production databases, GitHub tokens, <Code>.env</Code> files, pushes, <Code>curl</Code> and <Code>sudo</Code>.
       </p>
     </section>
   );

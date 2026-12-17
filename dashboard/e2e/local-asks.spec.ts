@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { ask, iso, machine, me, mockLocal, runDetail, RUN_STATES } from "./local-runs-mock";
+import { ask, iso, machine, me, mockLocal, policy, runDetail, RUN_STATES } from "./local-runs-mock";
 
 // Permission asks: the run page asks the person, Your machine lists what
 // runs can do in each repo. Pictures at 1440 and 390, light and dark, when
@@ -18,8 +18,8 @@ function withRules() {
   return me({
     settings: {
       ...(base.settings as Record<string, unknown>),
-      allowed_commands: { dev_mac: [{ shape: "just check *", repo: "acme/web", note: "Allowed from ACME-399", on: true }] },
-      allowed_domains: { dev_mac: [{ host: "api.staging.acme.dev", repo: "acme/api", note: "Allowed from ACME-405", on: true }] },
+      allowed_commands: { dev_mac: [{ shape: "just check *", repo: "acme/web", note: "You said Always on Dec 16, from ACME-399", on: true }] },
+      allowed_domains: { dev_mac: [{ host: "api.staging.acme.dev", repo: "acme/api", note: "You said Always on Dec 15, from ACME-405", on: true }] },
     },
     machines: [machine({ suggestions: [
       { repo: "acme/web", shape: "pnpm run test:e2e *", from: "package.json", default: true },
@@ -112,6 +112,52 @@ test("your machine lists what runs can do, removes a rule and confirms suggestio
   }).toBe(0);
 });
 
+test("with no team list, every rule says why it is there and nothing is narrowed", async ({ page }) => {
+  await mockLocal(page, { me: withRules(), policy: policy({ allowable_commands: [] }) });
+  await page.goto("/machine");
+  const card = page.getByTestId("what-runs-can-do");
+  await expect(card.getByTestId("can-do-team-narrows")).toHaveCount(0);
+  await expect(card.getByTestId("can-do-rule").filter({ hasText: "just check *" })).toContainText("You said Always on Dec 16, from ACME-399");
+  await expect(card.getByTestId("can-do-default").filter({ hasText: "pnpm run test:e2e" })).toContainText("From package.json");
+  // One short line about what's never allowed, no warning box.
+  await expect(card).toContainText("Never allowed: cloud logins, kubectl, production databases, GitHub tokens");
+});
+
+test("a team list only narrows, and says so", async ({ page }) => {
+  await mockLocal(page, { me: withRules(), policy: policy({ allowable_commands: [{ shape: "make test *", repo: "*", note: "" }] }) });
+  await page.goto("/machine");
+  const card = page.getByTestId("what-runs-can-do");
+  await expect(card.getByTestId("can-do-team-narrows")).toContainText("Your team allows only `make test *`");
+  await expect(card.getByTestId("can-do-rule").filter({ hasText: "just check *" })).toContainText("Your team's list leaves this out");
+});
+
+test("add a command for a repo, and a word runs never get is refused before saving", async ({ page }) => {
+  const db = await mockLocal(page, { me: withRules(), policy: policy({ allowable_commands: [] }) });
+  await page.goto("/machine");
+  const card = page.getByTestId("what-runs-can-do");
+  await card.getByRole("button", { name: "Add a command" }).click();
+  await card.getByTestId("can-do-add-shape").fill("kubectl get pods");
+  await card.getByTestId("can-do-add-save").click();
+  await expect(page.getByText("starts with `kubectl`, which runs never get")).toBeVisible();
+  expect(db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings")).toHaveLength(0);
+  await card.getByTestId("can-do-add-shape").fill("make test-integration *");
+  await card.getByTestId("can-do-add-save").click();
+  await expect.poll(() => {
+    const put = db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").pop();
+    const cmds = (put?.body as { allowed_commands?: Record<string, { shape: string; note: string; on: boolean }[]> })?.allowed_commands?.dev_mac ?? [];
+    const added = cmds.find((c) => c.shape === "make test-integration *");
+    return added ? `${added.on} ${added.note.startsWith("You added it on")}` : "";
+  }).toBe("true true");
+});
+
+test("the old command toggle card is gone from the machine's settings", async ({ page }) => {
+  await mockLocal(page, { me: withRules(), policy: policy({ allowable_commands: [] }) });
+  await page.goto("/machine/settings");
+  await expect(page.getByTestId("machine-settings-page")).toBeVisible();
+  await expect(page.getByText("Commands I allow on this machine")).toHaveCount(0);
+  await expect(page.getByText("Your own commands")).toHaveCount(0);
+});
+
 test("your machine with nothing added says what runs already do", async ({ page }) => {
   await mockLocal(page, { me: me({ machines: [machine()] }) });
   await page.goto("/machine");
@@ -126,7 +172,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ colorScheme: scheme });
       const s = RUN_STATES["r05-running"];
-      await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: withRules(), asks: ASKS.map((a) => ({ ...a })) });
+      await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: withRules(), asks: ASKS.map((a) => ({ ...a })), policy: policy({ allowable_commands: [] }) });
       await page.goto("/runs/detail?id=run_412");
       await expect(page.getByTestId("run-asks")).toBeVisible();
       await theme(page, scheme);
