@@ -1127,6 +1127,17 @@ export interface StateCounts {
 }
 
 /** Switch the tracker. Nothing is deleted. */
+export interface EpicSync {
+  /** `link` (sync with `epic`: its child issues join as items), `unlink` (stop syncing; both sides keep what they have), `sync_now` (read the epic and every child now), or `keep` (settle `conflict` with `keep`). */
+  action: string;
+  /** With `keep`: the conflict's id, or `item:<item id>` for every open conflict of one item. */
+  conflict?: string;
+  /** With `link`: the epic's key. */
+  epic?: string;
+  /** With `keep`: `jira` or `coderhelm`. */
+  keep?: string;
+}
+
 export interface SwitchTracker {
   /** Make closed tickets for merged items, for the record. */
   include_merged?: boolean;
@@ -1135,13 +1146,48 @@ export interface SwitchTracker {
 }
 
 /** The tracker's sync, for the rail. */
+export interface SyncConflict {
+  /** Who changed it in Jira, when the event said. */
+  by?: string;
+  /** When it was seen (RFC 3339). */
+  at: string;
+  /** CoderHelm's value, in words. */
+  coderhelm: string;
+  /** `summary`, `description`, `assignee`, `status`, `epic`, `link`, `epic_status`. */
+  field: string;
+  /** Id, for the keep call. */
+  id: string;
+  /** The item, or empty for the epic itself. */
+  item_id?: string;
+  /** Jira's value, in words. */
+  jira: string;
+  /** The side whose value stands now: `jira`, `coderhelm`, or empty while it waits for a person (a running item, or "Ask each time"). */
+  kept?: string;
+  /** The ticket key. */
+  key: string;
+}
+
 export interface SyncState {
+  /** Child issues of the epic at the last read (sub-tasks not counted). */
+  children?: number;
+  /** Fields both sides changed since they last matched. A field's owner wins at once (`kept`), and a person may keep the other side's value. */
+  conflicts?: SyncConflict[];
+  /** The epic's status as last read ("In Progress"). */
+  epic_status?: string;
+  /** The epic's own summary as last read. */
+  epic_title?: string;
   /** "Last change from Jira 12 min ago: Sam moved KEY-123 to Sprint 49." */
   last_change?: string;
+  /** When the epic and its children were last read whole (RFC 3339). */
+  last_synced_at?: string;
+  /** `two_way` (Jira and CoderHelm both write), `one_way` (CoderHelm writes to Jira but can't read the epic: `reason` says why), or empty when the voyage isn't synced with an epic. */
+  mode?: string;
   /** The epic or parent issue: key and link. */
   parent_key?: string;
   /** Parent url. */
   parent_url?: string;
+  /** Why the sync is one-way or failing, or what it left out, in words. */
+  reason?: string;
   /** `in_sync`, `conflict`, `failing`, `off`. */
   status: string;
 }
@@ -1526,6 +1572,9 @@ export const voyagesApi = {
   /** Accept or decline items given to you */
   answerVoyageAssignment: (voyageId: string, body: Answers) =>
     request<Answered>(`/api/voyages/${encodeURIComponent(voyageId)}/assignment`, { method: "POST", body: JSON.stringify(body) }),
+  /** Sync with a Jira epic, sync now, or settle a conflict */
+  syncVoyageEpic: (voyageId: string, body: EpicSync) =>
+    request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/epic-sync`, { method: "POST", body: JSON.stringify(body) }),
   /** Switch where tickets live */
   switchVoyageTracker: (voyageId: string, body: SwitchTracker) =>
     request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/tracker`, { method: "POST", body: JSON.stringify(body) }),

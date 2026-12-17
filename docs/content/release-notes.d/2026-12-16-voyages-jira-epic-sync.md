@@ -1,0 +1,10 @@
+---
+date: 2026-12-16
+title: Voyages sync with a Jira epic, both ways
+---
+
+- **Sync a voyage with a Jira epic.** Under a voyage's **Settings**, **Jira epic**: the epic's issues become the voyage's items, in rank order, with their **Blocks** links, assignees, story points and statuses. An epic syncs with one voyage. See [Voyages](https://docs.coderhelm.com/getting-started/voyages/#synced-with-a-jira-epic).
+- **Changes on either side follow.** Issues added to the epic are proposed, issues moved out leave, renames, reassignments, rank and estimates follow Jira, and a status moved by hand closes or reopens an item that isn't running. A change to a running item never happens under its run: the voyage asks.
+- **CoderHelm moves the Jira issue as the run goes**, to in progress, in review and done, along your workflow, and says so on the issue when the workflow has no move it can take.
+- **Keep Jira's or Keep CoderHelm's now applies the choice.** Before, a clash's choice was only logged. The voyage's **Jira** card shows each clash with both values, when the epic was last read, why it can't be read, and **Sync now**.
+- Every sync change is in the voyage's decisions log, with who made it and where. The Jira app update needs no new permissions, so Jira installs it on its own.

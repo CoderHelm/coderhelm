@@ -13,7 +13,7 @@ import { PauseIcon, PlayIcon } from "@/components/icons";
 import { buttonClass, secondaryButton } from "@/components/ui";
 import { errorStatus } from "@/lib/api";
 import { tokenCount } from "@/lib/token-count";
-import { voyagesApi, type EditOp, type NeedsYou, type QuestionOption, type Settings, type Tracker, type Voyage } from "@/lib/voyages";
+import { voyagesApi, type EditOp, type EpicSync, type NeedsYou, type QuestionOption, type Settings, type Tracker, type Voyage } from "@/lib/voyages";
 import { HealthPill } from "../parts";
 import { MadeFromPlanLine } from "../from-plan";
 import { ForecastCard, Lanes, Milestones, NeedsYouSection, NotMergedYet, Rail, SinceYesterday } from "./overview";
@@ -23,6 +23,7 @@ import { ScopeReview, type ScopeChoice } from "./scope-review";
 import { RiskList } from "../risks";
 import { SectionHeading, cardClass } from "@/components/page";
 import { SettingsTab } from "./settings-tab";
+import { EpicSyncCard } from "./epic-sync";
 import { DecisionsTab, ItemsTab, OrderTab, SpecTab } from "./tabs";
 import { onDay, voyagePageHref } from "./words";
 
@@ -170,6 +171,11 @@ function VoyageDetail() {
     }
   };
   const saveSettings = (next: Settings, what: string) => run("settings", () => voyagesApi.updateVoyageSettings(v.id, next), `Saved: ${what}.`);
+  // On a phone the rail is hidden: the Jira card shows there only when it
+  // needs someone (a clash, a read that fails, one-way).
+  const phoneSync =
+    !!v.settings.tracker?.jira_epic && !!v.sync?.mode && v.sync.status !== "off" && ((v.sync.conflicts ?? []).length > 0 || v.sync.status === "failing" || v.sync.mode === "one_way");
+  const syncEpic = (body: EpicSync, done: string) => run("epic", () => voyagesApi.syncVoyageEpic(v.id, body), done);
   const switchTracker = (t: Tracker) => run("tracker", () => voyagesApi.switchVoyageTracker(v.id, { tracker: t }), "Saved. Nothing was deleted.");
 
   const paused = v.state === "paused";
@@ -336,12 +342,17 @@ function VoyageDetail() {
             <div className="max-md:hidden">
               <Milestones v={v} />
             </div>
+            {phoneSync && (
+              <div className="md:hidden">
+                <EpicSyncCard v={v} act={syncEpic} busy={busy} />
+              </div>
+            )}
             <div className="md:hidden">
               <NotMergedYet v={v} />
             </div>
           </div>
           <div className="max-md:hidden">
-            <Rail v={v} onReviewScope={() => setScopeOpen(true)} onEdit={editBreakdown} />
+            <Rail v={v} onReviewScope={() => setScopeOpen(true)} onEdit={editBreakdown} onSyncEpic={syncEpic} syncBusy={busy} />
           </div>
         </div>
       )}
@@ -350,7 +361,7 @@ function VoyageDetail() {
       {tab === "order" && <OrderTab v={v} />}
       {tab === "decisions" && <DecisionsTab v={v} />}
       {tab === "spec" && <SpecTab v={v} />}
-      {tab === "settings" && <SettingsTab v={v} save={saveSettings} onArchive={archive} onAbandon={abandon} onTracker={switchTracker} />}
+      {tab === "settings" && <SettingsTab v={v} save={saveSettings} onArchive={archive} onAbandon={abandon} onTracker={switchTracker} onSyncEpic={syncEpic} busy={busy} />}
 
       <ItemPanel v={v} itemId={itemId} onClose={closePanel} onAct={actOnItem} onEdit={editBreakdown} onVoyage={setV} />
       <ScopeReview v={v} open={scopeOpen} onOpenChange={setScopeOpen} onDecide={decideScope} />

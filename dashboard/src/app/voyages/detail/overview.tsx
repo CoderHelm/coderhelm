@@ -12,6 +12,7 @@ import { tokenShort } from "@/lib/token-count";
 import { ItemStatePill, PlusIcon, RunPlaceChip, StateBar, StateLegend, andList } from "../parts";
 import { BurnUp } from "./burnup";
 import { RiskList } from "../risks";
+import { EpicSyncCard, type SyncEpic } from "./epic-sync";
 import {
   PLAN_APPROVAL_WORDS,
   PR_MODE_WORDS,
@@ -573,7 +574,19 @@ function whoLine(lane: Lane, v: Voyage): string {
   return parts.join(" · ") || "Free";
 }
 
-export function Rail({ v, onReviewScope, onEdit }: { v: Voyage; onReviewScope?: () => void; onEdit?: (ops: EditOp[]) => Promise<boolean> }) {
+export function Rail({
+  v,
+  onReviewScope,
+  onEdit,
+  onSyncEpic,
+  syncBusy = null,
+}: {
+  v: Voyage;
+  onReviewScope?: () => void;
+  onEdit?: (ops: EditOp[]) => Promise<boolean>;
+  onSyncEpic?: SyncEpic;
+  syncBusy?: string | null;
+}) {
   const s = v.settings;
   const lanes = v.lanes ?? [];
   const items = v.items ?? [];
@@ -640,7 +653,9 @@ export function Rail({ v, onReviewScope, onEdit }: { v: Voyage; onReviewScope?: 
           <RiskList v={v} live onEdit={onEdit} />
         </RailCard>
       )}
-      {v.sync && v.sync.status !== "off" && (tracker?.jira || tracker?.github) && (
+      {v.sync && v.sync.status !== "off" && tracker?.jira && tracker.jira_epic && v.sync.mode ? (
+        <EpicSyncCard v={v} act={onSyncEpic} busy={syncBusy} />
+      ) : v.sync && v.sync.status !== "off" && (tracker?.jira || tracker?.github) && (
         <RailCard title={tracker?.jira ? "Jira" : "GitHub"} testId="rail-sync">
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-fg">
             {v.sync.status === "in_sync" ? (

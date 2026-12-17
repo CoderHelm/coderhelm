@@ -53,7 +53,8 @@ test.describe("the voyage page on a desktop", () => {
     await expect(page.locator('#milestones [data-testid="item-row"][data-key="ACME-522"]')).toContainText("Waits on 2");
     await expect(page.getByTestId("rail-who")).toContainText("1 slot is free; the next item waits on an order rule.");
     await expect(page.getByTestId("rail-tokens")).toHaveText("2.1M of 4M budget");
-    await expect(page.getByTestId("rail-sync")).toContainText("In sync with Jira epic ACME-511");
+    await expect(page.getByTestId("rail-sync")).toContainText("Synced with ACME-511");
+    await expect(page.getByTestId("rail-sync")).toContainText("Two-way · 12 child issues · read 3 min ago");
     await expect(page.getByTestId("rail-decisions")).toContainText("All 9");
     // Tokens, never dollars, on the voyage page.
     await expect(page.locator("main")).not.toContainText("$");
