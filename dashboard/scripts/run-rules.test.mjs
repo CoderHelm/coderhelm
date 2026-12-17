@@ -6,7 +6,7 @@ import { firstWordRefusal, teamAllowsOnly, whyAllowed } from "../src/lib/run-rul
 
 test("an empty team list narrows nothing", () => {
   assert.equal(teamAllowsOnly([]), "");
-  assert.equal(whyAllowed("You said Always on Dec 16, from SHOP-412", [], "pnpm test:e2e"), "You said Always on Dec 16, from SHOP-412");
+  assert.equal(whyAllowed("You said Always on Dec 16, from ACME-412", [], "pnpm test:e2e"), "You said Always on Dec 16, from ACME-412");
 });
 
 test("a team list narrows, and says so", () => {
@@ -19,7 +19,7 @@ test("a team list narrows, and says so", () => {
 
 test("every rule says why it is there", () => {
   assert.equal(whyAllowed("", [], "make lint"), "You allowed it");
-  assert.equal(whyAllowed("Allowed from SHOP-412", [], "make lint"), "You said Always, from SHOP-412");
+  assert.equal(whyAllowed("Allowed from ACME-412", [], "make lint"), "You said Always, from ACME-412");
   assert.equal(whyAllowed("From package.json", [], "pnpm run lint *"), "From package.json");
 });
 
