@@ -34,7 +34,8 @@ export const DollarIcon = () => <svg {...s}><line x1="12" y1="1" x2="12" y2="23"
 export const TargetIcon = () => <svg {...s}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg>;
 
 /** A flag on a pole: Voyages, bigger pieces of work CoderHelm runs from an idea or a spec. */
-export const FlagIcon = () => <svg {...s}><path d="M5 21V4" /><path d="M5 4h12l-2.5 4.5L17 13H5" /></svg>;
+/** A sailboat: a voyage, a bigger piece of work sailed in order. */
+export const VoyageIcon = () => <svg {...s}><path d="M12 3v13" /><path d="M12 4.5 18 15h-6" /><path d="M12 8 7 15h5" /><path d="M3.5 18h17l-1.8 2.5H5.3z" /></svg>;
 
 /** A compass: Navigator, the order of the sprint's work and where each ticket is headed. */
 export const NavigatorIcon = () => <svg {...s}><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>;

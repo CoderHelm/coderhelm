@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ComposeIcon, FlagIcon, TemplateIcon } from "@/components/icons";
+import { ComposeIcon, VoyageIcon, TemplateIcon } from "@/components/icons";
 import { Section } from "@/components/page";
 import { buttonClass, focusRing } from "@/components/ui";
 import type { VoyageTemplate } from "@/lib/voyages";
@@ -37,7 +37,7 @@ export function FirstVoyage({ templates, canStart }: { templates: VoyageTemplate
       <div className="mt-6 rounded-lg border border-line bg-surface" data-testid="first-voyage">
         <div className="flex flex-col items-center px-6 py-12 text-center">
           <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-inset text-fg-muted [&_svg]:h-5 [&_svg]:w-5">
-            <FlagIcon />
+            <VoyageIcon />
           </span>
           <h2 className="mt-4 text-xl font-semibold text-fg-strong">Start your first voyage</h2>
           <p className="mt-2 max-w-md text-sm text-fg-muted">
