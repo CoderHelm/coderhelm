@@ -257,7 +257,7 @@ On a Mac, notifications come from a small CoderHelm app installed with the runne
 
 ## What a run can reach, and what never leaves CoderHelm
 
-A run on your machine works in **its own copy** of the repo, never your checkout, so your uncommitted files stay exactly as they are. Claude Code runs it with a fixed safety profile built into the runner, in Claude Code's sandbox. Your team can narrow the profile, never widen it:
+A run on your machine works in **its own copy** of the repo, never your checkout: a new git worktree of your clone, or CoderHelm's own clone (see [How your repo runs on your machine](#how-your-repo-runs-on-your-machine)), so your branch and uncommitted files stay exactly as they are. Claude Code runs it with a fixed safety profile built into the runner, in Claude Code's sandbox. Your team can narrow the profile, never widen it:
 
 - It reaches only package registries, GitHub for reading, and the hosts your team adds. It can't use `curl`, `wget`, `gh`, `ssh` or `sudo`.
 - It can't read outside its copy, or read your SSH, AWS or `.env` files. Your app's own commands can still load a `.env` file your setup brings into the copy; Claude can't open or print it.
@@ -394,9 +394,41 @@ What you can turn on:
 - **Hosts on your company network**, only the ones your team lists.
 - **Your auto memory**, read only, when your team allows it. Off by default.
 
-**Never used, whatever you turn on:** your hooks, your shell profile, `.env` files, and cloud or GitHub credentials. Hooks and plugins run outside Claude's sandbox and credentials are your whole access, so a run steered by ticket text must never reach them.
+**Never used, whatever you turn on:** your Claude hooks, and cloud or GitHub credentials. Hooks and plugins run outside Claude's sandbox and credentials are your whole access, so a run steered by ticket text must never reach them. Your shell's toolchain and your repo's local files, such as `.env`, are set per repo in [How your repo runs on your machine](#how-your-repo-runs-on-your-machine), and Claude still never reads those files.
 
 Your choices are per machine and per repo: a run on your other machine uses that machine's choices. A run that used your setup says so on its page (**From Dana's setup**) and in the pull request, by name only, never the contents. CoderHelm's reviewer and any later round in the cloud are told what they don't have, so they don't try to repeat it. If an item changed since you turned it on, the run uses it only if it passes the check again, and the run page says so. Turning an item off takes effect at the next round.
+
+## How your repo runs on your machine
+
+Your project works on your laptop because of things a fresh copy doesn't have: the folder you cloned it into, gitignored files like `.env.local`, your Node or Python version, the setup you ran once. **How this repo runs on your Mac**, in the machine's settings, gives runs of each repo the same, per machine. The runner fills it in from what it finds; you check it and save. Until you save, runs use CoderHelm's own copy, as before.
+
+![How this repo runs on your Mac: your clone at ~/code/web, the local files brought along, the setup command, the checks, the working folder, your login shell and a free port, each filled in from what the runner found](/images/local-runs/your-repo-here.png)
+
+- **Works in.** The runner finds your clone by its GitHub address, in the usual code folders of your home folder. A run works in a new git worktree of it, at the base branch as it is on GitHub, outside your folder. It shares your clone's history, LFS files and git settings, so nothing downloads twice; your branch, your uncommitted changes and your files are never touched. If the clone moved, went, or points at another repo now, the run uses CoderHelm's own copy and says why. Choose **CoderHelm's own copy** to keep runs away from your clone altogether.
+- **Local files brought along.** The gitignored files the app needs: `.env` files, local config, certificates, a repo `.npmrc`, and anything your repo's `.worktreeinclude` lists. They are copied, never linked, into the run's copy before Claude starts. Only their names reach CoderHelm, never their contents. Claude can't read or change them; the app's own commands, which the runner runs, can. They are never uploaded, even if a commit adds them. Virtualenvs and caches that remember their folder are left out: setup makes them again.
+- **Setup.** One command the runner runs in the run's copy before Claude starts, as you, with your shell: `pnpm install`, `uv sync`, `bundle install` or your repo's `make setup`. It is filled in from your lockfiles, `Makefile`, `.devcontainer/devcontainer.json` or `conductor.json`. Because it runs as you, it reaches your private registries, git dependencies over SSH and submodules the way your terminal does. It runs only if it is also one of your allowed commands for the repo and your team's list allows it; the page says when it's waiting for your team.
+- **Checks.** The repo's test, lint and type check commands, and its git hooks (husky, lefthook or pre-commit) when it has them. They are saved to your allowed commands for the machine, so they pass the same team rules as every other command. A run uses them to check its own work; your hooks run there, in the sandbox, while Claude's own commits skip them.
+- **Working folder.** In a monorepo, the package runs work in. Checks run from there; setup runs at the root.
+- **Use my login shell.** The runner reads your shell the way your terminal starts it, in the repo's folder: mise, asdf, nvm, volta, pyenv, rbenv, Homebrew and direnv all apply. Only PATH and your version managers' folders reach Claude and the checks; nothing else of your environment does. If your shell doesn't answer in 15 seconds the run uses the runner's own PATH and says so.
+- **Its own port.** Runs check against services already running on your machine, such as your local database. A server a run starts gets a free port in `PORT` (or the name you choose), so it never meets your dev server. To give a run its own database instead, use [Local services](#local-services).
+
+**Commits and identity.** Commits made on your machine are working copies only: they are never signed and never pushed from your laptop. CoderHelm writes the pull request's commits again with you as the author and its GitHub app as the committer, so GitHub shows them as verified without your signing key. Your SSH agent, 1Password, gpg and git credentials are never used for a run's commits.
+
+**What can't come along.** Your cloud sign-ins (`~/.aws`, `gcloud`, `kubectl`) stay unreadable to runs; use your team's data sources and infra tools through CoderHelm instead. Files encrypted with sops stay encrypted. git-crypt and transcrypt files open only in a worktree of your clone, where your key already is. On a Mac, a repo with two file names that differ only by case keeps one of each pair, and the page says so.
+
+**Clones in Documents, Desktop or Downloads.** macOS asks before a background app reads these folders, so the runner doesn't look there by itself. Run `coderhelm project scan` in your terminal to find clones there too; the first run in one asks you to allow CoderHelm.
+
+**Disk.** A run's copy is removed when the round ends. Copies older than a day that no run holds are removed every hour, and `coderhelm project clean` removes them now. The page shows how many copies there are and the space they and CoderHelm's own clones use.
+
+The same from a terminal:
+
+| Command | What it does |
+| --- | --- |
+| `coderhelm project` | How each repo runs here: the clone, local files, setup, checks, working folder, shell and ports. `coderhelm project show acme/web` for one. |
+| `coderhelm project scan` | Looks for your clones, in Documents, Desktop and Downloads too. |
+| `coderhelm project link acme/web ~/code/web` | Uses this clone for the repo. |
+| `coderhelm project use acme/web` | Saves what was found, changed by `--clone`, `--own-copy`, `--bring FILE`, `--setup CMD`, `--no-setup`, `--check CMD`, `--workdir DIR`, `--shell login` or `runner`, `--port-var NAME` and `--no-port`. |
+| `coderhelm project clean` | Removes run copies older than a day that no run holds. |
 
 ## Local services
 
@@ -532,6 +564,7 @@ Other commands:
 | `coderhelm watch` | Every run on this machine, live. |
 | `coderhelm logs` | Shows the runner's own log. It holds no code and no Claude session. |
 | `coderhelm data add` | Adds your own dev database for runs on this machine. See [Your own dev database](#your-own-dev-database-on-your-machine). |
+| `coderhelm project` | How each repo runs on this machine, and `scan`, `link`, `use` and `clean` to change it. See [How your repo runs on your machine](#how-your-repo-runs-on-your-machine). |
 | `coderhelm claude-login` | Signs Claude in for CoderHelm runs, apart from your own Claude settings, or switches the account they use. |
 | `coderhelm update` | Updates the runner now; `--rollback` goes back to the version before. |
 | `coderhelm uninstall` | Disconnects this machine and deletes its repo copies, CoderHelm's Claude folder and the runner. |

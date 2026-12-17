@@ -73,6 +73,8 @@ export interface Machine {
   docker?: DockerFound;
   /** What of the person's own Claude setup this machine has (theirs only; names and descriptions). */
   setup?: SetupInventory | null;
+  /** "How this repo runs on your machine": what the runner found of each repo here (theirs only; names, never contents). */
+  projects?: import("./projects").ProjectInventory | null;
   /** Rules the runner suggests for the picked repos, to confirm (theirs only). */
   suggestions?: Suggestion[];
   /** What the runner noticed that can stop an unattended run (proxy, CA, MDM, macOS dialogs), with what to do. Theirs only. */
@@ -182,6 +184,8 @@ export interface PersonSettings {
   local_review?: boolean;
   /** "Use my setup": device_id, then repo, to what runs may use. */
   setup?: Record<string, Record<string, RepoSetup>>;
+  /** "How this repo runs on your machine": device_id, then repo, to the person's confirmed choices. */
+  projects?: Record<string, Record<string, import("./projects").RepoProject>>;
   /** "Keep this Mac awake while a run is going" (plugged in only); on unless turned off. */
   keep_awake?: boolean;
   /** Claude runs at a lower CPU priority so the person's own work stays quick; on unless turned off. */
@@ -421,6 +425,7 @@ export type ProgressEvent = { seq: number; at: string } & (
   | { kind: "stall"; minutes: number }
   | { kind: "waiting"; questions: number }
   | { kind: "services"; used: ServicesUsed }
+  | { kind: "project"; used: import("./projects").ProjectUsed }
 );
 
 export interface GateNote {

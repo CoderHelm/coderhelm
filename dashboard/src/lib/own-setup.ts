@@ -48,6 +48,8 @@ export interface SetupUsed {
   auto_memory: boolean;
   toolchain_install: boolean;
   dropped: { item: string; why: string }[];
+  /** How the round used the person's own project: which copy, local files (names), setup, shell, port. */
+  project?: import("./projects").ProjectUsed | null;
 }
 
 export type SetupKind = "skills" | "agents" | "mcp" | "claude_md" | "toolchains" | "memory";
