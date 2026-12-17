@@ -25,6 +25,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type FollowAction, type FollowView, type Me, type Where } from "@/lib/local-runs";
 import { detailFrom, localRunView, offWords, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
 import { SideDeviations } from "@/components/local/deviations";
+import { RunAsks } from "@/components/local/run-asks";
 
 const POLL_MS = 5000;
 
@@ -727,6 +728,7 @@ export function LocalOverview({ detail: d, top, files, bottom, onChanged }: { de
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <Stages stages={v.stages} why={v.whyHere} />
+          {d.machine && <RunAsks runId={d.run_id} first={d.assignee.first} />}
           {d.local_review && <LocalReviewPanel review={d.local_review} machine={d.machine?.name ?? `${d.assignee.first}'s machine`} first={d.assignee.first} />}
           {v.progress && (
             <div className="min-w-0 max-sm:order-first">

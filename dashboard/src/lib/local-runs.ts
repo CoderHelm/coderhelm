@@ -73,9 +73,55 @@ export interface Machine {
   docker?: DockerFound;
   /** What of the person's own Claude setup this machine has (theirs only; names and descriptions). */
   setup?: SetupInventory | null;
+  /** Rules the runner suggests for the picked repos, to confirm (theirs only). */
+  suggestions?: Suggestion[];
   /** What the runner noticed that can stop an unattended run (proxy, CA, MDM, macOS dialogs), with what to do. Theirs only. */
   notes?: MachineNote[];
 }
+
+/** A rule the runner suggests before the first run in a repo (`runner_api::asks::Suggestion`). */
+export interface Suggestion {
+  repo: string;
+  shape: string;
+  /** package.json, Makefile, your Claude settings, the repository's Claude settings. */
+  from: string;
+  /** The repo's own script or target: runs have it by default; the person may remove it. */
+  default?: boolean;
+}
+
+/** A host the person lets runs reach on one machine, for one repo (`runner_api::asks::AllowedDomain`). */
+export interface AllowedDomain {
+  host: string;
+  repo: string;
+  note: string;
+  on: boolean;
+}
+
+export type AskKind = "command" | "domain";
+export type AskAnswer = "pending" | "once" | "always" | "deny" | "expired";
+
+/** A run asking the person for something its rules don't allow (`runner_api::asks::Ask`). */
+export interface Ask {
+  ask_id: string;
+  run_id: string;
+  ticket_key: string;
+  repo: string;
+  device_id: string;
+  machine_name: string;
+  round: number;
+  kind: AskKind;
+  subject: string;
+  /** Learned from a host the sandbox refused: the run went on; the answer is for later runs. */
+  learned?: boolean;
+  can_always: boolean;
+  asked_at: string;
+  deadline: string;
+  answer: AskAnswer;
+  answered_at?: string;
+  answered_in?: string;
+  note?: string;
+}
+
 
 export type MachineNoteKind =
   | "proxy_not_set_up"
@@ -122,6 +168,8 @@ export interface PersonSettings {
   machine_offline?: Record<string, Fallback>;
   /** commands the person allows on each machine (device_id to commands). */
   allowed_commands?: Record<string, AllowedCommand[]>;
+  /** hosts the person lets runs reach on each machine (device_id to hosts), per repo. */
+  allowed_domains?: Record<string, AllowedDomain[]>;
   /** which machine gets new tickets: the one used last, or these in order. */
   preferred_machine?: { pick: "last_used" } | { pick: "in_order"; order: string[] };
   /** "Docker and local services" on each machine (device_id to one choice per repo), clamped to the team's bounds. */
@@ -635,6 +683,12 @@ export const localApi = {
   notifyHealth: () => request<{ channels: ChannelHealth[] }>("/api/local-runs/notifications/health"),
   notifyTest: (channel: "desktop" | "push" | "email") =>
     request<{ sent: boolean; line: string }>("/api/local-runs/notifications/test", { method: "POST", body: JSON.stringify({ channel }) }),
+  /** A run's permission asks, newest first. */
+  runAsks: (runId: string) => request<{ asks: Ask[] }>(`/api/runs/${enc(runId)}/local/asks`).then((l) => (Array.isArray(l?.asks) ? l.asks : [])),
+  /** The person's recent asks across their runs, newest first. */
+  myAsks: () => request<{ asks: Ask[] }>("/api/local-runs/asks").then((l) => (Array.isArray(l?.asks) ? l.asks : [])),
+  answerAsk: (runId: string, askId: string, answer: "once" | "always" | "deny") =>
+    request<Ask>(`/api/runs/${enc(runId)}/local/asks/${enc(askId)}`, { method: "POST", body: JSON.stringify({ answer }) }),
   /** The bell's lines; null from a server without the inbox. */
   inbox: () => maybe(request<Inbox>("/api/local-runs/inbox").then(shaped<Inbox>((i) => Array.isArray(i.items)))),
   /** Marks lines read; none named marks them all. */

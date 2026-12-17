@@ -1,0 +1,147 @@
+import { test, expect, type Page } from "@playwright/test";
+import { ask, iso, machine, me, mockLocal, runDetail, RUN_STATES } from "./local-runs-mock";
+
+// Permission asks: the run page asks the person, Your machine lists what
+// runs can do in each repo. Pictures at 1440 and 390, light and dark, when
+// LOCAL_SHOTS_DIR is set. Invented data only.
+
+const DIR = process.env.LOCAL_SHOTS_DIR;
+
+const ASKS = [
+  ask({ ask_id: "01JASK0003", kind: "command", subject: "node scripts/check-prices.mjs --all", asked_at: iso(1), deadline: iso(-9) }),
+  ask({ learned: true, deadline: iso(-60 * 24 * 7) }),
+  ask({ ask_id: "01JASK0002", kind: "command", subject: "NODE_ENV=test pnpm test:e2e", can_always: false, asked_at: iso(9), answer: "once", answered_at: iso(8), answered_in: "dashboard", note: "Allowed once: this command can't be a rule." }),
+];
+
+function withRules() {
+  const base = me();
+  return me({
+    settings: {
+      ...(base.settings as Record<string, unknown>),
+      allowed_commands: { dev_mac: [{ shape: "just check *", repo: "acme/web", note: "Allowed from ACME-399", on: true }] },
+      allowed_domains: { dev_mac: [{ host: "api.staging.acme.dev", repo: "acme/api", note: "Allowed from ACME-405", on: true }] },
+    },
+    machines: [machine({ suggestions: [
+      { repo: "acme/web", shape: "pnpm run test:e2e *", from: "package.json", default: true },
+      { repo: "acme/web", shape: "pnpm run db:reset *", from: "package.json", default: true },
+      { repo: "acme/web", shape: "terraform plan *", from: "your Claude settings" },
+      { repo: "acme/web", shape: "just seed *", from: "the repository's Claude settings" },
+    ] })],
+  });
+}
+
+async function theme(page: Page, scheme: "light" | "dark") {
+  await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), scheme);
+}
+
+/** One card, on a screen tall enough that the sticky bars never cover it. */
+async function cardShot(page: Page, id: string, name: string, viewport: { width: number; height: number }) {
+  if (!DIR) return;
+  await page.setViewportSize({ width: viewport.width, height: 3200 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  await page.getByTestId(id).screenshot({ path: `${DIR}/${name}.png` });
+  await page.setViewportSize(viewport);
+}
+
+async function shot(page: Page, name: string) {
+  if (!DIR) return;
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${DIR}/${name}.png`, fullPage: true });
+}
+
+test("the run page asks, and an answer settles it", async ({ page }) => {
+  const s = RUN_STATES["r05-running"];
+  const db = await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: me(s.me ?? {}), asks: ASKS.map((a) => ({ ...a })) });
+  await page.goto("/runs/detail?id=run_412");
+  const card = page.getByTestId("run-asks");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Asking Dana");
+  await expect(card).toContainText("Claude couldn't reach npm.registry.acme.dev");
+  const rows = card.getByTestId("ask-row");
+  const command = rows.nth(0);
+  await expect(command).toHaveAttribute("data-answer", "pending");
+  await command.getByTestId("ask-once").click();
+  await expect(command).toHaveAttribute("data-answer", "once");
+  // A host the sandbox refused: no Allow once, the run already went on.
+  const host = rows.nth(1);
+  await expect(host.getByTestId("ask-once")).toHaveCount(0);
+  await host.getByTestId("ask-always").click();
+  await expect(host).toHaveAttribute("data-answer", "always");
+  // A command that can't be a rule was allowed once.
+  await expect(rows.nth(2)).toContainText("can't be a rule");
+  const call = db.calls.find((c) => c.method === "POST" && c.path === "/api/runs/run_412/local/asks/01JASK0001");
+  expect(call?.body).toEqual({ answer: "always" });
+});
+
+test("a run that asked nothing shows no asks card", async ({ page }) => {
+  const s = RUN_STATES["r05-running"];
+  await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: me(s.me ?? {}) });
+  await page.goto("/runs/detail?id=run_412");
+  await expect(page.getByTestId("local-stages")).toBeVisible();
+  await expect(page.getByTestId("run-asks")).toHaveCount(0);
+});
+
+test("your machine lists what runs can do, removes a rule and confirms suggestions", async ({ page }) => {
+  const db = await mockLocal(page, { me: withRules(), asks: [ask({ learned: true })] });
+  await page.goto("/machine");
+  const card = page.getByTestId("what-runs-can-do");
+  await expect(card).toBeVisible();
+  await expect(card.getByTestId("can-do-repo")).toHaveCount(2);
+  await expect(card).toContainText("api.staging.acme.dev");
+  await expect(card.getByTestId("can-do-suggestions")).toContainText("terraform plan *");
+  await card.getByTestId("can-do-confirm").click();
+  await expect.poll(() => {
+    const put = db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").pop();
+    const cmds = (put?.body as { allowed_commands?: Record<string, { shape: string }[]> })?.allowed_commands?.dev_mac ?? [];
+    return cmds.map((c) => c.shape).sort();
+  }).toEqual(["just check *", "just seed *", "terraform plan *"]);
+  // A repo script runs by default; removing it saves it turned off.
+  const dflt = card.getByTestId("can-do-default").filter({ hasText: "pnpm run db:reset" });
+  await dflt.getByRole("button", { name: "Remove pnpm run db:reset *" }).click();
+  await expect.poll(() => {
+    const put = db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").pop();
+    const cmds = (put?.body as { allowed_commands?: Record<string, { shape: string; on: boolean }[]> })?.allowed_commands?.dev_mac ?? [];
+    return cmds.find((c) => c.shape === "pnpm run db:reset *")?.on;
+  }).toBe(false);
+  await card.getByRole("button", { name: "Remove api.staging.acme.dev" }).click();
+  await expect.poll(() => {
+    const put = db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").pop();
+    return (put?.body as { allowed_domains?: Record<string, unknown[]> })?.allowed_domains?.dev_mac?.length;
+  }).toBe(0);
+});
+
+test("your machine with nothing added says what runs already do", async ({ page }) => {
+  await mockLocal(page, { me: me({ machines: [machine()] }) });
+  await page.goto("/machine");
+  await expect(page.getByTestId("can-do-empty")).toBeVisible();
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  for (const [size, viewport] of [["d1440", { width: 1440, height: 1000 }], ["phone", { width: 390, height: 844 }]] as const) {
+    test(`asks shots ${scheme} ${size}`, async ({ page }) => {
+      test.skip(!DIR, "LOCAL_SHOTS_DIR not set");
+      test.setTimeout(240_000);
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme: scheme });
+      const s = RUN_STATES["r05-running"];
+      await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: withRules(), asks: ASKS.map((a) => ({ ...a })) });
+      await page.goto("/runs/detail?id=run_412");
+      await expect(page.getByTestId("run-asks")).toBeVisible();
+      await theme(page, scheme);
+      await shot(page, `run-asks-${scheme}-${size}`);
+      await cardShot(page, "run-asks", `run-asks-card-${scheme}-${size}`, viewport);
+      await page.goto("/machine");
+      await expect(page.getByTestId("what-runs-can-do")).toBeVisible();
+      await theme(page, scheme);
+      await shot(page, `what-runs-can-do-${scheme}-${size}`);
+      await cardShot(page, "what-runs-can-do", `what-runs-can-do-card-${scheme}-${size}`, viewport);
+      await mockLocal(page, { me: me({ machines: [machine()] }) });
+      await page.goto("/machine");
+      await expect(page.getByTestId("can-do-empty")).toBeVisible();
+      await theme(page, scheme);
+      await cardShot(page, "what-runs-can-do", `what-runs-can-do-empty-${scheme}-${size}`, viewport);
+    });
+  }
+}
