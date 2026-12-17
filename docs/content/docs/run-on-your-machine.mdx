@@ -354,7 +354,7 @@ A run doesn't use your own Claude mode or allow list, and it never sits waiting 
 When it needs a command beyond that, it asks you: "Claude wants to run `node scripts/check-prices.mjs --all`". The ask shows on the run page, in a notification and in `coderhelm asks`, with three answers:
 
 - **Allow once**: this time only.
-- **Always in this repo**: added to your list for that repository on that machine, so later runs don't ask. The command must also be on your team's list of commands people may allow; otherwise it's allowed once.
+- **Always in this repo**: added to your list for that repository on that machine, so later runs don't ask. Nobody has to set up a list first. If an admin narrowed what people may allow, the ask says so ("your team allows only `make test *`") and anything else is allowed once.
 - **Deny**: the run does the work another way, or says in its summary what it needed.
 
 The run waits up to 10 minutes for an answer, without counting it as stalled. With no answer it denies and goes on, and the run page says so. After three asks with no answer the round stops asking.
@@ -372,9 +372,9 @@ coderhelm allow 01JF8Q once          # or always, or deny
 
 Credentials and `.env` files, your home folder, pushes, `curl`, `sudo`, containers and the other commands runs never get are never asked about: they stay blocked. A `.env` file your setup brings into the run's copy is for the app's own commands, which load it as usual; Claude itself can't open it.
 
-**What runs can do in each repo** on Your machine lists, for each repository, its own scripts that runs have by default, each with Remove (a removed script is never run, even though its tool is allowed), and the commands and hosts you added. Before the first run in a repository it also suggests commands from your own Claude allow rules (your `~/.claude/settings.json` and the repository's `.claude/settings.json`) that runs don't already have. Only allow rules are read, never your mode, denials or hooks, and nothing is used until you confirm it.
+**What runs can do in each repo** on Your machine lists, for each repository, what runs may do and why: its own scripts that runs have by default ("From package.json"), and the commands and hosts you said Always to ("You said Always on Dec 16, from ACME-412"). Each has Remove; a removed script is never run, even though its tool is allowed. There's no switch to turn this on and no list to keep: it fills in from the repository and your answers. **Add a command** is there if you want one before any run asks for it; a command that starts with one runs never get is refused before it's saved. Before the first run in a repository it also suggests commands from your own Claude allow rules (your `~/.claude/settings.json` and the repository's `.claude/settings.json`) that runs don't already have. Only allow rules are read, never your mode, denials or hooks, and nothing is used until you confirm it.
 
-![Your machine: what runs can do in each repo, with the repo's own scripts allowed by default, a host and a command added, two suggestions from your Claude settings to confirm, and a recent ask](/images/local-runs/what-runs-can-do.png)
+![Your machine: what runs can do in each repo, each with why: the repo's own scripts from package.json, a host and a command you said Always to, two suggestions from your Claude settings, Add a command, and one line on what is never allowed](/images/local-runs/what-runs-can-do.png)
 
 Your own Claude hooks and the repository's never run in a run: a hook runs outside the sandbox with your full access.
 
@@ -563,7 +563,7 @@ Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed f
 - **Isolation**: Claude Code's sandbox. A container on the machine isn't available yet; a team that chooses it keeps its runs in the cloud.
 - **CI on machines**: whether CI fix rounds on machines reproduce the failed check first. Secrets and cloud sign-ins are never sent.
 - **What machines send back**: the largest upload a round may send back, 20 MB at most. Logs are cut to their last 8 KB after secrets are removed.
-- **Commands people may allow**: the command shapes people can turn on for their own machines. A shape that starts with a command runs never get (Docker, `curl`, `sudo` and the like) can't be saved.
+- **Commands people may allow**: leave it empty and people can allow any command runs may get, by answering Always or adding it themselves. List shapes here only to narrow that; asks then say what your team allows. A shape that starts with a command runs never get (Docker, `curl`, `sudo` and the like) can't be saved.
 - **Data**: team data sources, infra tools and team connections in local runs, each run through CoderHelm, and people's own dev databases with the hosts they may be on. All off by default.
 - **Review each change on the machine before it uploads**: on by default; each person can turn it off.
 - **People's own setup**: off until you turn it on. Choose which kinds people may pick (skills, helper agents, read-only MCP tools, CLAUDE.md, toolchain installs, auto memory), the MCP servers they may use, and the hosts on your company network runs may reach. Only tools marked read only are ever offered.

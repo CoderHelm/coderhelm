@@ -107,15 +107,6 @@ function Inner() {
   const paused = machine.state === "paused" || s.paused;
   const offline: Fallback = s.machine_offline?.[machine.device_id] ?? policy?.fallback ?? "wait_then_cloud";
   const minutes = policy?.fallback_minutes ?? me.team.fallback_minutes ?? 10;
-  // Only the shapes the team permits can be allowed here.
-  const mine = s.allowed_commands?.[machine.device_id] ?? [];
-  const commands = (policy?.allowable_commands ?? [])
-    .filter((a) => !a.repo || a.repo === "*" || machine.repos.some((r) => r.repo === a.repo) || s.repos.includes(a.repo))
-    .map((a) => {
-      const repo = !a.repo || a.repo === "*" ? "every repo" : a.repo;
-      return { shape: a.shape, repo, note: a.note ?? "", on: mine.some((c) => c.shape === a.shape && c.repo === repo && c.on) };
-    });
-  const commandsOn = commands.some((c) => c.on);
   const pick = s.preferred_machine?.pick ?? "last_used";
   const followUps: FollowUps = s.follow_ups ?? "origin";
   const followHelp =
@@ -263,42 +254,6 @@ function Inner() {
           saving={saving}
           onSave={(next, what) => void save(next, what)}
         />
-
-        <SettingsSection id="commands" title="Your own commands">
-          <SettingsRow
-            layout="toggle"
-            label="Commands I allow on this machine"
-            help={commandsOn ? "Runs may use these, in their own copy. Blocked actions stay blocked; you allow a command here before a run, never during one." : "Off. Runs only use the repo's own commands, in their own copy. Blocked actions stay blocked; you allow a command here before a run, never during one."}
-            control={(ids) => (
-              <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={commandsOn} disabled={!commands.length || saving} onChange={(v) => set({ allowed_commands: { ...(s.allowed_commands ?? {}), [machine.device_id]: commands.map((c, i) => ({ ...c, on: v && (c.on || i === 0) })) } }, "Commands")} />
-            )}
-          >
-            <Callout variant="warning" title="Only allow what the work needs" live={false}>
-              <p className="text-fg-secondary">Allowed commands run with your access, and a ticket&rsquo;s text can ask for them. Cloud logins, kubectl, production databases and your GitHub token are never allowed.</p>
-            </Callout>
-            {commands.length ? (
-              <ul className="space-y-2">
-                {commands.map((c, i) => (
-                  <li key={`${c.repo}:${c.shape}`}>
-                    <label className="flex items-start gap-3 text-xs text-fg-muted">
-                      <input
-                        type="checkbox"
-                        checked={c.on}
-                        className="mt-0.5 h-4 w-4 accent-accent-solid"
-                        onChange={(e) => set({ allowed_commands: { ...(s.allowed_commands ?? {}), [machine.device_id]: commands.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)) } }, c.shape)}
-                      />
-                      <span>
-                        <code className="font-mono text-fg-secondary">{c.shape}</code> {c.repo}, {c.note}
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-fg-muted">Your team hasn&rsquo;t listed commands people may allow.</p>
-            )}
-          </SettingsRow>
-        </SettingsSection>
 
         <MachineServicesSection
           machine={machine}
