@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { bottomOf, capture, prepare, SHOTS_DIR } from "./landing-shots-kit";
-import { me, mockLocal, openRunState } from "./local-runs-mock";
+import { me, mockLocal, openRunState, policy } from "./local-runs-mock";
 
 // Runs on your own machine, for coderhelm.com, from the made up data of
 // local-runs-mock.ts (team acme, Dana Ortiz and "Dana's MacBook"): a run
@@ -47,7 +47,8 @@ test.describe("desktop", () => {
   test("local-machine: the machine's page", async ({ page }) => {
     // Push available, as on coderhelm.com: a phone gets the step that turns
     // notifications on for it.
-    await mockLocal(page, { push: true });
+    // No team command list: the common case, where people's answers build what runs can do.
+    await mockLocal(page, { push: true, policy: policy({ allowable_commands: [] }) });
     // A phone that hasn't been asked yet, as a person first sees it: headless
     // Chromium answers "denied" on its own, which would show the blocked note.
     await page.addInitScript(() => {

@@ -232,13 +232,20 @@ export function WhatRunsCanDo({ me, machine: m, onChanged }: { me: Me; machine: 
         </p>
         {narrowed && (
           <p className="mt-1.5 text-xs text-fg-secondary" data-testid="can-do-team-narrows">
-            {narrowed.charAt(0).toUpperCase() + narrowed.slice(1)} for good; anything else runs ask about each time.
+            Your team allows only{" "}
+            {team.slice(0, 4).map((a, k, shown) => (
+              <span key={a}>
+                <Code>{a.trim()}</Code>
+                {k < shown.length - 2 ? ", " : k === shown.length - 2 ? (team.length > shown.length ? ", " : " and ") : ""}
+              </span>
+            ))}
+            {team.length > 4 ? ` and ${team.length - 4} more` : ""} for good; anything else runs ask about each time.
           </p>
         )}
       </div>
 
       {repos.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-fg-secondary" data-testid="can-do-empty">
+        <p className="px-4 py-3 text-xs text-fg-muted" data-testid="can-do-empty">
           Nothing beyond the built-in tools yet. The repos&rsquo; own scripts show here once this machine has a copy, and so does anything you allow with <span className="font-medium text-fg">Always in this repo</span>.
         </p>
       ) : (

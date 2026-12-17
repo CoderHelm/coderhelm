@@ -127,7 +127,7 @@ test("a team list only narrows, and says so", async ({ page }) => {
   await mockLocal(page, { me: withRules(), policy: policy({ allowable_commands: [{ shape: "make test *", repo: "*", note: "" }] }) });
   await page.goto("/machine");
   const card = page.getByTestId("what-runs-can-do");
-  await expect(card.getByTestId("can-do-team-narrows")).toContainText("Your team allows only `make test *`");
+  await expect(card.getByTestId("can-do-team-narrows")).toContainText("Your team allows only make test * for good");
   await expect(card.getByTestId("can-do-rule").filter({ hasText: "just check *" })).toContainText("Your team's list leaves this out");
 });
 
