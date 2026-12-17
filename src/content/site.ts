@@ -66,7 +66,8 @@ export const SITE = {
     "Jira ticket to pull request",
     "AI code review on any GitHub pull request",
     "Every open pull request across repositories in plain words: what can be merged, what is stuck and on whom, and what changed and why",
-    "Navigator: your sprint in order, what is stuck and why, order rules, suggestions and a forecast",
+    "Navigator: your sprint in order, what is stuck and why, whether each ticket is ready for work, order rules, suggestions, a forecast, and the sprint given to CoderHelm in one go",
+    "Voyages: work too big for one run, from an idea, a spec or a Jira epic, in milestones and items given to people who accept or decline",
     "Rewards: budget that follows what actually happened, with a strategy board",
     "Stale pull request cleanup that warns before it closes and never counts bot noise",
     "Code reviews that show every step they took and a file by file overview",
@@ -233,6 +234,8 @@ const home: Page = {
             "What is stuck comes with the fact behind it, such as a pull request that has waited two days for a review, and the next step as a button.",
             "It opens on Mine: your tickets, your pull requests and what waits on your review. Everyone is one click away, and a switcher lists your active sprints with your team's marked.",
             "Order rules hold the work: start after a ticket merges, deploy after another. Suggestions come with the files they rest on, and a forecast says how much of the sprint is likely done, from how your past sprints went on from the same point.",
+            "Each ticket that hasn't started says whether it is ready for work, needs a plan, needs a decision or is too big, with the reason. Attach a plan to one: CoderHelm writes it, you upload one, or Claude writes it in your own session.",
+            "Give the sprint to CoderHelm: your tickets in Navigator's order, the ones it recommends ticked with why, run one after the other.",
             "It matches your Jira sprint or kanban board, and you can ask about it in Chat or from the Navigator tools in Claude and other AI tools.",
           ],
         },
@@ -261,13 +264,14 @@ const home: Page = {
       blocks: [
         {
           type: "p",
-          text: "A voyage starts from an idea, a spec or the tickets you have. CoderHelm reads your code first, asks only what it can't find out, and breaks the work into milestones and items you review before anything is made. Then it runs them in order and tells you when it is likely done.",
+          text: "A voyage starts from an idea, a spec or a Jira epic, shaped by a template if you like. CoderHelm reads your code first, asks only what it can't find out, and breaks the work into milestones and items you review before anything is made. Then it runs them in order and tells you when it is likely done.",
         },
         {
           type: "list",
           items: [
             "Tickets in Jira, GitHub Issues, both or neither, chosen for each voyage and each item, and switched later without deleting anything.",
             "Each item runs in CoderHelm's cloud, on its assignee's own machine, or with a person by hand, in the order its rules set.",
+            "Whoever runs the voyage gives items to teammates, who accept or decline with a reason. The People tab shows who answers for what.",
             "A likely date and an 8 in 10 date, what moved them, what needs you and what is stuck, with the ways on.",
           ],
         },
@@ -1746,7 +1750,8 @@ const navigatorPage: Page = {
             "It opens on Mine: tickets assigned to you, tickets you gave to CoderHelm, tickets with your pull request, and what waits on your review. Everyone is one click away for that visit.",
             "A switcher lists your active sprints by their full names, marks your team's own and takes you back to it in one click.",
             "A forecast says how much of the sprint is likely to be done by its end date, from how many tickets were finished after the same point in your last sprints. On Mine it is your own history, so someone who finishes late in a sprint is forecast that way, and a chart shows this sprint day by day beside how your past sprints went on from today.",
-            "The board shows each ticket by stage: to plan, ready, building, in review, merged and deployed.",
+            "The board shows each ticket by stage: to plan, ready, building, in review, merged and deployed. Until a ticket starts, it says whether it is ready for work, needs a plan, needs a decision or is too big, and why, by your team's own ready rules.",
+            "Give the sprint to CoderHelm gives it your tickets in Navigator's order, the ones it recommends ticked, each with why, and runs them one after the other, or two at a time.",
             "It follows your Jira sprint or kanban board. A kanban board shows throughput and how old the work in progress is instead of a forecast.",
           ],
         },
@@ -2330,6 +2335,9 @@ const runOnYourMachine: Page = {
           type: "list",
           items: [
             "Your own toolchain and warm caches: the versions you already have installed, already warm.",
+            "Your own clone, without touching it: each run works in a new worktree of it, with the local files, setup command, checks and login shell you saved for that repo.",
+            "Asked, not refused: a command its rules don't allow becomes a question on the run page, Allow once, Always in this repo or Deny. Your local secrets never leave your machine, and a setting that looks like production stops the run before it starts.",
+            "Take a run over on your machine when you want to finish it yourself, and give it back for CoderHelm to go on from your changes.",
             "As much to go on as a cloud run: the plan and why it is shaped that way, your team's rules, lessons and memories, and what the change reaches across your repositories.",
             "A failed CI check, run on your laptop the way the job runs it, before Claude fixes it. Your repo's own services, such as Postgres and Redis, started by the runner for its tests if you allow them.",
             "A review of each change on your machine before it uploads, and the parts of your own Claude setup you choose: skills, read-only MCP tools, your CLAUDE.md.",
@@ -2368,7 +2376,7 @@ const runOnYourMachine: Page = {
           head: ["Part of the run", "Where it runs"],
           rows: [
             ["Plan", "CoderHelm reads the ticket and the code and writes the plan, as for any ticket."],
-            ["Code", "Claude Code on your machine, in its own copy of the repo, never your checkout."],
+            ["Code", "Claude Code on your machine, in a new worktree of your clone or its own copy of the repo, never your checkout."],
             ["Check", "CoderHelm checks the work again in a clean copy before anything reaches GitHub."],
             ["Pull request", "CoderHelm opens it as its GitHub App, with you as the author."],
           ],
@@ -2411,7 +2419,7 @@ const runOnYourMachine: Page = {
         {
           type: "list",
           items: [
-            "A notification on your desktop or your phone, or an email, once for each moment a run needs you: a plan to approve, a question, a start to say yes to. Quiet hours hold everything that isn't urgent until they end, or for your daily digest; nothing is dropped.",
+            "Every moment under the bell in CoderHelm, and a notification on your Mac, your phone or by email, once for each moment a run needs you: a plan to approve, a question, a start to say yes to. Quiet hours hold everything that isn't urgent until they end, or for your daily digest; nothing is dropped.",
             "In a terminal on the machine: `coderhelm runs` lists what runs, waits and ran lately, `coderhelm logs ACME-412` follows one run's own log, and `coderhelm watch` shows them all live.",
             "In Claude Code with the CoderHelm plugin, `/coderhelm:runs` shows the same, and run updates can appear in the session you have open.",
           ],

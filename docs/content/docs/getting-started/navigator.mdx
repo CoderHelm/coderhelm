@@ -68,9 +68,9 @@ Every ticket that hasn't started says, on its card, one of four things, with the
 | It says | What it means | What clears it |
 | --- | --- | --- |
 | **Ready** | Clear enough to start: acceptance criteria or a plan, a known repository, nothing open for a person. | |
-| **Needs a plan** | The team knows what it wants, but it isn't written down well enough to start without guessing: no acceptance criteria, a one line description, a title that says "improve" or "clean up" and names nothing, CoderHelm's runs on similar tickets in the same repository mostly failed, or the plan is out of date. | A plan |
-| **Needs a decision** | Something only a person can settle: a question in the comments nobody answered, no repository, a design the ticket mentions but doesn't link, a ticket that looks like another one, or open questions in its plan. | A person's answer |
-| **Too big** | One ticket holds several changes: it reaches more parts of the [app map](/concepts/app-map) or more repositories than one ticket should, its estimate is over the team's limit, or its plan has more than ten steps. | Split it |
+| **Needs a plan** | The team knows what it wants, but it isn't written down well enough to start without guessing: no acceptance criteria, a one line description, a title that says "improve" or "clean up" and names nothing, CoderHelm's runs on similar tickets in the same repository mostly failed, CoderHelm's plan couldn't place the change in the code map, or the plan is out of date. | A plan |
+| **Needs a decision** | Something only a person can settle: a question in the comments nobody answered, no repository, a design the ticket mentions but doesn't link, a ticket that looks like another one, or three or more open questions in its plan. | A person's answer |
+| **Too big** (in the ticket, **Too big: split it**) | One ticket holds several changes: it reaches more parts of the [app map](/concepts/app-map) than the team's limit (4 at first), names three or more repositories, its estimate is over the team's limit (8 points at first), or its plan has more than ten steps or names more than twelve files. | Split it |
 
 Above the columns, one line counts them, such as "Not started: 6 ready · 3 need a plan · 1 too big". Each count shows its tickets. A ticket that waits for another one says so beside its verdict; waiting doesn't make a ticket less ready.
 
@@ -139,14 +139,14 @@ An order rule added to a ticket CoderHelm has already started does not pause it,
 
 ## Give the sprint to CoderHelm
 
-Once the order is set, you can give CoderHelm every ticket of yours in the sprint at once. Press **Give all to CoderHelm** beside **Full order**. It is there for members who can give tickets, and only one queue runs per sprint. Each ticket still has its own single **Give to CoderHelm** in its drawer.
+Once the order is set, you can give CoderHelm every ticket of yours in the sprint at once, up to 60. Press **Give all to CoderHelm** beside **Full order**. It is there for members who can give tickets and have linked their Jira account (the panel says **Link your Jira account first** otherwise), and only one queue runs per sprint. Each ticket still has its own single **Give to CoderHelm** in its drawer.
 
 A side panel lists what it would give, in Navigator's order: the waves of the order rules first, then Jira priority. Nothing is given until you confirm.
 
 - **Recommended tickets are ticked.** Each row says in one line why it is or isn't recommended, for example "Clear plan and small scope", "3 similar tickets in acme/api merged cleanly before", "Better for a person: it asks which plan tier gets the feature", "Touches checkout code and its repository has no tests CoderHelm can run" or "Too vague: no acceptance criteria and a short description". The recommendation is read from what CoderHelm already knows: the ticket's plan and scope, what it touches on the app map, how CoderHelm's earlier runs in that repository went, and whether it is better for a person. No model is asked, so it uses no tokens. Untick or tick anything before you confirm.
 - **Where each one runs.** Your laptop or CoderHelm's cloud, by the same rule as any ticket you give ([Run on your machine](/run-on-your-machine)).
-- **What isn't given, and why:** already done, CoderHelm already has it, someone else has it (only a ticket's assignee can give it), it waits for an answer, or it has no repository CoderHelm can tell.
-- **How many at once.** One after the other is the default. Two at a time is the other choice.
+- **What isn't given, and why:** already done, CoderHelm already has it, someone else has it (only a ticket's assignee can give it), nobody is assigned (assign it to yourself in Jira to give it), it waits for an answer, it left the sprint, or it has no repository CoderHelm can tell. A ticket that already has a [ready for work](#is-a-ticket-ready-for-work) verdict is recommended by it.
+- **How many at once.** One after the other is the default: each ticket starts when the one before it merges. With more than one ticket, **Two at a time** is the other choice: each starts when the one two places before it merges.
 
 ![The list before anything is given: two recommended tickets ticked and one not recommended, each with why, and where each runs](/images/navigator/navigator-give-all.png)
 
@@ -225,7 +225,6 @@ For Claude and other AI tools, the [MCP server](/mcp) has Navigator tools that a
 | `navigator_suggestions` | What CoderHelm suggests, with evidence and an id. |
 | `navigator_add_rule` and `navigator_remove_rule` | Set or remove an order rule. |
 | `navigator_accept_suggestion` and `navigator_dismiss_suggestion` | Act on a suggestion. |
-
 | `sprint_get`, `sprint_propose`, `sprint_apply` and `sprint_undo` | Plan the sprint: read it, preview changes, save them and undo them (see below). |
 
 ## Plan the sprint from Claude

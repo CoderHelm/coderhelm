@@ -22,7 +22,7 @@ Press **New voyage** and start from whatever you have. With no voyage yet, the V
 - **Links**: Figma, Google Docs and Confluence, read through the services your team has connected. Links to anything else are not opened.
 - **Tickets**: an existing Jira epic or tickets, or a GitHub issue list or milestone. They are linked, not copied, and their links become the order.
 - **A plan**: see [Turn a plan into a voyage](#turn-a-plan-into-a-voyage).
-- **A template**: a shape to start from, such as **New endpoint plus UI**, **Move a page to the new design** or **Upgrade a dependency across repos**. Pick one under **Templates** and New voyage opens already shaped by it: its title as the name, its milestones in order with each one's end check, the checks every item carries, and its gates (which plans are approved first, and whether a person looks at each milestone before the next starts). Then describe the idea, or switch to a spec, and the breakdown keeps that shape. A plan template (Plans, **Save as template**) is a list of tasks for one plan and isn't offered here.
+- **A template**: a shape to start from, such as **New endpoint plus UI**, **Move a page to the new design** or **Upgrade a dependency across repos**. Pick one under **Templates** (with no voyage yet, under **Or start from a template**) and New voyage opens already shaped by it: its title as the name, its milestones in order with each one's end check, the checks every item carries, and its gates (which plans are approved first, and whether a person looks at each milestone before the next starts). Then describe the idea, or switch to a spec, and the breakdown keeps that shape. **Start without it** drops the template. A plan template (Plans, **Save as template**) is a list of tasks for one plan and isn't offered here.
 
 If the idea is one run's worth of work, CoderHelm says so and offers **Just run it** instead.
 
@@ -56,7 +56,7 @@ The draft is milestones, each ending with a check, and items, each about one pul
 
 Edit anything: rename, split, merge, move between milestones, change the order, or select items and **Ask CoderHelm to change it**. **Order** shows the same work as a graph of what starts after what, and **Spec coverage** shows each requirement with the items that cover it, so nothing in the spec is quietly left out. Beside the outline are the size of it in working days and tokens, the open questions, and the risks: items that change the same file, work in another voyage or in the sprint that touches the same code, and anything added that the spec didn't ask for.
 
-Nothing is made in Jira or GitHub, and nothing runs, until you press **Create**.
+Nothing is made in Jira or GitHub, and nothing runs, until you press **Create, don’t start** or **Create and start**.
 
 ![Reviewing the breakdown: three milestones, one item open with what done means and the files it touches, and the questions, tickets, where items run and risks beside it](/images/voyages/breakdown.png)
 
@@ -67,13 +67,13 @@ Each voyage chooses where its tickets live, and each item can differ:
 | Choice | What is made |
 | --- | --- |
 | **CoderHelm only** | Nothing outside CoderHelm. Items get CoderHelm keys: `HELM`, a dash and a number. |
-| **Jira** | An epic (a new one, or one you already have) and a story for each item, with **Blocks** links for the order. |
+| **Jira** | An epic (a new one, or one you already have) and a ticket for each item, a Story, Task or Bug as you choose under **Each item becomes**, with **Blocks** links for the order. New tickets go to the backlog; Navigator suggests which fit the current sprint once they exist. |
 | **GitHub Issues** | A parent issue with a sub-issue for each item, each in its own repository, and **blocked by** for the order. |
 | **Both** | Jira for planning and a GitHub issue for the engineering, each story linked to its issue. |
 
 An item can stay in CoderHelm only (a docs item, say) or go to another team's Jira project. Instead of making a new ticket, an item can be linked to one you already have: CoderHelm suggests matches from the title, the text and the files mentioned, and a linked ticket is never rewritten without asking.
 
-**Create** first runs a dry run as you: it checks your Jira and GitHub rights, shows the fields Jira asks for, and says what it can't set. Then it makes the tickets. If some fail, it says which and why, with a way to try those again or keep them in CoderHelm only; trying again never makes a ticket twice. On a public repository it says first that the issues will be public.
+Before you create, a dry run checks your Jira and GitHub rights and CoderHelm's, shows the fields Jira asks for, and says what it can't set. Then **Create, don’t start** makes the tickets and leaves the voyage waiting for you, and **Create and start** also starts the first items. If some tickets fail, it says which and why, with **Try the 2 again** (the ones that failed), **Keep them in CoderHelm only** or **Change the fields**; trying again never makes a ticket twice. On a public repository it says first that the issues will be public.
 
 You can switch later, from the voyage's settings, without deleting anything. Moving to Jira or GitHub makes tickets for the open items. Moving back to CoderHelm only stops syncing and leaves the tickets where they are, with a comment. Each switch is written to the decisions log.
 
@@ -128,15 +128,15 @@ A voyage is often run by someone who won't write its code, such as a project man
 - **CoderHelm in the cloud**: they own it and review it. Nothing of theirs is used, so it can run before they answer.
 - **Them, by hand**: CoderHelm writes the brief, and they do the work and open the pull request.
 
-Select items in the breakdown and choose **Assign…**, use **Give the milestone to someone**, or open an item and choose **Give to someone**. The list shows each teammate's machine and whether it is online, whether they linked GitHub, and how many open items they already answer for, beside your team's middle. A teammate who hasn't linked GitHub can be given work in the cloud or by hand. People who can only read can't be given work, and only members of your team can.
+Select items in the breakdown and choose **Assign…**, use **Give the milestone to someone**, or open an item and choose **Give to someone**. The list shows each teammate's machine and whether it is online, whether they linked GitHub, and how many open items they already answer for, beside your team's middle. A teammate who hasn't linked GitHub can be given work in the cloud or by hand. People who can only read can't be given work, and only members of your team can. **Nobody** leaves an item with the voyage's owner. The button says what happens: **Send Sam the request**, or **Take it** when you give it to yourself.
 
 ![Giving items to a teammate: who has a machine online, how many items each already has, and how the items get done](/images/voyages/give.png)
 
-**Giving someone else an item is a request.** They get one email for everything you gave them in the voyage, and a row on [For you](/getting-started/for-you). They **accept**, or **decline** with a reason that comes back to you. Their yes is to the item as it stands: if anyone changes the item afterwards, it waits for their yes again. Until they accept, the item runs in CoderHelm's cloud, never on their machine. A teammate who would rather not answer each one can tick **Accept items teammates give me from now on** beside Accept, or set **Items teammates give you** to **Accepted automatically** at the top of [Your machine](/run-on-your-machine); it is off until they choose it, and their machine settings still decide where and when. Giving an item to yourself needs no answer.
+**Giving someone else an item is a request.** They get one email for everything you gave them in the voyage, and a row on [For you](/getting-started/for-you). They **accept**, or **decline** with a reason that comes back to you (Too much on now, Not my area, I'm away, or their own words). Their yes is to the item as it stands: if anyone changes the item afterwards, it waits for their yes again. Until they accept, the item runs in CoderHelm's cloud, never on their machine. A teammate who would rather not answer each one can tick **Accept items teammates give me from now on** beside Accept, or set **Items teammates give you** to **Accepted automatically** at the top of [Your machine](/run-on-your-machine); it is off until they choose it, and their machine settings still decide where and when. Giving an item to yourself needs no answer.
 
 ![Answering items a teammate gave you: accept each one, or decline with a reason](/images/voyages/answer.png)
 
-The voyage's **People** tab shows who answers for what: each person's items waiting for a yes, running, in review and merged, and their next one. It lists what needs you first: an item someone declined, with their reason and **Give it to someone else**, and a request with no answer after a working day, with **Run it in the cloud** or **Give it to someone else**. Nothing moves to someone else by itself. Every item someone answers for counts in their load, including the ones CoderHelm does, because they review them.
+The voyage's **People** tab shows who answers for what: each person's items waiting for a yes, declined, running, in review, by hand, to come and merged, and their next one, with the items nobody has yet and **Give them to someone**. It lists what needs you first: items given to you, with **Answer**; an item someone declined, with their reason and **Give it to someone else**; and a request with no answer after a working day, with **Run it in the cloud** (such as **Run 2.1 in the cloud**) or **Give it to someone else**. Nothing moves to someone else by itself. Every item someone answers for counts in their load, including the ones CoderHelm does, because they review them.
 
 ![The People tab: who still owes a yes, who declined and why, and each person's items](/images/voyages/people.png)
 
