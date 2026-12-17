@@ -20,8 +20,8 @@ import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { ApiError } from "@/lib/api";
-import { localApi, type Channel, type ChannelHealth, type LocalNotify, type Moment } from "@/lib/local-runs";
-import { deviceLabel, pushApi, pushState, turnOnPush, type PushState } from "@/lib/push";
+import { localApi, type Channel, type ChannelHealth, type LocalNotify, type Moment, type TestStatus } from "@/lib/local-runs";
+import { browserName, deviceLabel, dismissedSteps, macAllowLine, pushApi, pushState, PushError, turnOnPush, unblockSteps, type PushState } from "@/lib/push";
 
 const MOMENTS: { key: Moment; label: string; urgent?: boolean; only?: Channel[] }[] = [
   { key: "plan_ready", label: "Plan ready for you", urgent: true },
@@ -85,14 +85,19 @@ function when(at?: string): string {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-/** The one status a channel shows: its last delivery, its last failure, or never. */
+/**
+ * The one status a channel shows: its last delivery, its last failure, or
+ * never. A desktop delivery macOS didn't confirm (an older CoderHelm app
+ * showing it as Script Editor) says so, never "delivered".
+ */
 function ChannelStatus({ h }: { h: ChannelHealth }) {
   const failed = h.state === "failed";
   const ok = h.state === "delivered";
-  const text = failed ? `Last try ${when(h.last_fail_at)} · failed` : ok ? `Last sent ${when(h.last_ok_at)} · delivered` : "Never sent";
+  const unconfirmed = ok && h.last_ok_confirmed === false;
+  const text = failed ? `Last try ${when(h.last_fail_at)} · failed` : unconfirmed ? `Last sent ${when(h.last_ok_at)} · not confirmed` : ok ? `Last sent ${when(h.last_ok_at)} · delivered` : "Never sent";
   return (
     <span data-testid="channel-status" className={`inline-flex min-w-0 items-center gap-1.5 text-sm sm:whitespace-nowrap ${failed ? "text-bad" : "text-fg-muted"}`}>
-      {(ok || failed) && <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${failed ? "bg-bad-solid" : "bg-good-solid"}`} />}
+      {(ok || failed) && <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${failed ? "bg-bad-solid" : unconfirmed ? "bg-warn-solid" : "bg-good-solid"}`} />}
       {text}
     </span>
   );
@@ -117,11 +122,57 @@ function ChannelRow({ channel, name, children, status, action }: { channel: Chan
   );
 }
 
-/** A failure's reason, under the channel's detail. */
+/** A failure's reason, or what to do about a delivery, under the channel's detail. */
 function Reason({ h }: { h: ChannelHealth }) {
-  if (h.state !== "failed" || !h.last_fail_reason) return null;
-  return <p className="break-words text-bad">{h.last_fail_reason}</p>;
+  if (h.state === "failed" && h.last_fail_reason) return <p className="break-words text-bad">{h.last_fail_reason}</p>;
+  if (h.state === "delivered" && h.fix) return <p className="break-words text-warn">{h.fix}</p>;
+  return null;
 }
+
+/** A desktop test in progress, or how it ended, as the row's status. */
+type DesktopTest = { at: string; status?: TestStatus; line: string; sent: boolean };
+
+/** What the row says while a desktop test runs and after: one status, one line per machine that didn't confirm. */
+function DesktopTestStatus({ t }: { t: DesktopTest }) {
+  const ms = t.status?.machines ?? [];
+  const done = !t.sent || !!t.status?.done;
+  const bad = !t.sent || ms.some((m) => m.state === "failed" || m.state === "missed");
+  const unconfirmed = ms.some((m) => m.state === "handed");
+  const allGood = t.sent && done && ms.length > 0 && ms.every((m) => m.state === "delivered");
+  const text = !done
+    ? `Sending a test${ms.length ? ` to ${ms.map((m) => m.name).join(", ")}` : ""}...`
+    : allGood
+      ? `Last sent ${when(t.at)} · delivered`
+      : bad
+        ? `Last try ${when(t.at)} · ${t.sent ? "not shown" : "not sent"}`
+        : unconfirmed
+          ? `Last sent ${when(t.at)} · not confirmed`
+          : `Last sent ${when(t.at)} · delivered`;
+  return (
+    <span data-testid="channel-status" role="status" className={`inline-flex min-w-0 items-center gap-1.5 text-sm sm:whitespace-nowrap ${done && bad ? "text-bad" : "text-fg-muted"}`}>
+      {done && <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${bad ? "bg-bad-solid" : unconfirmed ? "bg-warn-solid" : "bg-good-solid"}`} />}
+      {text}
+    </span>
+  );
+}
+
+/** The lines under the desktop row after a test: why each machine didn't confirm it. */
+function DesktopTestLines({ t }: { t: DesktopTest }) {
+  if (!t.sent) return <p className="break-words text-bad" data-testid="desktop-test-line">{t.line}</p>;
+  const lines = (t.status?.machines ?? []).filter((m) => m.line && m.state !== "delivered");
+  return (
+    <>
+      {lines.map((m) => (
+        <p key={m.name} className={`break-words ${m.state === "handed" ? "text-warn" : "text-bad"}`} data-testid="desktop-test-line">
+          {m.line}
+        </p>
+      ))}
+    </>
+  );
+}
+
+/** How long the page follows a desktop test (the server waits a minute). */
+const TEST_FOLLOW_MS = 75_000;
 
 const NO_MACHINE = "No machine connected";
 
@@ -135,7 +186,12 @@ export function LocalNotifySettings() {
   // This browser's own state, read without asking anything.
   const [here, setHere] = useState<PushState | null>(null);
   const [turningOn, setTurningOn] = useState(false);
+  // Why turning on stopped, kept on the row (a toast alone vanishes).
+  const [pushNote, setPushNote] = useState<string | null>(null);
+  const [desktopTest, setDesktopTest] = useState<DesktopTest | null>(null);
   const zoneSaved = useRef(false);
+  const following = useRef(0);
+  useEffect(() => () => void (following.current += 1), []);
 
   const loadHealth = useCallback(() => {
     localApi.notifyHealth().then((h) => setHealth(h.channels ?? [])).catch(() => setHealth([]));
@@ -184,12 +240,39 @@ export function LocalNotifySettings() {
     }
   };
 
+  /** Follows a desktop test until each machine answered, then reloads the row. */
+  const follow = async (id: string, at: string, line: string) => {
+    const mine = ++following.current;
+    const until = Date.now() + TEST_FOLLOW_MS;
+    while (following.current === mine && Date.now() < until) {
+      await new Promise((r) => window.setTimeout(r, 1500));
+      if (following.current !== mine) return;
+      let st: TestStatus;
+      try {
+        st = await localApi.notifyTestStatus(id);
+      } catch {
+        continue;
+      }
+      setDesktopTest({ at, status: st, line, sent: true });
+      if (st.done) break;
+    }
+    loadHealth();
+  };
+
   const test = async (channel: ChannelHealth["channel"]) => {
     setTesting(true);
     try {
       const r = await localApi.notifyTest(channel);
-      toast(r.line, r.sent ? "success" : "error");
-      window.setTimeout(loadHealth, 4000);
+      if (channel === "desktop") {
+        const at = new Date().toISOString();
+        setDesktopTest({ at, line: r.line, sent: r.sent });
+        if (r.sent && r.id) void follow(r.id, at, r.line);
+        else if (!r.sent) toast(r.line, "error");
+        else window.setTimeout(loadHealth, 4000);
+      } else {
+        toast(r.line, r.sent ? "success" : "error");
+        window.setTimeout(loadHealth, 4000);
+      }
     } catch (e) {
       toast(e instanceof ApiError && e.status === 429 ? "A few tests were sent already. Try again in an hour." : "Couldn't send a test. Try again.", "error");
     } finally {
@@ -199,16 +282,19 @@ export function LocalNotifySettings() {
 
   const turnOn = async () => {
     setTurningOn(true);
+    setPushNote(null);
     try {
       const st = await turnOnPush();
-      setHere(st);
+      // "dismissed" keeps the button: the person can answer and try again.
+      setHere(st === "dismissed" ? "off" : st);
       if (st === "on") toast("Notifications are on for this browser", "success");
-      else if (st === "blocked") toast("The browser said no. Allow notifications for CoderHelm in its site settings.", "error");
+      else if (st === "dismissed") setPushNote(dismissedSteps());
+      else if (st === "blocked") toast("The browser blocked notifications for CoderHelm. The steps to allow them are on the row.", "error");
       else if (st === "add_to_home") toast("On an iPhone, add CoderHelm to your Home Screen first, then turn them on there.", "error");
       else if (st === "unsupported") toast("This browser can't show notifications.", "error");
       loadHealth();
-    } catch {
-      toast("Couldn't turn them on. Try again in a moment.", "error");
+    } catch (e) {
+      setPushNote(e instanceof PushError ? e.message : "Couldn't turn them on. Click Turn on again in a moment.");
     } finally {
       setTurningOn(false);
     }
@@ -226,6 +312,7 @@ export function LocalNotifySettings() {
     </button>
   );
   const thisDevice = deviceLabel();
+  const browser = browserName();
   const onPhone = /^(iPhone|iPad|Android)/.test(thisDevice);
 
   return (
@@ -237,7 +324,7 @@ export function LocalNotifySettings() {
           <ChannelRow
             channel="desktop"
             name="Desktop app"
-            status={noMachine && desktop.state === "none" ? undefined : <ChannelStatus h={desktop} />}
+            status={desktopTest ? <DesktopTestStatus t={desktopTest} /> : noMachine && desktop.state === "none" ? undefined : <ChannelStatus h={desktop} />}
             action={
               noMachine ? (
                 <Link href="/machine" className={buttonClass("secondary", "sm")}>
@@ -249,7 +336,7 @@ export function LocalNotifySettings() {
             }
           >
             <p>{noMachine ? "No machine connected yet." : `From the CoderHelm app on ${desktop.target}`}</p>
-            <Reason h={desktop} />
+            {desktopTest ? <DesktopTestLines t={desktopTest} /> : <Reason h={desktop} />}
           </ChannelRow>
 
           {push && (
@@ -259,8 +346,8 @@ export function LocalNotifySettings() {
               status={<ChannelStatus h={pushH} />}
               action={
                 here === "off" ? (
-                  <button type="button" className={buttonClass("secondary", "sm")} disabled={turningOn} onClick={() => void turnOn()} data-testid="push-turn-on">
-                    Turn on in this browser
+                  <button type="button" className={buttonClass("primary", "sm")} disabled={turningOn} aria-busy={turningOn} onClick={() => void turnOn()} data-testid="push-turn-on">
+                    {turningOn ? "Waiting for the browser..." : pushNote ? "Turn on again" : "Turn on in this browser"}
                   </button>
                 ) : pushH.target ? (
                   testButton("push")
@@ -275,8 +362,14 @@ export function LocalNotifySettings() {
                 <p className="text-fg-secondary">Not on in this browser ({thisDevice}) yet</p>
               ) : null}
               {here === "on" && pushH.target && pushH.target !== thisDevice && <p>Turned on for: {pushH.target}</p>}
-              {here === "off" && <p>Your browser will ask to allow notifications.{onPhone ? "" : " On a phone, open this page there and turn them on."}</p>}
-              {here === "blocked" && <p>Notifications are blocked for CoderHelm in this browser. Allow them in the browser&rsquo;s site settings, then reload.</p>}
+              {here === "off" && !pushNote && <p>Your browser will ask to allow notifications.{onPhone ? "" : " On a phone, open this page there and turn them on."}</p>}
+              {pushNote && <p className="break-words text-bad" data-testid="push-note">{pushNote}</p>}
+              {here === "blocked" && (
+                <p data-testid="push-unblock">
+                  Notifications are blocked for CoderHelm in this browser. {unblockSteps()}
+                </p>
+              )}
+              {here === "on" && !onPhone && browser !== "Safari" && <p>{macAllowLine()}</p>}
               {here === "add_to_home" && <p>On an iPhone or iPad, add CoderHelm to your Home Screen first (Share, then Add to Home Screen) and open this page from there.</p>}
               {here === "unsupported" && <p>This browser can&rsquo;t show notifications. On a phone, open this page there.</p>}
               <Reason h={pushH} />

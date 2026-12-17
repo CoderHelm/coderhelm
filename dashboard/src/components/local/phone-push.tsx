@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/toast";
 import { buttonClass } from "@/components/ui";
-import { pushApi, pushState, turnOnPush, type PushState } from "@/lib/push";
+import { dismissedSteps, pushApi, pushState, PushError, turnOnPush, unblockSteps, type PushState } from "@/lib/push";
 
 export function PhonePush({ onChanged }: { onChanged?: () => void }) {
   const { toast } = useToast();
@@ -36,7 +36,7 @@ export function PhonePush({ onChanged }: { onChanged?: () => void }) {
           </ol>
         </>
       )}
-      {state === "blocked" && <p className="mt-1 text-sm text-fg-secondary">Notifications are off for CoderHelm in this browser&rsquo;s settings. Turn them on there, then come back.</p>}
+      {state === "blocked" && <p className="mt-1 text-sm text-fg-secondary">Notifications are off for CoderHelm in this browser. {unblockSteps()}</p>}
       {state === "on" && <p className="mt-1 text-sm text-fg-secondary">On. Choose which moments reach this phone in Settings, Notifications.</p>}
       {state === "off" && (
         <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -50,13 +50,14 @@ export function PhonePush({ onChanged }: { onChanged?: () => void }) {
               setBusy(true);
               try {
                 const s = await turnOnPush();
-                setState(s);
+                setState(s === "dismissed" ? "off" : s);
                 if (s === "on") {
                   toast("Notifications are on for this phone", "success");
                   onChanged?.();
-                } else if (s === "blocked") toast("The browser said no. Turn notifications on for CoderHelm in its settings.", "error");
-              } catch {
-                toast("Couldn't turn them on. Try again in a moment.", "error");
+                } else if (s === "dismissed") toast(dismissedSteps(), "error");
+                else if (s === "blocked") toast("The browser blocked notifications for CoderHelm. The steps to allow them are above.", "error");
+              } catch (e) {
+                toast(e instanceof PushError ? e.message : "Couldn't turn them on. Try again in a moment.", "error");
               } finally {
                 setBusy(false);
               }
