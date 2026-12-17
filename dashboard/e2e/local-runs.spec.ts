@@ -128,8 +128,10 @@ test("connected with no repos: the one next step is picking them, saved in place
   // The team's enabled repos, one click each; save needs at least one.
   await expect(pick.getByTestId("pick-repo")).toHaveCount(4);
   await expect(page.getByTestId("pick-repos-save")).toBeDisabled();
-  await pick.getByText("acme/web", { exact: true }).click();
-  await pick.getByText("acme/api", { exact: true }).click();
+  // One org: named once, the rows show only the repo names.
+  await expect(pick.getByTestId("pick-org")).toHaveText("acme");
+  await pick.getByText("web", { exact: true }).click();
+  await pick.getByRole("checkbox", { name: "acme/api" }).check();
   await page.getByTestId("pick-repos-save").click();
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && /me\/settings$/.test(c.path)).map((c) => (c.body as { repos: string[] }).repos)).toEqual([["acme/web", "acme/api"]]);
   await expect(page.getByText("2 repos saved")).toBeVisible();
