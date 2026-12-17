@@ -27,6 +27,7 @@ import { TicketDetailsSections } from "../navigator/ticket-details";
 import { FitBadge, Mark } from "./parts";
 import { StepList } from "./plan";
 import { defaultWhere, useLocalMe, WhereChoice, type WhereTo } from "@/components/local/where-choice";
+import { defaultPlanOn, offersPlanOn, PlanOnChoice, type PlanOn } from "@/components/local/plan-on-choice";
 
 export type GiveTarget = {
   keys: string[];
@@ -69,6 +70,10 @@ export function GiveSheet({
   const [where, setWhere] = useState<WhereTo>("cloud");
   useEffect(() => setWhere(defaultWhere(localMe)), [localMe, target]);
   const offerWhere = !!localMe && localMe.team.policy_on;
+  // Where its plan is written, when the run goes to the person's machine.
+  const [planOn, setPlanOn] = useState<PlanOn>("cloud");
+  useEffect(() => setPlanOn(defaultPlanOn(localMe)), [localMe, target]);
+  const offerPlanOn = offerWhere && where === "local" && offersPlanOn(localMe);
 
   useEffect(() => {
     setPreview(null);
@@ -150,6 +155,7 @@ export function GiveSheet({
           holds: k === one ? holds : it ? holdsOf(it) : [],
           rules: course?.rules ?? [],
           where: offerWhere ? where : undefined,
+          planOn: offerPlanOn ? planOn : undefined,
         });
         if (r.state === "waiting") waiting += 1;
         message = r.message;
@@ -275,6 +281,7 @@ export function GiveSheet({
               )}
             </fieldset>
             {offerWhere && localMe && <WhereChoice me={localMe} value={where} onChange={setWhere} repo={preview.repos[0]} />}
+            {offerPlanOn && localMe && <PlanOnChoice me={localMe} value={planOn} onChange={setPlanOn} />}
             <div>
               <h3 className="text-section-title text-fg">Plan preview</h3>
               <p className="mt-1 text-fg-secondary" data-testid="fy-plan-text">

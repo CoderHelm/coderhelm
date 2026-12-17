@@ -3,6 +3,7 @@ import { openCourse, type Sent } from "./navigator-data";
 import type { CourseData } from "../src/lib/navigator";
 import type { GiveAllStatus } from "../src/lib/give-all";
 import { hers, PREVIEW, queueOf } from "./give-all-data";
+import { me as localMeOf, machine } from "./local-runs-mock";
 
 // Give the sprint to CoderHelm from Navigator: the one button, the list in
 // Navigator's order with what CoderHelm recommends pre-ticked and one line
@@ -20,7 +21,7 @@ interface World {
   sent: Sent[];
 }
 
-async function open(page: Page, opts: { status?: Partial<GiveAllStatus>; width?: number; mutate?: (d: CourseData) => void } = {}) {
+async function open(page: Page, opts: { status?: Partial<GiveAllStatus>; width?: number; mutate?: (d: CourseData) => void; localMe?: Record<string, unknown> } = {}) {
   const w: World = {
     status: { sprint: { id: "71", name: "Sprint 14" }, queue: null, can_give: true, offer: null, ...opts.status },
     sent: [],
@@ -32,6 +33,9 @@ async function open(page: Page, opts: { status?: Partial<GiveAllStatus>; width?:
       opts.mutate?.(d);
     },
     before: async (p) => {
+      // The person's machine, when a spec gives them one (the plan choice reads it).
+      const localMe = opts.localMe;
+      if (localMe) await p.route((url) => url.hostname === "localhost" && url.pathname === "/api/local-runs/me", (route) => json(route, localMe));
       await p.route((url) => url.hostname === "localhost" && url.pathname.startsWith("/api/navigator/give-all"), async (route) => {
         const req = route.request();
         const path = new URL(req.url()).pathname;
@@ -197,4 +201,34 @@ test("shots: the list with a recommended and a not recommended row, and the stri
     await page.screenshot({ path: `${SHOTS}/give-all-running-${width}.png` });
     await page.unrouteAll({ behavior: "ignoreErrors" });
   }
+});
+
+test("plan on: for the tickets that run on her laptop, preset from her setting, sent with the give; an offline Mac can't be picked", async ({ page }) => {
+  const w = await open(page, { localMe: localMeOf() });
+  await page.getByTestId("navigator-give-all").click();
+  const panel = page.getByTestId("give-all-panel");
+  const choice = panel.getByTestId("give-all-plan-on");
+  await expect(choice).toContainText("For the tickets that run on your laptop.");
+  await expect(choice.getByRole("button", { name: "My Mac" })).toHaveAttribute("aria-pressed", "true");
+  await choice.getByRole("button", { name: "CoderHelm" }).click();
+  await panel.getByTestId("give-all-confirm").click();
+  await expect.poll(() => posts(w, "/api/navigator/give-all").map((b) => b.plan_on)).toEqual(["cloud"]);
+});
+
+test("plan on: an offline Mac reads My Mac (offline) and the give plans on CoderHelm", async ({ page }) => {
+  const w = await open(page, { localMe: localMeOf({ machines: [machine({ state: "offline", running: [] })] }) });
+  await page.getByTestId("navigator-give-all").click();
+  const panel = page.getByTestId("give-all-panel");
+  await expect(panel.getByTestId("give-all-plan-on").getByRole("button", { name: "My Mac (offline)" })).toBeDisabled();
+  await panel.getByTestId("give-all-confirm").click();
+  await expect.poll(() => posts(w, "/api/navigator/give-all").map((b) => b.plan_on)).toEqual(["cloud"]);
+});
+
+test("plan on: without a machine, the give carries no plan choice", async ({ page }) => {
+  const w = await open(page);
+  await page.getByTestId("navigator-give-all").click();
+  const panel = page.getByTestId("give-all-panel");
+  await expect(panel.getByTestId("give-all-plan-on")).toHaveCount(0);
+  await panel.getByTestId("give-all-confirm").click();
+  await expect.poll(() => posts(w, "/api/navigator/give-all").map((b) => b.plan_on ?? null)).toEqual([null]);
 });

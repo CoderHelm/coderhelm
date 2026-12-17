@@ -5,7 +5,7 @@ import { useCan } from "@/hooks/use-can";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { api, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus } from "@/lib/api";
+import { api, type JiraAppUpdate, type RunDetail, type RunMergeStanding, type Openspec, type UsageInfo, type PluginDef, type PassTrace, type AgentLog, errorStatus, planFieldsOf } from "@/lib/api";
 import { Skeleton } from "@/components/skeleton";
 import { limitName, pauseLabel, pauseLine, reachedLimit, usageBreakdown, usageTotal } from "@/lib/usage";
 import { useToast } from "@/components/toast";
@@ -31,7 +31,8 @@ import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
 import { localRunView, type RunFacts } from "@/lib/local-run-view";
-import { LocalOutcome, LocalOverview, LocalStatus, useLocalRun } from "./local-run";
+import { LocalOutcome, LocalOverview, LocalStatus, LocalTimeline, useLocalRun } from "./local-run";
+import { RunPlanLine } from "./run-plan";
 import { StatTile } from "@/components/stat-tile";
 import { EmptyState } from "@/components/empty-state";
 import { Problem, TechnicalDetails } from "@/components/problem";
@@ -624,7 +625,9 @@ function RunDetailInner() {
   const asked: RunTab = onLogTab ? "log" : (RUN_TABS as readonly string[]).includes(tabParam ?? "") ? (tabParam as RunTab) : "overview";
   // A run without a plan has no Plan tab: a link to it lands on the Overview.
   // While the run is still planning, its plan is what there is to read: it opens there.
-  const planning = run.status === "running" && (run.current_pass ?? "").startsWith("plan");
+  // A plan written on the person's Mac shows live on the Overview, with its steps; there is no plan to read until it's back.
+  const planOnMac = planFieldsOf(run).plan_where?.on === "mac" && ["running", "waiting"].includes(planFieldsOf(run).plan_where?.state ?? "");
+  const planning = run.status === "running" && (run.current_pass ?? "").startsWith("plan") && !planOnMac;
   const tab: RunTab = asked === "plan" && !hasPlan && !planPending ? "overview" : !tabParam && !oldLogLink && planning && hasPlan ? "plan" : asked;
   const shownTabs = RUN_TABS.filter((t) => t !== "plan" || hasPlan || tab === "plan");
   // Every tab names itself, Overview included: a run still planning opens on
@@ -1312,6 +1315,15 @@ function RunDetailInner() {
         <p className="mt-2 text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="run-hold-until">{hold.until}</p>
       )}
 
+      <RunPlanLine
+        runId={runId}
+        status={run.status}
+        plan={planFieldsOf(run).plan_where}
+        models={planFieldsOf(run).models}
+        canMove={canAct && !!localMe?.machines.length && (localDetail ? localDetail.viewer_is_assignee : true)}
+        onChanged={() => { void fetchRun(); void reloadLocal(); }}
+      />
+
       <div className="mt-6">
         {localDetail ? (
           <LocalOutcome
@@ -1577,6 +1589,17 @@ function RunDetailInner() {
       {tab === "log" && (
         <section aria-labelledby="agent-log-heading" className="mt-6 min-w-0" data-testid="run-tab-log">
           <h2 id="agent-log-heading" className="sr-only">Agent log</h2>
+          {localDetail && (
+            <div className="mb-6">
+              <LocalTimeline
+                d={localDetail}
+                onlyLocal
+                testId="log-machine-steps"
+                title={`On ${localDetail.machine?.name ?? `${localDetail.assignee.first}'s machine`}`}
+                note="The steps the machine reported, as they happen. Its full Claude session stays on the machine, for security."
+              />
+            </div>
+          )}
           <div className="min-w-0 overflow-hidden rounded-lg border border-line">
             {agentLogFailed && !agentLog ? (
               <div className="p-4">

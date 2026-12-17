@@ -84,7 +84,7 @@ const qs = (board?: string, sprint?: string) => {
 export const giveAllApi = {
   status: (board?: string, sprint?: string) => request<GiveAllStatus>(`/api/navigator/give-all${qs(board, sprint)}`),
   preview: (board?: string, sprint?: string) => request<GiveAllPreview>(`/api/navigator/give-all/preview${qs(board, sprint)}`),
-  start: (body: { board?: string; sprint?: string; keys: string[]; parallel: number }) =>
+  start: (body: { board?: string; sprint?: string; keys: string[]; parallel: number; plan_on?: "mac" | "cloud" }) =>
     request<{ queue: GiveQueue; message: string }>("/api/navigator/give-all", { method: "POST", body: JSON.stringify(body) }),
   act: (what: "pause" | "resume" | "stop", body: { sprint: string; board?: string }) =>
     request<{ queue: GiveQueue; message: string }>(`/api/navigator/give-all/${what}`, { method: "POST", body: JSON.stringify(body) }),

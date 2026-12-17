@@ -71,6 +71,8 @@ It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2) a
       d  Run Claude at lower priority                 yes
       e  Items teammates give me                      ask me each time
       f  Notifications on this Mac                    yes
+      g  Plan on this Mac too                         yes
+      h  Where plans run                              ~/code (picked)
 
    Enter to accept, or type numbers and letters to change:
 
@@ -103,7 +105,7 @@ curl -fsSL https://coderhelm.example.com/api/runner/install.sh | sh -s -- --serv
 
 ## What starts a run, and where it runs
 
-![Give to CoderHelm: Where it runs, with Run on my machine or Run in cloud, and what happens in one line](/images/local-runs/give-where.png)
+![Give to CoderHelm: Where it runs, with Run on my machine or Run in cloud, what happens in one line, and Plan on: My Mac or CoderHelm](/images/local-runs/give-where.png)
 
 **Nothing starts by itself.** A run starts only when someone adds the CoderHelm label to a ticket or gives it to CoderHelm, from For you, Navigator or Jira. Assigning a ticket never starts anything; it only decides where a run goes.
 
@@ -114,15 +116,34 @@ curl -fsSL https://coderhelm.example.com/api/runner/install.sh | sh -s -- --serv
 - If it's assigned to someone else, it runs wherever they run their tickets.
 - If nobody is assigned, the repo is kept in the cloud by your team, or local runs are off for your team, it runs in the cloud, as always.
 
-**Give to CoderHelm** shows where the ticket will run ("Runs on Dana's MacBook.") and lets you choose **Run on my machine** or **Run in cloud** for that one ticket.
+**Give to CoderHelm** shows where the ticket will run ("Runs on Dana's MacBook.") and lets you choose **Run on my machine** or **Run in cloud** for that one ticket, and, when it runs on your machine, where its plan is written: **Plan on: My Mac / CoderHelm**.
 
 Several tickets for one machine wait in line and run one at a time, unless you raise the tickets at the same time, up to 3. Change it in place on Your machine (next to **Now**, or **Change** on the first-ticket card) or in the machine's settings. More at once uses more of your laptop and your Claude plan's limits. A question from Claude doesn't hold up the line: the machine moves on to the next ticket while the run waits for your answer.
+
+### Plan on your Mac too
+
+![Your machine's Planning settings: Plan on this Mac too, Where plans run with the picked folder ~/code and Change, and the planning and coding models on the team's defaults](/images/local-runs/plan-settings.png)
+
+A run that comes to your machine is planned there too, before any code: the plan uses your own Claude plan and sees your repos as they are on your machine. **Plan on this Mac too** is on by default whenever your machine runs your tickets; turn it off on Your machine, in setup, or with `coderhelm settings set plan-here off`, and plans are written in CoderHelm's cloud.
+
+- **Read only.** The plan runs in the same sandbox, with the same rules and secret handling as the code, and never writes a file. It comes back to CoderHelm, which checks it like any plan and keeps it the same way, so reviews, Navigator and Voyages read it as usual.
+- **Where plans run.** A plan reads one folder, so it can see your other repos for context. By default it's the nearest folder that holds the clones of your picked repos (such as `~/code`), or the repo's own clone when there is one repo or the clones are spread out. Your home folder, Documents, Desktop and Downloads are never used, nor a folder holding more than 40 repos. Change it under **Where plans run** on Your machine, or with `coderhelm settings set plan-folder ~/code` (`auto` picks again). The folder must exist, be readable and hold the repo's clone.
+- **When your Mac can't.** If your Mac is offline or busy with another ticket for two minutes, CoderHelm plans in its cloud and the run page says why: "Planned in CoderHelm's cloud: your Mac was offline".
+- **For one run.** Give to CoderHelm (For you, Navigator, and Give all) has **Plan on: My Mac / CoderHelm**, set from your setting; it reads **My Mac (offline)** when your Mac can't take it. Before the plan starts, or while it waits for your Mac, the run page offers **Plan on CoderHelm instead** or **Plan on my Mac instead**. If you pick your Mac and it's offline, the page says so and offers CoderHelm; nothing switches by itself. The API and the MCP give tool take the same `plan_on` choice.
+
+![A run planning on Dana's MacBook in ~/code: the plan's steps ticking off, what the machine is doing now, the time and the tokens on Dana's plan](/images/local-runs/plan-on-mac.png)
+
+While it plans, the run page shows **Planning on Dana's MacBook in ~/code**, with the plan's steps ticking off, what the machine is doing now, the time and the tokens, live, as for the code. The **Agent log** lists the steps the machine reported; Claude's full session stays on your machine.
+
+### Which models a run on your machine uses
+
+A run on your machine uses your team's models from **Settings**, **AI models**: the planning model for the plan and the coding model for the code, passed to Claude Code by name. To use your own, pick them under **Planning model** and **Coding model** on Your machine, or run `coderhelm settings set plan-model claude-fable-5-1` (or `code-model`; `team` goes back to the team's). If your Claude plan can't use a model (a plan without Opus, or a limit), the run uses the best model your plan has and the run page says so: "Planned with Sonnet 5.5: your Claude plan doesn't include Opus 5.5". Under the run's title it shows which model planned and which coded.
 
 ### What the run page shows
 
 ![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
 
-The run page says where each part of a run happened. Planning, the second check and the pull request are always CoderHelm's; the code is written on your machine. **Why here** says why in one line, such as "Assigned to Dana, and her MacBook was online."
+The run page says where each part of a run happened. The plan is written on your machine or in CoderHelm's cloud (see [Plan on your Mac too](#plan-on-your-mac-too)), the second check and the pull request are always CoderHelm's, and the code is written on your machine. **Why here** says why in one line, such as "Assigned to Dana, and her MacBook was online."
 
 While it runs, the plan's tasks tick off as your machine reports, with what it's doing now ("Editing 3 files, running tests: 212 passed, 2 failed"). Claude's questions are answered on the run page, from any device.
 

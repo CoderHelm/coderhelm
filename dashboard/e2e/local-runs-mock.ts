@@ -230,6 +230,8 @@ export interface LocalDb {
   asks?: Record<string, unknown>[];
   /** A desktop test: what "Send a test" answers, and what each status read answers in turn (the last one repeats). */
   desktopTest?: { answer?: Record<string, unknown>; statuses?: Record<string, unknown>[] };
+  /** "Plan on": what the run page's choice answers (a 409 when the Mac can't take it); unset: it moves. */
+  planOn?: { status: number; body: Record<string, unknown> };
   /** The bell's lines and whether local runs are on; unset: the server has no inbox. */
   inbox?: { items: { id: string; read: boolean; [k: string]: unknown }[]; on: boolean };
 }
@@ -432,6 +434,14 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
     }
     if (/^\/api\/runs\/[^/]+\/local\/giveback$/.test(p) && method === "POST") {
       return json(route, { message: "Dana's MacBook sends your changes when it's next online; the run goes on from them.", waiting_for: "Dana's MacBook" });
+    }
+    if (/^\/api\/runs\/[^/]+\/local\/plan-on$/.test(p) && method === "POST") {
+      if (db.planOn) return json(route, db.planOn.body, db.planOn.status);
+      const on = (body as { on?: "mac" | "cloud" })?.on ?? "cloud";
+      const run = (db.run ?? {}) as Record<string, unknown>;
+      const pw = (run.plan_where ?? {}) as Record<string, unknown>;
+      db.run = { ...run, plan_where: { ...pw, on, choice: on, reason: on === "mac" ? "chose_mac" : "chose_cloud", reason_words: on === "mac" ? "you chose your Mac for this run" : "you chose CoderHelm for this run", state: "waiting" } };
+      return json(route, { on, state: "waiting" });
     }
     const where = p.match(/^\/api\/runs\/([^/]+)\/local\/(where|held|rating|start)$/);
     if (where) return json(route, db.local ?? {});

@@ -26,6 +26,7 @@ import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPol
 import { MachineDataSection } from "./data-section";
 import { OwnSetupSection } from "./own-setup-section";
 import { ProjectSection } from "./project-section";
+import { PlanSection } from "./plan-section";
 import { foundOnMachine } from "@/components/local/first-run";
 
 export default function MachineSettingsPage() {
@@ -223,6 +224,8 @@ function Inner() {
             )}
           />
         </SettingsSection>
+
+        <PlanSection machine={machine} settings={s} team={me.team} machineWord={verb} saving={saving} onSave={(next, what) => void save(next, what)} />
 
         <SettingsSection id="repos" title="Repos" description="Only these repos run here. The rest run in CoderHelm's cloud.">
           {repoRows.length === 0 && <p className="px-4 py-4 text-sm text-fg-muted">No repos yet. Run <code className="font-mono text-xs">coderhelm add</code> in a repo&rsquo;s folder on this {verb}, or pick them on Your machine.</p>}

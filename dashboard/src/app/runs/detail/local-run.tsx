@@ -560,14 +560,25 @@ const TL_DOT: Record<string, string> = { done: "bg-line-emphasis", now: "bg-info
 
 /** What happened, oldest first, each line saying where it happened. */
 function Timeline({ d }: { d: LocalRunDetail }) {
-  if (!d.events.length) return null;
+  return <LocalTimeline d={d} />;
+}
+
+/**
+ * The machine's steps as it reported them, oldest first, with where each
+ * happened: "What happened" on the Overview, and the machine's part of the
+ * Agent log (its full session stays on the machine). Live: the detail polls.
+ */
+export function LocalTimeline({ d, title = "What happened", note, onlyLocal = false, testId = "local-timeline" }: { d: LocalRunDetail; title?: string; note?: string; onlyLocal?: boolean; testId?: string }) {
+  const events = onlyLocal ? d.events.filter((e) => e.where === "local") : d.events;
+  if (!events.length) return null;
   return (
-    <section className="min-w-0 rounded-lg border border-line bg-surface px-4 pb-1 pt-3" aria-labelledby="tl-h" data-testid="local-timeline">
-      <h2 id="tl-h" className="text-sm font-semibold text-fg">What happened</h2>
+    <section className="min-w-0 rounded-lg border border-line bg-surface px-4 pb-1 pt-3" aria-label={title} data-testid={testId}>
+      <h2 className="text-sm font-semibold text-fg">{title}</h2>
+      {note && <p className="mt-0.5 text-xs text-fg-muted">{note}</p>}
       <ol className="mt-3 min-w-0">
-        {d.events.map((e, i) => (
+        {events.map((e, i) => (
           <li key={`${e.at}-${i}`} className="relative flex min-w-0 gap-3 pb-3 animate-local-line">
-            {i < d.events.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-1 top-4 w-px bg-line" />}
+            {i < events.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-1 top-4 w-px bg-line" />}
             <span aria-hidden="true" className={`relative mt-1.5 h-2 w-2 shrink-0 rounded-full ${TL_DOT[e.tone]}`} />
             <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1">
               <p className="min-w-0 flex-1 basis-60 text-sm text-fg-secondary">{e.text}</p>

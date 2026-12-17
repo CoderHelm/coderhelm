@@ -79,6 +79,8 @@ export interface Machine {
   suggestions?: Suggestion[];
   /** What the runner noticed that can stop an unattended run (proxy, CA, MDM, macOS dialogs), with what to do. Theirs only. */
   notes?: MachineNote[];
+  /** Where plans run on this machine, as the person reads it ("~/code"): chosen, or picked for their repos. */
+  plan_folder?: string;
 }
 
 /** A rule the runner suggests before the first run in a repo (`runner_api::asks::Suggestion`). */
@@ -190,6 +192,14 @@ export interface PersonSettings {
   keep_awake?: boolean;
   /** Claude runs at a lower CPU priority so the person's own work stays quick; on unless turned off. */
   low_priority?: boolean;
+  /** "Plan on this Mac too": a run that comes to this person's machine is planned there as well; on unless turned off. */
+  plan_here?: boolean;
+  /** Each machine's plan folder (device_id to path); absent: picked for the person's repos. */
+  plan_folder?: Record<string, string>;
+  /** The model plans on this person's machine run on; "" or "team": the team's planning model. */
+  plan_model?: string;
+  /** The model coding on this person's machine runs on; "" or "team": the team's coding model. */
+  code_model?: string;
 }
 
 /** The team's data block of the local runs policy (`runner_api::data::DataPolicy`). */
@@ -254,6 +264,9 @@ export interface TeamSide {
   fallback_minutes?: number;
   /** What the team allows for data from local runs. */
   data?: DataSide;
+  /** The team's planning and coding models (Settings, AI models), for "Team default (Opus 5.5)". */
+  plan_model?: string;
+  code_model?: string;
 }
 
 /** `GET /api/local-runs/me`. */
@@ -395,7 +408,7 @@ export type LocalState =
   | "pushed"
   | "taken_over";
 
-export type RoundKind = "initial" | "review_fix" | "human_review" | "ci_fix" | "answer" | "continue";
+export type RoundKind = "initial" | "review_fix" | "human_review" | "ci_fix" | "answer" | "continue" | "plan";
 
 export interface RoundView {
   round: number;
@@ -411,7 +424,7 @@ export type BlockedClass = "network" | "credential" | "outside_repo" | "push" | 
 
 /** One progress summary from the machine (progress.rs `Summary`, flattened with `seq` and `at`). */
 export type ProgressEvent = { seq: number; at: string } & (
-  | { kind: "started"; claude_version: string; model: string; only_coderhelm_mcp: boolean }
+  | { kind: "started"; claude_version: string; model: string; only_coderhelm_mcp: boolean; requested_model?: string; model_note?: string }
   | { kind: "plan_task"; task_id: string; status: "started" | "done" | "blocked" | "skipped"; note?: string }
   | { kind: "editing"; paths: string[]; count: number }
   | { kind: "tests"; passed: number; failed: number; skipped: number; framework?: string; ok: boolean }
@@ -695,6 +708,9 @@ export const localApi = {
     request<RunLocal>(`/api/runs/${enc(runId)}/local/follow-up`, { method: "POST", body: JSON.stringify({ action }) }),
   /** "Ask before each start": the assignee's yes (409 unless the run waits for it). */
   start: (runId: string) => request<RunLocal>(`/api/runs/${enc(runId)}/local/start`, { method: "POST", body: "{}" }),
+  /** Where this run's plan is written, before it starts or while it waits for the Mac. 409 says why not (and `offer`). */
+  planOn: (runId: string, on: "mac" | "cloud") =>
+    request<{ on: "mac" | "cloud"; state: string }>(`/api/runs/${enc(runId)}/local/plan-on`, { method: "POST", body: JSON.stringify({ on }) }),
   /** "Take over on my machine": the run is the assignee's; the round on their machine stops and keeps its copy for them. */
   takeover: (runId: string) =>
     request<{ message: string; copy_on: string; branch: string; was_writing: boolean }>(`/api/runs/${enc(runId)}/local/takeover`, { method: "POST", body: "{}" }),
