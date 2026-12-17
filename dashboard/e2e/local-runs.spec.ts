@@ -406,7 +406,7 @@ test("notifications: each channel's last delivery, a test, the grid without a ch
   const zone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/notifications").map((c) => (c.body as { time_zone?: string }).time_zone)).toEqual([zone]);
   await desktop.getByRole("button", { name: "Send a test" }).click();
-  await expect(page.getByText("Sent to your machines.")).toBeVisible();
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last sent \d{1,2}:\d{2}\s?[AP]M · delivered$/);
   expect(db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/notifications/test" && (c.body as { channel?: string }).channel === "desktop")).toBe(true);
   // A change saves the grid.
   await page.getByRole("checkbox", { name: "Pull request ready: Email" }).check();

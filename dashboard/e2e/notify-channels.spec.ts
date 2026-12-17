@@ -110,16 +110,84 @@ test("no machine: one line that links to Your machine, and no test to send", asy
   await expect(page.getByRole("table").getByRole("columnheader", { name: "Browser and phone" })).toBeVisible();
 });
 
-test("a machine connected: its name, the last delivery and Send a test", async ({ page }) => {
+const SENT_AT = /^Last sent \d{1,2}:\d{2}\s?[AP]M · delivered$/;
+
+test("a machine connected: Send a test follows the machine's answer to delivered", async ({ page }) => {
   await fakeBrowserPush(page);
-  const db = await open(page, [MACHINE, NO_PUSH, EMAIL]);
+  const db = await open(page, [MACHINE, NO_PUSH, EMAIL], {
+    desktopTest: {
+      statuses: [
+        { id: "test:01JTEST", done: false, machines: [{ name: "Dana's MacBook", state: "taken" }] },
+        { id: "test:01JTEST", done: true, machines: [{ name: "Dana's MacBook", state: "delivered", via: "helper" }] },
+      ],
+    },
+  });
   const desktop = page.getByTestId("notify-health-desktop");
   await expect(desktop).toContainText("Dana's MacBook");
-  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last sent \d{1,2}:\d{2}\s?[AP]M · delivered$/);
+  await expect(desktop.getByTestId("channel-status")).toHaveText(SENT_AT);
   await expect(desktop.getByRole("link", { name: "Set up your machine" })).toHaveCount(0);
   await desktop.getByRole("button", { name: "Send a test" }).click();
-  await expect(page.getByText("Sent to your machines.")).toBeVisible();
+  await expect(desktop.getByTestId("channel-status")).toHaveText("Sending a test to Dana's MacBook...");
+  await expect(desktop.getByTestId("channel-status")).toHaveText(SENT_AT);
+  await expect(desktop.getByTestId("desktop-test-line")).toHaveCount(0);
   expect(db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/notifications/test" && (c.body as { channel?: string }).channel === "desktop")).toBe(true);
+  expect(db.calls.filter((c) => c.method === "GET" && c.path.startsWith("/api/local-runs/notifications/test/")).length).toBeGreaterThanOrEqual(2);
+});
+
+test("Send a test with the machine offline: never sent, and says what to do", async ({ page }) => {
+  await fakeBrowserPush(page);
+  const line = "Machine offline: Dana's MacBook last checked in 3 hours ago. Wake it, or run coderhelm status on it to see why CoderHelm isn't running, then send another test.";
+  const db = await open(page, [MACHINE, NO_PUSH, EMAIL], { desktopTest: { answer: { sent: false, line } } });
+  const desktop = page.getByTestId("notify-health-desktop");
+  await desktop.getByRole("button", { name: "Send a test" }).click();
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last try \d{1,2}:\d{2}\s?[AP]M · not sent$/);
+  await expect(desktop.getByTestId("desktop-test-line")).toHaveText(line);
+  expect(db.calls.some((c) => c.path.startsWith("/api/local-runs/notifications/test/"))).toBe(false);
+});
+
+test("Send a test on a Mac with notifications off for CoderHelm: not shown, and where to turn them on", async ({ page }) => {
+  await fakeBrowserPush(page);
+  const line = "Notifications are off for CoderHelm on this Mac: open System Settings > Notifications > CoderHelm and turn on Allow notifications.";
+  await open(page, [MACHINE, NO_PUSH, EMAIL], {
+    desktopTest: { statuses: [{ id: "test:01JTEST", done: true, machines: [{ name: "Dana's MacBook", state: "failed", line }] }] },
+  });
+  const desktop = page.getByTestId("notify-health-desktop");
+  await desktop.getByRole("button", { name: "Send a test" }).click();
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last try \d{1,2}:\d{2}\s?[AP]M · not shown$/);
+  await expect(desktop.getByTestId("desktop-test-line")).toHaveText(line);
+});
+
+test("Send a test on an out-of-date app: not confirmed, never 'delivered', and says to update", async ({ page }) => {
+  await fakeBrowserPush(page);
+  const line = "Runner is out of date (0.1.1): run coderhelm update on Dana's MacBook for CoderHelm's own notifications. Until then macOS shows them as Script Editor, and hides them when Script Editor isn't allowed in System Settings > Notifications.";
+  await open(page, [MACHINE, NO_PUSH, EMAIL], {
+    desktopTest: { statuses: [{ id: "test:01JTEST", done: true, machines: [{ name: "Dana's MacBook", state: "handed", via: "osascript", line }] }] },
+  });
+  const desktop = page.getByTestId("notify-health-desktop");
+  await desktop.getByRole("button", { name: "Send a test" }).click();
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last sent \d{1,2}:\d{2}\s?[AP]M · not confirmed$/);
+  await expect(desktop.getByTestId("desktop-test-line")).toHaveText(line);
+});
+
+test("an unconfirmed last delivery on load: not confirmed, with the fix", async ({ page }) => {
+  await fakeBrowserPush(page);
+  const fix = "Runner is out of date (0.1.1): run coderhelm update on Dana's MacBook for CoderHelm's own notifications.";
+  await open(page, [{ ...MACHINE, last_ok_via: "osascript", last_ok_confirmed: false, fix }, NO_PUSH, EMAIL]);
+  const desktop = page.getByTestId("notify-health-desktop");
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last sent \d{1,2}:\d{2}\s?[AP]M · not confirmed$/);
+  await expect(desktop).toContainText(fix);
+});
+
+test("Send a test that no machine answers: not shown, with the machine's line", async ({ page }) => {
+  await fakeBrowserPush(page);
+  const line = "Dana's MacBook didn't pick it up within a minute. Check it's awake, and run coderhelm status there.";
+  await open(page, [MACHINE, NO_PUSH, EMAIL], {
+    desktopTest: { statuses: [{ id: "test:01JTEST", done: true, machines: [{ name: "Dana's MacBook", state: "missed", line }] }] },
+  });
+  const desktop = page.getByTestId("notify-health-desktop");
+  await desktop.getByRole("button", { name: "Send a test" }).click();
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/· not shown$/);
+  await expect(desktop.getByTestId("desktop-test-line")).toHaveText(line);
 });
 
 test("browser push off: the explanation first, then the browser asks only on the click", async ({ page }) => {
@@ -159,7 +227,79 @@ test("browser push blocked: says where to change it, no button that can't work",
   await open(page, [MACHINE, NO_PUSH, EMAIL]);
   const push = page.getByTestId("notify-health-push");
   await expect(push).toContainText("blocked for CoderHelm in this browser");
+  await expect(push.getByTestId("push-unblock")).toContainText("chrome://settings/content/notifications");
   await expect(push.getByRole("button")).toHaveCount(0);
+});
+
+// Each answer the browser can give to the click, with a stand-in
+// PushManager, and what the row then says.
+test("turn on, the person allows: on in this browser, subscribed once", async ({ page }) => {
+  await fakeBrowserPush(page, { answer: "granted" });
+  const db = await open(page, [MACHINE, NO_PUSH, EMAIL]);
+  const push = page.getByTestId("notify-health-push");
+  const button = push.getByRole("button", { name: "Turn on in this browser" });
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(push).toContainText("On in this browser (Mac, Chrome)");
+  await expect(push).toContainText("allow Google Chrome in System Settings > Notifications");
+  expect(await asks(page)).toBe(1);
+  expect(db.calls.filter((c) => c.method === "POST" && c.path === "/api/local-runs/push/subscriptions").length).toBe(1);
+});
+
+test("turn on, the person blocks: the steps to allow it, never silently off", async ({ page }) => {
+  await fakeBrowserPush(page, { answer: "denied" });
+  const db = await open(page, [MACHINE, NO_PUSH, EMAIL]);
+  const push = page.getByTestId("notify-health-push");
+  await push.getByRole("button", { name: "Turn on in this browser" }).click();
+  await expect(push.getByTestId("push-unblock")).toContainText("Notifications are blocked for CoderHelm in this browser. Click the icon at the left of the address bar");
+  await expect(push.getByRole("button")).toHaveCount(0);
+  expect(db.calls.some((c) => c.path === "/api/local-runs/push/subscriptions")).toBe(false);
+});
+
+test("turn on, the browser's question goes away unanswered (Chrome's quiet chip): says how to answer it, and can try again", async ({ page }) => {
+  await fakeBrowserPush(page, { answer: "default" });
+  const db = await open(page, [MACHINE, NO_PUSH, EMAIL]);
+  const push = page.getByTestId("notify-health-push");
+  await push.getByRole("button", { name: "Turn on in this browser" }).click();
+  await expect(push.getByTestId("push-note")).toHaveText(/^Chrome hid its question: .*bell with a line through it.*choose Allow, then click Turn on again\.$/);
+  await expect(push).toContainText("Not on in this browser (Mac, Chrome) yet");
+  const again = push.getByRole("button", { name: "Turn on again" });
+  await expect(again).toBeEnabled();
+  await again.click();
+  await expect.poll(() => asks(page)).toBe(2);
+  expect(db.calls.some((c) => c.path === "/api/local-runs/push/subscriptions")).toBe(false);
+});
+
+test("turn on, a browser without Web Push: the page says it can't", async ({ page }) => {
+  await page.addInitScript(() => {
+    delete (window as unknown as Record<string, unknown>).PushManager;
+  });
+  await open(page, [MACHINE, NO_PUSH, EMAIL]);
+  const push = page.getByTestId("notify-health-push");
+  await expect(push).toContainText("This browser can’t show notifications.");
+  await expect(push.getByRole("button", { name: "Turn on in this browser" })).toHaveCount(0);
+});
+
+test("turn on, the push service fails: the reason stays on the row", async ({ page }) => {
+  await fakeBrowserPush(page, { answer: "granted" });
+  await page.addInitScript(() => {
+    const sw = navigator.serviceWorker;
+    const reg = {
+      pushManager: {
+        getSubscription: async () => null,
+        subscribe: async () => {
+          throw new DOMException("Registration failed - push service error", "AbortError");
+        },
+      },
+    };
+    sw.register = (async () => reg) as unknown as typeof sw.register;
+    Object.defineProperty(sw, "ready", { configurable: true, get: () => Promise.resolve(reg) });
+  });
+  await open(page, [MACHINE, NO_PUSH, EMAIL]);
+  const push = page.getByTestId("notify-health-push");
+  await push.getByRole("button", { name: "Turn on in this browser" }).click();
+  await expect(push.getByTestId("push-note")).toHaveText("Chrome couldn't reach its push service. Check your connection, then click Turn on again.");
+  await expect(push.getByRole("button", { name: "Turn on again" })).toBeVisible();
 });
 
 test("email failed: the reason and the time, in one status", async ({ page }) => {
@@ -250,3 +390,28 @@ test.describe("shots", () => {
     });
   }
 });
+
+// Safari and Firefox on a Mac name their own settings when they block.
+for (const [name, ua, says, dismissed] of [
+  ["Safari", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15", "Safari > Settings > Websites > Notifications", "Safari closed its question without an answer. Click Turn on again and choose Allow."],
+  ["Firefox", "Mozilla/5.0 (Macintosh; Intel Mac OS X 14.7; rv:133.0) Gecko/20100101 Firefox/133.0", "clear Blocked next to Send notifications", "Firefox closed its question. Click the notification icon at the left of the address bar and choose Allow, or click Turn on again."],
+] as const) {
+  test.describe(`${name} on a Mac`, () => {
+    test.use({ userAgent: ua });
+    test(`${name}: blocked says where in ${name} to allow it`, async ({ page }) => {
+      await fakeBrowserPush(page, { answer: "denied" });
+      await open(page, [MACHINE, NO_PUSH, EMAIL]);
+      const push = page.getByTestId("notify-health-push");
+      await expect(push).toContainText(`Not on in this browser (Mac, ${name}) yet`);
+      await push.getByRole("button", { name: "Turn on in this browser" }).click();
+      await expect(push.getByTestId("push-unblock")).toContainText(says);
+    });
+    test(`${name}: a question closed without an answer says so`, async ({ page }) => {
+      await fakeBrowserPush(page, { answer: "default" });
+      await open(page, [MACHINE, NO_PUSH, EMAIL]);
+      const push = page.getByTestId("notify-health-push");
+      await push.getByRole("button", { name: "Turn on in this browser" }).click();
+      await expect(push.getByTestId("push-note")).toHaveText(dismissed);
+    });
+  });
+}
