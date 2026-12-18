@@ -30,6 +30,28 @@ export function TemplateCards({ templates }: { templates: VoyageTemplate[] }) {
   );
 }
 
+/** No voyage yet, and CoderHelm is reading the team's Jira epics: they come in as voyages that wait for Start. */
+export function ReadingEpics() {
+  return (
+    <div className="mt-6 rounded-lg border border-line bg-surface" data-testid="reading-epics" aria-busy="true">
+      <div className="flex flex-col items-center px-6 py-12 text-center">
+        <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-inset text-fg-muted [&_svg]:h-5 [&_svg]:w-5">
+          <VoyageIcon />
+        </span>
+        <h2 className="mt-4 text-xl font-semibold text-fg-strong">Reading your Jira epics</h2>
+        <p className="mt-2 max-w-md text-sm text-fg-muted" role="status">
+          Each open epic becomes a voyage with its issues as items. Nothing runs until you start it.
+        </p>
+        <div className="mt-6 w-full max-w-md space-y-2" aria-hidden="true">
+          <div className="h-3 w-full animate-pulse rounded-full bg-control motion-reduce:animate-none" />
+          <div className="h-3 w-4/5 animate-pulse rounded-full bg-control motion-reduce:animate-none" />
+          <div className="h-3 w-3/5 animate-pulse rounded-full bg-control motion-reduce:animate-none" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** No voyage yet: what a voyage is, the ways in (an idea first), how it works, and templates. */
 export function FirstVoyage({ templates, canStart }: { templates: VoyageTemplate[]; canStart: boolean }) {
   return (
