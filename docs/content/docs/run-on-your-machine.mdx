@@ -128,7 +128,9 @@ curl -fsSL https://coderhelm.example.com/api/runner/install.sh | sh -s -- --serv
 
 ![Give to CoderHelm: Where it runs, with Run on my machine or Run in cloud, what happens in one line, and Plan on: My Mac or CoderHelm](/images/local-runs/give-where.png)
 
-**Nothing starts by itself.** A run starts only when someone adds the CoderHelm label to a ticket or gives it to CoderHelm, from For you, Navigator or Jira. Assigning a ticket never starts anything; it only decides where a run goes.
+**Nothing starts by itself.** A run starts only when someone adds the CoderHelm label to a ticket or gives it to CoderHelm, from For you, Navigator or Jira. Assigning a ticket never starts anything; it only decides where a run goes. For you and Navigator say so on a ticket assigned to you that nothing started: "Assigned to you: Give it or add the label to start", with **Give to CoderHelm** beside it.
+
+**Your Jira account has to be yours, plainly.** A run reaches your machine only when CoderHelm knows the ticket's Jira assignee is you. Confirming the account yourself is enough when nobody else claims it and your name in CoderHelm is the name Jira shows. When two people claim the same Jira account, or the names don't match, the run stays in the cloud and its page says which ("Two people claim this Jira account" or "Jira name doesn't match") with **Confirm it's me**: the code from a Jira issue proves the account is yours, and the next run reaches your machine.
 
 **The assignee decides where.** When a run starts:
 
@@ -387,6 +389,8 @@ For the desktop app, **Send a test** waits for each of your machines that is on 
 A test never sits on **Sending**: each machine has 15 seconds to answer, and the row then says what happened.
 
 Each Mac tells CoderHelm what macOS allows, every few minutes. When macOS keeps CoderHelm's notifications off there, the Desktop app row says **Off in macOS**, with the Mac's name. **Open settings on my Mac** asks that Mac to open System Settings at Notifications > CoderHelm, where you turn on Allow notifications; the row clears once the Mac says they are on. Or run `coderhelm notifications fix` in a terminal on that Mac. **Send a test** waits until they are on. When macOS hasn't asked yet, the row says to run `coderhelm notifications fix` there and choose Allow.
+
+**When none of your machines can show notifications** (each one says notifications are off for CoderHelm), what would show on them is emailed to you at once instead of after the usual 10 minutes, including a ticket waiting for your yes to start. Everything is also in the bell at the top of CoderHelm. `coderhelm setup` says so when it can't show its first notification.
 
 **Quiet hours** hold everything but urgent moments, the ones someone is blocked on. What they hold goes to your digest, or, with the digest off, arrives when quiet hours end; nothing is dropped. Your time zone is taken from your browser the first time you open the page, and you can change it there.
 
