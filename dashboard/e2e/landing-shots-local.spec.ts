@@ -42,8 +42,8 @@ test.describe("desktop", () => {
     await capture(page, "local-run", undefined, await between(page, end + 16));
   });
 
-  // Your machine, connected: the machine, its numbers, and what runs now
-  // and waits.
+  // Your machine, connected: the machine, its numbers, the choices that
+  // decide what runs there, and what runs now and waits.
   test("local-machine: the machine's page", async ({ page }) => {
     // Push available, as on coderhelm.com: a phone gets the step that turns
     // notifications on for it.
@@ -58,7 +58,7 @@ test.describe("desktop", () => {
     await expect(page.getByTestId("control-centre")).toBeVisible();
     await expect(page.getByTestId("machine-now")).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
-    // The machine and what it runs now; recent runs, its repos and the choices are below.
+    // The machine, the choices and what it runs now; recent runs and its repos are below.
     await capture(page, "local-machine", undefined, (await bottomOf(page.getByTestId("machine-now"))) + 24);
   });
 

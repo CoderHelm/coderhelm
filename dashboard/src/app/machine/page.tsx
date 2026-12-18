@@ -4,10 +4,11 @@
 // Before a machine connects it is the install hero, whose status line flips
 // from waiting to connected by itself; after, the same page is the machine's
 // control centre, one readable column in the order a person asks: is it
-// working (problems, the machine, what runs now), what needs me (asks from
-// runs), what will it run (the repos and what runs can do in each), and how
-// (the choices, what the runner noticed, other machines, the commands). A
-// phone can't run the install, so it offers to email the link to the computer.
+// working and what runs here (problems, the machine, the choices, what runs
+// now), what needs me (asks from runs), what will it run (the repos and what
+// runs can do in each), then what the runner noticed, other machines and the
+// commands. A phone can't run the install, so it offers to email the link to
+// the computer.
 
 import { Choice, RunChoices } from "@/components/local/run-choices";
 import { runHref } from "@/lib/links";
@@ -358,6 +359,15 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
           )}
         </section>
 
+        {/* What runs here: the choices, each read and changed in place, in view without scrolling. */}
+        <RunChoices
+          settings={me.settings}
+          verb={verb}
+          saving={savingChoice}
+          onSave={(p, w) => void saveChoice(p, w)}
+          extra={<WhenOff me={me} machine={m} saving={savingChoice} onSave={(p, w) => void saveChoice(p, w)} />}
+        />
+
         {/* What it does now, or the one next step. */}
         {noRepos && <PickRepos me={me} machine={m} onChanged={onChanged} onEvery={() => setEvery(true)} />}
         {!noRepos && !hasRun && <ReadyCard me={me} machineName={m.machine_name} onChanged={onChanged} />}
@@ -464,19 +474,9 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
         </div>
       )}
 
-      {/* How it runs: the choices, then what the runner noticed here, other machines and the commands. */}
-      <div className="mt-10">
-        <RunChoices
-          settings={me.settings}
-          verb={verb}
-          saving={savingChoice}
-          onSave={(p, w) => void saveChoice(p, w)}
-          extra={<WhenOff me={me} machine={m} saving={savingChoice} onSave={(p, w) => void saveChoice(p, w)} />}
-        />
-      </div>
-
+      {/* What the runner noticed here, other machines and the commands. */}
       {(m.notes?.some((n) => n.line) || others.length > 0) && (
-        <div className={`mt-6 grid min-w-0 items-start gap-6 ${m.notes?.some((n) => n.line) && others.length > 0 ? "lg:grid-cols-2" : ""}`}>
+        <div className={`mt-10 grid min-w-0 items-start gap-6 ${m.notes?.some((n) => n.line) && others.length > 0 ? "lg:grid-cols-2" : ""}`}>
           <MachineNotes machine={m} />
           {others.length > 0 && (
             <section aria-labelledby="others-h" className={cardClass}>
