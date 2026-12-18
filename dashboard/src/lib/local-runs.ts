@@ -365,6 +365,8 @@ export type RouteReason =
   | "runner_not_ready"
   | "policy_denied"
   | "unassigned"
+  | "jira_link_contested"
+  | "jira_name_mismatch"
   | "override_cloud"
   | "override_local"
   | "coderhelm_assignee"

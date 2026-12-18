@@ -170,6 +170,7 @@ function ActionButton({ a, ctx }: { a: Action; ctx: Ctx }) {
       : a.id === "settings" || a.id === "two_at_once" ? `/machine/settings${d.machine?.id ? `?id=${encodeURIComponent(d.machine.id)}` : ""}`
       : a.id === "team_rule" ? "/settings/local-runs"
       : a.id === "new_run" || a.id === "tell_why" || a.id === "accept" ? "/foryou"
+      : a.id === "confirm_jira" ? "/foryou?jira=code"
       : null;
   if (href) {
     const external = href.startsWith("http");

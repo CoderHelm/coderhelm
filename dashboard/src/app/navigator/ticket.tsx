@@ -20,7 +20,7 @@ import { api, ApiError } from "@/lib/api";
 import { foryouApi, type RunPlan } from "@/lib/foryou";
 import { rulePhrase, sourceWords, stageInfo, type CourseData, type CourseItem, type CourseSuggestion, type Rule } from "@/lib/navigator";
 import { afterWords, changeStart, holdsOf, suggestedStart, waitingFor, waitingOnOrder, waitWords } from "@/lib/start";
-import { deployWords, prWords, runActive, stageWords } from "@/lib/ticket-words";
+import { assignedToYou, deployWords, prWords, runActive, stageWords } from "@/lib/ticket-words";
 import { AssigneeChip, Chip, EvidenceLines } from "./parts";
 import { RuleForm } from "./rule-form";
 import { StartPicker, type After } from "./start-picker";
@@ -303,6 +303,9 @@ export function TicketDrawer({
 
   const ownedByCoderHelm = item?.assignee.kind === "coderhelm";
   const givable = !!item && !ownedByCoderHelm && !["merged", "deployed", "done"].includes(item.stage);
+  // The viewer's own ticket that nothing started: assigning it in Jira started nothing.
+  const yours = !!item && item.assignee.kind === "person" && (data?.view === "mine" || (!!data?.mine_linked_as?.name && item.assignee.name === data.mine_linked_as.name));
+  const assigned = item ? assignedToYou(item, yours) : null;
   const waiting = item ? waitingOnOrder(item) : [];
   // What the give opens with: what the order already says, else what CoderHelm suggests.
   const holds = item ? holdsOf(item) : [];
@@ -371,6 +374,7 @@ export function TicketDrawer({
   const footer = !item ? undefined : givable ? (
     <div className="flex flex-col gap-2.5">
       <p className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="navigator-give-why">
+        {assigned ? `${assigned}. ` : ""}
         {holds.length ? `Its order says to wait for ${waitingFor(holds)}.` : suggested ? `CoderHelm suggests waiting for ${suggested.ticket}: ${suggested.s.why}` : "You see what it will do before anything starts."}
       </p>
       <button type="button" onClick={() => onGive(item.key, startAfter)} className={`${buttonClass("primary", "md")} shrink-0 sm:self-end`} data-testid="navigator-give">

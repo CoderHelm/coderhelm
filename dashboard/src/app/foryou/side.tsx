@@ -14,6 +14,7 @@ import { Problem } from "@/components/problem";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { duration, forYouChanged, type Fit, type ForYou, type Sprint, type Suggestion, type Ticket, type Work } from "@/lib/foryou";
 import { runHref } from "@/lib/links";
+import { ASSIGNED_TO_YOU } from "@/lib/ticket-words";
 import { api } from "@/lib/api";
 import { courseHref } from "@/lib/navigator";
 import { changeStart } from "@/lib/start";
@@ -231,6 +232,8 @@ function FitLine({ t, s, onGive, onPlanFirst, a }: { t: Ticket; s: Suggestion | 
 function TicketLine({ t, s, said, onGive, onPlanFirst, a }: { t: Ticket; s: Suggestion | null; said: SuggestionSaid | null; onGive: () => void; onPlanFirst: () => void; a: SuggestionActions }) {
   const part = partOf(t);
   const d = t.delegated;
+  // Every sprint ticket here is assigned to the person; assigning it in Jira started nothing.
+  const assigned = !d && part === "todo";
   return (
     <li data-testid="fy-ticket" data-ticket={t.key} className="px-4 py-2.5">
       {t.url ? (
@@ -244,8 +247,13 @@ function TicketLine({ t, s, said, onGive, onPlanFirst, a }: { t: Ticket; s: Sugg
         <span className="whitespace-nowrap">{t.key}</span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className={`h-2 w-2 rounded-full ${PARTS.find((p) => p.key === part)?.color}`} />
-          {d ? (d.waiting_for ? `Waiting for ${d.waiting_for.what}, then CoderHelm starts` : d.stage === "not_started" ? d.label : "CoderHelm is on it") : part === "merged" ? `Merged, Jira still says ${t.status}` : part === "todo" ? "Not started" : t.status}
+          {d ? (d.waiting_for ? `Waiting for ${d.waiting_for.what}, then CoderHelm starts` : d.stage === "not_started" ? d.label : "CoderHelm is on it") : part === "merged" ? `Merged, Jira still says ${t.status}` : part === "todo" ? (assigned ? ASSIGNED_TO_YOU : "Not started") : t.status}
         </span>
+        {assigned && (
+          <button type="button" onClick={onGive} className={`min-h-6 rounded text-accent underline underline-offset-4 hover:text-fg ${focusRing}`} data-testid="fy-assigned-give">
+            Give to CoderHelm
+          </button>
+        )}
         {d?.run_id && (
           <Link href={runHref(d.run_id)} className={`rounded underline underline-offset-4 hover:text-fg ${focusRing}`} data-testid="fy-delegated">
             Open the run

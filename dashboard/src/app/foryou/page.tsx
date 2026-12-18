@@ -486,6 +486,18 @@ function ForYouPageBody() {
       toast(e instanceof ApiError ? e.message : "A code couldn't be made.", "error");
     }
   };
+  // From a run page whose Jira link two people claim, or whose name doesn't
+  // match (`?jira=code`): the code that proves the account opens at once.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("jira") !== "code") return;
+    q.delete("jira");
+    const rest = q.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+    void connectJira();
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const onJiraLinked = useCallback((name: string) => {
     toast(`Jira linked as ${name}. Your sprint shows here now.`);
     void load(true);
