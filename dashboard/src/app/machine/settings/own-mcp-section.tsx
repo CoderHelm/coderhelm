@@ -1,0 +1,103 @@
+"use client";
+
+// "Use my MCP servers" on one machine's settings: the MCP servers the person
+// set up in Claude Code, each on or off for runs on this machine, with why.
+// On by default for the common, safe ones; off for servers that can write to
+// live systems. Tools marked read only run; every other tool asks first.
+// The runner reports names and tool annotations only: commands, URLs,
+// headers and keys stay on the machine.
+
+import { Callout } from "@/components/callout";
+import { SettingsRow, Switch } from "@/components/settings";
+import { Code } from "@/components/settings/code";
+import { linkButton } from "@/components/ui";
+import type { LocalRunsPolicy, Machine, PersonSettings } from "@/lib/local-runs";
+import { decide, OWN_MCP_DEFAULT, serversByName, teamRefuses, toolsWord, transportWord, whereWord, type McpChoice } from "@/lib/own-mcp";
+
+export function OwnMcpSection({
+  machine,
+  settings: s,
+  policy,
+  saving,
+  onSave,
+}: {
+  machine: Machine;
+  settings: PersonSettings;
+  policy: LocalRunsPolicy | null;
+  saving: boolean;
+  onSave: (next: PersonSettings, what: string) => void;
+}) {
+  const team = policy?.own_mcp ?? OWN_MCP_DEFAULT;
+  const verb = machine.os === "macos" ? "Mac" : "machine";
+  const choices: McpChoice[] = s.mcp?.[machine.device_id] ?? [];
+  const servers = serversByName(machine.own_mcp);
+  const setChoices = (next: McpChoice[], what: string) => {
+    const mcp = { ...(s.mcp ?? {}) };
+    if (next.length) mcp[machine.device_id] = next;
+    else delete mcp[machine.device_id];
+    onSave({ ...s, mcp }, what);
+  };
+  const choose = (server: string, on: boolean | null) =>
+    setChoices(on === null ? choices.filter((c) => c.server !== server) : [...choices.filter((c) => c.server !== server), { server, on }], server);
+
+  return (
+    <section id="own-mcp" aria-labelledby="own-mcp-heading" className="min-w-0 scroll-mt-6" data-testid="own-mcp">
+      <h2 id="own-mcp-heading" className="text-sm font-semibold text-fg">
+        Use my MCP servers
+      </h2>
+      <p className="mt-1 max-w-prose text-sm text-fg-muted">
+        Runs on this {verb} can use the MCP servers you set up in Claude Code. Tools marked read only run; every other tool asks you first.
+      </p>
+      <div className="mt-3 min-w-0 divide-y divide-line rounded-lg border border-line bg-surface">
+        {!team.on ? (
+          <div className="px-4 py-4">
+            <Callout variant="neutral" title="Your team turned this off" live={false} testId="own-mcp-off">
+              <p className="text-fg-secondary">Runs use only CoderHelm&rsquo;s own tools. An admin can turn it back on in Settings, Local runs.</p>
+            </Callout>
+          </div>
+        ) : !machine.own_mcp ? (
+          <p className="px-4 py-4 text-sm text-fg-muted" data-testid="own-mcp-waiting">
+            The runner lists your MCP servers the next time it checks in.
+          </p>
+        ) : servers.length === 0 ? (
+          <p className="px-4 py-4 text-sm text-fg-muted" data-testid="own-mcp-empty">
+            No MCP servers in your Claude Code settings on this {verb}. Add one with <Code>claude mcp add</Code> and it shows here within 10 minutes.
+          </p>
+        ) : (
+          servers.map((srv) => {
+            const d = decide(srv, choices, team);
+            const refused = teamRefuses(team, srv.name);
+            const differs = d.chosen && d.on !== srv.default_on;
+            return (
+              <SettingsRow
+                key={srv.name}
+                layout="toggle"
+                label={srv.name}
+                testId="own-mcp-server"
+                help={`${whereWord(srv)} · ${transportWord(srv.transport, verb)} · ${toolsWord(srv)}`}
+                control={(ids) => (
+                  <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={d.on} disabled={!!refused || saving} onChange={(v) => choose(srv.name, v)} />
+                )}
+              >
+                <p className="text-xs text-fg-secondary" data-testid="own-mcp-why">
+                  <span className="font-medium text-fg">{d.on ? "On" : "Off"}:</span> {d.why}.
+                  {differs && (
+                    <>
+                      {" "}
+                      <button type="button" className={linkButton} disabled={saving} onClick={() => choose(srv.name, null)}>
+                        Back to the default ({srv.default_on ? "on" : "off"})
+                      </button>
+                    </>
+                  )}
+                </p>
+              </SettingsRow>
+            );
+          })
+        )}
+        <p className="px-4 py-3 text-xs text-fg-muted" data-testid="own-mcp-never">
+          Each server runs with your own settings and sign-ins on this {verb}; its keys and addresses never reach CoderHelm. A run that used one says so on its page and in the pull request, since the cloud and the reviewer can&rsquo;t call it. The same switches in a terminal: <Code>coderhelm settings mcp</Code>.
+        </p>
+      </div>
+    </section>
+  );
+}

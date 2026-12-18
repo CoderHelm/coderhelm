@@ -11,9 +11,9 @@ import { useState } from "react";
 import { Callout } from "@/components/callout";
 import { Select } from "@/components/select";
 import { SettingsRow, Switch } from "@/components/settings";
-import { focusRing, linkButton } from "@/components/ui";
+import { focusRing } from "@/components/ui";
 import type { LocalRunsPolicy, Machine, PersonSettings } from "@/lib/local-runs";
-import { loginCommand, mcpNotOffered, SETUP_POLICY_DEFAULT, type InvMcp, type RepoSetup } from "@/lib/own-setup";
+import { SETUP_POLICY_DEFAULT, type RepoSetup } from "@/lib/own-setup";
 
 export function OwnSetupSection({
   machine,
@@ -31,7 +31,6 @@ export function OwnSetupSection({
   onSave: (next: PersonSettings, what: string) => void;
 }) {
   const [repo, setRepo] = useState<string>(() => s.repos.find((r) => repos.includes(r)) ?? repos[0] ?? "");
-  const [toolsOpen, setToolsOpen] = useState<string | null>(null);
   const team = policy?.own_setup ?? SETUP_POLICY_DEFAULT;
   const inv = machine.setup ?? null;
   const verb = machine.os === "macos" ? "Mac" : "machine";
@@ -120,65 +119,6 @@ export function OwnSetupSection({
               </Group>
             )}
 
-            {allows("mcp") && inv.mcp.length > 0 && (
-              <Group title="MCP servers">
-                {inv.mcp.map((m) => {
-                  const not = mcpNotOffered(team, m);
-                  const chosen = pick.mcp?.find((x) => x.server === m.name);
-                  const readOnly = m.tools.filter((t) => t.read_only).map((t) => t.name);
-                  const on = !!chosen && !not;
-                  return (
-                    <SettingsRow
-                      key={m.name}
-                      layout="toggle"
-                      label={m.name}
-                      help={mcpHelp(m, not, chosen?.tools ?? [])}
-                      testId="own-mcp"
-                      control={(ids) => (
-                        <Switch
-                          id={ids.inputId}
-                          labelledBy={ids.labelId}
-                          describedBy={ids.helpId}
-                          checked={on}
-                          disabled={!!not || saving}
-                          onChange={(v) =>
-                            set({ ...pick, mcp: v ? [...(pick.mcp ?? []).filter((x) => x.server !== m.name), { server: m.name, tools: readOnly }] : (pick.mcp ?? []).filter((x) => x.server !== m.name) }, m.name)
-                          }
-                        />
-                      )}
-                    >
-                      {on ? (
-                        <div className="space-y-2">
-                          <button type="button" className={linkButton} aria-expanded={toolsOpen === m.name} onClick={() => setToolsOpen(toolsOpen === m.name ? null : m.name)}>
-                            Choose tools
-                          </button>
-                          {toolsOpen === m.name && (
-                            <ul className="space-y-1.5" data-testid="own-mcp-tools">
-                              {m.tools.map((t) => (
-                                <li key={t.name}>
-                                  <label className="flex items-center gap-2 text-xs text-fg-muted">
-                                    <input
-                                      type="checkbox"
-                                      disabled={!t.read_only}
-                                      checked={t.read_only && !!chosen?.tools.includes(t.name)}
-                                      className={`h-4 w-4 accent-accent-solid ${focusRing}`}
-                                      onChange={(e) => set({ ...pick, mcp: (pick.mcp ?? []).map((x) => (x.server === m.name ? { ...x, tools: toggleList(x.tools, t.name, e.target.checked) } : x)) }, `${m.name} tools`)}
-                                    />
-                                    <span className="font-mono text-fg-secondary">{t.name}</span>
-                                    {t.read_only ? "read only" : "changes things: never offered"}
-                                  </label>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      ) : null}
-                    </SettingsRow>
-                  );
-                })}
-              </Group>
-            )}
-
             <Group title="Instructions and tools">
               {allows("claude_md") && (
                 <SettingsRow
@@ -218,21 +158,11 @@ export function OwnSetupSection({
           </>
         )}
         <p className="px-4 py-3 text-xs text-fg-muted" data-testid="own-setup-never">
-          Never used, whatever you turn on: your hooks, your shell profile, .env files, cloud and GitHub credentials. A run that used your setup says so on its page and in the pull request, so the cloud and the reviewer know what they can&rsquo;t repeat.
+          Your MCP servers have their own switches, above. Never used, whatever you turn on: your hooks, your shell profile, .env files, cloud and GitHub credentials. A run that used your setup says so on its page and in the pull request, so the cloud and the reviewer know what they can&rsquo;t repeat.
         </p>
       </div>
     </section>
   );
-}
-
-function mcpHelp(m: InvMcp, not: string | null, chosen: string[]): string {
-  const place = m.place === "local" ? "Local server" : "Remote server";
-  if (not === "needs a sign in first") return `${place} · needs a sign in first: run ${loginCommand(m.name)}`;
-  if (not) return `${place} · not offered: ${not}`;
-  const ro = m.tools.filter((t) => t.read_only);
-  if (!m.tools.length) return `${place} · its tools are listed the next time the runner checks in`;
-  const picked = ro.filter((t) => chosen.includes(t.name)).map((t) => t.name);
-  return `${place} · ${picked.length || ro.length} of ${m.tools.length} tools: ${(picked.length ? picked : ro.map((t) => t.name)).join(", ")} (read only)`;
 }
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
