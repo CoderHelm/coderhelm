@@ -46,3 +46,15 @@ export function stageWords(it: Pick<CourseItem, "stage" | "run" | "pr">): string
   if (it.stage === "building" && !runActive(it) && it.pr?.state !== "draft") return "In progress";
   return stageInfo(it.stage)?.label ?? it.stage;
 }
+
+/**
+ * Assigning a ticket in Jira starts nothing: only Give to CoderHelm or the
+ * team's label does. A ticket assigned to the viewer that has no run says so.
+ */
+export const ASSIGNED_TO_YOU = "Assigned to you: Give it or add the label to start";
+
+/** {@link ASSIGNED_TO_YOU} for a ticket of the viewer's own that nothing started; null otherwise. */
+export function assignedToYou(it: Pick<CourseItem, "stage" | "run" | "assignee">, yours: boolean): string | null {
+  if (!yours || it.assignee.kind !== "person" || it.run) return null;
+  return it.stage === "to_plan" || it.stage === "ready" ? ASSIGNED_TO_YOU : null;
+}
