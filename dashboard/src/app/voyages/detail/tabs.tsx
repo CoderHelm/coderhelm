@@ -21,7 +21,7 @@ const FILTERS: { value: string; label: string; match: (s: string) => boolean }[]
   { value: "open", label: "Not merged", match: (s) => !["merged", "dropped"].includes(s) },
   { value: "needs", label: "Need a person", match: (s) => ["stuck", "failed", "needs_answer", "awaiting_approval"].includes(s) },
   { value: "running", label: "Running", match: (s) => s === "running" || s === "in_review" },
-  { value: "merged", label: "Merged", match: (s) => s === "merged" },
+  { value: "merged", label: "Done", match: (s) => s === "merged" },
 ];
 
 export function ItemsTab({ v, initial }: { v: Voyage; initial?: string | null }) {
@@ -32,6 +32,7 @@ export function ItemsTab({ v, initial }: { v: Voyage; initial?: string | null })
   const f = FILTERS.find((x) => x.value === filter) ?? FILTERS[0];
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = (v.items ?? []).filter((i) => f.match(i.state ?? "not_started") && words.every((w) => `${i.key} ${i.title} ${i.repo}`.toLowerCase().includes(w)));
+  // Opening an item keeps the filter: the panel opens over this tab.
   return (
     <Section title="Items" description={`${v.items?.length ?? 0} items in ${v.milestones?.length ?? 0} milestones. Open one for its checks, order and who works it.`}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -58,7 +59,7 @@ export function ItemsTab({ v, initial }: { v: Voyage; initial?: string | null })
       {shown.length ? (
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="items-list">
           {shown.map((i) => (
-            <ItemRow key={i.id} item={i} v={v} byId={byId} />
+            <ItemRow key={i.id} item={i} v={v} byId={byId} tab="items" />
           ))}
         </ul>
       ) : (

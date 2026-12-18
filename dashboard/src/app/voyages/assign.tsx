@@ -78,6 +78,7 @@ export function AssignPanel({
   items: Item[];
   onEdit: (ops: EditOp[]) => Promise<boolean>;
 }) {
+  const itemsKey = items.map((i) => i.id).join(",");
   const [people, setPeople] = useState<Person[] | null>(null);
   const [middle, setMiddle] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -99,9 +100,19 @@ export function AssignPanel({
       .then((p) => {
         setPeople(p.people);
         setMiddle(p.middle);
+        // An assignee from Jira is a name, not a member id: start from the
+        // member of that name, never from "nobody".
+        const name = firstItem?.assignee?.trim().toLowerCase();
+        if (!firstItem?.assignee_id && name) {
+          const m = p.people.find((x) => x.name.trim().toLowerCase() === name);
+          if (m) setWho(m.id);
+        }
       })
       .catch(() => setError("The team's people couldn't be read. Try again."));
-  }, [open, items]);
+    // Read again when it opens or the items change, not on each render of
+    // the page around it (that would clear what's been picked).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, itemsKey]);
 
   const person = people?.find((p) => p.id === who) ?? null;
   const shown = useMemo(() => {
@@ -228,6 +239,7 @@ export function AnswerPanel({
   items: Item[];
   onDone: (v: Voyage) => void;
 }) {
+  const itemsKey = items.map((i) => i.id).join(",");
   const [yes, setYes] = useState<Record<string, boolean>>({});
   const [why, setWhy] = useState<Record<string, string>>({});
   const [always, setAlways] = useState(false);
@@ -251,7 +263,8 @@ export function AnswerPanel({
     return () => {
       live = false;
     };
-  }, [open, items]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, itemsKey]);
 
   const from = [...new Set(items.map((i) => i.assigned_by).filter(Boolean))] as string[];
   const noes = items.filter((i) => yes[i.id] === false);

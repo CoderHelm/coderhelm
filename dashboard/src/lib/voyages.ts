@@ -376,8 +376,10 @@ export interface Forecast {
   quiet_text?: string;
   /** A target date, when set. */
   target?: string;
-  /** Total. */
+  /** Total: the items CoderHelm works, merged or not (dropped ones and ones closed in Jira without its pull request left out). */
   total: number;
+  /** Items closed in Jira with no pull request from CoderHelm. */
+  done_in_jira?: number;
   /** Working day. */
   working_day?: number;
 }
@@ -493,6 +495,10 @@ export interface Item {
   /** Why it's ordered or what neighbours touch ("2.3 and 2.4 change it too"). */
   touches_note?: string;
   tracker?: null | Tracker;
+  /** The ticket's status while someone works on it by hand in Jira ("In Progress", "QA"): CoderHelm doesn't start it on its own. */
+  tracker_in_progress?: string;
+  /** When CoderHelm last started the item (RFC 3339): a start that never became a run is noticed and said. */
+  started_at?: string;
 }
 
 /** One item, for its side panel. */
@@ -1110,6 +1116,8 @@ export interface Stage {
 
 
 export interface StateCounts {
+  /** Closed in Jira with no pull request from CoderHelm: finished, but not CoderHelm's work, so never counted as merged. */
+  done_in_jira?: number;
   /** Dropped. */
   dropped: number;
   /** Merged. */
@@ -1181,6 +1189,8 @@ export interface SwitchTracker {
 export interface SyncConflict {
   /** Who changed it in Jira, when the event said. */
   by?: string;
+  /** CoderHelm's whole text on a description clash (`coderhelm` is cut to show): what Keep CoderHelm's puts back. */
+  coderhelm_text?: string;
   /** When it was seen (RFC 3339). */
   at: string;
   /** CoderHelm's value, in words. */
@@ -1206,6 +1216,8 @@ export interface SyncState {
   conflicts?: SyncConflict[];
   /** The epic's status as last read ("In Progress"). */
   epic_status?: string;
+  /** The epic is closed in Jira (its status is done): a voyage that hasn't started isn't started until it's reopened or unlinked. */
+  epic_closed?: boolean;
   /** The epic's own summary as last read. */
   epic_title?: string;
   /** "Last change from Jira 12 min ago: Sam moved KEY-123 to Sprint 49." */

@@ -462,6 +462,8 @@ export async function mockVoyage(page: Page, state = "on_track", role = "admin")
       db.voyage = { ...v, needs_you: (v.needs_you ?? []).filter((n) => n.kind !== "approve_plan") };
       return json(route, db.voyage);
     }
+    if (p === `${base}/start`) return json(route, (db.voyage = { ...v, state: "running", started_at: new Date().toISOString(), owner: v.owner || "u_dana", owner_name: v.owner_name || "Dana Ortiz" }));
+    if (p === `${base}/start-next`) return json(route, v);
     if (p === `${base}/pause`) return json(route, (db.voyage = { ...v, state: "paused" }));
     if (p === `${base}/resume`) return json(route, (db.voyage = { ...v, state: "running" }));
     if (p === `${base}/settings` && method === "PUT") return json(route, (db.voyage = { ...v, settings: body as Voyage["settings"] }));

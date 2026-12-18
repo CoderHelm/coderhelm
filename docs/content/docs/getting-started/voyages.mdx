@@ -86,12 +86,15 @@ With Jira connected through the CoderHelm app, each open epic in the projects th
 - **The first read** starts when you open Voyages after connecting Jira. Until it finishes the page says **Reading your Jira epics** instead of offering to start your first voyage, then it opens on **Planning** with a row for each epic: its key, status in Jira, how many issues it has, progress, when it was last read, and **Synced with Jira**.
 - **New epics** come in as soon as they're made in Jira, and every 15 minutes in case an event didn't arrive. A big backlog comes in 25 epics at a time, oldest first, and the page says it's still reading until all are in.
 - **One epic, one voyage, once.** An epic that already has a voyage (in any state, archived ones too) isn't brought in again, and neither is one whose voyage you stopped syncing.
-- **Closed epics** aren't brought in. An epic closed after it came in follows the sync below: the row shows its status, and nothing is deleted.
-- **Open one** to see its issues in order, with the **Jira** card. **Start voyage** runs it from then on, like any voyage; until then it costs nothing.
+- **Closed epics** aren't brought in. An epic closed after it came in follows the sync below: the row shows its status, and nothing is deleted. A voyage that hasn't started yet can't be started while its epic is closed; reopen the epic or stop syncing with it.
+- **Open one** to see its issues in order, with the **Jira** card. **Start** runs it from then on, like any voyage; until then it costs nothing. Whoever starts a voyage brought in from Jira becomes its owner, so plan approvals and stuck notes reach someone.
+- **Issues closed in Jira** count as done and say **Done in Jira**, never merged; the forecast, the daily digest and the weekly summary count them apart from CoderHelm's merges. **An issue someone is working on in Jira** (In Progress, QA) shows that status and waits for them: CoderHelm starts it only when a person starts that item, or once it's back in To Do.
 - **A read that fails** changes nothing, and the page says why above the list (Jira asking CoderHelm to slow down, an older app on your site).
 - **To turn it off**, an admin turns off **Bring Jira epics into Voyages** under **Settings**, **Integrations**, **Jira**. It brings in nothing more and removes nothing.
 
 ![Voyages with three Jira epics brought in, each with its key, status, issues, progress and when it was last read](/images/voyages/jira-epics.png)
+
+![A voyage brought in from a Jira epic: how much is done in Jira already, issues in progress there, and Start](/images/voyages/jira-voyage.png)
 
 ## Synced with a Jira epic
 
@@ -100,7 +103,7 @@ A voyage can be synced with one Jira epic, both ways. Use it when your team plan
 - **The epic's issues become the items**, in the epic's rank order, with its **Blocks** links as the order, each issue's assignee, and its story points as the size. An issue already done in Jira comes in as done; one closed as won't do stays out. Sub-tasks stay with their stories.
 - **One epic, one voyage.** An epic another voyage is synced with is refused with that voyage's name.
 - **Jira keeps what people write and arrange**: each issue's summary, description, assignee, rank and estimate, and which issues are in the epic. **CoderHelm keeps run state and its own links**: whether an item is running, in review or merged, and the order rules it made.
-- **An issue added to the epic** while the voyage runs is proposed, so nothing new runs before someone says yes. An issue taken out of the epic, moved to another epic, turned into a sub-task, or deleted leaves the voyage; merged code stays.
+- **An issue added to the epic** while the voyage runs is proposed, so nothing new runs before someone says yes. An issue taken out of the epic, moved to another epic, turned into a sub-task, or deleted leaves the voyage; merged code stays. Put back in the epic, it rejoins as the same item.
 - **A change to a running item is never made under it.** A description edited in Jira while its item runs, a running item closed in Jira, or a running item moved out of the epic: the run goes on, and the voyage asks you.
 - **A status moved by hand** closes an item that isn't running (done, or dropped when the resolution says it won't be done), and reopening it puts it back. Moving a ticket to In Progress never starts a run.
 - **CoderHelm moves the issue as the run goes**: to an in-progress status when it starts, to a review status when the pull request opens (if your workflow has one), and to done when it merges, with a resolution when your workflow asks for one. A move that needs other fields, or doesn't exist from where the issue is, leaves the issue where it is with a comment saying so. If you move it back, CoderHelm doesn't move it again.
@@ -108,7 +111,7 @@ A voyage can be synced with one Jira epic, both ways. Use it when your team plan
 
 ![A voyage synced with a Jira epic: when it was last read, two-way, and Sync now](/images/voyages/epic-sync.png)
 
-When both sides changed the same thing since they last matched, the side that owns it wins at once, and the voyage's **Jira** card shows the clash with both values. **Keep Jira's** or **Keep CoderHelm's** applies your choice: CoderHelm's summary is written back to Jira, keeping Jira's close stops the run. Under **When both sides change**, **Ask each time** applies nothing until you pick.
+When both sides changed the same thing since they last matched, the side that owns it wins at once, and the voyage's **Jira** card shows the clash with both values. **Keep Jira's** or **Keep CoderHelm's** applies your choice: CoderHelm's summary or whole description comes back (and is written to Jira for tickets CoderHelm made), keeping Jira's close stops the run. A read of the epic never undoes a run that started or an answer given while it read, and two reads at once add a new issue once. Under **When both sides change**, **Ask each time** applies nothing until you pick.
 
 ![Two clashes: a summary where Jira's stands, with Keep CoderHelm's, and a description waiting for you](/images/voyages/epic-sync-clash.png)
 
