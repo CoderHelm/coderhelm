@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "89f30bdbb3a8b11ab37ec997834128918d819804";
+export const OPENAPI_REF = "4f963bd05189362042ca57ac711686c76564fdbd";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -128,7 +128,9 @@ export interface OpenApiFields {
   ResolveProblem: "choice" | "source_id";
   Review: "action_summary" | "applied_standards" | "body" | "created_at" | "findings" | "head_sha" | "posted_as" | "pr_number" | "pr_title" | "rating_comments" | "repo" | "risk" | "session_id" | "sk" | "thumbs_down" | "thumbs_up" | "trigger" | "verdict" | "verdict_reason";
   ReviewFinding: "blocks" | "body" | "category" | "end_line" | "evidence" | "file" | "line" | "lookups" | "severity" | "suggestion" | "title";
-  ReviewOverview: "changes" | "files" | "files_total" | "summary";
+  ReviewMovedCode: "from" | "lines" | "to";
+  ReviewOverview: "changes" | "files" | "files_total" | "groups" | "moves" | "summary";
+  ReviewReadingGroup: "files" | "title" | "why";
   ReviewSession: "activity" | "activity_dropped" | "attempt" | "check_run_id" | "cost_usd" | "findings" | "finished_at" | "goes_on" | "head_sha" | "id" | "in_flight" | "kind" | "overview" | "pr_number" | "pr_title" | "reason" | "repo" | "review_sk" | "review_url" | "started_at" | "status" | "steps" | "tokens" | "trigger" | "verdict" | "verification";
   ReviewsPage: "next" | "reviews";
   Risk: "action" | "kind" | "text" | "title" | "tone";

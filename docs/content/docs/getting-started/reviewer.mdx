@@ -7,7 +7,11 @@ The reviewer reviews pull requests written by people (and by CoderHelm). It post
 
 ## What a review looks like
 
-The review opens with a **PR Overview**: one sentence on what the pull request does, a short **Changes** list, and a **Reviewed Changes** table with one line per changed file. When more than 15 files changed, the table is folded so the review stays short. The verdict and the findings follow, and each finding is also a comment on the line it is about.
+The review opens with a **PR Overview**: one sentence on what the pull request does, a short **Changes** list, and the changed files with one line each. When more than 15 files changed, the list is folded so the review stays short. The verdict and the findings follow, and each finding is also a comment on the line it is about.
+
+GitHub lists files by name, so you often meet a test before the code it tests. On a pull request of three or more files, the overview lists the files under **Read in this order** instead: a few numbered groups, the core of the change first, then the code it touches, then tests, then config and docs, each group with a line on why its files go together. Every changed file is in one group, and files the reviewer didn't place go last under **Other changes**.
+
+When the pull request moves code from one file to another without changing it, the overview says so under **Moved without changes**, with the two files and the number of lines. Those lines were already in the repository, so you can skim them, and the reviewer checks the move itself (the imports, what the code can still reach, callers that point at the old place) rather than reviewing the moved lines as new code. Code moved within one file, or copied without being removed, is read as a normal change.
 
 ## When it requests changes
 
@@ -97,7 +101,7 @@ Either way, draft pull requests are skipped until they are marked ready, each co
 
 While a review runs, the pull request shows a **CoderHelm review** check. Its **Details** link opens the review's session in CoderHelm: the steps so far, live while it runs, and the verdict with a link to the posted review once it is done. Each review has its own session, so an older check keeps showing its own review.
 
-The session shows every step the reviewer took, grouped the way it worked: the searches it ran (with each query), the files it read (with the lines), the folders it listed and the other lookups it made, the short notes it wrote on what it was checking, and the comments it kept. Open a group to see its entries; the time beside each one is how far into the review it happened. Only where the reviewer looked is kept, never the contents it read, and secrets are removed before anything is saved. A long review keeps its first 200 steps and says how many more there were. The same page shows the review's PR Overview with its file table.
+The session shows every step the reviewer took, grouped the way it worked: the searches it ran (with each query), the files it read (with the lines), the folders it listed and the other lookups it made, the short notes it wrote on what it was checking, and the comments it kept. Open a group to see its entries; the time beside each one is how far into the review it happened. Only where the reviewer looked is kept, never the contents it read, and secrets are removed before anything is saved. A long review keeps its first 200 steps and says how many more there were. The same page shows the review's PR Overview, with its files in reading order and any code moved without changes.
 
 When the review is done, the check ends as neutral if the review has findings, and as success when it found nothing. The check needs the **Checks** permission on the GitHub App. Without it, reviews work as before, just with no check on the pull request.
 
