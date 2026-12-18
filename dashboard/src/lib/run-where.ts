@@ -3,6 +3,7 @@
 // says them, for the person viewing.
 
 import type { Placement, WhereWhy } from "./local-runs";
+import type { RunOn, RunOnOption } from "./run-on";
 
 export interface WhereWords {
   place: "local" | "cloud";
@@ -14,6 +15,8 @@ export interface WhereWords {
   fix: { label: string; href: string; button?: boolean } | null;
   /** The move the viewer may make now. */
   action: { to: "local" | "cloud"; label: string } | null;
+  /** "Move to a machine": the machines the viewer may pick, for this kind of work (a run in the cloud before its coding starts). */
+  pick: { kind: string } | null;
 }
 
 /** "Mac" for a Mac (or, with no machine yet, the viewer's own Mac), else "machine". */
@@ -30,6 +33,13 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   const their = p.mine ? "your" : `${first}'s`;
   const place: "local" | "cloud" = p.executor === "local" ? "local" : "cloud";
   const named = p.machine_name ? (p.mine ? `your ${dev} (${p.machine_name})` : p.machine_name) : theirs;
+
+  // A move to a machine on its way: said until the machine has it, or the
+  // cloud goes on (the run's Activity says why then).
+  if (p.moving && !opts.done) {
+    const by = p.moving.by_name ? `Asked by ${p.moving.by_name}; the cloud stops before writing any code` : "The cloud stops before writing any code";
+    return { place: "local", line: `Moving to ${p.moving.label} before coding starts`, reason: by, fix: null, action: null, pick: null };
+  }
 
   let line: string;
   if (p.stage === "after_plan" && opts.done) line = place === "cloud" ? "Stopped before coding; it would have run in CoderHelm's cloud" : `Stopped before coding; it would have run on ${named}`;
@@ -76,6 +86,7 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   else if (p.mine && p.why === "not_set_up") fix = { label: "Set it up", href: "/machine" };
   else if (p.mine && (p.why === "switched_off" || p.why === "repo_not_picked")) fix = { label: "Open settings", href: "/machine/settings" };
 
+  // After the plan, or decided in the cloud before its coding starts.
   const action: WhereWords["action"] = opts.done
     ? null
     : p.can_local
@@ -83,10 +94,18 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
       : p.can_cloud
         ? { to: "cloud", label: "Run it in the cloud instead" }
         : null;
+  const pick = !opts.done && p.can_move && p.kind ? { kind: p.kind } : null;
 
-  return { place, line, reason, fix, action };
+  return { place, line, reason, fix, action, pick };
 }
 
 function cap(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+/** The machines "Move to a machine" lists: "Run on"'s own machines and the team's, in its order; never the cloud (the run is there). */
+export function machineChoices(r: RunOn | null): RunOnOption[] {
+  if (!r || !r.can_choose) return [];
+  const rank = (o: RunOnOption) => (o.group === "mine" ? 0 : 1);
+  return r.options.filter((o) => o.value.startsWith("machine:")).sort((a, b) => rank(a) - rank(b));
 }
