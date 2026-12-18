@@ -2013,6 +2013,15 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(body),
     }),
+  getAwsAccess: (account: string) => request<AwsAccessView>(`/api/aws-connections/${encodeURIComponent(account)}/access`),
+  putAwsAccess: (account: string, body: AwsAccessChoice) =>
+    request<AwsAccessView>(`/api/aws-connections/${encodeURIComponent(account)}/access`, { method: "PUT", body: JSON.stringify(body) }),
+  checkAwsAccess: (account: string) =>
+    request<AwsAccessView & { woken?: number }>(`/api/aws-connections/${encodeURIComponent(account)}/access/check`, { method: "POST" }),
+  validateAwsAccess: (body: { text?: string; actions?: string[]; resources?: string[] }) =>
+    request<{ statements: AwsAccessStatement[] }>(`/api/aws-access/validate`, { method: "POST", body: JSON.stringify(body) }),
+  awsAccessCatalog: (q: string, service = "") =>
+    request<AwsAccessCatalog>(`/api/aws-access/catalog?q=${encodeURIComponent(q)}&service=${encodeURIComponent(service)}`),
   saveConnector: (id: ConnectorId, body: Record<string, unknown>) =>
     request<{ connector: Connector }>(`/api/connectors/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
   testConnector: (id: ConnectorId) =>
@@ -3596,6 +3605,88 @@ export interface RunQuestion {
   decision?: string | null;
   /** The evidence the question cites: a `path:line` in the code or a lookup the run made. */
   evidence?: string[];
+  /** Set when the run was refused AWS reads: what to grant, and where. */
+  aws_grant?: RunAwsGrant | null;
+}
+
+/** One line of the AWS access checklist. */
+export interface AwsAccessScope {
+  key: string;
+  name: string;
+  short: string;
+  reads: string;
+  never: string;
+  /** Chosen here. */
+  on: boolean;
+  /** What the account's access stack holds now. */
+  applied: boolean;
+  statements: { actions: string[]; resources: string[] }[];
+}
+
+/** A statement added by picking or pasting. */
+export interface AwsAccessStatement {
+  actions: string[];
+  resources: string[];
+  note?: string;
+  /** In plain words: "Amazon SQS: list queues (sqs:ListQueues)". */
+  words: string;
+  applied?: boolean;
+}
+
+/** What a team chooses for one account. */
+export interface AwsAccessChoice {
+  scopes: string[];
+  buckets: string[];
+  custom: { actions: string[]; resources: string[]; note?: string }[];
+  /** The role the access goes on; empty for the account's connected role. */
+  role?: string;
+}
+
+/** One account's AWS access page. */
+export interface AwsAccessView {
+  account: string;
+  region: string;
+  connected_role: string;
+  role: string;
+  scopes: AwsAccessScope[];
+  buckets: string[];
+  applied_buckets: string[];
+  added: AwsAccessStatement[];
+  stack: { name: string; exists: boolean; status: string; checked_at: string };
+  /** The choice differs from what the stack holds: an update waits for the account's admin. */
+  pending: boolean;
+  /** What the update adds and removes, in plain words. */
+  changes: string[];
+  /** The exact policy diff, line by line. */
+  diff: { op: "+" | "-" | " "; text: string }[];
+  update: { quick_create_url: string | null; command: string; cloudshell_url: string; template_url: string };
+  /** Hand-made roles the team's data sources read through here. */
+  adopt: { role: string; sources: string[] }[];
+  /** Named databases and warehouses, through the data source path. */
+  databases: { name: string; kind: "database" | "warehouse" }[];
+  /** Reads CoderHelm never takes, with why. */
+  never: { action: string; why: string }[];
+}
+
+/** AWS's read actions, from the service authorization reference. */
+export interface AwsAccessCatalog {
+  services: {
+    prefix: string;
+    name: string;
+    count?: number;
+    actions: { action: string; name: string; kind: "list" | "read" | "data"; allowed: boolean; why: string | null }[];
+  }[];
+}
+
+/** AWS access a run's question asks for. */
+export interface RunAwsGrant {
+  account: string;
+  /** What the grant reads, in plain words. */
+  reads: string[];
+  /** The grant button's words: "Grant API Gateway read". */
+  button: string;
+  /** The account's AWS access page with the grant ticked. */
+  path: string;
 }
 
 /** A command the run itself ran that failed for want of a dependency or tool. */
@@ -6318,6 +6409,8 @@ export interface AwsAccountAbilities {
   install_account?: boolean;
   /** The last live check of this release's permissions. */
   permissions?: AwsPermissions | null;
+  /** What the account's AWS access page holds. */
+  access?: { scopes: string[]; buckets: number; added: number; role: string; applied: boolean; pending: boolean };
 }
 
 /** One group of the role's permissions: what CoderHelm reads with them, and which are missing. */

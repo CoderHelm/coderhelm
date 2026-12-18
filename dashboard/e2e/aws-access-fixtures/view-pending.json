@@ -1,0 +1,1184 @@
+{
+  "account": "123456789012",
+  "added": [
+    {
+      "actions": [
+        "sqs:GetQueueAttributes",
+        "sqs:ListQueues"
+      ],
+      "applied": false,
+      "note": "",
+      "resources": [
+        "arn:aws:sqs:us-east-1:123456789012:orders-*"
+      ],
+      "words": "SQS: get queue attributes (sqs:GetQueueAttributes and 1 more) on arn:aws:sqs:us-east-1:123456789012:orders-*"
+    }
+  ],
+  "adopt": [
+    {
+      "role": "CoderhelmReadOnly",
+      "sources": [
+        "Orders database"
+      ]
+    }
+  ],
+  "applied_buckets": [],
+  "buckets": [
+    "exports-example"
+  ],
+  "changes": [
+    "Adds API Gateway (APIs and routes)",
+    "Adds Security Hub findings",
+    "Adds reading objects in the bucket exports-example",
+    "Adds SQS: get queue attributes (sqs:GetQueueAttributes and 1 more) on arn:aws:sqs:us-east-1:123456789012:orders-*"
+  ],
+  "connected_role": "CoderHelmLogReader",
+  "databases": [
+    {
+      "kind": "database",
+      "name": "Orders database"
+    }
+  ],
+  "diff": [
+    {
+      "op": " ",
+      "text": "{"
+    },
+    {
+      "op": " ",
+      "text": "  \"Statement\": ["
+    },
+    {
+      "op": " ",
+      "text": "    {"
+    },
+    {
+      "op": "+",
+      "text": "      \"Action\": \"apigateway:GET\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Resource\": ["
+    },
+    {
+      "op": "+",
+      "text": "        \"arn:aws:apigateway:*::/restapis\","
+    },
+    {
+      "op": "+",
+      "text": "        \"arn:aws:apigateway:*::/restapis/*\","
+    },
+    {
+      "op": "+",
+      "text": "        \"arn:aws:apigateway:*::/apis\","
+    },
+    {
+      "op": "+",
+      "text": "        \"arn:aws:apigateway:*::/apis/*\","
+    },
+    {
+      "op": "+",
+      "text": "        \"arn:aws:apigateway:*::/domainnames\","
+    },
+    {
+      "op": "+",
+      "text": "        \"arn:aws:apigateway:*::/domainnames/*\","
+    },
+    {
+      "op": "+",
+      "text": "        \"arn:aws:apigateway:*::/vpclinks\","
+    },
+    {
+      "op": "+",
+      "text": "        \"arn:aws:apigateway:*::/vpclinks/*\""
+    },
+    {
+      "op": "+",
+      "text": "      ],"
+    },
+    {
+      "op": "+",
+      "text": "      \"Sid\": \"ReadApiGateway\""
+    },
+    {
+      "op": "+",
+      "text": "    },"
+    },
+    {
+      "op": "+",
+      "text": "    {"
+    },
+    {
+      "op": " ",
+      "text": "      \"Action\": ["
+    },
+    {
+      "op": "+",
+      "text": "        \"securityhub:GetFindings\","
+    },
+    {
+      "op": "+",
+      "text": "        \"securityhub:GetFindingHistory\","
+    },
+    {
+      "op": "+",
+      "text": "        \"securityhub:GetInsights\","
+    },
+    {
+      "op": "+",
+      "text": "        \"securityhub:GetInsightResults\","
+    },
+    {
+      "op": "+",
+      "text": "        \"securityhub:DescribeHub\","
+    },
+    {
+      "op": "+",
+      "text": "        \"securityhub:GetEnabledStandards\","
+    },
+    {
+      "op": "+",
+      "text": "        \"securityhub:DescribeStandards\","
+    },
+    {
+      "op": "+",
+      "text": "        \"securityhub:DescribeStandardsControls\","
+    },
+    {
+      "op": "+",
+      "text": "        \"securityhub:ListFindingAggregators\""
+    },
+    {
+      "op": "+",
+      "text": "      ],"
+    },
+    {
+      "op": "+",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Resource\": \"*\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Sid\": \"ReadSecurityHubFindings\""
+    },
+    {
+      "op": "+",
+      "text": "    },"
+    },
+    {
+      "op": "+",
+      "text": "    {"
+    },
+    {
+      "op": "+",
+      "text": "      \"Action\": ["
+    },
+    {
+      "op": " ",
+      "text": "        \"logs:DescribeLogGroups\","
+    },
+    {
+      "op": " ",
+      "text": "        \"logs:DescribeLogStreams\","
+    },
+    {
+      "op": " ",
+      "text": "        \"logs:StartQuery\","
+    },
+    {
+      "op": " ",
+      "text": "        \"logs:GetQueryResults\","
+    },
+    {
+      "op": " ",
+      "text": "        \"logs:StopQuery\","
+    },
+    {
+      "op": " ",
+      "text": "        \"logs:FilterLogEvents\","
+    },
+    {
+      "op": " ",
+      "text": "        \"logs:GetLogEvents\","
+    },
+    {
+      "op": " ",
+      "text": "        \"cloudwatch:GetMetricData\","
+    },
+    {
+      "op": " ",
+      "text": "        \"cloudwatch:GetMetricStatistics\","
+    },
+    {
+      "op": " ",
+      "text": "        \"cloudwatch:ListMetrics\","
+    },
+    {
+      "op": " ",
+      "text": "        \"cloudwatch:DescribeAlarms\","
+    },
+    {
+      "op": " ",
+      "text": "        \"cloudwatch:DescribeAlarmHistory\""
+    },
+    {
+      "op": " ",
+      "text": "      ],"
+    },
+    {
+      "op": " ",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Resource\": \"*\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Sid\": \"ReadLogsAndMetrics\""
+    },
+    {
+      "op": " ",
+      "text": "    },"
+    },
+    {
+      "op": " ",
+      "text": "    {"
+    },
+    {
+      "op": " ",
+      "text": "      \"Action\": ["
+    },
+    {
+      "op": "+",
+      "text": "        \"s3:ListBucket\","
+    },
+    {
+      "op": "+",
+      "text": "        \"s3:GetBucketLocation\""
+    },
+    {
+      "op": "+",
+      "text": "      ],"
+    },
+    {
+      "op": "+",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Resource\": \"arn:aws:s3:::exports-example\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Sid\": \"ListNamedBuckets\""
+    },
+    {
+      "op": "+",
+      "text": "    },"
+    },
+    {
+      "op": "+",
+      "text": "    {"
+    },
+    {
+      "op": "+",
+      "text": "      \"Action\": \"s3:GetObject\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Resource\": \"arn:aws:s3:::exports-example/*\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Sid\": \"ReadNamedBucketObjects\""
+    },
+    {
+      "op": "+",
+      "text": "    },"
+    },
+    {
+      "op": "+",
+      "text": "    {"
+    },
+    {
+      "op": "+",
+      "text": "      \"Action\": \"kms:Decrypt\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Condition\": {"
+    },
+    {
+      "op": "+",
+      "text": "        \"StringLike\": {"
+    },
+    {
+      "op": "+",
+      "text": "          \"kms:ViaService\": \"s3.*.amazonaws.com\""
+    },
+    {
+      "op": "+",
+      "text": "        }"
+    },
+    {
+      "op": "+",
+      "text": "      },"
+    },
+    {
+      "op": "+",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Resource\": \"*\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Sid\": \"DecryptNamedBucketsThroughS3\""
+    },
+    {
+      "op": "+",
+      "text": "    },"
+    },
+    {
+      "op": "+",
+      "text": "    {"
+    },
+    {
+      "op": "+",
+      "text": "      \"Action\": ["
+    },
+    {
+      "op": "+",
+      "text": "        \"sqs:GetQueueAttributes\","
+    },
+    {
+      "op": "+",
+      "text": "        \"sqs:ListQueues\""
+    },
+    {
+      "op": "+",
+      "text": "      ],"
+    },
+    {
+      "op": "+",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Resource\": \"arn:aws:sqs:us-east-1:123456789012:orders-*\","
+    },
+    {
+      "op": "+",
+      "text": "      \"Sid\": \"AddedAccess1\""
+    },
+    {
+      "op": "+",
+      "text": "    },"
+    },
+    {
+      "op": "+",
+      "text": "    {"
+    },
+    {
+      "op": "+",
+      "text": "      \"Action\": ["
+    },
+    {
+      "op": " ",
+      "text": "        \"cloudformation:ListResources\","
+    },
+    {
+      "op": " ",
+      "text": "        \"cloudformation:GetResource\""
+    },
+    {
+      "op": " ",
+      "text": "      ],"
+    },
+    {
+      "op": " ",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Resource\": \"*\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Sid\": \"ReadThroughCloudControl\""
+    },
+    {
+      "op": " ",
+      "text": "    },"
+    },
+    {
+      "op": " ",
+      "text": "    {"
+    },
+    {
+      "op": " ",
+      "text": "      \"Action\": \"iam:SimulatePrincipalPolicy\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Resource\": \"arn:aws:iam::123456789012:role/CoderHelmLogReader\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Sid\": \"CheckOwnAccess\""
+    },
+    {
+      "op": " ",
+      "text": "    },"
+    },
+    {
+      "op": " ",
+      "text": "    {"
+    },
+    {
+      "op": " ",
+      "text": "      \"Action\": \"cloudformation:DescribeStacks\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Effect\": \"Allow\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Resource\": \"arn:aws:cloudformation:*:123456789012:stack/CoderHelmLogReaderUpdate-*/*\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Sid\": \"CheckOwnAccessStack\""
+    },
+    {
+      "op": " ",
+      "text": "    },"
+    },
+    {
+      "op": " ",
+      "text": "    {"
+    },
+    {
+      "op": " ",
+      "text": "      \"Action\": ["
+    },
+    {
+      "op": " ",
+      "text": "        \"appsync:ListApiKeys\","
+    },
+    {
+      "op": " ",
+      "text": "        \"bedrock-agentcore:GetWorkloadAccessToken*\","
+    },
+    {
+      "op": " ",
+      "text": "        \"codeartifact:GetAuthorizationToken\","
+    },
+    {
+      "op": " ",
+      "text": "        \"cognito-idp:DescribeUserPoolClient\","
+    },
+    {
+      "op": " ",
+      "text": "        \"dynamodb:BatchGetItem\","
+    },
+    {
+      "op": " ",
+      "text": "        \"dynamodb:GetItem\","
+    },
+    {
+      "op": " ",
+      "text": "        \"dynamodb:GetRecords\","
+    },
+    {
+      "op": " ",
+      "text": "        \"dynamodb:PartiQLSelect\","
+    },
+    {
+      "op": " ",
+      "text": "        \"dynamodb:Query\","
+    },
+    {
+      "op": " ",
+      "text": "        \"dynamodb:Scan\","
+    },
+    {
+      "op": " ",
+      "text": "        \"ec2:DescribeInstanceAttribute\","
+    },
+    {
+      "op": " ",
+      "text": "        \"ec2:DescribeLaunchTemplateVersions\","
+    },
+    {
+      "op": " ",
+      "text": "        \"ec2:GetLaunchTemplateData\","
+    },
+    {
+      "op": " ",
+      "text": "        \"ec2:GetPasswordData\","
+    },
+    {
+      "op": " ",
+      "text": "        \"ecr-public:GetAuthorizationToken\","
+    },
+    {
+      "op": " ",
+      "text": "        \"ecr:GetAuthorizationToken\","
+    },
+    {
+      "op": " ",
+      "text": "        \"glue:GetConnection\","
+    },
+    {
+      "op": " ",
+      "text": "        \"glue:GetConnections\","
+    },
+    {
+      "op": " ",
+      "text": "        \"kinesis:GetRecords\","
+    },
+    {
+      "op": " ",
+      "text": "        \"lightsail:GetInstanceAccessDetails\","
+    },
+    {
+      "op": " ",
+      "text": "        \"lightsail:GetRelationalDatabaseMasterUserPassword\","
+    },
+    {
+      "op": " ",
+      "text": "        \"redshift-serverless:GetCredentials\","
+    },
+    {
+      "op": " ",
+      "text": "        \"sqs:ReceiveMessage\","
+    },
+    {
+      "op": " ",
+      "text": "        \"sts:GetFederationToken\","
+    },
+    {
+      "op": " ",
+      "text": "        \"sts:GetServiceBearerToken\","
+    },
+    {
+      "op": " ",
+      "text": "        \"sts:GetSessionToken\""
+    },
+    {
+      "op": " ",
+      "text": "      ],"
+    },
+    {
+      "op": " ",
+      "text": "      \"Effect\": \"Deny\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Resource\": \"*\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Sid\": \"NeverReadSecretValues\""
+    },
+    {
+      "op": " ",
+      "text": "    },"
+    },
+    {
+      "op": " ",
+      "text": "    {"
+    },
+    {
+      "op": " ",
+      "text": "      \"Action\": ["
+    },
+    {
+      "op": " ",
+      "text": "        \"secretsmanager:GetSecretValue\","
+    },
+    {
+      "op": " ",
+      "text": "        \"secretsmanager:BatchGetSecretValue\""
+    },
+    {
+      "op": " ",
+      "text": "      ],"
+    },
+    {
+      "op": " ",
+      "text": "      \"Effect\": \"Deny\","
+    },
+    {
+      "op": " ",
+      "text": "      \"NotResource\": \"arn:aws:secretsmanager:*:*:secret:coderhelm-readonly-*\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Sid\": \"NeverReadSecretsButTheReadOnlyUsers\""
+    },
+    {
+      "op": " ",
+      "text": "    },"
+    },
+    {
+      "op": " ",
+      "text": "    {"
+    },
+    {
+      "op": " ",
+      "text": "      \"Action\": ["
+    },
+    {
+      "op": " ",
+      "text": "        \"ssm:GetParameter\","
+    },
+    {
+      "op": " ",
+      "text": "        \"ssm:GetParameters\","
+    },
+    {
+      "op": " ",
+      "text": "        \"ssm:GetParametersByPath\","
+    },
+    {
+      "op": " ",
+      "text": "        \"ssm:GetParameterHistory\""
+    },
+    {
+      "op": " ",
+      "text": "      ],"
+    },
+    {
+      "op": " ",
+      "text": "      \"Effect\": \"Deny\","
+    },
+    {
+      "op": " ",
+      "text": "      \"NotResource\": \"arn:aws:ssm:*::parameter/aws/service/*\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Sid\": \"NeverReadParametersButAwsPublicOnes\""
+    },
+    {
+      "op": " ",
+      "text": "    },"
+    },
+    {
+      "op": " ",
+      "text": "    {"
+    },
+    {
+      "op": " ",
+      "text": "      \"Action\": \"apigateway:GET\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Effect\": \"Deny\","
+    },
+    {
+      "op": " ",
+      "text": "      \"Resource\": ["
+    },
+    {
+      "op": " ",
+      "text": "        \"arn:aws:apigateway:*::/apikeys\","
+    },
+    {
+      "op": " ",
+      "text": "        \"arn:aws:apigateway:*::/apikeys/*\","
+    },
+    {
+      "op": " ",
+      "text": "        \"arn:aws:apigateway:*::/usageplans/*/keys\","
+    },
+    {
+      "op": " ",
+      "text": "        \"arn:aws:apigateway:*::/usageplans/*/keys/*\""
+    },
+    {
+      "op": " ",
+      "text": "      ],"
+    },
+    {
+      "op": " ",
+      "text": "      \"Sid\": \"NeverReadApiKeys\""
+    },
+    {
+      "op": " ",
+      "text": "    }"
+    },
+    {
+      "op": " ",
+      "text": "  ],"
+    },
+    {
+      "op": " ",
+      "text": "  \"Version\": \"2012-10-17\""
+    },
+    {
+      "op": " ",
+      "text": "}"
+    }
+  ],
+  "never": [
+    {
+      "action": "secretsmanager:GetSecretValue",
+      "why": "returns a secret's value"
+    },
+    {
+      "action": "secretsmanager:BatchGetSecretValue",
+      "why": "returns secrets' values"
+    },
+    {
+      "action": "ssm:GetParameter",
+      "why": "returns a parameter's value, often a secret"
+    },
+    {
+      "action": "ssm:GetParameters",
+      "why": "returns parameters' values, often secrets"
+    },
+    {
+      "action": "ssm:GetParametersByPath",
+      "why": "returns parameters' values, often secrets"
+    },
+    {
+      "action": "ssm:GetParameterHistory",
+      "why": "returns every past value of a parameter"
+    },
+    {
+      "action": "ec2:GetPasswordData",
+      "why": "returns a Windows instance's administrator password"
+    },
+    {
+      "action": "ec2:GetLaunchTemplateData",
+      "why": "returns an instance's user data, which often holds secrets"
+    },
+    {
+      "action": "ec2:DescribeInstanceAttribute",
+      "why": "can return an instance's user data, which often holds secrets"
+    },
+    {
+      "action": "ec2:DescribeLaunchTemplateVersions",
+      "why": "returns launch templates' user data, which often holds secrets"
+    },
+    {
+      "action": "ecr:GetAuthorizationToken",
+      "why": "returns a registry sign-in token"
+    },
+    {
+      "action": "ecr-public:GetAuthorizationToken",
+      "why": "returns a registry sign-in token"
+    },
+    {
+      "action": "codeartifact:GetAuthorizationToken",
+      "why": "returns a package registry sign-in token"
+    },
+    {
+      "action": "sts:GetSessionToken",
+      "why": "returns AWS credentials"
+    },
+    {
+      "action": "sts:GetFederationToken",
+      "why": "returns AWS credentials"
+    },
+    {
+      "action": "sts:GetServiceBearerToken",
+      "why": "returns a sign-in token"
+    },
+    {
+      "action": "cognito-idp:DescribeUserPoolClient",
+      "why": "returns an app client's secret"
+    },
+    {
+      "action": "appsync:ListApiKeys",
+      "why": "returns API key values"
+    },
+    {
+      "action": "glue:GetConnection",
+      "why": "returns a connection's password"
+    },
+    {
+      "action": "glue:GetConnections",
+      "why": "returns connections' passwords"
+    },
+    {
+      "action": "dynamodb:GetItem",
+      "why": "returns a table's rows"
+    },
+    {
+      "action": "dynamodb:BatchGetItem",
+      "why": "returns a table's rows"
+    },
+    {
+      "action": "dynamodb:Query",
+      "why": "returns a table's rows"
+    },
+    {
+      "action": "dynamodb:Scan",
+      "why": "returns a table's rows"
+    },
+    {
+      "action": "dynamodb:GetRecords",
+      "why": "returns a table's changed rows"
+    },
+    {
+      "action": "dynamodb:PartiQLSelect",
+      "why": "returns a table's rows"
+    },
+    {
+      "action": "kinesis:GetRecords",
+      "why": "returns a stream's records"
+    },
+    {
+      "action": "sqs:ReceiveMessage",
+      "why": "takes messages off a queue"
+    },
+    {
+      "action": "lightsail:GetInstanceAccessDetails",
+      "why": "returns sign-in keys and passwords"
+    },
+    {
+      "action": "lightsail:GetRelationalDatabaseMasterUserPassword",
+      "why": "returns a database password"
+    },
+    {
+      "action": "redshift-serverless:GetCredentials",
+      "why": "returns database credentials"
+    },
+    {
+      "action": "bedrock-agentcore:GetWorkloadAccessToken*",
+      "why": "returns access tokens"
+    }
+  ],
+  "pending": true,
+  "region": "us-east-1",
+  "role": "CoderHelmLogReader",
+  "scopes": [
+    {
+      "applied": false,
+      "key": "apigateway",
+      "name": "API Gateway (APIs and routes)",
+      "never": "API keys or usage plan keys, and nothing is changed.",
+      "on": true,
+      "reads": "REST and HTTP APIs, their routes, resources, methods, integrations, stages and custom domains.",
+      "short": "API Gateway",
+      "statements": [
+        {
+          "actions": [
+            "apigateway:GET"
+          ],
+          "resources": [
+            "arn:aws:apigateway:*::/restapis",
+            "arn:aws:apigateway:*::/restapis/*",
+            "arn:aws:apigateway:*::/apis",
+            "arn:aws:apigateway:*::/apis/*",
+            "arn:aws:apigateway:*::/domainnames",
+            "arn:aws:apigateway:*::/domainnames/*",
+            "arn:aws:apigateway:*::/vpclinks",
+            "arn:aws:apigateway:*::/vpclinks/*"
+          ]
+        }
+      ]
+    },
+    {
+      "applied": false,
+      "key": "securityhub",
+      "name": "Security Hub findings",
+      "never": "Nothing is changed: no finding is updated, suppressed or archived.",
+      "on": true,
+      "reads": "Findings, their history, insights and which standards and controls are on.",
+      "short": "Security Hub findings",
+      "statements": [
+        {
+          "actions": [
+            "securityhub:GetFindings",
+            "securityhub:GetFindingHistory",
+            "securityhub:GetInsights",
+            "securityhub:GetInsightResults",
+            "securityhub:DescribeHub",
+            "securityhub:GetEnabledStandards",
+            "securityhub:DescribeStandards",
+            "securityhub:DescribeStandardsControls",
+            "securityhub:ListFindingAggregators"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "applied": true,
+      "key": "cloudwatch",
+      "name": "CloudWatch logs and metrics",
+      "never": "Nothing is changed: no log group, retention, metric or alarm.",
+      "on": true,
+      "reads": "Log groups and their lines, Logs Insights queries, metrics, alarms and alarm history.",
+      "short": "CloudWatch logs and metrics",
+      "statements": [
+        {
+          "actions": [
+            "logs:DescribeLogGroups",
+            "logs:DescribeLogStreams",
+            "logs:StartQuery",
+            "logs:GetQueryResults",
+            "logs:StopQuery",
+            "logs:FilterLogEvents",
+            "logs:GetLogEvents",
+            "cloudwatch:GetMetricData",
+            "cloudwatch:GetMetricStatistics",
+            "cloudwatch:ListMetrics",
+            "cloudwatch:DescribeAlarms",
+            "cloudwatch:DescribeAlarmHistory"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "applied": false,
+      "key": "lambda",
+      "name": "Lambda configuration",
+      "never": "Function code. AWS returns environment variables with a function's settings; CoderHelm drops them before anything is kept, shown or sent to a model.",
+      "on": false,
+      "reads": "Functions, their runtime, memory, timeout, triggers, aliases, versions and resource policy.",
+      "short": "Lambda configuration",
+      "statements": [
+        {
+          "actions": [
+            "lambda:ListFunctions",
+            "lambda:GetFunctionConfiguration",
+            "lambda:ListEventSourceMappings",
+            "lambda:GetEventSourceMapping",
+            "lambda:ListAliases",
+            "lambda:ListVersionsByFunction",
+            "lambda:GetFunctionConcurrency",
+            "lambda:GetFunctionUrlConfig",
+            "lambda:ListFunctionUrlConfigs",
+            "lambda:GetPolicy",
+            "lambda:GetAccountSettings"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "applied": false,
+      "key": "ecs",
+      "name": "ECS services",
+      "never": "Container environment variables: CoderHelm drops them from task definitions before anything is kept, shown or sent to a model.",
+      "on": false,
+      "reads": "Clusters, services, deployments, running tasks and task definitions.",
+      "short": "ECS services",
+      "statements": [
+        {
+          "actions": [
+            "ecs:ListClusters",
+            "ecs:DescribeClusters",
+            "ecs:ListServices",
+            "ecs:DescribeServices",
+            "ecs:ListTasks",
+            "ecs:DescribeTasks",
+            "ecs:ListTaskDefinitions",
+            "ecs:DescribeTaskDefinition"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "applied": false,
+      "key": "rds",
+      "name": "RDS and Aurora metadata (not data)",
+      "never": "Any row in a database, snapshots or log files. Querying a database is a named database data source.",
+      "on": false,
+      "reads": "Clusters, instances, parameter groups and their settings, subnet groups, proxies, events and pending maintenance.",
+      "short": "RDS and Aurora metadata",
+      "statements": [
+        {
+          "actions": [
+            "rds:DescribeDBClusters",
+            "rds:DescribeDBInstances",
+            "rds:DescribeDBClusterParameterGroups",
+            "rds:DescribeDBClusterParameters",
+            "rds:DescribeDBParameterGroups",
+            "rds:DescribeDBParameters",
+            "rds:DescribeDBSubnetGroups",
+            "rds:DescribeDBProxies",
+            "rds:DescribeEvents",
+            "rds:DescribePendingMaintenanceActions"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "applied": false,
+      "key": "s3",
+      "name": "S3 bucket list and policies",
+      "never": "Any object in a bucket, unless you name the bucket below.",
+      "on": false,
+      "reads": "The bucket list and each bucket's region, policy, public access, encryption, versioning, CORS, lifecycle, logging, tags, ownership, notifications and website settings.",
+      "short": "S3 bucket settings",
+      "statements": [
+        {
+          "actions": [
+            "s3:ListAllMyBuckets",
+            "s3:GetBucketLocation",
+            "s3:GetBucketPolicy",
+            "s3:GetBucketPolicyStatus",
+            "s3:GetBucketPublicAccessBlock",
+            "s3:GetEncryptionConfiguration",
+            "s3:GetBucketVersioning",
+            "s3:GetBucketCORS",
+            "s3:GetLifecycleConfiguration",
+            "s3:GetBucketLogging",
+            "s3:GetBucketTagging",
+            "s3:GetBucketOwnershipControls",
+            "s3:GetBucketNotification",
+            "s3:GetBucketWebsite"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "applied": false,
+      "key": "cloudfront_waf",
+      "name": "CloudFront and WAF configuration",
+      "never": "Nothing is changed: no distribution, rule or web ACL.",
+      "on": false,
+      "reads": "Distributions and their behaviors, cache, origin request and response header policies, invalidations, and WAF web ACLs, rule groups, IP sets, regex sets, managed rules and logging settings.",
+      "short": "CloudFront and WAF configuration",
+      "statements": [
+        {
+          "actions": [
+            "cloudfront:ListDistributions",
+            "cloudfront:GetDistribution",
+            "cloudfront:GetDistributionConfig",
+            "cloudfront:ListCachePolicies",
+            "cloudfront:GetCachePolicy",
+            "cloudfront:ListOriginRequestPolicies",
+            "cloudfront:GetOriginRequestPolicy",
+            "cloudfront:ListResponseHeadersPolicies",
+            "cloudfront:GetResponseHeadersPolicy",
+            "cloudfront:ListInvalidations",
+            "wafv2:ListWebACLs",
+            "wafv2:GetWebACL",
+            "wafv2:ListRuleGroups",
+            "wafv2:GetRuleGroup",
+            "wafv2:ListIPSets",
+            "wafv2:GetIPSet",
+            "wafv2:ListRegexPatternSets",
+            "wafv2:GetRegexPatternSet",
+            "wafv2:GetLoggingConfiguration",
+            "wafv2:ListResourcesForWebACL",
+            "wafv2:GetWebACLForResource",
+            "wafv2:ListAvailableManagedRuleGroups",
+            "wafv2:DescribeManagedRuleGroup"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "applied": false,
+      "key": "iam",
+      "name": "IAM read (policies and roles, no secrets)",
+      "never": "Access keys, passwords, credential reports or SSH keys, and nothing is changed.",
+      "on": false,
+      "reads": "Roles, users and groups, their attached and inline policies, managed policies and their versions.",
+      "short": "IAM roles and policies",
+      "statements": [
+        {
+          "actions": [
+            "iam:ListRoles",
+            "iam:GetRole",
+            "iam:ListRolePolicies",
+            "iam:GetRolePolicy",
+            "iam:ListAttachedRolePolicies",
+            "iam:ListInstanceProfilesForRole",
+            "iam:ListPolicies",
+            "iam:GetPolicy",
+            "iam:GetPolicyVersion",
+            "iam:ListPolicyVersions",
+            "iam:ListUsers",
+            "iam:ListGroups",
+            "iam:ListAttachedUserPolicies",
+            "iam:ListAttachedGroupPolicies"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "applied": false,
+      "key": "costs",
+      "name": "Cost Explorer",
+      "never": "Nothing is changed: no budget, anomaly monitor or report. Each Cost Explorer request is billed by AWS (about $0.01).",
+      "on": false,
+      "reads": "Costs and usage by service, usage type and tag, and the forecast.",
+      "short": "Cost Explorer",
+      "statements": [
+        {
+          "actions": [
+            "ce:GetCostAndUsage",
+            "ce:GetCostForecast",
+            "ce:GetDimensionValues",
+            "ce:GetTags"
+          ],
+          "resources": [
+            "*"
+          ]
+        }
+      ]
+    }
+  ],
+  "stack": {
+    "checked_at": "2026-12-17T14:02:00Z",
+    "exists": true,
+    "name": "CoderHelmLogReaderUpdate-AwsAccess-CoderHelmLogReader",
+    "status": "CREATE_COMPLETE"
+  },
+  "update": {
+    "cloudshell_url": "https://console.aws.amazon.com/cloudshell/home?region=us-east-1",
+    "command": "aws cloudformation update-stack --region us-east-1 --stack-name CoderHelmLogReaderUpdate-AwsAccess-CoderHelmLogReader --template-url https://coderhelm-public.s3.amazonaws.com/launch/v1.4.0/coderhelm-aws-access.yaml --capabilities CAPABILITY_NAMED_IAM --parameters '[{\"ParameterKey\":\"RoleName\",\"ParameterValue\":\"CoderHelmLogReader\"},{\"ParameterKey\":\"ApiGateway\",\"ParameterValue\":\"on\"},{\"ParameterKey\":\"SecurityHub\",\"ParameterValue\":\"on\"},{\"ParameterKey\":\"CloudWatch\",\"ParameterValue\":\"on\"},{\"ParameterKey\":\"Lambda\",\"ParameterValue\":\"off\"},{\"ParameterKey\":\"Ecs\",\"ParameterValue\":\"off\"},{\"ParameterKey\":\"Rds\",\"ParameterValue\":\"off\"},{\"ParameterKey\":\"S3Buckets\",\"ParameterValue\":\"off\"},{\"ParameterKey\":\"CloudFrontWaf\",\"ParameterValue\":\"off\"},{\"ParameterKey\":\"IamRead\",\"ParameterValue\":\"off\"},{\"ParameterKey\":\"CostExplorer\",\"ParameterValue\":\"off\"},{\"ParameterKey\":\"NamedBuckets\",\"ParameterValue\":\"exports-example\"},{\"ParameterKey\":\"Added1Actions\",\"ParameterValue\":\"sqs:GetQueueAttributes,sqs:ListQueues\"},{\"ParameterKey\":\"Added1Resources\",\"ParameterValue\":\"arn:aws:sqs:us-east-1:123456789012:orders-*\"},{\"ParameterKey\":\"Added2Actions\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added2Resources\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added3Actions\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added3Resources\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added4Actions\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added4Resources\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added5Actions\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added5Resources\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added6Actions\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added6Resources\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added7Actions\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added7Resources\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added8Actions\",\"ParameterValue\":\"\"},{\"ParameterKey\":\"Added8Resources\",\"ParameterValue\":\"\"}]'",
+    "quick_create_url": null,
+    "template_url": "https://coderhelm-public.s3.amazonaws.com/launch/v1.4.0/coderhelm-aws-access.yaml"
+  }
+}
