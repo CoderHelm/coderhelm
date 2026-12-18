@@ -36,6 +36,24 @@ export const localRunsData: Handler = ({ method, path }) => {
     };
   }
   if (path === "/api/local-runs/policy") return policy({ repos: [REPO], allowable_commands: [{ shape: TOKEN, repo: REPO, note: TITLE }] });
+  // "Where work runs": every kind, two machines with long names, a row whose
+  // owner turned the kind off.
+  if (path === "/api/local-runs/work-routes") {
+    const kinds = ["assigned", "unassigned", "security", "aws_vulnerability", "alert", "flaky_test", "ci_and_review", "maintenance", "voyage"];
+    const machines = [
+      { device_id: "dev_mac", machine_name: NAME, person_name: TITLE, state: "ready", team_work: ["security", "alert"] },
+      { device_id: "dev_2", machine_name: NAME, person_name: TITLE, state: "offline", team_work: [] },
+    ];
+    return {
+      machines,
+      rows: kinds.map((kind) => ({
+        kind, label: TITLE, has_assignee: kind === "assigned" || kind === "voyage" || kind === "ci_and_review", default: kind !== "security" && kind !== "alert",
+        place: kind === "security" || kind === "alert" ? "machine" : kind === "assigned" || kind === "voyage" ? "assignee" : "cloud",
+        ...(kind === "security" || kind === "alert" ? { device_id: kind === "security" ? "dev_mac" : "dev_2", machine_name: NAME, person_name: TITLE, set_by: TITLE } : {}),
+        ...(kind === "alert" ? { problem: `${TITLE} turned this kind off on ${NAME}: ${TOKEN}` } : {}),
+      })),
+    };
+  }
   if (path === "/api/local-runs/machines") return [wide(machine({ state: "not_ready", readiness: ["claude_too_old"] })), wide(machine({ device_id: "dev_2", state: "paused" }))];
   if (path.startsWith("/api/local-runs/enrol/")) {
     return { request_id: "req_1", machine_name: NAME, os_user: TOKEN, os: "macos", match_code: "4821", team_name: TITLE, github_linked: true, local_runs_on: true, state: "pending", expires_at: "2026-01-14T10:10:00Z" };

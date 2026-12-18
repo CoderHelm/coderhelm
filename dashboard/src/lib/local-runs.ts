@@ -49,6 +49,8 @@ export interface RepoReadiness {
 export interface RunRef {
   run_id: string;
   ticket_key: string;
+  /** Team work an admin routed here: "Team work: Security fix for ..., routed by ...". */
+  team?: string;
 }
 
 export type MachineState = "ready" | "not_ready" | "offline" | "paused" | "removed" | "left";
@@ -79,6 +81,8 @@ export interface Machine {
   suggestions?: Suggestion[];
   /** What the runner noticed that can stop an unattended run (proxy, CA, MDM, macOS dialogs), with what to do. Theirs only. */
   notes?: MachineNote[];
+  /** "Run team work here": the kinds of team work its owner allows on it. */
+  team_work?: import("./team-work").WorkKind[];
 }
 
 /** A rule the runner suggests before the first run in a repo (`runner_api::asks::Suggestion`). */
@@ -154,6 +158,8 @@ export type FollowUps = "origin" | "any_machine" | "cloud";
 export type LimitChoice = "wait" | "cloud" | "ask";
 
 export interface PersonSettings {
+  /** "Run team work here", per machine (device id): the kinds allowed there. Absent: off. */
+  team_work?: Record<string, import("./team-work").WorkKind[]>;
   on: boolean;
   repos: string[];
   fixes: FixChoice;
@@ -377,7 +383,17 @@ export type RouteReason =
   | "origin_machine_waited"
   | "origin_machine_busy_cloud"
   | "reassigned"
-  | "assigned_by_other";
+  | "assigned_by_other"
+  | "handed_back"
+  | "kind_cloud"
+  | "team_machine"
+  | "team_machine_offline"
+  | "team_machine_busy"
+  | "team_machine_paused"
+  | "team_machine_no_repo"
+  | "team_machine_not_ready"
+  | "team_machine_no_consent"
+  | "team_machine_gone";
 
 export type LocalState =
   | "awaiting_start"
@@ -469,6 +485,8 @@ export interface RunLocal {
   follow?: FollowView | null;
   /** Where the run codes and why. */
   placement?: Placement | null;
+  /** Team work an admin routed ("Where work runs"). */
+  team?: import("./team-work").TeamRun | null;
 }
 
 /** A follow-up round waiting for the run's machine. */
@@ -665,6 +683,20 @@ export interface ChannelHealth {
   last_ok_confirmed?: boolean;
   /** One line to act on ("Run coderhelm update on Dana's MacBook ..."). */
   fix?: string;
+  /** Desktop: the Macs where macOS keeps CoderHelm's notifications from showing. Missing from an older server. */
+  off_in_macos?: MacOff[];
+}
+
+/** A Mac where macOS keeps CoderHelm's notifications from showing (its last heartbeat). */
+export interface MacOff {
+  device_id: string;
+  name: string;
+  /** "denied": turned off, macOS won't ask again. "not_asked": macOS hasn't asked yet. */
+  permission: "denied" | "not_asked";
+  /** Its CoderHelm opens System Settings when asked. */
+  can_open?: boolean;
+  /** It checked in during the last two minutes. */
+  online?: boolean;
 }
 
 /** What "Send a test" answered; a desktop test carries the id to follow. */
@@ -797,6 +829,9 @@ export const localApi = {
   notifyTest: (channel: "desktop" | "push" | "email") =>
     request<TestAnswer>("/api/local-runs/notifications/test", { method: "POST", body: JSON.stringify({ channel }) }),
   notifyTestStatus: (id: string) => request<TestStatus>(`/api/local-runs/notifications/test/${enc(id)}`),
+  /** Asks a Mac to open System Settings at CoderHelm's notifications; followed like a desktop test. */
+  notifyOpenSettings: (device_id = "") =>
+    request<TestAnswer>("/api/local-runs/notifications/open-settings", { method: "POST", body: JSON.stringify({ device_id }) }),
   /** A run's permission asks, newest first. */
   runAsks: (runId: string) => request<{ asks: Ask[] }>(`/api/runs/${enc(runId)}/local/asks`).then((l) => (Array.isArray(l?.asks) ? l.asks : [])),
   /** The person's recent asks across their runs, newest first. */

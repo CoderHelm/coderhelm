@@ -141,6 +141,8 @@ export interface LocalRunDetail {
   moved_at?: string;
   /** Who assigned it, when someone other than the assignee gave it to CoderHelm. */
   assigned_by?: string;
+  /** Team work an admin routed here ("Where work runs"): who routed it. */
+  team_by?: string;
   /** Where the current fix round runs. */
   fix_place?: Place;
   /** Files the plan didn't name, waiting for keep or drop. */
@@ -266,6 +268,17 @@ function usage(d: LocalRunDetail, short: boolean): string {
 
 /** The view of one local run, from what the server sends. */
 export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): LocalRunView {
+  const v = localRunViewOf(d, clock);
+  // Team work is here because an admin routed its kind to this machine, not
+  // because of an assignee.
+  if (d.team_by !== undefined) {
+    const by = d.team_by || "An admin";
+    return { ...v, whyHere: `${by} routes this kind of work to ${d.machine?.name ?? "this machine"}, and its owner allows it there.` };
+  }
+  return v;
+}
+
+function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
   const who = d.assignee.first;
   const mac = d.machine?.name ?? `${who}'s machine`;
   const short = mac.includes("'s ") ? mac.slice(mac.indexOf("'s ") + 3) : mac;
@@ -1150,9 +1163,43 @@ export function endShort(code: string | undefined): string | null {
   }
 }
 
+/** Why team work went to the cloud, from the run's route reason. */
+export function teamCloudWhy(reason: string, machine: string): string | null {
+  switch (reason) {
+    case "team_machine_offline":
+      return `${machine} was offline, so it runs in CoderHelm's cloud.`;
+    case "team_machine_busy":
+      return `${machine} was busy with as many runs as it takes at once, so it runs in CoderHelm's cloud.`;
+    case "team_machine_paused":
+      return `${machine} was paused by its owner, so it runs in CoderHelm's cloud.`;
+    case "team_machine_no_repo":
+      return `${machine} doesn't have this repository ready, so it runs in CoderHelm's cloud.`;
+    case "team_machine_not_ready":
+      return `${machine} wasn't ready, so it runs in CoderHelm's cloud.`;
+    case "team_machine_no_consent":
+      return `Its owner doesn't run this kind of team work on ${machine}, so it runs in CoderHelm's cloud.`;
+    case "team_machine_gone":
+      return "The team's machine for it was removed, so it runs in CoderHelm's cloud.";
+    case "kind_cloud":
+      return "Your team runs this kind of work in CoderHelm's cloud.";
+    default:
+      return null;
+  }
+}
+
+/** The run page's team work line, and why it runs in the cloud when it does. */
+export function teamLineOf(l: RunLocal): { line: string; why: string | null } | null {
+  if (!l.team) return null;
+  const machine = l.machine_name || (l.person_name ? `${l.person_name.split(" ")[0]}'s machine` : "the team's machine");
+  return { line: l.team.line, why: l.executor === "cloud" ? teamCloudWhy(l.route_reason, machine) : null };
+}
+
 export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "team"> | null, now: number = Date.now()): LocalRunDetail | null {
   const ranLocal = l.executor === "local" || l.rounds.some((r) => r.executor === "local") || l.progress.length > 0;
   if (!ranLocal && (l.route_reason === "unassigned" || l.route_reason === "jira_link_contested" || l.route_reason === "jira_name_mismatch" || l.route_reason === "coderhelm_assignee" || l.route_reason === "local_runs_off")) return null;
+  // Team work that went to the cloud, or a kind the team keeps there: the
+  // run page says so in its team line (`teamLineOf`), with nothing to do here.
+  if (!ranLocal && l.executor === "cloud" && (l.route_reason === "kind_cloud" || l.route_reason.startsWith("team_machine"))) return null;
   const person = l.person_name || "The assignee";
   const first = person.split(" ")[0];
   const machineName = l.machine_name || `${first}'s machine`;
@@ -1308,6 +1355,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     })(),
     follow: l.follow ?? null,
     assigned_by: l.route_reason === "assigned_by_other" ? l.assigned_by || "someone else" : undefined,
+    team_by: l.team ? l.team.routed_by ?? "" : undefined,
   };
 }
 
