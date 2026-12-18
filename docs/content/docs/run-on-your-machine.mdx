@@ -124,6 +124,8 @@ Several tickets for one machine wait in line and run one at a time, unless you r
 
 ![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
 
+From the moment a run starts, the top of its run page says where its code gets written and why, from CoderHelm's own routing. While it plans, that is where the coding goes after the plan, as things stand now: "Codes on your Mac (Dana's MacBook) after the plan", or "Runs in CoderHelm's cloud" with the reason in one line, such as "Your Mac is offline", "This repo isn't picked on your Mac", "The ticket isn't assigned to you", "Your Jira account isn't linked yet" or "Your team runs this repo in the cloud". Until the plan is done you can change it there with **Run it on my Mac instead** (the ticket's assignee) or **Run it in the cloud instead**.
+
 The run page says where each part of a run happened. Planning, the second check and the pull request are always CoderHelm's; the code is written on your machine. **Why here** says why in one line, such as "Assigned to Dana, and her MacBook was online."
 
 While it runs, the plan's tasks tick off as your machine reports, with what it's doing now ("Editing 3 files, running tests: 212 passed, 2 failed"). Claude's questions are answered on the run page, from any device.
@@ -217,7 +219,7 @@ The machine compares its tool versions with the job's (`.nvmrc`, `.tool-versions
 
 ## When your laptop is off
 
-If your laptop is asleep or off when a ticket is ready, you choose what happens. Change it in one click under **When your laptop is off** on Your machine, or in the machine's settings:
+If your laptop is asleep or off when a ticket is ready, you choose what happens. Change it in place under **When this Mac is asleep or off**, the last of the choices at the top of Your machine, or in the machine's settings:
 
 | Choice | What happens |
 | --- | --- |
@@ -377,9 +379,13 @@ coderhelm allow 01JF8Q once          # or always, or deny
 
 Credentials and `.env` files, your home folder, pushes, `curl`, `sudo`, containers and the other commands runs never get are never asked about: they stay blocked. A `.env` file your setup brings into the run's copy is for the app's own commands, which load it as usual; Claude itself can't open it.
 
-**What runs can do in each repo** on Your machine lists, for each repository, what runs may do and why: its own scripts that runs have by default ("From package.json"), and the commands and hosts you said Always to ("You said Always on Dec 16, from ACME-412"). Each has Remove; a removed script is never run, even though its tool is allowed. There's no switch to turn this on and no list to keep: it fills in from the repository and your answers. **Add a command** is there if you want one before any run asks for it; a command that starts with one runs never get is refused before it's saved. Before the first run in a repository it also suggests commands from your own Claude allow rules (your `~/.claude/settings.json` and the repository's `.claude/settings.json`) that runs don't already have. Only allow rules are read, never your mode, denials or hooks, and nothing is used until you confirm it.
+**Repos** on Your machine lists the repositories this machine runs, each with its state (Ready, or what it needs, such as node 22) and what runs may do there, and why: its own scripts that runs have by default ("From package.json"), and the commands and hosts you said Always to ("You said Always on Dec 16, from ACME-412"). When every repository is under one organization, the organization is named once above the list and each row shows only the repository's name. Each script and rule can be removed; a removed script is never run, even though its tool is allowed. There's no switch to turn this on and no list to keep: it fills in from the repository and your answers. **Add a command** is there if you want one before any run asks for it; a command that starts with one runs never get is refused before it's saved.
 
-![Your machine: what runs can do in each repo, each with why: the repo's own scripts from package.json, a host and a command you said Always to, two suggestions from your Claude settings, Add a command, and one line on what is never allowed](/images/local-runs/what-runs-can-do.png)
+Before the first run in a repository CoderHelm also suggests commands from your own Claude allow rules (your `~/.claude/settings.json`) and the repository's (`.claude/settings.json`) that runs don't already have. Your own rules are the same for every repository, so they show once, as a count with **Allow all** and **Review**, which lists them by tool (git, npm, make...) with a box to leave any one out. Allowing them allows them in every repository on that machine, and after that they show once as **Allowed in every repo**. The repository's own suggestions stay on its row. Only allow rules are read, never your mode, denials or hooks, and nothing is used until you confirm it.
+
+Suggestions a run wouldn't use are left out, and Review lists them with why: commands runs never get (`aws`, `gh`, `curl`, pushes), commands that need no rule because Claude reads, lists and searches files with its own tools or only print something (`wc`, `ls`, `grep`, `date`, `echo`), and one-offs with their values pinned, such as `date -u -v-3d +%s`.
+
+![Your machine, Repos: six repositories under one organization named once, each with its state and its own scripts, a host and a command said Always to, and above them the commands from your Claude settings opened by tool with what was left out and why](/images/local-runs/what-runs-can-do.png)
 
 Your own Claude hooks and the repository's never run in a run: a hook runs outside the sandbox with your full access.
 

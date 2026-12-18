@@ -1,0 +1,92 @@
+// The words for where a run codes, at the top of the run page. The decision
+// and its reason are the server's (`Placement`, from its router); this only
+// says them, for the person viewing.
+
+import type { Placement, WhereWhy } from "./local-runs";
+
+export interface WhereWords {
+  place: "local" | "cloud";
+  /** "Codes on your Mac (Dana's MacBook) after the plan", "Runs in CoderHelm's cloud". */
+  line: string;
+  /** One line of why, when it isn't plain. */
+  reason: string | null;
+  /** A link that fixes the reason, when the viewer can (`button`: drawn as a button). */
+  fix: { label: string; href: string; button?: boolean } | null;
+  /** The move the viewer may make now. */
+  action: { to: "local" | "cloud"; label: string } | null;
+}
+
+/** "Mac" for a Mac (or, with no machine yet, the viewer's own Mac), else "machine". */
+function deviceWord(p: Placement, viewerOnMac: boolean): string {
+  if (p.machine_os === "macos") return "Mac";
+  if (p.machine_os) return "machine";
+  return p.mine && viewerOnMac ? "Mac" : "machine";
+}
+
+export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: boolean } = {}): WhereWords {
+  const dev = deviceWord(p, !!opts.viewerOnMac);
+  const first = (p.person_name || "").split(" ")[0] || "the assignee";
+  const theirs = p.mine ? `your ${dev}` : `${first}'s ${dev}`;
+  const their = p.mine ? "your" : `${first}'s`;
+  const place: "local" | "cloud" = p.executor === "local" ? "local" : "cloud";
+  const named = p.machine_name ? (p.mine ? `your ${dev} (${p.machine_name})` : p.machine_name) : theirs;
+
+  let line: string;
+  if (p.stage === "after_plan" && opts.done) line = place === "cloud" ? "Stopped before coding; it would have run in CoderHelm's cloud" : `Stopped before coding; it would have run on ${named}`;
+  else if (place === "cloud") line = opts.done ? "Ran in CoderHelm's cloud" : "Runs in CoderHelm's cloud";
+  else if (p.stage === "after_plan") line = `Codes on ${named} after the plan`;
+  else if (opts.done) line = `Ran on ${p.machine_name || theirs}`;
+  else if (p.waits) line = `Waiting for ${p.machine_name || theirs}`;
+  else line = `Running on ${p.machine_name || theirs}`;
+
+  const waitTail = p.wait_minutes ? `; it waits up to ${p.wait_minutes} minutes, then CoderHelm's cloud` : "; it waits for it, then CoderHelm's cloud";
+  const not = (s: string) => (place === "local" && p.waits && !opts.done ? `${s}${waitTail}` : s);
+  const REASON: Record<WhereWhy, string | null> = {
+    machine_ready: p.mine ? null : `The ticket is assigned to ${first}`,
+    machine_offline: not(`${cap(theirs)} is offline`),
+    machine_busy: not(`${cap(theirs)} is busy with another ticket`),
+    machine_paused: not(`${cap(theirs)} is paused`),
+    machine_not_ready: `${cap(theirs)} reported a problem`,
+    not_set_up: `${cap(theirs)} isn't set up`,
+    switched_off: p.mine ? `"Run my tickets on my machine" is off` : `${first} runs their tickets in the cloud`,
+    repo_not_picked: `This repo isn't picked on ${theirs}`,
+    not_assigned: "The ticket isn't assigned to you",
+    jira_not_linked: p.viewer_jira_unlinked ? "Your Jira account isn't linked yet" : "The assignee's Jira account isn't linked yet",
+    jira_link_unconfirmed: p.viewer_jira_unlinked ? "Your Jira link isn't confirmed" : "The assignee's Jira link isn't confirmed",
+    github_not_linked: `${cap(their)} GitHub account isn't linked`,
+    no_repo_access: `${cap(their)} GitHub access can't read this repo`,
+    team_cloud_repo: "Your team runs this repo in the cloud",
+    team_cloud_person: p.mine ? "Your team runs your tickets in the cloud" : `Your team runs ${first}'s tickets in the cloud`,
+    local_runs_off: "Your team runs tickets in the cloud",
+    local_runs_paused: "An admin paused runs on people's machines",
+    chose_cloud: p.chosen_by_viewer ? "You chose cloud" : "Cloud was chosen for this run",
+    chose_local: p.mine ? `You chose your ${dev}` : `${first} chose their ${dev}`,
+    coderhelm_assignee: "The ticket is assigned to CoderHelm",
+    assigned_by_other: p.mine ? "Someone else gave it to CoderHelm for you" : `Someone else gave it to CoderHelm for ${first}`,
+    too_many_waiting: `Too many tickets are waiting for ${theirs}`,
+    cloud_only_work: "This work always runs in the cloud",
+    other: null,
+  };
+  const reason = REASON[p.why] ?? null;
+
+  let fix: WhereWords["fix"] = null;
+  if (p.why === "jira_not_linked" && p.viewer_jira_unlinked) fix = { label: "Connect", href: "/foryou" };
+  // The Jira code flow lives on For you: confirming there routes this run if it still plans.
+  else if (p.why === "jira_link_unconfirmed" && p.viewer_jira_unlinked) fix = { label: "Confirm", href: "/foryou", button: true };
+  else if (p.mine && p.why === "not_set_up") fix = { label: "Set it up", href: "/machine" };
+  else if (p.mine && (p.why === "switched_off" || p.why === "repo_not_picked")) fix = { label: "Open settings", href: "/machine/settings" };
+
+  const action: WhereWords["action"] = opts.done
+    ? null
+    : p.can_local
+      ? { to: "local", label: `Run it on my ${dev} instead` }
+      : p.can_cloud
+        ? { to: "cloud", label: "Run it in the cloud instead" }
+        : null;
+
+  return { place, line, reason, fix, action };
+}
+
+function cap(s: string): string {
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
+}

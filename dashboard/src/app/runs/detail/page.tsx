@@ -25,7 +25,8 @@ import { RuleProposals } from "@/components/team-rules";
 import { RunPreviewPanel } from "./run-preview";
 import { holdNeedsPerson, waitingLine } from "@/lib/waiting-line";
 import { RunAnswered, RunQuestions } from "./run-questions";
-import { AsksHistory, WaitingOnYou, useRunApprovals } from "./agent-asks";
+import { AsksHistory, WaitingOnYou, blockingCount, useRunApprovals } from "./agent-asks";
+import { RunWhere } from "./run-where";
 import { WorkUsedLine } from "@/components/work-used";
 import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
@@ -352,7 +353,7 @@ function RunDetailInner() {
         : null,
     [run, taskItems],
   );
-  const { detail: localDetail, me: localMe, reload: reloadLocal } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
+  const { detail: localDetail, placement, me: localMe, reload: reloadLocal } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
   const localView = useMemo(() => (localDetail ? localRunView(localDetail) : null), [localDetail]);
 
   if (!runId) {
@@ -582,6 +583,8 @@ function RunDetailInner() {
   const githubWait = run.github_wait && live ? run.github_wait.trim().replace(/[.;]\s*$/, "") : "";
   // Asks and stop notes are current while the run works or waits on an answer.
   const asksAreCurrent = live || run.status === "needs_input";
+  // What holds the run up for a person: the status card says so, never "Nothing needed".
+  const blocking = blockingCount(asks, asksAreCurrent, run.policy_note);
   const hasPr = !!run.pr_number || !!run.pr_url || runPrs.length > 0 || (run.pr_urls?.length ?? 0) > 0;
   // One answer for the steps and the sentence: they can't disagree.
   const currentStep = PASS_LABEL[activePass(runSteps({ currentPass: run.current_pass, status: run.status, passHistory: run.pass_history, hasPr }), run.current_pass)] ?? null;
@@ -932,8 +935,8 @@ function RunDetailInner() {
           </>
         }
       >
-        {currentStep ? `It hit a problem during the ${currentStep.toLowerCase()} step. ` : ""}
-        {canAct && canRetry ? "The reason above says what stopped it. Retry to run it again, or get help if it keeps happening." : "Ask someone with member access to retry it, or get help."}
+        <span data-testid="run-failure-reason">{failureSentence(run.error, currentStep)}</span>{" "}
+        {canAct && canRetry ? "Retry to run it again, or get help if it keeps happening." : "Ask someone with member access to retry it, or get help."}
       </Problem>
     );
   } else if (run.status === "closed") {
@@ -1175,6 +1178,21 @@ function RunDetailInner() {
                 ? { tone: "attention", title: "The fix is a change outside the code", body: "The code works as designed. What to change, and where, is below.", actions: undefined }
                 : run.status === "cancelled"
                   ? { tone: "neutral", title: "This run was cancelled", body: "Nothing more happens unless you retry it.", actions: retryButton }
+                  : live && blocking > 0
+                    ? {
+                        tone: "waiting",
+                        title: "CoderHelm is waiting on you",
+                        body: run.policy_note
+                          ? `It stopped${currentStep ? ` during the ${currentStep.toLowerCase()} step` : ""}: ${firstSentence(run.policy_note)}`
+                          : `${blocking === 1 ? "An approval below needs your answer" : `${blocking} approvals below need your answer`} before it goes on${currentStep ? ` with the ${currentStep.toLowerCase()} step` : ""}.`,
+                        who: "you",
+                        actions:
+                          canAct && run.status === "running" ? (
+                            <button type="button" onClick={cancel} disabled={busy !== null} className={dangerButton}>
+                              {busy === "cancel" ? "Cancelling…" : "Cancel run"}
+                            </button>
+                          ) : undefined,
+                      }
                   : live
                     ? {
                         tone: "live",
@@ -1289,6 +1307,12 @@ function RunDetailInner() {
         </p>
       )}
 
+      {/* Where it codes. A run on a machine has its own panel saying so (the
+          header's machine chip, its headline and "Why here"): not twice. */}
+      {placement && !(localDetail && placement.executor === "local") && (
+        <RunWhere runId={run.run_id} placement={placement} done={!asksAreCurrent} onChanged={() => void reloadLocal()} />
+      )}
+
       {topLine && (
         <p className="mt-4 text-sm font-medium text-fg [overflow-wrap:anywhere]" data-testid="run-waiting-line">
           <WithPrLink line={topLine} number={prNumber} url={run.pr_url} />
@@ -1337,7 +1361,7 @@ function RunDetailInner() {
         <LocalOverview
           detail={localDetail}
           onChanged={() => void reloadLocal()}
-          top={<WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} />}
+          top={<WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} canConnectForTeam={can("integrations")} />}
           bottom={
             <>
               <RunPreviewPanel preview={run.preview} />
@@ -1352,7 +1376,7 @@ function RunDetailInner() {
       {tab === "overview" && !localDetail && (
         <div className="mt-6 space-y-6" data-testid="run-tab-overview">
           {/* What waits on a person comes first, before the steps and the numbers. */}
-          <WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} />
+          <WaitingOnYou data={asks} live={asksAreCurrent} note={run.policy_note} prompts={run.sign_in_prompts} canConnectForTeam={can("integrations")} />
           {/* One grid with or without the tasks card, so the cards and the row of numbers under them keep the page's gap-6. */}
           <div className={`grid gap-6 ${tasksCard ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : ""}`}>
             <div className="min-w-0 lg:col-start-1">
@@ -1988,6 +2012,22 @@ function PassPipeline({ traces, open, onToggle }: { traces: PassTrace[]; open: b
       )}
     </div>
   );
+}
+
+/** The first sentence or line of a message, ending in a full stop, at most 240 characters. */
+function firstSentence(msg: string): string {
+  // Links stay in the technical details: a long one would push the card wide.
+  const line = msg.trim().split(/\n/)[0].replace(/https?:\/\/\S+/g, "").replace(/[\s:;,(]+$/, "").trim();
+  const cut = line.match(/^(.{20,}?[.!?])(\s|$)/)?.[1] ?? line;
+  const short = cut.length > 240 ? `${cut.slice(0, 239).trimEnd()}…` : cut;
+  return /[.!?…]$/.test(short) ? short : `${short}.`;
+}
+
+/** What stopped a failed run, in its own words: the run's error, never a pointer elsewhere on the page. */
+function failureSentence(error: string | null | undefined, step: string | null): string {
+  const where = step ? ` during the ${step.toLowerCase()} step` : "";
+  const why = error ? sanitizeError(error) : "";
+  return why ? `It stopped${where}: ${firstSentence(why)}` : `It stopped${where} without saying why; the technical details have what it logged.`;
 }
 
 function sanitizeError(msg: string): string {
