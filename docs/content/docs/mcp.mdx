@@ -203,6 +203,8 @@ Every team has six knowledge bases with nothing to set up. Each has its own read
 | Security | Dependency advisories and CVEs, infrastructure findings and quarantined tests | `security:read` | No |
 | Knowledge | The knowledge bases your team made: Confluence, Notion, Google Drive, uploads and more | `knowledge:read` | When asked |
 
+Your team's data sources aren't a base: they are queried live, one read at a time, with their own scope, `data:read`, which is never ticked at first. See [Your team's data sources](#your-teams-data-sources).
+
 An app reads a base only when three things agree: your CoderHelm role opens what the base holds, the base is open to you, and the connection holds its scope. Results that aren't open to you are counted, never shown.
 
 ## What the app can do
@@ -254,6 +256,14 @@ An app reads a base only when three things agree: your CoderHelm role opens what
 | `sprint_propose` | Checks a list of changes against Jira now and answers a preview with an id. It saves nothing. A change is one of: assign, estimate, priority, sprint (into a sprint or to the backlog), give (your own tickets) and order (start one ticket after another). At most 50 changes. See [planning the sprint from Claude](/getting-started/navigator#plan-the-sprint-from-claude). | Starting runs, and a role that can plan the sprint |
 | `sprint_apply` | Saves a preview after you said yes, all or nothing. Assignee, points and priority are written to Jira; order and gives are saved in CoderHelm; sprint moves wait in Navigator until a person sends them to Jira. Saving the same preview twice changes nothing more. At most 5 saves a minute for the team. | Starting runs, and a role that can plan the sprint |
 | `sprint_undo` | Undoes a saved plan, the same as **Undo all** in Navigator, and says what couldn't be put back. | Starting runs, and a role that can plan the sprint |
+| `team_instructions` | What your team wrote for CoderHelm's agents, as the planner, coder and reviewer read it: the instructions for every repository and, with `repo`, that repository's own. | Reading |
+| `review_lessons` | What CoderHelm's reviewer learned from your team's corrections, the repository's first with `repo`. The reviewer reads them before every review. | Reading |
+| `learned_lessons` | What CoderHelm's coder learned from what became of its pull requests, each with its evidence and whether it is in use, faded or contradicted. | Reading |
+| `recall` | A repository's memories closest to a question: what CoderHelm learned on earlier work there and what your team wrote down, pinned ones first. | Reading |
+| `propose_memory` | Suggests something your team's runs in a repository should know. It is a proposal: nobody recalls it until an admin keeps it on the Memory page. | Starting runs |
+| `ask_planner` | Asks CoderHelm's planner a question, answered the way the plan chat on the dashboard answers it, with your team's repositories, instructions, skills, team agents and data sources. `history` goes on with a conversation. It uses your team's model tokens; a plan it writes is kept with `plan_attach` after your yes. | Starting runs |
+| `get_plan`, `get_decisions` | The plan a run works from (its tasks, the planner's reasons and where the run left the plan), and what people decided on the ticket. | Reading |
+| `list_skills`, `get_skill` | Your team's switched-on skills, and one skill's text. | Reading |
 | `list_team_rules` | The rules your team stated for CoderHelm, each with the repositories it holds in, whether it is kept or only proposed from a review comment, and who stated it where. | Reading |
 | `add_team_rules` | Keeps rules the person states, one item per rule, each for the repositories it names or every repository, with `applies_when` if the rule has a scope its words don't say. Agents follow them from the next run, each only for changes in its scope. See [Rules your team states](/concepts/agents#rules-your-team-states). | Starting runs, and a role that can edit agent settings |
 | `remove_team_rule` | Removes one rule by its id. | Starting runs, and a role that can edit agent settings |
@@ -271,6 +281,8 @@ An app reads a base only when three things agree: your CoderHelm role opens what
 | `send_evidence` | Sends the before and after of commands you ran in your session to your run's current round: the command, the exit codes and counts, and the last 40 lines of each output. A field that looks like it holds a secret is refused and nothing is kept. Shown as reported by Claude in your session, never as a pass, and refused while a round is working on the run. | Starting runs |
 | `person_review_note` | Keeps your own review findings on a pull request for CoderHelm's reviewer, which reads them as your notes the next time it reviews it. They never approve or block anything. | Starting runs |
 | `takeover` | Takes one of your runs on your machine over: its round stops at the next checkpoint and the run waits on you. Answers its branch and pull request. | Starting runs |
+| `data_sources` | The data sources you may query through CoderHelm, read only, as its agents and Chat do: databases and warehouses, logs, REST APIs, metrics, New Relic, Airflow, WAF, your connected AWS accounts and your team's approved tools. Each with its tool name and inputs. `repo` adds the sources kept to that repository. | `data:read`, and a role that opens Data sources |
+| `data_query` | Runs one read of a data source on CoderHelm's side, with your team's connection: `tool` from `data_sources`, `input` as it describes. | `data:read`, and a role that opens Data sources |
 | `knowledge_list` | Lists the knowledge bases you can read in Chat. | Searching knowledge |
 | `knowledge_search` | Finds the best passages for a question in those knowledge bases (or one of them), each with its source's title, link, last updated time and score. | Searching knowledge |
 
@@ -279,6 +291,15 @@ Text that comes from a voyage's sources (specs, ideas, tickets) is answered on o
 The reading and knowledge tools are marked read only, so apps that ask before acting know they change nothing. The knowledge tools read exactly what Chat would show you: knowledge bases your role reaches and that are open to you by name, and search tools that sign each person in are searched as you.
 
 A Jira ticket reaches CoderHelm from Jira, so `start_run` with a Jira key works for tickets CoderHelm has received before. For a new Jira ticket, start it from Jira the way your team does, or give `start_run` a task and a repository.
+
+## Your team's data sources
+
+With `data:read` ticked, the app can query the data sources your team connected on **Data sources**, the same reads CoderHelm's planner, coder, reviewer and Chat make: `data_sources` says which ones and what each takes, `data_query` runs one.
+
+- **It runs on CoderHelm's side.** The read uses your team's own connection, and no password, key or AWS session reaches the app. A database read is one `SELECT` in a read-only transaction that is rolled back; hidden fields come back replaced; each source's own limits on rows and time windows hold.
+- **Your role decides.** Only people whose role opens **Data sources** (admins and owners, or a custom role given it) can query them, and a source kept to some repositories answers only for those. Anyone else is told to ask an admin or owner for that access.
+- **When access is missing, it says so.** If your team's AWS role or the source refuses a read, the answer names what is missing and who adds it.
+- **Every read is logged.** The call is in your team's log before it runs, with the tool, the source and the repository, never the query's words, and the read is on the Data sources page's lookup log like an agent's.
 
 ## What keeps it safe
 
@@ -295,7 +316,7 @@ CoderHelm follows the MCP authorization spec:
 - Protected resource metadata: `/.well-known/oauth-protected-resource/mcp`
 - Authorization server metadata: `/.well-known/oauth-authorization-server`
 - Client ID Metadata Documents: an `https` address as `client_id` is read and checked (its `client_id` must be its own address, and the redirect must be one it lists). Dynamic client registration at `/oauth/register` still works. Clients are public: PKCE with `S256` is required and there is no client secret.
-- Scopes: `runs:read`, `runs:write`, `knowledge:read`, `code:read`, `work:read`, `infra:read`, `logs:read` and `security:read`. A first sign-in is asked for `runs:read knowledge:read code:read work:read`; a tool that needs another scope answers `403` with `insufficient_scope`, so a client can ask again.
+- Scopes: `runs:read`, `runs:write`, `knowledge:read`, `code:read`, `work:read`, `infra:read`, `logs:read`, `security:read` and `data:read`. A first sign-in is asked for `runs:read knowledge:read code:read work:read`; a tool that needs another scope answers `403` with `insufficient_scope`, so a client can ask again.
 - Access tokens last an hour. Refresh tokens last 30 days from their last use and are replaced on every use.
 - Tokens are revoked at `/oauth/revoke`.
 - Programs that sign in without a person, such as Amazon Bedrock AgentCore Gateway, use a **knowledge key** made on **Knowledge**, **Use in Bedrock**. It holds only `knowledge:read`, and works as an API key (`Authorization: Bearer chkb_...` or `X-Api-Key`) or as OAuth client credentials (`grant_type=client_credentials` at `/oauth/token`, with `client_secret_basic` or `client_secret_post`). See [Connect CoderHelm knowledge to Amazon Bedrock](/bedrock).
