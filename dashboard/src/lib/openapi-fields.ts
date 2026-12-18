@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "edfd7fe2a760493901619ce95561beee8a5ade37";
+export const OPENAPI_REF = "36e4ae7ae43387abf390006a0966b16a26d9cc98";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -48,6 +48,8 @@ export interface OpenApiFields {
   EndCheck: "at" | "detail" | "kind" | "status";
   EndCheckKind: never;
   EndpointRow: "deleted" | "deliveries" | "description" | "disabled_reason" | "enabled" | "failed" | "failing_since" | "id" | "last_failure_at" | "last_failure_message" | "last_failure_reason" | "last_success_at" | "ok" | "p50_ms" | "p95_ms" | "streak" | "success_rate" | "url";
+  EpicDiscovery: "found" | "projects" | "read_at" | "state" | "text";
+  EpicLine: "children" | "from_jira" | "key" | "last_synced_at" | "status" | "sync" | "url";
   EpicSync: "action" | "conflict" | "epic" | "keep";
   ErrorBody: "code" | "error" | "scope";
   Event: "at" | "detail" | "item_id" | "kind" | "runner" | "title";
@@ -213,11 +215,11 @@ export interface OpenApiFields {
   UsageFeature: "cache_read_tokens" | "cache_write_tokens" | "feature" | "label" | "tokens_in" | "tokens_out" | "total_tokens";
   UsageLimit: "kind" | "max" | "projected_at" | "used" | "warn_level";
   UsageModel: "cache_hit_rate" | "cache_read_tokens" | "cache_write_tokens" | "calls" | "model" | "tokens_in" | "tokens_out" | "total_tokens";
-  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "template" | "title" | "tokens" | "turns" | "viewer" | "waits_on" | "waves";
-  VoyageList: "can_reorder" | "capacity" | "counts" | "done_recently" | "voyages";
+  Voyage: "can" | "created_at" | "decision_count" | "done_at" | "forecast" | "from_jira_epic" | "goal" | "health" | "health_note" | "id" | "items" | "lanes" | "laptop_tokens" | "made_from_plan" | "milestones" | "needs_you" | "out_of_scope" | "owner" | "owner_name" | "priority" | "questions" | "reading" | "recent_decisions" | "repos" | "requirements" | "risks" | "scope" | "settings" | "shape" | "since_yesterday" | "so_far" | "sources" | "started_at" | "state" | "sync" | "template" | "title" | "tokens" | "turns" | "viewer" | "waits_on" | "waves";
+  VoyageList: "can_reorder" | "capacity" | "counts" | "done_recently" | "jira_epics" | "voyages";
   VoyageState: never;
   VoyageSuggestion: "reason" | "signals";
-  VoyageSummary: "counts" | "done_at" | "done_note" | "forecast_sub" | "forecast_text" | "health" | "id" | "merged" | "needs" | "owner" | "owner_name" | "paused_note" | "priority" | "repos" | "state" | "title" | "total" | "tracker_text" | "waits_on";
+  VoyageSummary: "counts" | "done_at" | "done_note" | "epic" | "forecast_sub" | "forecast_text" | "health" | "id" | "merged" | "needs" | "owner" | "owner_name" | "paused_note" | "priority" | "repos" | "state" | "title" | "total" | "tracker_text" | "waits_on";
   VoyageTemplate: "builtin" | "checks" | "gates" | "id" | "milestones" | "text" | "title";
   Wave: "items" | "label";
   WebhookDelivery: "attempts" | "created_at" | "event" | "event_id" | "headers" | "id" | "next_retry_at" | "outcome" | "payload_preview" | "reason" | "reason_fix" | "reason_message" | "status";
