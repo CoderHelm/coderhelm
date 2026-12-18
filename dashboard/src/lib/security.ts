@@ -662,8 +662,9 @@ export function whyNoneSelectable(rows: FindingGroup[]): NoneSelectable | null {
 
 export const securityApi = {
   fixPlan: (ask: FixAsk, combine: Combine = "policy") => request<unknown>("/api/security/fix/plan", json("POST", { ...ask, combine })).then(checkFixPlan),
-  fix: (ask: FixAsk, raise_limit = false, combine: Combine = "policy") =>
-    request<unknown>("/api/security/fix", json("POST", { ...ask, raise_limit, combine })).then(checkFixResult),
+  /** `where`: "cloud" or "machine:<id>" for these runs; absent, the team's "Where work runs". */
+  fix: (ask: FixAsk, raise_limit = false, combine: Combine = "policy", where?: string) =>
+    request<unknown>("/api/security/fix", json("POST", { ...ask, raise_limit, combine, ...(where ? { where } : {}) })).then(checkFixResult),
   groups: (f: GroupFilter) => request<unknown>(`/api/security/groups?${groupsQuery(f)}`).then(checkGroups),
   insights: (days = 30) => request<unknown>(`/api/security/insights?days=${days}`).then(checkInsights),
   overview: () => request<unknown>("/api/security/overview").then(checkOverview),

@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { pickOption } from "./select";
+import { mockRunOn, pickSam } from "./run-on-mock";
 
 // The Logs page against a mocked backend. Nothing reaches a real server.
 
@@ -695,3 +696,26 @@ for (const width of [1440, 390]) {
     });
   });
 }
+
+test("Run on: a log fix runs on the picked machine, and a refused choice says why", async ({ page }) => {
+  const db = await mockApi(page);
+  await mockRunOn(page);
+  const dialog = await openFix(page);
+  await dialog.getByRole("button", { name: /Repository/ }).click();
+  await dialog.getByRole("option", { name: WEB, exact: true }).click();
+  await expect(dialog.getByTestId("log-fix-start")).toHaveText("Start fix run on CoderHelm cloud");
+  await pickSam(page, dialog, "log-fix-start", "logs-run-on");
+  // The server refuses the choice: its words show in the dialog.
+  await page.route(
+    (u) => u.pathname === "/api/log-findings/rec_new/fix",
+    (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "Only an admin, or the machine's owner, can send work to a machine." }) }),
+    { times: 1 },
+  );
+  await dialog.getByTestId("log-fix-start").click();
+  await expect(dialog).toContainText("Only an admin, or the machine's owner, can send work to a machine.");
+  await dialog.getByTestId("log-fix-start").click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(`Fix run started in ${WEB}, on Sam's Mac Studio`)).toBeVisible();
+  const fix = db.calls.filter((c) => c.method === "POST" && c.path === "/api/log-findings/rec_new/fix");
+  expect(fix.at(-1)?.body).toEqual({ repo: WEB, remember: false, where: "machine:sam-studio" });
+});
