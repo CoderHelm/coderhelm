@@ -33,7 +33,7 @@ export type Counts = { merged: number; running: number; stuck: number; needs_ans
  *  (a voyage brought in from an epic and not started). */
 export function progress(
   items: ItemLike[],
-  forecast?: { merged?: number; total?: number; counts?: Counts | null } | null,
+  forecast?: { merged?: number; total?: number; counts?: (Counts & { done_in_jira?: number }) | null } | null,
 ): { done: number; total: number; inJira: number; counts: Counts; headline: string } {
   const inJira = items.filter(doneInJira).length;
   let counts: Counts;
@@ -58,14 +58,22 @@ export function progress(
     total = items.length - counts.dropped;
     done = counts.merged;
   }
-  const headline = inJira ? `${done} of ${total} done · ${inJira} closed in Jira` : `${done} of ${total} merged`;
+  // From the forecast, merged and total are CoderHelm's work only; the
+  // issues closed in Jira are counted beside them, never as merged.
+  const fromForecast = !!forecast && (forecast.total ?? 0) > 0;
+  const headline = !inJira
+    ? `${done} of ${total} merged`
+    : fromForecast
+      ? `${done} of ${total} merged · ${inJira} more closed in Jira`
+      : `${done} of ${total} done · ${inJira} closed in Jira`;
   return { done, total, inJira, counts, headline };
 }
 
 /** The header's run buttons for a voyage in `state`, for someone who can edit. */
-export function runButtons(state: string, autoRun: boolean): { start: boolean; pause: boolean; resume: boolean; startNext: boolean } {
+export function runButtons(state: string, autoRun: boolean, epicClosed = false): { start: boolean; pause: boolean; resume: boolean; startNext: boolean } {
   return {
-    start: state === "breakdown" || state === "creating",
+    // A voyage whose Jira epic is closed waits for it to reopen (or unlink).
+    start: (state === "breakdown" || state === "creating") && !epicClosed,
     pause: state === "running" || state === "over_budget",
     resume: state === "paused",
     startNext: state === "running" && !autoRun,

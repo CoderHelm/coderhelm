@@ -195,7 +195,7 @@ function VoyageDetail() {
 
   const paused = v.state === "paused";
   const editor = !!v.can?.includes("edit");
-  const buttons = runButtons(v.state, !!v.settings.auto_run);
+  const buttons = runButtons(v.state, !!v.settings.auto_run, !!v.sync?.epic_closed);
   const open = (v.items ?? []).filter((i) => !["merged", "dropped", "draft"].includes(i.state ?? "")).length;
   const startVoyage = async () => {
     const ok = await confirm({
@@ -330,6 +330,13 @@ function VoyageDetail() {
                 <li key={l}>{l}</li>
               ))}
             </ul>
+          </Callout>
+        </div>
+      )}
+      {v.sync?.epic_closed && ["breakdown", "creating"].includes(v.state) && (
+        <div className="mt-6">
+          <Callout variant="neutral" title={`The epic ${v.sync.parent_key ?? ""} is closed in Jira`} testId="epic-closed-note">
+            Reopen it in Jira to start this voyage, or stop syncing with it in Settings.
           </Callout>
         </div>
       )}

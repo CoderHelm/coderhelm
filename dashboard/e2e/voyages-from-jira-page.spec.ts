@@ -145,3 +145,11 @@ test("an epic with 242 issues opens quickly and stays inside a phone's width", a
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await shoot(page, "jira-voyage-390", false);
 });
+
+test("a voyage whose epic is closed in Jira says so and offers no Start", async ({ page }) => {
+  const v = imported();
+  v.sync = { ...v.sync!, epic_status: "Done", epic_closed: true };
+  await open(page, v);
+  await expect(page.getByTestId("epic-closed-note")).toContainText("The epic ACME-699 is closed in Jira");
+  await expect(page.getByTestId("start-voyage")).toHaveCount(0);
+});

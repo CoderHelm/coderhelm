@@ -58,3 +58,14 @@ test("everyone on the voyage is member ids, never Jira names or an empty owner",
   assert.deepEqual(everyoneOn(v), ["USER#dana", "USER#sam"]);
   assert.deepEqual(everyoneOn({ owner: "USER#dana", items: [] }), ["USER#dana"]);
 });
+
+test("a voyage whose epic is closed in Jira offers no Start", () => {
+  assert.equal(runButtons("breakdown", false, true).start, false);
+  assert.equal(runButtons("breakdown", false, false).start, true);
+});
+
+test("with a forecast, Jira's closes are counted beside CoderHelm's merges", () => {
+  const counts = { merged: 2, running: 0, stuck: 0, needs_answer: 0, waiting: 3, not_started: 0, dropped: 0, done_in_jira: 2 };
+  const p = progress([jiraDone, jiraDone, ours, ours, { state: "waiting" }], { merged: 2, total: 5, counts });
+  assert.equal(p.headline, "2 of 5 merged · 2 more closed in Jira");
+});
