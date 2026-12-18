@@ -935,8 +935,8 @@ function RunDetailInner() {
           </>
         }
       >
-        {currentStep ? `It hit a problem during the ${currentStep.toLowerCase()} step. ` : ""}
-        {canAct && canRetry ? "The reason above says what stopped it. Retry to run it again, or get help if it keeps happening." : "Ask someone with member access to retry it, or get help."}
+        <span data-testid="run-failure-reason">{failureSentence(run.error, currentStep)}</span>{" "}
+        {canAct && canRetry ? "Retry to run it again, or get help if it keeps happening." : "Ask someone with member access to retry it, or get help."}
       </Problem>
     );
   } else if (run.status === "closed") {
@@ -1182,7 +1182,9 @@ function RunDetailInner() {
                     ? {
                         tone: "waiting",
                         title: "CoderHelm is waiting on you",
-                        body: `${run.policy_note ? "It stopped" : blocking === 1 ? "An approval below needs your answer" : `${blocking} approvals below need your answer`} before it goes on${currentStep ? ` with the ${currentStep.toLowerCase()} step` : ""}.`,
+                        body: run.policy_note
+                          ? `It stopped${currentStep ? ` during the ${currentStep.toLowerCase()} step` : ""}: ${firstSentence(run.policy_note)}`
+                          : `${blocking === 1 ? "An approval below needs your answer" : `${blocking} approvals below need your answer`} before it goes on${currentStep ? ` with the ${currentStep.toLowerCase()} step` : ""}.`,
                         who: "you",
                         actions:
                           canAct && run.status === "running" ? (
@@ -2010,6 +2012,22 @@ function PassPipeline({ traces, open, onToggle }: { traces: PassTrace[]; open: b
       )}
     </div>
   );
+}
+
+/** The first sentence or line of a message, ending in a full stop, at most 240 characters. */
+function firstSentence(msg: string): string {
+  // Links stay in the technical details: a long one would push the card wide.
+  const line = msg.trim().split(/\n/)[0].replace(/https?:\/\/\S+/g, "").replace(/[\s:;,(]+$/, "").trim();
+  const cut = line.match(/^(.{20,}?[.!?])(\s|$)/)?.[1] ?? line;
+  const short = cut.length > 240 ? `${cut.slice(0, 239).trimEnd()}…` : cut;
+  return /[.!?…]$/.test(short) ? short : `${short}.`;
+}
+
+/** What stopped a failed run, in its own words: the run's error, never a pointer elsewhere on the page. */
+function failureSentence(error: string | null | undefined, step: string | null): string {
+  const where = step ? ` during the ${step.toLowerCase()} step` : "";
+  const why = error ? sanitizeError(error) : "";
+  return why ? `It stopped${where}: ${firstSentence(why)}` : `It stopped${where} without saying why; the technical details have what it logged.`;
 }
 
 function sanitizeError(msg: string): string {

@@ -106,8 +106,11 @@ test.describe("where the run codes", () => {
 
   test("a run that stopped at its plan still says where coding would have gone", async ({ page }) => {
     await open(page, notLocal(placement({ why: "not_assigned", mine: false, person_name: undefined, machine_os: undefined, machine_name: undefined })), {
-      run: runDetail({ status: "failed", current_pass: "plan", pass_history: [{ pass: "plan" }], error: "The plan stopped." }),
+      run: runDetail({ status: "failed", current_pass: "plan", pass_history: [{ pass: "plan" }], error: "The repository's default branch couldn't be read.\nat fetch_ref (git.rs:88)" }),
     });
+    // The failure card says its own reason, never "the reason above" (the line above is where it codes).
+    await expect(page.getByTestId("run-failure-reason")).toHaveText("It stopped during the plan step: The repository's default branch couldn't be read.");
+    await expect(page.getByTestId("run-outcome")).not.toContainText("reason above");
     await expect(page.getByTestId("run-where-line")).toHaveText("Stopped before coding; it would have run in CoderHelm's cloud");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/The ticket isn't assigned to you/);
     await shot(page, "where-stopped-at-plan");
@@ -152,5 +155,10 @@ test.describe("what the run waits on", () => {
     await expect(page.getByTestId("run-outcome")).toContainText("An approval below needs your answer before it goes on");
     await expect(page.getByTestId("run-agent-asks")).toContainText("Waiting on you");
     await shot(page, "asks-approval-blocking");
+  });
+
+  test("a stop note says its own reason on the status card", async ({ page }) => {
+    await open(page, notLocal(placement({ why: "team_cloud_repo" })), { run: { ...planning, policy_note: "Agents are paused for the team until an admin turns them back on." } });
+    await expect(page.getByTestId("run-outcome")).toContainText("It stopped during the plan step: Agents are paused for the team until an admin turns them back on.");
   });
 });
