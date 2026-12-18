@@ -112,6 +112,8 @@ test("a voyage from a Jira epic: no stray separators, progress from its items, D
   expect(db.calls.filter((c) => c.method === "POST" && c.path.endsWith("/start"))).toHaveLength(1);
   await page.getByTestId("start-next").click();
   expect(db.calls.filter((c) => c.method === "POST" && c.path.endsWith("/start-next"))).toHaveLength(1);
+  // The shot shows the header, not the success messages over it.
+  if (SHOTS) await expect(page.getByTestId("toast")).toHaveCount(0, { timeout: 20_000 });
   await shoot(page, "jira-voyage-started-1440", false);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
