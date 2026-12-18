@@ -308,7 +308,8 @@ test("email failed: the reason and the time, in one status", async ({ page }) =>
   const email = page.getByTestId("notify-health-email");
   await expect(email).toContainText("dana@acme.dev");
   await expect(email).toContainText("The address bounced.");
-  await expect(email.getByTestId("channel-status")).toHaveText(/^Last try \d{1,2}:\d{2}\s?[AP]M · failed$/);
+  // Three hours ago is "yesterday" between midnight and 3 AM in the page's time zone.
+  await expect(email.getByTestId("channel-status")).toHaveText(/^Last try (yesterday )?\d{1,2}:\d{2}\s?[AP]M · failed$/);
   await expect(email.getByRole("button", { name: "Send a test" })).toBeVisible();
 });
 
