@@ -85,7 +85,10 @@ test("install with GitHub linked: step 2 is ready, no GitHub note anywhere", asy
   await expect(page.getByTestId("setup-step-2")).toHaveAttribute("data-state", "done");
   await expect(page.getByTestId("machine-commands")).toHaveAttribute("data-open", "true");
   await page.getByTestId("open-machine").click();
+  // On the machine's own page the commands are reference: closed until opened.
   const cmds = page.getByTestId("control-centre").getByTestId("machine-commands");
+  await expect(cmds).toHaveAttribute("data-open", "false");
+  await cmds.getByTestId("machine-commands-toggle").click();
   await expect(cmds).toHaveAttribute("data-open", "true");
   for (const c of ["coderhelm runs", "coderhelm watch", "coderhelm logs <ticket>", "coderhelm status", "coderhelm pause", "coderhelm resume", "coderhelm start <ticket>", "coderhelm diagnose", "coderhelm update", "/coderhelm:runs"]) {
     await expect(cmds.getByTitle(c, { exact: true })).toBeVisible();
@@ -137,7 +140,7 @@ test("connected with no repos: the one next step is picking them, saved in place
   await expect(page.getByText("2 repos saved")).toBeVisible();
   // Saved: the step becomes Ready.
   await expect(page.getByTestId("machine-ready")).toContainText("Ready. Give it a ticket");
-  await expect(page.getByTestId("machine-repos")).toContainText("acme/api");
+  await expect(page.getByTestId("machine-repos").locator('[data-repo="acme/api"]')).toBeVisible();
 });
 
 test("connected with no repos: Use every repo closes the step", async ({ page }) => {
@@ -177,15 +180,17 @@ test("populated: Now changes tickets at the same time in place, up to 3", async 
   await expect(page.getByTestId("add-machine")).toBeVisible();
 });
 
-test("control centre: when your laptop is off is a choice, the default first, changed in one click", async ({ page }) => {
+test("control centre: when the laptop is off is a choice, the default first, changed in place", async ({ page }) => {
   const db = await mockLocal(page);
   await page.goto("/machine");
   const off = page.getByTestId("machine-when-off");
-  await expect(off).toContainText("When your laptop is off");
-  await expect(off.getByRole("radio", { name: /CoderHelm's cloud after 10 minutes/ })).toBeChecked();
-  await off.getByRole("radio", { name: /CoderHelm's cloud right away/ }).check();
+  await expect(off).toContainText("When this Mac is asleep or off");
+  const select = off.getByRole("combobox", { name: "When this Mac is asleep or off" });
+  await expect(select).toContainText("Cloud after 10 minutes");
+  await expect(off).toContainText("The default: it waits 10 minutes");
+  await pickOption(select, "cloud_now");
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { machine_offline?: Record<string, string> }).machine_offline?.dev_mac)).toEqual(["cloud_now"]);
-  await expect(off.getByRole("radio", { name: /CoderHelm's cloud right away/ })).toBeChecked();
+  await expect(select).toContainText("Cloud right away");
   // The install page's notes say it's a choice, not a rule.
   await expect(page.getByText("has to be awake")).toHaveCount(0);
 });
@@ -198,7 +203,9 @@ test("control centre: the machine, what runs now, the queue, recent runs and Pau
   await expect(page.getByTestId("machine-state")).toContainText("Online");
   await expect(page.getByTestId("machine-now")).toContainText("Let shoppers save a cart for later");
   await expect(page.getByTestId("machine-now")).toContainText("ACME-417 Fix the cart badge count");
-  await expect(page.getByTestId("machine-repos")).toContainText("acme/web");
+  // Every repo is under acme: the org said once, the rows show only the names.
+  await expect(page.getByTestId("can-do-org")).toHaveText("acme");
+  await expect(page.getByTestId("can-do-repo-name")).toHaveText(["api", "billing", "web"]);
   await expect(page.getByText("Recent runs here")).toBeVisible();
   await page.getByTestId("machine-pause").click();
   await expect.poll(() => db.calls.some((c) => c.path === "/api/local-runs/machines/dev_mac/pause" && (c.body as { paused?: boolean })?.paused === true)).toBe(true);
