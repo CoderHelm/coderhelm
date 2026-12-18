@@ -425,7 +425,7 @@ export async function mockCourse(page: Page, state: CourseState = "scrum", sent:
       linkedNow = true;
       const id = JSON.parse(req.postData() || "{}").account_id as string;
       const names: Record<string, string> = { "acct-dana": "Dana Ortiz", "acct-dana2": "Dana Ortiz-Reyes", "acct-lee": "Lee Park", "acct-sam": "Sam Roe", "acct-kim": "Kim Ito", "acct-pat": "Pat Jones" };
-      return json(route, { linked: true, account_id: id, name: names[id] ?? "Dana Ortiz", method: "manual" });
+      return json(route, { linked: true, account_id: id, name: names[id] ?? "Dana Ortiz", method: "manual", identity: "linked", confirm: null });
     }
     if (p.endsWith("/not-me")) {
       dismissedIds.push(JSON.parse(req.postData() || "{}").account_id);
