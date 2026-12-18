@@ -182,7 +182,7 @@ The same skills and the same CoderHelm address are published for other tools tha
 When you connect, the app opens a CoderHelm page in your browser. Sign in if you aren't already, then check:
 
 - **Which app is asking.** The app chooses its own name, so check the address it will send you back to (for Claude, `claude.ai`). If you didn't just add CoderHelm to an app, choose **Don't allow**.
-- **What it may do.** Seeing runs and reviews is always included. Starting and retrying runs and asking for reviews is a separate choice: leave it off and the app can only read. Each of the team's bases is a choice in plain words: Code and Work are ticked, Infrastructure, Logs and Security only when you tick them, and Knowledge when the app asks for it.
+- **What it may do.** Seeing runs and reviews is always included. Everything else your role allows starts ticked: starting and retrying runs, each of the team's bases in plain words, searching knowledge and querying the data sources. Untick whatever you don't want the app to have. Anything your role can't use is shown off, with why. A tick never gives the app more than your role: every call is still checked against it.
 
 The app gets access for the team you are signed in to. To connect it to another team, switch teams in CoderHelm first.
 
@@ -194,16 +194,16 @@ An admin can turn on **Let people connect AI tools as readers** on the **Knowled
 
 Every team has six knowledge bases with nothing to set up. Each has its own readers, chosen on the **Knowledge** page, and its own scope:
 
-| Base | What it holds | Scope | Ticked at first |
-| --- | --- | --- | --- |
-| Code | The team's repositories: files, code search, the code graph and history | `code:read` | Yes |
-| Work | Tickets, pull requests, runs, reviews and plans | `work:read` | Yes |
-| Infrastructure | AWS accounts and resources, where each is defined in Terraform, CDK or CloudFormation, and pending updates | `infra:read` | No |
-| Logs | Log findings and alerts, and the repository and service each belongs to | `logs:read` | No |
-| Security | Dependency advisories and CVEs, infrastructure findings and quarantined tests | `security:read` | No |
-| Knowledge | The knowledge bases your team made: Confluence, Notion, Google Drive, uploads and more | `knowledge:read` | When asked |
+| Base | What it holds | Scope |
+| --- | --- | --- |
+| Code | The team's repositories: files, code search, the code graph and history | `code:read` |
+| Work | Tickets, pull requests, runs, reviews and plans | `work:read` |
+| Infrastructure | AWS accounts and resources, where each is defined in Terraform, CDK or CloudFormation, and pending updates | `infra:read` |
+| Logs | Log findings and alerts, and the repository and service each belongs to | `logs:read` |
+| Security | Dependency advisories and CVEs, infrastructure findings and quarantined tests | `security:read` |
+| Knowledge | The knowledge bases your team made: Confluence, Notion, Google Drive, uploads and more | `knowledge:read` |
 
-Your team's data sources aren't a base: they are queried live, one read at a time, with their own scope, `data:read`, which is never ticked at first. See [Your team's data sources](#your-teams-data-sources).
+Your team's data sources aren't a base: they are queried live, one read at a time, with their own scope, `data:read`. See [Your team's data sources](#your-teams-data-sources).
 
 An app reads a base only when three things agree: your CoderHelm role opens what the base holds, the base is open to you, and the connection holds its scope. Results that aren't open to you are counted, never shown.
 
@@ -316,7 +316,7 @@ CoderHelm follows the MCP authorization spec:
 - Protected resource metadata: `/.well-known/oauth-protected-resource/mcp`
 - Authorization server metadata: `/.well-known/oauth-authorization-server`
 - Client ID Metadata Documents: an `https` address as `client_id` is read and checked (its `client_id` must be its own address, and the redirect must be one it lists). Dynamic client registration at `/oauth/register` still works. Clients are public: PKCE with `S256` is required and there is no client secret.
-- Scopes: `runs:read`, `runs:write`, `knowledge:read`, `code:read`, `work:read`, `infra:read`, `logs:read`, `security:read` and `data:read`. A first sign-in is asked for `runs:read knowledge:read code:read work:read`; a tool that needs another scope answers `403` with `insufficient_scope`, so a client can ask again.
+- Scopes: `runs:read`, `runs:write`, `knowledge:read`, `code:read`, `work:read`, `infra:read`, `logs:read`, `security:read` and `data:read`. On the consent page every scope the person's role can use starts ticked, whatever the client asked for, and the person can untick any; a scope the role can't use is never granted. A tool that needs another scope answers `403` with `insufficient_scope`, so a client can ask again.
 - Access tokens last an hour. Refresh tokens last 30 days from their last use and are replaced on every use.
 - Tokens are revoked at `/oauth/revoke`.
 - Programs that sign in without a person, such as Amazon Bedrock AgentCore Gateway, use a **knowledge key** made on **Knowledge**, **Use in Bedrock**. It holds only `knowledge:read`, and works as an API key (`Authorization: Bearer chkb_...` or `X-Api-Key`) or as OAuth client credentials (`grant_type=client_credentials` at `/oauth/token`, with `client_secret_basic` or `client_secret_post`). See [Connect CoderHelm knowledge to Amazon Bedrock](/bedrock).

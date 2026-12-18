@@ -57,10 +57,13 @@ function Consent() {
       .then((r) => {
         if (!live) return;
         setReq(r);
+        // Everything the person's role allows starts ticked; they untick
+        // what they don't want the app to have.
         const write = r.scopes.find((s) => s.key === WRITE_SCOPE);
-        setAllowWrite(!!write?.requested && r.can_act);
-        setAllowKnowledge(!!r.scopes.find((s) => s.key === KNOWLEDGE_SCOPE)?.requested);
-        setLookups((r.lookup_scopes ?? []).filter((s) => s.default).map((s) => s.key));
+        setAllowWrite(!!write && r.can_act && write.allowed !== false);
+        const know = r.scopes.find((s) => s.key === KNOWLEDGE_SCOPE);
+        setAllowKnowledge(!!know && know.allowed !== false);
+        setLookups((r.lookup_scopes ?? []).filter((s) => s.allowed !== false && s.default).map((s) => s.key));
       })
       .catch((e) => live && setError(e instanceof Error ? e.message : "The request failed."));
     return () => {
@@ -107,7 +110,8 @@ function Consent() {
         lead={
           <p>
             It will act as <strong className="font-medium text-fg">{req.email}</strong> in this team, and can do only what your role
-            allows. You can remove it at any time.
+            allows. Everything your role allows starts ticked; untick what you don&apos;t want the app to have. You can remove it at any
+            time.
           </p>
         }
       />
@@ -166,7 +170,6 @@ function Consent() {
                 />
                 <label htmlFor={writeId} className={req.can_act ? "text-fg" : "text-fg-muted"}>
                   {write.label}
-                  {!write.requested && req.can_act && <span className="block text-xs text-fg-muted">The app didn&apos;t ask for this. Leave it off unless you want the app to act.</span>}
                 </label>
               </li>
             )}
@@ -177,15 +180,14 @@ function Consent() {
                   type="checkbox"
                   className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`}
                   checked={allowKnowledge}
+                  disabled={know.allowed === false}
                   onChange={(e) => setAllowKnowledge(e.target.checked)}
                   data-testid="consent-knowledge"
                 />
-                <label htmlFor={knowledgeId} className="text-fg">
+                <label htmlFor={knowledgeId} className={know.allowed === false ? "text-fg-muted" : "text-fg"}>
                   <ScopeWords s={know} />
                   <span className="block text-xs text-fg-muted">
-                    {know.requested
-                      ? "The app gets passages from the knowledge bases you can read in Chat, nothing more."
-                      : "The app didn't ask to search knowledge. Leave it off unless you want it to."}
+                    {know.allowed === false && know.why ? know.why : "The app gets passages from the knowledge bases you can read in Chat, nothing more."}
                   </span>
                 </label>
               </li>
@@ -217,7 +219,7 @@ function Consent() {
         )}
 
         <p className="text-xs text-fg-muted">
-          Every call the app makes is checked against your role and written to the team&apos;s log. See and remove connected apps in{" "}
+          A tick never gives the app more than your role: every call it makes is checked against your role and written to the team&apos;s log. See and remove connected apps in{" "}
           <Link href="/connect/" className="text-fg-secondary underline underline-offset-2 hover:text-fg">
             Knowledge, AI tools
           </Link>
@@ -245,12 +247,24 @@ function ScopeWords({ s }: { s: Pick<ConsentScope, "label" | "plain" | "opens"> 
 
 function LookupChoice({ s, checked, onChange }: { s: LookupScope; checked: boolean; onChange: (on: boolean) => void }) {
   const id = useId();
+  const off = s.allowed === false;
   return (
     <li className="flex items-start gap-2" data-testid="consent-lookup" data-key={s.key}>
-      <input id={id} type="checkbox" className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`} checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <label htmlFor={id} className="text-fg">
+      <input
+        id={id}
+        type="checkbox"
+        className={`mt-0.5 h-4 w-4 shrink-0 accent-accent-solid ${focusRing}`}
+        checked={checked && !off}
+        disabled={off}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <label htmlFor={id} className={off ? "text-fg-muted" : "text-fg"}>
         <ScopeWords s={s} />
-        {s.requested && !s.default && <span className="block text-xs text-fg-muted">The app asked for this. Tick it only if you want the app to read it.</span>}
+        {off && s.why && (
+          <span className="block text-xs text-fg-muted" data-testid="consent-why">
+            {s.why}
+          </span>
+        )}
       </label>
     </li>
   );
