@@ -22,11 +22,11 @@ export const SITE = {
   // with the topic in the subject. A person answers; there is no automatic
   // migration tool.
   moveUrl: "mailto:support@coderhelm.com?subject=Moving%20to%20self-hosted%20CoderHelm",
-  tagline: "An engineering platform for GitHub and Jira: tickets, pull requests, review, alerts and releases.",
+  tagline: "Makes engineering teams on GitHub and Jira faster together: one shared memory, rules and map of the code, and help with tickets, review, alerts and releases.",
   // The one sentence that defines the product, used word for word in the home
   // page, the meta description, JSON-LD and llms.txt.
   entity:
-    "CoderHelm is an engineering platform for GitHub and Jira. Assign it an issue or a ticket and it opens a pull request in your repository, then it stays on the code: it answers review comments, fixes its own failing CI, reviews your team's pull requests and turns production alerts into fixes that a person approves. Teams can also ask it about their code and documents in Chat, and run it hosted or in their own AWS account.",
+    "CoderHelm makes engineering teams on GitHub and Jira faster together. It gives everyone on the team, and each person's Claude, the same memories, team rules, knowledge and map of the code, through its dashboard, Chat and one MCP server for the team. People give it work: an issue or ticket becomes a pull request, coded in CoderHelm's cloud or by a teammate's own Claude Code on their own machine; it reviews the team's pull requests, fixes its own failing CI and turns production alerts and vulnerable packages into fixes. People choose the work, approve it and own the merge. Teams run it hosted or in their own AWS account.",
   llmsDetails: [
     "Status: the hosted service is in open beta. Anyone can sign up at https://app.coderhelm.com; a team's admins choose who may join that team.",
     "Self-hosting: runs in your own AWS account as one CloudFormation stack, installed from the browser at https://docs.coderhelm.com/self-host/install/ or from a terminal. Releases are published at https://github.com/CoderHelm/coderhelm-platform/releases. One press of Update installs the newest release, or it installs itself in a maintenance window, on the Stable channel or the nightly Beta channel. Updates never wait for an AWS admin: extra permissions a release can use are a separate, optional step. Admins are emailed only when they need to act or something went wrong, plus an optional weekly digest. A hybrid install makes one choice for the whole install: CoderHelm's apps (easiest, the default) or fully private. With CoderHelm's apps, Jira, Notion, Confluence, Google Drive, Figma and every app CoderHelm adds later work with no setup; a tool with its own app set up always uses it, and GitHub has its own choice. License: FSL-1.1-ALv2 (each release becomes Apache 2.0 two years after it ships).",
@@ -51,7 +51,8 @@ export const SITE = {
     "Learning: it scores its own work from what happens next, counting only what people, CI, merges that stay, reverts and incidents did: a pull request merged and still in place after 14 days, closed or reverted; CI passing on the first try; review comments acted on or dismissed; ratings. Credit CoderHelm could give itself, such as its own coding agent fixing what its own reviewer asked on its own pull request, scores zero. Every agent (coding, review, planning, chat, follow-up work, alert and log fixes, security fixes) can work in more than one way; the ways compete on how much of their work was kept for the tokens they used, a way that delivers earns up to twice its base budget and one that does not earns half, and a way clearly worse than the best is retired. Each agent is told its budget truthfully and may stop and ask a person at no cost. A random tenth of credited results is checked again by a separate Claude model in a clean context; if credit and outcomes drift apart, budgets hold at their base and admins are emailed. Lessons, memories, examples and every change are listed with their evidence, and admins can delete, retire or turn off any of them.",
     "Run on your machine: a ticket given to CoderHelm, or labelled `coderhelm`, can be coded by its assignee's own Claude Code on their own Mac or Linux machine (Windows through WSL2), on their own Claude plan. Set up with `curl -fsSL https://coderhelm.com/install | sh`, a browser check of four digits, one Claude sign in and one screen that lists the clones of the team's repositories found on the machine, ticked, with every choice at its default (`coderhelm add`, `coderhelm repos` and `coderhelm settings` change them later); it is on from the start for the person who sets it up. CoderHelm still plans the ticket, checks the work again in a clean copy and opens the pull request. The run works in its own copy of the repository (a new git worktree of the person's clone at the base branch, with the gitignored local files they choose copied in and never uploaded, their shell's toolchain and their setup command) and can't push, and keys, live databases and log connections never reach the machine. If the machine is asleep or off, its owner chooses: CoderHelm's cloud after 10 minutes (the default), the cloud right away, or wait for it. A run gets the plan with its reasons, the team's rules, lessons and memories and what the change reaches, and can ask CoderHelm for more; it reproduces a failed CI check the way the job runs it, can start the repo's own services through the runner when allowed, reviews each change on the machine before it uploads, and can use the parts of the person's own Claude setup they turn on. People follow runs through desktop, phone or email notifications, `coderhelm runs`, `coderhelm logs <ticket>` and `coderhelm watch`. Docs: https://docs.coderhelm.com/run-on-your-machine/",
     "Claude Code plugin: `/plugin marketplace add CoderHelm/coderhelm`, then `/plugin install coderhelm@coderhelm`. CoderHelm's MCP server, skills for your next step, a ticket's plan, reviews and handoffs, two read-only helpers and `/coderhelm:runner install`.",
-    "Not: a code editor. It works through issues, tickets and pull requests; its Claude Code plugin brings that work into Claude Code.",
+    "Team rules and memories: a rule said once in Chat, from an app through MCP, or in a review comment on CoderHelm's pull request (proposed, then kept with one click) is read by every agent, only for the changes it is about. Memories are learned from tickets and review feedback; runs on people's machines can only suggest one, kept when it holds up.",
+    "Not: a replacement for engineers, and not a code editor. People choose what it works on, approve its work and merge it. It works through issues, tickets and pull requests; its Claude Code plugin brings that work into Claude Code.",
     ...(PRICING_LIVE
       ? [
           "Pricing (https://coderhelm.com/pricing/): CoderHelm charges one price per team, not per person. Free: every feature, 2 repositories, 25 runs and 100 pull request reviews a month. Team: $99 a month, or $948 a year ($79 a month), plus tax where it applies: unlimited repositories, runs and reviews, and priority support. You bring your own model key on every plan (an Anthropic API key, or Amazon Bedrock when self-hosted), so your model usage is billed by your provider, not marked up by us. Self-hosted is free: no limits and no license key; an install that uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay) pays $19 a month per install, with the first month free and included for teams on Team.",
@@ -61,6 +62,9 @@ export const SITE = {
         ]),
   ],
   featureList: [
+    "One shared layer for the team: memories, team rules, knowledge and an app map that every person and every Claude reads",
+    "One MCP server and Claude Code plugin for the whole team",
+    "Where work runs, for each kind of work: CoderHelm's cloud, the assignee's own machine, or a teammate's machine its owner offered",
     "Tickets coded by your own Claude Code on your own machine, on your own Claude plan",
     "GitHub issue to pull request",
     "Jira ticket to pull request",
@@ -107,21 +111,59 @@ export const SITE = {
   year: 2026,
 } as const;
 
-// The home page makes its claims and links to the page behind each: your
-// tickets coded by your own Claude on your own machine (first, a main
-// feature), it turns a ticket into a pull request, it stays on that pull
-// request, and it runs in your own AWS account.
+// The home page makes its claims and links to the page behind each: it makes
+// the team faster together (the shared layer: memories, rules, knowledge, the
+// app map, the team's MCP server, where work runs), your tickets coded by
+// your own Claude on your own machine, it turns a ticket into a pull request
+// and stays on it, people stay in charge, and it runs in your own AWS account.
 const home: Page = {
   slug: "",
   path: "/",
   navLabel: "Home",
-  title: "CoderHelm: an engineering platform for GitHub and Jira",
+  title: "CoderHelm: your engineering team, faster together",
   description:
-    "Assign a GitHub issue or Jira ticket and get a pull request. Then CoderHelm keeps the code healthy: it fixes its CI, answers review comments, reviews PRs, turns alerts into fixes and answers questions about your code.",
-  h1: "An engineering platform for your tickets, pull requests, alerts and releases.",
+    "CoderHelm gives your whole engineering team, and each person's Claude, the same memory, rules and map of your code, then helps with tickets, reviews and alerts on GitHub and Jira. People choose the work and own the merge.",
+  h1: "Your engineering team, faster together.",
   lede:
-    "CoderHelm works on GitHub and Jira, from the ticket to the pull request, its review, the alerts after it ships and the release. Run it on CoderHelm's cloud or in your own AWS account, and have your own Claude code your tickets on your own machine.",
+    "CoderHelm gives everyone on your team, and each person's Claude, the same memory, rules and map of your code, then helps with tickets, reviews and alerts while people choose the work and own the merge.",
   sections: [
+    {
+      id: "team",
+      heading: "One shared layer for the whole team",
+      blocks: [
+        {
+          type: "p",
+          text: "Everyone on the team, and every Claude they work with, starts from what the team already knows. Nobody explains the codebase twice, and what one person teaches CoderHelm, the whole team gets.",
+        },
+        {
+          type: "list",
+          items: [
+            "Memories and team rules. CoderHelm learns from tickets and review feedback, and a rule said once in Chat or in a review comment is kept with one click. Every agent reads them, and a rule speaks only to the changes it is about.",
+            "Knowledge and data sources: Notion, Confluence, Google Drive and more, kept in sync, and read only lookups in your APIs, logs and databases, used by Chat, by runs and through the team's MCP server.",
+            "One MCP server and Claude Code plugin for the team. Each person's Claude Code, Cursor or VS Code gets the same tickets, plans, rules, memories, app map and knowledge, and can do only what that person's role allows.",
+            "Work runs where it fits: in CoderHelm's cloud, on the assignee's own machine with their own Claude, or on a teammate's machine they offered for team work. An admin chooses for each kind of work, and each owner decides what their machine takes.",
+            "People stay in charge. People choose what CoderHelm takes on, a teammate given an item accepts or declines it, and every merge waits for a person's approval.",
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "Connect your team's Claude", href: `${SITE.docsUrl}/mcp/` },
+            { label: "How team rules work", href: `${SITE.docsUrl}/concepts/agents/` },
+          ],
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "One map of the app for everyone", text: "A plain map of how your app fits together across its repositories, kept current with every push. People read it, Chat answers from it, and each person's Claude can look a part up through the team's MCP server.", href: `${SITE.docsUrl}/concepts/app-map/`, shot: "homeAppMap" },
+            { title: "Rules your team states", text: "Rules for an example team: two said in Chat, one kept from Claude through the team's MCP server and one from a review comment. Each holds only in the repositories it names, with who stated it and where.", href: `${SITE.docsUrl}/concepts/agents/`, shot: "homeTeamRules" },
+            { title: "Chat and knowledge", text: "Ask about your code and documents, and the answer cites the files and lines it came from. The same knowledge reaches every run and every connected Claude.", href: "/chat/", shot: "homeChat" },
+            { title: "Where work runs", text: "One row for each kind of work: tickets assigned to someone on the assignee's own machine, alerts on a teammate's Mac Studio offered for team work, the rest in CoderHelm's cloud. A machine that can't take a run hands it to the cloud and says why.", href: `${SITE.docsUrl}/run-on-your-machine/`, shot: "homeWhereWorkRuns" },
+            { title: "Give work to a teammate", text: "In a voyage, items go to people: each teammate with their machine, whether it is online and how much they already have. CoderHelm runs on Ana's machine only after Ana accepts.", href: "/voyages/", shot: "homeVoyageGive" },
+          ],
+        },
+      ],
+    },
     {
       id: "on-your-machine",
       heading: "Your tickets, coded by your own Claude, on your own machine",
@@ -167,17 +209,50 @@ const home: Page = {
     },
     {
       id: "platform",
-      heading: "What the platform does",
+      heading: "What it takes on for the team",
       blocks: [
         {
           type: "cards",
           items: [
             { title: "Tickets to pull requests", text: "Assign a GitHub issue or Jira ticket and it opens a pull request, fixes its failing checks and answers review comments until a person merges it.", href: "/pull-requests/", shot: "homeRun" },
-            { title: "Code review", text: "It reviews any pull request your team labels, not only its own, and comments on the lines that need a change. Each rule, built in or your team's, speaks only to the changes it is about.", href: "/reviewer/", shot: "homeReview" },
-            { title: "Alerts", text: "A production alarm becomes a read of the likely cause and a fix pull request that a person approves.", href: "/alerts/", shot: "homeAlert" },
+            { title: "Alerts and security fixes", text: "A production alarm becomes a read of the likely cause and a fix pull request that a person approves, and vulnerable packages your code actually calls get fix pull requests too.", href: "/alerts/", shot: "homeAlert" },
             { title: "Releases", text: "After merges it tags the release and writes notes your team can read, in the GitHub release, Confluence or email.", href: "/maintenance/", shot: "homeRelease" },
-            { title: "Chat and knowledge", text: "Ask about your code and documents, and the answer cites the files and lines it came from.", href: "/chat/", shot: "homeChat" },
-            { title: "App map", text: "A plain map of how your app fits together across its repositories, kept current with every push.", href: `${SITE.docsUrl}/concepts/app-map/`, shot: "homeAppMap" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "code-review",
+      heading: "Code review that reads the whole change",
+      blocks: [
+        {
+          type: "p",
+          text: "Label any pull request, a person's, a bot's or CoderHelm's own, and it reviews the whole change with the code around it. It holds the merge only for a problem it can show, and everything else is a suggestion.",
+        },
+        {
+          type: "list",
+          items: [
+            "Before it starts, it knows what the change reaches: the files it touches and their callers from the code graph, the callers in your team's other repositories from the App map, and the contracts other repositories use.",
+            "It judges the whole pull request, every file and commit, not line by line. As it reads, it searches for the callers of what changed, reads the git history and blame, and reads your checks, telling failures the change caused from ones the base branch already has.",
+            "A second, stricter pass checks the findings again and drops the ones it can't back up.",
+            "It blocks only for a concrete bug with an input that breaks it, a security problem, a failing check the change caused or a risk of data loss. A missing test holds the merge only if your team turns on Require tests.",
+            "One thread per issue: a finding raised before updates its own thread instead of starting a new one. A person's reply settles a finding, and when a reply shows the review was wrong, it keeps a lesson for later reviews.",
+            "Each push gets the whole pull request reviewed again, with the reviewer pointed at what changed since its last review. A pull request that hasn't changed gets no new review unless someone asks for one.",
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "More about code review", href: "/reviewer/" },
+            { label: "Read the docs", href: `${SITE.docsUrl}/getting-started/reviewer/` },
+          ],
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "A review on its own page", text: "The CoderHelm review check on the pull request links to its page: the verdict in one line, what holds the merge with the file, the line, what goes wrong and how to fix it, and the review on GitHub one click away.", href: `${SITE.docsUrl}/getting-started/reviewer/#follow-a-review-while-it-runs`, shot: "homeReviewSession" },
+            { title: "Every step it took", text: "The searches it ran, the files and history it read, what it was checking and how many findings the second pass dropped, live while it runs.", href: `${SITE.docsUrl}/getting-started/reviewer/#follow-a-review-while-it-runs`, shot: "homeReviewSteps" },
+            { title: "What the pull request changes", text: "One sentence on what the pull request does, its main changes and a line for every changed file, at the top of the review on GitHub too.", href: `${SITE.docsUrl}/getting-started/reviewer/#what-a-review-looks-like`, shot: "homeReviewOverview" },
           ],
         },
       ],
@@ -357,11 +432,12 @@ const home: Page = {
     },
     {
       id: "how-it-works",
-      heading: "From ticket to pull request",
+      heading: "From ticket to pull request, with people in charge",
       blocks: [
         {
           type: "steps",
           items: [
+            { title: "A person gives it the work", text: "Someone assigns the ticket, adds the label or gives it in Navigator, and says where it runs: CoderHelm's cloud or their own machine." },
             { title: "It reads before it writes", text: "The ticket, your `AGENTS.md` and the code around the change. Then it writes a plan that names the files it will touch." },
             { title: "It works on its own branch", text: "Every change goes on a `coderhelm/` branch. It never pushes to main." },
             { title: "It checks its own work", text: "It runs your build, lint and tests in a sandbox that holds no credentials, then reviews its own diff." },
@@ -662,14 +738,17 @@ const reviewer: Page = {
         {
           type: "list",
           items: [
-            "Context beyond the diff: a code graph of definitions and callers shows what a change reaches",
+            "Context beyond the diff: the callers of what changed from a code graph, callers in your team's other repositories from the App map, and the contracts other repositories use",
+            "The whole pull request judged as one change, every file and commit, with the callers it searched for, the git history and blame it read and the checks on the pull request",
+            "A second, stricter pass that drops findings it can't back up",
             "Comments on the exact lines, with GitHub suggestions you can apply",
             "A risk level of low, medium or high; migrations, auth, secrets and payments always rate high",
-            "Changes are requested only for a named correctness, security or data loss problem, with where it is and the evidence; everything else is a note on the approval",
+            "Changes are requested only for a bug with an input that breaks it, a security problem, a failing check the change caused or a risk of data loss, with where it is and the evidence; everything else is a note on the approval",
             "Each rule, built in or stated by your team, speaks only to a change in its scope: the review decides that first, and a rule never blocks a change it isn't about",
             "CI read the way GitHub shows it: check runs and commit statuses, so CI outside GitHub Actions counts",
             "GitHub Code Quality findings already open on the changed files are never reported twice, and a change that fixes them says so",
-            "A new review on every push, and its own comments resolved once they are fixed",
+            "A new review of the whole pull request on every push, pointed at what changed since the last one, and its own comments resolved once they are fixed; a commit it already reviewed gets no new review unless someone asks",
+            "One thread per issue across reviews, and a person's reply settles a finding",
             "Edit the description to answer a review and it reviews the same commit again",
             "Answers in the thread: `@coderhelm` with a question, `@coderhelm re-review`, or the Re-request review button",
             "A CoderHelm review check on the commit from the moment a review is scheduled, naming what holds the merge and linking to a page that follows the review step by step",
@@ -2359,7 +2438,7 @@ export const RELAY_SUMMARY = priced(
   "Self-hosted is free. Run CoderHelm in your own AWS account with no limits and no license key. If your install uses CoderHelm's hosted address, GitHub App, Jira app or email (the relay), that's $19 a month per install, with the first month free and included for teams on Team. If the relay isn't paid, only the relay stops; your install keeps working, and each part can be switched to your own.";
 
 export const WHY_ONE_PRICE =
-  "CoderHelm's work is the team's work: tickets, pull requests and alerts belong to the team, not a seat. A flat price means nobody hesitates to invite a teammate.";
+  "CoderHelm is shared by the whole team: its memories, rules, tickets, pull requests and alerts belong to the team, not a seat. A flat price means nobody hesitates to invite a teammate.";
 
 const pricing: Page = {
   slug: "pricing",
@@ -2725,6 +2804,6 @@ export function featureMenu(): { title: string; pages: Page[] }[] {
 
 // The plain links after the Product menu. Docs follows them.
 export function navPages(): Page[] {
-  const slugs = ["self-host", "pricing"];
+  const slugs = ["voyages", "self-host", "pricing"];
   return slugs.map((s) => pageBySlug(s)!);
 }

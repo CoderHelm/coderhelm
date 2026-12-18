@@ -21,6 +21,7 @@ import { Breakdown, type BreakdownTab } from "../breakdown/breakdown";
 import { HealthPill } from "../parts";
 import { MadeFromPlanLine } from "../from-plan";
 import { CreateStep } from "./create";
+import { FromEpic } from "./from-epic";
 import { SpecForm, TicketsForm } from "./describe";
 import { IdeaFlow } from "./idea";
 import { Reading } from "./reading";
@@ -230,6 +231,13 @@ function NewVoyage() {
         <CreateStep voyage={voyage} onBack={() => router.push(`/voyages/new?id=${encodeURIComponent(voyage.id)}`)} />
       </Page>
     );
+  }
+
+  // ── A voyage CoderHelm brought in from a Jira epic ────────────────
+  // Its items are the epic's issues, kept in step with Jira; nothing was
+  // made and nothing runs until someone presses Start.
+  if (voyage.state === "breakdown" && voyage.from_jira_epic && voyage.settings.tracker?.jira_epic) {
+    return <FromEpic voyage={voyage} tab={tab} onChange={setVoyage} onStarted={(v) => router.push(`/voyages/detail?id=${encodeURIComponent(v.id)}`)} />;
   }
 
   // ── Review the breakdown ──────────────────────────────────────────

@@ -56,7 +56,9 @@ export type LocalRunState =
   | "ci_differs"
   | "followup_asleep"
   | "followup_busy"
-  | "assigned_elsewhere";
+  | "assigned_elsewhere"
+  | "planning_here"
+  | "plan_waiting";
 
 export const LOCAL_RUN_STATES: LocalRunState[] = [
   "awaiting_start", "planning", "offered", "waiting_machine", "queued", "running", "stalled", "needs_answer", "asleep",
@@ -64,7 +66,11 @@ export const LOCAL_RUN_STATES: LocalRunState[] = [
   "claude_signed_out", "repo_not_allowed", "device_removed", "team_paused", "plan_limit", "recheck_failed",
   "review_fixes", "ci_fix", "conflict", "finished", "closed_unmerged", "reverted", "reassigned", "not_set_up",
   "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy", "taken_over", "assigned_elsewhere",
+  "planning_here", "plan_waiting",
 ];
+
+/** A plan on the person's machine, as its checklist: the runner reports each step (`report_step` with 1, 2, 3). */
+export const PLAN_STEPS = ["Read the ticket and the code", "Write the plan", "Hand the plan to CoderHelm"];
 
 export interface LocalEvent {
   at: string;
@@ -165,6 +171,10 @@ export interface LocalRunDetail {
   last_tests?: { passed: number; failed: number } | null;
   /** Where the run's follow-ups go, and the one waiting now (sticky follow-through). */
   follow?: FollowView | null;
+  /** The current round writes the plan on the machine (`tasks` are then PLAN_STEPS). */
+  plan_round?: boolean;
+  /** The plan was written on the machine. */
+  planned_here?: boolean;
 }
 
 export type OutcomeTone = "live" | "queued" | "waiting" | "danger" | "success" | "merged" | "neutral" | "attention";
@@ -293,7 +303,8 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
   const cloud = (label = "CoderHelm cloud"): Spot => ({ place: "cloud", label });
   const both: Spot[] = [local, cloud()];
 
-  const P = (state: StageState = "done", sub = `${of} tasks`): Stage => ({ name: "Plan", places: [cloud("CoderHelm")], state, sub });
+  // A plan written on the machine says so in its stage.
+  const P = (state: StageState = "done", sub = `${of} tasks`): Stage => ({ name: "Plan", places: [d.planned_here ? local : cloud("CoderHelm")], state, sub });
   const C = (state: StageState = "now", sub = `On ${who}'s Claude plan`, places: Spot[] = [local]): Stage => ({ name: "Code", places, state, sub });
   const R = (state: StageState = "next", sub = "A clean copy, every check", places: Spot[] = [cloud("CoderHelm")]): Stage => ({ name: "Re-check", places, state, sub });
   const PR = (state: StageState = "next", sub = `${who} is the author`): Stage => ({ name: "Pull request", places: [cloud("CoderHelm")], state, sub });
@@ -303,7 +314,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
   const right = `${minutesShort(d.minutes)} · ${usage(d, true)}`;
   const updated = (from: string) => ({ kind: "live" as const, text: `Updated ${ago(d.updated_at)} from ${from}` });
   const prog = (mode: Progress["mode"], foot: Progress["foot"], onMachine = true, title = "Working on it"): Progress => ({
-    title, right, heading: `Task ${task} of ${of}`, mode, foot, onMachine,
+    title, right, heading: `${d.plan_round ? "Step" : "Task"} ${task} of ${of}`, mode, foot, onMachine,
   });
   const base = { whyHere: online, stats, side: { where: true, reach: true, gains: false, machine: "online" as LocalRunView["side"]["machine"], why: `Assigned to you, and your ${short} was online.` } };
   const countdown = (): Extra => ({ kind: "countdown", waited: d.waited_minutes ?? 0, of: n });
@@ -824,6 +835,38 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         stages: [P(), C("done", `${minutesShort(d.minutes)} on ${who}'s plan`), R("done", recheck(d)), PR("stop", "Merged, then reverted")],
         progress: null,
       };
+    case "planning_here":
+      return {
+        ...base,
+        pill: { label: "Planning", tone: "live" },
+        here: local,
+        outcome: d.tasks_done >= of ? {
+          tone: "live", headline: "CoderHelm checks the plan",
+          why: `${mac} wrote it on ${who}'s Claude plan. CoderHelm checks it like any plan, then the code starts.`,
+          who: "Nothing needed from you", actions: [], extras: [],
+        } : {
+          tone: "live", headline: `Planning on ${mac}`,
+          why: `Claude Code reads the code read-only on ${who}'s Claude plan. The plan comes back to CoderHelm, which checks it like any plan, then the code starts.`,
+          who: "Nothing needed from you", actions: [], extras: [],
+        },
+        stages: [{ name: "Plan", places: [local], state: "now", sub: `Step ${task} of ${of}` }, C("next", "Starts when the plan is ready"), R(), PR()],
+        progress: prog("live", updated(mac), true, "Planning"),
+        side: { ...base.side, gains: true },
+      };
+    case "plan_waiting":
+      return {
+        ...base,
+        pill: { label: "Waiting", tone: "queued" },
+        here: local,
+        outcome: {
+          tone: "queued", headline: `Waiting for ${mac} to plan`,
+          why: `If it doesn't start within 2 minutes, CoderHelm plans in its cloud and the run says why.`,
+          who: "Nothing needed from you", actions: [], extras: [],
+        },
+        stages: [{ name: "Plan", places: [local], state: "wait", sub: `Waiting for ${the}` }, C("next", "Starts when the plan is ready"), R(), PR()],
+        progress: null,
+        side: { ...base.side, gains: true },
+      };
     case "taken_over":
       return {
         ...base,
@@ -1057,6 +1100,8 @@ function eventLine(e: ProgressEvent, tasks: string[]): { text: string; tone: Loc
     case "started": return { text: `Picked it up. Claude Code ${e.claude_version} started`, tone: "done" };
     case "project": return e.used.copy === "your_clone" ? { text: `Working in a new worktree of ${e.used.clone || "your clone"}${e.used.files?.length ? `, with ${e.used.files.length} local file${e.used.files.length === 1 ? "" : "s"} copied in` : ""}`, tone: "done" } : null;
     case "plan_task": {
+      // A plan written on the machine reports its one step, "plan".
+      if (e.task_id === "plan") return e.status === "done" ? { text: "Wrote the plan and handed it to CoderHelm", tone: "done" } : e.status === "started" ? { text: `Writing the plan${e.note ? `: ${e.note}` : ""}`, tone: "now" } : null;
       const i = taskIndex(e.task_id, tasks);
       if (!i) return e.status === "done" ? { text: `Finished: ${e.note || e.task_id}`, tone: "done" } : e.status === "started" ? { text: `Working on: ${e.note || e.task_id}`, tone: "now" } : null;
       if (e.status === "done") return { text: `Finished task ${i}${e.note ? `: ${e.note}` : ""}`, tone: "done" };
@@ -1204,12 +1249,27 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   const first = person.split(" ")[0];
   const machineName = l.machine_name || `${first}'s machine`;
   const mine = me?.machines.find((m) => m.machine_name === l.machine_name) ?? null;
+  const round = l.rounds.find((r) => r.round === l.round) ?? l.rounds[l.rounds.length - 1];
+  // A plan on the machine: its own round, whose checklist is the plan's steps.
+  const planRound = round?.kind === "plan";
+  const plannedHere = l.rounds.some((r) => r.kind === "plan" && r.executor === "local" && r.state === "done");
+  const tasks = planRound ? PLAN_STEPS : f.tasks;
   const ev = l.progress;
+  // When the plan was written on the machine, only this round's steps tick its checklist: a plan's steps never tick the code's tasks.
+  const since = l.rounds.some((r) => r.kind === "plan") && round?.started_at ? Date.parse(round.started_at) : NaN;
+  const roundEv = Number.isNaN(since) ? ev : ev.filter((e) => Date.parse(e.at) >= since);
   const done = new Set<number>();
   let current: number | null = null;
-  for (const e of ev) {
+  for (const e of roundEv) {
     if (e.kind !== "plan_task") continue;
-    const i = taskIndex(e.task_id, f.tasks);
+    // The plan round reports one step, "plan": started while it writes, done when it hands it over.
+    if (planRound && e.task_id === "plan") {
+      done.add(1);
+      if (e.status === "done" || e.status === "skipped") done.add(2);
+      current = e.status === "started" ? 2 : 3;
+      continue;
+    }
+    const i = taskIndex(e.task_id, tasks);
     if (e.status === "done" || e.status === "skipped") done.add(i);
     if (e.status === "started") current = i;
   }
@@ -1219,8 +1279,7 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   const last = ev[ev.length - 1];
   const started = ev.find((e) => e.kind === "started");
   const blocked = ev.filter((e) => e.kind === "blocked").map((e) => (e.kind === "blocked" ? { at: e.at, kind: `${BLOCKED_LINE[e.class] ?? "An action"}${e.first_word ? ` (${e.first_word})` : ""}`, command: e.first_word || e.tool } : null)).filter((x): x is NonNullable<typeof x> => !!x);
-  const round = l.rounds.find((r) => r.round === l.round) ?? l.rounds[l.rounds.length - 1];
-  const fixing = round && round.kind !== "initial" && round.kind !== "answer" && round.kind !== "continue" && round.state === "working";
+  const fixing = round && round.kind !== "plan" && round.kind !== "initial" && round.kind !== "answer" && round.kind !== "continue" && round.state === "working";
   const startedAt = f.created_at;
   const minutes = usage && usage.kind === "usage" ? usage.minutes : Math.max(1, Math.round((now - Date.parse(startedAt)) / 60000));
   const tokensLocal = usage && usage.kind === "usage" ? usage.input_tokens + usage.output_tokens : 0;
@@ -1230,8 +1289,12 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   const prOpen = !!f.pr;
 
   const events: LocalEvent[] = [];
+  // A plan written on the machine names its own steps; the code's tasks start with the round after it.
+  const planStarted = l.rounds.find((r) => r.kind === "plan")?.started_at;
+  const codeStarted = l.rounds.find((r) => r.kind !== "plan" && r.started_at)?.started_at;
+  const inPlan = (at: string) => !!planStarted && Date.parse(at) >= Date.parse(planStarted) && (!codeStarted || Date.parse(at) < Date.parse(codeStarted));
   for (const e of ev) {
-    const line = eventLine(e, f.tasks);
+    const line = eventLine(e, inPlan(e.at) ? PLAN_STEPS : f.tasks);
     if (line) events.push({ at: e.at, where: "local", text: line.text, tone: line.tone });
   }
   for (const r of l.rounds) {
@@ -1259,6 +1322,8 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
   else if (pending?.state === "waiting_for_machine") state = "followup_asleep";
   else if (pending?.state === "queued_behind") state = "followup_busy";
   else if (fixing) state = round.kind === "ci_fix" ? "ci_fix" : "review_fixes";
+  else if (planRound && (st === "running" || st === "uploading" || st === "checking")) state = "planning_here";
+  else if (planRound && (st === "offered" || st === "queued" || st === "waiting_for_machine" || st === "awaiting_start")) state = "plan_waiting";
   else if (round && round.kind === "ci_fix" && round.executor === "local" && reproItemOf((l.evidence ?? []).find((e) => e.round === round.round)) && (st === "pushed" || st === "checking" || st === "uploading")) state = "ci_checking";
   else switch (st) {
     case "awaiting_start": state = "awaiting_start"; break;
@@ -1295,6 +1360,9 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
       } else state = /plan/.test(status) || status === "pending" ? "planning" : "running";
   }
 
+  // The plan is back: CoderHelm checks it, every step on the machine is done.
+  const planChecked = planRound && (st === "checking" || st === "uploading");
+  if (planChecked) [1, 2, 3].forEach((n) => done.add(n));
   const heard = last?.at;
   return {
     run_id: l.run_id,
@@ -1314,9 +1382,9 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     minutes,
     tokens_local: tokensLocal,
     tokens_team: 0,
-    tasks: f.tasks,
-    tasks_done: tasksDone,
-    current_task: current ?? (state === "running" || state === "needs_answer" || state === "stalled" || state === "asleep" || state === "plan_limit" || state === "moved_to_cloud" || state === "cloud_to_local" ? Math.min(tasksDone + 1, Math.max(1, f.tasks.length)) : null),
+    tasks,
+    tasks_done: planRound ? done.size : tasksDone,
+    current_task: planChecked ? null : current ?? (state === "running" || state === "planning_here" || state === "needs_answer" || state === "stalled" || state === "asleep" || state === "plan_limit" || state === "moved_to_cloud" || state === "cloud_to_local" ? Math.min(tasksDone + 1, Math.max(1, f.tasks.length)) : null),
     activity: activityOf(ev),
     updated_at: heard,
     heard_at: heard,
@@ -1355,6 +1423,8 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     })(),
     follow: l.follow ?? null,
     assigned_by: l.route_reason === "assigned_by_other" ? l.assigned_by || "someone else" : undefined,
+    plan_round: planRound || undefined,
+    planned_here: plannedHere || undefined,
     team_by: l.team ? l.team.routed_by ?? "" : undefined,
   };
 }

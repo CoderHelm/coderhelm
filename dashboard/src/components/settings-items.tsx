@@ -150,6 +150,7 @@ export const SETTINGS_FINDS: SettingsFind[] = [
   { label: "GitHub", href: "/settings/integrations/github", keywords: "app repositories" },
   { label: "Jira", href: "/settings/integrations/jira", keywords: "webhook secret default project" },
   { label: "AWS", href: "/settings/integrations/aws", keywords: "role arn log groups region metrics" },
+  { label: "AWS access", href: "/settings/integrations/aws", keywords: "aws access read scopes api gateway security hub iam policy permissions grant" },
   { label: "Signing secret", href: "/settings/webhooks", keywords: "replay events endpoint" },
   { label: "MCP servers", href: "/settings/integrations", keywords: "remote server connected accounts add server" },
   { label: "Your websites", href: "/settings/integrations", keywords: "domains links redirects" },

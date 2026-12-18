@@ -12,17 +12,19 @@ for (const width of widths) {
 
     test("shows each section in order with no sideways scroll", async ({ page }) => {
       await page.goto("/");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/An engineering platform/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your engineering team, faster together.");
       const headings = await page.locator("main h2").allTextContents();
       expect(headings).toEqual([
+        "One shared layer for the whole team",
         "Your tickets, coded by your own Claude, on your own machine",
-        "What the platform does",
+        "What it takes on for the team",
+        "From ticket to pull request, with people in charge",
+        "Code review that reads the whole change",
         "Every open pull request, and whose turn it is",
         "Your sprint in order, and what is stuck",
         "Projects too big for one run",
         "Rewards: more budget for what delivers",
         "You decide what it spends",
-        "From ticket to pull request",
         "An example pull request",
         "After the pull request opens",
         "Run it in your own AWS account",
@@ -89,12 +91,12 @@ for (const width of widths) {
 test("each part of the platform has its own screenshot, sized and lazy", async ({ page }) => {
   await page.goto("/");
   const parts = page.locator("#platform li");
-  await expect(parts).toHaveCount(6);
-  await expect(page.locator("#platform h3")).toHaveText(["Tickets to pull requests", "Code review", "Alerts", "Releases", "Chat and knowledge", "App map"]);
+  await expect(parts).toHaveCount(3);
+  await expect(page.locator("#platform h3")).toHaveText(["Tickets to pull requests", "Alerts and security fixes", "Releases"]);
   const imgs = await page.locator("#platform img").evaluateAll((els) =>
     els.map((el) => ({ alt: el.getAttribute("alt") ?? "", loading: el.getAttribute("loading"), width: el.getAttribute("width"), height: el.getAttribute("height") })),
   );
-  expect(imgs).toHaveLength(6);
+  expect(imgs).toHaveLength(3);
   for (const i of imgs) {
     expect(i.alt.length).toBeGreaterThan(30);
     expect(i.loading).toBe("lazy");
@@ -103,6 +105,26 @@ test("each part of the platform has its own screenshot, sized and lazy", async (
   }
   // Every picture loads, in AVIF or WebP where the browser takes them.
   for (const img of await page.locator("main img").all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
+});
+
+test("code review is a section of its own: six points, a review's page, its steps and its overview, each linked", async ({ page }) => {
+  await page.goto("/");
+  const s = page.locator("#code-review");
+  await expect(s.locator("h2")).toHaveText("Code review that reads the whole change");
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(6);
+  await expect(s.locator("h3")).toHaveText(["A review on its own page", "Every step it took", "What the pull request changes"]);
+  await expect(s.getByRole("link", { name: "More about code review" })).toHaveAttribute("href", "/reviewer/");
+  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/reviewer/");
+  await expect(s.getByRole("link", { name: "Every step it took" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/reviewer/#follow-a-review-while-it-runs");
+  // The short card it replaces is gone, so code review is told once.
+  await expect(page.locator("#platform").getByText("Code review", { exact: true })).toHaveCount(0);
+  const imgs = s.locator("img");
+  await expect(imgs).toHaveCount(3);
+  for (const img of await imgs.all()) {
+    expect((await img.getAttribute("alt"))!.length).toBeGreaterThan(30);
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
@@ -224,12 +246,12 @@ test("the Product menu fits a small laptop, Your own Claude first, every item wi
   expect(box.y + box.height).toBeLessThanOrEqual(768);
 });
 
-test("the desktop nav is four plain items with one gap, then Sign in and one Get started", async ({ page }) => {
+test("the desktop nav is five plain items with one gap, then Sign in and one Get started", async ({ page }) => {
   for (const width of [1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const items = page.locator("header nav > ul > li");
-    await expect(page.locator("header nav > ul > li > details > summary, header nav > ul > li > a")).toHaveText(["Product", "Self-host", "Pricing", "Docs"]);
+    await expect(page.locator("header nav > ul > li > details > summary, header nav > ul > li > a")).toHaveText(["Product", "Voyages", "Self-host", "Pricing", "Docs"]);
     const rects = await items.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
     const gaps = rects.slice(1).map((r, i) => Math.round(r.left - rects[i].right));
     expect(new Set(gaps).size, gaps.join(",")).toBe(1);
@@ -258,7 +280,7 @@ test("every section shares one container width", async ({ page }) => {
 test("the footer and nav describe the platform", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.locator("footer")).toContainText("An engineering platform");
+  await expect(page.locator("footer")).toContainText("faster together");
   await expect(page.locator("footer")).not.toContainText("AI engineer");
   // Trust is in the Product menu and under Company in the footer.
   const nav = page.locator("header nav > ul");
@@ -274,7 +296,7 @@ test("the link preview shows the platform headline", async ({ page, request }) =
   await page.goto("/");
   const meta = (key: string) => page.locator(`meta[property="${key}"], meta[name="${key}"]`).first().getAttribute("content");
   for (const key of ["og:image:alt", "twitter:image:alt"]) {
-    expect(await meta(key), key).toContain("An engineering platform for your tickets, pull requests, alerts and releases.");
+    expect(await meta(key), key).toContain("Your engineering team, faster together.");
   }
   expect(await meta("og:image:width")).toBe("1200");
   expect(await meta("og:image:height")).toBe("630");

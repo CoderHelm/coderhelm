@@ -47,8 +47,7 @@ function ShotFrame({ id, sizes, className = "" }: { id: ShotId; sizes: string; c
 }
 
 const primary = "inline-flex items-center rounded-md bg-text-primary px-5 py-2.5 text-[15px] font-medium text-surface transition-opacity hover:opacity-85";
-// The second button in the hero: local runs, a main feature, one step under
-// Get started.
+// The second button in the hero: what the team shares, the section under it.
 const secondary = "inline-flex items-center rounded-md border border-text-primary/25 px-5 py-2.5 text-[15px] font-medium text-text-primary transition-colors hover:border-text-primary hover:bg-surface-raised";
 const quiet = "inline-flex items-center text-[15px] font-medium text-text-primary underline decoration-text-muted/50 underline-offset-[6px] hover:decoration-text-primary";
 
@@ -87,17 +86,16 @@ function Hero() {
             <p className="max-w-xl text-[17px] leading-relaxed text-text-secondary sm:text-[18px]">
               <Inline text={page.lede} />
             </p>
-            {/* Two buttons side by side, stacked full width on a phone, and
-                self-hosting as a link on its own line under them. */}
+            {/* The headline, one sentence and two buttons, nothing else: side
+                by side, stacked full width on a phone. */}
             <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
               <a href={SITE.appUrl} className={`${primary} justify-center`}>
                 Get started
               </a>
-              <Link href="/run-on-your-machine/" className={`${secondary} justify-center`}>
-                Run it on your own Claude
-              </Link>
+              <a href="#team" className={`${secondary} justify-center`}>
+                See what your team shares
+              </a>
             </div>
-            <p className="mt-5 text-sm text-text-muted">{SITE.ctaNote}</p>
           </div>
         </div>
         <div className={`mt-12 lg:mt-16 ${frame}`}>
@@ -117,17 +115,21 @@ function Platform() {
       <div className={`${wrap} py-20 lg:py-28`}>
         <H2 s={s} />
         <ul className="mt-12 grid gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
-          {parts.map((p) => (
-            <li key={p.title} className="flex min-w-0 flex-col">
+          {parts.map((p, i) => {
+            // With an odd count the first part takes the full width, so no row is left half empty.
+            const wide = parts.length % 2 === 1 && i === 0;
+            return (
+            <li key={p.title} className={`flex min-w-0 flex-col ${wide ? "md:col-span-2" : ""}`}>
               {p.shot && (
-                <ShotFrame id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
+                <ShotFrame id={p.shot} sizes={wide ? "(min-width: 1152px) 1104px, calc(100vw - 2rem)" : "(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)"} />
               )}
               <PartTitle title={p.title} href={p.href} />
               <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
                 <Inline text={p.text} />
               </p>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </div>
     </section>
@@ -499,14 +501,16 @@ export default function Home() {
   return (
     <Shell page={page}>
       <Hero />
+      <ShotSection id="team" />
       <OnYourMachine />
       <Platform />
+      <HowItWorks />
+      <ShotSection id="code-review" />
       <ShotSection id="pull-requests" />
       <ShotSection id="navigator" />
       <ShotSection id="voyages" />
       <ShotSection id="rewards" />
       <ShotSection id="token-limits" />
-      <HowItWorks />
       <ARealOne />
       <AfterThePullRequest />
       <SelfHost />

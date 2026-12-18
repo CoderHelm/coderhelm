@@ -1,0 +1,8 @@
+{
+  "error": "Statement 1: sqs:DeleteQueue isn't a read action of SQS in AWS's service authorization reference: it may change something, or not exist.",
+  "errors": [
+    "Statement 1: sqs:DeleteQueue isn't a read action of SQS in AWS's service authorization reference: it may change something, or not exist.",
+    "Statement 1: secretsmanager:GetSecretValue returns a secret's value, and CoderHelm never reads secret values or stored data that way.",
+    "Statement 1: s3:GetObject: S3 reads come with the \"S3 bucket list and policies\" scope; to read a bucket's objects, name the bucket."
+  ]
+}

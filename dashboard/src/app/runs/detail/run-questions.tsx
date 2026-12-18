@@ -8,6 +8,7 @@ import { ExternalLinkIcon } from "@/components/icons";
 import { Time } from "@/components/list";
 import { useToast } from "@/components/toast";
 import { runHref } from "@/lib/links";
+import { AwsGrantQuestion } from "./aws-grant-question";
 
 // A run that stopped to ask: its questions in plain words, each with why it
 // matters, and (for people who may start runs) one answer box per question.
@@ -87,6 +88,10 @@ export function RunQuestions({
   const many = questions.length > 1;
   const where = ticketWord(run.ticket_source);
   const written = questions.filter((q) => (answers[q.id] ?? "").trim());
+  // AWS access the run was refused: one plain question with a grant button.
+  if (questions.length === 1 && questions[0].aws_grant) {
+    return <AwsGrantQuestion run={run} question={questions[0]} canAnswer={canAnswer} limitTitle={limitTitle} onAnswered={onAnswered} />;
+  }
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();

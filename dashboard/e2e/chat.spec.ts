@@ -465,9 +465,13 @@ test.describe("chat: asking", () => {
     await expect(sources.nth(3)).toContainText("Finding");
     const open = async (n: number) => {
       await answer.getByTestId("cite-marker").nth(n).click();
-      const link = page.getByTestId("source-card").getByTestId("source-open");
+      const card = page.getByTestId("source-card");
+      await expect(card).toHaveCount(1);
+      const link = card.getByTestId("source-open");
       const out = { href: await link.getAttribute("href"), text: await link.innerText() };
       await page.keyboard.press("Escape");
+      // The card is gone before the next number is opened, and stays gone.
+      await expect(card).toHaveCount(0);
       return out;
     };
     expect(await open(0)).toEqual({ href: "https://team.atlassian.net/browse/HAR-7", text: expect.stringContaining("Open the ticket") });

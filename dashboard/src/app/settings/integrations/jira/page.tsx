@@ -669,7 +669,7 @@ function WebhookPanel({
 
 // ── Projects ─────────────────────────────────────────────────────────
 
-type ProjectsForm = { projects: JiraProject[]; default_project: string };
+type ProjectsForm = { projects: JiraProject[]; default_project: string; epics_to_voyages: boolean };
 
 /** Projects compare by what can change on them; their order and other fields come from Jira. */
 function sameProjectsField(a: unknown, b: unknown, k: keyof ProjectsForm): boolean {
@@ -681,7 +681,7 @@ function sameProjectsField(a: unknown, b: unknown, k: keyof ProjectsForm): boole
 
 function ProjectsSection({ config, setConfig }: { config: JiraConfig; setConfig: (c: JiraConfig) => void }) {
   const { toast } = useToast();
-  const form = useDirtyForm<ProjectsForm>({ projects: config.projects, default_project: config.default_project }, { same: sameProjectsField });
+  const form = useDirtyForm<ProjectsForm>({ projects: config.projects, default_project: config.default_project, epics_to_voyages: config.epics_to_voyages !== false }, { same: sameProjectsField });
   const { reset } = form;
   const projects = form.values.projects;
   const [repos, setRepos] = useState<Repo[]>([]);
@@ -699,7 +699,7 @@ function ProjectsSection({ config, setConfig }: { config: JiraConfig; setConfig:
     const s = savedByKey.get(p.key);
     return !s || !!s.enabled !== !!p.enabled || (s.repo ?? "") !== (p.repo ?? "");
   };
-  const count = projects.filter(changedProject).length + (form.isDirty("default_project") ? 1 : 0);
+  const count = projects.filter(changedProject).length + (form.isDirty("default_project") ? 1 : 0) + (form.isDirty("epics_to_voyages") ? 1 : 0);
 
   const setProject = (k: string, patch: Partial<JiraProject>) =>
     form.set("projects", projects.map((x) => (x.key === k ? { ...x, ...patch } : x)));
@@ -752,9 +752,17 @@ function ProjectsSection({ config, setConfig }: { config: JiraConfig; setConfig:
         failed.push("the default project");
       }
     }
+    if (form.isDirty("epics_to_voyages")) {
+      try {
+        await api.updateJiraConfig({ epics_to_voyages: form.values.epics_to_voyages });
+        next.epics_to_voyages = form.values.epics_to_voyages;
+      } catch {
+        failed.push("bringing epics into Voyages");
+      }
+    }
     const edited = form.values;
     reset(next);
-    setConfig({ ...config, projects: next.projects, default_project: next.default_project });
+    setConfig({ ...config, projects: next.projects, default_project: next.default_project, epics_to_voyages: next.epics_to_voyages });
     if (failed.length) {
       form.update(edited);
       setProblem(`Could not save ${failed.join(" or ")}. Try again.`);
@@ -837,6 +845,21 @@ function ProjectsSection({ config, setConfig }: { config: JiraConfig; setConfig:
           </SettingsSection>
         </div>
       )}
+
+      <div className="mt-6">
+        <SettingsSection id="jira-voyages" title="Voyages">
+          <SettingsRow
+            testId="epics-to-voyages"
+            label="Bring Jira epics into Voyages"
+            layout="toggle"
+            unsaved={form.isDirty("epics_to_voyages")}
+            help="Each open epic in the projects that are on becomes a voyage synced with it: its issues are the items, and nothing runs until someone starts it. New epics come in as they are made. Turning it off brings in nothing more and removes nothing."
+            control={(ids) => (
+              <Switch id={ids.inputId} checked={form.values.epics_to_voyages} onChange={(on) => form.set("epics_to_voyages", on)} labelledBy={ids.labelId} describedBy={ids.helpId} />
+            )}
+          />
+        </SettingsSection>
+      </div>
 
       <SaveBar count={count} onSave={save} onDiscard={() => { form.discard(); setProblem(null); }} saving={saving} busy={fetching} problem={problem} />
     </Section>

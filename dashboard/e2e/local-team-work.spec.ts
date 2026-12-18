@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page, type Route } from "@playwright/test";
 import { iso, machine, me, mockLocal, runDetail, runLocal } from "./local-runs-mock";
+import { captureArea, prepare, SHOTS_DIR as LANDING } from "./landing-shots-kit";
 
 // "Where work runs": the admin's table, a person's "Run team work here" on
 // Your machine, and the run page's team work line. Invented data: team acme,
@@ -7,6 +8,13 @@ import { iso, machine, me, mockLocal, runDetail, runLocal } from "./local-runs-m
 // pictured at 1440 and on a phone.
 
 const DIR = process.env.TEAM_SHOTS_DIR;
+
+// With LANDING_SHOTS_DIR set, the admin's table is also pictured for
+// coderhelm.com (landing-shots-kit.ts): light, at 2x, in the site's font.
+if (LANDING) {
+  test.use({ deviceScaleFactor: 2 });
+  test.beforeEach(({ page }) => prepare(page));
+}
 const SIZES = { desktop: { width: 1440, height: 1000 }, phone: { width: 390, height: 844 } } as const;
 
 async function shot(page: Page, name: string, part?: Locator) {
@@ -77,6 +85,11 @@ test("the admin picks where each kind of work runs, and only a consenting machin
   await expect(page.getByTestId("wwr-choice-alert")).toContainText("Sam's Mac Studio");
   await expect(page.getByTestId("wwr-choice-assigned")).toContainText("The assignee's machine");
   await shot(page, "team-1-settings-table", section);
+  if (LANDING) {
+    const top = await section.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const bottom = await section.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+    await captureArea(page, "where-work-runs", section, top, bottom);
+  }
 
   await page.getByTestId("wwr-choice-security").click();
   // Dana allows no team work on her MacBook: it can't be picked.

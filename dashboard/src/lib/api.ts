@@ -972,6 +972,8 @@ export const api = {
     api_key?: string;
     primary_model: string;
     heavy_model: string;
+    /** The planning model; "" for the default (the best model the key allows). */
+    plan_model?: string;
   }) =>
     request<{ status: string; provider: string; warnings?: KeyWarning[] }>(
       "/api/settings/model-provider",
@@ -2013,6 +2015,15 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(body),
     }),
+  getAwsAccess: (account: string) => request<AwsAccessView>(`/api/aws-connections/${encodeURIComponent(account)}/access`),
+  putAwsAccess: (account: string, body: AwsAccessChoice) =>
+    request<AwsAccessView>(`/api/aws-connections/${encodeURIComponent(account)}/access`, { method: "PUT", body: JSON.stringify(body) }),
+  checkAwsAccess: (account: string) =>
+    request<AwsAccessView & { woken?: number }>(`/api/aws-connections/${encodeURIComponent(account)}/access/check`, { method: "POST" }),
+  validateAwsAccess: (body: { text?: string; actions?: string[]; resources?: string[] }) =>
+    request<{ statements: AwsAccessStatement[] }>(`/api/aws-access/validate`, { method: "POST", body: JSON.stringify(body) }),
+  awsAccessCatalog: (q: string, service = "") =>
+    request<AwsAccessCatalog>(`/api/aws-access/catalog?q=${encodeURIComponent(q)}&service=${encodeURIComponent(service)}`),
   saveConnector: (id: ConnectorId, body: Record<string, unknown>) =>
     request<{ connector: Connector }>(`/api/connectors/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
   testConnector: (id: ConnectorId) =>
@@ -3246,6 +3257,47 @@ export interface TeamUser {
   updated_at: string | null;
 }
 
+/** Which models planned and coded a run, and why when one wasn't the one asked (`GET /api/runs/:id`). */
+export interface RunModels {
+  planned_with: string;
+  /** "Sonnet 5.5: your Claude plan doesn't include Opus 5.5"; "" when it ran on the one asked. */
+  plan_model_note: string;
+  coded_with: string;
+  code_model_note: string;
+}
+
+/** Where a run's plan is written, and why (`GET /api/runs/:id`). `on` is "" until decided. */
+export interface RunPlanWhere {
+  on: "mac" | "cloud" | "";
+  /** `runner_api::plan_here::PlanReason`. */
+  reason: string;
+  /** The reason in words: "your Mac was offline". */
+  reason_words?: string;
+  machine: string;
+  /** As the person reads it: "~/code". */
+  folder: string;
+  /** The one-off choice for this run, from the give or the run page. */
+  choice: "mac" | "cloud" | "";
+  state: "waiting" | "running" | "done" | "";
+}
+
+/**
+ * Which models planned and coded a run, and where its plan was written: on
+ * `GET /api/runs/:id` from the platform release that adds them. Kept off
+ * `Run` until the public document has them (src/lib/api-contract.ts holds
+ * `Run` to it); read with `planFieldsOf`.
+ */
+export interface RunPlanFields {
+  models?: RunModels;
+  plan_where?: RunPlanWhere;
+}
+
+/** A run's planning fields, when its server sends them. */
+export function planFieldsOf(run: object): RunPlanFields {
+  const r = run as RunPlanFields;
+  return { models: r.models, plan_where: r.plan_where };
+}
+
 export interface Run {
   run_id: string;
   status: string;
@@ -3596,6 +3648,88 @@ export interface RunQuestion {
   decision?: string | null;
   /** The evidence the question cites: a `path:line` in the code or a lookup the run made. */
   evidence?: string[];
+  /** Set when the run was refused AWS reads: what to grant, and where. */
+  aws_grant?: RunAwsGrant | null;
+}
+
+/** One line of the AWS access checklist. */
+export interface AwsAccessScope {
+  key: string;
+  name: string;
+  short: string;
+  reads: string;
+  never: string;
+  /** Chosen here. */
+  on: boolean;
+  /** What the account's access stack holds now. */
+  applied: boolean;
+  statements: { actions: string[]; resources: string[] }[];
+}
+
+/** A statement added by picking or pasting. */
+export interface AwsAccessStatement {
+  actions: string[];
+  resources: string[];
+  note?: string;
+  /** In plain words: "Amazon SQS: list queues (sqs:ListQueues)". */
+  words: string;
+  applied?: boolean;
+}
+
+/** What a team chooses for one account. */
+export interface AwsAccessChoice {
+  scopes: string[];
+  buckets: string[];
+  custom: { actions: string[]; resources: string[]; note?: string }[];
+  /** The role the access goes on; empty for the account's connected role. */
+  role?: string;
+}
+
+/** One account's AWS access page. */
+export interface AwsAccessView {
+  account: string;
+  region: string;
+  connected_role: string;
+  role: string;
+  scopes: AwsAccessScope[];
+  buckets: string[];
+  applied_buckets: string[];
+  added: AwsAccessStatement[];
+  stack: { name: string; exists: boolean; status: string; checked_at: string };
+  /** The choice differs from what the stack holds: an update waits for the account's admin. */
+  pending: boolean;
+  /** What the update adds and removes, in plain words. */
+  changes: string[];
+  /** The exact policy diff, line by line. */
+  diff: { op: "+" | "-" | " "; text: string }[];
+  update: { quick_create_url: string | null; command: string; cloudshell_url: string; template_url: string };
+  /** Hand-made roles the team's data sources read through here. */
+  adopt: { role: string; sources: string[] }[];
+  /** Named databases and warehouses, through the data source path. */
+  databases: { name: string; kind: "database" | "warehouse" }[];
+  /** Reads CoderHelm never takes, with why. */
+  never: { action: string; why: string }[];
+}
+
+/** AWS's read actions, from the service authorization reference. */
+export interface AwsAccessCatalog {
+  services: {
+    prefix: string;
+    name: string;
+    count?: number;
+    actions: { action: string; name: string; kind: "list" | "read" | "data"; allowed: boolean; why: string | null }[];
+  }[];
+}
+
+/** AWS access a run's question asks for. */
+export interface RunAwsGrant {
+  account: string;
+  /** What the grant reads, in plain words. */
+  reads: string[];
+  /** The grant button's words: "Grant API Gateway read". */
+  button: string;
+  /** The account's AWS access page with the grant ticked. */
+  path: string;
 }
 
 /** A command the run itself ran that failed for want of a dependency or tool. */
@@ -4210,6 +4344,10 @@ export interface ModelProviderConfig {
   api_key_masked: string | null;
   primary_model: string | null;
   heavy_model: string | null;
+  /** The planning model the team chose; null: the default below. */
+  plan_model?: string | null;
+  /** The planning model when the team chose none (today the top Opus). */
+  plan_model_default?: string;
   /** How this install calls Claude: "bedrock" needs no team key. */
   deployment_provider?: "anthropic" | "bedrock";
 }
@@ -4557,6 +4695,8 @@ export interface JiraConfig {
   add_comment_url: string;
   site_url: string;
   projects: JiraProject[];
+  /** "Bring Jira epics into Voyages": on unless an admin turned it off. */
+  epics_to_voyages?: boolean;
 }
 
 /** A Jira site running an older CoderHelm app than the latest release. */
@@ -6318,6 +6458,8 @@ export interface AwsAccountAbilities {
   install_account?: boolean;
   /** The last live check of this release's permissions. */
   permissions?: AwsPermissions | null;
+  /** What the account's AWS access page holds. */
+  access?: { scopes: string[]; buckets: number; added: number; role: string; applied: boolean; pending: boolean };
 }
 
 /** One group of the role's permissions: what CoderHelm reads with them, and which are missing. */
