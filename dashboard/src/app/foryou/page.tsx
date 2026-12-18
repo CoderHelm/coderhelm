@@ -426,7 +426,7 @@ function ForYouPageBody() {
     try {
       const r = await foryouApi.act(item.key, op, pick?.where);
       const href = r.href;
-      toast(pick?.label ? `${r.effect} It runs on ${pick.label}.` : r.effect, "success", href ? { action: { label: "Open", onClick: () => (href.startsWith("http") ? window.open(href, "_blank", "noopener") : window.location.assign(href)) } } : undefined);
+      toast(pick?.label && !r.effect.includes(pick.label) ? `${r.effect} It runs on ${pick.label}.` : r.effect, "success", href ? { action: { label: "Open", onClick: () => (href.startsWith("http") ? window.open(href, "_blank", "noopener") : window.location.assign(href)) } } : undefined);
       forYouChanged();
       void load(true);
     } catch (e) {

@@ -8,8 +8,8 @@
 
 export type RunOnGroup = "cloud" | "mine" | "team";
 export type RunOnStatus = "online" | "busy" | "paused" | "offline";
-/** `cloud`, or `machine:<device id>`. */
-export type RunOnValue = "cloud" | `machine:${string}`;
+/** `cloud`, `machine:<device id>`, or `assignee` (CI fixes with no team row: where the run started). */
+export type RunOnValue = "cloud" | "assignee" | `machine:${string}`;
 
 export interface RunOnOption {
   value: RunOnValue;
@@ -81,7 +81,8 @@ export function labelOf(r: RunOn | null, v: RunOnValue | null): string {
 /** The button's words: "Fix on CoderHelm cloud", "Fix 5 on Sam's Mac Studio". */
 export function buttonWords(verb: string, r: RunOn | null, v: RunOnValue | null, count?: number): string {
   const what = count && count > 1 ? `${verb} ${count}` : verb;
-  const where = labelOf(r, v);
+  // "Where the run started" reads as a place only in the menu.
+  const where = v === "assignee" ? "" : labelOf(r, v);
   return where ? `${what} on ${where}` : what;
 }
 

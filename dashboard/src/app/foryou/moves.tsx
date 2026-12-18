@@ -221,7 +221,7 @@ function Alike({ more }: { more: NeedItem[] }) {
 }
 
 /** A For you fix (a red main, failing checks) with where it runs, on its own button. */
-function FixOn({ item, label, a, primary }: { item: NeedItem; label: string; a: MoveActions; primary: boolean }) {
+export function FixOn({ item, label, a, primary }: { item: NeedItem; label: string; a: MoveActions; primary: boolean }) {
   const kind = forYouFixKind(item.kind);
   if (!kind) return null;
   return (
@@ -242,7 +242,7 @@ function FixOn({ item, label, a, primary }: { item: NeedItem; label: string; a: 
 }
 
 /** The fix choice that gets its own "Run on" button, when the item's fix starts work. */
-function fixChoice(item: NeedItem, more: Choice[]): Choice | null {
+export function fixChoice(item: NeedItem, more: Choice[]): Choice | null {
   return forYouFixKind(item.kind) ? (more.find((m) => m.op === "fix") ?? null) : null;
 }
 

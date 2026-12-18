@@ -366,8 +366,8 @@ export function QuarantineView({ repo, canEdit, ticketDays = 2 }: { repo: string
               </label>
               {chosen.length > 0 && (
                 <span className="flex flex-wrap items-center gap-2">
-                  <RunOnButton kind="flaky_test" repo={repo || undefined} verb="Fix" count={toFix.length} onRun={(p) => bulk("fix", p)} disabled={toFix.length === 0 || actions.busy !== ""} busy={actions.busy === "bulk-fix"} busyLabel="Starting…" variant="secondary" size="sm" testId="quarantine-bulk-fix" hint={false} />
-                  <RunOnButton kind="flaky_test" repo={repo || undefined} verb="Remove" count={toRemove.length} onRun={(p) => bulk("remove", p)} disabled={toRemove.length === 0 || actions.busy !== ""} busy={actions.busy === "bulk-remove"} busyLabel="Starting…" variant="secondary" size="sm" testId="quarantine-bulk-remove" hint={false} />
+                  <RunOnButton kind="flaky_test" repo={repo || undefined} verb={`Fix selected (${toFix.length})`} onRun={(p) => bulk("fix", p)} disabled={toFix.length === 0 || actions.busy !== ""} busy={actions.busy === "bulk-fix"} busyLabel="Starting…" variant="secondary" size="sm" testId="quarantine-bulk-fix" hint={false} />
+                  <RunOnButton kind="flaky_test" repo={repo || undefined} verb={`Remove selected (${toRemove.length})`} onRun={(p) => bulk("remove", p)} disabled={toRemove.length === 0 || actions.busy !== ""} busy={actions.busy === "bulk-remove"} busyLabel="Starting…" variant="secondary" size="sm" testId="quarantine-bulk-remove" hint={false} />
                   <button type="button" onClick={() => setPicked(new Set())} className={linkButton}>Clear</button>
                 </span>
               )}

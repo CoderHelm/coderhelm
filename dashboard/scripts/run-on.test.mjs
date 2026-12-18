@@ -69,3 +69,10 @@ test("For you fixes read as their kind of work", () => {
   assert.equal(forYouFixKind("checks_failing"), "ci_and_review");
   assert.equal(forYouFixKind("review_requested"), null);
 });
+
+test("a CI fix's default, where the run started, is never sent", () => {
+  const ci = { kind: "ci_and_review", can_choose: true, default: "assignee", default_label: "Where the run started", options: [{ value: "assignee", label: "Where the run started", group: "cloud", default: true, disabled: false }, sam] };
+  assert.equal(initialChoice(ci), "assignee");
+  assert.equal(whereToSend(ci, "assignee"), undefined);
+  assert.equal(buttonWords("Ask CoderHelm to fix", ci, "assignee"), "Ask CoderHelm to fix");
+});
