@@ -1,6 +1,10 @@
 ---
 date: 2026-12-17
 title: Where work runs, for each kind of work: the cloud, the assignee's machine, or one machine of your team
+short: Where work runs
+area: Your machine
+link: /settings/local-runs/
+summary: Admins choose where each kind of work runs: CoderHelm's cloud, the assignee's machine, or one machine of the team.
 ---
 
 - **One row for each kind of work.** In Settings, Local runs, **Where work runs**, an admin chooses where each kind of work runs: tickets assigned to someone, tickets nobody is assigned to, security fixes, AWS vulnerabilities, alerts, flaky tests, CI fixes and review rounds, maintenance, and Voyages items. Each runs in CoderHelm's cloud, on the assignee's machine (for kinds with an assignee), or on one machine of the team picked by person and machine name. Nothing changes until an admin chooses.

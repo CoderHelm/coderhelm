@@ -1,6 +1,10 @@
 ---
 date: 2026-12-15
 title: Give the sprint to CoderHelm from Navigator
+short: Give the sprint to CoderHelm
+area: Jira and Navigator
+link: /navigator/
+summary: Navigator gives every ticket in the sprint to CoderHelm at once, to run one after the other in Navigator's order.
 ---
 
 - **Give all to CoderHelm.** Navigator gives your tickets in the sprint to CoderHelm at once, to run one after the other in Navigator's order: the order rules, then priority. Each starts when the one before it merges.

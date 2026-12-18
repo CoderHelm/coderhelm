@@ -1,6 +1,10 @@
 ---
 date: 2026-12-17
 title: Choices that matter, in plain sight: items teammates give you, and notifications
+short: Accept items from teammates
+area: Voyages
+link: /voyages/
+summary: When a teammate gives you voyage items, you can accept these and every later one in one click.
 ---
 
 - **Where you answer.** When a teammate gives you voyage items, **Accept items teammates give me from now on** sits beside Accept. It stays off until you tick it.

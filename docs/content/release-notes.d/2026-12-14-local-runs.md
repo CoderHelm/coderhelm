@@ -1,6 +1,10 @@
 ---
 date: 2026-12-14
 title: Run tickets on your own machine
+short: Run tickets on your machine
+area: Your machine
+link: /machine/
+summary: Install CoderHelm with one command and run tickets on your own machine.
 ---
 
 - **Your tickets, coded by your own Claude, on your machine.** Install CoderHelm with one command from the new **Your machine** page, allow the machine on a consent page that shows the same 4-digit code as your terminal. Running your tickets there is on from the start. When a ticket gets the CoderHelm label or is given to CoderHelm, it runs in its assignee's own Claude Code if their machine is ready, and in CoderHelm's cloud otherwise. Assigning a ticket alone never starts anything. CoderHelm still plans the ticket, checks the uploaded work again on its side and opens the pull request as its bot. A run on your machine uses your own toolchain and warm caches, local services you allow, your company network for the hosts your team allows, and your own Claude plan's tokens instead of the team's. If your laptop is asleep or off, you choose what happens: CoderHelm's cloud after 10 minutes (the default), the cloud right away, or wait for your laptop. See [Run on your machine](/run-on-your-machine) ([#1133](https://github.com/CoderHelm/coderhelm-platform/pull/1133), [#649](https://github.com/CoderHelm/coderhelm/pull/649)).
