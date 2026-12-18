@@ -120,6 +120,28 @@ curl -fsSL https://coderhelm.example.com/api/runner/install.sh | sh -s -- --serv
 
 Several tickets for one machine wait in line and run one at a time, unless you raise the tickets at the same time, up to 3. Change it in place on Your machine (next to **Now**, or **Change** on the first-ticket card) or in the machine's settings. More at once uses more of your laptop and your Claude plan's limits. A question from Claude doesn't hold up the line: the machine moves on to the next ticket while the run waits for your answer.
 
+### Where work runs: each kind of work, by your team
+
+![Settings, Local runs, Where work runs: one row for each kind of work, each running in CoderHelm's cloud, on the assignee's machine, or on one machine of the team](/images/local-runs/where-work-runs.png)
+
+Not all work has an assignee: security fixes, AWS vulnerabilities, alerts, flaky tests and maintenance are started by CoderHelm itself. In **Settings, Local runs, Where work runs**, an admin chooses for each kind of work where it runs:
+
+- **CoderHelm's cloud**, the default for everything without an assignee.
+- **The assignee's machine**, for tickets assigned to someone, Voyages items, and CI fixes and review rounds. This is the default for tickets assigned to someone and for Voyages items. It follows each assignee's own settings, as above.
+- **A specific machine**, picked by person and machine name. For example, all security fixes can run on one Mac Studio that has the access they need.
+
+The rows are tickets assigned to someone, tickets nobody is assigned to, security fixes, AWS vulnerabilities, alerts (monitoring alerts, log findings and a red main branch), flaky tests, CI fixes and review rounds (on pull requests whose run started in the cloud), maintenance, and Voyages items.
+
+**The machine's owner has to allow it.** Team work runs with the owner's own Claude plan, so a machine can be picked only for the kinds its owner turned on, under **Run team work here** on Your machine's settings, with `coderhelm settings set team-work security,alert`, or with letter `g` during setup. It is off until they turn it on. Team work runs like their own tickets, even when **Run my tickets on my machine** is off: the same sandbox, rules and checks. Its questions go to the owner, and the admin who routed it is told when it asks.
+
+**When the machine can't take a run,** because it is offline, busy with as many runs as it takes at once, paused by its owner, or doesn't have the repo ready, the run goes to CoderHelm's cloud. The run page says why, for example "Mac Studio was offline, so it runs in CoderHelm's cloud." If the owner turns a kind off, the row says so and runs of that kind go to the cloud until it's on again or an admin picks another machine.
+
+**Follow-ups go back to the machine that did the work.** CI fixes, review rounds and `@coderhelm` asks on a team run's pull request go back to the same machine.
+
+**For one run,** an admin, or the machine's owner, can pick a machine when giving a ticket (**Run on a team machine** on Give to CoderHelm), when starting one from the API or MCP (`where: machine:<id>`), or on Retry (`?where=`). The team row decides everything else. The run page says **Team work: Security fix for ..., routed by Alex Kim**, and Your machine shows the same line while it runs.
+
+The API is `GET` and `PUT /api/local-runs/work-routes`, and the MCP tools are `where_work_runs` and `set_where_work_runs`.
+
 ### What the run page shows
 
 ![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
