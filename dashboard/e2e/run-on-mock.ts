@@ -82,8 +82,8 @@ export async function shot(page: Page, name: string, at?: Locator) {
   const before = page.viewportSize();
   for (const [size, vp] of [["1440", { width: 1440, height: 900 }], ["390", { width: 390, height: 844 }]] as const) {
     await page.setViewportSize(vp);
-    // The button low on the screen, so its menu opens above it in view.
-    await at?.evaluate((el) => el.scrollIntoView({ block: "end" })).catch(() => {});
+    // The button mid screen, clear of the phone tab bar, with its menu in view.
+    await at?.evaluate((el) => el.scrollIntoView({ block: "center" })).catch(() => {});
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${DIR}/${name}-${size}.png` });
   }
