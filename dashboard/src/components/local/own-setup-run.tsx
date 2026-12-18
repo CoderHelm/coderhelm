@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import { BookIcon, CheckIcon, DatabaseIcon, GlobeIcon, LayersIcon, PenIcon, UsersIcon, WrenchIcon } from "@/components/icons";
 import { Ico, Pill } from "@/components/local/parts";
+import { usedLine } from "@/lib/own-mcp";
 import { callsWord, notesWord, tokensWord, usedIsEmpty, type LocalReview, type Severity, type SetupUsed } from "@/lib/own-setup";
 
 const SEVERITY: Record<Severity, { tone: "danger" | "waiting" | "muted"; label: string }> = {
@@ -98,7 +99,12 @@ export function SideFromSetup({ used, first }: { used: SetupUsed; first: string 
           <Row key={`a-${a.name}`} icon={<UsersIcon />} title={`Helper agent: ${a.name}`} sub="Its own tools cut to the run's" />
         ))}
         {used.mcp.map((m) => (
-          <Row key={`m-${m.server}`} icon={<DatabaseIcon />} title={`${m.server} MCP, read only`} sub={callsWord(m.tools)} />
+          <Row
+            key={`m-${m.server}`}
+            icon={<DatabaseIcon />}
+            title={usedLine(m.server, m.tools.reduce((n, t) => n + t.calls, 0))}
+            sub={m.tools.some((t) => t.calls > 0) ? callsWord(m.tools) : "Its tools were there; Claude didn't need them"}
+          />
         ))}
         {used.claude_md && <Row icon={<PenIcon />} title="CLAUDE.md" sub="Read before the team's rules, which win" />}
         {used.auto_memory && <Row icon={<BookIcon />} title="Auto memory, read only" sub="Never written by the run" />}
@@ -119,7 +125,9 @@ export function SideFromSetup({ used, first }: { used: SetupUsed; first: string 
           ))}
         </ul>
       )}
-      <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted">The cloud and the reviewer don&rsquo;t have these. The pull request says so.</p>
+      <p className="mt-3 border-t border-line pt-3 text-xs text-fg-muted" data-testid="local-side-setup-cloud">
+        {used.mcp.length > 0 ? `The cloud and the reviewer can't call ${first}'s MCP servers or repeat what they returned.` : "The cloud and the reviewer don't have these."} The pull request says so.
+      </p>
     </section>
   );
 }
