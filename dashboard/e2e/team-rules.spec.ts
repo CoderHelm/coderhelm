@@ -4,6 +4,7 @@ import path from "node:path";
 import { openForYou } from "./foryou-data";
 import { mockWideApi } from "./wide-data/index";
 import { RUN_ID } from "./wide-data/ids";
+import { captureArea, prepare, SHOTS_DIR as LANDING } from "./landing-shots-kit";
 
 // Rules people state, kept where they say them: a list pasted into Chat is
 // split into rules, each scoped to the repositories it names, and kept with
@@ -13,6 +14,13 @@ import { RUN_ID } from "./wide-data/ids";
 // sync job and an API). Every API call is answered here.
 
 const SHOTS = process.env.E2E_SHOTS_DIR;
+
+// With LANDING_SHOTS_DIR set, the rules list is also pictured for
+// coderhelm.com (landing-shots-kit.ts): light, at 2x, in the site's font.
+if (LANDING) {
+  test.use({ deviceScaleFactor: 2 });
+  test.beforeEach(({ page }) => prepare(page));
+}
 const iso = new Date().toISOString();
 const ev = (type: string, data: unknown) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -205,6 +213,12 @@ test.describe("Team rules", () => {
     await expect(list).toContainText("sam@example.com from Claude");
     await expect(list.getByRole("link", { name: /lee-park on acme\/api#212/ })).toHaveAttribute("href", "https://github.com/acme/api/pull/212#discussion_r9001");
     await shot(page, "instructions-rules", page.getByTestId("team-rules"));
+    if (LANDING) {
+      const box = page.getByTestId("team-rules");
+      const top = await box.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+      const bottom = await box.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+      await captureArea(page, "team-rules", box, top, bottom, 12);
+    }
 
     // Edit: the words and where it holds.
     const row = list.getByRole("listitem").filter({ hasText: "Never add a dependency" });

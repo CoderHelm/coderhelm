@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useRef, useState } from "react";
-import { WarningIcon } from "@/components/icons";
+import { useRef, useState, type ReactNode } from "react";
+import { Chip, List, ListRow, type MenuAction } from "@/components/list";
 import { focusRing } from "@/components/ui";
-import type { VoyageSummary } from "@/lib/voyages";
-import { GripIcon, HealthPill, StateBar, dayText, voyageHref } from "../parts";
-
-const COLS = "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.9fr)]";
+import { epicMark, epicMeta } from "@/lib/jira-epics";
+import { progressText, rowSentence, voyageStatus } from "@/lib/voyage-list";
+import type { EpicLine, VoyageSummary } from "@/lib/voyages";
+import { GripIcon, StateBar, dayText, voyageHref } from "../parts";
 
 /** Moves `id` to `to` in `ids`. */
 export function moved(ids: string[], id: string, to: number): string[] {
@@ -16,106 +15,77 @@ export function moved(ids: string[], id: string, to: number): string[] {
   return [...rest.slice(0, at), id, ...rest.slice(at)];
 }
 
-function Row({
-  v,
-  rank,
-  reorder,
-  onKeyMove,
-  dragging,
-  over,
-  dragProps,
-}: {
-  v: VoyageSummary;
-  rank?: number;
-  reorder: boolean;
-  onKeyMove: (dir: -1 | 1) => void;
-  dragging: boolean;
-  over: boolean;
-  dragProps: React.LiHTMLAttributes<HTMLLIElement>;
-}) {
-  const href = voyageHref(v.id, v.state);
-  return (
-    <li
-      {...dragProps}
-      data-testid="voyage-row"
-      data-id={v.id}
-      className={`group relative flex min-w-0 items-start gap-3 px-4 py-4 hover:bg-hover ${dragging ? "opacity-50" : ""} ${over ? "shadow-[inset_0_2px_0_var(--ch-accent-solid)]" : ""}`}
-    >
-      {reorder && <span className="mt-0.5 w-5 shrink-0 text-right text-xs font-medium text-fg-muted text-numeric md:hidden">{rank}</span>}
-      {reorder ? (
-        <button
-          type="button"
-          data-testid="voyage-grip"
-          aria-label={`Priority ${rank} of ${v.title}. Arrow up or down to move it.`}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-              e.preventDefault();
-              onKeyMove(e.key === "ArrowUp" ? -1 : 1);
-            }
-          }}
-          className={`relative z-10 -my-1 -ml-2 flex w-7 shrink-0 cursor-grab items-center justify-end gap-0.5 rounded py-1 text-xs font-medium text-fg-muted text-numeric max-md:hidden ${focusRing}`}
-        >
-          <span aria-hidden="true" className="text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
-            <GripIcon size={12} />
-          </span>
-          <span aria-hidden="true">{rank}</span>
-        </button>
-      ) : rank ? (
-        <span className="mt-0.5 w-5 shrink-0 text-right text-xs font-medium text-fg-muted text-numeric">{rank}</span>
-      ) : null}
-      <div className={`grid min-w-0 flex-1 gap-x-8 gap-y-3 ${COLS}`}>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={href} draggable={false} className={`rounded text-sm font-medium text-fg [overflow-wrap:anywhere] hover:underline underline-offset-4 after:absolute after:inset-0 ${focusRing}`}>
-              {v.title}
-            </Link>
-            <HealthPill state={v.state} health={v.health} />
-          </div>
-          <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">
-            {[v.owner_name, v.repos.join(", "), v.tracker_text].filter(Boolean).join(" · ")}
-          </p>
-          {v.needs.length > 0 && (
-            <p className="mt-2 flex items-start gap-1.5 text-xs text-warn" data-testid="voyage-needs">
-              <span aria-hidden="true" className="mt-0.5 inline-flex h-3 w-3 shrink-0 [&_svg]:h-full [&_svg]:w-full"><WarningIcon /></span>
-              <span className="min-w-0 [overflow-wrap:anywhere]">{v.needs.join(" · ")}</span>
-            </p>
-          )}
-          {v.waits_on.map((w) => (
-            <p key={w} className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">{w}</p>
-          ))}
-        </div>
-        <div className="min-w-0 self-center">
-          <StateBar counts={v.counts} total={v.total} />
-          <p className="mt-1.5 text-xs text-fg-muted text-numeric">{v.total ? `${v.merged} of ${v.total} merged` : "No items yet"}</p>
-        </div>
-        <div className="min-w-0 self-center text-sm">
-          <p className="font-medium text-fg">{v.forecast_text}</p>
-          {v.forecast_sub && <p className="text-xs text-fg-muted">{v.forecast_sub}</p>}
-        </div>
-      </div>
-    </li>
+/** The epic's key, to Jira. */
+function EpicKey({ e }: { e: EpicLine }) {
+  return e.url ? (
+    <a href={e.url} target="_blank" rel="noreferrer" data-testid="voyage-epic" className={`relative rounded font-medium text-fg-secondary underline decoration-line-strong underline-offset-4 hover:text-fg ${focusRing}`}>
+      Jira {e.key}
+      <span className="sr-only"> (opens Jira)</span>
+    </a>
+  ) : (
+    <span data-testid="voyage-epic" className="font-medium text-fg-secondary">
+      Jira {e.key}
+    </span>
   );
 }
 
+/** Progress and forecast, under the title: the bar, what is done, and when it is likely to finish. */
+function Progress({ v }: { v: VoyageSummary }) {
+  return (
+    <div className="mt-2 grid min-w-0 items-center gap-x-6 gap-y-1 sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+      <div className="min-w-0">
+        <StateBar counts={v.counts} total={v.total} className="h-1.5" />
+        <p className="mt-1 text-xs text-fg-muted text-numeric" data-testid="voyage-progress">
+          {progressText(v)}
+        </p>
+      </div>
+      <p className="min-w-0 text-xs text-fg-muted" data-testid="voyage-forecast">
+        <span className="font-medium text-fg-secondary">{v.forecast_text}</span>
+        {v.forecast_sub ? ` · ${v.forecast_sub}` : ""}
+      </p>
+    </div>
+  );
+}
+
+function metaOf(v: VoyageSummary): ReactNode[] {
+  const epic = v.epic;
+  const mark = epic ? epicMark(epic) : null;
+  return [
+    v.owner_name || null,
+    v.repos.length ? v.repos.join(", ") : null,
+    epic ? <EpicKey key="epic" e={epic} /> : v.tracker_text || null,
+    epic ? epicMeta(epic).join(" · ") : null,
+    // Only when the sync needs a look: in sync is the normal case.
+    mark && mark.tone !== "accent" ? (
+      <span key="mark" className={mark.tone === "bad" ? "text-bad" : "text-warn"} data-testid="voyage-epic-mark">
+        {mark.text}
+      </span>
+    ) : null,
+  ];
+}
+
 /**
- * The voyages in priority order. When the person may reorder, a row drags
- * to a new place (or its number takes the arrow keys), and a higher voyage
- * gets free slots first.
+ * The voyages, a row each, in the shared list look. On Active the order is
+ * priority: when the person may reorder, a row drags to a new place (or its
+ * number takes the arrow keys), and a higher voyage gets free slots first.
  */
 export function VoyageRows({
   voyages,
   ranked,
   canReorder,
   onReorder,
+  rowMenu,
 }: {
   voyages: VoyageSummary[];
   ranked: boolean;
   canReorder: boolean;
   onReorder: (order: string[], moved: VoyageSummary, to: number) => void;
+  /** The row's "⋯" menu (reassign, Run on). */
+  rowMenu?: (v: VoyageSummary) => MenuAction[];
 }) {
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
-  const grips = useRef<HTMLUListElement | null>(null);
+  const box = useRef<HTMLUListElement | null>(null);
   const ids = voyages.map((v) => v.id);
   const reorder = ranked && canReorder && voyages.length > 1;
 
@@ -125,31 +95,60 @@ export function VoyageRows({
     const v = voyages.find((x) => x.id === id)!;
     onReorder(next, v, next.indexOf(id));
     // Keep the keyboard on the row that moved.
-    requestAnimationFrame(() => grips.current?.querySelector<HTMLButtonElement>(`[data-id="${id}"] [data-testid="voyage-grip"]`)?.focus());
+    requestAnimationFrame(() => box.current?.querySelector<HTMLButtonElement>(`[data-id="${id}"] [data-testid="voyage-grip"]`)?.focus());
   };
 
   return (
-    <div>
-      <div className="hidden px-4 pb-2 text-xs text-fg-muted lg:flex lg:gap-3" aria-hidden="true">
-        {ranked && <span className="w-5" />}
-        <div className={`grid flex-1 gap-x-8 ${COLS}`}>
-          <span>Voyage</span>
-          <span>Progress</span>
-          <span>Forecast</span>
-        </div>
-      </div>
-      <ul ref={grips} className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="voyage-rows">
-        {voyages.map((v, i) => (
-          <Row
+    <List label="Voyages" listRef={box} listProps={{ "data-testid": "voyage-rows" }}>
+      {voyages.map((v, i) => {
+        const status = voyageStatus(v);
+        const rank = i + 1;
+        const leading = reorder ? (
+          <button
+            type="button"
+            data-testid="voyage-grip"
+            aria-label={`Priority ${rank} of ${v.title}. Arrow up or down to move it.`}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                e.preventDefault();
+                move(v.id, i + (e.key === "ArrowUp" ? -1 : 1));
+              }
+            }}
+            className={`group/grip -my-0.5 flex w-8 cursor-grab items-center justify-end gap-0.5 rounded text-xs font-medium text-fg-muted text-numeric ${focusRing}`}
+          >
+            <span aria-hidden="true" className="text-fg-subtle opacity-40 group-hover/grip:opacity-100">
+              <GripIcon size={12} />
+            </span>
+            <span aria-hidden="true">{rank}</span>
+          </button>
+        ) : ranked ? (
+          <span className="inline-block w-8 text-right text-xs font-medium text-fg-muted text-numeric">{rank}</span>
+        ) : undefined;
+        const menu = rowMenu?.(v);
+        return (
+          <ListRow
             key={v.id}
-            v={v}
-            rank={ranked ? i + 1 : undefined}
-            reorder={reorder}
-            onKeyMove={(dir) => move(v.id, i + dir)}
-            dragging={drag === v.id}
-            over={over === v.id && drag !== v.id}
-            dragProps={
-              reorder
+            testId="voyage-row"
+            data={{ id: v.id, state: v.state }}
+            status={{ tone: status.tone, live: status.live }}
+            leading={leading}
+            title={v.title}
+            titleText={v.title}
+            href={voyageHref(v.id, v.state)}
+            meta={metaOf(v)}
+            summary={v.needs.length ? <span data-testid="voyage-needs">{v.needs.join(" · ")}</span> : v.paused_note || undefined}
+            summaryTone={v.needs.length ? "waiting" : undefined}
+            chips={
+              <span data-testid="voyage-health">
+                <Chip tone={status.tone}>{status.label}</Chip>
+              </span>
+            }
+            menu={menu && menu.length ? menu : undefined}
+            menuLabel={`Actions for ${v.title}`}
+            className={`${drag === v.id ? "opacity-50" : ""} ${over === v.id && drag !== v.id ? "shadow-[inset_0_2px_0_var(--ch-accent-solid)]" : ""}`}
+            rowProps={{
+              "aria-label": rowSentence(v.title, v),
+              ...(reorder
                 ? {
                     draggable: true,
                     onDragStart: (e) => {
@@ -174,34 +173,40 @@ export function VoyageRows({
                       setOver(null);
                     },
                   }
-                : {}
-            }
-          />
-        ))}
-      </ul>
-    </div>
+                : {}),
+            }}
+          >
+            {v.waits_on.map((w) => (
+              <p key={w} className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">
+                {w}
+              </p>
+            ))}
+            <Progress v={v} />
+          </ListRow>
+        );
+      })}
+    </List>
   );
 }
 
 /** Finished voyages: what they took against what was forecast. */
 export function DoneRecently({ voyages }: { voyages: VoyageSummary[] }) {
   return (
-    <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="done-recently">
+    <List label="Done recently" listProps={{ "data-testid": "done-recently" }}>
       {voyages.map((v) => {
         const [what, ...how] = (v.done_note ?? "").split(" · ");
-        const note = [v.done_at ? `Done ${dayText(v.done_at)}` : "", ...how].filter(Boolean).join(" · ");
         return (
-          <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <div className="min-w-0">
-              <Link href={voyageHref(v.id, v.state)} className={`rounded text-sm font-medium text-fg [overflow-wrap:anywhere] hover:underline underline-offset-4 ${focusRing}`}>
-                {v.title}
-              </Link>
-              <p className="text-xs text-fg-muted">{[v.owner_name, v.repos.join(", "), what].filter(Boolean).join(" · ")}</p>
-            </div>
-            {note && <span className="text-xs text-fg-muted">{note}</span>}
-          </li>
+          <ListRow
+            key={v.id}
+            testId="done-row"
+            status={{ tone: "merged" }}
+            title={v.title}
+            href={voyageHref(v.id, v.state)}
+            meta={[v.owner_name || null, v.repos.join(", ") || null, what || null, ...how]}
+            chips={v.done_at ? <span className="text-xs text-fg-muted">Done {dayText(v.done_at)}</span> : undefined}
+          />
         );
       })}
-    </ul>
+    </List>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ChatMarkdown } from "@/components/chat-markdown";
@@ -234,27 +234,59 @@ function SourceCard({ doc }: { doc: SourceDoc }) {
 }
 
 /**
+ * Which citation's card is open, page wide: one at a time. Opening a number
+ * closes the card that was up, at once, so two cards never show together.
+ */
+let openCite: string | null = null;
+const citeListeners = new Set<() => void>();
+const setOpenCite = (id: string | null) => {
+  if (openCite === id) return;
+  openCite = id;
+  citeListeners.forEach((l) => l());
+};
+const subscribeCite = (l: () => void) => {
+  citeListeners.add(l);
+  return () => citeListeners.delete(l);
+};
+
+/**
  * A citation in the text: a small number. Hover shows the source card (on a
- * mouse); a tap or click toggles it (everywhere); Escape closes it.
+ * mouse); a tap or click toggles it (everywhere); Escape closes it. A click or
+ * Escape cancels a hover still waiting, so a card closed by hand stays closed.
  */
 function CiteMarker({ doc }: { doc: SourceDoc }) {
-  const [open, setOpen] = useState(false);
+  const id = useId();
+  const open = useSyncExternalStore(subscribeCite, () => openCite === id, () => false);
+  const setOpen = (on: boolean) => {
+    if (on) setOpenCite(id);
+    else if (openCite === id) setOpenCite(null);
+  };
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      if (openCite === id) setOpenCite(null);
+    },
+    [id],
+  );
   const hover = (on: boolean) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setOpen(on), on ? 120 : 180);
   };
+  const now = (on: boolean) => {
+    clearTimeout(timer.current);
+    setOpen(on);
+  };
   const fine = () => typeof window !== "undefined" && window.matchMedia?.("(hover: hover)").matches;
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={now}>
       <PopoverAnchor asChild>
         <button
           type="button"
           data-testid="cite-marker"
           aria-label={`Source ${doc.n}: ${doc.parts[0].title}`}
           aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => now(!open)}
           onMouseEnter={() => fine() && hover(true)}
           onMouseLeave={() => fine() && hover(false)}
           className={`relative -top-[0.35em] mx-0.5 inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-sm px-1 align-baseline text-xs font-semibold tabular-nums leading-none transition-colors motion-reduce:transition-none ${open ? "bg-inverse text-fg-inverse" : "bg-control text-fg-secondary hover:bg-control-hover hover:text-fg"} ${focusRing}`}

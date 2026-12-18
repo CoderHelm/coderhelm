@@ -1167,6 +1167,38 @@ export interface StateCounts {
   waiting: number;
 }
 
+/** Bringing the team's open Jira epics into Voyages, as the Voyages page and the API show it. */
+export interface EpicDiscovery {
+  /** Open epics found at the last read. */
+  found?: number;
+  /** The projects read. */
+  projects?: string[];
+  /** When the epics were last read whole (RFC 3339). */
+  read_at?: string;
+  /** `none` (Jira isn't connected through the CoderHelm app), `off` (an admin turned it off), `no_projects`, `reading` (the first read, or more epics still to bring in), `ready` or `failing`. */
+  state: string;
+  /** What the page says, in words ("Reading your Jira epics", or why the last read failed). */
+  text?: string;
+}
+
+/** The Jira epic a voyage in the list is synced with. */
+export interface EpicLine {
+  /** Its child issues at the last read (sub-tasks not counted). */
+  children: number;
+  /** CoderHelm brought the voyage in from the epic (the team's "Bring Jira epics into Voyages"); nothing runs until someone starts it. */
+  from_jira: boolean;
+  /** The epic's key. */
+  key: string;
+  /** When it was last read whole (RFC 3339), empty before the first read. */
+  last_synced_at?: string;
+  /** Its status in Jira at the last read ("In Progress"). */
+  status?: string;
+  /** The sync's state: `in_sync`, `conflict`, `failing` or `off`. */
+  sync: string;
+  /** Its address in Jira. */
+  url: string;
+}
+
 /** Switch the tracker. Nothing is deleted. */
 export interface EpicSync {
   /** `link` (sync with `epic`: its child issues join as items), `unlink` (stop syncing; both sides keep what they have), `sync_now` (read the epic and every child now), or `keep` (settle `conflict` with `keep`). */
@@ -1329,6 +1361,8 @@ export interface Voyage {
   done_at?: string;
   /** Forecast. */
   forecast?: Forecast;
+  /** The Jira epic CoderHelm brought this voyage in from (the team's "Bring Jira epics into Voyages"), kept after an unlink so the epic never comes back as a second voyage. Empty for a voyage a person started. */
+  from_jira_epic?: string;
   /** The goal, one or two sentences. */
   goal?: string;
   /** Health. */
@@ -1402,18 +1436,36 @@ export interface Voyage {
   viewer?: string;
 }
 
-/** The voyages list. */
+/** The voyages list: one page of a tab. */
 export interface VoyageList {
   /** Whether the caller may reorder voyages and turn on auto-run. */
   can_reorder: boolean;
-  /** Capacity. */
-  capacity: CapacityTile[];
-  /** Counts. */
+  /** Who has room this week, only with `capacity=true` (`GET /api/voyages/capacity` reads it on its own). */
+  capacity?: CapacityTile[];
+  /** How many voyages each tab has (all of them, not this page). */
   counts: ListCounts;
-  /** Done in the last 30 days. */
+  /** Done in the last 30 days (Active, first page, no search only). */
   done_recently: VoyageSummary[];
-  /** In priority order. */
+  /** Bringing the team's open Jira epics into Voyages: whether it is on, reading, done or failing, and why. */
+  jira_epics?: EpicDiscovery;
+  /** Pass as `cursor` for the next page; missing on the last one. With a search a page can come back short (or empty) and still have more. */
+  next_cursor?: string;
+  /** One page of the tab, in its order: priority on Active and Planning, the newest first on Done and Archived. */
   voyages: VoyageSummary[];
+}
+
+/** Who has room this week. */
+export interface CapacityList {
+  /** The cloud, each laptop, people and tokens. */
+  capacity: CapacityTile[];
+}
+
+/** One page of a voyage's items. */
+export interface ItemPage {
+  /** In the order they are stored (by id); the voyage page sorts them. */
+  items: Item[];
+  /** Pass as `cursor` for the next page; missing on the last one. */
+  next_cursor?: string;
 }
 
 /** A voyage's state. */
@@ -1435,6 +1487,10 @@ export interface VoyageSummary {
   done_at?: string;
   /** Done: "6 items, 1 re-split, 0 reverted" and "2 days later than first forecast". */
   done_note?: string;
+  /** Of `merged`: items done with no CoderHelm run or pull request (done in Jira, before or beside CoderHelm). */
+  done_outside?: number;
+  /** The Jira epic the voyage is synced with, when it is. */
+  epic?: EpicLine;
   /** "8 in 10 by Wed 30 Dec", "Target was Thu 31 Dec". */
   forecast_sub: string;
   /** "Likely Tue 22 Dec" or "Not started". */
@@ -1457,6 +1513,8 @@ export interface VoyageSummary {
   priority: number;
   /** Repos. */
   repos: string[];
+  /** CoderHelm started the voyage (it left Planning at least once). */
+  started?: boolean;
   /** State. */
   state: VoyageState;
   /** Title. */
@@ -1518,8 +1576,14 @@ export const voyagesApi = {
   turnPlanIntoVoyage: (planId: string, body: FromPlan) =>
     request<Voyage>(`/api/plans/${encodeURIComponent(planId)}/voyage`, { method: "POST", body: JSON.stringify(body) }),
   /** List voyages */
-  listVoyages: (query: { tab?: string } = {}) =>
-    request<VoyageList>(`/api/voyages${queryString(query)}`),
+  listVoyages: (query: { tab?: string; cursor?: string; limit?: string; q?: string } = {}, init?: RequestInit) =>
+    request<VoyageList>(`/api/voyages${queryString(query)}`, init),
+  /** Voyage capacity */
+  voyageCapacity: () =>
+    request<CapacityList>(`/api/voyages/capacity`),
+  /** List a voyage's items */
+  listVoyageItems: (voyageId: string, query: { cursor?: string; limit?: string } = {}) =>
+    request<ItemPage>(`/api/voyages/${encodeURIComponent(voyageId)}/items${queryString(query)}`),
   /** Start a voyage */
   createVoyage: (body: NewVoyage) =>
     request<Voyage>(`/api/voyages`, { method: "POST", body: JSON.stringify(body) }),
@@ -1613,6 +1677,9 @@ export const voyagesApi = {
   /** Say a file finished uploading */
   voyageSourceUploaded: (voyageId: string, sourceId: string) =>
     request<Source>(`/api/voyages/${encodeURIComponent(voyageId)}/sources/${encodeURIComponent(sourceId)}/uploaded`, { method: "POST" }),
+  /** Start a voyage */
+  startVoyage: (voyageId: string, body: Note) =>
+    request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/start`, { method: "POST", body: JSON.stringify(body) }),
   /** Start the next ready item (auto-run off) */
   startNextVoyageItem: (voyageId: string, body: Note) =>
     request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/start-next`, { method: "POST", body: JSON.stringify(body) }),

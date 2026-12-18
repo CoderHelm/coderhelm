@@ -9,7 +9,17 @@ A **voyage** is one outcome too big for one run: a feature across two repositori
 
 The examples on this page use a made up team, acme, with the repositories `acme/web` and `acme/api`, the Jira project `ACME`, and Dana Ortiz and Sam Lee as the people on it.
 
-![The Voyages list for team acme: what the cloud, each laptop and each person is doing, and each voyage with its progress, its forecast and what needs someone](/images/voyages/portfolio.png)
+![The Voyages list for team acme: what the cloud, each laptop and each person is doing, and each voyage with its status, progress, forecast and what needs someone](/images/voyages/portfolio.png)
+
+## The list
+
+The Voyages page lists every voyage on four tabs, **Active**, **Planning**, **Done** and **Archived**, each with how many it holds. Active is in priority order: drag a row, or use the arrow keys on its number, and a higher voyage gets free slots first. Done and Archived show the newest first.
+
+- **One status a row**: **On track**, **At risk** or **Paused** while it runs; **Breakdown to review** for a breakdown CoderHelm wrote; **Not started in CoderHelm** for a voyage brought in from a Jira epic that nobody started yet.
+- **Progress says who did the work.** An item done in Jira without a CoderHelm run reads as done in Jira: an epic that came in with 8 of its 11 issues already done reads **8 of 11 done in Jira, 3 left**. Once it runs, the line says how many CoderHelm merged and how many were done in Jira.
+- **A forecast once it starts.** Before then there is nothing to forecast, and the row says so.
+- **Search** looks at titles on the tab you're on, across every voyage, not just the ones on screen.
+- **Big teams**: the list comes 25 voyages at a time, with **Load more** for the next ones, so a team with thousands of voyages opens as fast as one with ten.
 
 ## Start from an idea, files, links or tickets
 
@@ -78,6 +88,20 @@ Before you create, a dry run checks your Jira and GitHub rights and CoderHelm's,
 You can switch later, from the voyage's settings, without deleting anything. Moving to Jira or GitHub makes tickets for the open items. Moving back to CoderHelm only stops syncing and leaves the tickets where they are, with a comment. Each switch is written to the decisions log.
 
 When Jira and CoderHelm both change an item, Jira keeps the status, assignee and sprint, and CoderHelm keeps the checks, the order and where it runs. A description edited on both sides asks you which to keep, in For you.
+
+## Your Jira epics, already there
+
+With Jira connected through the CoderHelm app, each open epic in the projects that are on under **Settings**, **Integrations**, **Jira** (and the default project) comes in as a voyage, synced with its epic as below. Its issues are the items and nothing runs until someone presses **Start voyage**.
+
+- **The first read** starts when you open Voyages after connecting Jira. Until it finishes the page says **Reading your Jira epics** instead of offering to start your first voyage, then it opens on **Planning** with a row for each epic: its key, status in Jira, how many issues it has, what Jira already did, and when it was last read. A clash or a failing sync is marked on the row.
+- **New epics** come in as soon as they're made in Jira, and every 15 minutes in case an event didn't arrive. A big backlog comes in 25 epics at a time, oldest first, and the page says it's still reading until all are in.
+- **One epic, one voyage, once.** An epic that already has a voyage (in any state, archived ones too) isn't brought in again, and neither is one whose voyage you stopped syncing.
+- **Closed epics** aren't brought in. An epic closed after it came in follows the sync below: the row shows its status, and nothing is deleted.
+- **Open one** to see its issues in order, with the **Jira** card. **Start voyage** runs it from then on, like any voyage; until then it costs nothing.
+- **A read that fails** changes nothing, and the page says why above the list (Jira asking CoderHelm to slow down, an older app on your site).
+- **To turn it off**, an admin turns off **Bring Jira epics into Voyages** under **Settings**, **Integrations**, **Jira**. It brings in nothing more and removes nothing.
+
+![Voyages with Jira epics brought in, each not started in CoderHelm, with its key, status, issues, what Jira already did and when it was last read](/images/voyages/jira-epics.png)
 
 ## Synced with a Jira epic
 

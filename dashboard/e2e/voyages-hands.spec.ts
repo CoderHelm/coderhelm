@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { VOYAGE_ID, mockVoyage, type VoyageDb } from "./voyages-page-data";
+import { PEOPLE, VOYAGE_ID, mockVoyage, voyage, type VoyageDb } from "./voyages-page-data";
+import { mockVoyages } from "./voyages-data";
 import { mockMySettings, mockRunOn } from "./run-on-mock";
 
 // Who answers for a voyage and where its items run, from the voyage page:
@@ -173,4 +174,44 @@ test("Run on for one item, over the voyage's choice, and back", async ({ page })
 test("a finished voyage offers no owner, items or Run on changes", async ({ page }) => {
   await open(page, "done");
   await expect(page.getByRole("button", { name: "More: owner, items, Run on" })).toHaveCount(0);
+});
+
+test("a list row's menu changes the owner and opens Run on, without leaving the list", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockVoyages(page);
+  await mockRunOn(page);
+  await page.goto("/voyages");
+  const row = page.getByTestId("voyage-row").first();
+  await expect(row).toBeVisible();
+  const id = (await row.getAttribute("data-id"))!;
+  // The voyage the dialogs read and change (registered last, so it answers first).
+  const owners: unknown[] = [];
+  const one = voyage({ id, owner: "u_dana", owner_name: "Dana Ortiz" });
+  await page.route((u) => u.pathname === "/api/voyages/people", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PEOPLE) }));
+  await page.route(
+    (u) => u.pathname.startsWith(`/api/voyages/${id}`),
+    (r) => {
+      const u = new URL(r.request().url());
+      if (u.pathname.endsWith("/owner")) {
+        owners.push(r.request().postDataJSON());
+        return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...one, owner: "u_sam", owner_name: "Sam Lee" }) });
+      }
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(one) });
+    },
+  );
+  await row.getByRole("button", { name: /^Actions for / }).click();
+  await expect(page.getByRole("menuitem", { name: /Give items to someone/ })).toBeVisible();
+  await page.getByRole("menuitem", { name: /Change owner/ }).click();
+  const dialog = page.getByTestId("owner-dialog");
+  await dialog.locator('[data-person="u_sam"]').click();
+  await shot(page, "voyage-list-row-owner");
+  await dialog.getByTestId("owner-submit").click();
+  await expect(dialog).toHaveCount(0);
+  expect(owners).toEqual([{ to: "u_sam" }]);
+  await expect(page.getByTestId("voyages-page")).toBeVisible();
+
+  await row.getByRole("button", { name: /^Actions for / }).click();
+  await page.getByRole("menuitem", { name: /Run on/ }).click();
+  await expect(page.getByTestId("run-on-dialog")).toContainText("Run on for this voyage");
+  await shot(page, "voyage-list-row-run-on");
 });

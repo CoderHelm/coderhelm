@@ -1,7 +1,9 @@
 ---
 title: Quickstart
-description: From a new account to your first CoderHelm pull request in about ten minutes.
+description: Set CoderHelm up for your team, from a new account to your first pull request in about ten minutes.
 ---
+
+CoderHelm makes your engineering team faster together: everyone's work, and everyone's Claude, draws on the same [memories](/concepts/memories), [team rules](/concepts/agents#rules-your-team-states), knowledge and tools. Your team chooses the work, approves it and owns the merge.
 
 This page takes you from a new account to a pull request that CoderHelm opened for you. You need admin rights on a GitHub organization (or your own account) and an Anthropic API key.
 
@@ -25,8 +27,11 @@ On the same page you choose the model for each part of a run:
 
 | Part | What it does | Recommended |
 | --- | --- | --- |
-| Planning & reviews | Triage, the plan, the self-review and the PR reviewer | Claude Sonnet 5.5 |
+| Planning | Reading the ticket and the code, and writing the plan, in CoderHelm's cloud and on your team's machines | Claude Opus 5.5 |
 | Writing code | Writing and fixing the change | Claude Opus 5.5 |
+| Simple tickets & light steps | The code for simple tickets, summaries, formatting and other light steps | Claude Sonnet 5.5 |
+
+The planning model is its own setting, so a team can plan on one model (Claude Fable 5.1, say) and write code on another. Until you pick one it is the best model your key can use. CoderHelm never moves a plan to a lighter model to save tokens; if your key can't use the one you picked, the run plans on the next best one and its page says why. The run page shows which model planned and which coded each run.
 
 Changes apply from the next run.
 
@@ -76,5 +81,7 @@ Open **Runs** in the dashboard. The run moves through Triage, Plan, Build, Test,
 - Turn on [security fixes](/getting-started/security-fixes) for the advisories your code reaches, [infrastructure vulnerabilities](/getting-started/infrastructure-vulnerabilities) for what you run on AWS, and [stale pull requests](/getting-started/stale-pull-requests) to close the ones nobody is working on.
 - Add a [knowledge base](/concepts/knowledge) so Chat and the agents can search your specs and runbooks.
 - [Run on your machine](/run-on-your-machine): your tickets, coded by your own Claude Code on your own laptop, set up with `curl -fsSL https://coderhelm.com/install | sh`. CoderHelm still plans each ticket, checks the work again and opens the pull request.
-- Use [Plans](/getting-started/plans) to split a bigger change into tickets, or a [voyage](/getting-started/voyages) to hand CoderHelm a whole project from an idea, a spec or tickets.
+- Use [Plans](/getting-started/plans) to split a bigger change into tickets, or a [voyage](/getting-started/voyages) to hand CoderHelm a whole project from an idea, a spec, tickets or a Jira epic.
+- Add the team's [MCP server and Claude Code plugin](/mcp) so everyone's own Claude reads the same memories, rules, knowledge and code map, and can start and follow CoderHelm's work.
+- Connect an [AWS account](/concepts/aws-accounts) read only, so runs can read logs, alarms and metrics, and errors in your logs become suggested fixes.
 - Set [token limits](/concepts/token-limits) so a busy month cannot surprise you.
