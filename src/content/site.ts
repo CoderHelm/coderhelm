@@ -215,9 +215,44 @@ const home: Page = {
           type: "cards",
           items: [
             { title: "Tickets to pull requests", text: "Assign a GitHub issue or Jira ticket and it opens a pull request, fixes its failing checks and answers review comments until a person merges it.", href: "/pull-requests/", shot: "homeRun" },
-            { title: "Code review", text: "It reviews any pull request your team labels, not only its own. It blocks only for a real problem it can show: a bug with an input that breaks it, a security issue, a failing check the change caused or a risk of data loss. Everything else is a note.", href: "/reviewer/", shot: "homeReview" },
             { title: "Alerts and security fixes", text: "A production alarm becomes a read of the likely cause and a fix pull request that a person approves, and vulnerable packages your code actually calls get fix pull requests too.", href: "/alerts/", shot: "homeAlert" },
             { title: "Releases", text: "After merges it tags the release and writes notes your team can read, in the GitHub release, Confluence or email.", href: "/maintenance/", shot: "homeRelease" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "code-review",
+      heading: "Code review that reads the whole change",
+      blocks: [
+        {
+          type: "p",
+          text: "Label any pull request, a person's, a bot's or CoderHelm's own, and it reviews the whole change with the code around it. It holds the merge only for a problem it can show, and everything else is a suggestion.",
+        },
+        {
+          type: "list",
+          items: [
+            "Before it starts, it knows what the change reaches: the files it touches and their callers from the code graph, the callers in your team's other repositories from the App map, and the contracts other repositories use.",
+            "It judges the whole pull request, every file and commit, not line by line. As it reads, it searches for the callers of what changed, reads the git history and blame, and reads your checks, telling failures the change caused from ones the base branch already has.",
+            "A second, stricter pass checks the findings again and drops the ones it can't back up.",
+            "It blocks only for a concrete bug with an input that breaks it, a security problem, a failing check the change caused or a risk of data loss. A missing test holds the merge only if your team turns on Require tests.",
+            "One thread per issue: a finding raised before updates its own thread instead of starting a new one. A person's reply settles a finding, and when a reply shows the review was wrong, it keeps a lesson for later reviews.",
+            "Each push gets the whole pull request reviewed again, with the reviewer pointed at what changed since its last review. A pull request that hasn't changed gets no new review unless someone asks for one.",
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "More about code review", href: "/reviewer/" },
+            { label: "Read the docs", href: `${SITE.docsUrl}/getting-started/reviewer/` },
+          ],
+        },
+        {
+          type: "cards",
+          items: [
+            { title: "A review on its own page", text: "The CoderHelm review check on the pull request links to its page: the verdict in one line, what holds the merge with the file, the line, what goes wrong and how to fix it, and the review on GitHub one click away.", href: `${SITE.docsUrl}/getting-started/reviewer/#follow-a-review-while-it-runs`, shot: "homeReviewSession" },
+            { title: "Every step it took", text: "The searches it ran, the files and history it read, what it was checking and how many findings the second pass dropped, live while it runs.", href: `${SITE.docsUrl}/getting-started/reviewer/#follow-a-review-while-it-runs`, shot: "homeReviewSteps" },
+            { title: "What the pull request changes", text: "One sentence on what the pull request does, its main changes and a line for every changed file, at the top of the review on GitHub too.", href: `${SITE.docsUrl}/getting-started/reviewer/#what-a-review-looks-like`, shot: "homeReviewOverview" },
           ],
         },
       ],
@@ -703,14 +738,17 @@ const reviewer: Page = {
         {
           type: "list",
           items: [
-            "Context beyond the diff: a code graph of definitions and callers shows what a change reaches",
+            "Context beyond the diff: the callers of what changed from a code graph, callers in your team's other repositories from the App map, and the contracts other repositories use",
+            "The whole pull request judged as one change, every file and commit, with the callers it searched for, the git history and blame it read and the checks on the pull request",
+            "A second, stricter pass that drops findings it can't back up",
             "Comments on the exact lines, with GitHub suggestions you can apply",
             "A risk level of low, medium or high; migrations, auth, secrets and payments always rate high",
-            "Changes are requested only for a named correctness, security or data loss problem, with where it is and the evidence; everything else is a note on the approval",
+            "Changes are requested only for a bug with an input that breaks it, a security problem, a failing check the change caused or a risk of data loss, with where it is and the evidence; everything else is a note on the approval",
             "Each rule, built in or stated by your team, speaks only to a change in its scope: the review decides that first, and a rule never blocks a change it isn't about",
             "CI read the way GitHub shows it: check runs and commit statuses, so CI outside GitHub Actions counts",
             "GitHub Code Quality findings already open on the changed files are never reported twice, and a change that fixes them says so",
-            "A new review on every push, and its own comments resolved once they are fixed",
+            "A new review of the whole pull request on every push, pointed at what changed since the last one, and its own comments resolved once they are fixed; a commit it already reviewed gets no new review unless someone asks",
+            "One thread per issue across reviews, and a person's reply settles a finding",
             "Edit the description to answer a review and it reviews the same commit again",
             "Answers in the thread: `@coderhelm` with a question, `@coderhelm re-review`, or the Re-request review button",
             "A CoderHelm review check on the commit from the moment a review is scheduled, naming what holds the merge and linking to a page that follows the review step by step",

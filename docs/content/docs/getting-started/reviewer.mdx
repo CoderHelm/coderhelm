@@ -9,6 +9,20 @@ The reviewer reviews pull requests written by people (and by CoderHelm). It post
 
 The review opens with a **PR Overview**: one sentence on what the pull request does, a short **Changes** list, and a **Reviewed Changes** table with one line per changed file. When more than 15 files changed, the table is folded so the review stays short. The verdict and the findings follow, and each finding is also a comment on the line it is about.
 
+## How it reads a pull request
+
+The reviewer judges the whole pull request as one change: every file and every commit, against its title, description and ticket, not one line or one file at a time. A large pull request is read in parts that fit the time a review has, and the parts end in one review with one verdict.
+
+Before the review starts, it is given what the change reaches:
+
+- **Callers from the code graph.** The files that import or use what the changed files define, once the repository is indexed, which happens when it is turned on or first worked on.
+- **Callers in your team's other repositories.** For each endpoint the change touches, the [App map](/concepts/app-map) names the code in your other repositories that calls it, with the file and line. A missing or out of date map is skipped.
+- **Contracts other repositories use.** CoderHelm keeps an index of what each repository offers and uses: HTTP endpoints, GraphQL fields, events and queues, packages, and environment variables. The review is told about every contract the change touches that another repository uses, and every one it removes that another repository still uses.
+
+While it reads, it looks further on its own: it searches the code for the callers of what changed (across your organization's repositories when the change touches something they share), reads the git history and blame, and reads the checks on the pull request with the errors of failing tests, comparing them with the base branch, so a failure that is already on the base branch is not blamed on the change.
+
+Then a second, stricter pass reads the change again with every finding the review drafted, and drops the ones it can't back up. The session shows how many it kept and dropped.
+
 ## When it requests changes
 
 It requests changes for four reasons, and only these:
@@ -79,6 +93,10 @@ A finding is the same finding when it is in the same file, of the same kind and 
 - When the code is fixed, the thread is resolved.
 
 A person's answer under a finding settles it when the reason holds on the diff and the tests, and instructions people write on the pull request ("leave this code", "narrowed", "no more tests") hold for every later review.
+
+## Reviews after a push
+
+Each new push gets a review of the whole pull request again, not only of the new commits. The reviewer is told what it decided last time and which files changed since, so it looks there first, and it still judges the whole change. A commit that was already reviewed gets no new review from a push, a label or being marked ready; it keeps the verdict it has. A push that only brings in the base branch, by a merge or a rebase, changes nothing in the pull request's own change and keeps the verdict too, and so does a push after an approval that changes only docs, comments or whitespace. A person can always ask for a new review with `@coderhelm re-review` or GitHub's **Re-request review** button.
 
 ## Turn it on
 

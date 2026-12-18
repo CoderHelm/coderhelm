@@ -115,17 +115,21 @@ function Platform() {
       <div className={`${wrap} py-20 lg:py-28`}>
         <H2 s={s} />
         <ul className="mt-12 grid gap-x-10 gap-y-14 md:grid-cols-2 lg:gap-x-12 lg:gap-y-16">
-          {parts.map((p) => (
-            <li key={p.title} className="flex min-w-0 flex-col">
+          {parts.map((p, i) => {
+            // With an odd count the first part takes the full width, so no row is left half empty.
+            const wide = parts.length % 2 === 1 && i === 0;
+            return (
+            <li key={p.title} className={`flex min-w-0 flex-col ${wide ? "md:col-span-2" : ""}`}>
               {p.shot && (
-                <ShotFrame id={p.shot} sizes="(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)" />
+                <ShotFrame id={p.shot} sizes={wide ? "(min-width: 1152px) 1104px, calc(100vw - 2rem)" : "(min-width: 1152px) 540px, (min-width: 768px) 46vw, calc(100vw - 2rem)"} />
               )}
               <PartTitle title={p.title} href={p.href} />
               <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-text-secondary">
                 <Inline text={p.text} />
               </p>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </div>
     </section>
@@ -501,6 +505,7 @@ export default function Home() {
       <OnYourMachine />
       <Platform />
       <HowItWorks />
+      <ShotSection id="code-review" />
       <ShotSection id="pull-requests" />
       <ShotSection id="navigator" />
       <ShotSection id="voyages" />
