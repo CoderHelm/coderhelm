@@ -50,8 +50,11 @@ function Progress({ v }: { v: VoyageSummary }) {
 function metaOf(v: VoyageSummary): ReactNode[] {
   const epic = v.epic;
   const mark = epic ? epicMark(epic) : null;
+  // A voyage brought in from Jira has no owner until someone starts it;
+  // whoever presses Start owns it.
+  const owner = v.owner_name || (epic?.from_jira && !v.started ? <span key="owner" data-testid="voyage-no-owner">No owner until someone starts it</span> : null);
   return [
-    v.owner_name || null,
+    owner,
     v.repos.length ? v.repos.join(", ") : null,
     epic ? <EpicKey key="epic" e={epic} /> : v.tracker_text || null,
     epic ? epicMeta(epic).join(" · ") : null,
