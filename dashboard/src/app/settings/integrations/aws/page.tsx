@@ -26,6 +26,7 @@ import { Code, SaveBar, SettingsRow, Switch, useDirtyForm, type DirtyForm } from
 import { Chip, MoreMenu } from "@/components/list";
 import { securityEmail } from "@/lib/runtime-config";
 import { InfraReadsHelp } from "@/components/infra-reads";
+import { awsAccessHref } from "@/lib/links";
 import { PermissionsOverview, PermissionsPanel, useAwsPermissions, type AwsPermissionsApi } from "@/components/aws-permissions";
 
 export default function AwsPageGuarded() {
@@ -284,6 +285,17 @@ function sameAccountField(a: unknown, b: unknown): boolean {
 
 type TestResult = { ok: boolean; message: string; at: string };
 
+/** One line on what the account's AWS access page holds. */
+function accessHelp(a: AwsAccountAbilities | null): string {
+  const x = a?.access;
+  const n = (x?.scopes.length ?? 0) + (x?.added ?? 0) + (x?.buckets ?? 0);
+  if (!x || n === 0) return "Read-only scopes in plain words (API Gateway, Security Hub, Lambda, IAM and more), or any read action you add. None chosen yet.";
+  const parts = [`${x.scopes.length} ${x.scopes.length === 1 ? "scope" : "scopes"}`];
+  if (x.added) parts.push(`${x.added} added ${x.added === 1 ? "statement" : "statements"}`);
+  if (x.buckets) parts.push(`${x.buckets} named ${x.buckets === 1 ? "bucket" : "buckets"}`);
+  return `${parts.join(", ")}, read-only, on ${x.role}.`;
+}
+
 function AccountSettings({
   connection: c,
   canEdit,
@@ -471,6 +483,19 @@ function AccountSettings({
               <p id={ids.inputId} className="wrap-anywhere text-sm text-fg">{c.role_arn}</p>
             )
           }
+        />
+        <SettingsRow
+          label="AWS access"
+          layout="stacked"
+          help={accessHelp(a)}
+          control={() => (
+            <div className="flex min-w-0 flex-wrap items-center gap-3" data-testid={`aws-access-row-${account}`}>
+              <Link href={awsAccessHref(account)} className={buttonClass("secondary", "sm")}>
+                {canEdit ? "Choose what CoderHelm may read" : "See what CoderHelm may read"}
+              </Link>
+              {a?.access?.pending && <span className="text-sm text-warn">An update is waiting for an AWS admin</span>}
+            </div>
+          )}
         />
         <SettingsRow
           label="Region"

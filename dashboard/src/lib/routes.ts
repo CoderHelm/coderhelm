@@ -150,6 +150,7 @@ export const ROUTES: Record<string, RouteInfo> = {
   "/settings/webhooks": { label: "Webhooks", parent: "/settings", description: "Outgoing webhooks: where CoderHelm sends run and review events, and every delivery." },
   "/settings/integrations": { label: "Integrations", parent: "/settings", description: "The services CoderHelm works with, such as GitHub, Jira, AWS and MCP servers." },
   "/settings/integrations/aws": { label: "AWS", parent: "/settings/integrations", tab: "AWS integration", description: "Connect AWS so CoderHelm can read your logs, alarms and resources." },
+  "/settings/integrations/aws/access": { label: "AWS access", parent: "/settings/integrations/aws", tab: "AWS access", description: "Choose what CoderHelm may read in an AWS account, read-only." },
   "/settings/integrations/github": { label: "GitHub", parent: "/settings/integrations", tab: "GitHub integration", description: "Connect GitHub so CoderHelm can read issues and open pull requests." },
   "/settings/integrations/jira": { label: "Jira", parent: "/settings/integrations", tab: "Jira integration", description: "Connect Jira so tickets can start runs and get updates." },
   "/settings/integrations/mcp-callback": { label: "Finish a sign-in", parent: "/settings/integrations", tab: "Finish a sign-in", description: "Finish signing CoderHelm in to an app, an MCP server or a knowledge source." },

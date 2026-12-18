@@ -23,7 +23,9 @@ JOBS = {
     "hero": ("run.png", None),
     "hero-main": ("run.png", "main"),  # the hero on phones, without the menu
     "run": ("run-activity.png", "main"),
-    "review": ("review-findings.png", "main"),
+    "review-session": ("review-session.png", "app"),
+    "review-steps": ("review-steps.png", "app"),
+    "review-overview": ("review-overview.png", "app"),
     "alert": ("alert.png", "main"),
     "release": ("release.png", "main"),
     "chat": ("chat.png", ("main", 270)),
@@ -59,7 +61,9 @@ JOBS = {
     # The home page's desktop pictures as a phone draws them, served at
     # narrow widths (LANDING_PHONE=1, landing-shots-kit.ts).
     "narrow-run": ("narrow-run-activity.png", "phone"),
-    "narrow-review": ("narrow-review-findings.png", "phone"),
+    "narrow-review-session": ("narrow-review-session.png", "phone"),
+    "narrow-review-steps": ("narrow-review-steps.png", "phone"),
+    "narrow-review-overview": ("narrow-review-overview.png", "phone"),
     "narrow-alert": ("narrow-alert.png", "phone"),
     "narrow-release": ("narrow-release.png", "phone"),
     "narrow-chat": ("narrow-chat.png", "phone"),
