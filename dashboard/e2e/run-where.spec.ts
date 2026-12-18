@@ -1,0 +1,164 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { iso, mockLocal, runDetail, runLocal, type LocalDb } from "./local-runs-mock";
+
+// Where a run codes, and why, near the top of the run page: the server's
+// placement, said for the person viewing. Invented data. With
+// RUN_WHERE_SHOTS_DIR set, each case is also pictured at desktop and phone
+// widths.
+
+const DIR = process.env.RUN_WHERE_SHOTS_DIR;
+const SIZES = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } } as const;
+
+const MAC = { machine_os: "macos", machine_name: "Dana's MacBook", person_name: "Dana Ortiz" };
+
+function placement(over: Record<string, unknown> = {}) {
+  return { stage: "after_plan", executor: "cloud", why: "other", mine: true, can_local: false, can_cloud: false, ...MAC, ...over };
+}
+
+const notLocal = (p: Record<string, unknown>) => ({ run_id: "run_412", local: false, placement: p });
+
+/** A run on its plan step, as the page reads it. */
+const planning = runDetail({ status: "running", current_pass: "plan", pass_history: [{ pass: "triage" }, { pass: "plan" }] });
+
+async function open(page: Page, local: Record<string, unknown>, init: Partial<LocalDb> = {}, approvals: unknown[] = []) {
+  const db = await mockLocal(page, { run: planning, local, ...init });
+  await page.route(
+    (url) => url.pathname === "/api/agents/approvals",
+    (route: Route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ approvals, can: { approve: true, always: false } }) }),
+  );
+  // The overview, as the person in the report had it open.
+  await page.goto("/runs/detail?id=run_412&tab=overview");
+  await expect(page.getByTestId("run-where")).toBeVisible();
+  return db;
+}
+
+async function shot(page: Page, name: string) {
+  if (!DIR) return;
+  for (const [size, viewport] of Object.entries(SIZES)) {
+    await page.setViewportSize(viewport);
+    await page.waitForTimeout(300);
+    // The phone's tab bar is fixed: grow the screen to the page, so it sits at the bottom.
+    const h = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, h) });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${DIR}/${name}-${size}.png` });
+  }
+  await page.setViewportSize(SIZES.desktop);
+}
+
+test.describe("where the run codes", () => {
+  test("a run about to go to the assignee's Mac after its plan, with the move to the cloud", async ({ page }) => {
+    const db = await open(page, notLocal(placement({ executor: "local", why: "machine_ready", can_cloud: true })));
+    const where = page.getByTestId("run-where");
+    await expect(where).toHaveAttribute("data-stage", "after_plan");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Codes on your Mac (Dana's MacBook) after the plan");
+    await expect(page.getByTestId("run-where-reason")).toHaveCount(0);
+    await shot(page, "where-after-plan-local");
+    db.local = notLocal(placement({ why: "chose_cloud", chosen_by_viewer: true, can_local: true }));
+    await page.getByTestId("run-where-move").click();
+    await expect(page.getByTestId("run-where-line")).toHaveText("Runs in CoderHelm's cloud");
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/You chose cloud/);
+    await expect(page.getByTestId("run-where-move")).toHaveText("Run it on my Mac instead");
+    expect(db.calls.find((c) => c.method === "POST" && c.path.endsWith("/local/where"))?.body).toEqual({ where: "cloud" });
+  });
+
+  test("a run waiting for an asleep Mac says how long it waits", async ({ page }) => {
+    await open(page, notLocal(placement({ executor: "local", why: "machine_offline", waits: true, wait_minutes: 10, can_cloud: true })));
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/Your Mac is offline; it waits up to 10 minutes, then CoderHelm's cloud/);
+    await shot(page, "where-after-plan-offline");
+  });
+
+  test("a run on the assignee's Mac says so once, in its own panel", async ({ page }) => {
+    await mockLocal(page, { run: runDetail(), local: runLocal({ placement: placement({ stage: "decided", executor: "local", why: "machine_ready", mine: false }) }) });
+    await page.goto("/runs/detail?id=run_412&tab=overview");
+    await expect(page.getByTestId("local-headline")).toHaveText("Running on Dana's MacBook");
+    await expect(page.getByTestId("run-where")).toHaveCount(0);
+    await shot(page, "where-local-running");
+  });
+
+  const CLOUD: [string, Record<string, unknown>, RegExp][] = [
+    ["not-set-up", { why: "not_set_up", machine_os: undefined, machine_name: undefined }, /isn't set up: Set it up/],
+    ["offline", { why: "machine_offline" }, /Your Mac is offline$/],
+    ["repo-not-picked", { why: "repo_not_picked", can_local: true }, /This repo isn't picked on your Mac: Open settings/],
+    ["not-assigned", { why: "not_assigned", mine: false, person_name: undefined, machine_os: undefined, machine_name: undefined }, /The ticket isn't assigned to you/],
+    ["jira-not-linked", { why: "jira_not_linked", mine: false, viewer_jira_unlinked: true, person_name: undefined, machine_os: undefined, machine_name: undefined }, /Your Jira account isn't linked yet: Connect/],
+    ["jira-unconfirmed", { why: "jira_link_unconfirmed", mine: false, viewer_jira_unlinked: true, person_name: undefined, machine_os: undefined, machine_name: undefined }, /Your Jira link isn't confirmed/],
+    ["unassigned-local-runs-off", { why: "local_runs_off", mine: false, person_name: undefined, machine_os: undefined, machine_name: undefined }, /Your team runs tickets in the cloud/],
+    ["team-repo", { why: "team_cloud_repo" }, /Your team runs this repo in the cloud/],
+    ["chose-cloud", { why: "chose_cloud", chosen_by_viewer: true, can_local: true }, /You chose cloud/],
+  ];
+  for (const [name, over, reason] of CLOUD) {
+    test(`a cloud run says why: ${name}`, async ({ page }) => {
+      await open(page, notLocal(placement(over)));
+      await expect(page.getByTestId("run-where")).toHaveAttribute("data-place", "cloud");
+      await expect(page.getByTestId("run-where-line")).toHaveText("Runs in CoderHelm's cloud");
+      await expect(page.getByTestId("run-where-reason")).toHaveText(reason);
+      await expect(page.getByTestId("run-where-move")).toHaveCount(over.can_local ? 1 : 0);
+      await shot(page, `where-cloud-${name}`);
+    });
+  }
+
+  test("an unconfirmed Jira link offers Confirm, which opens the Jira code on For you", async ({ page }) => {
+    await open(page, notLocal(placement({ why: "jira_link_unconfirmed", mine: false, viewer_jira_unlinked: true, person_name: undefined, machine_os: undefined, machine_name: undefined })));
+    await expect(page.getByTestId("run-where-fix")).toHaveText("Confirm");
+    await expect(page.getByTestId("run-where-fix")).toHaveAttribute("href", /\/foryou/);
+  });
+
+  test("a run that stopped at its plan still says where coding would have gone", async ({ page }) => {
+    await open(page, notLocal(placement({ why: "not_assigned", mine: false, person_name: undefined, machine_os: undefined, machine_name: undefined })), {
+      run: runDetail({ status: "failed", current_pass: "plan", pass_history: [{ pass: "plan" }], error: "The repository's default branch couldn't be read.\nat fetch_ref (git.rs:88)" }),
+    });
+    // The failure card says its own reason, never "the reason above" (the line above is where it codes).
+    await expect(page.getByTestId("run-failure-reason")).toHaveText("It stopped during the plan step: The repository's default branch couldn't be read.");
+    await expect(page.getByTestId("run-outcome")).not.toContainText("reason above");
+    await expect(page.getByTestId("run-where-line")).toHaveText("Stopped before coding; it would have run in CoderHelm's cloud");
+    await expect(page.getByTestId("run-where-reason")).toHaveText(/The ticket isn't assigned to you/);
+    await shot(page, "where-stopped-at-plan");
+  });
+
+  test("an older server's 404 shows no line, and nothing else breaks", async ({ page }) => {
+    await mockLocal(page, { run: planning, local: null });
+    await page.goto("/runs/detail?id=run_412");
+    await expect(page.getByTestId("run-outcome")).toBeVisible();
+    await expect(page.getByTestId("run-where")).toHaveCount(0);
+  });
+});
+
+test.describe("what the run waits on", () => {
+  const signIn = { server_id: "sentry", server_name: "Sentry", need: "team_missing", message: "Sentry isn't connected for the team. Ask an admin to connect it; this run goes on without it.", link_path: "/settings/integrations/#mcp-servers", ask_admin: true };
+
+  test("a sign-in suggestion never reads as waiting on you", async ({ page }) => {
+    await open(page, notLocal(placement({ why: "team_cloud_repo" })), { run: { ...planning, sign_in_prompts: [signIn] } });
+    await expect(page.getByTestId("run-outcome")).toHaveAttribute("data-tone", "live");
+    await expect(page.getByTestId("run-who")).toHaveText("Nothing needed from you");
+    await expect(page.getByTestId("run-agent-asks")).toHaveCount(0);
+    await expect(page.getByTestId("run-suggestions")).toContainText("Could help this run");
+    await expect(page.getByTestId("sign-in-card")).toBeVisible();
+    await shot(page, "asks-suggestion-only");
+  });
+
+  test("an admin gets Connect on a team connection's suggestion", async ({ page }) => {
+    await open(page, notLocal(placement({ why: "team_cloud_repo" })), { run: { ...planning, sign_in_prompts: [signIn] }, role: "admin" });
+    await expect(page.getByTestId("sign-in-connect-team")).toHaveText("Connect Sentry");
+    await expect(page.getByTestId("sign-in-card")).not.toContainText("Only an admin");
+  });
+
+  test("an open approval says so on the status card", async ({ page }) => {
+    const approval = {
+      id: "apr_1", status: "pending", agent: "coder", kind: "mcp", tool: "tfcloud__plan", server: "tfcloud", repo: "acme/infra", run_id: "run_412",
+      args: { workspace: "network" }, args_hash: "h1", risk: "write", why: "Plan the change to the shared network.",
+      asked_because: { by: "default", risk: "write" }, reason: "Changes ask by default.", created_at: iso(2), expires_at: iso(-30),
+    };
+    await open(page, notLocal(placement({ why: "team_cloud_repo" })), {}, [approval]);
+    await expect(page.getByTestId("run-outcome")).toHaveAttribute("data-tone", "waiting");
+    await expect(page.getByTestId("run-who")).toHaveText("Needs a person");
+    await expect(page.getByTestId("run-outcome")).toContainText("An approval below needs your answer before it goes on");
+    await expect(page.getByTestId("run-agent-asks")).toContainText("Waiting on you");
+    await shot(page, "asks-approval-blocking");
+  });
+
+  test("a stop note says its own reason on the status card", async ({ page }) => {
+    await open(page, notLocal(placement({ why: "team_cloud_repo" })), { run: { ...planning, policy_note: "Agents are paused for the team until an admin turns them back on." } });
+    await expect(page.getByTestId("run-outcome")).toContainText("It stopped during the plan step: Agents are paused for the team until an admin turns them back on.");
+  });
+});

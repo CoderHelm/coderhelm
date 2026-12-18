@@ -29,6 +29,8 @@ export interface GiveAllPreview {
   rows: GiveAllRow[];
   /** The viewer's Jira account is linked: only a ticket's assignee can give it. */
   linked: boolean;
+  /** When not linked: what the panel shows to confirm the person in place (`components/jira-proof`). */
+  proof?: unknown;
   can_give: boolean;
   parallel: number;
   max_parallel: number;

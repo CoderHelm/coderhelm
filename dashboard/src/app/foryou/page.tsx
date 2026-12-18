@@ -28,7 +28,7 @@ import { loadDecisions } from "@/lib/foryou-sources";
 import { STALE_DAYS } from "@/lib/foryou-moves";
 import { arrangeForYou, statusWords } from "@/lib/foryou-turns";
 import { apiBase } from "@/lib/runtime-config";
-import {
+import { pickWords, type PickAnswer,
   atlassianLinkWords,
   DEFAULT_LAYOUT,
   forYouChanged,
@@ -56,6 +56,7 @@ import {
 import { daysLeftWords } from "@/lib/workdays";
 import { AccountsCard, ChangeJiraSheet, LinkSheet } from "./accounts";
 import { Customize } from "./customize";
+import { resumeGive } from "@/components/jira-proof";
 import { GiveSheet, type GiveTarget } from "./give-sheet";
 import { AnswerPanel, answerOf } from "../voyages/assign";
 import { voyagesApi, type Item as VoyageItem, type Voyage } from "@/lib/voyages";
@@ -114,6 +115,11 @@ function ForYouPageBody() {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [local, setLocal] = useState<Record<string, Local>>({});
   const [give, setGive] = useState<GiveTarget | null>(null);
+  // Back from confirming Jira with Atlassian: the same Give sheet opens again.
+  useEffect(() => {
+    const again = resumeGive<GiveTarget>();
+    if (again) setGive(again);
+  }, []);
   // Local runs (the team's local_runs flag): what runs on the person's machine.
   const localRuns = useLocalForYou();
   const [customize, setCustomize] = useState(false);
@@ -500,11 +506,13 @@ function ForYouPageBody() {
     }
   };
   const [changeOpen, setChangeOpen] = useState(false);
-  const jiraPicked = (name: string) => {
+  const jiraPicked = (name: string, answer?: PickAnswer | string) => {
     setChangeOpen(false);
-    toast(`Jira linked as ${name}. Your sprint shows here now.`);
+    // What the pick is worth, from the server's one answer: "Linked as" only when it is enough to give.
+    const w = typeof answer === "string" ? { linked: answer.startsWith("Linked as"), text: answer } : pickWords(name, answer);
+    toast(w.linked ? `Jira linked as ${name}. Your sprint shows here now.` : w.text);
     // Said at once from the answer to the pick; the read that follows fills the sprint.
-    setBase((b) => (b ? { ...b, accounts: { ...b.accounts, jira: { ...b.accounts.jira, state: "linked", name, method: "manual", suggestion: null } } } : b));
+    setBase((b) => (b ? { ...b, accounts: { ...b.accounts, jira: { ...b.accounts.jira, state: "linked", name, method: "manual", identity: typeof answer === "object" && answer?.identity ? answer.identity : w.linked ? "linked" : "unconfirmed", suggestion: null } } } : b));
     forYouChanged();
     void load(true, true, true);
   };

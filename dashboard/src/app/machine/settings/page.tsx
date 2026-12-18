@@ -27,6 +27,7 @@ import { MachineDataSection } from "./data-section";
 import { OwnSetupSection } from "./own-setup-section";
 import { ProjectSection } from "./project-section";
 import { PlanSection } from "./plan-section";
+import { TeamWorkSection } from "./team-work-section";
 import { foundOnMachine } from "@/components/local/first-run";
 
 export default function MachineSettingsPage() {
@@ -224,6 +225,19 @@ function Inner() {
             )}
           />
         </SettingsSection>
+
+        <TeamWorkSection
+          verb={verb}
+          kinds={s.team_work?.[machine.device_id] ?? []}
+          running={machine.running}
+          saving={saving}
+          onChange={(kinds, what) => {
+            const all = { ...(s.team_work ?? {}) };
+            if (kinds.length) all[machine.device_id] = kinds;
+            else delete all[machine.device_id];
+            set({ team_work: all }, what);
+          }}
+        />
 
         <PlanSection machine={machine} settings={s} team={me.team} machineWord={verb} saving={saving} onSave={(next, what) => void save(next, what)} />
 

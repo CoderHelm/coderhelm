@@ -20,7 +20,7 @@ import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
 import { ApiError } from "@/lib/api";
-import { localApi, type Channel, type ChannelHealth, type LocalNotify, type Moment, type TestStatus } from "@/lib/local-runs";
+import { localApi, type Channel, type ChannelHealth, type LocalNotify, type MacOff, type Moment, type TestStatus } from "@/lib/local-runs";
 import { browserName, deviceLabel, dismissedSteps, macAllowLine, pushApi, pushState, PushError, turnOnPush, unblockSteps, type PushState } from "@/lib/push";
 
 const MOMENTS: { key: Moment; label: string; urgent?: boolean; only?: Channel[] }[] = [
@@ -171,8 +171,55 @@ function DesktopTestLines({ t }: { t: DesktopTest }) {
   );
 }
 
-/** How long the page follows a desktop test (the server waits a minute). */
-const TEST_FOLLOW_MS = 75_000;
+/**
+ * How long the page follows a desktop test. The server gives each machine
+ * 15 seconds to answer; the page stops a little after that with a clear
+ * result either way, never a "Sending..." that sits.
+ */
+const TEST_FOLLOW_MS = 20_000;
+
+/** What the server waits for a machine's answer, as the timeout line says it. */
+const TEST_WAIT_S = 15;
+
+/** The machines that hadn't answered when the page stopped following, as missed. */
+export function timedOut(id: string, last: TestStatus | undefined, target: string): TestStatus {
+  const ms = last?.machines.length ? last.machines : target.split(", ").filter(Boolean).map((name) => ({ name, state: "waiting" as const }));
+  return {
+    id,
+    done: true,
+    machines: ms.map((m) =>
+      m.state === "waiting" || m.state === "taken"
+        ? { ...m, state: "missed" as const, line: `${m.name} didn't answer within ${TEST_WAIT_S} seconds. Check it's awake, and run coderhelm status there.` }
+        : m,
+    ),
+  };
+}
+
+/** What "Open settings on my Mac" is doing: asking, opened on the Mac, or why not. */
+type Opening = { line: string; state: "sending" | "opened" | "failed" };
+
+/** The lines under the desktop row for Macs where macOS keeps CoderHelm's notifications off. */
+function OffInMacos({ off }: { off: MacOff[] }) {
+  return (
+    <>
+      {off.map((m) =>
+        m.permission === "not_asked" ? (
+          <p key={m.device_id} className="break-words text-bad" data-testid="desktop-off">
+            Not allowed in macOS yet on {m.name}: in a terminal there, run <code className="rounded bg-control px-1.5 py-0.5 text-xs text-fg">coderhelm notifications fix</code> and choose Allow.
+          </p>
+        ) : (
+          <p key={m.device_id} className="break-words text-bad" data-testid="desktop-off">
+            Off in macOS on {m.name}: open settings on your Mac and turn on Allow notifications for CoderHelm.{" "}
+            {m.can_open === false ? "Its CoderHelm is too old to open them from here: run coderhelm update there. " : m.online === false ? "It's offline now, so it can't open them from here. " : ""}
+            <span className="text-fg-muted">
+              Or, in a terminal on that Mac, run <code className="rounded bg-control px-1.5 py-0.5 text-xs text-fg">coderhelm notifications fix</code>.
+            </span>
+          </p>
+        ),
+      )}
+    </>
+  );
+}
 
 const NO_MACHINE = "No machine connected";
 
@@ -189,6 +236,7 @@ export function LocalNotifySettings() {
   // Why turning on stopped, kept on the row (a toast alone vanishes).
   const [pushNote, setPushNote] = useState<string | null>(null);
   const [desktopTest, setDesktopTest] = useState<DesktopTest | null>(null);
+  const [opening, setOpening] = useState<Opening | null>(null);
   const zoneSaved = useRef(false);
   const following = useRef(0);
   useEffect(() => () => void (following.current += 1), []);
@@ -246,10 +294,14 @@ export function LocalNotifySettings() {
     }
   };
 
-  /** Follows a desktop test until each machine answered, then reloads the row. */
-  const follow = async (id: string, at: string, line: string) => {
+  /**
+   * Follows a desktop test until each machine answered, then reloads the
+   * row. Past the wait, the machines that hadn't answered say so.
+   */
+  const follow = async (id: string, at: string, line: string, target: string) => {
     const mine = ++following.current;
     const until = Date.now() + TEST_FOLLOW_MS;
+    let last: TestStatus | undefined;
     while (following.current === mine && Date.now() < until) {
       await new Promise((r) => window.setTimeout(r, 1500));
       if (following.current !== mine) return;
@@ -259,10 +311,68 @@ export function LocalNotifySettings() {
       } catch {
         continue;
       }
+      last = st;
       setDesktopTest({ at, status: st, line, sent: true });
       if (st.done) break;
     }
+    if (following.current !== mine) return;
+    if (!last?.done) setDesktopTest({ at, status: timedOut(id, last, target), line, sent: true });
     loadHealth();
+  };
+
+  /** Reloads the row every few seconds for a while, until the Mac's heartbeat says macOS allows them. */
+  const watchUntilOn = async (name: string) => {
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => window.setTimeout(r, 3000));
+      let channels: ChannelHealth[];
+      try {
+        channels = (await localApi.notifyHealth()).channels ?? [];
+      } catch {
+        continue;
+      }
+      setHealth(channels);
+      const d = channels.find((c) => c.channel === "desktop");
+      if (!d?.off_in_macos?.some((m) => m.name === name)) {
+        setOpening(null);
+        toast(`Notifications are on for CoderHelm on ${name}`, "success");
+        return;
+      }
+    }
+  };
+
+  /** "Open settings on my Mac": the Mac opens System Settings at CoderHelm's notifications. */
+  const openSettings = async (m: MacOff) => {
+    setOpening({ line: `Asking ${m.name} to open System Settings...`, state: "sending" });
+    try {
+      const r = await localApi.notifyOpenSettings(m.device_id);
+      if (!r.sent || !r.id) {
+        setOpening({ line: r.line, state: "failed" });
+        return;
+      }
+      const until = Date.now() + TEST_FOLLOW_MS;
+      let st: TestStatus | undefined;
+      while (Date.now() < until) {
+        await new Promise((res) => window.setTimeout(res, 1500));
+        try {
+          st = await localApi.notifyTestStatus(r.id);
+        } catch {
+          continue;
+        }
+        if (st.done) break;
+      }
+      const got = st?.machines[0];
+      if (st?.done && got?.state === "delivered") {
+        setOpening({ line: `System Settings is open on ${m.name}: turn on Allow notifications for CoderHelm and choose Banners.`, state: "opened" });
+        void watchUntilOn(m.name);
+      } else {
+        setOpening({ line: got?.line || `${m.name} didn't answer within ${TEST_WAIT_S} seconds. Check it's awake, or run coderhelm notifications fix on it.`, state: "failed" });
+      }
+    } catch (e) {
+      setOpening({
+        line: e instanceof ApiError && e.status === 429 ? "A few were sent already. Try again in an hour, or open System Settings > Notifications > CoderHelm on your Mac." : "Couldn't reach your Mac. Try again.",
+        state: "failed",
+      });
+    }
   };
 
   const test = async (channel: ChannelHealth["channel"]) => {
@@ -272,7 +382,7 @@ export function LocalNotifySettings() {
       if (channel === "desktop") {
         const at = new Date().toISOString();
         setDesktopTest({ at, line: r.line, sent: r.sent });
-        if (r.sent && r.id) void follow(r.id, at, r.line);
+        if (r.sent && r.id) void follow(r.id, at, r.line, desktop.target);
         else if (!r.sent) toast(r.line, "error");
         else window.setTimeout(loadHealth, 4000);
       } else {
@@ -312,11 +422,25 @@ export function LocalNotifySettings() {
   const pushH = healthOf("push");
   const email = healthOf("email");
   const noMachine = !desktop.target || desktop.target === NO_MACHINE;
-  const testButton = (c: ChannelHealth["channel"]) => (
-    <button type="button" className={buttonClass("secondary", "sm")} disabled={testing} onClick={() => void test(c)}>
-      Send a test
-    </button>
-  );
+  const off = noMachine ? [] : (desktop.off_in_macos ?? []);
+  // Every machine is a Mac that won't show them: a test would go nowhere.
+  const allOff = off.length > 0 && off.length >= desktop.target.split(", ").length;
+  const openable = off.find((m) => m.permission === "denied" && m.can_open !== false && m.online !== false);
+  const testButton = (c: ChannelHealth["channel"]) => {
+    const blocked = c === "desktop" && allOff;
+    return (
+      <button
+        type="button"
+        className={buttonClass("secondary", "sm")}
+        disabled={testing || blocked}
+        title={blocked ? "Turn notifications on in macOS first" : undefined}
+        aria-describedby={blocked ? "desktop-test-blocked" : undefined}
+        onClick={() => void test(c)}
+      >
+        Send a test
+      </button>
+    );
+  };
   const thisDevice = deviceLabel();
   const browser = browserName();
   const onPhone = /^(iPhone|iPad|Android)/.test(thisDevice);
@@ -330,19 +454,48 @@ export function LocalNotifySettings() {
           <ChannelRow
             channel="desktop"
             name="Desktop app"
-            status={desktopTest ? <DesktopTestStatus t={desktopTest} /> : noMachine && desktop.state === "none" ? undefined : <ChannelStatus h={desktop} />}
+            status={
+              desktopTest ? (
+                <DesktopTestStatus t={desktopTest} />
+              ) : off.length > 0 ? (
+                <span data-testid="channel-status" className="inline-flex min-w-0 items-center gap-1.5 text-sm text-bad sm:whitespace-nowrap">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-bad-solid" />
+                  Off in macOS
+                </span>
+              ) : noMachine && desktop.state === "none" ? undefined : (
+                <ChannelStatus h={desktop} />
+              )
+            }
             action={
               noMachine ? (
                 <Link href="/machine" className={buttonClass("secondary", "sm")}>
                   Set up your machine
                 </Link>
               ) : (
-                testButton("desktop")
+                <div className="flex flex-wrap items-center gap-2">
+                  {openable && (
+                    <button type="button" className={buttonClass("primary", "sm")} disabled={opening?.state === "sending"} aria-busy={opening?.state === "sending"} onClick={() => void openSettings(openable)} data-testid="open-settings">
+                      {opening?.state === "sending" ? "Opening on your Mac..." : off.length > 1 ? `Open settings on ${openable.name}` : "Open settings on my Mac"}
+                    </button>
+                  )}
+                  {testButton("desktop")}
+                </div>
               )
             }
           >
             <p>{noMachine ? "No machine connected yet." : `From the CoderHelm app on ${desktop.target}`}</p>
-            {desktopTest ? <DesktopTestLines t={desktopTest} /> : <Reason h={desktop} />}
+            {off.length > 0 && !desktopTest && <OffInMacos off={off} />}
+            {allOff && (
+              <p id="desktop-test-blocked" className="sr-only">
+                Send a test waits until notifications are on in macOS.
+              </p>
+            )}
+            {opening && (
+              <p className={`break-words ${opening.state === "failed" ? "text-bad" : "text-fg-secondary"}`} role="status" data-testid="open-settings-line">
+                {opening.line}
+              </p>
+            )}
+            {desktopTest ? <DesktopTestLines t={desktopTest} /> : off.length > 0 ? null : <Reason h={desktop} />}
           </ChannelRow>
 
           {push && (

@@ -12,8 +12,9 @@
 // what CoderHelm suggests, is picked first, with why in one line. The rule
 // and the give are one action (lib/start.ts), also on an older server.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Drawer } from "@/components/drawer";
+import { JiraProofInline, proofNeedOf, rememberGive, type JiraProofNeed } from "@/components/jira-proof";
 import { CheckIcon, LockIcon } from "@/components/icons";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
@@ -56,6 +57,8 @@ export function GiveSheet({
   const one = target && target.keys.length === 1 ? target.keys[0] : null;
   const [preview, setPreview] = useState<GivePreview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // The give needs the person's Jira account confirmed: shown in place.
+  const [proofNeed, setProofNeed] = useState<JiraProofNeed | null>(null);
   const [course, setCourse] = useState<CourseData | null>(null);
   const [courseRead, setCourseRead] = useState(false);
   const [planFirst, setPlanFirst] = useState(false);
@@ -78,6 +81,7 @@ export function GiveSheet({
   useEffect(() => {
     setPreview(null);
     setLoadError(null);
+    setProofNeed(null);
     setError(null);
     setCourse(null);
     setCourseRead(false);
@@ -99,12 +103,42 @@ export function GiveSheet({
           setPreview(p);
           if (!target.planFirst) setPlanFirst(p.plan_first_default && p.fit.band !== "good");
         },
-        (e) => live && setLoadError(e instanceof ApiError ? e.message : String(e)),
+        (e) => {
+          if (!live) return;
+          const need = proofNeedOf(e);
+          if (need) setProofNeed(need);
+          else setLoadError(e instanceof ApiError ? e.message : String(e));
+        },
       );
     }
     return () => {
       live = false;
     };
+  }, [one, target]);
+
+  // Asks again once Jira may have confirmed the person: the preview shows when it has.
+  const retryProof = useCallback(async () => {
+    const key = one ?? target?.keys[0];
+    if (!key || !target) return true;
+    try {
+      const p = await foryouApi.givePreview(key);
+      setProofNeed(null);
+      setError(null);
+      if (one) {
+        setPreview(p);
+        if (!target.planFirst) setPlanFirst(p.plan_first_default && p.fit.band !== "good");
+      }
+      return true;
+    } catch (e) {
+      const need = proofNeedOf(e);
+      if (need) {
+        setProofNeed(need);
+        return false;
+      }
+      setProofNeed(null);
+      setLoadError(e instanceof ApiError ? e.message : String(e));
+      return true;
+    }
   }, [one, target]);
 
   const item = one ? course?.items.find((i) => i.key === one) : undefined;
@@ -166,7 +200,9 @@ export function GiveSheet({
       if (planFirst && !/your OK/.test(message)) message = `${message} It writes the plan first and waits for your OK.`;
       onGiven(keys, planFirst, message);
     } catch (e) {
-      setError(e instanceof ApiError || e instanceof Error ? e.message : String(e));
+      const need = proofNeedOf(e);
+      if (need) setProofNeed(need);
+      else setError(e instanceof ApiError || e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -227,7 +263,7 @@ export function GiveSheet({
       }
     >
       <div className="space-y-6 text-sm">
-        {one && !preview && !loadError && (
+        {one && !preview && !loadError && !proofNeed && (
           <div className="space-y-2" aria-busy="true">
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-4 w-full" />
@@ -235,6 +271,7 @@ export function GiveSheet({
           </div>
         )}
         {loadError && <Problem title="The preview couldn't be read">{loadError}</Problem>}
+        {proofNeed && !preview && <JiraProofInline need={proofNeed} retry={retryProof} onLeave={() => target && rememberGive(target)} testId="give-proof" />}
         {one && preview && (
           <>
             <p className="flex flex-wrap items-center gap-2">

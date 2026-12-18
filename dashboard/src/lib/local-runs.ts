@@ -49,6 +49,8 @@ export interface RepoReadiness {
 export interface RunRef {
   run_id: string;
   ticket_key: string;
+  /** Team work an admin routed here: "Team work: Security fix for ..., routed by ...". */
+  team?: string;
 }
 
 export type MachineState = "ready" | "not_ready" | "offline" | "paused" | "removed" | "left";
@@ -81,6 +83,8 @@ export interface Machine {
   notes?: MachineNote[];
   /** Where plans run on this machine, as the person reads it ("~/code"): chosen, or picked for their repos. */
   plan_folder?: string;
+  /** "Run team work here": the kinds of team work its owner allows on it. */
+  team_work?: import("./team-work").WorkKind[];
 }
 
 /** A rule the runner suggests before the first run in a repo (`runner_api::asks::Suggestion`). */
@@ -156,6 +160,8 @@ export type FollowUps = "origin" | "any_machine" | "cloud";
 export type LimitChoice = "wait" | "cloud" | "ask";
 
 export interface PersonSettings {
+  /** "Run team work here", per machine (device id): the kinds allowed there. Absent: off. */
+  team_work?: Record<string, import("./team-work").WorkKind[]>;
   on: boolean;
   repos: string[];
   fixes: FixChoice;
@@ -388,7 +394,17 @@ export type RouteReason =
   | "origin_machine_waited"
   | "origin_machine_busy_cloud"
   | "reassigned"
-  | "assigned_by_other";
+  | "assigned_by_other"
+  | "handed_back"
+  | "kind_cloud"
+  | "team_machine"
+  | "team_machine_offline"
+  | "team_machine_busy"
+  | "team_machine_paused"
+  | "team_machine_no_repo"
+  | "team_machine_not_ready"
+  | "team_machine_no_consent"
+  | "team_machine_gone";
 
 export type LocalState =
   | "awaiting_start"
@@ -478,6 +494,10 @@ export interface RunLocal {
   can_choose_local: boolean;
   /** Where this run's follow-ups go, and the one waiting now. */
   follow?: FollowView | null;
+  /** Where the run codes and why. */
+  placement?: Placement | null;
+  /** Team work an admin routed ("Where work runs"). */
+  team?: import("./team-work").TeamRun | null;
 }
 
 /** A follow-up round waiting for the run's machine. */
@@ -519,6 +539,68 @@ export interface FollowView {
 export type FollowAction = "cloud_now" | "wait_for_machine" | "follow_ups_to_cloud" | "follow_ups_to_machine" | "next_on_my_machine";
 
 export type Where = "local" | "cloud" | "wait_for_machine";
+
+/** Why a run codes where it does: the router's own reason (`route::decide`). */
+export type WhereWhy =
+  | "machine_ready"
+  | "machine_offline"
+  | "machine_busy"
+  | "machine_paused"
+  | "machine_not_ready"
+  | "not_set_up"
+  | "switched_off"
+  | "repo_not_picked"
+  | "not_assigned"
+  | "jira_not_linked"
+  | "jira_link_unconfirmed"
+  | "github_not_linked"
+  | "no_repo_access"
+  | "team_cloud_repo"
+  | "team_cloud_person"
+  | "local_runs_off"
+  | "local_runs_paused"
+  | "chose_cloud"
+  | "chose_local"
+  | "coderhelm_assignee"
+  | "assigned_by_other"
+  | "too_many_waiting"
+  | "cloud_only_work"
+  | "other";
+
+/**
+ * Where a run codes, and why, from the server's routing. `after_plan`: the
+ * run still plans, and this is where its coding step goes if the hand-off
+ * were now; `decided`: routed (or it never codes on a machine).
+ */
+export interface Placement {
+  stage: "after_plan" | "decided";
+  executor: Executor;
+  why: WhereWhy;
+  person_name?: string;
+  /** The machine's own name, to its person and admins only. */
+  machine_name?: string;
+  machine_os?: Os;
+  /** The person viewing is the assignee. */
+  mine: boolean;
+  /** Minutes it waits for the machine before the cloud. */
+  wait_minutes?: number;
+  /** It waits for a machine that isn't ready now. */
+  waits?: boolean;
+  /** The Jira step is the viewer's own: theirs isn't linked (`jira_not_linked`), or theirs is the unconfirmed link (`jira_link_unconfirmed`). */
+  viewer_jira_unlinked?: boolean;
+  /** The person viewing made the choice (`chose_cloud`, `chose_local`). */
+  chosen_by_viewer?: boolean;
+  /** "Run it on my Mac instead" takes. */
+  can_local: boolean;
+  /** "Run it in the cloud instead" is open. */
+  can_cloud: boolean;
+}
+
+/** `GET /api/runs/{id}/local`, read once: the local side (null for a run local runs never touched) and where it codes. */
+export interface RunAnswer {
+  local: RunLocal | null;
+  placement: Placement | null;
+}
 
 // ── Reads not served yet (the pages hide their part on a 404) ─────────
 
@@ -610,6 +692,20 @@ export interface ChannelHealth {
   last_ok_confirmed?: boolean;
   /** One line to act on ("Run coderhelm update on Dana's MacBook ..."). */
   fix?: string;
+  /** Desktop: the Macs where macOS keeps CoderHelm's notifications from showing. Missing from an older server. */
+  off_in_macos?: MacOff[];
+}
+
+/** A Mac where macOS keeps CoderHelm's notifications from showing (its last heartbeat). */
+export interface MacOff {
+  device_id: string;
+  name: string;
+  /** "denied": turned off, macOS won't ask again. "not_asked": macOS hasn't asked yet. */
+  permission: "denied" | "not_asked";
+  /** Its CoderHelm opens System Settings when asked. */
+  can_open?: boolean;
+  /** It checked in during the last two minutes. */
+  online?: boolean;
 }
 
 /** What "Send a test" answered; a desktop test carries the id to follow. */
@@ -701,7 +797,21 @@ export const localApi = {
   savePolicy: (p: LocalRunsPolicy) => request<LocalRunsPolicy>("/api/local-runs/policy", { method: "PUT", body: JSON.stringify(p) }),
   kill: (paused: boolean) => request<unknown>("/api/local-runs/kill", { method: "POST", body: JSON.stringify({ paused }) }),
   /** A run's local side; null when local runs don't apply to it. */
-  run: (runId: string) => maybe(request<RunLocal>(`/api/runs/${enc(runId)}/local`).then(shaped<RunLocal>((l) => !!l.run_id && !!l.executor)).then(runLocalOf)),
+  run: (runId: string) => localApi.answer(runId).then((a) => a?.local ?? null),
+  /**
+   * A run's local side and where it codes. A run local runs never touched
+   * answers `{local: false, placement}`; an older server answers 404 (null).
+   */
+  answer: (runId: string): Promise<RunAnswer | null> =>
+    maybe(
+      request<RunLocal | { run_id: string; local: false; placement?: Placement }>(`/api/runs/${enc(runId)}/local`).then((l): RunAnswer => {
+        if (!l || typeof l !== "object" || !l.run_id) throw new ApiError("Not served here", 404);
+        if ("local" in l && l.local === false) return { local: null, placement: l.placement ?? null };
+        const full = l as RunLocal;
+        if (!full.executor) throw new ApiError("Not served here", 404);
+        return { local: runLocalOf(full), placement: full.placement ?? null };
+      }),
+    ),
   where: (runId: string, where: Where) => request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify({ where }) }),
   /** The run's person acts on its follow-ups (403 for anyone else). */
   followUp: (runId: string, action: FollowAction) =>
@@ -731,6 +841,9 @@ export const localApi = {
   notifyTest: (channel: "desktop" | "push" | "email") =>
     request<TestAnswer>("/api/local-runs/notifications/test", { method: "POST", body: JSON.stringify({ channel }) }),
   notifyTestStatus: (id: string) => request<TestStatus>(`/api/local-runs/notifications/test/${enc(id)}`),
+  /** Asks a Mac to open System Settings at CoderHelm's notifications; followed like a desktop test. */
+  notifyOpenSettings: (device_id = "") =>
+    request<TestAnswer>("/api/local-runs/notifications/open-settings", { method: "POST", body: JSON.stringify({ device_id }) }),
   /** A run's permission asks, newest first. */
   runAsks: (runId: string) => request<{ asks: Ask[] }>(`/api/runs/${enc(runId)}/local/asks`).then((l) => (Array.isArray(l?.asks) ? l.asks : [])),
   /** The person's recent asks across their runs, newest first. */

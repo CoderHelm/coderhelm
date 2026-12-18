@@ -6,8 +6,9 @@
 // while it runs, with Pause and Stop. One button for the whole sprint: each
 // ticket keeps its own single Give button in its drawer.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Drawer } from "@/components/drawer";
+import { JiraProofInline, proofNeedOf, type JiraProofNeed } from "@/components/jira-proof";
 import { useConfirm } from "@/components/confirm-dialog";
 import { WhereChip } from "@/components/local/parts";
 import { defaultPlanOn, offersPlanOn, PlanOnChoice, type PlanOn } from "@/components/local/plan-on-choice";
@@ -48,6 +49,7 @@ export function GiveAllPanel({
     setPreview(null);
     setLoadError(null);
     setError(null);
+    setStartNeed(null);
     setParallel(1);
     if (!open) return;
     let live = true;
@@ -64,6 +66,23 @@ export function GiveAllPanel({
     };
   }, [open, board, sprint]);
 
+  // Not proven: confirmed in place, then the list is read again by itself.
+  const [startNeed, setStartNeed] = useState<JiraProofNeed | null>(null);
+  const need: JiraProofNeed | null = preview && !preview.linked ? (proofNeedOf(preview.proof) ?? startNeed ?? { error: "Jira hasn't confirmed which account is yours yet. Confirm it once and the sprint is given.", needs: "jira_proof", jira: { state: "not_linked" } }) : startNeed;
+  const retryProof = useCallback(async () => {
+    try {
+      const p = await giveAllApi.preview(board, sprint);
+      if (!p.linked) return false;
+      setStartNeed(null);
+      setError(null);
+      setPreview(p);
+      setTicked(new Set(p.rows.filter((r) => r.ticked && !r.skip).map((r) => r.key)));
+      return true;
+    } catch {
+      return false;
+    }
+  }, [board, sprint]);
+
   const givable = preview?.rows.filter((r) => !r.skip) ?? [];
   const skipped = preview?.rows.filter((r) => r.skip) ?? [];
   const chosen = givable.filter((r) => ticked.has(r.key));
@@ -78,7 +97,9 @@ export function GiveAllPanel({
       const r = await giveAllApi.start({ board, sprint: preview.sprint.id.startsWith("board-") ? sprint : preview.sprint.id, keys: chosen.map((c) => c.key), parallel, ...(offerPlanOn ? { plan_on: planOn } : {}) });
       onStarted(r.queue, r.message);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Nothing was given. Try again.");
+      const n = proofNeedOf(e);
+      if (n) setStartNeed(n);
+      else setError(e instanceof ApiError ? e.message : "Nothing was given. Try again.");
     } finally {
       setBusy(false);
     }
@@ -116,11 +137,7 @@ export function GiveAllPanel({
           </div>
         )}
         {loadError && <Problem title="The list couldn't be read">{loadError}</Problem>}
-        {preview && !preview.linked && (
-          <Problem tone="warning" title="Link your Jira account first" testId="give-all-unlinked">
-            Only a ticket&rsquo;s assignee can give it, so CoderHelm needs to know who you are in Jira. Connect Jira on the For you page.
-          </Problem>
-        )}
+        {need && <JiraProofInline need={need} retry={retryProof} testId="give-all-unlinked" />}
         {preview && (
           <>
             <p className="text-fg-secondary" data-testid="give-all-how">
