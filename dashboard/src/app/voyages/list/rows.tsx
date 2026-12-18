@@ -32,14 +32,14 @@ function EpicKey({ e }: { e: EpicLine }) {
 /** Progress and forecast, under the title: the bar, what is done, and when it is likely to finish. */
 function Progress({ v }: { v: VoyageSummary }) {
   return (
-    <div className="mt-2 grid min-w-0 items-center gap-x-6 gap-y-1 sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-      <div className="min-w-0">
+    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1">
+      <div className="w-full min-w-0 max-w-72">
         <StateBar counts={v.counts} total={v.total} className="h-1.5" />
         <p className="mt-1 text-xs text-fg-muted text-numeric" data-testid="voyage-progress">
           {progressText(v)}
         </p>
       </div>
-      <p className="min-w-0 text-xs text-fg-muted" data-testid="voyage-forecast">
+      <p className="min-w-48 flex-1 text-xs text-fg-muted" data-testid="voyage-forecast">
         <span className="font-medium text-fg-secondary">{v.forecast_text}</span>
         {v.forecast_sub ? ` · ${v.forecast_sub}` : ""}
       </p>
