@@ -36,6 +36,7 @@ import { api, ApiError } from "@/lib/api";
 import { courseHref, doneWords, endDay, settle, type BoardChoice, type CourseData, type CourseSuggestion, type Rule } from "@/lib/navigator";
 import { forYouChanged, waited } from "@/lib/foryou";
 import { PlanSheet } from "../foryou/plan";
+import { resumeGive } from "@/components/jira-proof";
 import { GiveSheet, type GiveTarget } from "../foryou/give-sheet";
 import { decisionsOf, oneRowPerTicket, filtersOf, noPlanOf, startNext, type Decision, type Show } from "@/lib/navigator-plan";
 import { Decisions, StartNext, rowLabel } from "./decide";
@@ -159,6 +160,11 @@ function CoursePage() {
   const [local, setLocal] = useState<Record<string, Local>>({});
   const [planFor, setPlanFor] = useState<{ run: string; change: boolean } | null>(null);
   const [give, setGive] = useState<GiveTarget | null>(null);
+  // Back from confirming Jira with Atlassian: the same Give sheet opens again.
+  useEffect(() => {
+    const again = resumeGive<GiveTarget>();
+    if (again) setGive(again);
+  }, []);
   // Give the sprint to CoderHelm: the sprint's queue, and the panel.
   const [giveAll, setGiveAll] = useState<GiveAllStatus | null>(null);
   const [giveAllOpen, setGiveAllOpen] = useState(false);
@@ -628,13 +634,14 @@ function CoursePage() {
       toast(e instanceof ApiError ? e.message : "A code couldn't be made.", "error");
     }
   };
-  const linked = (name: string) => {
+  const linked = (name: string, words?: string) => {
     setChangeOpen(false);
     setLinkedAs(name);
     // The page says so at once, from the answer to the pick; the fresh read
     // that follows only fills Mine. A read that fails says so, never silence.
     setData((d) => (d ? { ...d, mine_basis: "linked", mine_suggested: null, mine_candidates: [], mine_linked_as: { account_id: "", name } } : d));
-    toast(`Linked as ${name}`);
+    // "Linked as" only when the server's identity says the pick is enough to act.
+    toast(words ?? `Linked as ${name}`);
     picked.current = true;
     keepView("mine");
     if (who === "mine") void load(true, true);

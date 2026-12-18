@@ -32,7 +32,7 @@ import { useJiraSite } from "@/lib/use-jira-site";
 import { HelpLink } from "@/components/support";
 import { Tabs } from "@/components/tabs";
 import { localRunView, type RunFacts } from "@/lib/local-run-view";
-import { LocalOutcome, LocalOverview, LocalStatus, useLocalRun } from "./local-run";
+import { LocalOutcome, LocalOverview, LocalStatus, TeamWorkLine, useLocalRun } from "./local-run";
 import { StatTile } from "@/components/stat-tile";
 import { EmptyState } from "@/components/empty-state";
 import { Problem, TechnicalDetails } from "@/components/problem";
@@ -353,7 +353,7 @@ function RunDetailInner() {
         : null,
     [run, taskItems],
   );
-  const { detail: localDetail, placement, me: localMe, reload: reloadLocal } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
+  const { detail: localDetail, placement, me: localMe, reload: reloadLocal, team: teamWork } = useLocalRun(runId, localFacts, !!run && (isActive(run.status) || run.status === "needs_input"));
   const localView = useMemo(() => (localDetail ? localRunView(localDetail) : null), [localDetail]);
 
   if (!runId) {
@@ -1335,6 +1335,8 @@ function RunDetailInner() {
       {hold?.until && done && (
         <p className="mt-2 text-sm text-fg-muted [overflow-wrap:anywhere]" data-testid="run-hold-until">{hold.until}</p>
       )}
+
+      {teamWork && <TeamWorkLine team={teamWork} />}
 
       <div className="mt-6">
         {localDetail ? (

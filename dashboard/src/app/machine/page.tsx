@@ -261,6 +261,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
   const nowRun = queue[0] && m.running.some((r) => r.run_id === queue[0].run_id) ? queue[0] : null;
   const waitingLine = nowRun ? queue.slice(1) : queue;
   const runningRefs = nowRun ? [] : m.running;
+  const nowTeam = nowRun ? m.running.find((r) => r.run_id === nowRun.run_id)?.team : undefined;
   const fallback = me.team.fallback_minutes;
   const stateWord = me.team.paused ? "team_paused" : m.state === "ready" && m.running.length ? "online" : m.state === "ready" ? "online" : m.state;
   const bits = [m.os !== "other" && osWord(m.os), `CoderHelm ${m.runner_version}`, m.claude_version && `Claude Code ${m.claude_version}`, m.auth !== "unknown" && authWord(m.auth)].filter(Boolean);
@@ -391,6 +392,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
                     {nowRun.task_title ? ` · ${nowRun.task_title}` : ""}
                     {nowRun.minutes ? ` · ${nowRun.minutes} min` : ""}
                   </span>
+                  {nowTeam && <span className="mt-0.5 block text-xs text-fg-secondary" data-testid="now-team-work">{nowTeam}</span>}
                 </span>
                 {nowRun.of ? (
                   <span className="flex shrink-0 items-center gap-2 text-sm tabular-nums text-fg-secondary max-sm:pl-5">
@@ -405,7 +407,10 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
                   <li key={r.run_id}>
                     <Link href={runHref(r.run_id)} className="flex items-center gap-3 px-4 py-3 text-sm text-fg hover:bg-hover">
                       <LiveDot />
-                      {r.ticket_key}
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                        {r.ticket_key}
+                        {r.team && <span className="block text-xs text-fg-secondary" data-testid="now-team-work">{r.team}</span>}
+                      </span>
                     </Link>
                   </li>
                 ))}
