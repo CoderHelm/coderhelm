@@ -7,7 +7,7 @@
 // through the same settings as the full page.
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Select } from "@/components/select";
 import { buttonClass } from "@/components/ui";
 import { localApi, type PersonSettings } from "@/lib/local-runs";
@@ -23,7 +23,8 @@ export const TEAMMATE_ITEMS = {
   autoHelp: "Items others give you are accepted without asking, and can run on your machine. Your settings here still decide where and when.",
 } as const;
 
-function Choice<T extends string>({ label, help, value, options, onChange, disabled, testId }: { label: string; help: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; disabled?: boolean; testId: string }) {
+/** One choice: what it is and what it does now, with its select. */
+export function Choice<T extends string>({ label, help, value, options, onChange, disabled, testId }: { label: string; help: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; disabled?: boolean; testId: string }) {
   return (
     <li className="grid min-w-0 gap-x-4 gap-y-1.5 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_15rem] sm:items-center" data-testid={testId}>
       <div className="min-w-0">
@@ -36,10 +37,10 @@ function Choice<T extends string>({ label, help, value, options, onChange, disab
 }
 
 /**
- * The four choices that decide what runs on this machine. `verb` names it
+ * The choices that decide what runs on this machine. `verb` names it
  * ("Mac", "machine"); `onSave` saves the change with its name for the toast.
  */
-export function RunChoices({ settings: s, verb, saving, onSave }: { settings: PersonSettings; verb: string; saving?: boolean; onSave: (patch: Patch, what: string) => void }) {
+export function RunChoices({ settings: s, verb, saving, onSave, extra }: { settings: PersonSettings; verb: string; saving?: boolean; onSave: (patch: Patch, what: string) => void; /** More rows at the end, such as what happens while this machine is off. */ extra?: ReactNode }) {
   const teammates = s.accept_voyage_items ? "auto" : "ask";
   // Notifications on this machine: on when any moment goes to the desktop app.
   const [desktop, setDesktop] = useState<boolean | null>(null);
@@ -107,6 +108,7 @@ export function RunChoices({ settings: s, verb, saving, onSave }: { settings: Pe
             </Link>
           </div>
         </li>
+        {extra}
       </ul>
     </section>
   );

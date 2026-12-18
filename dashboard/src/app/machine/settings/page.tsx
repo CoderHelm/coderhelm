@@ -24,8 +24,10 @@ import { ApiError } from "@/lib/api";
 import { MachineServicesSection } from "./services-section";
 import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
 import { MachineDataSection } from "./data-section";
+import { OwnMcpSection } from "./own-mcp-section";
 import { OwnSetupSection } from "./own-setup-section";
 import { ProjectSection } from "./project-section";
+import { TeamWorkSection } from "./team-work-section";
 import { foundOnMachine } from "@/components/local/first-run";
 
 export default function MachineSettingsPage() {
@@ -224,6 +226,19 @@ function Inner() {
           />
         </SettingsSection>
 
+        <TeamWorkSection
+          verb={verb}
+          kinds={s.team_work?.[machine.device_id] ?? []}
+          running={machine.running}
+          saving={saving}
+          onChange={(kinds, what) => {
+            const all = { ...(s.team_work ?? {}) };
+            if (kinds.length) all[machine.device_id] = kinds;
+            else delete all[machine.device_id];
+            set({ team_work: all }, what);
+          }}
+        />
+
         <SettingsSection id="repos" title="Repos" description="Only these repos run here. The rest run in CoderHelm's cloud.">
           {repoRows.length === 0 && <p className="px-4 py-4 text-sm text-fg-muted">No repos yet. Run <code className="font-mono text-xs">coderhelm add</code> in a repo&rsquo;s folder on this {verb}, or pick them on Your machine.</p>}
           {repoRows.map((repo) => {
@@ -272,6 +287,8 @@ function Inner() {
           saving={saving}
           onChange={(v) => set({ my_dev_database: { ...(s.my_dev_database ?? {}), [machine.device_id]: v } }, "My own dev database")}
         />
+
+        <OwnMcpSection machine={machine} settings={s} policy={policy} saving={saving} onSave={(next, what) => void save(next, what)} />
 
         <OwnSetupSection machine={machine} settings={s} policy={policy} repos={allRepos.filter((r) => !teamOff(r))} saving={saving} onSave={(next, what) => void save(next, what)} />
 
