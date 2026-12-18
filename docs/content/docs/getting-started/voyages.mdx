@@ -79,6 +79,20 @@ You can switch later, from the voyage's settings, without deleting anything. Mov
 
 When Jira and CoderHelm both change an item, Jira keeps the status, assignee and sprint, and CoderHelm keeps the checks, the order and where it runs. A description edited on both sides asks you which to keep, in For you.
 
+## Your Jira epics, already there
+
+With Jira connected through the CoderHelm app, each open epic in the projects that are on under **Settings**, **Integrations**, **Jira** (and the default project) comes in as a voyage, synced with its epic as below. Its issues are the items and nothing runs until someone presses **Start voyage**.
+
+- **The first read** starts when you open Voyages after connecting Jira. Until it finishes the page says **Reading your Jira epics** instead of offering to start your first voyage, then it opens on **Planning** with a row for each epic: its key, status in Jira, how many issues it has, progress, when it was last read, and **Synced with Jira**.
+- **New epics** come in as soon as they're made in Jira, and every 15 minutes in case an event didn't arrive. A big backlog comes in 25 epics at a time, oldest first, and the page says it's still reading until all are in.
+- **One epic, one voyage, once.** An epic that already has a voyage (in any state, archived ones too) isn't brought in again, and neither is one whose voyage you stopped syncing.
+- **Closed epics** aren't brought in. An epic closed after it came in follows the sync below: the row shows its status, and nothing is deleted.
+- **Open one** to see its issues in order, with the **Jira** card. **Start voyage** runs it from then on, like any voyage; until then it costs nothing.
+- **A read that fails** changes nothing, and the page says why above the list (Jira asking CoderHelm to slow down, an older app on your site).
+- **To turn it off**, an admin turns off **Bring Jira epics into Voyages** under **Settings**, **Integrations**, **Jira**. It brings in nothing more and removes nothing.
+
+![Voyages with three Jira epics brought in, each with its key, status, issues, progress and when it was last read](/images/voyages/jira-epics.png)
+
 ## Synced with a Jira epic
 
 A voyage can be synced with one Jira epic, both ways. Use it when your team plans in Jira and wants CoderHelm to do the work without keeping two lists. Under the voyage's **Settings**, **Jira epic**, type the epic's key and press **Sync with the epic**; a voyage made with **Create** is synced with the epic Create made.
