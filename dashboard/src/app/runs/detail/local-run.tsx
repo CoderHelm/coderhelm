@@ -25,7 +25,7 @@ import { useToast } from "@/components/toast";
 import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, focusRing } from "@/components/ui";
 import { localApi, type FollowAction, type FollowView, type Me, type Where } from "@/lib/local-runs";
-import { detailFrom, localRunView, offWords, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
+import { detailFrom, teamLineOf, localRunView, offWords, setPronouns, type Action, type LocalRunDetail, type LocalRunView, type OutcomeTone, type RunFacts, type Stage } from "@/lib/local-run-view";
 import { SideDeviations } from "@/components/local/deviations";
 import { RunAsks } from "@/components/local/run-asks";
 
@@ -34,6 +34,7 @@ const POLL_MS = 5000;
 /** The local side of a run; null when local runs don't touch it. */
 export function useLocalRun(runId: string, facts: RunFacts | null, active: boolean) {
   const [detail, setDetail] = useState<LocalRunDetail | null>(null);
+  const [team, setTeam] = useState<{ line: string; why: string | null } | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const key = facts ? `${facts.status}|${facts.tasks.length}|${facts.pr?.number ?? ""}` : "";
 
@@ -43,6 +44,7 @@ export function useLocalRun(runId: string, facts: RunFacts | null, active: boole
       const [l, m] = await Promise.all([localApi.run(runId), me ? Promise.resolve(me) : localApi.me().catch(() => null)]);
       if (m && !me) setMe(m);
       setDetail(l ? detailFrom(l, facts, m) : null);
+      setTeam(l ? teamLineOf(l) : null);
     } catch {
       // Keep what is on screen; the next look may work.
     }
@@ -59,7 +61,20 @@ export function useLocalRun(runId: string, facts: RunFacts | null, active: boole
     return () => clearInterval(t);
   }, [detail, active, load]);
 
-  return { detail, me, reload: load };
+  return { detail, me, reload: load, team };
+}
+
+/** "Team work: Security fix for ..., routed by Alex Kim", and why it runs in the cloud when it does. */
+export function TeamWorkLine({ team }: { team: { line: string; why: string | null } }) {
+  return (
+    <div className="mt-3 flex min-w-0 items-start gap-2 rounded-md border border-line bg-surface px-3 py-2 text-sm" data-testid="run-team-work">
+      <span aria-hidden="true" className="mt-0.5 shrink-0 text-fg-muted"><Ico><LaptopIcon /></Ico></span>
+      <div className="min-w-0">
+        <p className="font-medium text-fg [overflow-wrap:anywhere]">{team.line}</p>
+        {team.why && <p className="mt-0.5 text-fg-muted" data-testid="run-team-work-why">{team.why}</p>}
+      </div>
+    </div>
+  );
 }
 
 const OUTCOME_BOX: Record<OutcomeTone, string> = {
