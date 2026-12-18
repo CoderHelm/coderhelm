@@ -27,8 +27,11 @@ On the same page you choose the model for each part of a run:
 
 | Part | What it does | Recommended |
 | --- | --- | --- |
-| Planning & reviews | Triage, the plan, the self-review and the PR reviewer | Claude Sonnet 5.5 |
+| Planning | Reading the ticket and the code, and writing the plan, in CoderHelm's cloud and on your team's machines | Claude Opus 5.5 |
 | Writing code | Writing and fixing the change | Claude Opus 5.5 |
+| Simple tickets & light steps | The code for simple tickets, summaries, formatting and other light steps | Claude Sonnet 5.5 |
+
+The planning model is its own setting, so a team can plan on one model (Claude Fable 5.1, say) and write code on another. Until you pick one it is the best model your key can use. CoderHelm never moves a plan to a lighter model to save tokens; if your key can't use the one you picked, the run plans on the next best one and its page says why. The run page shows which model planned and which coded each run.
 
 Changes apply from the next run.
 

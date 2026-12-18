@@ -45,6 +45,58 @@ Copy **RoleArn** from the stack's **Outputs** tab, paste it with the region of y
 
 CoderHelm keeps only the findings and their error patterns, never raw log lines.
 
+## Choose what else CoderHelm may read
+
+Runs often need more than logs: an API's routes, a Security Hub finding, a function's settings. Instead of editing IAM by hand, pick it on the account: **Settings**, **Integrations**, **AWS**, then **Choose what CoderHelm may read**. Everything here is read-only.
+
+### The checklist
+
+Tick what your runs need. Each line grants exactly the read-only IAM actions listed under it, and says what it never reads.
+
+- **API Gateway (APIs and routes)**: REST and HTTP APIs, routes, integrations, stages and domains. Never API keys.
+- **Security Hub findings**: findings, their history, insights and which standards are on.
+- **CloudWatch logs and metrics**: log lines, Logs Insights queries, metrics and alarms.
+- **Lambda configuration**: runtime, memory, timeout, triggers and versions. Never the code; AWS returns environment variables with a function's settings, and CoderHelm drops them before anything is kept or shown.
+- **ECS services**: clusters, services, deployments, tasks and task definitions.
+- **RDS and Aurora metadata (not data)**: clusters, instances, parameter groups and events. Never a row.
+- **S3 bucket list and policies**: the bucket list and each bucket's settings and policy. Never an object, unless you name the bucket.
+- **CloudFront and WAF configuration**: distributions, cache and header policies, web ACLs and rules.
+- **IAM read (policies and roles, no secrets)**: roles, users, groups and their policies. Never keys or passwords.
+- **Cost Explorer**: costs by service and usage type. AWS bills each request (about $0.01).
+
+**Named databases or warehouses** are queried through data sources as a read-only database user: add one with **Add a database or warehouse**.
+
+**Named buckets** are the only way CoderHelm reads objects: name a bucket and it may list and read that bucket, nothing else.
+
+### Add any other read
+
+Under **Add access**:
+
+- **Pick actions**: search AWS's services and their read actions, generated from AWS's service authorization reference, tick the ones you need, and optionally narrow them to resources (ARN patterns such as `arn:aws:sqs:us-east-1:123456789012:orders-*`).
+- **Paste a statement**: a policy, one statement or a list of them. CoderHelm checks every action and refuses, with the reason, any write, delete, permissions change, tagging, read of stored data (objects, rows, messages) or secret value, and `NotAction`, `NotResource` and conditions.
+
+### Apply it in AWS
+
+CoderHelm never changes IAM. **Save and prepare the update** shows what changes, in plain words, and the exact policy diff. Then an AWS admin of the account applies it:
+
+- the first time, **Update in AWS** opens CloudFormation with the stack `CoderHelmLogReaderUpdate-AwsAccess-CoderHelmLogReader` filled in. Tick that it creates IAM resources and create it;
+- after that, AWS takes an update of the same stack: **Update in AWS** opens AWS CloudShell, and the page gives the one command to paste.
+
+The stack only adds CoderHelm's managed policies to the role. One is always there: it denies reading secret values, sign-in tokens and stored data, whatever else allows it. When you come back, the page checks the stack and shows **In AWS** on each line.
+
+### A role made by hand
+
+If your data sources read through a role made by hand, such as `CoderhelmReadOnly`, the page offers to adopt it: the access is then added to that role instead. Its trust policy and External ID carry over unchanged, and nothing on it is changed or deleted except by the update an AWS admin runs, which only adds CoderHelm's policies. Once they cover what its own policies grant, you can remove those yourself.
+
+### When a run needs a read you haven't granted
+
+The run asks one plain question, such as "To fix this, CoderHelm needs to read API Gateway in account 123456789012.", with two answers:
+
+- **Grant API Gateway read** opens this page with API Gateway ticked. Save, apply the update, and the run checks the access again and carries on by itself.
+- **I'll attach an export instead**: attach the data to the ticket and the run goes on with it.
+
+Every AWS read a run makes is listed on its **Activity** tab, such as "Read 29 routes from API Gateway in account 123456789012".
+
 ## Log findings and automatic fix PRs
 
 Every finding shows on the **Logs** page with how often and when its error happened. Press **Create fix PR** on any finding to start a fix run, or let CoderHelm open them by itself.

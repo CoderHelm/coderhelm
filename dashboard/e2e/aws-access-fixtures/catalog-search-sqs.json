@@ -1,0 +1,60 @@
+{
+  "services": [
+    {
+      "actions": [
+        {
+          "action": "sqs:GetQueueAttributes",
+          "allowed": true,
+          "kind": "read",
+          "name": "GetQueueAttributes",
+          "why": null
+        },
+        {
+          "action": "sqs:GetQueueUrl",
+          "allowed": true,
+          "kind": "read",
+          "name": "GetQueueUrl",
+          "why": null
+        },
+        {
+          "action": "sqs:ListDeadLetterSourceQueues",
+          "allowed": true,
+          "kind": "read",
+          "name": "ListDeadLetterSourceQueues",
+          "why": null
+        },
+        {
+          "action": "sqs:ListMessageMoveTasks",
+          "allowed": true,
+          "kind": "read",
+          "name": "ListMessageMoveTasks",
+          "why": null
+        },
+        {
+          "action": "sqs:ListQueues",
+          "allowed": true,
+          "kind": "read",
+          "name": "ListQueues",
+          "why": null
+        },
+        {
+          "action": "sqs:ListQueueTags",
+          "allowed": true,
+          "kind": "read",
+          "name": "ListQueueTags",
+          "why": null
+        },
+        {
+          "action": "sqs:ReceiveMessage",
+          "allowed": false,
+          "kind": "read",
+          "name": "ReceiveMessage",
+          "why": "sqs:ReceiveMessage takes messages off a queue, and CoderHelm never reads secret values or stored data that way."
+        }
+      ],
+      "count": 7,
+      "name": "SQS",
+      "prefix": "sqs"
+    }
+  ]
+}

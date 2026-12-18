@@ -33,7 +33,9 @@ export type ShotId =
   // AVIF and WebP at two widths with a PNG fallback (public/shots/home).
   | "homeHero"
   | "homeRun"
-  | "homeReview"
+  | "homeReviewSession"
+  | "homeReviewSteps"
+  | "homeReviewOverview"
   | "homeAlert"
   | "homeRelease"
   | "homeChat"

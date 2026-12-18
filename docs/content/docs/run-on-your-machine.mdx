@@ -44,7 +44,7 @@ It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2) a
 
 2. **Allow.** `coderhelm setup` opens your browser at a CoderHelm page that names the machine, your user on it and four digits. Check that your terminal shows the same four digits, then choose **Allow**. Allow needs your GitHub account linked: if it isn't yet, the page says so instead of Allow, with **Link GitHub**, and brings you back to the same request once it's linked. If the codes don't match, choose **Cancel**: someone else may be trying to connect a machine to your account. Then Claude signs in for CoderHelm runs, in your browser. Runs use their own Claude settings folder, so your own hooks, plugins and history stay yours, and that folder needs its own sign-in: Claude Code keeps one per folder, and sharing yours would sign one of them out. If you're already signed in to Claude Code, setup says so and asks for one approval; with claude.ai open in your browser that's one click, no password, and your own Claude Code stays as it was. If it doesn't finish, setup ends with the command to try again, `coderhelm claude-login`.
 
-3. **Choose what runs here.** Right after the approvals, setup shows one screen. The clones of your team's repos it found on this machine are ticked, each with its folder, the local files a run brings along (names only), its setup command and its checks. Under them are the choices that decide how runs use the machine, each with its default. Press Enter to take them all; type a repo's number to untick it, or a letter to change a choice. With `--yes`, or with no terminal (a script, CI), setup takes the defaults and never waits for an answer.
+3. **Choose what runs here.** Right after the approvals, setup asks a few questions, one at a time, in this order: the repos it found on this machine (all ticked), whether your tickets run here, whether plans run here too and which folder they read, whether your team can send its work here, which of your own MCP servers runs can use, and notifications. Each question starts on its recommended answer, or on what you chose before, so pressing Enter at every step takes the defaults. Use the arrow keys to move, space to tick or untick, and `a` to tick all. Nothing is saved until the last step, a summary of every setting with **Save**, **Change another setting** (every other setting, one step away) and **Leave without saving**. Escape or Ctrl-C at any point leaves with nothing saved. With `--yes`, with `CI` set, or with no terminal (a script, CI), setup asks nothing: it prints the choices and saves them. `--set setting=value` answers a question in advance, for example `--set team-work=off`; setup skips any question a flag answered. `--plain` (or `CODERHELM_PLAIN=1`, or `TERM=dumb`) asks the same questions as numbered lines that never redraw, for screen readers and logs. `NO_COLOR` turns colour off.
 
    Run setup inside a repo's folder and that repo is on the list straight away, wherever the folder is. Setup also looks in the usual code folders of your home folder. It looks in Documents, Desktop and Downloads only if it found nothing elsewhere and you say yes (macOS may ask you to allow it), or with `--scan-all`.
 
@@ -57,37 +57,58 @@ It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2) a
    Claude Code 2.4.0 found, signed in with a Claude Team seat.
    Runs here use a Claude Team seat.
 
-   Repos found on this Mac (a number unticks one):
-      1 [x] acme/checkout  ~/code/checkout  (this folder)
-             brings .env.local · setup: pnpm install --frozen-lockfile · checks: pnpm run test, pnpm run lint
-      2 [x] acme/api       ~/code/api
-             brings .env · setup: make deps · checks: go test ./...
-   6 more of your team's repos run in CoderHelm's cloud. Add one later: coderhelm add <folder>
+   +  Choose what runs on this Mac
+   |
+   *  Which repos run on this Mac?
+   |  Found on this Mac. Runs work in a new worktree of each clone; an unticked one runs in
+   |  CoderHelm's cloud.
+   |  > [x] acme/checkout  ~/code/checkout  (this folder)
+   |    [x] acme/api       ~/code/api
+   |  space ticks, a ticks all, enter to accept, esc to leave
+   +
+   ```
 
-   How runs use this Mac (a letter changes one):
-      a  Run my tickets on this Mac                   yes
-      b  Tickets at the same time                     1
-      c  Keep this Mac awake while a run is going     yes, while plugged in
-      d  Run Claude at lower priority                 yes
-      e  Items teammates give me                      ask me each time
-      f  Notifications on this Mac                    yes
+   After each answer, the question folds to one line and the next one starts:
 
-   Enter to accept, or type numbers and letters to change:
+   ```text
+   o  Which repos run on this Mac?
+   |  acme/checkout, acme/api
+   |
+   |  acme/checkout: brings .env.local · setup: pnpm install --frozen-lockfile · checks: pnpm run test
+   |  acme/api: brings .env · setup: make deps · checks: go test ./...
+   |  6 more of your team's repos run in CoderHelm's cloud. Add one later: coderhelm add <folder>
+   |
+   o  Run your tickets on this Mac?
+   |  Yes, on this Mac
+   |
+   o  Plan your tickets on this Mac too?
+   |  Yes, plan here too
+   |
+   o  Let your team send its work to this Mac?
+   |  No
+   |
+   o  Notifications on this Mac?
+   |  Yes
+   |
+   |  Notifications: macOS is asking: choose Allow on the CoderHelm prompt (top right of your screen).
+   |  Notifications: allowed. Sending one now: "CoderHelm is set up".
+   |
+   o  Save these choices?
+   |  Save
+   |
+   +  Saving your choices.
 
    Checking acme/checkout... ready.
    Checking acme/api... ready.
-   Notifications: macOS is asking: choose Allow on the CoderHelm prompt (top right of your screen).
-   Notifications: allowed. Sending one now: "CoderHelm is set up".
-   Shown. A click on one opens its run in CoderHelm.
 
    Ready.
    This Mac runs 2 repos: acme/checkout, acme/api.
-   1 ticket at a time · kept awake while plugged in · lower priority · teammates' items ask you first · notifications on.
+   1 ticket at a time · kept awake while plugged in · lower priority · teammates' items ask you first · notifications on · plans here too.
    Change any of it: coderhelm settings, or https://app.coderhelm.com/machine/settings?id=dev_mac
    Turn it off any time: coderhelm pause
    ```
 
-   Every choice is saved to your CoderHelm account, the same settings Your machine shows, so changing one in either place changes it in both. **Items teammates give me** starts at "ask me each time": an item a teammate gives you uses your machine and your Claude plan only after you say yes. **Tickets at the same time** starts at 1, or 2 on a machine with 10 or more cores and 32 GB of memory. With **Notifications on this Mac** on, setup asks macOS right there, while you're at the terminal: macOS shows its own prompt for CoderHelm and the terminal waits for your answer. Allowed, it sends one notification, **CoderHelm is set up**. If you choose Don't Allow, or said no before (macOS never asks twice), System Settings opens at Notifications > CoderHelm, the terminal says what to switch on, and it waits up to a minute and confirms once you did. If their style is None, it says so: they would only collect in Notification Center. With `--yes`, or without a terminal, nothing waits: macOS shows its prompt and setup records what it says. Run setup again later and it shows what you chose before.
+   Every choice is saved to your CoderHelm account, the same settings Your machine shows, so changing one in either place changes it in both. **Items teammates give me** starts at "ask me each time": an item a teammate gives you uses your machine and your Claude plan only after you say yes. **Tickets at the same time** starts at 1, or 2 on a machine with 10 or more cores and 32 GB of memory. When you answer Yes to **Notifications on this Mac?**, setup asks macOS right then, while you're at the terminal: macOS shows its own prompt for CoderHelm and the terminal waits for your answer. Allowed, it sends one notification, **CoderHelm is set up**. If you choose Don't Allow, or said no before (macOS never asks twice), System Settings opens at Notifications > CoderHelm, the terminal says what to switch on, and it waits up to a minute and confirms once you did. If their style is None, it says so: they would only collect in Notification Center. With `--yes`, or without a terminal, nothing waits: macOS shows its prompt and setup records what it says. Run setup again later and every question starts on what you chose before.
 
 4. **Done.** Your machine page turns from "Waiting for your Mac" to "Connected" by itself and becomes the machine's page. If you didn't pick repos in setup, its first step is picking them: the ones found on this machine come ticked, with their folder, under **Found on this Mac**, and the rest of your team's repos follow, unticked, under **Other repos you can access**, so with the defaults it is one click, **Run these here**. When every repo is in one organization, the card names it once and lists only the repo names. Until you pick, it takes tickets for any repo you can read, and **Use every repo** keeps it that way. Then the page shows how to give it its first ticket: Give to CoderHelm from For you or Navigator, or the `coderhelm` label. Once tickets have run, it shows what runs now, its queue, its recent runs, its repos and what happens while it's off. A clone of one of your team's repos that turns up on the machine later is suggested under the Repos card, **Also on this Mac, not picked**, with **Add**; it's never added by itself. Under **On your machine** it lists the commands that show and control runs on your computer, the three most used first, each with a copy button (see [Your runs in a terminal](#your-runs-in-a-terminal)).
 
@@ -105,7 +126,7 @@ curl -fsSL https://coderhelm.example.com/api/runner/install.sh | sh -s -- --serv
 
 ## What starts a run, and where it runs
 
-![Give to CoderHelm: Where it runs, with Run on my machine or Run in cloud, and what happens in one line](/images/local-runs/give-where.png)
+![Give to CoderHelm: Where it runs, with Run on my machine or Run in cloud, what happens in one line, and Plan on: My Mac or CoderHelm](/images/local-runs/give-where.png)
 
 **Nothing starts by itself.** A run starts only when someone adds the CoderHelm label to a ticket or gives it to CoderHelm, from For you, Navigator or Jira. Assigning a ticket never starts anything; it only decides where a run goes.
 
@@ -116,7 +137,7 @@ curl -fsSL https://coderhelm.example.com/api/runner/install.sh | sh -s -- --serv
 - If it's assigned to someone else, it runs wherever they run their tickets.
 - If nobody is assigned, the repo is kept in the cloud by your team, or local runs are off for your team, it runs in the cloud, as always.
 
-**Give to CoderHelm** shows where the ticket will run ("Runs on Dana's MacBook.") and lets you choose **Run on my machine** or **Run in cloud** for that one ticket.
+**Give to CoderHelm** shows where the ticket will run ("Runs on Dana's MacBook.") and lets you choose **Run on my machine** or **Run in cloud** for that one ticket, and, when it runs on your machine, where its plan is written: **Plan on: My Mac / CoderHelm**.
 
 Several tickets for one machine wait in line and run one at a time, unless you raise the tickets at the same time, up to 3. Change it in place on Your machine (next to **Now**, or **Change** on the first-ticket card) or in the machine's settings. More at once uses more of your laptop and your Claude plan's limits. A question from Claude doesn't hold up the line: the machine moves on to the next ticket while the run waits for your answer.
 
@@ -132,7 +153,7 @@ Not all work has an assignee: security fixes, AWS vulnerabilities, alerts, flaky
 
 The rows are tickets assigned to someone, tickets nobody is assigned to, security fixes, AWS vulnerabilities, alerts (monitoring alerts, log findings and a red main branch), flaky tests, CI fixes and review rounds (on pull requests whose run started in the cloud), maintenance, and Voyages items.
 
-**The machine's owner has to allow it.** Team work runs with the owner's own Claude plan, so a machine can be picked only for the kinds its owner turned on, under **Run team work here** on Your machine's settings, with `coderhelm settings set team-work security,alert`, or with letter `g` during setup. It is off until they turn it on. Team work runs like their own tickets, even when **Run my tickets on my machine** is off: the same sandbox, rules and checks. Its questions go to the owner, and the admin who routed it is told when it asks.
+**The machine's owner has to allow it.** Team work runs with the owner's own Claude plan, so a machine can be picked only for the kinds its owner turned on, under **Run team work here** on Your machine's settings, with `coderhelm settings set team-work security,alert`, or at the team work question during setup. It is off until they turn it on. Team work runs like their own tickets, even when **Run my tickets on my machine** is off: the same sandbox, rules and checks. Its questions go to the owner, and the admin who routed it is told when it asks.
 
 **When the machine can't take a run,** because it is offline, busy with as many runs as it takes at once, paused by its owner, or doesn't have the repo ready, the run goes to CoderHelm's cloud. The run page says why, for example "Mac Studio was offline, so it runs in CoderHelm's cloud." If the owner turns a kind off, the row says so and runs of that kind go to the cloud until it's on again or an admin picks another machine.
 
@@ -142,13 +163,32 @@ The rows are tickets assigned to someone, tickets nobody is assigned to, securit
 
 The API is `GET` and `PUT /api/local-runs/work-routes`, and the MCP tools are `where_work_runs` and `set_where_work_runs`.
 
+### Plan on your Mac too
+
+![Your machine's Planning settings: Plan on this Mac too, Where plans run with the picked folder ~/code and Change, and the planning and coding models on the team's defaults](/images/local-runs/plan-settings.png)
+
+A run that comes to your machine is planned there too, before any code: the plan uses your own Claude plan and sees your repos as they are on your machine. **Plan on this Mac too** is on by default whenever your machine runs your tickets; turn it off on Your machine, in setup, or with `coderhelm settings set plan-here off`, and plans are written in CoderHelm's cloud.
+
+- **Read only.** The plan runs in the same sandbox, with the same rules and secret handling as the code, and never writes a file. It comes back to CoderHelm, which checks it like any plan and keeps it the same way, so reviews, Navigator and Voyages read it as usual.
+- **Where plans run.** A plan reads one folder, so it can see your other repos for context. By default it's the nearest folder that holds the clones of your picked repos (such as `~/code`), or the repo's own clone when there is one repo or the clones are spread out. Your home folder, Documents, Desktop and Downloads are never used, nor a folder holding more than 40 repos. Change it under **Where plans run** on Your machine, or with `coderhelm settings set plan-folder ~/code` (`auto` picks again). The folder must exist, be readable and hold the repo's clone.
+- **When your Mac can't.** If your Mac is offline or busy with another ticket for two minutes, CoderHelm plans in its cloud and the run page says why: "Planned in CoderHelm's cloud: your Mac was offline".
+- **For one run.** Give to CoderHelm (For you, Navigator, and Give all) has **Plan on: My Mac / CoderHelm**, set from your setting; it reads **My Mac (offline)** when your Mac can't take it. Before the plan starts, or while it waits for your Mac, the run page offers **Plan on CoderHelm instead** or **Plan on my Mac instead**. If you pick your Mac and it's offline, the page says so and offers CoderHelm; nothing switches by itself. The API and the MCP give tool take the same `plan_on` choice.
+
+![A run planning on Dana's MacBook in ~/code: the plan's steps ticking off, what the machine is doing now, the time and the tokens on Dana's plan](/images/local-runs/plan-on-mac.png)
+
+While it plans, the run page shows **Planning on Dana's MacBook in ~/code**, with the plan's steps ticking off, what the machine is doing now, the time and the tokens, live, as for the code. The **Agent log** lists the steps the machine reported; Claude's full session stays on your machine.
+
+### Which models a run on your machine uses
+
+A run on your machine uses your team's models from **Settings**, **AI models**: the planning model for the plan and the coding model for the code, passed to Claude Code by name. To use your own, pick them under **Planning model** and **Coding model** on Your machine, or run `coderhelm settings set plan-model claude-fable-5-1` (or `code-model`; `team` goes back to the team's). If your Claude plan can't use a model (a plan without Opus, or a limit), the run uses the best model your plan has and the run page says so: "Planned with Sonnet 5.5: your Claude plan doesn't include Opus 5.5". Under the run's title it shows which model planned and which coded.
+
 ### What the run page shows
 
 ![A run on a person's machine: who does each part where, the plan's tasks ticked off as the machine reports, and what the run can reach](/images/local-runs/run-page.png)
 
 From the moment a run starts, the top of its run page says where its code gets written and why, from CoderHelm's own routing. While it plans, that is where the coding goes after the plan, as things stand now: "Codes on your Mac (Dana's MacBook) after the plan", or "Runs in CoderHelm's cloud" with the reason in one line, such as "Your Mac is offline", "This repo isn't picked on your Mac", "The ticket isn't assigned to you", "Your Jira account isn't linked yet" or "Your team runs this repo in the cloud". Until the plan is done you can change it there with **Run it on my Mac instead** (the ticket's assignee) or **Run it in the cloud instead**.
 
-The run page says where each part of a run happened. Planning, the second check and the pull request are always CoderHelm's; the code is written on your machine. **Why here** says why in one line, such as "Assigned to Dana, and her MacBook was online."
+The run page says where each part of a run happened. The plan is written on your machine or in CoderHelm's cloud (see [Plan on your Mac too](#plan-on-your-mac-too)), the second check and the pull request are always CoderHelm's, and the code is written on your machine. **Why here** says why in one line, such as "Assigned to Dana, and her MacBook was online."
 
 While it runs, the plan's tasks tick off as your machine reports, with what it's doing now ("Editing 3 files, running tests: 212 passed, 2 failed"). Claude's questions are answered on the run page, from any device.
 
@@ -487,7 +527,7 @@ $ coderhelm settings mcp
 $ coderhelm settings mcp on orders-db
 ```
 
-`coderhelm settings mcp reset <server>` puts it back to its default, and `coderhelm setup` shows the same switches on its one screen, with the defaults ticked.
+`coderhelm settings mcp reset <server>` puts it back to its default, and `coderhelm setup` asks about the same switches in its MCP servers step, with the defaults ticked.
 
 In a run, a tool its server marks read only runs. **Every other tool asks you first**, with its arguments, the same way a command does: **Allow once**, **Always in this repo** or **Deny**. A server starts with your own settings and sign-ins, every value in its settings is hidden from what the run sends and logs, and a setting that looks like production stops the run before it starts. The run page says what was used (**Used your aws-readonly MCP: 3 calls**), and the pull request and CoderHelm's reviewer are told the cloud can't call your servers or repeat what they returned.
 
@@ -671,11 +711,11 @@ Other commands:
 | Command | What it does |
 | --- | --- |
 | `coderhelm` | The machine's state and the one thing to do next. |
-| `coderhelm setup` | Connects this machine to CoderHelm: the browser check, your Claude sign in for runs, then one screen with the repos found here and how runs use the machine. `--yes` takes every default; `--scan-all` also looks in Documents, Desktop and Downloads. |
+| `coderhelm setup` | Connects this machine to CoderHelm: the browser check, your Claude sign in for runs, then a few questions, one at a time (the repos found here, your tickets, plans, team work, your MCP servers, notifications), and a summary with Save. Enter takes each default; Escape leaves with nothing saved. `--yes` asks nothing; `--set setting=value` answers one question in advance; `--plain` gives numbered questions; `--scan-all` also looks in Documents, Desktop and Downloads. |
 | `coderhelm repos` | The repos that run here, with their clone or "CoderHelm's own copy", then clones of your team's repos found here that aren't picked, with the command that adds each. `--all` lists every repo you can access; `--json` for scripts. |
 | `coderhelm add` | Runs the repo of the folder you're in on this machine, in your clone. `coderhelm add ~/code/web` names a folder, `coderhelm add acme/web` a repo without a clone here. `link` does the same. |
 | `coderhelm remove acme/web` | Stops running a repo here; it runs in CoderHelm's cloud. In a repo's folder, `coderhelm remove` alone takes that one. `unlink` does the same. |
-| `coderhelm settings` | How runs use this machine, the same settings Your machine shows. With a terminal, a letter changes one. `coderhelm settings set keep-awake off` changes one from a script; `--json` prints them all. |
+| `coderhelm settings` | How runs use this machine, the same settings Your machine shows. On a terminal it opens the same editor as setup's summary: pick a setting with the arrow keys, change it, and choose **Save and leave**. Escape leaves with nothing changed. `coderhelm settings list` prints them, `get <setting>` prints one, `set keep-awake off` changes one from a script, and `--json` prints them all. |
 | `coderhelm settings mcp` | Your own MCP servers in runs here, each on or off and why. `coderhelm settings mcp on <server>`, `off <server>` and `reset <server>` change one. |
 | `coderhelm completion --install` | Puts tab completion in place for zsh, bash and fish (the installer already does). `coderhelm completion zsh` prints the script. |
 | `coderhelm status` | The machine's state, what it runs now, whether each repo is ready, and which Claude account runs use. |

@@ -11,6 +11,8 @@ import { Drawer } from "@/components/drawer";
 import { JiraProofInline, proofNeedOf, type JiraProofNeed } from "@/components/jira-proof";
 import { useConfirm } from "@/components/confirm-dialog";
 import { WhereChip } from "@/components/local/parts";
+import { defaultPlanOn, offersPlanOn, PlanOnChoice, type PlanOn } from "@/components/local/plan-on-choice";
+import { useLocalMe } from "@/components/local/where-choice";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
 import { buttonClass, focusRing } from "@/components/ui";
@@ -36,6 +38,10 @@ export function GiveAllPanel({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [parallel, setParallel] = useState(1);
+  // Where the plans of tickets that go to the person's machine are written.
+  const localMe = useLocalMe();
+  const [planOn, setPlanOn] = useState<PlanOn>("cloud");
+  useEffect(() => setPlanOn(defaultPlanOn(localMe)), [localMe]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,13 +87,14 @@ export function GiveAllPanel({
   const skipped = preview?.rows.filter((r) => r.skip) ?? [];
   const chosen = givable.filter((r) => ticked.has(r.key));
   const first = chosen[0]?.key;
+  const offerPlanOn = offersPlanOn(localMe) && chosen.some((r) => r.where === "Your laptop");
 
   const submit = async () => {
     if (!preview || chosen.length === 0) return;
     setBusy(true);
     setError(null);
     try {
-      const r = await giveAllApi.start({ board, sprint: preview.sprint.id.startsWith("board-") ? sprint : preview.sprint.id, keys: chosen.map((c) => c.key), parallel });
+      const r = await giveAllApi.start({ board, sprint: preview.sprint.id.startsWith("board-") ? sprint : preview.sprint.id, keys: chosen.map((c) => c.key), parallel, ...(offerPlanOn ? { plan_on: planOn } : {}) });
       onStarted(r.queue, r.message);
     } catch (e) {
       const n = proofNeedOf(e);
@@ -197,6 +204,12 @@ export function GiveAllPanel({
                   ))}
                 </div>
               </fieldset>
+            )}
+            {offerPlanOn && localMe && (
+              <div data-testid="give-all-plan-on">
+                <PlanOnChoice me={localMe} value={planOn} onChange={setPlanOn} />
+                <p className="mt-1.5 text-xs text-fg-muted">For the tickets that run on your laptop.</p>
+              </div>
             )}
             {skipped.length > 0 && (
               <details className="rounded-lg border border-line" data-testid="give-all-skipped">

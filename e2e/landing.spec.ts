@@ -19,6 +19,7 @@ for (const width of widths) {
         "Your tickets, coded by your own Claude, on your own machine",
         "What it takes on for the team",
         "From ticket to pull request, with people in charge",
+        "Code review that reads the whole change",
         "Every open pull request, and whose turn it is",
         "Your sprint in order, and what is stuck",
         "Projects too big for one run",
@@ -90,12 +91,12 @@ for (const width of widths) {
 test("each part of the platform has its own screenshot, sized and lazy", async ({ page }) => {
   await page.goto("/");
   const parts = page.locator("#platform li");
-  await expect(parts).toHaveCount(4);
-  await expect(page.locator("#platform h3")).toHaveText(["Tickets to pull requests", "Code review", "Alerts and security fixes", "Releases"]);
+  await expect(parts).toHaveCount(3);
+  await expect(page.locator("#platform h3")).toHaveText(["Tickets to pull requests", "Alerts and security fixes", "Releases"]);
   const imgs = await page.locator("#platform img").evaluateAll((els) =>
     els.map((el) => ({ alt: el.getAttribute("alt") ?? "", loading: el.getAttribute("loading"), width: el.getAttribute("width"), height: el.getAttribute("height") })),
   );
-  expect(imgs).toHaveLength(4);
+  expect(imgs).toHaveLength(3);
   for (const i of imgs) {
     expect(i.alt.length).toBeGreaterThan(30);
     expect(i.loading).toBe("lazy");
@@ -104,6 +105,26 @@ test("each part of the platform has its own screenshot, sized and lazy", async (
   }
   // Every picture loads, in AVIF or WebP where the browser takes them.
   for (const img of await page.locator("main img").all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
+});
+
+test("code review is a section of its own: six points, a review's page, its steps and its overview, each linked", async ({ page }) => {
+  await page.goto("/");
+  const s = page.locator("#code-review");
+  await expect(s.locator("h2")).toHaveText("Code review that reads the whole change");
+  await expect(s.locator("ul").first().locator("li")).toHaveCount(6);
+  await expect(s.locator("h3")).toHaveText(["A review on its own page", "Every step it took", "What the pull request changes"]);
+  await expect(s.getByRole("link", { name: "More about code review" })).toHaveAttribute("href", "/reviewer/");
+  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/reviewer/");
+  await expect(s.getByRole("link", { name: "Every step it took" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/reviewer/#follow-a-review-while-it-runs");
+  // The short card it replaces is gone, so code review is told once.
+  await expect(page.locator("#platform").getByText("Code review", { exact: true })).toHaveCount(0);
+  const imgs = s.locator("img");
+  await expect(imgs).toHaveCount(3);
+  for (const img of await imgs.all()) {
+    expect((await img.getAttribute("alt"))!.length).toBeGreaterThan(30);
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }

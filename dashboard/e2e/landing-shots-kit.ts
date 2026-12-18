@@ -18,7 +18,7 @@ export const SHOTS_DIR = process.env.LANDING_SHOTS_DIR;
 // the desktop picture's words would be too small to read. Nothing else is
 // written in that mode.
 const PHONE = !!process.env.LANDING_PHONE;
-const PHONE_SHOTS = new Set(["run-activity", "review-findings", "alert", "release", "chat", "app-map", "prs", "foryou", "navigator-board", "learning", "local-run", "local-machine", "local-install", "voyage"]);
+const PHONE_SHOTS = new Set(["run-activity", "review-findings", "review-session", "alert", "release", "chat", "app-map", "prs", "foryou", "navigator-board", "learning", "local-run", "local-machine", "local-install", "voyage"]);
 
 // The dashboard's neutrals, mirrored onto the site's paper tones.
 const ZINC: Record<string, string> = {

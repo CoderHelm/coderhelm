@@ -27,7 +27,11 @@ const RECOMMENDED: Models = Object.fromEntries(MODEL_ROLES.map((r) => [r.key, r.
 
 /** What the gateway has saved, with the recommended model where nothing is chosen yet. */
 function savedModels(c: ModelProviderConfig): Models {
-  return { primary_model: c.primary_model || RECOMMENDED.primary_model, heavy_model: c.heavy_model || RECOMMENDED.heavy_model };
+  return {
+    plan_model: c.plan_model || c.plan_model_default || RECOMMENDED.plan_model,
+    heavy_model: c.heavy_model || RECOMMENDED.heavy_model,
+    primary_model: c.primary_model || RECOMMENDED.primary_model,
+  };
 }
 
 /** A typed key counts once it has more than spaces; models compare as they are. */
@@ -66,7 +70,7 @@ function ModelProviderPage() {
 
   // Nothing is unsaved until the saved settings are on screen.
   const form = useDirtyForm<Form>({ ...RECOMMENDED, api_key: "" }, { same: sameField, disabled: load !== "ready" });
-  const models: Models = { primary_model: form.values.primary_model, heavy_model: form.values.heavy_model };
+  const models: Models = { plan_model: form.values.plan_model, heavy_model: form.values.heavy_model, primary_model: form.values.primary_model };
   const apiKey = form.values.api_key;
   const { reset } = form;
 
@@ -109,9 +113,10 @@ function ModelProviderPage() {
    * `error` field, so that is a failure too.
    */
   const put = async (): Promise<string | null> => {
-    const body: { api_key?: string; primary_model: string; heavy_model: string } = {
+    const body: { api_key?: string; primary_model: string; heavy_model: string; plan_model: string } = {
       primary_model: models.primary_model,
       heavy_model: models.heavy_model,
+      plan_model: models.plan_model,
     };
     if (typedKey) body.api_key = typedKey;
     try {
