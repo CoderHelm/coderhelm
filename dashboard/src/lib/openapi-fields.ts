@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "d193cd6a4ce7e6ddc1de3550253972c3221b33c7";
+export const OPENAPI_REF = "9d66219282858956a1fb1e037be8fe6348c53cde";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -63,7 +63,7 @@ export interface OpenApiFields {
   HandoverLine: "can_move_now" | "item_id" | "label" | "mid_run" | "move_text" | "running_on" | "text";
   HandoverPreview: "can_move_now" | "lines" | "mid_run";
   Health: never;
-  Item: "accept" | "accept_print" | "added_at" | "aliases" | "answered_at" | "areas" | "assigned_at" | "assigned_by" | "assigned_by_id" | "assignee" | "assignee_id" | "brief" | "covers" | "decline_reason" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_on" | "run_on_label" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "state" | "status_line" | "ticket" | "title" | "tokens" | "told_at" | "touches" | "touches_note" | "tracker";
+  Item: "accept" | "accept_print" | "added_at" | "aliases" | "answered_at" | "areas" | "assigned_at" | "assigned_by" | "assigned_by_id" | "assignee" | "assignee_id" | "brief" | "covers" | "decline_reason" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_on" | "run_on_label" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "state" | "status_line" | "ticket" | "title" | "tokens" | "told_at" | "touches" | "touches_note" | "tracker" | "tracker_in_progress";
   ItemDetail: "actions" | "branch" | "history" | "item" | "milestone_title" | "now_text" | "order" | "plan_text" | "quotes" | "size_text" | "stages" | "ticket_status" | "touches" | "who" | "who_why";
   ItemPage: "items" | "next_cursor";
   ItemPatch: "assignee" | "brief" | "done_when" | "not_in_item" | "repo" | "size" | "title" | "tracker";

@@ -643,6 +643,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ answers }),
     }),
+  /** Tell a run what to do differently (`POST /api/runs/:id/messages`). */
+  messageRun: (id: string, text: string) =>
+    request<RunSaid>(`/api/runs/${encodeURIComponent(id)}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ text, source: "page" }),
+    }),
   resetRun: (id: string) =>
     request<{ status: string }>(`/api/runs/${id}/reset`, { method: "POST" }),
   reReviewRun: (id: string) =>
@@ -3826,6 +3832,17 @@ export interface AnswerRunResult {
 }
 
 /** One thing that happened on a run (`GET /api/runs/:id/activity`). */
+/** What sending a run a message did. */
+export interface RunSaid {
+  /** The run that keeps the message (this one, or the run that continued it). */
+  run_id: string;
+  /** `live`, `fix_round` or `retry`. */
+  route: string;
+  followup_run_id?: string;
+  /** What happens next, in one sentence. */
+  said: string;
+}
+
 export interface RunActivityEntry {
   /** Unique within the run and in time order; the page cursor. */
   id: string;
