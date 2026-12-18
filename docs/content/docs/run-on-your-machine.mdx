@@ -703,7 +703,7 @@ Machines connecting, runs moving, blocked actions and policy changes are written
 
 ## Troubleshooting
 
-`coderhelm status` says what the machine runs now and whether each repo is ready. `coderhelm fix` lists each problem with its fix and offers to run the safe ones. Your machine page shows the same reason, with the one line that fixes it:
+`coderhelm status` says what the machine runs now and whether each repo is ready. `coderhelm fix` starts from what the machine last told CoderHelm, checks each reason again, and lists each problem with its fix (it offers to run the safe ones); a reason that passes when checked again is said, and the machine tells CoderHelm at once. When a check can't answer at all (on a very busy machine, for example), `coderhelm status` and `coderhelm fix` say what couldn't be checked and why; that alone never marks the machine not ready. Your machine page shows the same reason, with the one line that fixes it:
 
 | What it says | The fix |
 | --- | --- |
