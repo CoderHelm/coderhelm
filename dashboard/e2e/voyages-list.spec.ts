@@ -153,6 +153,7 @@ test("an epic Jira already moved: one status, what Jira did, no forecast before 
   await expect(row.getByTestId("voyage-health")).toHaveText("Not started in CoderHelm");
   await expect(row.getByTestId("voyage-progress")).toHaveText("7 of 10 done in Jira, 3 left");
   await expect(row.getByTestId("voyage-forecast")).toHaveText("No forecast yet · Forecast once it starts");
+  await expect(row.getByTestId("voyage-no-owner")).toHaveText("No owner until someone starts it");
   await expect(row).not.toContainText("Breakdown ready");
   await expect(row).not.toContainText("merged");
   await axe(page);
