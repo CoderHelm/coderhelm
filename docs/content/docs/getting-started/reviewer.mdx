@@ -36,7 +36,7 @@ It requests changes for four reasons, and only these:
 3. **A failing check** that the pull request caused.
 4. **A risk of data loss.**
 
-Each comes with the file and line and the evidence that shows it: the code path, a test or CI result, a data query, or the documentation of the tool involved. If the code is correct, the review approves. It never holds an approval for something outside the pull request's own change.
+Each comes with the file and line and the evidence that shows it: the code path, a test or CI result, a data query, or the documentation of the tool involved. If the code is correct, the review approves. It never holds an approval for a problem the pull request didn't cause. A break the change causes in code it didn't edit, such as a caller that now fails, is the change's own bug and can request changes like any other, with its failing input.
 
 A rule, built in or stated by your team, speaks only to a change in its scope: the reviewer first decides whether the change does what the rule is about, and says nothing from that rule when it doesn't. See [Rules your team states](/concepts/agents#rules-your-team-states).
 

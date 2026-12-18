@@ -88,6 +88,7 @@ export const CheckIcon = () => <svg {...s} strokeWidth={2.5}><polyline points="2
 export const XIcon = () => <svg {...s} strokeWidth={2}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>;
 export const CopyIcon = () => <svg {...s}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" /></svg>;
 export const ChevronRightIcon = () => <svg {...s} strokeWidth={2}><polyline points="9 6 15 12 9 18" /></svg>;
+export const ChevronDownIcon = () => <svg {...s} strokeWidth={2}><polyline points="6 9 12 15 18 9" /></svg>;
 export const WarningIcon = () => <svg {...s}><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><circle cx="12" cy="17" r="0.5" fill="currentColor" /></svg>;
 export const InfoIcon = () => <svg {...s}><circle cx="12" cy="12" r="10" /><line x1="12" y1="11" x2="12" y2="16" /><circle cx="12" cy="8" r="0.5" fill="currentColor" /></svg>;
 export const AlertCircleIcon = () => <svg {...s}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="13" /><circle cx="12" cy="16" r="0.5" fill="currentColor" /></svg>;

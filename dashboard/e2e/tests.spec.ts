@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { mockWideApi } from "./wide-data";
 import { pickOption } from "./select";
+import { mockRunOn, pickSam } from "./run-on-mock";
 
 // The Tests area against a mocked backend. Nothing reaches a real server.
 
@@ -1366,4 +1367,28 @@ test("quarantine: a test that left by itself, and one that was removed, say why 
   await expect(gone).toContainText("Approved by robin-lead, sam-reviewer, merged by robin-lead.");
   await expect(gone).toContainText("CoderHelm proposed the removal.");
   await expect(gone.getByRole("link", { name: "Open the removal PR" })).toHaveAttribute("href", /pull\/152/);
+});
+
+test("tests: Run on: a fix and a bulk removal go to the machine picked on their buttons", async ({ page }) => {
+  const db = await mockApi(page);
+  await mockRunOn(page);
+  await page.goto("/tests/test?id=t_flaky");
+  await expect(page.getByTestId("test-fix")).toHaveText("Fix this test on CoderHelm cloud");
+  await pickSam(page, page, "test-fix", "tests-run-on");
+  await page.getByTestId("test-fix").click();
+  await page.getByRole("button", { name: "Fix it" }).click();
+  await expect(page.getByText("CoderHelm is on it on Sam's Mac Studio")).toBeVisible();
+  expect(callsTo(db, "POST", /\/api\/tests\/t_flaky\/fix/)[0].body).toEqual({ where: "machine:sam-studio" });
+});
+
+test("tests: Run on: without a choice the fix sends none", async ({ page }) => {
+  const db = await mockApi(page);
+  await mockRunOn(page, { canChoose: false });
+  await page.goto("/tests/test?id=t_flaky");
+  await expect(page.getByTestId("test-fix-menu")).toHaveCount(0);
+  await expect(page.getByTestId("test-fix-hint")).toHaveText("Runs on CoderHelm cloud (team default)");
+  await page.getByTestId("test-fix").click();
+  await page.getByRole("button", { name: "Fix it" }).click();
+  await expect(page.getByText("Reproducing the failure")).toBeVisible();
+  expect(callsTo(db, "POST", /\/api\/tests\/t_flaky\/fix/)[0].body).toEqual({});
 });

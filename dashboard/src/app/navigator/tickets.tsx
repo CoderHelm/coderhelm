@@ -11,6 +11,7 @@ import { buttonClass, focusRing } from "@/components/ui";
 import { ChevronRightIcon } from "@/components/icons";
 import { InlineCode } from "@/components/inline-code";
 import { inShort, waitingOn, type CourseItem } from "@/lib/navigator";
+import { assignedToYou } from "@/lib/ticket-words";
 import { waitingFor, waitingOnOrder } from "@/lib/start";
 import { forPersonWords, groupsOf, type Group, type Filter, type Show } from "@/lib/navigator-plan";
 import { itemLink, type Where } from "./parts";
@@ -142,6 +143,8 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
   // Readiness says what "No plan yet" said, and why.
   const verdict = !started && ready?.verdict ? ready : null;
   const noplan = noPlanFlag && !verdict;
+  // In "Your tickets" every card is the viewer's: one nothing started says how to start it.
+  const assigned = assignedToYou(item, mine);
   return (
     <Link
       href={itemLink(where, item.key)}
@@ -188,6 +191,10 @@ export const TicketCard = memo(function TicketCard({ item, mine = false, where, 
       ) : wait ? (
         <span data-testid="navigator-wait" className="mt-1.5 block text-xs text-warn-strong [overflow-wrap:anywhere]">
           {wait.text}
+        </span>
+      ) : assigned ? (
+        <span data-testid="navigator-assigned" className="mt-1.5 block text-xs text-fg-secondary [overflow-wrap:anywhere]">
+          {assigned}
         </span>
       ) : (
         started &&

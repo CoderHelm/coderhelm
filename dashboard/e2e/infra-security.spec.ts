@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { shoot } from "./infra-shots";
+import { mockRunOn, pickSam } from "./run-on-mock";
 import { permissionsView } from "./aws-permissions-data";
 import { ACCOUNT_MISSING, INFRA_FEEDS, INFRA_INSIGHTS, INFRA_RESOURCES, infraFinding, infraOverview, iso } from "./infra-data";
 
@@ -402,4 +403,17 @@ test.describe("Infrastructure vulnerabilities", () => {
     await expect(row.getByRole("link", { name: /inspector2/ })).toHaveCount(0);
     await shoot(page, "security-infrastructure-inspector");
   });
+});
+
+test("Run on: an infrastructure fix goes to the machine picked on its button", async ({ page }) => {
+  const db = await mockApi(page);
+  const asked = await mockRunOn(page);
+  await page.goto("/security/infrastructure");
+  const asg = page.getByTestId("infra-row").filter({ hasText: "web-asg" }).first();
+  await expect(asg.getByTestId("infra-fix")).toHaveText("Open fix PR on CoderHelm cloud");
+  await pickSam(page, asg, "infra-fix", "infra-run-on");
+  await asg.getByTestId("infra-fix").click();
+  await expect(asg).toContainText("Fix run started on Sam's Mac Studio.");
+  expect(call(db, "POST /api/security/infrastructure/findings/f_asg/fix")[0].body).toEqual({ where: "machine:sam-studio" });
+  expect(asked.some((a) => a.kind === "aws_vulnerability" && a.repo === "acme/infra")).toBe(true);
 });
