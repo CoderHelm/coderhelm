@@ -13,6 +13,8 @@ import { SectionHeading } from "@/components/page";
 import { buttonClass, focusRing } from "@/components/ui";
 import { waited, type ActOp, type DismissReason, type NeedItem, type Suggestion } from "@/lib/foryou";
 import { headline, type Move, type MoveGroupId } from "@/lib/foryou-moves";
+import { forYouFixKind } from "@/lib/run-on";
+import { RunOnButton, type RunOnPick } from "@/components/local/run-on";
 import { ago, Avatar, Clamped, Inline, Mark, Notes, Paths } from "./parts";
 
 const isExternal = (href: string | null | undefined) => !!href && href.startsWith("http");
@@ -24,7 +26,7 @@ export interface MoveActions {
   onDone: (item: NeedItem) => void;
   onOpenPlan: (run: string) => void;
   /** Left out on a backend with no act route. */
-  onAct?: (item: NeedItem, op: ActOp) => void;
+  onAct?: (item: NeedItem, op: ActOp, pick?: RunOnPick) => void;
   acting: { key: string; op: ActOp } | null;
   onGive?: (item: NeedItem) => void;
   /** A voyage item given to you: the answer panel, here. */
@@ -218,6 +220,32 @@ function Alike({ more }: { more: NeedItem[] }) {
   );
 }
 
+/** A For you fix (a red main, failing checks) with where it runs, on its own button. */
+function FixOn({ item, label, a, primary }: { item: NeedItem; label: string; a: MoveActions; primary: boolean }) {
+  const kind = forYouFixKind(item.kind);
+  if (!kind) return null;
+  return (
+    <RunOnButton
+      kind={kind}
+      repo={item.pr?.repo ?? (item.where.includes("/") ? item.where : undefined)}
+      verb={label}
+      onRun={(p) => a.onAct?.(item, "fix", p)}
+      disabled={!!a.acting}
+      busy={a.acting?.key === item.key && a.acting.op === "fix"}
+      busyLabel={`${label}…`}
+      variant="secondary"
+      size={primary ? "md" : "sm"}
+      testId="fy-act"
+      hint={false}
+    />
+  );
+}
+
+/** The fix choice that gets its own "Run on" button, when the item's fix starts work. */
+function fixChoice(item: NeedItem, more: Choice[]): Choice | null {
+  return forYouFixKind(item.kind) ? (more.find((m) => m.op === "fix") ?? null) : null;
+}
+
 const focusedLook = "bg-hover ring-1 ring-inset ring-line-emphasis";
 
 /** The first thing to do: the page's only filled button, and why it is first. */
@@ -255,7 +283,8 @@ export function UpNext({ move, reason, focused, a }: { move: Move; reason: strin
         {confirm && <Confirm op={confirm} onNo={() => setConfirm(null)} onYes={() => { const op = confirm; setConfirm(null); a.onAct?.(item, op); }} />}
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {main && <MainButton item={item} main={main} primary a={a} />}
-          {second && (
+          {second && second === fixChoice(item, more) && a.onAct && <FixOn item={item} label={second.label} a={a} primary />}
+          {second && second !== fixChoice(item, more) && (
             <button type="button" onClick={() => ask(second.op as ActOp)} disabled={!!a.acting} aria-busy={a.acting?.key === item.key || undefined} data-testid="fy-act" data-op={second.op} className={`${buttonClass("secondary", "md")} whitespace-nowrap`}>
               {a.acting?.key === item.key ? `${second.label}…` : second.label}
             </button>
@@ -282,6 +311,7 @@ export function MoveRow({ move, group, focused, a }: { move: Move; group: MoveGr
   const { main, more } = choicesOf(item, !!a.onAct);
   const { title, detail } = headline(item);
   const ask = (op: ActOp) => (op === "fix" ? a.onAct?.(item, op) : setConfirm(op));
+  const fix = a.onAct ? fixChoice(item, more) : null;
   return (
     <div
       data-fy-row=""
@@ -303,7 +333,8 @@ export function MoveRow({ move, group, focused, a }: { move: Move; group: MoveGr
       <div className="flex items-center gap-2 md:max-lg:self-start xl:self-start">
         <Wait since={item.since} />
         {main && <MainButton item={item} main={main} primary={false} a={a} />}
-        <MoreMenu compact buttonLabel={`More for ${item.where}`} items={menuOf(item, more, a, ask)} />
+        {fix && <FixOn item={item} label={fix.label} a={a} primary={false} />}
+        <MoreMenu compact buttonLabel={`More for ${item.where}`} items={menuOf(item, more.filter((m) => m !== fix), a, ask)} />
       </div>
     </div>
   );

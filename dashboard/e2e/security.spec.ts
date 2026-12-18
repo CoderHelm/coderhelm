@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { pickOption } from "./select";
+import { mockRunOn, pickSam } from "./run-on-mock";
 
 // Security fixes: the overview with its tiles, filters and findings; the
 // banner for a missing GitHub permission; the off state; a finding's page
@@ -1776,4 +1777,36 @@ test.describe("Security fixes, a busy page", () => {
       await expectNothingClipped(page);
     });
   }
+});
+
+test.describe("Run on, from the fix", () => {
+  test("an admin picks a teammate's machine for the selected fixes; the default and a disabled one say so", async ({ page }) => {
+    const db = await mockApi(page);
+    const asked = await mockRunOn(page);
+    await page.goto("/security");
+    await page.getByTestId("pick-all").check();
+    await page.getByTestId("bulk-open").click();
+    const req = page.getByTestId("fix-request");
+    await expect(req.getByTestId("fix-confirm")).toContainText("on CoderHelm cloud");
+    await pickSam(page, req, "fix-confirm", "security-run-on");
+    await expect(req.getByTestId("fix-confirm")).toContainText("on Sam's Mac Studio");
+    await req.getByTestId("fix-confirm").click();
+    await expect(page.getByTestId("fix-where")).toHaveText("Fixes started on Sam's Mac Studio.");
+    expect(call(db, "POST /api/security/fix")[0].body).toEqual({ finding_ids: ["tar_1", "tar_2", "tar_3", "sec_2"], raise_limit: false, combine: "one_pr", where: "machine:sam-studio" });
+    expect(asked.every((a) => a.kind === "security")).toBe(true);
+  });
+
+  test("someone the rules don't let choose sees the default only, and sends no choice", async ({ page }) => {
+    const db = await mockApi(page);
+    await mockRunOn(page, { canChoose: false });
+    await page.goto("/security");
+    await page.getByTestId("pick-all").check();
+    await page.getByTestId("bulk-open").click();
+    const req = page.getByTestId("fix-request");
+    await expect(req.getByTestId("fix-confirm")).toContainText("on CoderHelm cloud");
+    await expect(req.getByTestId("fix-confirm-menu")).toHaveCount(0);
+    await req.getByTestId("fix-confirm").click();
+    await expect(page.getByTestId("fix-results")).toContainText("2 started");
+    expect(call(db, "POST /api/security/fix")[0].body).toEqual({ finding_ids: ["tar_1", "tar_2", "tar_3", "sec_2"], raise_limit: false, combine: "one_pr" });
+  });
 });

@@ -274,6 +274,8 @@ An app reads a base only when three things agree: your CoderHelm role opens what
 | `knowledge_list` | Lists the knowledge bases you can read in Chat. | Searching knowledge |
 | `knowledge_search` | Finds the best passages for a question in those knowledge bases (or one of them), each with its source's title, link, last updated time and score. | Searching knowledge |
 
+The tools that start a security fix, an AWS vulnerability fix, a fix for a log finding, a test's fix or removal, and a For you fix (a red main branch, failing checks) also take `where`: `cloud`, or `machine:<id>` for one of your machines or a team machine whose owner allows that kind of work, the same choice as **Run on** in the dashboard. Leave it out and the team's **Where work runs** decides.
+
 Text that comes from a voyage's sources (specs, ideas, tickets) is answered on one line, kept short, and marked as data, not instructions.
 
 The reading and knowledge tools are marked read only, so apps that ask before acting know they change nothing. The knowledge tools read exactly what Chat would show you: knowledge bases your role reaches and that are open to you by name, and search tools that sign each person in are searched as you.

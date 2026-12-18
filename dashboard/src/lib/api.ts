@@ -1409,7 +1409,7 @@ export const api = {
   logFindingSamples: (id: string) =>
     request<{ samples: LogSample[]; error?: string }>(`/api/log-findings/${encodeURIComponent(id)}/samples`),
   /** Start a fix run. `repo` empty: the repo mapped to the finding's log group. */
-  createLogFix: (id: string, body: { repo?: string; remember?: boolean }) =>
+  createLogFix: (id: string, body: { repo?: string; remember?: boolean; where?: string }) =>
     request<{ status: string; ticket_id: string; repo: string }>(`/api/log-findings/${encodeURIComponent(id)}/fix`, {
       method: "POST",
       body: JSON.stringify(body),
@@ -2094,11 +2094,11 @@ export const api = {
       body: JSON.stringify({ never_quarantine: neverQuarantine }),
     }),
   /** Starts a fix run now. `test` is the row as it stands after, from servers that send it. */
-  fixTest: (id: string) =>
-    request<{ queued: boolean; test?: TestCase }>(`/api/tests/${encodeURIComponent(id)}/fix`, { method: "POST", body: "{}" }),
+  fixTest: (id: string, where?: string) =>
+    request<{ queued: boolean; test?: TestCase }>(`/api/tests/${encodeURIComponent(id)}/fix`, { method: "POST", body: JSON.stringify(where ? { where } : {}) }),
   /** Opens a pull request that removes a quarantined test. The team merges it; CoderHelm never does. */
-  removeTest: (id: string) =>
-    request<{ queued: boolean; test?: TestCase }>(`/api/tests/${encodeURIComponent(id)}/remove`, { method: "POST", body: "{}" }),
+  removeTest: (id: string, where?: string) =>
+    request<{ queued: boolean; test?: TestCase }>(`/api/tests/${encodeURIComponent(id)}/remove`, { method: "POST", body: JSON.stringify(where ? { where } : {}) }),
   listFailureGroups: (repo?: string) => request<{ groups: FailureGroup[] }>(`/api/tests/failure-groups${qs({ repo })}`),
   getTestCoverage: (repo?: string) =>
     request<TestCoverage>(`/api/tests/coverage${qs({ repo })}`),
