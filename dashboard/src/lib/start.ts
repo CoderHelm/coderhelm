@@ -142,7 +142,7 @@ async function dropHolds(holds: Hold[], rules: Rule[]): Promise<Rule[]> {
 }
 
 /** Gives the ticket to CoderHelm with its start. `holds` is what holds it now. */
-export async function giveTicket(key: string, planFirst: boolean, start: Start, ctx: { atOnce: boolean; holds: Hold[]; rules: Rule[]; where?: "local" | "cloud" }): Promise<GiveAnswer> {
+export async function giveTicket(key: string, planFirst: boolean, start: Start, ctx: { atOnce: boolean; holds: Hold[]; rules: Rule[]; where?: import("@/components/local/where-choice").WhereTo }): Promise<GiveAnswer> {
   const { atOnce, holds, rules, where } = ctx;
   if (start.kind === "keep" || sameAs(start, holds) || (start.kind === "now" && !holds.length)) return foryouApi.give(key, planFirst, {}, where);
   if (atOnce) {

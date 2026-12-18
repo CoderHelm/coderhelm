@@ -12,7 +12,7 @@ import { SectionHeading } from "@/components/page";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/popover";
 import { Problem } from "@/components/problem";
 import { buttonClass, focusRing, linkButton } from "@/components/ui";
-import { duration, forYouChanged, type Fit, type ForYou, type Sprint, type Suggestion, type Ticket, type Work } from "@/lib/foryou";
+import { identityWhy, jiraIdentityOf, duration, forYouChanged, type Fit, type ForYou, type Sprint, type Suggestion, type Ticket, type Work } from "@/lib/foryou";
 import { runHref } from "@/lib/links";
 import { api } from "@/lib/api";
 import { courseHref } from "@/lib/navigator";
@@ -407,12 +407,13 @@ export function NumbersCard({ stats }: { stats: ForYou["stats"] }) {
 /** Both accounts in one line; Manage opens the sheet that links, changes and unlinks them. */
 export function AccountsLine({ accounts, onManage }: { accounts: ForYou["accounts"]; onManage: () => void }) {
   const jira = accounts.jira;
-  const guessed = jira.state === "linked" && (jira.method === "email" || jira.method === "name");
+  const identity = jiraIdentityOf(jira);
+  const guessed = jira.state === "linked" && identity !== "linked";
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted" data-testid="fy-accounts-line">
       <span className="[overflow-wrap:anywhere]">GitHub: {accounts.github.login ? `@${accounts.github.login}` : "not linked"}</span>
       <span className="[overflow-wrap:anywhere]">
-        Jira: {jira.state === "linked" ? `${jira.name || "linked"}${guessed ? ` (matched by ${jira.method})` : ""}` : jira.state === "not_connected" ? "not connected for your team" : "not linked"}
+        Jira: {jira.state === "linked" ? `${jira.name || "linked"}${guessed ? ` (not confirmed: ${identityWhy(identity) || "confirm it"})` : ""}` : jira.state === "not_connected" ? "not connected for your team" : "not linked"}
       </span>
       <button type="button" onClick={onManage} className={`${linkButton} text-xs`} data-testid="fy-accounts-open">
         Manage

@@ -50,6 +50,8 @@ export interface RepoReadiness {
 export interface RunRef {
   run_id: string;
   ticket_key: string;
+  /** Team work an admin routed here: "Team work: Security fix for ..., routed by ...". */
+  team?: string;
 }
 
 export type MachineState = "ready" | "not_ready" | "offline" | "paused" | "removed" | "left";
@@ -82,6 +84,8 @@ export interface Machine {
   suggestions?: Suggestion[];
   /** What the runner noticed that can stop an unattended run (proxy, CA, MDM, macOS dialogs), with what to do. Theirs only. */
   notes?: MachineNote[];
+  /** "Run team work here": the kinds of team work its owner allows on it. */
+  team_work?: import("./team-work").WorkKind[];
 }
 
 /** A rule the runner suggests before the first run in a repo (`runner_api::asks::Suggestion`). */
@@ -158,6 +162,8 @@ export type FollowUps = "origin" | "any_machine" | "cloud";
 export type LimitChoice = "wait" | "cloud" | "ask";
 
 export interface PersonSettings {
+  /** "Run team work here", per machine (device id): the kinds allowed there. Absent: off. */
+  team_work?: Record<string, import("./team-work").WorkKind[]>;
   on: boolean;
   repos: string[];
   fixes: FixChoice;
@@ -385,7 +391,17 @@ export type RouteReason =
   | "origin_machine_waited"
   | "origin_machine_busy_cloud"
   | "reassigned"
-  | "assigned_by_other";
+  | "assigned_by_other"
+  | "handed_back"
+  | "kind_cloud"
+  | "team_machine"
+  | "team_machine_offline"
+  | "team_machine_busy"
+  | "team_machine_paused"
+  | "team_machine_no_repo"
+  | "team_machine_not_ready"
+  | "team_machine_no_consent"
+  | "team_machine_gone";
 
 export type LocalState =
   | "awaiting_start"
@@ -477,6 +493,8 @@ export interface RunLocal {
   follow?: FollowView | null;
   /** Where the run codes and why. */
   placement?: Placement | null;
+  /** Team work an admin routed ("Where work runs"). */
+  team?: import("./team-work").TeamRun | null;
 }
 
 /** A follow-up round waiting for the run's machine. */

@@ -343,6 +343,8 @@ export interface ForYou {
       email_hint?: string | null;
       /** How it was linked: a code or a pick are the person's own; email and name are matches they can change. */
       method?: "code" | "atlassian" | "manual" | "email" | "name" | null;
+      /** The one answer (the server's `identity` module): only "linked" is enough to give and route, and only it says "Linked as". An older backend sends none. */
+      identity?: JiraIdentityState;
       suggestion: { account_id: string; name: string; avatar_url?: string | null; why: string; reason?: string; /** Tickets the account was seen on (an older backend sends none). */ seen_on?: string[] } | null;
     };
   };
@@ -538,7 +540,7 @@ export const foryouApi = {
     request<{ effect?: string; snoozed_until?: string; undone?: boolean; added?: boolean }>("/api/foryou/suggestions", { method: "POST", body: JSON.stringify(body) }),
   givePreview: (key: string) => request<GivePreview>(`/api/foryou/give?key=${encodeURIComponent(key)}`),
   /** Gives a ticket to CoderHelm. `start` says when, together with the give: lib/start.ts decides what an older server gets. */
-  give: (key: string, planFirst: boolean, start: { start_after?: StartAfter; start_now?: true } = {}, where?: "local" | "cloud") =>
+  give: (key: string, planFirst: boolean, start: { start_after?: StartAfter; start_now?: true } = {}, where?: import("@/components/local/where-choice").WhereTo) =>
     request<{ state: string; ticket: string; message: string; plan_first: boolean }>("/api/foryou/give", { method: "POST", body: JSON.stringify({ key, plan_first: planFirst, ...start, ...(where ? { where } : {}) }) }),
   /** Changes when a ticket CoderHelm already has starts; without `after`, now. */
   changeStart: (key: string, after: StartAfter | null) =>
@@ -551,7 +553,7 @@ export const foryouApi = {
   /** A row's secondary op (Ask CoderHelm to fix, Revert, Merge): the server says what it started. */
   act: (key: string, op: ActOp) => request<{ effect: string; href?: string }>("/api/foryou/act", { method: "POST", body: JSON.stringify({ key, op }) }),
   jiraSearch: (q: string) => request<{ users: JiraUserHit[]; emails_seen?: boolean }>(`/api/foryou/link/jira/search?q=${encodeURIComponent(q)}`),
-  jiraPick: (accountId: string) => request<{ linked: boolean; account_id?: string; name?: string }>("/api/foryou/link/jira/pick", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
+  jiraPick: (accountId: string) => request<PickAnswer>("/api/foryou/link/jira/pick", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
   notMe: (accountId: string) => request<{ ok: boolean }>("/api/foryou/link/jira/not-me", { method: "POST", body: JSON.stringify({ account_id: accountId }) }),
 };
 
@@ -811,5 +813,40 @@ export function atlassianLinkWords(code: string, name?: string | null): { ok: bo
       return { ok: false, text: "Jira wasn't linked: your team's single sign-on doesn't link other accounts. Use a code from Jira instead." };
     default:
       return { ok: false, text: "Jira wasn't linked: Atlassian or CoderHelm couldn't finish. Try again, or use a code." };
+  }
+}
+
+// ── The one Jira identity state ──────────────────────────────────────
+
+/** Who the person is in Jira and whether it is enough to act, as the server's identity module says. */
+export type JiraIdentityState = "linked" | "unconfirmed" | "contested" | "name_mismatch" | "not_linked";
+
+/** The answer to a pick: what it is worth, and why when it isn't enough. */
+export type PickAnswer = { linked: boolean; account_id?: string; name?: string; identity?: JiraIdentityState; confirm?: string | null };
+
+/** The person's Jira identity state. An older backend sends none: only a code or Atlassian link was enough there. */
+export function jiraIdentityOf(jira: { state: string; method?: string | null; identity?: JiraIdentityState }): JiraIdentityState {
+  if (jira.identity) return jira.identity;
+  if (jira.state !== "linked") return "not_linked";
+  return jira.method === "code" || jira.method === "atlassian" ? "linked" : "unconfirmed";
+}
+
+/** What a pick says: "Linked as" only when it is enough to give and route. */
+export function pickWords(name: string, r: Pick<PickAnswer, "identity" | "confirm"> | null | undefined): { linked: boolean; text: string } {
+  if (r?.identity === "linked") return { linked: true, text: `Linked as ${name}` };
+  return { linked: false, text: r?.confirm || `Picked ${name}. Confirm it with a code from Jira to give tickets.` };
+}
+
+/** Why an identity isn't enough to act, in a few words. */
+export function identityWhy(state: JiraIdentityState): string {
+  switch (state) {
+    case "contested":
+      return "another member also fits this Jira person";
+    case "name_mismatch":
+      return "the Jira name isn't yours";
+    case "unconfirmed":
+      return "you haven't confirmed it";
+    default:
+      return "";
   }
 }

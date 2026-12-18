@@ -34,6 +34,7 @@ import { LocalDataSection } from "./data-section";
 import { SETUP_POLICY_DEFAULT } from "@/lib/own-setup";
 import { OWN_MCP_DEFAULT, serverNameOk } from "@/lib/own-mcp";
 import { OwnSetupAdmin, Words } from "./own-setup-section";
+import { WhereWorkRunsSection } from "./where-section";
 
 export default function LocalRunsSettingsGuarded() {
   return (
@@ -265,6 +266,8 @@ function LocalRunsSettings() {
             { value: "prefer", label: "Preferred", help: "On after setup, and CoderHelm suggests setting a machine up. People can turn it off." },
           ]}
         />
+
+        <WhereWorkRunsSection edit={edit} />
 
         <SettingsSection id="follow-through" title="Follow-through">
           <Toggle
