@@ -9,7 +9,14 @@ import { mockLocal, type LocalDb } from "./local-runs-mock";
 const MAC_CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 test.use({ userAgent: MAC_CHROME, locale: "en-US", timezoneId: "America/New_York" });
 
-const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+// The page reads "Last try 9:25 PM" only on the same day: the tests run at
+// a fixed noon, so a time some hours back is never yesterday, whenever CI runs.
+const NOON = (() => {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  return d.getTime();
+})();
+const ago = (min: number) => new Date(NOON - min * 60_000).toISOString();
 
 const NO_MACHINE = { channel: "desktop", target: "No machine connected", state: "none" };
 const MACHINE = { channel: "desktop", target: "Dana's MacBook", state: "delivered", last_ok_what: "Test", last_ok_at: ago(20) };
@@ -59,6 +66,7 @@ async function fakeBrowserPush(page: Page, { subscribed = false, answer = "grant
 
 async function open(page: Page, health: Record<string, unknown>[], init: Partial<LocalDb> = {}) {
   const db = await mockLocal(page, { push: true, health, ...init });
+  await page.clock.setFixedTime(NOON);
   await page.goto("/settings/notifications");
   await expect(page.getByTestId("local-notify")).toBeVisible();
   return db;
