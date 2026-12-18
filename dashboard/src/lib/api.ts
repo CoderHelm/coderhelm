@@ -4557,6 +4557,8 @@ export interface JiraConfig {
   add_comment_url: string;
   site_url: string;
   projects: JiraProject[];
+  /** "Bring Jira epics into Voyages": on unless an admin turned it off. */
+  epics_to_voyages?: boolean;
 }
 
 /** A Jira site running an older CoderHelm app than the latest release. */

@@ -1,22 +1,21 @@
 "use client";
 
 // Settings, Local runs, "People's own setup": whether people may let runs
-// use parts of their own Claude setup, which kinds, which MCP servers, and
-// which company-network hosts. Off until an admin turns it on. Only tools
-// marked read only are ever offered; hooks, credentials and shell profiles
-// never are.
+// use parts of their own Claude setup, which kinds, and which
+// company-network hosts. Off until an admin turns it on. People's own MCP
+// servers have their own block ("People's own MCP servers"); hooks,
+// credentials and shell profiles are never offered.
 
 import { useState } from "react";
 import { XIcon } from "@/components/icons";
 import { Ico } from "@/components/local/parts";
 import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
-import { hostPatternOk, serverNameOk, SETUP_POLICY_DEFAULT, type SetupKind, type SetupPolicy } from "@/lib/own-setup";
+import { hostPatternOk, SETUP_POLICY_DEFAULT, type SetupKind, type SetupPolicy } from "@/lib/own-setup";
 
 const KINDS: { value: SetupKind; label: string }[] = [
   { value: "skills", label: "Skills" },
   { value: "agents", label: "Helper agents" },
-  { value: "mcp", label: "MCP tools, read only" },
   { value: "claude_md", label: "Their CLAUDE.md" },
   { value: "toolchains", label: "Toolchain installs (mise)" },
   { value: "memory", label: "Auto memory, read only" },
@@ -29,7 +28,7 @@ export function OwnSetupAdmin({ value, edit, dirty, onChange }: { value: SetupPo
       <SettingsRow
         layout="toggle"
         label="People may use parts of their own Claude setup"
-        help="Skills, helper agents and read-only MCP tools they pick, per repo. Hooks, credentials and shell profiles never."
+        help="Skills, helper agents and their CLAUDE.md, picked per repo. Their MCP servers have their own switch above. Hooks, credentials and shell profiles never."
         unsaved={dirty}
         testId="admin-own-setup"
         control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={p.on} disabled={!edit} onChange={(v) => onChange({ ...p, on: v })} />}
@@ -54,18 +53,6 @@ export function OwnSetupAdmin({ value, edit, dirty, onChange }: { value: SetupPo
               </div>
             </fieldset>
             <Words
-              label="MCP servers"
-              help="Only tools marked read only, and only servers on this list."
-              values={p.mcp_servers}
-              placeholder="postgres-dev"
-              empty="None: people can't use their own MCP servers."
-              ok={serverNameOk}
-              bad="Use the server's name as Claude Code shows it: letters, digits, - and _."
-              edit={edit}
-              testId="admin-own-mcp"
-              onChange={(v) => onChange({ ...p, mcp_servers: v })}
-            />
-            <Words
               label="Private hosts"
               help="Hosts on your company network a person may let runs reach. People can't add their own."
               values={p.private_hosts}
@@ -84,7 +71,7 @@ export function OwnSetupAdmin({ value, edit, dirty, onChange }: { value: SetupPo
   );
 }
 
-function Words({ label, help, values, placeholder, empty, ok, bad, edit, testId, onChange }: { label: string; help: string; values: string[]; placeholder: string; empty: string; ok: (v: string) => boolean; bad: string; edit: boolean; testId: string; onChange: (v: string[]) => void }) {
+export function Words({ label, help, values, placeholder, empty, ok, bad, edit, testId, onChange }: { label: string; help: string; values: string[]; placeholder: string; empty: string; ok: (v: string) => boolean; bad: string; edit: boolean; testId: string; onChange: (v: string[]) => void }) {
   const [draft, setDraft] = useState("");
   const [problem, setProblem] = useState("");
   const add = () => {

@@ -353,7 +353,7 @@ A run on your machine works in **its own copy** of the repo, never your checkout
 - It runs the common build, test, lint and format commands of your languages without asking (such as `npm run`, `pnpm test`, `pytest`, `go test`, `cargo clippy`, `make`, `bundle exec rspec`, `eslint`, `ruff`). It doesn't run commands that could read your home folder, such as `cat` or `grep`; Claude reads files in its copy with its own tools.
 - Nothing in a run waits for a keypress: commands run as in CI (`CI=1`, no pagers, no git or SSH password prompts), and a command that never ends, such as a dev server or a watch mode, is stopped after 5 minutes. Your Claude Code doesn't update itself in the middle of a run.
 - **Production settings stop a run before it starts.** Before anything runs in the copy, your machine reads the settings your setup brought (`.env` and local config files, and the run's environment). If one looks like production (a database or service on a host named for production, a database on a remote host not named for dev, staging or test, a live Stripe key, a cloud profile named for production, or `NODE_ENV=production` and the like), the run stops and goes to CoderHelm's cloud, which never has your files. The run page says so, your machine shows a notification, and `coderhelm logs ACME-412` names the file and the setting, never its value. If it is safe for runs, mark it once with `coderhelm safe acme/web NODE_ENV`.
-- It loads none of your own Claude setup unless you turn an item on under **Use my setup** (below), and never your hooks or Claude settings, or the repo's.
+- It uses your own MCP servers as **Use my MCP servers** says (below): the safe ones on by default, and every tool not marked read only asks you first. It loads none of the rest of your own Claude setup unless you turn an item on under **Use my setup**, and never your hooks or Claude settings, or the repo's.
 - It can't push to GitHub. Your machine sends the work to CoderHelm, which checks it again in a clean copy and pushes it as CoderHelm's GitHub App, with you as the author.
 - Through CoderHelm, with your own permissions, it can read the app map, code search, your team's knowledge, your team's rules and the plan.
 
@@ -471,17 +471,42 @@ Claude then fixes the notes it agrees with and says why it left the rest. The ru
 
 The local review is advice. It never approves or blocks anything: CoderHelm's reviewer still reviews the pull request, and it is shown the local notes so it doesn't repeat what was already fixed. Local notes are never scored by Learning. CoderHelm only counts how many of its reviewer's findings the local review had already caught, to tell whether the review is worth its tokens. Turn it off in the machine's settings if you'd rather not spend them.
 
+## Use my MCP servers
+
+Runs on your machine can use the MCP servers you set up in Claude Code, so a ticket that needs your read-only cloud, docs or design server gets it there. **Use my MCP servers**, in the machine's settings, lists each one with on or off and why.
+
+![Use my MCP servers: each server with where it is set up, which of its tools run without asking, and why it is on or off](/images/local-runs/use-my-mcp.png)
+
+The runner finds them where Claude Code keeps them: your user servers, the ones local to a repo's folder, and a repo's `.mcp.json` when you approved it in Claude Code. What it sends CoderHelm is each server's name, where it is set up, and its tools' names and read-only marks. Its command, address, headers and keys stay on your machine.
+
+- **On by default:** a server whose tools are all marked read only, one you approved in the repo's `.mcp.json`, one whose name says it only reads (such as `aws-readonly`), and any other server, since its tools not marked read only ask you first.
+- **Off by default:** a server with a tool marked destructive, one that looks like it changes live systems (a database, cloud administration, payments, email or chat) when nothing says it only reads, one whose settings look like production, a project server you haven't approved, and a remote server that signs in through Claude Code, since runs keep their own sign-ins.
+
+Turn any server on or off with its switch, or in a terminal:
+
+```bash
+$ coderhelm settings mcp
+  aws-readonly   on   your Claude settings, all 4 tools are marked read only
+  orders-db      off  your Claude settings for acme/web, it looks like a database that can change live data (execute_sql)
+$ coderhelm settings mcp on orders-db
+```
+
+`coderhelm settings mcp reset <server>` puts it back to its default, and `coderhelm setup` shows the same switches on its one screen, with the defaults ticked.
+
+In a run, a tool its server marks read only runs. **Every other tool asks you first**, with its arguments, the same way a command does: **Allow once**, **Always in this repo** or **Deny**. A server starts with your own settings and sign-ins, every value in its settings is hidden from what the run sends and logs, and a setting that looks like production stops the run before it starts. The run page says what was used (**Used your aws-readonly MCP: 3 calls**), and the pull request and CoderHelm's reviewer are told the cloud can't call your servers or repeat what they returned.
+
+Your team can turn this off, or allow only named servers, in Settings, Local runs, under **People's own MCP servers**.
+
 ## Use my setup
 
 Runs on your machine use a locked copy of Claude Code. **Use my setup**, in the machine's settings, lets runs of one repo on one machine use parts of your own Claude setup, one switch each. Everything is off until you turn it on, and only within what your team allows.
 
-![Use my setup: skills and helper agents, MCP servers with their read-only tools, and CLAUDE.md, toolchains and company hosts, each with its own switch](/images/local-runs/use-my-setup.png)
+![Use my setup: skills and helper agents, and CLAUDE.md, toolchains and company hosts, each with its own switch](/images/local-runs/use-my-setup.png)
 
 What you can turn on:
 
 - **Skills**, from `~/.claude/skills` or your plugins. Before every run the runner checks each one again and leaves it out if it runs shell commands when it loads, has hooks, or asks for tools the run doesn't have. Its scripts come only if you allow them and each starts with a command runs may use.
 - **Helper agents**, without their own permission mode, MCP servers or hooks, and with only the run's tools.
-- **MCP servers** on your team's list, and of those only the tools their authors mark as read only. Every other tool of the server is denied by name. A remote server needs a sign in for CoderHelm runs first: the settings page shows the command.
 - **Your CLAUDE.md**. Claude reads it before your team's rules, which come last and win.
 - **Toolchains**: the runner runs `mise install` for the repo before Claude starts.
 - **Hosts on your company network**, only the ones your team lists.
@@ -603,7 +628,11 @@ Open **Settings**, **Agent approvals**, **Local runs**. Local runs are allowed f
 - **Commands people may allow**: leave it empty and people can allow any command runs may get, by answering Always or adding it themselves. List shapes here only to narrow that; asks then say what your team allows. A shape that starts with a command runs never get (Docker, `curl`, `sudo` and the like) can't be saved.
 - **Data**: team data sources, infra tools and team connections in local runs, each run through CoderHelm, and people's own dev databases with the hosts they may be on. All off by default.
 - **Review each change on the machine before it uploads**: on by default; each person can turn it off.
-- **People's own setup**: off until you turn it on. Choose which kinds people may pick (skills, helper agents, read-only MCP tools, CLAUDE.md, toolchain installs, auto memory), the MCP servers they may use, and the hosts on your company network runs may reach. Only tools marked read only are ever offered.
+- **People's own MCP servers**: on by default. People's runs use the MCP servers they turned on, with every tool not marked read only asked first. Turn it off, or list the only servers people may use.
+
+![Settings, Local runs, People's own MCP servers: on, with aws-readonly as the only server people may use](/images/local-runs/own-mcp-admin.png)
+
+- **People's own setup**: off until you turn it on. Choose which kinds people may pick (skills, helper agents, CLAUDE.md, toolchain installs, auto memory) and the hosts on your company network runs may reach.
 - **Docker**: whether people may let the runner start their repo's services, the registries images come from, the most CPU, memory, disk and minutes a round's services get, the engines people may use, and whether only engines that can't see people's files are allowed. Builds from the repo's Dockerfiles are off unless you allow them. **Run job steps in the job's own container** runs a failing CI step inside the image the workflow names for the job, or the repo's dev container when it has one. Off by default. See [Local services](#local-services).
 - **Machines**: every machine on the team with its version, whether it's ready, when it was last seen and what it runs. **Remove machine** stops it at once.
 - **Pause all local runs** stops runs on every machine at once. New tickets run in the cloud, and runs in progress move there from their last work.
@@ -651,6 +680,7 @@ Other commands:
 | `coderhelm add` | Runs the repo of the folder you're in on this machine, in your clone. `coderhelm add ~/code/web` names a folder, `coderhelm add acme/web` a repo without a clone here. `link` does the same. |
 | `coderhelm remove acme/web` | Stops running a repo here; it runs in CoderHelm's cloud. In a repo's folder, `coderhelm remove` alone takes that one. `unlink` does the same. |
 | `coderhelm settings` | How runs use this machine, the same settings Your machine shows. With a terminal, a letter changes one. `coderhelm settings set keep-awake off` changes one from a script; `--json` prints them all. |
+| `coderhelm settings mcp` | Your own MCP servers in runs here, each on or off and why. `coderhelm settings mcp on <server>`, `off <server>` and `reset <server>` change one. |
 | `coderhelm completion --install` | Puts tab completion in place for zsh, bash and fish (the installer already does). `coderhelm completion zsh` prints the script. |
 | `coderhelm status` | The machine's state, what it runs now, whether each repo is ready, and which Claude account runs use. |
 | `coderhelm start ENG-142` | Starts a ticket the machine is asking about, when **Ask before each start** is on. |

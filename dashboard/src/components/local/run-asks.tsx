@@ -14,6 +14,7 @@ import { buttonClass, focusRing, linkButton } from "@/components/ui";
 import { UndoIcon, XIcon } from "@/components/icons";
 import { SectionHeading } from "@/components/page";
 import { localApi, type AllowedCommand, type AllowedDomain, type Ask, type Machine, type Me } from "@/lib/local-runs";
+import type { AllowedTool } from "@/lib/own-mcp";
 import { firstWordRefusal, groupByTool, inEveryRepo, LEFT_OUT_WORDS, planSuggestions, teamAllowsOnly, whyAllowed, type LeftOutWhy, type PersonalCommand } from "@/lib/run-rules";
 import { breakParts, oneOrg, repoName } from "@/lib/repo-names";
 import { Code } from "@/components/settings/code";
@@ -22,6 +23,12 @@ import { Ico, Pill } from "./parts";
 
 function askLine(a: Ask): { verb: string; what: string } {
   if (a.kind === "command") return { verb: "Claude wants to run", what: a.subject };
+  if (a.kind === "tool") {
+    const head = a.subject.split(" ")[0] ?? a.subject;
+    const [server, tool] = head.split("/");
+    const args = a.subject.slice(head.length).trim();
+    return { verb: `Claude wants to use ${tool ?? head} from your ${server ?? ""} MCP`, what: args || head };
+  }
   return { verb: a.learned ? "Claude couldn't reach" : "Claude wants to reach", what: a.subject };
 }
 
@@ -181,7 +188,7 @@ export function MachineAsks({ machine: m, onChanged }: { machine: Machine; onCha
   );
 }
 
-type Rule = { kind: "command"; item: AllowedCommand } | { kind: "domain"; item: AllowedDomain };
+type Rule = { kind: "command"; item: AllowedCommand } | { kind: "domain"; item: AllowedDomain } | { kind: "tool"; item: AllowedTool };
 
 const bare = (shape: string) => shape.replace(/ \*$/, "");
 
@@ -391,24 +398,27 @@ export function WhatRunsCanDo({ me, machine: m, onChanged, extra }: { me: Me; ma
   const allDomains = me.settings.allowed_domains?.[m.device_id] ?? [];
   const commands = all.filter((c) => c.on);
   const domains = allDomains.filter((d) => d.on);
+  const allTools = me.settings.allowed_tools?.[m.device_id] ?? [];
+  const tools = allTools.filter((t) => t.on);
   const off = new Set(all.filter((c) => !c.on).map((c) => `${c.repo} ${c.shape}`));
   const plan = planSuggestions(m.suggestions ?? [], new Set(all.map((c) => `${c.repo} ${c.shape}`)));
   const state = new Map(m.repos.map((r) => [r.repo, r]));
   const repos = Array.from(
-    new Set([...m.repos.map((r) => r.repo), ...me.settings.repos, ...commands.map((c) => c.repo), ...domains.map((d) => d.repo), ...plan.byRepo.keys(), ...plan.defaults.keys()]),
+    new Set([...m.repos.map((r) => r.repo), ...me.settings.repos, ...commands.map((c) => c.repo), ...domains.map((d) => d.repo), ...tools.map((t) => t.repo), ...plan.byRepo.keys(), ...plan.defaults.keys()]),
   ).sort((a, b) => a.localeCompare(b));
   const everywhere = inEveryRepo(commands, repos);
   // One repo keeps its full name; two or more under one org say the org once.
   const org = repos.length > 1 ? oneOrg(repos) : null;
   const narrowed = teamAllowsOnly(team);
 
-  const save = async (next: { commands?: AllowedCommand[]; domains?: AllowedDomain[] }, said: string) => {
+  const save = async (next: { commands?: AllowedCommand[]; domains?: AllowedDomain[]; tools?: AllowedTool[] }, said: string) => {
     setBusy(true);
     try {
       await localApi.saveSettings({
         ...me.settings,
         allowed_commands: next.commands ? { ...(me.settings.allowed_commands ?? {}), [m.device_id]: next.commands } : me.settings.allowed_commands,
         allowed_domains: next.domains ? { ...(me.settings.allowed_domains ?? {}), [m.device_id]: next.domains } : me.settings.allowed_domains,
+        allowed_tools: next.tools ? { ...(me.settings.allowed_tools ?? {}), [m.device_id]: next.tools } : me.settings.allowed_tools,
       });
       toast(said, "success");
       onChanged();
@@ -421,7 +431,9 @@ export function WhatRunsCanDo({ me, machine: m, onChanged, extra }: { me: Me; ma
   const remove = (r: Rule) =>
     r.kind === "command"
       ? save({ commands: all.filter((c) => !(c.repo === r.item.repo && c.shape === r.item.shape)) }, `Removed ${r.item.shape}`)
-      : save({ domains: allDomains.filter((d) => !(d.repo === r.item.repo && d.host === r.item.host)) }, `Removed ${r.item.host}`);
+      : r.kind === "domain"
+        ? save({ domains: allDomains.filter((d) => !(d.repo === r.item.repo && d.host === r.item.host)) }, `Removed ${r.item.host}`)
+        : save({ tools: allTools.filter((t) => !(t.repo === r.item.repo && t.server === r.item.server && t.tool === r.item.tool)) }, `${r.item.tool} asks again`);
   const removeEverywhere = (shape: string) => save({ commands: all.filter((c) => c.shape !== shape) }, `Removed ${shape} from every repo`);
   /** A repo script runs by default; removing it saves it turned off, which runs deny. */
   const toggleDefault = (repo: string, shape: string, block: boolean) => {
@@ -502,6 +514,7 @@ export function WhatRunsCanDo({ me, machine: m, onChanged, extra }: { me: Me; ma
               const rules: Rule[] = [
                 ...commands.filter((c) => c.repo === repo && !everywhere.has(c.shape)).map((item) => ({ kind: "command" as const, item })),
                 ...domains.filter((d) => d.repo === repo).map((item) => ({ kind: "domain" as const, item })),
+                ...tools.filter((t) => t.repo === repo).map((item) => ({ kind: "tool" as const, item })),
               ];
               const sug = plan.byRepo.get(repo) ?? [];
               const defs = plan.defaults.get(repo) ?? [];
@@ -535,9 +548,9 @@ export function WhatRunsCanDo({ me, machine: m, onChanged, extra }: { me: Me; ma
                       </Line>
                     ))}
                     {rules.map((r) => {
-                      const label = r.kind === "command" ? r.item.shape : r.item.host;
+                      const label = r.kind === "command" ? r.item.shape : r.kind === "domain" ? r.item.host : `${r.item.server}/${r.item.tool}`;
                       return (
-                        <Line key={`${r.kind}:${label}`} label={r.kind === "command" ? "Runs" : "Reaches"} testId="can-do-rule">
+                        <Line key={`${r.kind}:${label}`} label={r.kind === "command" ? "Runs" : r.kind === "domain" ? "Reaches" : "Calls"} testId="can-do-rule">
                           <Chip label={r.kind === "command" ? bare(label) : label} action={`Remove ${label}`} disabled={busy} onAction={() => void remove(r)} />
                           <span className="text-xs text-fg-muted" data-testid="can-do-why">
                             {whyAllowed(r.item.note, r.kind === "command" ? team : [], r.kind === "command" ? r.item.shape : "")}
