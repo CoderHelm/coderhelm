@@ -59,6 +59,8 @@ const EXPECT = {
   checking: ["Checking the work on CoderHelm", "Checking"],
   held_files: ["This change also edits a file the plan didn't name", "Needs you", { held: [{ path: "web/src/theme.css", message: "Not in the plan." }] }],
   taken_over: ["You took this over", "With you"],
+  planning_here: ["Planning on Dana's MacBook", "Planning", { tasks: ["Read the ticket and the code", "Write the plan", "Hand the plan to CoderHelm"], tasks_done: 1, current_task: 2, plan_round: true }],
+  plan_waiting: ["Waiting for Dana's MacBook to plan", "Waiting", { plan_round: true }],
   followup_asleep: ["Review findings are waiting for Dana's MacBook", "Waiting", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "asleep", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "review_fix", state: "waiting_for_machine", what: "2 review findings", asked_at: at("15:25"), cloud_at: at("15:35") } } }],
   followup_busy: ["Next on Dana's MacBook, after ACME-415", "Queued", { pr: { number: 1287, url: "u" }, follow: { goes_to: "origin_machine", origin_executor: "local", machine: "Dana's MacBook", machine_state: "busy", if_off: "wait_then_cloud", if_off_minutes: 10, max_hold_hours: 16, busy_wait_minutes: 30, pr_rounds_today: 2, max_pr_rounds: 3, person_rounds_today: 4, max_person_rounds: 10, can_act: true, pending: { round: 2, kind: "human_review", state: "queued_behind", what: "@coderhelm ask from Sam Lee", asked_at: at("15:28"), cloud_at: at("15:58"), after_ticket: "ACME-415", ahead: 1 } } }],
   refused: ["CoderHelm didn't accept this change", "Not accepted", { refused: [{ path: ".github/workflows/ci.yml", message: "It edits .github/workflows/ci.yml, which runs can't change." }] }],
@@ -245,4 +247,57 @@ test("a round that ended for a reason doesn't say the machine slept", () => {
   assert.doesNotMatch(v.whyHere ?? "", /asleep/);
   assert.match(v.whyHere ?? "", /Claude was signed out there/);
   assert.notEqual(v.side?.machine, "asleep");
+});
+
+test("a plan on the machine ticks its own steps, live, and never the code's tasks", () => {
+  const rounds = [{ round: 0, kind: "plan", executor: "local", route_reason: "assignee_runner", state: "working", started_at: at("15:16") }];
+  const progress = [
+    { seq: 1, at: at("15:16"), kind: "started", claude_version: "2.4.0", model: "claude-opus-5-5", only_coderhelm_mcp: true },
+    { seq: 2, at: at("15:20"), kind: "plan_task", task_id: "1", status: "done" },
+    { seq: 3, at: at("15:21"), kind: "plan_task", task_id: "2", status: "started" },
+    { seq: 4, at: at("15:22"), kind: "usage", input_tokens: 9000, output_tokens: 3000, turns: 4, minutes: 6 },
+  ];
+  const d = detailFrom(local({ state: "running", round: 0, rounds, progress }), { ...FACTS, tasks: [] }, ME, NOW);
+  assert.equal(d.state, "planning_here");
+  assert.deepEqual(d.tasks, ["Read the ticket and the code", "Write the plan", "Hand the plan to CoderHelm"]);
+  assert.equal(d.tasks_done, 1);
+  assert.equal(d.current_task, 2);
+  assert.equal(d.tokens_local, 12000);
+  assert.equal(d.minutes, 6);
+  const v = localRunView(d, clock);
+  assert.equal(v.outcome.headline, "Planning on Dana's MacBook");
+  assert.equal(v.progress?.title, "Planning");
+  assert.equal(v.progress?.heading, "Step 2 of 3");
+  assert.equal(v.progress?.mode, "live");
+  assert.equal(v.stages[0].places[0].place, "local");
+  // Waiting for the machine: no checklist yet.
+  const w = detailFrom(local({ state: "offered", round: 0, rounds, progress: [] }), { ...FACTS, tasks: [] }, ME, NOW);
+  assert.equal(w.state, "plan_waiting");
+  // The coding round after it: the plan's steps never tick the code's tasks, and the Plan stage says the machine wrote it.
+  const after = detailFrom(local({ state: "running", round: 1, rounds: [{ ...rounds[0], state: "done" }, { round: 1, kind: "initial", executor: "local", route_reason: "assignee_runner", state: "working", started_at: at("15:24") }], progress: [...progress, { seq: 5, at: at("15:25"), kind: "plan_task", task_id: "1", status: "started" }] }), FACTS, ME, NOW);
+  assert.equal(after.state, "running");
+  assert.equal(after.tasks_done, 0);
+  assert.equal(after.current_task, 1);
+  assert.equal(after.planned_here, true);
+  assert.equal(localRunView(after, clock).stages[0].places[0].place, "local");
+});
+
+test("the plan round's one step, plan, ticks the checklist; once it's back, CoderHelm checks it", async () => {
+  const rounds = [{ round: 0, kind: "plan", executor: "local", route_reason: "assignee_runner", state: "working", started_at: at("15:16") }];
+  const started = { seq: 1, at: at("15:16"), kind: "started", claude_version: "2.4.0", model: "claude-opus-5-5", only_coderhelm_mcp: true };
+  const facts = { ...FACTS, tasks: [] };
+  const reading = detailFrom(local({ state: "running", round: 0, rounds, progress: [started] }), facts, ME, NOW);
+  assert.equal(reading.tasks_done, 0);
+  assert.equal(reading.current_task, 1);
+  const writing = detailFrom(local({ state: "running", round: 0, rounds, progress: [started, { seq: 2, at: at("15:20"), kind: "plan_task", task_id: "plan", status: "started" }] }), facts, ME, NOW);
+  assert.equal(writing.tasks_done, 1);
+  assert.equal(writing.current_task, 2);
+  const handed = detailFrom(local({ state: "running", round: 0, rounds, progress: [started, { seq: 3, at: at("15:24"), kind: "plan_task", task_id: "plan", status: "done" }] }), facts, ME, NOW);
+  assert.equal(handed.tasks_done, 2);
+  assert.equal(handed.current_task, 3);
+  const checking = detailFrom(local({ state: "checking", round: 0, rounds, progress: [started] }), facts, ME, NOW);
+  assert.equal(checking.state, "planning_here");
+  assert.equal(checking.tasks_done, 3);
+  assert.equal(checking.current_task, null);
+  assert.equal(localRunView(checking, clock).outcome.headline, "CoderHelm checks the plan");
 });

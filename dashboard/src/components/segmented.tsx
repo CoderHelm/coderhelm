@@ -5,6 +5,8 @@ import { focusRing } from "./ui";
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** This one choice can't be picked now (the label says why). */
+  disabled?: boolean;
 }
 
 /**
@@ -35,7 +37,7 @@ export function Segmented<T extends string>({
             key={option.value}
             type="button"
             aria-pressed={pressed}
-            disabled={disabled}
+            disabled={disabled || option.disabled}
             onClick={() => onChange(option.value)}
             // One font weight for every choice: selection changes only the
             // background and colour, so nothing changes width.

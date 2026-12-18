@@ -28,7 +28,7 @@ export const MODELS: ModelInfo[] = [
   { id: "claude-sonnet-4-5", name: "Claude Sonnet 4.5", blurb: "Older model", legacy: true },
 ];
 
-export type ModelRoleKey = "primary_model" | "heavy_model";
+export type ModelRoleKey = "plan_model" | "heavy_model" | "primary_model";
 
 export interface ModelRole {
   /** The field the gateway stores the choice under. */
@@ -42,16 +42,22 @@ export interface ModelRole {
 
 export const MODEL_ROLES: ModelRole[] = [
   {
-    key: "primary_model",
-    label: "Planning & reviews",
-    does: "Reads the ticket and the code, plans the change and reviews pull requests.",
-    recommended: "claude-sonnet-5-5",
+    key: "plan_model",
+    label: "Planning",
+    does: "Reads the ticket and the code and plans the change, in CoderHelm's cloud and on your team's Macs.",
+    recommended: "claude-opus-5-5",
   },
   {
     key: "heavy_model",
     label: "Writing code",
     does: "Makes the code changes and fixes them until checks pass.",
     recommended: "claude-opus-5-5",
+  },
+  {
+    key: "primary_model",
+    label: "Simple tickets & light steps",
+    does: "Writes the code for simple tickets, and does summaries, formatting and other light steps.",
+    recommended: "claude-sonnet-5-5",
   },
 ];
 
