@@ -66,5 +66,5 @@ test("the token guess for reading a spec", () => {
   assert.equal(readTokens([]), 0);
   assert.equal(readTokens([{ kind: "markdown", pages: 1 }]), 50_000);
   assert.equal(readTokens([{ kind: "markdown", pages: 6 }, { kind: "pdf", pages: 6 }]), 150_000);
-  assert.equal(readTokens([{ kind: "figma" }]), 50_000);
+  assert.equal(readTokens([{ kind: "doc" }]), 50_000);
 });
