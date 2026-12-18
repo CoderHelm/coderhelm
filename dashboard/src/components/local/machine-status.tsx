@@ -76,9 +76,9 @@ export function MachineStatusDot({ status: s, words = "short", testId }: { statu
   const tone = s.tone === "success" ? "success" : s.tone === "danger" ? "danger" : s.tone === "warning" ? "waiting" : "muted";
   const label = words === "state" ? s.short.replace(/^Your [^:]+: /, "") : s.short;
   return (
-    <span data-testid={testId ?? "machine-status-dot"} data-state={s.state} className="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-muted" title={[s.short, s.reason].filter(Boolean).join(". ")}>
+    <span data-testid={testId ?? "machine-status-dot"} data-state={s.state} className="inline-flex shrink-0 items-center gap-1.5 text-xs text-fg-muted" title={[s.short, s.reason].filter(Boolean).join(". ")}>
       <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${TONES[tone].dot}`} />
-      {words === "none" ? <span className="sr-only">{s.short}</span> : <span className="min-w-0 truncate">{label}</span>}
+      {words === "none" ? <span className="sr-only">{s.short}</span> : <span className="whitespace-nowrap">{label}</span>}
     </span>
   );
 }

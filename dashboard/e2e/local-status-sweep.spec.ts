@@ -108,3 +108,16 @@ test("for you", async ({ page }) => {
   await page.waitForTimeout(2000);
   await shoot(page, "foryou");
 });
+
+// The docs' picture (docs/public/images/local-runs/machine-status.png): the
+// top of Your machine, not ready, dark, at the docs' size.
+test("docs picture: the status at the top of Your machine", async ({ page }) => {
+  await mockLocal(page, { me: world("not_ready") });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/machine");
+  await expect(page.getByTestId("machine-status")).toBeVisible();
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${DIR}/docs-machine-status.png` });
+});
