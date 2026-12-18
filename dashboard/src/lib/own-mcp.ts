@@ -1,0 +1,118 @@
+// "Use my MCP servers": the person's own MCP servers in runs on their machine.
+// The gateway's types (coderhelm-platform, services/runner-api/src/own_mcp.rs)
+// and the words Your machine, the admin settings and the run page show.
+//
+// The runner finds the servers where Claude Code keeps them (user, project and
+// local scope) and reports names, scopes, transports and tool annotations
+// only: never a command, URL, header or environment value. Each server has a
+// default with a reason; the person can turn any one on or off; the team can
+// turn the whole thing off or allow only named servers. Tools marked read only
+// run; every other tool asks the person first.
+
+export type McpScope = "user" | "project" | "local";
+export type McpTransport = "stdio" | "http" | "sse";
+
+export interface McpTool {
+  name: string;
+  read_only?: boolean;
+  destructive?: boolean;
+}
+
+/** One of the person's servers, as the machine reports it (`Machine.own_mcp.servers`). */
+export interface OwnServer {
+  name: string;
+  scope: McpScope;
+  /** owner/name, for a project or local server. */
+  repo?: string;
+  transport: McpTransport;
+  tools: McpTool[];
+  /** The runner could ask it for its tools. */
+  listed?: boolean;
+  default_on: boolean;
+  why: string;
+}
+
+export interface OwnMcpInventory {
+  servers: OwnServer[];
+}
+
+/** The person's choice for one server on one machine (`PersonSettings.mcp[device]`). */
+export interface McpChoice {
+  server: string;
+  on: boolean;
+}
+
+/** A tool the person said Always to, for one repo on one machine (`PersonSettings.allowed_tools[device]`). */
+export interface AllowedTool {
+  server: string;
+  tool: string;
+  repo: string;
+  note: string;
+  on: boolean;
+}
+
+/** The team's "People's own MCP servers" (`LocalRunsPolicy.own_mcp`). On unless an admin turns it off. */
+export interface OwnMcpPolicy {
+  on: boolean;
+  /** Only these servers; empty: any. */
+  only?: string[];
+}
+
+export const OWN_MCP_DEFAULT: OwnMcpPolicy = { on: true, only: [] };
+
+/** Why the team keeps a server out, or null (mirrors `OwnMcpPolicy::refuses`). */
+export function teamRefuses(p: OwnMcpPolicy, server: string): string | null {
+  if (!p.on) return "your team turned off people's own MCP servers";
+  const only = p.only ?? [];
+  if (only.length && !only.includes(server)) return `your team allows only ${only.join(", ")}`;
+  return null;
+}
+
+/** Whether a server is on in runs on this machine, and why (mirrors `own_mcp::decide`). */
+export function decide(s: OwnServer, choices: McpChoice[], p: OwnMcpPolicy): { on: boolean; why: string; chosen: boolean } {
+  const team = teamRefuses(p, s.name);
+  if (team) return { on: false, why: team, chosen: false };
+  const c = choices.find((x) => x.server === s.name);
+  if (c) return { on: c.on, why: c.on ? "you turned it on" : "you turned it off", chosen: true };
+  return { on: s.default_on, why: s.why, chosen: false };
+}
+
+/** "Your Claude settings", "acme/web's .mcp.json", "Your Claude settings for acme/web". */
+export function whereWord(s: OwnServer): string {
+  if (s.scope === "project") return `${s.repo}'s .mcp.json`;
+  if (s.scope === "local") return `Your Claude settings for ${s.repo}`;
+  return "Your Claude settings";
+}
+
+/** "runs on this Mac", "remote". */
+export function transportWord(t: McpTransport, machineWord = "machine"): string {
+  return t === "stdio" ? `runs on this ${machineWord}` : "remote";
+}
+
+/** "2 of 5 tools run without asking". */
+export function toolsWord(s: OwnServer): string {
+  if (!s.listed) return s.transport === "stdio" ? "its tools are listed at its next check" : "each tool asks you first";
+  const free = s.tools.filter((t) => t.read_only && !t.destructive).length;
+  const n = s.tools.length;
+  if (!n) return "no tools";
+  if (free === n) return n === 1 ? "its tool runs without asking" : `all ${n} tools run without asking`;
+  if (!free) return n === 1 ? "its tool asks you first" : `all ${n} tools ask you first`;
+  return `${free} of ${n} tools run without asking; the others ask you first`;
+}
+
+/** One row per server name: the same name in two scopes is one choice. */
+export function serversByName(inv: OwnMcpInventory | null | undefined): OwnServer[] {
+  const out: OwnServer[] = [];
+  for (const s of inv?.servers ?? []) if (!out.some((x) => x.name === s.name)) out.push(s);
+  return out;
+}
+
+/** The run page's line: "Used your aws-readonly MCP: 3 calls". */
+export function usedLine(server: string, calls: number): string {
+  if (calls === 0) return `Your ${server} MCP was on; not called`;
+  return `Used your ${server} MCP: ${calls === 1 ? "1 call" : `${calls} calls`}`;
+}
+
+export function serverNameOk(n: string): boolean {
+  return /^[A-Za-z0-9_-]{1,64}$/.test(n);
+}

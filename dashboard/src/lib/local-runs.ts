@@ -12,6 +12,7 @@
 import { ApiError, request } from "./api";
 import { apiOrigin } from "./runtime-config";
 import type { RepoSetup, SetupInventory, SetupPolicy } from "./own-setup";
+import type { AllowedTool, McpChoice, OwnMcpInventory, OwnMcpPolicy } from "./own-mcp";
 
 export type { LocalRunDetail, LocalRunState, LocalEvent, Place } from "./local-run-view";
 
@@ -73,6 +74,8 @@ export interface Machine {
   docker?: DockerFound;
   /** What of the person's own Claude setup this machine has (theirs only; names and descriptions). */
   setup?: SetupInventory | null;
+  /** "Use my MCP servers": the person's own MCP servers here, each with its default and why (theirs only; names and tool annotations, never values). */
+  own_mcp?: OwnMcpInventory | null;
   /** "How this repo runs on your machine": what the runner found of each repo here (theirs only; names, never contents). */
   projects?: import("./projects").ProjectInventory | null;
   /** Rules the runner suggests for the picked repos, to confirm (theirs only). */
@@ -99,7 +102,8 @@ export interface AllowedDomain {
   on: boolean;
 }
 
-export type AskKind = "command" | "domain";
+/** `tool`: a tool of the person's own MCP server not marked read only; the subject is `server/tool` and its arguments. */
+export type AskKind = "command" | "domain" | "tool";
 export type AskAnswer = "pending" | "once" | "always" | "deny" | "expired";
 
 /** A run asking the person for something its rules don't allow (`runner_api::asks::Ask`). */
@@ -184,6 +188,10 @@ export interface PersonSettings {
   local_review?: boolean;
   /** "Use my setup": device_id, then repo, to what runs may use. */
   setup?: Record<string, Record<string, RepoSetup>>;
+  /** "Use my MCP servers": device_id to the person's on or off per server; a server with no choice follows its default. */
+  mcp?: Record<string, McpChoice[]>;
+  /** MCP tools the person said Always to: device_id to tools, per repo. */
+  allowed_tools?: Record<string, AllowedTool[]>;
   /** "How this repo runs on your machine": device_id, then repo, to the person's confirmed choices. */
   projects?: Record<string, Record<string, import("./projects").RepoProject>>;
   /** "Keep this Mac awake while a run is going" (plugged in only); on unless turned off. */
@@ -346,6 +354,8 @@ export interface LocalRunsPolicy {
   local_review?: boolean;
   /** "People's own setup": off until an admin turns it on. */
   own_setup?: SetupPolicy;
+  /** "People's own MCP servers": on unless an admin turns it off or names the only servers allowed. */
+  own_mcp?: OwnMcpPolicy;
   /** CI fix rounds on a machine reproduce the failing check first. */
   ci_reproduce?: boolean;
   /** The most a round's evidence may weigh, in MB (0 to 20). */

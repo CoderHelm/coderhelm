@@ -24,6 +24,7 @@ import { ApiError } from "@/lib/api";
 import { MachineServicesSection } from "./services-section";
 import { localApi, mainMachine, type Fallback, type FollowUps, type LocalRunsPolicy, type Me, type PersonSettings } from "@/lib/local-runs";
 import { MachineDataSection } from "./data-section";
+import { OwnMcpSection } from "./own-mcp-section";
 import { OwnSetupSection } from "./own-setup-section";
 import { ProjectSection } from "./project-section";
 import { foundOnMachine } from "@/components/local/first-run";
@@ -272,6 +273,8 @@ function Inner() {
           saving={saving}
           onChange={(v) => set({ my_dev_database: { ...(s.my_dev_database ?? {}), [machine.device_id]: v } }, "My own dev database")}
         />
+
+        <OwnMcpSection machine={machine} settings={s} policy={policy} saving={saving} onSave={(next, what) => void save(next, what)} />
 
         <OwnSetupSection machine={machine} settings={s} policy={policy} repos={allRepos.filter((r) => !teamOff(r))} saving={saving} onSave={(next, what) => void save(next, what)} />
 
