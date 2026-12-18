@@ -57,23 +57,24 @@ for (const [label, vp] of [["desktop", DESK], ["phone", PHONE]] as const) {
     await shot(page, `navigator-assigned-drawer-${label}`);
   });
 
-  for (const [reason, words] of [
+  for (const [why, words] of [
     ["jira_link_contested", "Two people claim this Jira account"],
-    ["jira_name_mismatch", "Jira name doesn't match"],
+    ["jira_name_mismatch", "Jira name doesn't match the person who confirmed this account"],
   ] as const) {
-    test(`The run page says why a ${reason} run is in the cloud, with the code that settles it (${label})`, async ({ page }) => {
+    test(`The run page says why a ${why} run is in the cloud, with the code that settles it (${label})`, async ({ page }) => {
       await page.setViewportSize(vp);
       await mockLocal(page, {
-        local: runLocal({ executor: "cloud", route_reason: reason, state: null, person_name: "", machine_name: "", progress: [] }),
+        local: { run_id: "run_412", local: false, placement: { stage: "decided", executor: "cloud", why, mine: false, can_local: false, can_cloud: false } } as never,
         run: runDetail({ current_pass: "implement" }),
         me: me(),
       });
-      await page.goto("/runs/detail?id=run_412");
-      await expect(page.getByText(words, { exact: false }).first()).toBeVisible();
-      const confirm = page.locator('[data-action="confirm_jira"]').first();
-      await expect(confirm).toHaveText(/Confirm it's me/);
+      await page.goto("/runs/detail?id=run_412&tab=overview");
+      await expect(page.getByTestId("run-where-line")).toHaveText("Runs in CoderHelm's cloud");
+      await expect(page.getByTestId("run-where-reason")).toContainText(words);
+      const confirm = page.getByTestId("run-where-fix");
+      await expect(confirm).toHaveText("Confirm it's me");
       await expect(confirm).toHaveAttribute("href", /^\/foryou\/?\?jira=code$/);
-      await shot(page, `run-${reason}-${label}`);
+      await shot(page, `run-${why}-${label}`);
     });
   }
 }

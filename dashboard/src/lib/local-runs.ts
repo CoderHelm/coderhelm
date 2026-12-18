@@ -524,6 +524,8 @@ export type WhereWhy =
   | "not_assigned"
   | "jira_not_linked"
   | "jira_link_unconfirmed"
+  | "jira_link_contested"
+  | "jira_name_mismatch"
   | "github_not_linked"
   | "no_repo_access"
   | "team_cloud_repo"

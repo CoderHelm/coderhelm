@@ -55,7 +55,6 @@ const EXPECT = {
   reassigned: ["Reassigned to Sam Lee while running", "Running", { reassigned: { to: "Sam Lee", at: at("15:20"), by: "Priya Nair" } }],
   not_set_up: ["Running in CoderHelm's cloud", "Running", { machine: null }],
   assigned_elsewhere: ["Running in CoderHelm's cloud", "Running", { assigned_by: "Sam Lee" }],
-  jira_unsettled: ["Running in CoderHelm's cloud", "Running", { jira_unsettled: "contested" }],
   uploading: ["Sending the work to CoderHelm", "Sending"],
   checking: ["Checking the work on CoderHelm", "Checking"],
   held_files: ["This change also edits a file the plan didn't name", "Needs you", { held: [{ path: "web/src/theme.css", message: "Not in the plan." }] }],
@@ -104,14 +103,6 @@ test("work someone else assigned says who, and that it waits for the assignee", 
   const o = localRunView(base("assigned_elsewhere", { assigned_by: "Sam Lee", viewer_is_assignee: false }), clock);
   assert.equal(o.outcome.why, "Assigned by Sam Lee, so it runs in CoderHelm's cloud until Dana accepts.");
   assert.ok(!o.outcome.actions.some((a) => a.id === "accept" || a.id === "local"));
-});
-
-test("an unsettled Jira account says which and offers the code that settles it", () => {
-  const c = localRunView(base("jira_unsettled", { jira_unsettled: "contested" }), clock);
-  assert.equal(c.outcome.why, "Two people claim this Jira account, so it runs in CoderHelm's cloud.");
-  assert.deepEqual(c.outcome.actions, [{ id: "confirm_jira", label: "Confirm it's me", primary: true }]);
-  const m = localRunView(base("jira_unsettled", { jira_unsettled: "name_mismatch" }), clock);
-  assert.match(m.outcome.why, /^Jira name doesn't match/);
 });
 
 test("the stalled run counts the minutes since the last update", () => {

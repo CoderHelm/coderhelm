@@ -56,15 +56,14 @@ export type LocalRunState =
   | "ci_differs"
   | "followup_asleep"
   | "followup_busy"
-  | "assigned_elsewhere"
-  | "jira_unsettled";
+  | "assigned_elsewhere";
 
 export const LOCAL_RUN_STATES: LocalRunState[] = [
   "awaiting_start", "planning", "offered", "waiting_machine", "queued", "running", "stalled", "needs_answer", "asleep",
   "moved_to_cloud", "woke_after_move", "cloud_to_local", "blocked_command", "missing_toolchain", "runner_too_old",
   "claude_signed_out", "repo_not_allowed", "device_removed", "team_paused", "plan_limit", "recheck_failed",
   "review_fixes", "ci_fix", "conflict", "finished", "closed_unmerged", "reverted", "reassigned", "not_set_up",
-  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy", "taken_over", "assigned_elsewhere", "jira_unsettled",
+  "uploading", "checking", "held_files", "refused", "ci_reproducing", "ci_checking", "ci_from_log", "ci_differs", "followup_asleep", "followup_busy", "taken_over", "assigned_elsewhere",
 ];
 
 export interface LocalEvent {
@@ -142,8 +141,6 @@ export interface LocalRunDetail {
   moved_at?: string;
   /** Who assigned it, when someone other than the assignee gave it to CoderHelm. */
   assigned_by?: string;
-  /** The assignee's Jira account is somebody's but not settled: two people claim it, or the name doesn't match. */
-  jira_unsettled?: "contested" | "name_mismatch";
   /** Where the current fix round runs. */
   fix_place?: Place;
   /** Files the plan didn't name, waiting for keep or drop. */
@@ -174,7 +171,7 @@ export type PillTone = "live" | "queued" | "waiting" | "danger" | "success" | "m
 export type ActionId =
   | "cloud" | "wait" | "pause" | "local" | "retry" | "stop" | "hand_over" | "two_at_once"
   | "keep_all" | "start" | "open_pr" | "see_review" | "read_plan" | "settings" | "team_rule" | "read_revert" | "new_run" | "tell_why" | "check_again" | "close" | "fix_local" | "fix_cloud"
-  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "take_over" | "give_back" | "accept" | "confirm_jira";
+  | "follow_cloud" | "follow_wait" | "follow_after" | "see_commit" | "take_over" | "give_back" | "accept";
 
 export interface Action {
   id: ActionId;
@@ -886,30 +883,6 @@ export function localRunView(d: LocalRunDetail, clock: Clock = defaultClock): Lo
         stages: [P(), C("done", `${of} of ${of}, on ${who}'s Claude plan`), R("fail", "Refused before the checks"), PR("next", "Nothing pushed")],
         progress: null,
       };
-    case "jira_unsettled": {
-      // The ticket's Jira account is somebody's, but not settled: two people
-      // claim it, or the one who confirmed it has another name than Jira
-      // shows. The code from Jira settles it; until then the cloud runs it.
-      const why = d.jira_unsettled === "contested"
-        ? "Two people claim this Jira account, so it runs in CoderHelm's cloud."
-        : "Jira name doesn't match the CoderHelm person who confirmed this account, so it runs in CoderHelm's cloud.";
-      return {
-        ...base,
-        pill: { label: "Running", tone: "live" },
-        here: cloud(),
-        outcome: {
-          tone: "live", headline: "Running in CoderHelm's cloud", why,
-          who: "Confirm with the code from Jira if it's yours",
-          actions: [{ id: "confirm_jira", label: "Confirm it's me", primary: true }],
-          extras: [{ kind: "note", text: "The code from a Jira issue proves the account is yours. Runs on tickets assigned to it then reach your machine." }],
-        },
-        // Nobody is the assignee yet: no machine and no author to name.
-        stages: [P(), C("now", `Task ${task} of ${of}`, [cloud()]), R(), PR("next", "CoderHelm opens it")],
-        whyHere: d.jira_unsettled === "contested" ? "Two people claim the assignee's Jira account." : "The assignee's Jira name doesn't match the person who confirmed it.",
-        progress: prog("live", updated("CoderHelm cloud"), false),
-        side: { ...base.side, where: false },
-      };
-    }
     case "not_set_up":
       return {
         ...base,
@@ -1179,7 +1152,7 @@ export function endShort(code: string | undefined): string | null {
 
 export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "team"> | null, now: number = Date.now()): LocalRunDetail | null {
   const ranLocal = l.executor === "local" || l.rounds.some((r) => r.executor === "local") || l.progress.length > 0;
-  if (!ranLocal && (l.route_reason === "unassigned" || l.route_reason === "coderhelm_assignee" || l.route_reason === "local_runs_off")) return null;
+  if (!ranLocal && (l.route_reason === "unassigned" || l.route_reason === "jira_link_contested" || l.route_reason === "jira_name_mismatch" || l.route_reason === "coderhelm_assignee" || l.route_reason === "local_runs_off")) return null;
   const person = l.person_name || "The assignee";
   const first = person.split(" ")[0];
   const machineName = l.machine_name || `${first}'s machine`;
@@ -1270,7 +1243,6 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     case "taken_over": state = "taken_over"; break;
     default:
       if (l.executor === "cloud" && l.route_reason === "assigned_by_other") state = "assigned_elsewhere";
-      else if (l.executor === "cloud" && (l.route_reason === "jira_link_contested" || l.route_reason === "jira_name_mismatch")) state = "jira_unsettled";
       else if (l.executor === "cloud") {
         state = l.route_reason === "policy_denied" ? "repo_not_allowed" : l.route_reason === "no_runner" ? "not_set_up" : l.route_reason === "runner_not_ready" ? "runner_too_old" : "cloud_to_local";
       } else state = /plan/.test(status) || status === "pending" ? "planning" : "running";
@@ -1336,7 +1308,6 @@ export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "
     })(),
     follow: l.follow ?? null,
     assigned_by: l.route_reason === "assigned_by_other" ? l.assigned_by || "someone else" : undefined,
-    jira_unsettled: l.route_reason === "jira_link_contested" ? "contested" : l.route_reason === "jira_name_mismatch" ? "name_mismatch" : undefined,
   };
 }
 
