@@ -170,7 +170,7 @@ export function PeopleTab({ v, onEdit, onVoyage }: { v: Voyage; onEdit: (ops: Ed
           })}
         </ul>
       </Section>
-      <AssignPanel open={!!giving} onOpenChange={(o) => !o && setGiving(null)} items={giving ?? []} onEdit={onEdit} />
+      <AssignPanel open={!!giving} onOpenChange={(o) => !o && setGiving(null)} items={giving ?? []} onEdit={onEdit} voyageId={v.id} />
       <AnswerPanel open={!!answering} onOpenChange={(o) => !o && setAnswering(null)} voyage={v} items={answering ?? []} onDone={onVoyage} />
     </div>
   );

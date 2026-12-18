@@ -5,6 +5,37 @@
 import { request } from "@/lib/api";
 
 /** What abandoning undid. */
+export interface OwnerChange {
+  /** The member's user id (`USER#...`). */
+  to: string;
+}
+export interface RunOnChange {
+  /** `default`, `cloud` or `machine:<device id>`. */
+  where: string;
+  /** Item ids, keys or positions; empty for the voyage's own choice. */
+  items?: string[];
+  move_now?: boolean;
+}
+export interface HandoverAsk {
+  items: string[];
+  to?: string | null;
+  how?: RunWhere | null;
+  where?: string | null;
+}
+export interface HandoverLine {
+  item_id: string;
+  label: string;
+  mid_run: boolean;
+  running_on?: string;
+  text: string;
+  can_move_now: boolean;
+  move_text?: string;
+}
+export interface HandoverPreview {
+  lines: HandoverLine[];
+  mid_run: number;
+  can_move_now: number;
+}
 export interface AbandonResult {
   /** Summary. */
   summary: string[];
@@ -258,6 +289,8 @@ export type EditOp =
   | {
   how?: null | RunWhere;
   items: string[];
+  /** A run going on a machine, for an item that now goes to the cloud, moves at once (`previewVoyageHandover` says which can). */
+  move_now?: boolean;
   op: "assign";
   to?: string | null;
 }
@@ -471,6 +504,10 @@ export interface Item {
   repo: string;
   /** The latest run, its PR and where it is. */
   run_id?: string;
+  /** "Run on" for this item, over the voyage's: empty for the voyage's own, `cloud`, or one machine's route. */
+  run_on?: string;
+  /** The words for `run_on`. */
+  run_on_label?: string;
   run_where?: null | RunWhere;
   /** Who chose `run_where` (a user id). A pick of a machine counts only when the assignee at start time made it. */
   run_where_by?: string;
@@ -971,6 +1008,10 @@ export interface Settings {
   pr_mode?: PrMode;
   /** Days uploads are kept after the voyage ends: 7 to 365. */
   retention_days?: number;
+  /** "Run on" for the voyage's items: empty for the team's "Where work runs" row, `cloud`, or one machine's route. */
+  run_on?: string;
+  /** The words for `run_on`: "CoderHelm cloud", "Sam's Mac Studio". */
+  run_on_label?: string;
   /** Run where. */
   run_where?: RunWhere;
   /** A Slack channel for stuck items, questions and milestone ends. */
@@ -1545,6 +1586,15 @@ export const voyagesApi = {
   /** Add to the idea conversation */
   sayToVoyage: (voyageId: string, body: Say) =>
     request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/say`, { method: "POST", body: JSON.stringify(body) }),
+  /** Change who owns a voyage */
+  changeVoyageOwner: (voyageId: string, body: OwnerChange) =>
+    request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/owner`, { method: "PUT", body: JSON.stringify(body) }),
+  /** Choose where a voyage's items run */
+  setVoyageRunOn: (voyageId: string, body: RunOnChange) =>
+    request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/run-on`, { method: "PUT", body: JSON.stringify(body) }),
+  /** What a change of hands does to runs going now */
+  previewVoyageHandover: (voyageId: string, body: HandoverAsk) =>
+    request<HandoverPreview>(`/api/voyages/${encodeURIComponent(voyageId)}/handover`, { method: "POST", body: JSON.stringify(body) }),
   /** Change a voyage's settings */
   updateVoyageSettings: (voyageId: string, body: Settings) =>
     request<Voyage>(`/api/voyages/${encodeURIComponent(voyageId)}/settings`, { method: "PUT", body: JSON.stringify(body) }),
