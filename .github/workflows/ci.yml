@@ -229,6 +229,12 @@ jobs:
         run: npm run typecheck
       - name: No broken internal links
         run: npm run check:links
+      # The MCP reference is rendered from the server's tool registry at the
+      # pinned platform commit (the build fails on a tool with no place in
+      # it); this fails a page or plugin skill that names a tool the server
+      # doesn't have.
+      - name: Docs name only MCP tools the server has
+        run: npm run check:mcp
       - name: llms.txt, Markdown twins, sitemap and Open Graph images
         run: npm run check:output
       - name: Install Playwright's Chromium

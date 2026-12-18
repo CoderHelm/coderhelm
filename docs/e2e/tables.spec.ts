@@ -28,6 +28,9 @@ const TABLE_PAGES = [
   '/api/errors/',
   '/api/pagination/',
   '/plugins/manifest-reference/',
+  '/mcp/setup/',
+  '/mcp/permissions/',
+  '/mcp/reference/',
 ];
 
 /** What each table looks like on the page, for the checks below. */

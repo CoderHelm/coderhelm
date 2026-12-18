@@ -13,6 +13,9 @@
 //                                   content/release-notes-older.md) and the pull requests it
 //                                   shipped; public/releases.json, the same list as data
 //   content/docs/plugins/manifest-reference.mdx   rendered from schemas/plugin-manifest.schema.json
+//   content/docs/mcp/reference.mdx  the MCP reference, from the platform's docs/api/mcp-tools.json
+//                                   (the server's tool registry); .generated/mcp-tools.json, the same
+//                                   data for the checks (scripts/check-mcp.mjs)
 //
 // The platform repo is read at the commit pinned in platform.lock.json
 // (`npm run platform:bump` moves it to the platform's main). Set PLATFORM_DIR
@@ -29,6 +32,7 @@ import { checkEvents, eventsOf, renderWebhookEvents } from './lib/webhook-events
 import { plainArrows } from './lib/prose.mjs';
 import { fetchReleases, publishedReleases, releasesFromTags } from './lib/releases.mjs';
 import { NOTE_HEADING, assembleNotes, releaseNotes } from './lib/release-notes.mjs';
+import { MCP_TOOLS_PATH, referenceProblems, renderReference } from './lib/mcp-reference.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = path.join(ROOT, 'content/docs');
@@ -380,6 +384,27 @@ function importOpenApi(platform) {
   return { operations: operationsOf(spec).length, events: eventsOf(spec).length };
 }
 
+// --- MCP reference ----------------------------------------------------------
+
+/**
+ * Renders /mcp/reference/ from the MCP tool registry at the pinned commit
+ * (written there by a test from the server's own tool list). A tool with no
+ * group, or a group naming a tool that doesn't exist, fails the build.
+ */
+function importMcpReference(platform) {
+  const from = path.join(platform.dir, MCP_TOOLS_PATH);
+  if (!fs.existsSync(from)) {
+    throw new Error(`${MCP_TOOLS_PATH} is not in ${lock.repo} at ${platform.ref.slice(0, 12)}. Move platform.lock.json to a commit that has it (npm run platform:bump).`);
+  }
+  const ref = JSON.parse(fs.readFileSync(from, 'utf8'));
+  const problems = referenceProblems(ref);
+  if (problems.length) throw new Error(`The MCP reference doesn't match the server's tools:\n  ${problems.join('\n  ')}`);
+  write('mcp/reference.mdx', renderReference(ref, platform.ref));
+  fs.mkdirSync(path.join(ROOT, '.generated'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, '.generated/mcp-tools.json'), JSON.stringify(ref, null, 2) + '\n');
+  return { tools: ref.tools.length, runTools: ref.run_tools.length };
+}
+
 // --- Changelog --------------------------------------------------------------
 //
 // One heading per published release of the platform, newest first: the
@@ -675,8 +700,9 @@ if (isMain) {
   const platform = platformCheckout();
   const selfHost = importSelfHost(platform);
   const api = importOpenApi(platform);
+  const mcp = importMcpReference(platform);
   const log = await writeChangelog(platform);
   console.log(
-    `platform ${platform.ref.slice(0, 12)}: ${selfHost.imported ? `${selfHost.imported} self-host guides` : 'no self-host guides yet (stub page)'}, ${api.operations} API operations, ${api.events} webhook events, changelog of ${log.releases} releases from ${log.source}, ${log.notes} unreleased notes, ${log.appPrs} dashboard PRs${log.shallow ? ' (shallow clone: dashboard PRs left out)' : ''}`,
+    `platform ${platform.ref.slice(0, 12)}: ${selfHost.imported ? `${selfHost.imported} self-host guides` : 'no self-host guides yet (stub page)'}, ${api.operations} API operations, ${api.events} webhook events, ${mcp.tools} MCP tools and ${mcp.runTools} run tools, changelog of ${log.releases} releases from ${log.source}, ${log.notes} unreleased notes, ${log.appPrs} dashboard PRs${log.shallow ? ' (shallow clone: dashboard PRs left out)' : ''}`,
   );
 }

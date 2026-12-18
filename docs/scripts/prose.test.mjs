@@ -9,7 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = path.join(ROOT, 'content/docs');
 const ALLOW = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/prose-allow.json'), 'utf8'));
 // Written at build time (see .gitignore); check-output covers them in the built twins.
-const GENERATED = ['self-host/', 'api/routes.mdx', 'changelog.mdx', 'plugins/manifest-reference.mdx'];
+const GENERATED = ['self-host/', 'api/routes.mdx', 'changelog.mdx', 'plugins/manifest-reference.mdx', 'mcp/reference.mdx'];
 
 function pages(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

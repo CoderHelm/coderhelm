@@ -1,0 +1,68 @@
+---
+title: CoderHelm in your AI tools
+description: CoderHelm's MCP server and Claude Code plugin let you work with your team's CoderHelm from Claude, Cursor, VS Code or any MCP app. Give and start work, steer runs, plan, review, shape voyages and keep rules, within your role, checked and logged on CoderHelm's side.
+---
+
+CoderHelm is an MCP server for your whole team. Add it to the AI tool you already work in, sign in once, and you work with CoderHelm from there: not only reading your team's runs and reviews, but giving a ticket to CoderHelm, choosing where it runs, telling a run what to do differently, planning a ticket with the planner and attaching the plan, asking for a review, starting a voyage, and keeping a rule every agent follows from the next run.
+
+For Claude Code there is also the **CoderHelm plugin**: the same server, plus skills such as `/coderhelm:next` and `/coderhelm:handoff` that call the right tools in the right order, and the runner that runs your tickets [on your own machine](/run-on-your-machine).
+
+Three things hold for every call:
+
+- **It is you, within your role.** The app acts as the person who connected it, in the team they chose, and can do only what their CoderHelm role allows, exactly as the same click in the dashboard would.
+- **It runs on CoderHelm's side.** Your app sends a request; CoderHelm makes the read or the change with the team's own connections. No password, key or AWS session reaches the app.
+- **It is in the log.** Every call is written to your team's log before it runs.
+
+## Start here
+
+| Page | In one line |
+| --- | --- |
+| [Set it up](/mcp/setup/) | Claude Code, Claude, Cursor, VS Code and other apps, then sign in and choose what the app may do. |
+| [The Claude Code plugin](/mcp/plugin/) | Skills for the work you do every day, optional hints, and the runner for your own machine. |
+| [What you can do](/mcp/tasks/) | The tasks people do from their editor, each with a prompt to try and what happens. |
+| [Permissions and safety](/mcp/permissions/) | Scopes, roles, what an app can never do, and what is logged. |
+| [MCP reference](/mcp/reference/) | Every tool with what it does, whether it reads or acts, the scope and role it needs and its inputs. |
+| [Troubleshooting](/mcp/troubleshooting/) | An app that can't sign in, a tool that is missing or refused, and what each message means. |
+
+## The address to add
+
+| Where CoderHelm runs | Address |
+| --- | --- |
+| CoderHelm cloud | `https://api.coderhelm.com/mcp` |
+| Your own AWS account | `https://<your CoderHelm address>/mcp`, for example `https://coderhelm.example.com/mcp` |
+
+The same address is on the **AI tools** page in CoderHelm (beside **Knowledge**), with a copy button, a one step setup for each tool, example questions and the apps you connected. Step by step: [Set it up](/mcp/setup/).
+
+## What the app can do
+
+Ask in your own words; the app picks the tools. A few things people do every day:
+
+| You say | What happens |
+| --- | --- |
+| "What should I do first?" | CoderHelm reads your [For you](/getting-started/for-you) page and says the one thing to do first, why, and offers its action. |
+| "Give ACME-412 to CoderHelm on my machine." | The ticket starts as a run, on your machine, in the cloud or where your team's [Where work runs](/run-on-your-machine#where-work-runs-each-kind-of-work-by-your-team) says. |
+| "Why is the cart run waiting?" | The run's status, what it waits on and its latest notes, with a link to its page. |
+| "Is ACME-412 ready? Plan it with me." | Whether it is ready and why not, a plan worked out with you, attached to the ticket after your yes. |
+| "Review my pull request." | CoderHelm's reviewer reviews it now; you read its findings in the editor. |
+| "Start a voyage for the new checkout." | A [voyage](/getting-started/voyages) from your idea or a spec on your machine, with its questions asked right there. |
+| "From now on, always link the ticket in the pull request." | A team rule every CoderHelm agent follows from its next run. |
+| "What calls this endpoint?" | The [App map](/concepts/app-map) shows the callers in other repositories, the screens and the tables it reaches. |
+
+Every task, grouped, with what happens: [What you can do](/mcp/tasks/). Every tool: [MCP reference](/mcp/reference/).
+
+## The Claude Code plugin
+
+```text
+/plugin marketplace add CoderHelm/coderhelm
+/plugin install coderhelm@coderhelm
+```
+
+Then run `/mcp`, choose CoderHelm and sign in. The plugin adds the same server, skills such as `/coderhelm:next`, `/coderhelm:ticket`, `/coderhelm:handoff` and `/coderhelm:review`, two read-only helpers, optional hints and run updates, and the runner for your own machine. Every skill, and how to roll it out to a whole team: [The Claude Code plugin](/mcp/plugin/).
+
+## The team's bases
+
+What an app can read about your team is in six bases, each with its own scope and its own readers, chosen on the **Knowledge** page: Code, Work, Infrastructure, Logs, Security and Knowledge (the knowledge bases your team made). An app reads a base only when three things agree: your role opens what the base holds, the base is open to you, and the connection holds its scope. Results that aren't open to you are counted, never shown. What each base holds and its scope: [Bases and scopes](/mcp/permissions/#bases-and-scopes).
+
+## Your team's data sources
+
+With the `data:read` scope, the app can query the data sources your team connected on **Data sources** (databases and warehouses, logs, REST APIs, metrics, New Relic, Airflow, WAF and your connected AWS accounts), read only, the same reads CoderHelm's planner, coder, reviewer and Chat make. Each read runs on CoderHelm's side with your team's connection, only for a role that opens **Data sources**, and is logged with the tool and the source, never the query's words. See [Data sources](/mcp/tasks/#data-sources).

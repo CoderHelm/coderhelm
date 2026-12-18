@@ -1,0 +1,62 @@
+[
+  {
+    "name": "work_navigator",
+    "reason": "Chat's own read-only Navigator tool, named on the Navigator page; not an MCP tool."
+  },
+  {
+    "name": "work_voyages",
+    "reason": "Chat's own read-only voyages tool, named on the Voyages page; not an MCP tool."
+  },
+  {
+    "name": "awaiting_start",
+    "reason": "A run state in the runner's `coderhelm runs --json`, which the runs skill reads."
+  },
+  {
+    "name": "map_impact_targets",
+    "reason": "A field of get_pr_review_brief's answer, which the review skill reads."
+  },
+  {
+    "name": "client_id",
+    "reason": "An OAuth field, in the notes for app builders."
+  },
+  {
+    "name": "client_secret_basic",
+    "reason": "An OAuth client authentication method, in the notes for app builders."
+  },
+  {
+    "name": "client_secret_post",
+    "reason": "An OAuth client authentication method, in the notes for app builders."
+  },
+  {
+    "name": "file_id",
+    "reason": "A Bedrock document metadata field, on the Bedrock page."
+  },
+  {
+    "name": "updated_at",
+    "reason": "A Bedrock document metadata field, on the Bedrock page."
+  },
+  {
+    "name": "base_id",
+    "reason": "A Bedrock document metadata field, on the Bedrock page."
+  },
+  {
+    "name": "applies_when",
+    "reason": "A field of each rule add_team_rules takes (inside its items), on the agents page."
+  },
+  {
+    "name": "insufficient_scope",
+    "reason": "The error code a call without the scope gets."
+  },
+  {
+    "name": "missing_capability",
+    "reason": "The error code a call beyond the person's role gets."
+  },
+  {
+    "name": "not_available_to_apps",
+    "reason": "The error code for a part of CoderHelm no tool calls."
+  },
+  {
+    "name": "test_run",
+    "reason": "An item kind send_evidence takes (inside its items), in the ci skill."
+  }
+]
