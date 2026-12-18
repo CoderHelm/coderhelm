@@ -154,3 +154,8 @@ export function isGithubUrl(url: string | null | undefined, ctx?: LinkContext): 
 export function markdownLinkProps(href: string | null | undefined): { target?: string; rel?: string } {
   return href && href.startsWith("/") && !href.startsWith("//") ? {} : { target: "_blank", rel: "noopener noreferrer" };
 }
+
+/** One AWS account's access page: what CoderHelm may read there. */
+export function awsAccessHref(account: string): string {
+  return `/settings/integrations/aws/access/?account=${encodeURIComponent(account)}`;
+}

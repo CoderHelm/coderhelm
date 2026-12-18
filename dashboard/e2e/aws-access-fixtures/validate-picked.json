@@ -1,0 +1,16 @@
+{
+  "statements": [
+    {
+      "actions": [
+        "sqs:GetQueueAttributes",
+        "sqs:ListQueues"
+      ],
+      "applied": false,
+      "note": "",
+      "resources": [
+        "*"
+      ],
+      "words": "SQS: get queue attributes (sqs:GetQueueAttributes and 1 more)"
+    }
+  ]
+}
