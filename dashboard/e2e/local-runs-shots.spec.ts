@@ -95,7 +95,7 @@ for (const size of Object.keys(SIZES) as Size[]) {
       if (size === "phone") await shot(page, "machine-control-centre", size);
       db.me = me({ machines: [machine({ state: "not_ready", readiness: ["claude_signed_out"], repos: [{ repo: "acme/web", ready: false, code: "toolchain_missing", tool: "pnpm 9" }, { repo: "acme/api", ready: true }] }), LINUX] });
       await page.reload();
-      await expect(page.getByTestId("machine-fix")).toBeVisible();
+      await expect(page.getByTestId("machine-status")).toBeVisible();
       await shot(page, "machine-fixes", size);
     });
 

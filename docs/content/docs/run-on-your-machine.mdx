@@ -114,6 +114,21 @@ It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2) a
 
    **Run my tickets on my machine** is on from the start: there is nothing else to turn on. It's the first setting in the machine's settings ("Run tickets given to CoderHelm on this machine when they're assigned to me"), if you ever want tickets back in the cloud.
 
+### Does my machine run my tickets?
+
+The top of Your machine answers it in one line, in the same words `coderhelm status` prints first:
+
+| What it says | What it means |
+| --- | --- |
+| **Ready: tickets run on this Mac** | Tickets given to CoderHelm for you run here. |
+| **Not running tickets**, with the reason | Something stops it, such as Claude signed out or a disk your team needs encrypted. The line under it is the one fix, with its command or button. Your tickets run in CoderHelm's cloud until it's fixed. |
+| **Couldn't check this Mac** | A check didn't answer. Run the command shown in a terminal on the Mac. |
+| **Not running tickets: this Mac is offline** | CoderHelm hasn't heard from it in 2 minutes: asleep, closed or offline. Wake it; if it's awake, run `coderhelm status` there. |
+| **Paused** | You (or an admin, for everyone) paused runs. **Resume** is right there. |
+| **Not running tickets**, because runs are off | Your team runs tickets in the cloud, or you turned **Tickets assigned to you** off. |
+
+The same answer shows beside **Your machine** in the menu on every page (a dot with *ready*, *not ready*, *offline* or *paused*), on **Give to CoderHelm** and **Run on** before you send anything ("Runs in CoderHelm's cloud: your Mac isn't ready" and why), and at the top of a run that went to the cloud because of it.
+
 On a phone, Your machine offers **Send me the link**, which emails you a link that opens the page on your computer.
 
 ### On a self-hosted install
@@ -400,7 +415,7 @@ On a Mac, notifications come from a small app installed with the runner, CoderHe
 
 ## What a run can reach, and what never leaves CoderHelm
 
-A run on your machine works in **its own copy** of the repo, never your checkout: a new git worktree of your clone, or CoderHelm's own clone (see [How your repo runs on your machine](#how-your-repo-runs-on-your-machine)), so your branch and uncommitted files stay exactly as they are. Claude Code runs it with a fixed safety profile built into the runner, in Claude Code's sandbox. Your team can narrow the profile, never widen it:
+A run on your machine works in **its own copy** of the repo, never your folder: a separate copy made from your clone, or CoderHelm's own copy (see [How your repo runs on your machine](#how-your-repo-runs-on-your-machine)), so your branch and unsaved changes stay exactly as they are. Claude Code runs it with a fixed safety profile built into the runner, in Claude Code's sandbox. Your team can narrow the profile, never widen it:
 
 - It reaches only package registries, GitHub for reading, and the hosts your team adds. It can't use `curl`, `wget`, `gh`, `ssh` or `sudo`.
 - It can't read outside its copy, or read your SSH, AWS or `.env` files. Your app's own commands can still load a `.env` file your setup brings into the copy; Claude can't open or print it.
@@ -576,7 +591,7 @@ Your project works on your laptop because of things a fresh copy doesn't have: t
 
 ![How this repo runs on your Mac: your clone at ~/code/web, the local files brought along, the setup command, the checks, the working folder, your login shell and a free port, each filled in from what the runner found](/images/local-runs/your-repo-here.png)
 
-- **Works in.** The runner finds your clone by its GitHub address, in the usual code folders of your home folder. A run works in a new git worktree of it, at the base branch as it is on GitHub, outside your folder. It shares your clone's history, LFS files and git settings, so nothing downloads twice; your branch, your uncommitted changes and your files are never touched. If the clone moved, went, or points at another repo now, the run uses CoderHelm's own copy and says why. Choose **CoderHelm's own copy** to keep runs away from your clone altogether.
+- **Works in.** The runner finds your clone by its GitHub address, in the usual code folders of your home folder. CoderHelm works on a separate copy made from it, starting from the latest code on GitHub, outside your folder. The copy reuses what your clone already downloaded, so nothing downloads twice; your branch, your unsaved changes and your files are never touched. (Under the hood it is a git worktree.) If the clone moved, went, or points at another repo now, the run uses CoderHelm's own copy and says why. Choose **CoderHelm's own copy** to keep runs away from your clone altogether.
 - **Local files brought along.** The gitignored files the app needs: `.env` files, local config, certificates, a repo `.npmrc`, `.claude/settings.local.json`, and anything your repo's `.worktreeinclude` lists. They are copied, never linked, into the run's copy before Claude starts. Only their names reach CoderHelm, never their contents. Claude can't read or change them; the app's own commands, which the runner runs, can. They are never uploaded, even if a commit adds them. Virtualenvs and caches that remember their folder are left out: setup makes them again.
 - **Setup.** One command the runner runs in the run's copy before Claude starts, as you, with your shell: `pnpm install`, `uv sync`, `bundle install` or your repo's `make setup`. It is filled in from your lockfiles, `Makefile`, `.devcontainer/devcontainer.json` or `conductor.json`. Because it runs as you, it reaches your private registries, git dependencies over SSH and submodules the way your terminal does. It runs only if it is also one of your allowed commands for the repo and your team's list allows it; the page says when it's waiting for your team.
 - **Checks.** The repo's test, lint and type check commands, and its git hooks (husky, lefthook or pre-commit) when it has them. They are saved to your allowed commands for the machine, so they pass the same team rules as every other command. A run uses them to check its own work; your hooks run there, in the sandbox, while Claude's own commits skip them.
@@ -586,9 +601,9 @@ Your project works on your laptop because of things a fresh copy doesn't have: t
 
 **Commits and identity.** Commits made on your machine are working copies only: they are never signed and never pushed from your laptop. CoderHelm writes the pull request's commits again with you as the author and its GitHub app as the committer, so GitHub shows them as verified without your signing key. Your SSH agent, 1Password, gpg and git credentials are never used for a run's commits.
 
-**What can't come along.** Your cloud sign-ins (`~/.aws`, `gcloud`, `kubectl`) stay unreadable to runs; use your team's data sources and infra tools through CoderHelm instead. Files encrypted with sops stay encrypted. git-crypt and transcrypt files open only in a worktree of your clone, where your key already is. On a Mac, a repo with two file names that differ only by case keeps one of each pair, and the page says so.
+**What can't come along.** Your cloud sign-ins (`~/.aws`, `gcloud`, `kubectl`) stay unreadable to runs; use your team's data sources and infra tools through CoderHelm instead. Files encrypted with sops stay encrypted. git-crypt and transcrypt files open only in a copy made from your clone, where your key already is. On a Mac, a repo with two file names that differ only by case keeps one of each pair, and the page says so.
 
-**Clones in Documents, Desktop or Downloads.** macOS asks before a background app reads these folders, so the runner doesn't look there by itself. Run `coderhelm project scan` in your terminal to find clones there too; the first run in one asks you to allow CoderHelm.
+**Clones in Documents, Desktop or Downloads.** macOS asks before a background app reads these folders, so the runner doesn't look there by itself. Run `coderhelm project scan` in your terminal to find clones there too. If the runner checked and macOS said no, the repo's row on the machine's settings says **Allow CoderHelm to read Documents: run coderhelm fix**; nothing shows while it can read them.
 
 **Disk.** A run's copy is removed when the round ends. Copies older than a day that no run holds are removed every hour, and `coderhelm project clean` removes them now. The page shows how many copies there are and the space they and CoderHelm's own clones use.
 

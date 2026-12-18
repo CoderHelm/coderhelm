@@ -88,6 +88,16 @@ export interface Machine {
   plan_folder?: string;
   /** "Run team work here": the kinds of team work its owner allows on it. */
   team_work?: import("./team-work").WorkKind[];
+  /** Whether it runs tickets now, in the words `coderhelm status` prints first (lib/machine-status.ts). Absent from an older server. */
+  verdict?: import("./machine-status").Verdict | null;
+  /** The folders macOS guards that hold a picked clone, and whether the runner may read them (checked on the machine; null: not checked yet). */
+  folder_access?: FolderAccess[];
+}
+
+/** A folder macOS guards (Documents, Desktop, Downloads) and whether the runner may read it. */
+export interface FolderAccess {
+  folder: string;
+  granted: boolean | null;
 }
 
 /** A rule the runner suggests before the first run in a repo (`runner_api::asks::Suggestion`). */
@@ -298,6 +308,8 @@ export interface Me {
   admin_name?: string;
   /** the person's email, for "Send me the link". */
   email?: string;
+  /** Whether their tickets run on their machine now, team and person switches included (lib/machine-status.ts). Absent from an older server. */
+  verdict?: import("./machine-status").Verdict | null;
 }
 
 export interface QueueItem {

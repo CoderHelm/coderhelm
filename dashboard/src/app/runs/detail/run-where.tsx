@@ -11,13 +11,17 @@ import { useToast } from "@/components/toast";
 import { buttonClass } from "@/components/ui";
 import { localApi, type Placement } from "@/lib/local-runs";
 import { whereWords } from "@/lib/run-where";
+import { useMachineStatus } from "@/hooks/use-machine-status";
 
 function onMac(): boolean {
   return typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent);
 }
 
 export function RunWhere({ runId, placement, done, onChanged }: { runId: string; placement: Placement; done: boolean; onChanged: () => void }) {
-  const w = useMemo(() => whereWords(placement, { done, viewerOnMac: onMac() }), [placement, done]);
+  // The viewer's own machine's answer, when it's the one that isn't ready: its reason, not "reported a problem".
+  const own = useMachineStatus();
+  const ownReason = placement.mine && own && own.state !== "ready" ? own.reason : undefined;
+  const w = useMemo(() => whereWords(placement, { done, viewerOnMac: onMac(), ownReason }), [placement, done, ownReason]);
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const move = async () => {

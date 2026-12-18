@@ -1,0 +1,71 @@
+// Unit tests for the one answer to "does my machine run my tickets":
+// the server's verdict said verbatim, and the answer made from an older
+// server's fields, in the server's order. `node --test
+// scripts/machine-status.test.mjs`. Invented data.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { machineStatus, personStatus } from "../src/lib/machine-status.ts";
+
+const mac = (over = {}) => ({ device_id: "dev_mac", machine_name: "Dana's MacBook", os: "macos", state: "ready", readiness: [], repos: [], running: [], last_seen: "", ...over });
+const me = (over = {}) => ({ team: { policy_on: true, paused: false }, settings: { on: true, paused: false, repos: [] }, github_linked: true, machines: [], ...over });
+
+test("the server's verdict is said word for word, on the machine and for the person", () => {
+  const verdict = { state: "not_ready", headline: "Not running tickets", reason: "Disk encryption is off on this Mac.", fix: "Turn on FileVault.", fix_command: "coderhelm fix" };
+  const m = mac({ state: "ready", verdict });
+  const s = machineStatus(m, me());
+  assert.equal(s.headline, verdict.headline);
+  assert.equal(s.reason, verdict.reason);
+  assert.equal(s.fix_command, "coderhelm fix");
+  assert.equal(s.short, "Your Mac: not ready");
+  assert.equal(s.derived, false);
+  const person = { state: "off", headline: "Not running tickets", reason: "Your team runs tickets in CoderHelm's cloud.", fix: "Ask an admin.", fix_command: "" };
+  assert.equal(personStatus(me({ verdict: person }), m).reason, person.reason);
+  assert.equal(personStatus(me({ verdict: person }), m).short, "Your Mac: off");
+});
+
+test("an older server: a machine that is online but whose person turned runs off is not ready to run tickets", () => {
+  const s = machineStatus(mac(), me({ settings: { on: false, paused: false, repos: [] } }));
+  assert.equal(s.state, "off");
+  assert.match(s.reason, /Run my tickets on my machine is off/);
+});
+
+test("an older server: the team's switch and the GitHub link come before the machine", () => {
+  assert.equal(machineStatus(mac(), me({ team: { policy_on: false, paused: false } })).state, "off");
+  assert.equal(machineStatus(mac(), me({ team: { policy_on: true, paused: true, paused_by: "Priya" } })).state, "paused");
+  assert.equal(machineStatus(mac(), me({ github_linked: false })).state, "not_ready");
+});
+
+test("an older server: offline says to wake the machine, never to resume it", () => {
+  const s = machineStatus(mac({ state: "offline" }), me());
+  assert.equal(s.state, "offline");
+  assert.notEqual(s.fix_command, "coderhelm resume");
+  assert.equal(s.fix_command, "coderhelm status");
+});
+
+test("an older server: disk encryption says how to turn FileVault on, not coderhelm fix", () => {
+  const s = machineStatus(mac({ state: "not_ready", readiness: ["disk_not_encrypted"] }), me());
+  assert.equal(s.state, "not_ready");
+  assert.match(s.fix, /FileVault/);
+  assert.equal(s.fix_command, "");
+});
+
+test("an older server: ready says so in the same words as the CLI", () => {
+  const s = machineStatus(mac(), me());
+  assert.equal(s.headline, "Ready: tickets run on this Mac");
+  assert.equal(s.short, "Your Mac: ready");
+  assert.equal(machineStatus(mac({ os: "linux" }), me()).headline, "Ready: tickets run on this machine");
+});
+
+test("no machine: no answer", () => {
+  assert.equal(personStatus(me(), null), null);
+});
+
+test("the run page says the viewer's own reason, not 'reported a problem', with the way to the fix", async () => {
+  const { whereWords } = await import("../src/lib/run-where.ts");
+  const p = { stage: "after_plan", executor: "cloud", why: "machine_not_ready", mine: true, machine_os: "macos", machine_name: "Dana's MacBook", person_name: "Dana Ortiz", can_local: false, can_cloud: false };
+  const w = whereWords(p, { ownReason: "Your team requires disk encryption, and this Mac's disk isn't encrypted." });
+  assert.equal(w.reason, "Your Mac isn't ready: Your team requires disk encryption, and this Mac's disk isn't encrypted");
+  assert.deepEqual(w.fix, { label: "See the fix", href: "/machine" });
+  // Someone else's machine: no private reason.
+  assert.equal(whereWords({ ...p, mine: false }).reason, "Dana's Mac reported a problem");
+});

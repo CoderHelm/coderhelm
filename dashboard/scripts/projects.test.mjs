@@ -56,8 +56,10 @@ test("the run page tells the truth about where it worked", () => {
   assert.equal(worksIn(null, "acme/web").main, "CoderHelm's own copy of acme/web");
   assert.equal(yourFiles(null).main, "Not touched");
   const u = { copy: "your_clone", clone: "~/code/web", base: "4f2a9c1d0b7e", files: [".env.local"], shell: "login", managers: ["mise"], setup: { command: "pnpm install", ok: true, seconds: 41 }, port_var: "PORT", port: 51734 };
-  assert.equal(worksIn(u, "acme/web").main, "A new worktree of ~/code/web");
-  assert.equal(worksIn(u, "acme/web").sub, "From origin's base at 4f2a9c1");
+  assert.equal(worksIn(u, "acme/web").main, "A separate copy of ~/code/web");
+  assert.equal(worksIn(u, "acme/web").sub, "From the latest code on GitHub at 4f2a9c1");
+  // Plain words: none of git's own.
+  for (const t of [worksIn(u, "acme/web").main, worksIn(u, "acme/web").sub, worksIn(null, "acme/web").sub]) assert.doesNotMatch(t, /worktree|origin|base branch|LFS/i);
   assert.match(yourFiles(u).sub, /Copied in, never uploaded: \.env\.local/);
   const lines = usedLines(u);
   assert.ok(lines.includes("Setup pnpm install passed in 41 s"));

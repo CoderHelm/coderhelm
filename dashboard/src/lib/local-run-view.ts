@@ -395,7 +395,7 @@ function localRunViewOf(d: LocalRunDetail, clock: Clock): LocalRunView {
         ...base,
         pill: { label: "Running", tone: "live" },
         here: local,
-        outcome: { tone: "live", headline: `Running on ${mac}`, why: `Claude Code works in ${d.project?.copy === "your_clone" && d.project.clone ? `a new worktree of ${d.project.clone}` : `its own copy of ${d.repo}`}, on ${who}'s Claude plan.`, who: "Nothing needed from you", actions: d.viewer_is_assignee ? [{ id: "take_over", label: "Take over on my machine", icon: "laptop" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }] : [{ id: "pause", label: "Pause", icon: "pause" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }], extras },
+        outcome: { tone: "live", headline: `Running on ${mac}`, why: `Claude Code works in ${d.project?.copy === "your_clone" && d.project.clone ? `a separate copy of ${d.project.clone}` : `its own copy of ${d.repo}`}, on ${who}'s Claude plan.`, who: "Nothing needed from you", actions: d.viewer_is_assignee ? [{ id: "take_over", label: "Take over on my machine", icon: "laptop" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }] : [{ id: "pause", label: "Pause", icon: "pause" }, { id: "cloud", label: "Send to cloud", icon: "cloud" }], extras },
         stages: [P(), C("now", `Task ${task} of ${of}`), R(), PR()],
         progress: prog("live", updated(mac)),
         side: { ...base.side, gains: true },
@@ -1098,7 +1098,7 @@ const BLOCKED_LINE: Record<string, string> = {
 function eventLine(e: ProgressEvent, tasks: string[]): { text: string; tone: LocalEvent["tone"] } | null {
   switch (e.kind) {
     case "started": return { text: `Picked it up. Claude Code ${e.claude_version} started`, tone: "done" };
-    case "project": return e.used.copy === "your_clone" ? { text: `Working in a new worktree of ${e.used.clone || "your clone"}${e.used.files?.length ? `, with ${e.used.files.length} local file${e.used.files.length === 1 ? "" : "s"} copied in` : ""}`, tone: "done" } : null;
+    case "project": return e.used.copy === "your_clone" ? { text: `Working in a separate copy of ${e.used.clone || "your copy"}${e.used.files?.length ? `, with ${e.used.files.length} local file${e.used.files.length === 1 ? "" : "s"} copied in` : ""}`, tone: "done" } : null;
     case "plan_task": {
       // A plan written on the machine reports its one step, "plan".
       if (e.task_id === "plan") return e.status === "done" ? { text: "Wrote the plan and handed it to CoderHelm", tone: "done" } : e.status === "started" ? { text: `Writing the plan${e.note ? `: ${e.note}` : ""}`, tone: "now" } : null;

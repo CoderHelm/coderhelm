@@ -30,6 +30,8 @@ import { billingNotice, noticeLink } from "@/lib/billing-team";
 import { isSelfHosted } from "@/lib/runtime-config";
 import { hybridGithubSetupTarget, hybridOAuthHandoff, maybeHybridOAuthCallback } from "@/lib/hybrid";
 import { Menu } from "./menu";
+import { MachineStatusDot } from "./local/machine-status";
+import { useMachineStatus } from "@/hooks/use-machine-status";
 import { AccountMenu } from "./account-menu";
 import { SectionTabs } from "./section-tabs";
 import { inSettings, SettingsPageTabs, SettingsSidebarNav, useRememberSettingsReturn } from "./settings-nav";
@@ -991,6 +993,8 @@ function Sidebar({
   // In Chat the sidebar is the chat menu: the way back, then your chats.
   const chatMode = inChat(pathname);
   const settingsStatus = useSettingsStatus(settingsMode ? user : null);
+  // Beside Your machine: whether it runs this person's tickets now.
+  const machine = useMachineStatus(pathname);
   // The page Settings' "Back to …" returns to.
   useRememberSettingsReturn();
 
@@ -1004,7 +1008,9 @@ function Sidebar({
   // The menu shows its destinations (not Settings' or Chat's own list, nor search results).
   const showMainNav = !(sheetOpen && !settingsMode && query.trim()) && !((chatMode || settingsMode) && user);
   const navBadge = (section: NavSection): ReactNode =>
-    section.countKey === "securityUrgent" ? (
+    section.key === "machine" && machine ? (
+      <MachineStatusDot status={machine} words="state" testId="nav-machine-status" />
+    ) : section.countKey === "securityUrgent" ? (
       <CountBadge n={securityUrgent} label="urgent security findings" tone="danger" />
     ) : section.countKey === "foryou" ? (
       <CountBadge n={foryou} text={exactCount(foryou)} label={foryou === 1 ? "thing needs you" : "things need you"} tone="danger" />

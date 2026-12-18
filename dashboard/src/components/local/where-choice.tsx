@@ -13,6 +13,8 @@ import { machineWords, type MachineChoice } from "@/lib/team-work";
 import { teamWorkApi } from "@/lib/team-work-api";
 import { Select } from "../select";
 import { Ico } from "./parts";
+import { machineStatus } from "@/lib/machine-status";
+import { whereLine } from "./machine-status";
 
 /** `machine:<id>`: one machine of the team, for this run (admins). */
 export type WhereTo = "local" | "cloud" | `machine:${string}`;
@@ -37,10 +39,12 @@ export function whereHint(me: Me, where: WhereTo, repo?: string, policyRepos?: s
   if (where === "cloud") return "Runs in CoderHelm's cloud, on the team's token budget.";
   if (where.startsWith("machine:")) return "Runs on that machine with its owner's Claude plan, as team work. If it can't take it then, it runs in CoderHelm's cloud and the run says why.";
   if (!m) return "Set up your machine first. Until then it runs in CoderHelm's cloud.";
-  if (m.state === "offline") return `${m.machine_name} is offline. ${n ? `Runs in CoderHelm's cloud after ${n} minutes.` : "It waits for it to come back."}`;
-  if (m.state === "not_ready") return `${m.machine_name} can't take tickets right now. It runs in CoderHelm's cloud.`;
-  if (me.team.paused) return "Runs on people's machines are paused for the team. It runs in CoderHelm's cloud.";
-  return `Runs on ${m.machine_name}.`;
+  // "Run on my machine" is the person's own choice: their machine's answer
+  // decides (its readiness, offline, paused), not their everyday on/off.
+  const s = machineStatus(m, { ...me, settings: { ...me.settings, on: true, paused: false } });
+  if (s.state === "offline") return `${m.machine_name} is offline. ${n ? `Runs in CoderHelm's cloud after ${n} minutes.` : "It waits for it to come back."}`;
+  if (s.state !== "ready") return whereLine(s);
+  return `Runs on ${m.machine_name}: it's ready.`;
 }
 
 export function useLocalMe(): Me | null {
@@ -117,5 +121,6 @@ export function WhereChoice({ me, value, onChange, repo, policyRepos }: { me: Me
 /** Where a give goes first: the machine when it is ready, else the cloud. */
 export function defaultWhere(me: Me | null): WhereTo {
   const m = me ? mainMachine(me) : null;
-  return m && m.state === "ready" && !me?.team.paused ? "local" : "cloud";
+  if (!m || !me) return "cloud";
+  return machineStatus(m, { ...me, settings: { ...me.settings, on: true, paused: false } }).state === "ready" ? "local" : "cloud";
 }
