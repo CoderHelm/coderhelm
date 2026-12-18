@@ -21,8 +21,10 @@ export interface RunOnOption {
   /** What the team's "Where work runs" row picks. */
   default: boolean;
   disabled: boolean;
-  /** Why it can't be picked: "Sam hasn't allowed security fixes on this Mac Studio". */
+  /** Why it can't be picked, in people's words, as the server says it. */
   why?: string;
+  /** My own machine, off only because I haven't allowed this kind there: "Allow … here" turns it on. */
+  can_allow?: boolean;
 }
 
 export interface RunOn {
@@ -117,4 +119,35 @@ export function forYouFixKind(itemKind: string): "alert" | "ci_and_review" | nul
   if (itemKind === "main_red") return "alert";
   if (itemKind === "checks_failing") return "ci_and_review";
   return null;
+}
+
+/** The kinds' names as the Your machine page lists them (lib/team-work.ts KIND_LABEL), lowercased in a sentence. */
+const KIND_WORDS: Record<string, string> = {
+  assigned: "tickets assigned to someone",
+  unassigned: "tickets nobody is assigned to",
+  security: "security fixes",
+  aws_vulnerability: "AWS vulnerabilities",
+  alert: "alerts",
+  flaky_test: "flaky tests",
+  ci_and_review: "CI fixes and review rounds",
+  maintenance: "maintenance",
+  voyage: "Voyages items",
+};
+
+/** The action on my own machine that only lacks my consent: "Allow alerts here". */
+export function allowWords(kind: string): string {
+  return `Allow ${KIND_WORDS[kind] ?? "this kind of work"} here`;
+}
+
+/** "Run team work here" with `kind` added on `device`, the rest as it was. */
+export function withConsent(teamWork: Record<string, string[]> | undefined, device: string, kind: string): Record<string, string[]> {
+  const all = { ...(teamWork ?? {}) };
+  const now = all[device] ?? [];
+  all[device] = now.includes(kind) ? now : [...now, kind];
+  return all;
+}
+
+/** The device id of a `machine:<id>` choice. */
+export function deviceOf(v: RunOnValue): string | null {
+  return v.startsWith("machine:") ? v.slice(8) : null;
 }

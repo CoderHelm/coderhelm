@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { pickOption } from "./select";
-import { mockRunOn, pickSam } from "./run-on-mock";
+import { mockMySettings, mockRunOn, pickSam, shot as runOnShot } from "./run-on-mock";
 
 // Security fixes: the overview with its tiles, filters and findings; the
 // banner for a missing GitHub permission; the off state; a finding's page
@@ -1794,6 +1794,37 @@ test.describe("Run on, from the fix", () => {
     await expect(page.getByTestId("fix-where")).toHaveText("Fixes started on Sam's Mac Studio.");
     expect(call(db, "POST /api/security/fix")[0].body).toEqual({ finding_ids: ["tar_1", "tar_2", "tar_3", "sec_2"], raise_limit: false, combine: "one_pr", where: "machine:sam-studio" });
     expect(asked.every((a) => a.kind === "security")).toBe(true);
+  });
+
+  test("my own machine, off only for my consent, is allowed from the menu and then picked", async ({ page }) => {
+    const db = await mockApi(page);
+    const allowed: string[] = [];
+    await mockRunOn(page, { allowed });
+    const saved = await mockMySettings(page, allowed);
+    await page.goto("/security");
+    await page.getByTestId("pick-all").check();
+    await page.getByTestId("bulk-open").click();
+    const req = page.getByTestId("fix-request");
+    await req.getByTestId("fix-confirm-menu").click();
+    const options = page.getByTestId("fix-confirm-options");
+    const desk = options.getByTestId("fix-confirm-option-machine:dana-desk");
+    await expect(desk).toBeDisabled();
+    await expect(desk).toContainText("You haven't allowed security fixes on this machine");
+    const allow = options.getByTestId("fix-confirm-allow-machine:dana-desk");
+    await expect(allow).toHaveText("Allow security fixes here");
+    await runOnShot(page, "security-allow-here", req.getByTestId("fix-confirm-menu"));
+    await allow.click();
+    await expect(options).toBeHidden();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].ifMatch).toBe("4");
+    expect(saved[0].body.team_work).toEqual({ "dana-mbp": ["alert"], "dana-desk": ["security"] });
+    await expect(req.getByTestId("fix-confirm")).toContainText("on Desk machine");
+    await req.getByTestId("fix-confirm-menu").click();
+    await expect(options.getByTestId("fix-confirm-option-machine:dana-desk")).toBeEnabled();
+    await expect(options.getByTestId("fix-confirm-option-machine:dana-desk")).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+    await req.getByTestId("fix-confirm").click();
+    expect(call(db, "POST /api/security/fix")[0].body).toMatchObject({ where: "machine:dana-desk" });
   });
 
   test("someone the rules don't let choose sees the default only, and sends no choice", async ({ page }) => {

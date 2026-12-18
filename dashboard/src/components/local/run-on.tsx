@@ -11,8 +11,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CheckIcon, ChevronDownIcon, CloudIcon, LaptopIcon } from "../icons";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover";
 import { buttonClass, focusRing, type ButtonSize, type ButtonVariant } from "../ui";
-import { useRunOn } from "@/lib/run-on-api";
-import { buttonWords, defaultHint, groupsOf, initialChoice, labelOf, optionNote, statusDot, whereToSend, type RunOn, type RunOnValue } from "@/lib/run-on";
+import { runOnApi, useRunOn } from "@/lib/run-on-api";
+import { allowWords, buttonWords, defaultHint, deviceOf, groupsOf, initialChoice, labelOf, optionNote, statusDot, whereToSend, type RunOn, type RunOnValue } from "@/lib/run-on";
 
 export interface RunOnPick {
   /** What to send as `where`; absent: the team's default. */
@@ -53,10 +53,11 @@ export function RunOnButton({
   /** The "(team default)" line for someone who can't choose. */
   hint?: boolean;
 }) {
-  const r = useRunOn(kind, repo);
+  const { r, reload } = useRunOn(kind, repo);
   const [choice, setChoice] = useState<RunOnValue | null>(null);
+  // A fresh read keeps the person's pick while it can still be picked.
   useEffect(() => {
-    setChoice(initialChoice(r));
+    setChoice((c) => (c && r?.options.some((o) => o.value === c && !o.disabled) ? c : initialChoice(r)));
   }, [r]);
   const run = () => onRun({ where: whereToSend(r, choice), label: labelOf(r, choice) });
   const words = busy ? busyLabel ?? `${verb}…` : buttonWords(verb, r, choice, count);
@@ -81,15 +82,52 @@ export function RunOnButton({
       <button type="button" onClick={run} disabled={disabled || busy} className={`${base} min-w-0 rounded-r-none`} data-testid={testId}>
         <span className="truncate">{words}</span>
       </button>
-      <RunOnMenu r={r} value={choice} onPick={setChoice} disabled={disabled || busy} triggerClass={`${base} rounded-l-none border-l border-l-line-strong px-2`} testId={testId} />
+      <RunOnMenu r={r} kind={kind} reload={reload} value={choice} onPick={setChoice} disabled={disabled || busy} triggerClass={`${base} rounded-l-none border-l border-l-line-strong px-2`} testId={testId} />
     </span>
   );
 }
 
-function RunOnMenu({ r, value, onPick, disabled, triggerClass, testId }: { r: RunOn; value: RunOnValue | null; onPick: (v: RunOnValue) => void; disabled?: boolean; triggerClass: string; testId: string }) {
+function RunOnMenu({
+  r,
+  kind,
+  reload,
+  value,
+  onPick,
+  disabled,
+  triggerClass,
+  testId,
+}: {
+  r: RunOn;
+  kind: string;
+  reload: () => Promise<RunOn | null>;
+  value: RunOnValue | null; onPick: (v: RunOnValue) => void; disabled?: boolean; triggerClass: string; testId: string }) {
   const [open, setOpen] = useState(false);
+  const [allowing, setAllowing] = useState("");
+  const [allowError, setAllowError] = useState("");
   const list = useRef<HTMLDivElement>(null);
-  const items = () => Array.from(list.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]:not([disabled])') ?? []);
+  const items = () => Array.from(list.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]:not([disabled]), [data-allow]:not([disabled])') ?? []);
+  // My own machine, off only for my consent: an explicit "Allow … here"
+  // saves it as Your machine does, then the menu is read again and the
+  // machine is picked.
+  const allow = async (v: RunOnValue) => {
+    const device = deviceOf(v);
+    if (!device) return;
+    setAllowing(v);
+    setAllowError("");
+    try {
+      await runOnApi.allowHere(kind, device);
+      const fresh = await reload();
+      const o = fresh?.options.find((x) => x.value === v);
+      if (o && !o.disabled) {
+        onPick(v);
+        setOpen(false);
+      }
+    } catch (e) {
+      setAllowError(e instanceof Error && e.message ? e.message : "It wasn't saved. Try again.");
+    } finally {
+      setAllowing("");
+    }
+  };
   const onKey = (e: KeyboardEvent) => {
     const els = items();
     if (!els.length) return;
@@ -130,8 +168,8 @@ function RunOnMenu({ r, value, onPick, disabled, triggerClass, testId }: { r: Ru
                 const note = optionNote(o);
                 const on = o.value === value;
                 return (
+                  <div key={o.value}>
                   <button
-                    key={o.value}
                     type="button"
                     role="menuitemradio"
                     aria-checked={on}
@@ -155,11 +193,33 @@ function RunOnMenu({ r, value, onPick, disabled, triggerClass, testId }: { r: Ru
                     </span>
                     <span className="mt-0.5 w-4 shrink-0 text-fg">{on && <CheckIcon />}</span>
                   </button>
+                  {o.disabled && o.can_allow && (
+                    <div className="-mt-1 pb-2 pl-10 pr-3">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        tabIndex={-1}
+                        data-allow=""
+                        disabled={!!allowing}
+                        onClick={() => void allow(o.value)}
+                        className={`rounded px-1.5 py-0.5 text-xs font-medium text-fg underline underline-offset-4 hover:bg-control focus:bg-control focus:outline-none disabled:opacity-50 ${focusRing}`}
+                        data-testid={`${testId}-allow-${o.value}`}
+                      >
+                        {allowing === o.value ? "Allowing…" : allowWords(kind)}
+                      </button>
+                    </div>
+                  )}
+                  </div>
                 );
               })}
             </div>
           ))}
         </div>
+        {allowError && (
+          <p role="alert" className="px-3 pb-2 pt-1 text-xs text-bad" data-testid={`${testId}-allow-error`}>
+            {allowError}
+          </p>
+        )}
       </PopoverContent>
     </Popover>
   );

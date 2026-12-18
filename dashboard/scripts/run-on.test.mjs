@@ -76,3 +76,14 @@ test("a CI fix's default, where the run started, is never sent", () => {
   assert.equal(whereToSend(ci, "assignee"), undefined);
   assert.equal(buttonWords("Ask CoderHelm to fix", ci, "assignee"), "Ask CoderHelm to fix");
 });
+
+test("my own machine that only lacks my consent: the action's words and what it saves", async () => {
+  const { allowWords, withConsent, deviceOf } = await import("../src/lib/run-on.ts");
+  assert.equal(allowWords("alert"), "Allow alerts here");
+  assert.equal(allowWords("security"), "Allow security fixes here");
+  assert.deepEqual(withConsent({ "dana-mbp": ["alert"] }, "dana-desk", "security"), { "dana-mbp": ["alert"], "dana-desk": ["security"] });
+  assert.deepEqual(withConsent({ "dana-desk": ["security"] }, "dana-desk", "security"), { "dana-desk": ["security"] });
+  assert.deepEqual(withConsent(undefined, "dana-desk", "alert"), { "dana-desk": ["alert"] });
+  assert.equal(deviceOf("machine:dana-desk"), "dana-desk");
+  assert.equal(deviceOf("cloud"), null);
+});
