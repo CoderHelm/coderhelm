@@ -1,8 +1,9 @@
 ---
 date: 2026-12-17
-title: Give confirms your Jira account in place
+title: One Jira identity, and Give confirms it in place
 ---
 
-- **Give no longer dead-ends on your Jira account.** When Jira hasn't confirmed which account is yours (a match or a pick shows your sprint, but only a code or Atlassian sign-in proves it), the Give preview and Give all say so and confirm it right there: **Confirm with Atlassian** returns to the same preview, and **Get a code for Jira** carries on by itself once Jira has confirmed. See [For you](https://docs.coderhelm.com/getting-started/for-you/#give-to-coderhelm).
-- **A confirmed link follows you across sign-ins.** A link confirmed under another sign-in of yours to the same team, with the same email, is carried over; a confirmed link whose account another person has since linked no longer counts.
-- **The code dialog waits for the code.** "Waiting for Jira" no longer turns to "Linked" at once when a pick was already there.
+- **One answer for who you are in Jira.** For you, Navigator, Give, Give all, runs on your machine and takeover now all ask the same question, and **Linked as** shows only when the answer is enough to give your tickets. See [For you](https://docs.coderhelm.com/getting-started/for-you/#give-to-coderhelm).
+- **Your own "Yes, that's me" is enough** when the Jira name is yours and no other member of your team links or fits the same Jira person. No second linking step.
+- **When it isn't, you see why and confirm in place.** For you says **Not confirmed as …** with the reason and a **Confirm** button. The Give preview and Give all show the same reason with **Confirm with Atlassian** (it returns to the same preview) or **Get a code for Jira**, and carry on by themselves once Jira has confirmed.
+- **A stale link no longer counts.** A link whose Jira person another member has since linked asks you to confirm again. An email alone never links you.

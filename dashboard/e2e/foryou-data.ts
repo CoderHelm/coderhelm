@@ -149,7 +149,7 @@ export function busy(): ForYou {
       batch: { kind: "give", keys: ["BOOK-112", "BOOK-118"], text: "Give both to CoderHelm" },
     },
     withdrawn: [{ key: "review:acme/web#478", kind: "review", target: "pr:acme/web#478", text: "Review acme/web#478", withdrawn_reason: "Someone else picked it up: @mara took the review of acme/web#478" }],
-    accounts: { github: { state: "linked", login: "dana-ortiz" }, jira: { state: "linked", name: "Dana Ortiz", suggestion: null } },
+    accounts: { github: { state: "linked", login: "dana-ortiz" }, jira: { state: "linked", name: "Dana Ortiz", method: "code", identity: "linked", suggestion: null } },
     prefs: { layout: { order: ["needs", "sprint", "working", "waiting", "later"], rail: ["stats", "accounts"], hidden: [], landing: "" }, muted_kinds: [] },
     synced_at: ago(1),
     sources: [],
@@ -344,7 +344,7 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
         body = JSON.parse(JSON.stringify(body));
         const busy = stateBody("busy");
         body.sprint = busy.sprint;
-        body.accounts.jira = { state: "linked", name: "Dana Ortiz", account_id: "557058:dana0001", method: "manual", suggestion: null };
+        body.accounts.jira = { state: "linked", name: "Dana Ortiz", account_id: "557058:dana0001", method: "manual", identity: "linked", suggestion: null };
       }
       if (state === "loading") await new Promise((r) => setTimeout(r, 60_000));
       if (state === "error") return json(route, { error: "The pull request records couldn't be read." }, 500);
@@ -430,7 +430,7 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
       // Jira sends the code a moment later: the page then reads the link.
       if (opts.linkFlips) {
         body = JSON.parse(JSON.stringify(body));
-        body.accounts.jira = { state: "linked", name: "Dana Ortiz", method: "code", suggestion: null };
+        body.accounts.jira = { state: "linked", name: "Dana Ortiz", method: "code", identity: "linked", suggestion: null };
       }
       return json(route, { code: "K7QF-2MXA-9RTB-HC4D", expires_at: new Date(Date.now() + 15 * 60_000).toISOString(), steps: ["Open any issue in Jira.", "Open the issue's ••• menu and choose Link my CoderHelm account.", "Paste this code and choose Link my account."], atlassian: !!opts.atlassian });
     }
@@ -446,7 +446,7 @@ export async function mockForYou(page: Page, state: ForYouState = "busy", sent: 
     }
     if (p === "/api/foryou/link/jira/pick") {
       pickedNow = true;
-      return json(route, { linked: true, account_id: "557058:dana0001", name: "Dana Ortiz", method: "manual" });
+      return json(route, { linked: true, account_id: "557058:dana0001", name: "Dana Ortiz", method: "manual", identity: "linked", confirm: null });
     }
     return json(route, { error: "Not mocked" }, 404);
   });

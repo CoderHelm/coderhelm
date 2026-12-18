@@ -12,7 +12,7 @@ import { Modal } from "@/components/modal";
 import { buttonClass, focusRing, fullWidthOnPhone, inputClass } from "@/components/ui";
 import { apiBase } from "@/lib/runtime-config";
 import { JiraPicker } from "@/components/jira-link-card";
-import { atlassianLinkHref, foryouApi, githubLinkHref, loadForYou, type ForYou } from "@/lib/foryou";
+import { atlassianLinkHref, foryouApi, githubLinkHref, identityWhy, jiraIdentityOf, loadForYou, type ForYou } from "@/lib/foryou";
 
 type Accounts = ForYou["accounts"];
 
@@ -46,10 +46,14 @@ export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira, onC
   const gh = accounts.github;
   const jira = accounts.jira;
   const ghLinked = gh.state === "linked" && !!gh.login;
-  // One plain status: "Linked as X", "Matched as X by email" (a match CoderHelm made, to change or refuse), or "Not linked".
-  const matched = jira.state === "linked" && (jira.method === "email" || jira.method === "name");
+  // One plain status, from the server's one identity answer: "Linked as X" only when it is enough to give and route;
+  // "Matched as X by email" for a match to confirm; "Not confirmed as X" with why; or "Not linked".
+  const identity = jiraIdentityOf(jira);
+  const who = jira.name || "your Atlassian account";
+  const matched = identity === "unconfirmed" && (jira.method === "email" || jira.method === "name");
+  const unconfirmed = jira.state === "linked" && identity !== "linked" && !matched;
   const jiraHint =
-    matched ? `Matched as ${jira.name || "your Atlassian account"} by ${jira.method}` : jira.state === "linked" ? `Linked as ${jira.name || "your Atlassian account"}${jira.method === "atlassian" ? " (Atlassian)" : ""}` : fallback ? "Arrives with the next update" : jira.state === "not_connected" ? "Your team's Jira isn't connected" : "Not linked";
+    identity === "linked" ? `Linked as ${who}${jira.method === "atlassian" ? " (Atlassian)" : ""}` : matched ? `Matched as ${who} by ${jira.method}` : unconfirmed ? `Not confirmed as ${who}: ${identityWhy(identity) || "confirm it with a code"}` : fallback ? "Arrives with the next update" : jira.state === "not_connected" ? "Your team's Jira isn't connected" : "Not linked";
   return (
     <div className="rounded-lg border border-line bg-surface px-4 pb-2 pt-4" data-testid="fy-accounts">
       <h2 className="text-sm font-semibold text-fg-strong">Connected accounts</h2>
@@ -81,6 +85,15 @@ export function AccountsCard({ accounts, fallback, onLinkJira, onUnlinkJira, onC
                 </button>
                 <button type="button" onClick={() => jira.account_id && onNotMe(jira.account_id)} className={buttonClass("ghost", "sm")} data-testid="fy-match-not-me">
                   Not me
+                </button>
+              </span>
+            ) : unconfirmed ? (
+              <span className="flex flex-wrap gap-1">
+                <button type="button" onClick={onLinkJira} className={buttonClass("secondary", "sm")} data-testid="fy-confirm-jira">
+                  Confirm
+                </button>
+                <button type="button" onClick={onChangeJira} className={buttonClass("ghost", "sm")} data-testid="fy-change-jira">
+                  Change
                 </button>
               </span>
             ) : jira.state === "linked" ? (
@@ -124,9 +137,8 @@ export function LinkSheet({ code, onClose, onLinked }: { code: { code: string; e
     const t = window.setInterval(() => {
       loadForYou().then(
         (r) => {
-          // A code makes a proven link: a pick or a match already there isn't it.
-          const m = r.accounts.jira.method;
-          if (!live || r.accounts.jira.state !== "linked" || (m !== "code" && m !== "atlassian")) return;
+          // Done only when the one identity answer says linked: a pick or a match already there isn't it.
+          if (!live || jiraIdentityOf(r.accounts.jira) !== "linked") return;
           const name = r.accounts.jira.name || "your Atlassian account";
           setLinked(name);
           window.clearInterval(t);

@@ -634,13 +634,14 @@ function CoursePage() {
       toast(e instanceof ApiError ? e.message : "A code couldn't be made.", "error");
     }
   };
-  const linked = (name: string) => {
+  const linked = (name: string, words?: string) => {
     setChangeOpen(false);
     setLinkedAs(name);
     // The page says so at once, from the answer to the pick; the fresh read
     // that follows only fills Mine. A read that fails says so, never silence.
     setData((d) => (d ? { ...d, mine_basis: "linked", mine_suggested: null, mine_candidates: [], mine_linked_as: { account_id: "", name } } : d));
-    toast(`Linked as ${name}`);
+    // "Linked as" only when the server's identity says the pick is enough to act.
+    toast(words ?? `Linked as ${name}`);
     picked.current = true;
     keepView("mine");
     if (who === "mine") void load(true, true);

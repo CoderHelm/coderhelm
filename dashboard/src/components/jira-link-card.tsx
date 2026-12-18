@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import { AtlassianIcon } from "@/components/icons";
 import { buttonClass, inputClass, linkButton } from "@/components/ui";
-import { foryouApi, type JiraUserHit } from "@/lib/foryou";
+import { foryouApi, pickWords, type JiraUserHit, type PickAnswer } from "@/lib/foryou";
 
 export interface JiraSuggestion {
   account_id: string;
@@ -40,7 +40,7 @@ export function PersonDot({ name, url }: { name?: string | null; url?: string | 
 }
 
 /** The best guesses first, with why; typing only narrows the list. A pick links that person. */
-export function JiraPicker({ onPicked }: { onPicked: (name: string) => void }) {
+export function JiraPicker({ onPicked }: { onPicked: (name: string, answer?: PickAnswer) => void }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<JiraUserHit[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +69,7 @@ export function JiraPicker({ onPicked }: { onPicked: (name: string) => void }) {
     setError(null);
     try {
       const r = await foryouApi.jiraPick(u.account_id);
-      onPicked(r.name || u.name);
+      onPicked(r.name || u.name, r);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "That couldn't be saved.");
       setBusy(null);
@@ -141,7 +141,8 @@ export function JiraLinkCard({
   suggestion: JiraSuggestion | null | undefined;
   /** The one line shown with no suggestion. */
   lead: string;
-  onLinked: (name: string) => void;
+  /** `words` is what to say: "Linked as …" only when the pick is enough to act. */
+  onLinked: (name: string, words?: string) => void;
   /** After "Not me": the page reads again, so the suggestion is gone. */
   onDismissed: () => void;
   /** Link with a code from a Jira issue (the strongest proof). */
@@ -156,18 +157,20 @@ export function JiraLinkCard({
   // The answer to Yes or a pick, shown at once: the card never waits on the
   // page reading again, and its buttons are never left greyed.
   const [done, setDone] = useState<string | null>(null);
-  const linkedNow = (name: string) => {
-    setDone(name);
+  const linkedNow = (name: string, answer?: PickAnswer) => {
+    // "Linked as" only when the server's identity says it is enough to act.
+    const w = pickWords(name, answer);
+    setDone(w.text);
     setBusy(false);
     setPicking(false);
-    onLinked(name);
+    onLinked(name, w.text);
   };
   const yes = async (s: JiraSuggestion) => {
     setBusy(true);
     setError(null);
     try {
       const r = await foryouApi.jiraPick(s.account_id);
-      linkedNow(r.name || s.name);
+      linkedNow(r.name || s.name, r);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "That couldn't be saved.");
       setBusy(false);
@@ -193,7 +196,7 @@ export function JiraLinkCard({
     <div className="rounded-lg border border-line bg-surface px-3 py-3 text-sm" data-testid={testId}>
       {done ? (
         <p className="flex items-center gap-2 font-semibold text-fg-strong" role="status" data-testid="jira-link-done">
-          <AtlassianIcon /> Linked as {done}
+          <AtlassianIcon /> {done}
         </p>
       ) : picking ? (
         <div className="space-y-3" data-testid="jira-link-picker">

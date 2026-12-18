@@ -88,7 +88,13 @@ When CoderHelm can do some of your tickets, your sprint card offers it once, for
 
 ![The Give to CoderHelm preview](/images/for-you/desktop-give-sheet.png)
 
-Only a ticket's assignee can give it, so giving needs Jira itself to confirm which account is yours: a link made with Atlassian sign-in or a code. A match or your own pick under **Change** shows your sprint but isn't that. When Jira hasn't confirmed it yet, the preview says so and confirms it in place: **Confirm with Atlassian** (when your install has Atlassian sign-in) brings you back to the same preview, and **Get a code for Jira** shows the code and its steps, then shows the preview by itself once Jira has confirmed. You do this once. **Give all** in Navigator does the same. If you signed in to CoderHelm another way before (another sign-in with the same email) and confirmed Jira there, CoderHelm carries that over.
+Only a ticket's assignee can give it, so giving needs CoderHelm to be sure which Jira person is you. There is one answer, and **Linked as** shows only when it is enough to give your tickets and send their runs to your machine:
+
+- A link made with Atlassian sign-in or a code is always enough.
+- Your own **Yes, that's me** (or your pick under **Change**) is enough when the Jira name is yours (your CoderHelm name, or the usual forms of your sign-in email such as `dana.ortiz` or `dortiz` for Dana Ortiz; case, spaces and accents aside) and no other member of your team links or fits the same Jira person.
+- A match CoderHelm made on its own ("Matched as … by email") isn't enough until you confirm it.
+
+Otherwise For you says **Not confirmed as …** with the reason (another member also fits this Jira person, or the Jira name isn't yours) and a **Confirm** button. Give does the same in place: **Confirm with Atlassian** (when your install has Atlassian sign-in) brings you back to the same preview, and **Get a code for Jira** shows the code and its steps, then shows the preview by itself once Jira has confirmed. **Give all** in Navigator does the same.
 
 On **Give to CoderHelm**, CoderHelm adds your team's trigger label to the ticket in Jira, exactly as if you had added it, and the run starts the usual way. You stay the owner: the ticket stays assigned to you, the run is recorded as yours, and CoderHelm is the delegate. It opens one pull request on its own branch, and someone other than you approves it.
 

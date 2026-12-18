@@ -278,7 +278,7 @@ for (const [label, viewport] of [["desktop", DESKTOP], ["phone", PHONE]] as cons
     await openForYou(page, "partial", viewport, [], {
       mutate: (b) => {
         b.accounts.github = { state: "linked", login: "jdoe-smith-the-long-handle" };
-        b.accounts.jira = { state: "linked", name: "Jordan Doe-Smith the Third of Northfield", account_id: "acct-jds", method: "manual", email_hint: "jdoe-smith@acme.example", suggestion: null };
+        b.accounts.jira = { state: "linked", name: "Jordan Doe-Smith the Third of Northfield", account_id: "acct-jds", method: "manual", identity: "linked", email_hint: "jdoe-smith@acme.example", suggestion: null };
       },
     });
     await openAccounts(page);

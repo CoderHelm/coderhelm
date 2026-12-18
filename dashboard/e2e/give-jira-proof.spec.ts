@@ -12,9 +12,9 @@ import { hers, PREVIEW } from "./give-all-data";
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 const NEED = (atlassian: boolean) => ({
-  error: "CoderHelm has you as Dana Ortiz in Jira, but Jira hasn't confirmed it's you yet. Confirm it once and the ticket is given.",
+  error: "Another member of your team also fits Dana Ortiz in Jira, so your pick alone can't say it's you. Confirm it with a code from Jira and the ticket is given.",
   needs: "jira_proof",
-  jira: { state: "unproven", name: "Dana Ortiz", method: "manual" },
+  jira: { state: "unproven", name: "Dana Ortiz", method: "manual", why: "contested" },
   atlassian,
 });
 
