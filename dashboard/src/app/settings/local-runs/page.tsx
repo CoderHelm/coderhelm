@@ -32,7 +32,8 @@ import { SERVICES_DEFAULTS } from "@/lib/local-runs";
 import { authWord, DATA_DEFAULTS, localApi, osWord, readinessLine, type AuthKind, type LocalRunsPolicy, type Machine } from "@/lib/local-runs";
 import { LocalDataSection } from "./data-section";
 import { SETUP_POLICY_DEFAULT } from "@/lib/own-setup";
-import { OwnSetupAdmin } from "./own-setup-section";
+import { OWN_MCP_DEFAULT, serverNameOk } from "@/lib/own-mcp";
+import { OwnSetupAdmin, Words } from "./own-setup-section";
 import { WhereWorkRunsSection } from "./where-section";
 
 export default function LocalRunsSettingsGuarded() {
@@ -75,6 +76,7 @@ const DEFAULT: LocalRunsPolicy = {
   busy_wait_minutes: 30,
   local_review: true,
   own_setup: SETUP_POLICY_DEFAULT,
+  own_mcp: OWN_MCP_DEFAULT,
 };
 
 /** Choices for a number, with the saved one kept when it isn't among them. */
@@ -465,6 +467,37 @@ function LocalRunsSettings() {
         <LocalServicesSection value={p.services} edit={edit} dirty={form.isDirty("services")} onChange={(v) => form.set("services", v)} />
 
         <LocalDataSection value={p.data} edit={edit} dirty={form.isDirty("data")} onChange={(v) => form.set("data", v)} />
+
+        <SettingsSection
+          id="own-mcp"
+          title="People’s own MCP servers"
+          description="Runs on a person's machine can use the MCP servers they set up in Claude Code. Tools marked read only run; every other tool asks the person first. The servers' keys and addresses never leave the machine."
+        >
+          <Toggle
+            label="People may use their own MCP servers"
+            help="On: each person sees their servers on Your machine, the safe ones already on. Off: runs use only CoderHelm's own tools."
+            on={(p.own_mcp ?? OWN_MCP_DEFAULT).on}
+            edit={edit}
+            dirty={form.isDirty("own_mcp")}
+            onChange={(v) => form.set("own_mcp", { ...(p.own_mcp ?? OWN_MCP_DEFAULT), on: v })}
+          />
+          {(p.own_mcp ?? OWN_MCP_DEFAULT).on && (
+            <div className="px-4 py-4">
+              <Words
+                label="Only these servers"
+                help="Names as claude mcp list shows them. Empty: any server a person turns on."
+                values={p.own_mcp?.only ?? []}
+                placeholder="aws-readonly"
+                empty="Any server a person turns on."
+                ok={serverNameOk}
+                bad="Use the server's name as Claude Code shows it: letters, digits, - and _."
+                edit={edit}
+                testId="admin-own-mcp-only"
+                onChange={(v) => form.set("own_mcp", { ...(p.own_mcp ?? OWN_MCP_DEFAULT), only: v })}
+              />
+            </div>
+          )}
+        </SettingsSection>
 
         <OwnSetupAdmin value={p.own_setup} edit={edit} dirty={form.isDirty("own_setup")} onChange={(v) => form.set("own_setup", v)} />
 

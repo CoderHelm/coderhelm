@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { iso, machine, LINUX, me, mockLocal, policy, progress, runDetail, runLocal } from "./local-runs-mock";
+import { iso, machine, LINUX, me, mockLocal, partShot, policy, progress, runDetail, runLocal } from "./local-runs-mock";
 
 // The local self-review before upload (the run page's "Local review" panel)
 // and "Use my setup" (the person's per-item switches, the admin's "People's
@@ -92,10 +92,10 @@ test.describe("the local review on the run page", () => {
     const side = page.getByTestId("local-side-setup");
     await expect(side.getByRole("heading", { name: "From Dana’s setup" })).toBeVisible();
     await expect(side).toContainText("Skill: acme-migrations");
-    await expect(side).toContainText("postgres-dev MCP, read only");
+    await expect(side).toContainText("Used your postgres-dev MCP: 6 calls");
     await expect(side).toContainText("query 6 times");
     await expect(page.getByTestId("local-side-setup-dropped")).toContainText("linear: it needed a sign in; the run went on without it");
-    await expect(side).toContainText("The cloud and the reviewer don’t have these.");
+    await expect(page.getByTestId("local-side-setup-cloud")).toContainText("The cloud and the reviewer can't call Dana's MCP servers or repeat what they returned.");
     await shot(page, "v2-r07-local-review");
   });
 
@@ -150,22 +150,6 @@ test.describe("Use my setup, for the person", () => {
     expect(lastSettings(db).setup.dev_mac["acme/web"].skills).toContain("plugin:acme-tools:frontend-review");
   });
 
-  test("MCP servers: read-only tools only, from the team's list, and sign-in first", async ({ page }) => {
-    const db = await open(page);
-    const servers = page.getByTestId("own-mcp");
-    await expect(servers.nth(0)).toContainText("Local server · 2 of 5 tools: query, describe_table (read only)");
-    await expect(servers.nth(1)).toContainText("needs a sign in first: run CLAUDE_CONFIG_DIR=~/.coderhelm/claude claude mcp login linear");
-    await expect(servers.nth(1).getByRole("switch")).toBeDisabled();
-    await expect(servers.nth(2)).toContainText("not offered: not on your team's list");
-    await expect(servers.nth(2).getByRole("switch")).toBeDisabled();
-    await servers.nth(0).getByRole("button", { name: "Choose tools" }).click();
-    const tools = page.getByTestId("own-mcp-tools");
-    await expect(tools.getByRole("checkbox")).toHaveCount(5);
-    await expect(tools.getByRole("checkbox", { name: /execute/ })).toBeDisabled();
-    await tools.getByRole("checkbox", { name: /describe_table/ }).uncheck();
-    await expect.poll(() => lastSettings(db)?.setup?.dev_mac?.["acme/web"]?.mcp).toEqual([{ server: "postgres-dev", tools: ["query"] }]);
-  });
-
   test("private hosts come from the team's list; what is never used is said", async ({ page }) => {
     const db = await open(page);
     const hosts = page.getByTestId("own-hosts");
@@ -177,6 +161,11 @@ test.describe("Use my setup, for the person", () => {
     // Auto memory is off unless the team lists it.
     await expect(page.getByTestId("own-memory")).toHaveCount(0);
     await shot(page, "v2-settings-person-use-my-setup");
+    // The docs' picture of this section (MCP servers have their own, above it).
+    if (process.env.MCP_SHOTS_DIR) {
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await partShot(page, "own-setup", `${process.env.MCP_SHOTS_DIR}/use-my-setup-desktop.png`);
+    }
   });
 
   test("with no team list, nothing is offered", async ({ page }) => {
@@ -196,20 +185,12 @@ test.describe("Use my setup, for the person", () => {
 });
 
 test.describe("People's own setup, for the admin", () => {
-  test("off until turned on; servers and hosts are checked before they are listed", async ({ page }) => {
+  test("off until turned on; hosts are checked before they are listed", async ({ page }) => {
     const db = await mockLocal(page, { policy: policy({ local_review: true, own_setup: { on: false, kinds: ["skills", "agents", "mcp", "claude_md", "toolchains"], mcp_servers: [], private_hosts: [] } }) });
     await page.goto("/settings/local-runs");
     const row = page.getByTestId("admin-own-setup");
     await expect(row).toContainText("Hooks, credentials and shell profiles never.");
     await row.getByRole("switch").click();
-    const servers = page.getByTestId("admin-own-mcp");
-    for (const s of ["postgres-dev", "sentry", "linear"]) {
-      await servers.getByRole("textbox").fill(s);
-      await servers.getByRole("button", { name: "Add" }).click();
-    }
-    await servers.getByRole("textbox").fill("not a name");
-    await servers.getByRole("button", { name: "Add" }).click();
-    await expect(servers.getByRole("alert")).toBeVisible();
     const hosts = page.getByTestId("admin-own-hosts");
     await hosts.getByRole("textbox").fill("*");
     await hosts.getByRole("button", { name: "Add" }).click();
@@ -220,7 +201,7 @@ test.describe("People's own setup, for the admin", () => {
     await expect.poll(() => (db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/policy").at(-1)?.body as Record<string, any>)?.own_setup).toEqual({
       on: true,
       kinds: ["skills", "agents", "mcp", "claude_md", "toolchains"],
-      mcp_servers: ["postgres-dev", "sentry", "linear"],
+      mcp_servers: [],
       private_hosts: ["*.dev.acme.internal"],
     });
     await shot(page, "v2-settings-admin-own-setup");
