@@ -180,7 +180,7 @@ test("an unconfirmed last delivery on load: not confirmed, with the fix", async 
 
 test("Send a test that no machine answers: not shown, with the machine's line", async ({ page }) => {
   await fakeBrowserPush(page);
-  const line = "Dana's MacBook didn't pick it up within a minute. Check it's awake, and run coderhelm status there.";
+  const line = "Dana's MacBook didn't pick it up within 15 seconds. Check it's awake, and run coderhelm status there.";
   await open(page, [MACHINE, NO_PUSH, EMAIL], {
     desktopTest: { statuses: [{ id: "test:01JTEST", done: true, machines: [{ name: "Dana's MacBook", state: "missed", line }] }] },
   });
@@ -415,3 +415,95 @@ for (const [name, ua, says, dismissed] of [
     });
   });
 }
+
+// macOS keeps CoderHelm's notifications off on the Mac (its heartbeat says
+// so): the row says it plainly, offers to open the Mac's settings, and
+// "Send a test" waits until they are on.
+const OFF_MAC = { device_id: "dev_mac", name: "Dana's MacBook", permission: "denied", can_open: true, online: true };
+const MACHINE_OFF = { ...MACHINE, off_in_macos: [OFF_MAC] };
+
+test("off in macOS: the row says so, Send a test waits, and Open settings asks the Mac", async ({ page }) => {
+  await fakeBrowserPush(page);
+  const db = await open(page, [MACHINE_OFF, NO_PUSH, EMAIL], {
+    openSettings: {
+      statuses: [
+        { id: "settings:01JOPEN", done: false, machines: [{ name: "Dana's MacBook", state: "taken" }] },
+        { id: "settings:01JOPEN", done: true, machines: [{ name: "Dana's MacBook", state: "delivered", via: "settings" }] },
+      ],
+      healthAfter: [MACHINE, NO_PUSH, EMAIL],
+    },
+  });
+  const desktop = page.getByTestId("notify-health-desktop");
+  await expect(desktop.getByTestId("channel-status")).toHaveText("Off in macOS");
+  await expect(desktop.getByTestId("desktop-off")).toHaveText(
+    "Off in macOS on Dana's MacBook: open settings on your Mac and turn on Allow notifications for CoderHelm. Or, in a terminal on that Mac, run coderhelm notifications fix.",
+  );
+  const send = desktop.getByRole("button", { name: "Send a test" });
+  await expect(send).toBeDisabled();
+  await expect(send).toHaveAttribute("title", "Turn notifications on in macOS first");
+  await expect(send).toHaveAccessibleDescription("Send a test waits until notifications are on in macOS.");
+  await desktop.getByRole("button", { name: "Open settings on my Mac" }).click();
+  await expect(desktop.getByTestId("open-settings-line")).toHaveText(
+    "System Settings is open on Dana's MacBook: turn on Allow notifications for CoderHelm and choose Banners.",
+  );
+  expect(db.calls.some((c) => c.method === "POST" && c.path === "/api/local-runs/notifications/open-settings" && (c.body as { device_id?: string }).device_id === "dev_mac")).toBe(true);
+  // The Mac's next heartbeat says allowed: the row clears and the test is back.
+  await expect(page.getByText("Notifications are on for CoderHelm on Dana's MacBook")).toBeVisible({ timeout: 10_000 });
+  await expect(desktop.getByTestId("desktop-off")).toHaveCount(0);
+  await expect(desktop.getByTestId("channel-status")).toHaveText(SENT_AT);
+  await expect(send).toBeEnabled();
+});
+
+test("off in macOS on a Mac whose CoderHelm is too old: no button that can't work, the update and the command instead", async ({ page }) => {
+  await fakeBrowserPush(page);
+  await open(page, [{ ...MACHINE, off_in_macos: [{ ...OFF_MAC, can_open: false }] }, NO_PUSH, EMAIL]);
+  const desktop = page.getByTestId("notify-health-desktop");
+  await expect(desktop.getByTestId("open-settings")).toHaveCount(0);
+  await expect(desktop.getByTestId("desktop-off")).toContainText("run coderhelm update there");
+  await expect(desktop.getByTestId("desktop-off")).toContainText("coderhelm notifications fix");
+});
+
+test("not asked yet in macOS: the command that asks, no settings button", async ({ page }) => {
+  await fakeBrowserPush(page);
+  await open(page, [{ ...MACHINE, off_in_macos: [{ ...OFF_MAC, permission: "not_asked" }] }, NO_PUSH, EMAIL]);
+  const desktop = page.getByTestId("notify-health-desktop");
+  await expect(desktop.getByTestId("channel-status")).toHaveText("Off in macOS");
+  await expect(desktop.getByTestId("desktop-off")).toHaveText("Not allowed in macOS yet on Dana's MacBook: in a terminal there, run coderhelm notifications fix and choose Allow.");
+  await expect(desktop.getByTestId("open-settings")).toHaveCount(0);
+  await expect(desktop.getByRole("button", { name: "Send a test" })).toBeDisabled();
+});
+
+test("Open settings on a Mac that doesn't answer: a clear line, never a button that spins", async ({ page }) => {
+  await fakeBrowserPush(page);
+  await open(page, [MACHINE_OFF, NO_PUSH, EMAIL], {
+    openSettings: { statuses: [{ id: "settings:01JOPEN", done: true, machines: [{ name: "Dana's MacBook", state: "missed", line: "Dana's MacBook didn't pick it up within 15 seconds. Check it's awake, and run coderhelm status there." }] }] },
+  });
+  const desktop = page.getByTestId("notify-health-desktop");
+  await desktop.getByRole("button", { name: "Open settings on my Mac" }).click();
+  await expect(desktop.getByTestId("open-settings-line")).toHaveText("Dana's MacBook didn't pick it up within 15 seconds. Check it's awake, and run coderhelm status there.");
+  await expect(desktop.getByRole("button", { name: "Open settings on my Mac" })).toBeEnabled();
+});
+
+test("Send a test the server never finishes: the row stops saying Sending within 20 seconds and says why", async ({ page }) => {
+  await fakeBrowserPush(page);
+  await open(page, [MACHINE, NO_PUSH, EMAIL], {
+    desktopTest: { statuses: [{ id: "test:01JTEST", done: false, machines: [{ name: "Dana's MacBook", state: "taken" }] }] },
+  });
+  const desktop = page.getByTestId("notify-health-desktop");
+  const started = Date.now();
+  await desktop.getByRole("button", { name: "Send a test" }).click();
+  await expect(desktop.getByTestId("channel-status")).toHaveText("Sending a test to Dana's MacBook...");
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/^Last try \d{1,2}:\d{2}\s?[AP]M · not shown$/, { timeout: 25_000 });
+  expect(Date.now() - started).toBeLessThan(23_000);
+  await expect(desktop.getByTestId("desktop-test-line")).toHaveText("Dana's MacBook didn't answer within 15 seconds. Check it's awake, and run coderhelm status there.");
+});
+
+test("Send a test whose status reads all fail: still a clear result, not Sending forever", async ({ page }) => {
+  await fakeBrowserPush(page);
+  await open(page, [MACHINE, NO_PUSH, EMAIL]);
+  await page.route("**/api/local-runs/notifications/test/**", (route) => route.fulfill({ status: 502, body: "bad gateway" }));
+  const desktop = page.getByTestId("notify-health-desktop");
+  await desktop.getByRole("button", { name: "Send a test" }).click();
+  await expect(desktop.getByTestId("channel-status")).toHaveText(/· not shown$/, { timeout: 25_000 });
+  await expect(desktop.getByTestId("desktop-test-line")).toContainText("didn't answer within 15 seconds");
+});

@@ -76,7 +76,9 @@ It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2) a
 
    Checking acme/checkout... ready.
    Checking acme/api... ready.
-   Notifications: on. A click opens the run in CoderHelm. If macOS asks, choose Allow.
+   Notifications: macOS is asking: choose Allow on the CoderHelm prompt (top right of your screen).
+   Notifications: allowed. Sending one now: "CoderHelm is set up".
+   Shown. A click on one opens its run in CoderHelm.
 
    Ready.
    This Mac runs 2 repos: acme/checkout, acme/api.
@@ -85,7 +87,7 @@ It takes about two minutes, and it needs macOS or Linux (on Windows, use WSL2) a
    Turn it off any time: coderhelm pause
    ```
 
-   Every choice is saved to your CoderHelm account, the same settings Your machine shows, so changing one in either place changes it in both. **Items teammates give me** starts at "ask me each time": an item a teammate gives you uses your machine and your Claude plan only after you say yes. **Tickets at the same time** starts at 1, or 2 on a machine with 10 or more cores and 32 GB of memory. **Notifications on this Mac** shows the first notification while you're there, so macOS asks to allow them then. Run setup again later and it shows what you chose before.
+   Every choice is saved to your CoderHelm account, the same settings Your machine shows, so changing one in either place changes it in both. **Items teammates give me** starts at "ask me each time": an item a teammate gives you uses your machine and your Claude plan only after you say yes. **Tickets at the same time** starts at 1, or 2 on a machine with 10 or more cores and 32 GB of memory. With **Notifications on this Mac** on, setup asks macOS right there, while you're at the terminal: macOS shows its own prompt for CoderHelm and the terminal waits for your answer. Allowed, it sends one notification, **CoderHelm is set up**. If you choose Don't Allow, or said no before (macOS never asks twice), System Settings opens at Notifications > CoderHelm, the terminal says what to switch on, and it waits up to a minute and confirms once you did. If their style is None, it says so: they would only collect in Notification Center. With `--yes`, or without a terminal, nothing waits: macOS shows its prompt and setup records what it says. Run setup again later and it shows what you chose before.
 
 4. **Done.** Your machine page turns from "Waiting for your Mac" to "Connected" by itself and becomes the machine's page. If you didn't pick repos in setup, its first step is picking them: the ones found on this machine come ticked, with their folder, under **Found on this Mac**, and the rest of your team's repos follow, unticked, under **Other repos you can access**, so with the defaults it is one click, **Run these here**. When every repo is in one organization, the card names it once and lists only the repo names. Until you pick, it takes tickets for any repo you can read, and **Use every repo** keeps it that way. Then the page shows how to give it its first ticket: Give to CoderHelm from For you or Navigator, or the `coderhelm` label. Once tickets have run, it shows what runs now, its queue, its recent runs, its repos and what happens while it's off. A clone of one of your team's repos that turns up on the machine later is suggested under the Repos card, **Also on this Mac, not picked**, with **Add**; it's never added by itself. Under **On your machine** it lists the commands that show and control runs on your computer, the three most used first, each with a copy button (see [Your runs in a terminal](#your-runs-in-a-terminal)).
 
@@ -303,14 +305,18 @@ For the desktop app, **Send a test** waits for each of your machines that is on 
 
 - **Last sent 8:11 PM · delivered**: macOS (or your Linux desktop) took the notification from CoderHelm's own app.
 - **Last sent 8:11 PM · not confirmed**: an older CoderHelm app handed it to macOS through Script Editor, which can't tell whether it showed (macOS drops it silently when Script Editor isn't allowed). Run `coderhelm update` on that machine.
-- **Not shown**, with the reason: notifications are off for CoderHelm (open System Settings > Notifications > CoderHelm and turn on Allow notifications), macOS is still asking you to allow them, or the machine took the test but never answered.
+- **Not shown**, with the reason: notifications are off for CoderHelm (open System Settings > Notifications > CoderHelm and turn on Allow notifications), macOS is still asking you to allow them, or the machine didn't answer within 15 seconds.
 - **Not sent**: no machine is connected, or each one is offline, with when it last checked in. Nothing is sent then.
+
+A test never sits on **Sending**: each machine has 15 seconds to answer, and the row then says what happened.
+
+Each Mac tells CoderHelm what macOS allows, every few minutes. When macOS keeps CoderHelm's notifications off there, the Desktop app row says **Off in macOS**, with the Mac's name. **Open settings on my Mac** asks that Mac to open System Settings at Notifications > CoderHelm, where you turn on Allow notifications; the row clears once the Mac says they are on. Or run `coderhelm notifications fix` in a terminal on that Mac. **Send a test** waits until they are on. When macOS hasn't asked yet, the row says to run `coderhelm notifications fix` there and choose Allow.
 
 **Quiet hours** hold everything but urgent moments, the ones someone is blocked on. What they hold goes to your digest, or, with the digest off, arrives when quiet hours end; nothing is dropped. Your time zone is taken from your browser the first time you open the page, and you can change it there.
 
 A notification never approves or answers anything by itself; it opens the page where you decide. A notification carries only the ticket key, fixed words and the link, never the ticket's text or code. Slack messages to you aren't sent, so they aren't offered.
 
-On a Mac, notifications come from a small app installed with the runner, CoderHelm Notifier, so they carry CoderHelm's name and icon and a click opens the run. The icon came with runner 0.1.4; an older install shows a blank app icon until it updates, which it does by itself between runs, or now with `coderhelm update`. If it is missing (an install from before it shipped), `coderhelm update` adds it; until then notifications may show as Script Editor, a click doesn't open the run unless `terminal-notifier` is installed, and the settings page says they are not confirmed. On Linux, CoderHelm uses `notify-send` from your desktop session. `coderhelm notify test` shows one of each and says what shows them.
+On a Mac, notifications come from a small app installed with the runner, CoderHelm Notifier, so they carry CoderHelm's name and icon and a click opens the run. The icon came with runner 0.1.4; an older install shows a blank app icon until it updates, which it does by itself between runs, or now with `coderhelm update`. If it is missing (an install from before it shipped), `coderhelm update` adds it; until then notifications may show as Script Editor, a click doesn't open the run unless `terminal-notifier` is installed, and the settings page says they are not confirmed. On Linux, CoderHelm uses `notify-send` from your desktop session. `coderhelm notifications` says whether macOS allows them (allowed, denied, not asked yet, or banners off), `coderhelm notifications test` sends one, and `coderhelm notifications fix` asks macOS, or opens System Settings at CoderHelm and waits for the switch. `coderhelm notify test` shows one of each kind. An update replaces CoderHelm Notifier with the same app to macOS (the same bundle id and signing identity), so your choice stays, and the runner reads it again after each update.
 
 ## What a run can reach, and what never leaves CoderHelm
 
@@ -665,6 +671,7 @@ Other commands:
 | `coderhelm takeover ACME-412` / `coderhelm giveback ACME-412` | Takes a run over on this machine, and gives it back. See [Take a run over](#take-a-run-over-and-give-it-back). |
 | `coderhelm start ACME-412 --from-here` | Starts a run from your branch and uncommitted changes, inside your clone. |
 | `coderhelm safe` | The settings you marked safe for runs. See [What a run can reach](#what-a-run-can-reach-and-what-never-leaves-coderhelm). |
+| `coderhelm notifications` | Whether macOS shows CoderHelm's notifications; `test` sends one, `fix` asks macOS or opens System Settings at CoderHelm and waits. |
 | `coderhelm notify test` | Shows a notification of each kind and says what shows them. |
 | `coderhelm project` | How each repo runs on this machine, and `scan`, `link`, `use` and `clean` to change it. See [How your repo runs on your machine](#how-your-repo-runs-on-your-machine). |
 | `coderhelm claude-login` | Signs Claude in for CoderHelm runs, apart from your own Claude settings, or switches the account they use. |
