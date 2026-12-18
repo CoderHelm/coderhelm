@@ -21,8 +21,11 @@ export function SignInCard({
   threadId,
   onConnected,
   onDeclined,
+  canConnectForTeam = false,
 }: {
   prompt: SignInPrompt;
+  /** The viewer can set up the team's connections (an admin): a prompt written for a member gets the Connect link. */
+  canConnectForTeam?: boolean;
   /** The conversation, so "Not now" isn't asked again in it. Empty on a run. */
   threadId?: string;
   onConnected?: () => void;
@@ -81,6 +84,12 @@ export function SignInCard({
         <p className="mt-2 text-sm text-good">{prompt.server_name} is connected.</p>
       ) : state === "declined" ? (
         <p className="mt-2 text-xs text-fg-muted">Not now. You won&apos;t be asked again in this conversation.</p>
+      ) : prompt.ask_admin && canConnectForTeam ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href={prompt.link_path} className={buttonClass("primary", "sm")} data-testid="sign-in-connect-team">
+            Connect {prompt.server_name}
+          </Link>
+        </div>
       ) : prompt.ask_admin ? (
         <p className="mt-2 text-xs text-fg-muted">
           Only an admin can connect it for the team.{" "}
