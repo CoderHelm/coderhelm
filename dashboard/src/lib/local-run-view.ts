@@ -1241,7 +1241,7 @@ export function teamLineOf(l: RunLocal): { line: string; why: string | null } | 
 
 export function detailFrom(l: RunLocal, f: RunFacts, me: Pick<Me, "machines" | "team"> | null, now: number = Date.now()): LocalRunDetail | null {
   const ranLocal = l.executor === "local" || l.rounds.some((r) => r.executor === "local") || l.progress.length > 0;
-  if (!ranLocal && (l.route_reason === "unassigned" || l.route_reason === "coderhelm_assignee" || l.route_reason === "local_runs_off")) return null;
+  if (!ranLocal && (l.route_reason === "unassigned" || l.route_reason === "jira_link_contested" || l.route_reason === "jira_name_mismatch" || l.route_reason === "coderhelm_assignee" || l.route_reason === "local_runs_off")) return null;
   // Team work that went to the cloud, or a kind the team keeps there: the
   // run page says so in its team line (`teamLineOf`), with nothing to do here.
   if (!ranLocal && l.executor === "cloud" && (l.route_reason === "kind_cloud" || l.route_reason.startsWith("team_machine"))) return null;

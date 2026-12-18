@@ -69,7 +69,10 @@ export function activityFromRun(run: RunDetail): RunActivityEntry[] {
     if (p.pass) add(p.started_at, { actor: "coderhelm", kind: "step", text: `Started ${stepWord(p.pass)}`, tone: "neutral" });
   }
   for (const n of run.progress_notes ?? []) {
-    add(n.timestamp, { actor: "coderhelm", kind: "note", text: (n.message ?? "").split("\n")[0].trim(), tone: "neutral" });
+    // A note that ends in an address (a follow-up ticket CoderHelm filed) links there.
+    const line = (n.message ?? "").split("\n")[0].trim();
+    const at = /\s(https:\/\/\S+)$/.exec(line);
+    add(n.timestamp, { actor: "coderhelm", kind: "note", text: at ? line.slice(0, at.index).trim() : line, tone: "neutral", ...(at ? { link: at[1] } : {}) });
   }
   for (const a of run.answers ?? []) {
     add(a.answered_at, { actor: "person", who: a.author, kind: "answered", text: `Answered "${a.question}": ${a.answer}`, tone: "neutral", link: run.answers_url ?? undefined });
