@@ -50,11 +50,12 @@ When the output isn't a terminal (`coderhelm attach SHOP-412 | tee run.log`), at
 
 ## From your editor
 
-[CoderHelm's MCP server](/mcp/) has three tools for this, so Claude Code, Cursor or any MCP client can steer a run in the conversation:
+[CoderHelm's MCP server](/mcp/) has these tools for this, so Claude Code, Cursor or any MCP client can steer a run in the conversation:
 
 - `list_runs` lists the team's runs.
 - `run_progress` reads a run's progress and conversation. Pass `after`, the cursor from the last answer, to follow it.
 - `message_run` sends a run a message, with the same rules as the run page.
+- `answer_run` answers the questions of a run that needs input, as answering on the run page does.
 
 ## From the pull request
 
