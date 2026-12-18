@@ -5,7 +5,10 @@
 // week; then the voyages in priority order (drag, or the arrow keys on a
 // row's number, to change it: a higher voyage gets free slots first), each
 // with its health, what needs someone, progress by state and the forecast;
-// then what finished in the last 30 days. No voyage yet: screen 02.
+// then what finished in the last 30 days. No voyage yet: screen 02. With
+// Jira connected, the team's open epics come in as voyages that wait for
+// Start: while CoderHelm reads them the page says so instead of screen 02,
+// and it opens on Planning while they are all that is there.
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,9 +19,10 @@ import { Page, PageHeader, Section } from "@/components/page";
 import { Skeleton } from "@/components/skeleton";
 import { useToast } from "@/components/toast";
 import { buttonClass, focusRing } from "@/components/ui";
+import { discoveryNote, firstTab, keepLooking, pageView } from "@/lib/jira-epics";
 import { voyagesApi, type TemplateList, type VoyageList, type VoyageSummary } from "@/lib/voyages";
 import { CapacityStrip } from "./list/capacity";
-import { FirstVoyage, TemplateCards } from "./list/empty";
+import { FirstVoyage, ReadingEpics, TemplateCards } from "./list/empty";
 import { DoneRecently, VoyageRows } from "./list/rows";
 import { PlusIcon } from "./parts";
 
@@ -54,7 +58,8 @@ function ListSkeleton() {
 function Voyages() {
   const params = useSearchParams();
   const router = useRouter();
-  const tab = (TABS.find((t) => t.value === params.get("tab"))?.value ?? "active") as Tab;
+  const named = TABS.find((t) => t.value === params.get("tab"))?.value;
+  const tab = (named ?? "active") as Tab;
   const [list, setList] = useState<VoyageList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [templates, setTemplates] = useState<TemplateList["templates"]>([]);
@@ -70,6 +75,22 @@ function Voyages() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "The voyages didn't load."));
   }, [tab]);
   useEffect(load, [load]);
+  // While CoderHelm reads the team's Jira epics, look again every few seconds.
+  const looking = keepLooking(list?.jira_epics);
+  useEffect(() => {
+    if (!looking) return;
+    const t = setInterval(() => {
+      voyagesApi.listVoyages({ tab }).then(setList).catch(() => {});
+    }, 4000);
+    return () => clearInterval(t);
+  }, [looking, tab]);
+  // No tab in the address, nothing active and voyages waiting in Planning
+  // (the epics brought in from Jira): open on Planning.
+  useEffect(() => {
+    if (!named && list && tab === "active" && firstTab(list.counts) === "planning") {
+      router.replace("/voyages?tab=planning", { scroll: false });
+    }
+  }, [named, list, tab, router]);
   useEffect(() => {
     voyagesApi.listVoyageTemplates().then((t) => setTemplates(t.templates)).catch(() => setTemplates([]));
   }, []);
@@ -89,11 +110,13 @@ function Voyages() {
       });
   };
 
-  const total = list ? list.counts.active + list.counts.planning + list.counts.done + list.counts.archived : 0;
-  const empty = list !== null && total === 0 && list.voyages.length === 0;
+  const view = list ? pageView(list.counts, list.voyages.length, list.jira_epics) : null;
+  const empty = view === "first";
+  const reading = view === "reading";
+  const note = list && view === "list" ? discoveryNote(list.jira_epics) : null;
   const canStart = true;
 
-  const actions = !empty && list ? (
+  const actions = view === "list" && list ? (
     <>
       <button type="button" onClick={() => setShowTemplates(true)} className={`${buttonClass("secondary", "md")} whitespace-nowrap`}>
         Templates
@@ -122,11 +145,19 @@ function Voyages() {
         </div>
       )}
       {empty && <FirstVoyage templates={templates} canStart={canStart} />}
-      {list && !empty && (
+      {reading && <ReadingEpics />}
+      {list && view === "list" && (
         <>
           <div className="mt-6">
             <CapacityStrip tiles={list.capacity} />
           </div>
+          {note && (
+            <div className="mt-6" data-testid="epics-note">
+              <Callout variant={note.tone} title={note.title}>
+                <p className="text-fg-secondary">{note.text}</p>
+              </Callout>
+            </div>
+          )}
           <section className="mt-10 min-w-0" aria-label="Voyages">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div role="group" aria-label="Show voyages" className="flex flex-wrap gap-2">

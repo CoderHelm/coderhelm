@@ -55,6 +55,13 @@ for (const width of widths) {
       }
     });
 
+    test("the Voyages section links to its own page and its docs", async ({ page }) => {
+      await page.goto("/");
+      const section = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Projects too big for one run" }) });
+      await expect(section.getByRole("link", { name: "More about Voyages" })).toHaveAttribute("href", "/voyages/");
+      await expect(section.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/voyages/");
+    });
+
     test("shows the product in the hero, loaded first, with alt text", async ({ page }) => {
       await page.goto("/");
       const img = page.locator("section[aria-labelledby=hero-h] img");
@@ -327,6 +334,7 @@ test("every link on the page leads to a page or anchor that exists", async ({ pa
 // each with a screenshot that loads, and a link to its docs.
 const featurePages = [
   { path: "/navigator/", h1: "Your sprint in order, and what is stuck", docs: "https://docs.coderhelm.com/getting-started/navigator/", label: "Navigator" },
+  { path: "/voyages/", h1: "Projects too big for one run", docs: "https://docs.coderhelm.com/getting-started/voyages/", label: "Voyages" },
   { path: "/open-pull-requests/", h1: "Every open pull request, and whose turn it is", docs: "https://docs.coderhelm.com/getting-started/pull-requests/", label: "Open pull requests" },
   { path: "/rewards/", h1: "Rewards: more budget for what delivers", docs: "https://docs.coderhelm.com/concepts/earned-budget/", label: "Rewards" },
   { path: "/token-limits/", h1: "You decide what it spends", docs: "https://docs.coderhelm.com/concepts/token-limits/", label: "Token limits" },
@@ -370,8 +378,25 @@ for (const f of featurePages) {
   });
 }
 
+test("/voyages/ shows each of its five screenshots, two in one section included", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/voyages/");
+  await expect(page.locator("main img")).toHaveCount(5);
+  await expect(page.locator("section#people img")).toHaveCount(2);
+});
+
+test("the Product menu lists Voyages right after Navigator, as the dashboard does", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.locator("header summary", { hasText: "Product" }).click();
+  const labels = await page.locator("header details[open] ul a").allTextContents();
+  const nav = labels.findIndex((l) => l.startsWith("Navigator"));
+  expect(nav).toBeGreaterThanOrEqual(0);
+  expect(labels[nav + 1]).toMatch(/^Voyages/);
+});
+
 test("the new copy follows the style rules", async ({ request }) => {
-  for (const path of ["/navigator.md", "/open-pull-requests.md", "/rewards.md", "/token-limits.md", "/run-on-your-machine.md"]) {
+  for (const path of ["/navigator.md", "/voyages.md", "/open-pull-requests.md", "/rewards.md", "/token-limits.md", "/run-on-your-machine.md"]) {
     const text = await (await request.get(path)).text();
     expect(text, path).not.toMatch(/[\u2192\u21d2\u279c\u2014]/);
     expect(text.toLowerCase(), path).not.toMatch(/\bphases?\b/);

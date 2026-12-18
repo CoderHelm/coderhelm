@@ -13,7 +13,7 @@ import { cardClass } from "@/components/page";
 import { Select } from "@/components/select";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import type { EditOp, Item, Milestone, Voyage } from "@/lib/voyages";
-import { Chip, ChevronIcon, GateIcon, GripIcon, PersonIcon, PlusIcon, ReadinessDot, RunPlaceChip, SIZE_LABEL, SparkleIcon, SplitIcon, andList } from "../parts";
+import { Chip, ChevronIcon, GateIcon, GripIcon, ItemStatePill, PersonIcon, PlusIcon, ReadinessDot, RunPlaceChip, SIZE_LABEL, SparkleIcon, SplitIcon, andList } from "../parts";
 import { LaptopIcon, MergeIcon } from "@/components/icons";
 import { EditDialog, type Action } from "./dialogs";
 import { AssignPanel, AssigneeChip, HowChip } from "../assign";
@@ -87,7 +87,8 @@ function ItemRow({
             <span className="[overflow-wrap:anywhere]">{it.title}</span>
           </button>
           <div className="flex shrink-0 items-center gap-2 text-xs text-fg-muted">
-            <ReadinessDot readiness={it.readiness} />
+            {/* An issue already closed in Jira (a voyage from an epic) says so, not "ready". */}
+            {it.state === "merged" || it.state === "dropped" ? <ItemStatePill state={it.state} label={it.status_line || undefined} /> : <ReadinessDot readiness={it.readiness} />}
             <span aria-hidden="true">·</span>
             <span>{it.repo}</span>
             {it.size && (

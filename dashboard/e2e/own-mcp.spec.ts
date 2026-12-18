@@ -1,0 +1,168 @@
+import { test, expect, type Page } from "@playwright/test";
+import { ask, iso, machine, LINUX, me, mockLocal, partShot, policy, progress, runDetail, runLocal } from "./local-runs-mock";
+
+// "Use my MCP servers": the person's own MCP servers on Your machine (each on
+// or off with why), the admin's "People's own MCP servers", the run page's
+// "Used your aws-readonly MCP: 3 calls" and a destructive tool's ask, with the
+// API mocked. Invented data: team acme, Dana Ortiz, ACME-412 in acme/web.
+// With MCP_SHOTS_DIR set, each screen is also saved, desktop and phone.
+
+const SHOTS = process.env.MCP_SHOTS_DIR;
+
+const OWN_MCP = {
+  servers: [
+    { name: "aws-readonly", scope: "user", transport: "stdio", listed: true, default_on: true, why: "all 4 tools are marked read only", tools: ["describe_stacks", "get_rest_apis", "get_findings", "list_standards"].map((name) => ({ name, read_only: true })) },
+    { name: "design-tokens", scope: "project", repo: "acme/web", transport: "stdio", listed: true, default_on: true, why: "you use it in this repo; a tool not marked read only asks you first", tools: [{ name: "find_token", read_only: true }, { name: "rename_token" }] },
+    { name: "tracker", scope: "user", transport: "http", listed: false, default_on: true, why: "a tool not marked read only asks you first", tools: [] },
+    { name: "orders-db", scope: "local", repo: "acme/web", transport: "stdio", listed: true, default_on: false, why: "it looks like a database that can change live data (execute_sql)", tools: [{ name: "list_tables", read_only: true }, { name: "execute_sql" }] },
+    { name: "deploy-admin", scope: "user", transport: "stdio", listed: true, default_on: false, why: "its tool delete_service is marked destructive", tools: [{ name: "list_services", read_only: true }, { name: "delete_service", destructive: true }] },
+  ],
+};
+
+async function shot(page: Page, name: string, el?: string) {
+  if (!SHOTS) return;
+  for (const [w, h, tag] of [[1440, 1000, "desktop"], [390, 844, "phone"]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForTimeout(400);
+    if (el) {
+      await partShot(page, el, `${SHOTS}/${name}-${tag}.png`);
+    } else {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: `${SHOTS}/${name}-${tag}.png`, fullPage: true });
+    }
+  }
+}
+
+async function openMine(page: Page, over: { policy?: Record<string, unknown>; ownMcp?: unknown; settings?: Record<string, unknown> } = {}) {
+  const m = machine({ own_mcp: over.ownMcp === undefined ? OWN_MCP : over.ownMcp });
+  const base = me();
+  const db = await mockLocal(page, {
+    me: me({ machines: [m, LINUX], settings: { ...(base.settings as object), ...(over.settings ?? {}) } }),
+    policy: policy({ own_mcp: { on: true, only: [] }, ...(over.policy ?? {}) }),
+  });
+  await page.goto("/machine/settings?id=dev_mac");
+  await expect(page.getByTestId("own-mcp")).toBeVisible();
+  return db;
+}
+
+const lastSettings = (db: { calls: { method: string; path: string; body: unknown }[] }) =>
+  db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").at(-1)?.body as Record<string, any>;
+
+test.describe("Use my MCP servers, for the person", () => {
+  test("each server says on or off and why; the safe ones are on by default", async ({ page }) => {
+    await openMine(page);
+    const section = page.getByTestId("own-mcp");
+    await expect(section.getByRole("heading", { name: "Use my MCP servers" })).toBeVisible();
+    const rows = section.getByTestId("own-mcp-server");
+    await expect(rows).toHaveCount(5);
+    await expect(rows.nth(0)).toContainText("Your Claude settings · runs on this Mac · all 4 tools run without asking");
+    await expect(rows.nth(0).getByTestId("own-mcp-why")).toHaveText("On: all 4 tools are marked read only.");
+    await expect(rows.nth(0).getByRole("switch")).toBeChecked();
+    await expect(rows.nth(1)).toContainText("acme/web's .mcp.json");
+    await expect(rows.nth(1)).toContainText("1 of 2 tools run without asking; the others ask you first");
+    await expect(rows.nth(2)).toContainText("remote · each tool asks you first");
+    await expect(rows.nth(3).getByRole("switch")).not.toBeChecked();
+    await expect(rows.nth(3).getByTestId("own-mcp-why")).toHaveText("Off: it looks like a database that can change live data (execute_sql).");
+    await expect(rows.nth(4).getByTestId("own-mcp-why")).toHaveText("Off: its tool delete_service is marked destructive.");
+    // Nothing secret is on the page: no commands, addresses or keys.
+    await expect(section).not.toContainText("http");
+    await expect(page.getByTestId("own-mcp-never")).toContainText("its keys and addresses never reach CoderHelm");
+    await expect(page.getByTestId("own-mcp-never")).toContainText("coderhelm settings mcp");
+    await shot(page, "use-my-mcp", "own-mcp");
+  });
+
+  test("a switch saves this machine's choice, and Back to the default clears it", async ({ page }) => {
+    const db = await openMine(page);
+    const rows = page.getByTestId("own-mcp-server");
+    await rows.nth(3).getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "orders-db", on: true }] });
+    await expect(rows.nth(3).getByTestId("own-mcp-why")).toContainText("On: you turned it on.");
+    await rows.nth(3).getByRole("button", { name: "Back to the default (off)" }).click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({});
+    await rows.nth(0).getByRole("switch").click();
+    await expect.poll(() => lastSettings(db)?.mcp).toEqual({ dev_mac: [{ server: "aws-readonly", on: false }] });
+  });
+
+  test("the team's list keeps other servers off and says so; off for the team shows why", async ({ page }) => {
+    await openMine(page, { policy: { own_mcp: { on: true, only: ["aws-readonly"] } } });
+    const rows = page.getByTestId("own-mcp-server");
+    await expect(rows.nth(1).getByRole("switch")).toBeDisabled();
+    await expect(rows.nth(1).getByTestId("own-mcp-why")).toHaveText("Off: your team allows only aws-readonly.");
+    await expect(rows.nth(0).getByRole("switch")).toBeEnabled();
+  });
+
+  test("off for the team", async ({ page }) => {
+    await openMine(page, { policy: { own_mcp: { on: false } } });
+    await expect(page.getByTestId("own-mcp-off")).toContainText("Your team turned this off");
+    await expect(page.getByTestId("own-mcp-server")).toHaveCount(0);
+  });
+
+  test("a machine that hasn't reported yet", async ({ page }) => {
+    await openMine(page, { ownMcp: null });
+    await expect(page.getByTestId("own-mcp-waiting")).toBeVisible();
+  });
+
+  test("a machine with no MCP servers", async ({ page }) => {
+    await openMine(page, { ownMcp: { servers: [] } });
+    await expect(page.getByTestId("own-mcp-empty")).toContainText("claude mcp add");
+  });
+});
+
+test.describe("People's own MCP servers, for the admin", () => {
+  test("on by default; off, or only named servers, saved with the policy", async ({ page }) => {
+    const db = await mockLocal(page, { policy: policy({ local_review: true }) });
+    await page.goto("/settings/local-runs");
+    const section = page.locator("#own-mcp");
+    await expect(section).toContainText("People’s own MCP servers");
+    const sw = section.getByRole("switch");
+    await expect(sw).toBeChecked();
+    const only = page.getByTestId("admin-own-mcp-only");
+    await expect(only).toContainText("Any server a person turns on.");
+    await only.getByRole("textbox").fill("not a name");
+    await only.getByRole("button", { name: "Add" }).click();
+    await expect(only.getByRole("alert")).toBeVisible();
+    await only.getByRole("textbox").fill("aws-readonly");
+    await only.getByRole("button", { name: "Add" }).click();
+    await shot(page, "own-mcp-admin", "#own-mcp");
+    await page.getByRole("button", { name: /^Save/ }).click();
+    await expect.poll(() => (db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/policy").at(-1)?.body as Record<string, any>)?.own_mcp).toEqual({ on: true, only: ["aws-readonly"] });
+    await sw.click();
+    await expect(only).toHaveCount(0);
+  });
+});
+
+test.describe("A run that used the person's MCP servers", () => {
+  test("the run page says which and how many calls, and a destructive tool asks", async ({ page }) => {
+    const used = {
+      skills: [],
+      agents: [],
+      mcp: [{ server: "aws-readonly", tools: [{ name: "get_rest_apis", calls: 2 }, { name: "get_findings", calls: 1 }] }],
+      private_hosts: [],
+      claude_md: false,
+      auto_memory: false,
+      toolchain_install: false,
+      dropped: [{ item: "orders-db", why: "you turned it off" }],
+    };
+    const evidence = [{ round: 1, items: [{ item: { produced_by: "runner", kind: "setup_used", id: "ev_su1", setup_used: used }, trust: "recorded_by_runner", received_at: iso(1), content_sha256: "x" }] }];
+    await mockLocal(page, {
+      local: runLocal({ state: "running", progress: progress(2, 3, 1), evidence }),
+      run: runDetail(),
+      asks: [ask({ kind: "tool", subject: "aws-readonly/put_rest_api_policy {\"restApiId\":\"web-dev\"}", can_always: true })],
+    });
+    await page.goto("/runs/detail?id=run_412");
+    const side = page.getByTestId("local-side-setup");
+    await expect(side).toContainText("Used your aws-readonly MCP: 3 calls");
+    await expect(side).toContainText("get_rest_apis 2 times, get_findings once");
+    await expect(page.getByTestId("local-side-setup-cloud")).toContainText("can't call Dana's MCP servers");
+    const row = page.getByTestId("ask-row");
+    await expect(row).toContainText("Claude wants to use put_rest_api_policy from your aws-readonly MCP");
+    await expect(row).toContainText('{"restApiId":"web-dev"}');
+    await expect(row.getByTestId("ask-once")).toBeVisible();
+    await expect(row.getByTestId("ask-always")).toBeVisible();
+    await expect(row.getByTestId("ask-deny")).toBeVisible();
+    await shot(page, "own-mcp-run");
+    await row.getByTestId("ask-deny").click();
+    await expect(row.getByTestId("ask-state")).toHaveText("Denied");
+  });
+});

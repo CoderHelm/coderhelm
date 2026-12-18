@@ -230,6 +230,8 @@ export interface LocalDb {
   asks?: Record<string, unknown>[];
   /** A desktop test: what "Send a test" answers, and what each status read answers in turn (the last one repeats). */
   desktopTest?: { answer?: Record<string, unknown>; statuses?: Record<string, unknown>[] };
+  /** "Open settings on my Mac": its answer, each status read in turn (the last repeats), and the health rows once it opened. */
+  openSettings?: { answer?: Record<string, unknown>; statuses?: Record<string, unknown>[]; healthAfter?: Record<string, unknown>[] };
   /** The bell's lines and whether local runs are on; unset: the server has no inbox. */
   inbox?: { items: { id: string; read: boolean; [k: string]: unknown }[]; on: boolean };
 }
@@ -357,6 +359,15 @@ export async function mockLocal(page: Page, init: Partial<LocalDb> = {}): Promis
       if (channel === "desktop") return json(route, db.desktopTest?.answer ?? { sent: true, line: "Sent to Dana's MacBook. Waiting for it to show...", id: "test:01JTEST" });
       return json(route, { sent: true, line: channel === "email" ? "Sent to dana@acme.dev." : "Sent to Mac, Chrome." });
     }
+    if (p === "/api/local-runs/notifications/open-settings") {
+      return json(route, db.openSettings?.answer ?? { sent: true, line: "Opening System Settings on Dana's MacBook: turn on Allow notifications for CoderHelm there.", id: "settings:01JOPEN" });
+    }
+    if (p.startsWith("/api/local-runs/notifications/test/") && decodeURIComponent(p).startsWith("/api/local-runs/notifications/test/settings:")) {
+      const seq = db.openSettings?.statuses ?? [];
+      const next = seq.length > 1 ? seq.shift() : seq[0];
+      if (db.openSettings?.healthAfter && (next as { done?: boolean } | undefined)?.done !== false) db.health = db.openSettings.healthAfter;
+      return json(route, next ?? { id: "settings:01JOPEN", done: true, machines: [{ name: "Dana's MacBook", state: "delivered", via: "settings" }] });
+    }
     if (p.startsWith("/api/local-runs/notifications/test/")) {
       const id = decodeURIComponent(p.slice("/api/local-runs/notifications/test/".length));
       const seq = db.desktopTest?.statuses ?? [];
@@ -451,4 +462,34 @@ export async function openRunState(page: Page, name: string): Promise<LocalDb> {
   const db = await mockLocal(page, { local: s.local, run: runDetail(s.run ?? {}), me: me(s.me ?? {}) });
   await page.goto("/runs/detail?id=run_412");
   return db;
+}
+
+/** A screenshot of one part of the page (a test id, or `#id`) with a little room around it, taken from the whole page so sticky bars never cover it. */
+export async function partShot(page: Page, testId: string, path: string) {
+  const el = testId.startsWith("#") ? page.locator(testId) : page.getByTestId(testId);
+  await el.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const box = await el.boundingBox();
+  const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+  if (!box) throw new Error(`${testId} isn't on the page`);
+  const pad = 16;
+  // The page's own fixed and sticky bars (the header, the phone's tab bar) would sit over the part.
+  await page.evaluate(() => {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
+      const pos = getComputedStyle(el).position;
+      if (pos === "fixed" || pos === "sticky") el.dataset.shotHidden = el.style.visibility || "-";
+    }
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-shot-hidden]"))) el.style.visibility = "hidden";
+  });
+  await page.screenshot({
+    path,
+    fullPage: true,
+    clip: { x: Math.max(0, box.x + scroll.x - pad), y: Math.max(0, box.y + scroll.y - pad), width: box.width + pad * 2, height: box.height + pad * 2 },
+  });
+  await page.evaluate(() => {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-shot-hidden]"))) {
+      el.style.visibility = el.dataset.shotHidden === "-" ? "" : (el.dataset.shotHidden ?? "");
+      delete el.dataset.shotHidden;
+    }
+  });
 }
