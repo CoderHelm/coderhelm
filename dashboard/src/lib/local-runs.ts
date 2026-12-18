@@ -597,6 +597,20 @@ export interface ChannelHealth {
   last_ok_confirmed?: boolean;
   /** One line to act on ("Run coderhelm update on Dana's MacBook ..."). */
   fix?: string;
+  /** Desktop: the Macs where macOS keeps CoderHelm's notifications from showing. Missing from an older server. */
+  off_in_macos?: MacOff[];
+}
+
+/** A Mac where macOS keeps CoderHelm's notifications from showing (its last heartbeat). */
+export interface MacOff {
+  device_id: string;
+  name: string;
+  /** "denied": turned off, macOS won't ask again. "not_asked": macOS hasn't asked yet. */
+  permission: "denied" | "not_asked";
+  /** Its CoderHelm opens System Settings when asked. */
+  can_open?: boolean;
+  /** It checked in during the last two minutes. */
+  online?: boolean;
 }
 
 /** What "Send a test" answered; a desktop test carries the id to follow. */
@@ -715,6 +729,9 @@ export const localApi = {
   notifyTest: (channel: "desktop" | "push" | "email") =>
     request<TestAnswer>("/api/local-runs/notifications/test", { method: "POST", body: JSON.stringify({ channel }) }),
   notifyTestStatus: (id: string) => request<TestStatus>(`/api/local-runs/notifications/test/${enc(id)}`),
+  /** Asks a Mac to open System Settings at CoderHelm's notifications; followed like a desktop test. */
+  notifyOpenSettings: (device_id = "") =>
+    request<TestAnswer>("/api/local-runs/notifications/open-settings", { method: "POST", body: JSON.stringify({ device_id }) }),
   /** A run's permission asks, newest first. */
   runAsks: (runId: string) => request<{ asks: Ask[] }>(`/api/runs/${enc(runId)}/local/asks`).then((l) => (Array.isArray(l?.asks) ? l.asks : [])),
   /** The person's recent asks across their runs, newest first. */
