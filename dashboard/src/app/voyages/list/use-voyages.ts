@@ -1,0 +1,124 @@
+"use client";
+
+// The Voyages list, a page at a time from the server. Each tab and search
+// keeps what it loaded, so going back to a tab shows it at once (and looks
+// again quietly); a tab not seen yet keeps the last one on screen, dimmed,
+// until its first page arrives, so the page never goes blank or jumps.
+// An answer for a tab or search the person has already left is dropped.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { voyagesApi, type VoyageList, type VoyageSummary } from "@/lib/voyages";
+
+export interface Loaded {
+  /** The pages so far, joined. */
+  list: VoyageList;
+  /** Where the next page starts; none at the end. */
+  next?: string;
+}
+
+export const PAGE = 25;
+
+const keyOf = (tab: string, q: string) => `${tab}\u0000${q}`;
+
+export function useVoyages(tab: string, q: string) {
+  const cache = useRef(new Map<string, Loaded>());
+  const [shown, setShown] = useState<{ key: string; data: Loaded } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [more, setMore] = useState<"idle" | "loading" | "failed">("idle");
+  const want = useRef(keyOf(tab, q));
+  want.current = keyOf(tab, q);
+
+  const fetchFirst = useCallback(
+    (quiet: boolean) => {
+      const key = keyOf(tab, q);
+      if (!quiet) {
+        setLoading(true);
+        setError(null);
+      }
+      return voyagesApi
+        .listVoyages({ tab, q: q || undefined, limit: String(PAGE) })
+        .then((list) => {
+          const data = { list, next: list.next_cursor };
+          cache.current.set(key, data);
+          if (want.current === key) {
+            setShown({ key, data });
+            setError(null);
+          }
+        })
+        .catch((e: unknown) => {
+          if (want.current === key && !quiet) setError(e instanceof Error ? e.message : "The voyages didn't load.");
+        })
+        .finally(() => {
+          if (want.current === key) setLoading(false);
+        });
+    },
+    [tab, q],
+  );
+
+  useEffect(() => {
+    const key = keyOf(tab, q);
+    const kept = cache.current.get(key);
+    setMore("idle");
+    if (kept) {
+      // Shown at once from what this tab loaded before; fresh in a moment.
+      setShown({ key, data: kept });
+      setLoading(false);
+      setError(null);
+      void fetchFirst(true);
+    } else {
+      void fetchFirst(false);
+    }
+  }, [tab, q, fetchFirst]);
+
+  const loadMore = useCallback(() => {
+    const cur = shown;
+    if (!cur?.data.next || more === "loading") return;
+    const key = cur.key;
+    setMore("loading");
+    voyagesApi
+      .listVoyages({ tab, q: q || undefined, limit: String(PAGE), cursor: cur.data.next })
+      .then((page) => {
+        const prev = cache.current.get(key) ?? cur.data;
+        const seen = new Set(prev.list.voyages.map((v) => v.id));
+        const data: Loaded = {
+          list: { ...prev.list, counts: page.counts, voyages: [...prev.list.voyages, ...page.voyages.filter((v) => !seen.has(v.id))] },
+          next: page.next_cursor,
+        };
+        cache.current.set(key, data);
+        if (want.current === key) setShown({ key, data });
+        setMore("idle");
+      })
+      .catch(() => setMore("failed"));
+  }, [shown, more, tab, q]);
+
+  /** Replaces the rows in place (a reorder), keeping the rest. */
+  const replace = useCallback((voyages: VoyageSummary[]) => {
+    setShown((cur) => {
+      if (!cur) return cur;
+      const data = { ...cur.data, list: { ...cur.data.list, voyages } };
+      cache.current.set(cur.key, data);
+      return { ...cur, data };
+    });
+  }, []);
+
+  /** Forget every tab (after a change that moves voyages between them). */
+  const reload = useCallback(() => {
+    cache.current.clear();
+    void fetchFirst(false);
+  }, [fetchFirst]);
+
+  const current = shown?.key === keyOf(tab, q);
+  return {
+    data: shown?.data ?? null,
+    /** What is on screen belongs to another tab or search: it is dimmed while this one loads. */
+    stale: !!shown && !current,
+    loading,
+    error,
+    more,
+    loadMore,
+    replace,
+    reload,
+    refresh: () => fetchFirst(true),
+  };
+}

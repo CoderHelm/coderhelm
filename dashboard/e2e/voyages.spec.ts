@@ -45,7 +45,7 @@ test.describe("the list", () => {
     await expect(rows.nth(0)).toContainText("Likely Tue 22 Dec");
     await expect(rows.nth(1).getByTestId("voyage-health")).toHaveText("At risk");
     await expect(rows.nth(1)).toContainText("Waits on Saved addresses: ACME-513 (merged)");
-    await expect(rows.nth(2).getByTestId("voyage-health")).toHaveText("Breakdown ready");
+    await expect(rows.nth(2).getByTestId("voyage-health")).toHaveText("Breakdown to review");
     await expect(rows.nth(2)).toContainText("No items yet");
     await expect(rows.nth(3).getByTestId("voyage-health")).toHaveText("Paused");
     // A voyage being planned opens its review; a running one opens its page.
@@ -68,7 +68,7 @@ test.describe("the list", () => {
     await expect(page.getByTestId("voyage-row")).toHaveCount(2);
     await expect(page.getByTestId("done-recently")).toHaveCount(0);
     await page.getByRole("button", { name: /^Archived/ }).click();
-    await expect(page.getByTestId("tab-empty")).toContainText("Archive hides a voyage and keeps everything");
+    await expect(page.getByTestId("list-empty")).toContainText("Archive hides a voyage and keeps everything");
   });
 
   test("drag a voyage to a new place: the new order is saved", async ({ page }) => {
