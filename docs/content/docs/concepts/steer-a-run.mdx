@@ -38,15 +38,15 @@ With the [runner](/run-on-your-machine/) set up, three commands talk to any run 
 
 ```sh
 coderhelm runs                      # your team's runs, with this machine's on top
-coderhelm say SHOP-412 "Don't touch the migration, use the existing helper"
-coderhelm attach SHOP-412           # follow it live and talk back and forth
+coderhelm say 01JB8X6F4M "Don't touch the migration, use the existing helper"
+coderhelm attach 01JB8X6F4M           # follow it live and talk back and forth
 ```
 
 A run can be named by its ticket key, its id, or the first six characters of its id.
 
 `coderhelm attach` with no run lets you pick one with the arrow keys. It then shows the run's progress as it happens, and every line you type is sent as a message. You see the run read it and reply. For a run working on your own machine, the Claude session's lines show too. Ctrl-C or Ctrl-D leaves, and the run goes on.
 
-When the output isn't a terminal (`coderhelm attach SHOP-412 | tee run.log`), attach prints a plain stream until the run stops working, and reads nothing.
+When the output isn't a terminal (`coderhelm attach 01JB8X6F4M | tee run.log`), attach prints a plain stream until the run stops working, and reads nothing.
 
 ## From your editor
 
