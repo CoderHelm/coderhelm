@@ -138,7 +138,9 @@ export function SectionView({ section }: { section: Section }) {
   const isPicture = (b: Block) => b.type === "frame" || b.type === "shot";
   const frame = section.blocks.find(isPicture);
   // A picture beside short text reads better side by side on wide screens.
-  const split = Boolean(frame) && section.blocks.every((b) => isPicture(b) || ["p", "list", "actions", "note"].includes(b.type));
+  // Only one picture fits beside the text: a section with more is drawn in
+  // order, so none is left out.
+  const split = section.blocks.filter(isPicture).length === 1 && section.blocks.every((b) => isPicture(b) || ["p", "list", "actions", "note"].includes(b.type));
   const text = section.blocks.filter((b) => !split || !isPicture(b));
   const heading = (
     <>

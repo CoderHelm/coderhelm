@@ -277,7 +277,10 @@ const home: Page = {
         },
         {
           type: "actions",
-          items: [{ label: "Read the docs", href: `${SITE.docsUrl}/getting-started/voyages/` }],
+          items: [
+            { label: "More about Voyages", href: "/voyages/" },
+            { label: "Read the docs", href: `${SITE.docsUrl}/getting-started/voyages/` },
+          ],
         },
         {
           type: "cards",
@@ -1857,6 +1860,160 @@ const navigatorPage: Page = {
   related: ["open-pull-requests", "chat", "pull-requests"],
 };
 
+const voyagesPage: Page = {
+  slug: "voyages",
+  path: "/voyages/",
+  navLabel: "Voyages",
+  title: "Voyages: projects too big for one run",
+  description:
+    "A voyage is work too big for one run. Start it from an idea, a spec or a Jira epic, review the milestones and items CoderHelm drafts from your code, give items to people, and CoderHelm runs them in order and says when the work is likely done.",
+  h1: "Projects too big for one run",
+  lede:
+    "Start a voyage from an idea, a spec or a Jira epic. CoderHelm reads your code first, asks only what it can't find out, and drafts milestones and items you review before anything is made. Then it runs them in order, in the cloud, on people's own machines or with people by hand, and says when the work is likely done.",
+  heroCta: { label: "Read the Voyages docs", href: `${SITE.docsUrl}/getting-started/voyages/` },
+  sections: [
+    {
+      id: "start",
+      heading: "Start from an idea, a spec or a Jira epic",
+      blocks: [
+        { type: "shot", shot: "homeVoyagesEmpty", caption: "Voyages for an example team with no voyage yet: Describe an idea, Upload a spec or Start from a Jira epic, how a voyage works in three steps, and three templates." },
+        {
+          type: "list",
+          items: [
+            "An idea: a sentence, rough notes or what was said on a call. CoderHelm reads your code and app map first and says what it found, then asks at most four questions at a time, each with answers to pick and Leave it open. Draft the breakdown is there as soon as there is enough.",
+            "A spec or files: Markdown, text, Word, PDF, images and CSV, read together. When two sources disagree, CoderHelm asks with both quotes and never picks one for you.",
+            "A Jira epic or tickets, or a GitHub issue list: linked, not copied, and their links become the order. A plan that grew past one pull request can become a voyage too, with Turn into a voyage.",
+            "A template, such as New endpoint plus UI, Move a page to the new design or Upgrade a dependency across repos, opens New voyage already shaped: its milestones in order with each one's end check, the checks every item carries and where a person says yes. Start without it drops the template.",
+            "If the idea is one run's worth of work, CoderHelm says so and offers Just run it instead.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "breakdown",
+      heading: "Milestones and items you review first",
+      blocks: [
+        {
+          type: "p",
+          text: "The draft is milestones, each ending with a check, and items, each about one pull request or one piece of work for a person. Every item says what done means and where that came from in your sources, the files it touches, what it leaves out, its size, what it waits on and where it runs.",
+        },
+        { type: "shot", shot: "homeVoyageBreakdown", caption: "Reviewing the breakdown of an example voyage: three milestones, one item open with what done means and the files it touches, and the size, the questions, the tickets and where items run beside it." },
+        {
+          type: "p",
+          text: "Edit anything: split, merge, move, change the order, or select items and Ask CoderHelm to change it. Order shows the work as a graph of what starts after what, and Spec coverage shows each requirement with the items that cover it, so nothing in the spec is quietly left out. Nothing is made in Jira or GitHub, and nothing runs, until you press Create, don’t start or Create and start.",
+        },
+        {
+          type: "table",
+          head: ["Tickets in", "What is made"],
+          rows: [
+            ["CoderHelm only", "Nothing outside CoderHelm."],
+            ["Jira", "An epic and a ticket for each item, with Blocks links for the order."],
+            ["GitHub Issues", "A parent issue with a sub issue for each item, and blocked by for the order."],
+            ["Both", "Jira for planning and a GitHub issue for the engineering, each linked to the other."],
+          ],
+        },
+        {
+          type: "p",
+          text: "Each voyage chooses, each item can differ, and you can switch later without deleting anything. Before you create, a dry run checks your Jira and GitHub rights and the fields Jira asks for.",
+        },
+      ],
+    },
+    {
+      id: "runs",
+      heading: "The order, the runs and the forecast",
+      blocks: [
+        {
+          type: "p",
+          text: "An item starts after another merges, is on staging or is in production: the same rules Navigator uses, written to Jira as Blocks links or to GitHub as blocked by. Ready items start in priority order, the longest chain first, and two items that change the same file never run at once. Each milestone ends with a check, such as an end to end suite on the preview or a person's look.",
+        },
+        { type: "shot", shot: "homeVoyage", caption: "A voyage for an example team: likely done Tuesday 22 December, a question and a stuck item waiting on a person, the Jira card synced with the epic, and what the cloud, a laptop and a person are working on now." },
+        {
+          type: "list",
+          items: [
+            "Each item runs in CoderHelm's cloud, on its assignee's own machine through their own Claude plan, or with a person by hand while the voyage tracks it. The Lanes show what each place runs now and next.",
+            "A likely date and an 8 in 10 date, never one date, with what moved them and the item most likely to slip.",
+            "Needs you lists what waits on a person, each with its next step: a question, a plan to approve, a stuck item or a failed milestone check. Since yesterday says what changed.",
+            "A stuck item opens a replan that shows the cost first, then the ways on: a fix from the evidence, split it, a different approach, give it to a person, or drop it.",
+            "Pause stops new items from starting, and a token budget stops new work when it is reached.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "people",
+      heading: "Give items to people",
+      blocks: [
+        {
+          type: "p",
+          text: "Whoever runs the voyage, such as a project manager or a lead, gives items to teammates with Assign…, Give the milestone to someone or Give to someone, and chooses how each gets done: CoderHelm on their machine, CoderHelm in the cloud, or them by hand. The list shows each teammate's machine and whether it is online, whether they linked GitHub, and how many open items they already answer for.",
+        },
+        { type: "shot", shot: "homeVoyageGive", caption: "Giving two items of an example voyage to a teammate: who has a machine online, how many items each already has, how the items get done, and Send Ana the request." },
+        {
+          type: "p",
+          text: "Giving someone else an item is a request. They get one email for everything you gave them and a row on For you, and they Accept, or Decline with a reason that comes back to you, such as Too much on now or Not my area. Nothing someone else gave runs on their machine before their yes, and an item changed after it asks again. Giving an item to yourself needs no answer.",
+        },
+        { type: "shot", shot: "homeVoyagePeople", caption: "The People tab of an example voyage: a teammate who hasn't answered yet with Run 2.3 in the cloud, a teammate who declined with the reason, and each person's items." },
+        {
+          type: "p",
+          text: "The People tab shows who answers for what, and lists what needs you first: an item someone declined, with Give it to someone else, and a request with no answer after a working day, with a button to run it in the cloud. Nothing moves to someone else by itself.",
+        },
+      ],
+    },
+    {
+      id: "jira",
+      heading: "Synced with a Jira epic, both ways",
+      blocks: [
+        {
+          type: "p",
+          text: "A voyage can be synced with one Jira epic, so a team that plans in Jira keeps one list. Under the voyage's Settings, type the epic's key and press Sync with the epic; a voyage made with Create is synced with the epic Create made.",
+        },
+        {
+          type: "list",
+          items: [
+            "The epic's issues become the items, in the epic's rank order, with its Blocks links as the order, each issue's assignee and its story points as the size.",
+            "Jira keeps what people write and arrange: summaries, descriptions, assignees, rank, estimates and which issues are in the epic. CoderHelm keeps run state and its own order rules.",
+            "CoderHelm moves each issue as its run goes: in progress when it starts, in review when the pull request opens (if your workflow has a review status), and done when it merges.",
+            "An issue added to the epic is proposed, so nothing new runs before someone says yes, and a change to a running item is never made under it: the run goes on and the voyage asks you.",
+            "When both sides changed the same thing, the voyage's Jira card shows the clash with both values, and Keep Jira's or Keep CoderHelm's applies your choice. Sync now reads the epic again.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "where",
+      heading: "In For you, Chat and AI tools",
+      blocks: [
+        {
+          type: "p",
+          text: "What waits on you in a voyage, such as an item someone gave you, a question or a plan to approve, is also a row on For you. Ask Chat where a voyage stands, what is stuck or why the forecast moved; Chat only reads voyages and never changes one. From Claude and other AI tools, the [MCP server](https://docs.coderhelm.com/mcp) has voyage tools to list voyages, ask where one stands, start one from an idea or a spec, answer its questions, edit its breakdown and give items to people, create its tickets, approve plans, pause, resume and replan. voyage_accept answers only the items given to you.",
+        },
+      ],
+    },
+    {
+      id: "voyages-faq",
+      heading: "FAQ",
+      blocks: [
+        {
+          type: "faq",
+          items: [
+            { q: "How is a voyage different from Navigator?", a: "Navigator is the view of your sprint. A voyage holds one outcome that crosses sprints, such as a feature across two repositories. When a voyage's items are Jira tickets, they show in Navigator like any other ticket." },
+            { q: "Do I need Jira?", a: "No. A voyage's tickets can live in Jira, GitHub Issues, both or neither, and you can switch later without deleting anything." },
+            { q: "Who can do what?", a: "Anyone who can start runs can start a voyage. Starting each item by itself when its order is met needs the Auto-run voyages permission, which admins and owners have. Only the person an item was given to can accept or decline it." },
+          ],
+        },
+        {
+          type: "actions",
+          items: [
+            { label: "Read the Voyages docs", href: `${SITE.docsUrl}/getting-started/voyages/` },
+            { label: "Back to the home page", href: "/" },
+          ],
+        },
+      ],
+    },
+  ],
+  related: ["navigator", "run-on-your-machine", "pull-requests"],
+};
+
 const openPullRequests: Page = {
   slug: "open-pull-requests",
   path: "/open-pull-requests/",
@@ -2491,6 +2648,7 @@ export const pages: Page[] = [
   pullRequests,
   openPullRequests,
   navigatorPage,
+  voyagesPage,
   rewards,
   tokenLimits,
   reviewer,
@@ -2527,7 +2685,7 @@ export function mdPath(page: Page): string {
 export const featuredSlug = "run-on-your-machine";
 
 export const featureGroups: { title: string; slugs: string[] }[] = [
-  { title: "Write and review", slugs: ["pull-requests", "reviewer", "navigator", "open-pull-requests", "setup", "stale-pull-requests", "maintenance"] },
+  { title: "Write and review", slugs: ["pull-requests", "reviewer", "navigator", "voyages", "open-pull-requests", "setup", "stale-pull-requests", "maintenance"] },
   { title: "In production", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
   { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills"] },
   { title: "Control", slugs: ["rewards", "token-limits", "security"] },
@@ -2539,6 +2697,7 @@ export const menuLines: Record<string, string> = {
   "pull-requests": "Assign a ticket, get a tested pull request.",
   reviewer: "Line comments with the whole repository in mind.",
   navigator: "Your sprint in order, and what is stuck.",
+  voyages: "Projects too big for one run, from an idea, a spec or a Jira epic.",
   "open-pull-requests": "What can merge, what is stuck and on whom.",
   setup: "Recommended settings, with the evidence.",
   "stale-pull-requests": "Warns on idle pull requests, then closes them.",
