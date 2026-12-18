@@ -63,6 +63,7 @@ Email that installs send "through CoderHelm" comes from `notify.coderhelm.com`.
 - **No DNS changes.** CoderHelm never writes to Route 53. The boundary denies it outright. For a custom domain, it shows you the records to add.
 - **Nothing public.** Nothing CoderHelm creates in your account is readable from the internet. Install progress is reported to CoderHelm directly, so no bucket is ever opened.
 - **Your data stays when you uninstall,** unless you choose otherwise with the keep data setting.
+- **Reads in a connected account are read-only by construction.** What a team lets CoderHelm read is chosen on its AWS access page and applied by an AWS admin of that account; CoderHelm never holds IAM write permission. Only list, get and describe actions are accepted, both on the page and by the CloudFormation template itself, and a policy that is always attached denies reading secret values, sign-in tokens, objects in buckets nobody named, table rows and queue messages, whatever else allows it. Every AWS read a run makes is listed on the run page. See [AWS accounts](/concepts/aws-accounts#choose-what-else-coderhelm-may-read).
 
 ## Runs on people's machines
 
