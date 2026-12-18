@@ -10,12 +10,16 @@ import { Time } from "@/components/list";
 import { JumpToLatest, useFollowScroll } from "@/components/follow-scroll";
 import { ExternalLinkIcon } from "@/components/icons";
 import { focusRing, smallSecondaryButton } from "@/components/ui";
+import { CONVERSATION_KINDS } from "@/lib/run-say";
+import { RunSay } from "./run-say";
 
 // The run's story in time order, newest last: every step it began and
 // finished, its notes, questions and answers, approvals, asks to the team's
 // agents, reviews, pushes, waits and where it stands now, read from
 // `GET /api/runs/:id/activity`. While the run works the list refreshes by
 // itself and follows the newest entry only while the reader is at the end.
+// Below it, "Tell CoderHelm…" sends the run a message; what people said and
+// how the run took it are entries of the same story.
 
 /** How often a working run's story is read again, besides each change to the run. */
 const LIVE_MS = 10_000;
@@ -217,7 +221,12 @@ export function RunActivity({
               )}
               <ol className="divide-y divide-line" aria-label="Run activity, oldest first" data-testid="run-activity-list">
                 {entries.map((e) => (
-                  <li key={e.id} data-scroll-anchor={e.id} data-kind={e.kind} className="flex min-w-0 gap-3 px-4 py-2.5 text-sm">
+                  <li
+                    key={e.id}
+                    data-scroll-anchor={e.id}
+                    data-kind={e.kind}
+                    className={`flex min-w-0 gap-3 px-4 py-2.5 text-sm ${CONVERSATION_KINDS.has(e.kind) ? "bg-accent-soft" : ""}`}
+                  >
                     <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE_DOT[e.tone]}`} />
                     <div className="min-w-0 flex-1">
                       <p className="text-fg [overflow-wrap:anywhere]">
@@ -250,6 +259,7 @@ export function RunActivity({
           )}
         </div>
       )}
+      <RunSay runId={runId} run={run} onSent={load} />
     </section>
   );
 }

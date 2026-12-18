@@ -1,0 +1,65 @@
+---
+title: Steer a run
+description: Tell a run "no, do it that way" while it works or after it finished, from the run page, the terminal or your editor, and keep talking with it.
+---
+
+A run is never a black box you can only cancel. Anyone on the team with member access can send a run a message at any time, from wherever they are working. The run reads it, says what it does differently, and carries on.
+
+"Don't touch the migration, use the existing helper" changes what the run does next. It doesn't start the run again or throw away its work.
+
+## What a message does
+
+Where the message goes depends on where the run is:
+
+| The run is | What happens |
+| --- | --- |
+| **Working** (in the cloud or on a teammate's machine) | It reads the message at its next step, after the tool call it is in, and changes course without starting over. Its first words after reading it are its reply. |
+| **Waiting** (on another change, on setup) | The message is kept, and the run reads it when it goes on. |
+| **Finished, with its pull request open** | A round starts on that pull request and branch with your message, the same round a comment on the pull request starts. |
+| **Ended with nothing to work on** (failed, no change, cancelled, closed, merged) | The ticket starts again with your message, taking up the run's plan and branch the way **Retry** does. The new run is linked from the conversation. |
+
+A run another run already continued sends your message on to that run.
+
+## A message is direction, not permission
+
+The run treats your words as direction for what it does next. They never lift the ticket's scope, your team's rules, the plan's checks, the sandbox or any [agent permission](/concepts/agent-permissions/). If you ask for something those forbid, the run keeps to the rules and says so in its reply.
+
+Members and up can send messages. Viewers can read the conversation. Each message is a line in your team's audit log (who sent it to which run, and from where), and the run keeps the words with the run.
+
+## From the run page
+
+Every run has a **Tell CoderHelm…** box under **What happened**. Type your message and press **Send**, or Ctrl+Enter (⌘+Enter on a Mac). The line under the box says what sending does for this run right now.
+
+What you said, when the run read it, and its reply show in **What happened** with the rest of the run's story, live while the run works.
+
+## From the terminal
+
+With the [runner](/run-on-your-machine/) set up, three commands talk to any run on your team, in the cloud or on a machine:
+
+```sh
+coderhelm runs                      # your team's runs, with this machine's on top
+coderhelm say SHOP-412 "Don't touch the migration, use the existing helper"
+coderhelm attach SHOP-412           # follow it live and talk back and forth
+```
+
+A run can be named by its ticket key, its id, or the first six characters of its id.
+
+`coderhelm attach` with no run lets you pick one with the arrow keys. It then shows the run's progress as it happens, and every line you type is sent as a message. You see the run read it and reply. For a run working on your own machine, the Claude session's lines show too. Ctrl-C or Ctrl-D leaves, and the run goes on.
+
+When the output isn't a terminal (`coderhelm attach SHOP-412 | tee run.log`), attach prints a plain stream until the run stops working, and reads nothing.
+
+## From your editor
+
+[CoderHelm's MCP server](/mcp/) has three tools for this, so Claude Code, Cursor or any MCP client can steer a run in the conversation:
+
+- `list_runs` lists the team's runs.
+- `run_progress` reads a run's progress and conversation. Pass `after`, the cursor from the last answer, to follow it.
+- `message_run` sends a run a message, with the same rules as the run page.
+
+## From the pull request
+
+A comment that mentions CoderHelm on the run's pull request keeps starting its round there as before. It also shows in the run's conversation, beside what people said on the run page, in the terminal or from their editor.
+
+## The API
+
+`POST /api/runs/{run_id}/messages` sends a message, and `GET /api/runs/{run_id}/messages?after=` reads the conversation and progress. Both take an API key with the `runs` scope.
