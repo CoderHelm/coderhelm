@@ -3,11 +3,14 @@
 // Your machine: run your tickets in your own Claude Code, on your laptop.
 // Before a machine connects it is the install hero, whose status line flips
 // from waiting to connected by itself; after, the same page is the machine's
-// control centre (what runs now, the queue, recent runs, repos, other
-// machines, Pause). A phone can't run the install, so it offers to email the
-// link to the computer.
+// control centre, one readable column in the order a person asks: is it
+// working and what runs here (problems, the machine, the choices, what runs
+// now), what needs me (asks from runs), what will it run (the repos and what
+// runs can do in each), then what the runner noticed, other machines and the
+// commands. A phone can't run the install, so it offers to email the link to
+// the computer.
 
-import { RunChoices } from "@/components/local/run-choices";
+import { Choice, RunChoices } from "@/components/local/run-choices";
 import { runHref } from "@/lib/links";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,7 +21,7 @@ import { GoodToKnow, InstallHero, OnYourMachine, PhoneSetup, WhatYouGet } from "
 import { everyRepoChosen, FoundSuggestions, PickRepos, ReadyCard, SlotsHelp, SlotsSelect } from "@/components/local/first-run";
 import { CopyLine, Ico, LiveDot, MachinePill, Pill, Segments, Stat } from "@/components/local/parts";
 import { Time } from "@/components/list/time";
-import { Page, PageHeader, cardClass } from "@/components/page";
+import { Page, PageHeader, SectionHeading, cardClass } from "@/components/page";
 import { Problem } from "@/components/problem";
 import { Skeleton } from "@/components/skeleton";
 import { useToast } from "@/components/toast";
@@ -26,10 +29,11 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { buttonClass, linkButton } from "@/components/ui";
 import { usePhone } from "@/hooks/use-phone";
 import { PhonePush } from "@/components/local/phone-push";
-import { WhatRunsCanDo } from "@/components/local/run-asks";
+import { MachineAsks, WhatRunsCanDo } from "@/components/local/run-asks";
 import { api } from "@/lib/api";
 import { can } from "@/lib/capabilities";
 import { githubLinkHref } from "@/lib/foryou";
+import { oneOrg, repoName } from "@/lib/repo-names";
 import { apiBase } from "@/lib/runtime-config";
 import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, shortMachine, type Fallback, type Machine, type Me, type RecentRun } from "@/lib/local-runs";
 
@@ -262,6 +266,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
   const stateWord = me.team.paused ? "team_paused" : m.state === "ready" && m.running.length ? "online" : m.state === "ready" ? "online" : m.state;
   const bits = [m.os !== "other" && osWord(m.os), `CoderHelm ${m.runner_version}`, m.claude_version && `Claude Code ${m.claude_version}`, m.auth !== "unknown" && authWord(m.auth)].filter(Boolean);
   const repoProblems = m.repos.filter((r) => !r.ready && r.code);
+  const org = m.repos.length > 1 ? oneOrg(m.repos.map((r) => r.repo)) : null;
   // Right after connecting: no repos chosen here yet, then nothing run yet.
   const [every, setEvery] = useState(false);
   useEffect(() => setEvery(everyRepoChosen(m.device_id)), [m.device_id]);
@@ -292,61 +297,82 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
     }
   };
 
+  const noRuns = !me.stats || me.stats.runs_30d === 0;
+  const verb = m.os === "macos" ? "Mac" : "machine";
+
   return (
-    <div className="mt-6 space-y-6" data-testid="control-centre">
-      {me.team.paused && (
-        <Callout variant="warning" title="Paused by your team">
-          <p className="text-fg-secondary">{me.team.paused_by || "An admin"} paused runs on everyone&rsquo;s machines. New tickets run in CoderHelm&rsquo;s cloud.</p>
-        </Callout>
-      )}
-      <FixState machine={m} fallback={fallback} />
-      {repoProblems.map((r) => (
-        <Callout key={r.repo} variant="warning" title={readinessLine(r.code, r.repo, r.tool).replace(/\.$/, "")} testId="repo-fix">
-          <p className="text-fg-secondary">Other repos still run here. {r.repo} runs in CoderHelm&rsquo;s cloud until it&rsquo;s fixed.</p>
-          {readinessFix(r.code, r.tool) && (
-            <div className="pt-2">
-              <p className="mb-1.5 text-xs text-fg-muted">The fix, in one line</p>
-              <CopyLine command={readinessFix(r.code, r.tool)!} />
+    <div className="mt-6 min-w-0 max-w-4xl" data-testid="control-centre">
+      {/* Is it working: what stops it first, then the machine itself. */}
+      <div className="space-y-6">
+        {me.team.paused && (
+          <Callout variant="warning" title="Paused by your team">
+            <p className="text-fg-secondary">{me.team.paused_by || "An admin"} paused runs on everyone&rsquo;s machines. New tickets run in CoderHelm&rsquo;s cloud.</p>
+          </Callout>
+        )}
+        <FixState machine={m} fallback={fallback} />
+        {repoProblems.map((r) => (
+          <Callout key={r.repo} variant="warning" title={readinessLine(r.code, repoName(r.repo, org), r.tool).replace(/\.$/, "")} testId="repo-fix">
+            <p className="text-fg-secondary">Other repos still run here. {repoName(r.repo, org)} runs in CoderHelm&rsquo;s cloud until it&rsquo;s fixed.</p>
+            {readinessFix(r.code, r.tool) && (
+              <div className="pt-2">
+                <p className="mb-1.5 text-xs text-fg-muted">The fix, in one line</p>
+                <CopyLine command={readinessFix(r.code, r.tool)!} />
+              </div>
+            )}
+          </Callout>
+        ))}
+
+        <section aria-label="This machine" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-card">
+          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-5">
+            <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-raised text-fg-secondary [&>svg]:h-5 [&>svg]:w-5">
+              <LaptopIcon />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="min-w-0 break-words text-lg font-semibold text-fg-strong">{m.machine_name}</h2>
+                <MachinePill state={stateWord} testId="machine-state" />
+              </div>
+              <p className="mt-0.5 text-sm text-fg-muted">{bits.join(" · ")}</p>
+            </div>
+            <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
+              <Link href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`} className={buttonClass("secondary", "sm")} data-testid="machine-settings">
+                Settings
+              </Link>
+              <button type="button" onClick={() => onRemove(m)} className={buttonClass("ghost", "sm")} data-testid="remove-machine">
+                Remove
+              </button>
+            </div>
+          </div>
+          {noRuns ? (
+            // Nothing run yet: one line that says when the numbers come, not three tiles of "None yet".
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line px-4 py-3 sm:px-5" data-testid="machine-stats-empty">
+              <p className="text-sm text-fg-secondary">No runs here yet. Runs, merges and first-time checks show after its first ticket.</p>
+              <p className="text-xs text-fg-muted">
+                Last seen <Time iso={m.last_seen} />
+              </p>
+            </div>
+          ) : (
+            <div className="grid border-t border-line sm:grid-cols-3 sm:divide-x sm:divide-line max-sm:divide-y max-sm:divide-line">
+              <Stat label="Runs, 30 days" value={me.stats!.runs_30d} sub={`${me.stats!.merged_30d} merged`} />
+              <Stat label="Checked first time" value={`${me.stats!.first_try} of ${me.stats!.runs_30d}`} sub="on CoderHelm" />
+              <Stat label="Last seen" value={<Time iso={m.last_seen} />} sub="heartbeat every 30 s" />
             </div>
           )}
-        </Callout>
-      ))}
+        </section>
 
-      <section aria-label="This machine" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-card">
-        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-5">
-          <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-raised text-fg-secondary [&>svg]:h-5 [&>svg]:w-5">
-            <LaptopIcon />
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="min-w-0 break-words text-lg font-semibold text-fg-strong">{m.machine_name}</h2>
-              <MachinePill state={stateWord} testId="machine-state" />
-            </div>
-            <p className="mt-0.5 text-sm text-fg-muted [overflow-wrap:anywhere]">{bits.join(" · ")}</p>
-          </div>
-          <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
-            <Link href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`} className={buttonClass("secondary", "sm")} data-testid="machine-settings">
-              Settings
-            </Link>
-            <button type="button" onClick={() => onRemove(m)} className={buttonClass("ghost", "sm")} data-testid="remove-machine">
-              Remove
-            </button>
-          </div>
-        </div>
-        <div className="grid border-t border-line sm:grid-cols-3 sm:divide-x sm:divide-line max-sm:divide-y max-sm:divide-line">
-          <Stat label="Runs, 30 days" value={me.stats ? me.stats.runs_30d : "None yet"} sub={me.stats ? `${me.stats.merged_30d} merged` : "Give it a ticket"} />
-          <Stat label="Checked first time" value={me.stats ? `${me.stats.first_try} of ${me.stats.runs_30d}` : "None yet"} sub="on CoderHelm" />
-          <Stat label="Last seen" value={<Time iso={m.last_seen} />} sub="heartbeat every 30 s" />
-        </div>
-      </section>
+        {/* What runs here: the choices, each read and changed in place, in view without scrolling. */}
+        <RunChoices
+          settings={me.settings}
+          verb={verb}
+          saving={savingChoice}
+          onSave={(p, w) => void saveChoice(p, w)}
+          extra={<WhenOff me={me} machine={m} saving={savingChoice} onSave={(p, w) => void saveChoice(p, w)} />}
+        />
 
-      <RunChoices settings={me.settings} verb={m.os === "macos" ? "Mac" : "machine"} saving={savingChoice} onSave={(p, w) => void saveChoice(p, w)} />
-
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
-          {noRepos && <PickRepos me={me} machine={m} onChanged={onChanged} onEvery={() => setEvery(true)} />}
-          {!noRepos && !hasRun && <ReadyCard me={me} machineName={m.machine_name} onChanged={onChanged} />}
-          {hasRun && (
+        {/* What it does now, or the one next step. */}
+        {noRepos && <PickRepos me={me} machine={m} onChanged={onChanged} onEvery={() => setEvery(true)} />}
+        {!noRepos && !hasRun && <ReadyCard me={me} machineName={m.machine_name} onChanged={onChanged} />}
+        {hasRun && (
           <section aria-labelledby="now-h" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-now">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-2.5">
               <h2 id="now-h" className="text-sm font-semibold text-fg">Now</h2>
@@ -416,161 +442,104 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
               </>
             )}
           </section>
-          )}
+        )}
+      </div>
 
-          {me.recent && me.recent.length > 0 && (
-            <section aria-labelledby="recent-h" className="min-w-0">
-              <h2 id="recent-h" className="flex items-baseline gap-2 text-section-title text-fg">
-                Recent runs here <span className="font-normal text-fg-muted">{me.recent.length}</span>
-              </h2>
-              <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-                {me.recent.map((r) => (
-                  <li key={r.run_id}>
-                    <Link href={runHref(r.run_id)} className="flex min-w-0 flex-col gap-1.5 px-4 py-3 hover:bg-hover sm:flex-row sm:items-center sm:gap-4">
-                      <span className="flex min-w-0 flex-1 items-baseline gap-3">
-                        <span className="shrink-0 text-xs text-fg-muted sm:w-20">{r.ticket_key}</span>
-                        <span className="min-w-0 truncate text-sm font-medium text-fg">{r.title}</span>
+      {/* What needs you: asks from runs here. */}
+      <div className="mt-10 empty:hidden">
+        <MachineAsks machine={m} onChanged={onChanged} />
+      </div>
+
+      {me.recent && me.recent.length > 0 && (
+        <section aria-labelledby="recent-h" className="mt-10 min-w-0">
+          <SectionHeading id="recent-h" count={me.recent.length}>Recent runs here</SectionHeading>
+          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+            {me.recent.map((r) => (
+              <li key={r.run_id}>
+                <Link href={runHref(r.run_id)} className="flex min-w-0 flex-col gap-1.5 px-4 py-3 hover:bg-hover sm:flex-row sm:items-center sm:gap-4">
+                  <span className="flex min-w-0 flex-1 items-baseline gap-3">
+                    <span className="shrink-0 text-xs text-fg-muted sm:w-20">{r.ticket_key}</span>
+                    <span className="min-w-0 truncate text-sm font-medium text-fg">{r.title}</span>
+                  </span>
+                  <span className="flex items-center justify-between gap-3 sm:justify-end">
+                    <Outcome o={r.outcome} />
+                    <Time iso={r.at} className="text-xs text-fg-muted sm:w-20 sm:text-right" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* What it will run: the repos, and what runs can do in each. */}
+      {!noRepos && (
+        <div className="mt-10">
+          <WhatRunsCanDo me={me} machine={m} onChanged={onChanged} extra={<FoundSuggestions me={me} machine={m} onChanged={onChanged} />} />
+        </div>
+      )}
+
+      {/* What the runner noticed here, other machines and the commands. */}
+      {(m.notes?.some((n) => n.line) || others.length > 0) && (
+        <div className={`mt-10 grid min-w-0 items-start gap-6 ${m.notes?.some((n) => n.line) && others.length > 0 ? "lg:grid-cols-2" : ""}`}>
+          <MachineNotes machine={m} />
+          {others.length > 0 && (
+            <section aria-labelledby="others-h" className={cardClass}>
+              <h2 id="others-h" className="text-sm font-semibold text-fg">Other machines</h2>
+              <ul className="mt-3 space-y-3">
+                {others.map((o) => (
+                  <li key={o.device_id}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-line-strong px-2 py-0.5 text-sm text-fg">
+                        <Ico><LaptopIcon /></Ico>
+                        <span className="min-w-0 truncate">{o.machine_name}</span>
                       </span>
-                      <span className="flex items-center justify-between gap-3 sm:justify-end">
-                        <Outcome o={r.outcome} />
-                        <Time iso={r.at} className="text-xs text-fg-muted sm:w-20 sm:text-right" />
-                      </span>
-                    </Link>
+                      <MachinePill state={o.state === "ready" ? "online" : o.state} />
+                    </div>
+                    <p className="mt-1 text-xs text-fg-muted">seen <Time iso={o.last_seen} /></p>
                   </li>
                 ))}
               </ul>
+              <p className="mt-3 text-xs text-fg-muted">New tickets go to the one you used last.</p>
+              <button type="button" onClick={onAdd} className={`${buttonClass("secondary", "sm")} mt-3`} data-testid="add-machine">
+                Add a machine
+              </button>
             </section>
           )}
         </div>
+      )}
 
-        <div className="min-w-0 space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          {!noRepos && (
-          <section aria-labelledby="repos-h" className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface" data-testid="machine-repos">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <h2 id="repos-h" className="text-sm font-semibold text-fg">Repos</h2>
-              <Link href={`/machine/settings?id=${encodeURIComponent(m.device_id)}#repos`} className={linkButton}>Change</Link>
-            </div>
-            {m.repos.length ? (
-              <ul className="divide-y divide-line">
-                {m.repos.map((r) => (
-                  <li key={r.repo} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span className="min-w-0 font-mono text-sm text-fg [overflow-wrap:anywhere]">{r.repo}</span>
-                    <span className={`shrink-0 text-xs ${r.ready ? "text-good" : r.code === "toolchain_missing" ? "text-warn" : "text-fg-muted"}`}>
-                      {r.ready ? "Ready" : r.code === "toolchain_missing" ? `Needs ${r.tool ?? "a tool"}` : r.code ? "Not ready" : "Copying"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : me.settings.repos.length ? (
-              <ul className="divide-y divide-line">
-                {me.settings.repos.map((r) => (
-                  <li key={r} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span className="min-w-0 font-mono text-sm text-fg [overflow-wrap:anywhere]">{r}</span>
-                    <span className="shrink-0 text-xs text-fg-muted">Checking</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="px-4 py-4 text-sm text-fg-secondary">Every repo you can read.</p>
-            )}
-            <FoundSuggestions me={me} machine={m} onChanged={onChanged} />
-          </section>
-          )}
-
-          <MachineNotes machine={m} />
-
-          {others.length > 0 && (
-          <section aria-labelledby="others-h" className={cardClass}>
-            <h2 id="others-h" className="text-sm font-semibold text-fg">Other machines</h2>
-            <ul className="mt-3 space-y-3">
-              {others.map((o) => (
-                <li key={o.device_id}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-line-strong px-2 py-0.5 text-sm text-fg">
-                      <Ico><LaptopIcon /></Ico>
-                      <span className="min-w-0 truncate">{o.machine_name}</span>
-                    </span>
-                    <MachinePill state={o.state === "ready" ? "online" : o.state} />
-                  </div>
-                  <p className="mt-1 text-xs text-fg-muted">seen <Time iso={o.last_seen} /></p>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-fg-muted">New tickets go to the one you used last.</p>
-            <button type="button" onClick={onAdd} className={`${buttonClass("secondary", "sm")} mt-3`} data-testid="add-machine">
-              Add a machine
-            </button>
-          </section>
-          )}
-
-          <WhatRunsCanDo me={me} machine={m} onChanged={onChanged} />
-
-          <WhenOff me={me} machine={m} onChanged={onChanged} />
-        </div>
-        {/* Nothing has run yet: the commands sit under the next step on a wide screen, and after the side cards on a phone. */}
-        {!hasRun && (
-          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-            <OnYourMachine connected />
-          </div>
-        )}
+      <div className="mt-6">
+        <OnYourMachine connected collapsed />
       </div>
-      {hasRun && <OnYourMachine connected />}
     </div>
   );
 }
 
 /**
  * What happens to a ticket while this machine is asleep or off: the person's
- * own choice for this machine (`machine_offline`), one click to change, saved
- * through the same settings as the machine's settings page.
+ * own choice for this machine (`machine_offline`), a row of the choices card,
+ * saved through the same settings as the machine's settings page.
  */
-function WhenOff({ me, machine: m, onChanged }: { me: Me; machine: Machine; onChanged: () => void }) {
-  const { toast } = useToast();
+function WhenOff({ me, machine: m, saving, onSave }: { me: Me; machine: Machine; saving: boolean; onSave: (patch: Partial<Me["settings"]>, what: string) => void }) {
   const minutes = me.team.fallback_minutes ?? 10;
-  const saved: Fallback = me.settings.machine_offline?.[m.device_id] ?? "wait_then_cloud";
-  const [value, setValue] = useState<Fallback>(saved);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => setValue(saved), [saved]);
-  const options: { value: Fallback; label: string; help?: string }[] = [
-    { value: "wait_then_cloud", label: `CoderHelm's cloud after ${minutes} minutes`, help: "The default. Good for a laptop that naps." },
-    { value: "cloud_now", label: "CoderHelm's cloud right away", help: "Never waits for this machine." },
+  const value: Fallback = me.settings.machine_offline?.[m.device_id] ?? "wait_then_cloud";
+  const word = m.os === "macos" ? "Mac" : "machine";
+  const options: { value: Fallback; label: string; help: string }[] = [
+    { value: "wait_then_cloud", label: `Cloud after ${minutes} minutes`, help: `The default: it waits ${minutes} minutes, then runs in CoderHelm's cloud. Good for a laptop that naps.` },
+    { value: "cloud_now", label: "Cloud right away", help: `It runs in CoderHelm's cloud at once, never waiting for this ${word}.` },
     { value: "wait", label: `Wait for the ${shortMachine(m.machine_name)}`, help: "Nothing runs until it's back, up to your team's longest wait." },
   ];
-  const pick = async (v: Fallback) => {
-    if (v === value || busy) return;
-    const before = value;
-    setValue(v);
-    setBusy(true);
-    try {
-      await localApi.saveSettings({ ...me.settings, machine_offline: { ...(me.settings.machine_offline ?? {}), [m.device_id]: v } });
-      toast("When your laptop is off saved", "success");
-      onChanged();
-    } catch {
-      setValue(before);
-      toast("Couldn't save that. Try again in a moment.", "error");
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
-    <section aria-labelledby="off-h" className={cardClass} data-testid="machine-when-off">
-      <h2 id="off-h" className="text-sm font-semibold text-fg">When your laptop is off</h2>
-      <p className="mt-1 text-xs text-fg-muted">If it&rsquo;s asleep or off when a ticket is ready, you choose what happens.</p>
-      <div role="radiogroup" aria-labelledby="off-h" className="mt-3 space-y-1">
-        {options.map((o) => (
-          <label key={o.value} className="-mx-2 flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-hover">
-            <input type="radio" name="when-off" checked={value === o.value} disabled={busy} onChange={() => void pick(o.value)} className="mt-1 h-4 w-4 shrink-0 accent-accent-solid" />
-            <span className="min-w-0">
-              <span className="block text-sm text-fg">{o.label}</span>
-              {o.help && <span className="block text-xs text-fg-muted">{o.help}</span>}
-            </span>
-          </label>
-        ))}
-      </div>
-      <Link href={`/machine/settings?id=${encodeURIComponent(m.device_id)}`} className={`${linkButton} mt-3 inline-block`}>
-        All settings
-      </Link>
-    </section>
+    <Choice
+      label={`When this ${word} is asleep or off`}
+      help={options.find((o) => o.value === value)?.help ?? ""}
+      value={value}
+      options={options.map(({ value: v, label }) => ({ value: v, label }))}
+      onChange={(v) => onSave({ machine_offline: { ...(me.settings.machine_offline ?? {}), [m.device_id]: v } }, `When this ${word} is off`)}
+      disabled={saving}
+      testId="machine-when-off"
+    />
   );
 }
 

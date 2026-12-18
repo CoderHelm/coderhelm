@@ -855,7 +855,7 @@ test("a failed run shows what went wrong with one retry, and a refused retry say
   // A plain headline and the next step; the raw error waits behind Technical details.
   const outcome = page.getByTestId("run-outcome");
   await expect(outcome).toContainText("CoderHelm couldn't ship this run");
-  await expect(outcome).toContainText("test step");
+  await expect(outcome).toContainText("It stopped during the test step: Tests failed.");
   await expect(outcome.getByText(/ci\.example\.com/)).toBeHidden();
   await outcome.getByText("Technical details").click();
   await expect(outcome.getByText(/ci\.example\.com/)).toBeVisible();

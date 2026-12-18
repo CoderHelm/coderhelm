@@ -17,6 +17,7 @@ import { Ico } from "./parts";
 import { SectionHeading } from "../page";
 import { api, ApiError } from "@/lib/api";
 import { localApi, type Machine, type Me, type PersonSettings } from "@/lib/local-runs";
+import { oneOrg } from "@/lib/repo-names";
 
 /** Saves the person's settings with the version check, says so with a toast, and reloads on a conflict. */
 export function useSaveSettings(onChanged: () => void) {
@@ -115,11 +116,6 @@ export function foundOnMachine(m: Machine): { repo: string; path: string }[] {
     .filter((f) => f.path !== "");
 }
 
-/** The one org every repo is under, if there is one: then rows show only the repo name. */
-export function oneOrg(repos: string[]): string | null {
-  const orgs = new Set(repos.map((r) => r.split("/")[0]));
-  return orgs.size === 1 && repos.length > 0 ? [...orgs][0] : null;
-}
 
 /** One repo row: a checkbox, the name (wrapped, never cut) and where its clone is. */
 function RepoCheck({ repo, org, path, checked, busy, onToggle }: { repo: string; org: string | null; path?: string; checked: boolean; busy: boolean; onToggle: () => void }) {
@@ -299,9 +295,9 @@ export function ReadyCard({ me, machineName, onChanged }: { me: Me; machineName:
         <h2 id="ready-h" className="text-base font-semibold text-fg-strong">Ready. Give it a ticket</h2>
       </div>
       <p className="mt-1 text-sm text-fg-secondary">Tickets assigned to you start on {machineName} once they&rsquo;re given to CoderHelm. Three ways:</p>
-      <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+      <ol className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
         {ways.map((w, i) => (
-          <li key={w.title} className="min-w-0 rounded-lg border border-line bg-raised px-3 py-3">
+          <li key={w.title} className="min-w-0">
             <span className="flex items-center gap-2 text-sm font-medium text-fg">
               <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-strong text-xs text-fg-muted">{i + 1}</span>
               {w.title}

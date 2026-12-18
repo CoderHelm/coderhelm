@@ -347,10 +347,10 @@ function CommandList() {
  * commands, each with a copy button. Open once a machine is connected; before
  * that, collapsed under "After you install".
  */
-export function OnYourMachine({ connected }: { connected: boolean }) {
+export function OnYourMachine({ connected, collapsed = false }: { connected: boolean; /** Connected, but closed until opened: Your machine's own page, where it is reference. */ collapsed?: boolean }) {
   const [open, setOpen] = useState(false);
   const lead = "Run these in a terminal on the machine. They read only the runner there.";
-  if (connected) {
+  if (connected && !collapsed) {
     return (
       <section aria-labelledby="mine-h" className="min-w-0 rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="machine-commands" data-open="true">
         <h2 id="mine-h" className="text-sm font-semibold text-fg">On your machine</h2>
@@ -376,7 +376,7 @@ export function OnYourMachine({ connected }: { connected: boolean }) {
             <ChevronRightIcon />
           </span>
           <span className="text-sm font-semibold text-fg">On your machine</span>
-          <span className="text-xs font-normal text-fg-muted">After you install: see what runs, read its logs and control it</span>
+          <span className="text-xs font-normal text-fg-muted">{connected ? "Commands to see what runs, read its logs and pause it from a terminal" : "After you install: see what runs, read its logs and control it"}</span>
         </button>
       </h2>
       {open && (
