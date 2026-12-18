@@ -38,6 +38,8 @@ export type ShotId =
   | "homeRelease"
   | "homeChat"
   | "homeAppMap"
+  | "homeTeamRules"
+  | "homeWhereWorkRuns"
   | "homePrs"
   | "homePrsOverview"
   | "homeForYou"

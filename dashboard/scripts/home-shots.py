@@ -49,6 +49,8 @@ JOBS = {
     "local-run": ("local-run.png", "app"),
     "local-machine": ("local-machine.png", "app"),
     "local-install": ("local-install.png", "app"),
+    "team-rules": ("team-rules.png", "app"),
+    "where-work-runs": ("where-work-runs.png", "app"),
     "phone-navigator": ("phone-navigator.png", "phone"),
     "phone-token-limits": ("phone-token-limits.png", "phone"),
     "phone-token-prices": ("phone-token-prices.png", "phone"),
