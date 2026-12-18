@@ -15,10 +15,11 @@ import { linkButton } from "@/components/ui";
 // answered), and connections the run could have used.
 //
 // Two views of the same list. "Waiting on you" sits on the run's overview and
-// holds only what someone can still act on: approvals still open (and any
-// answered on this page view, so the answer stays in sight) and, while the
-// run works, its sign-in prompts and why it stopped. Everything else is
-// history, shown on the Activity tab, so a finished run never looks blocked.
+// holds only what holds the run up: approvals still open (and any answered on
+// this page view, so the answer stays in sight) and why it stopped. Sign-in
+// prompts never hold a run up (it goes on without the connection), so they
+// sit under it as "Could help this run". Everything else is history, shown on
+// the Activity tab, so a finished run never looks blocked.
 
 export interface RunApprovals {
   approvals: Approval[];
@@ -58,46 +59,66 @@ export function useRunApprovals(runId: string, live: boolean): RunApprovals {
 
 const isOpen = (a: Approval) => a.status === "pending" && Date.parse(a.expires_at) > Date.now();
 
+/** How many things hold the run up for a person now: open approvals, and why it stopped while it works. */
+export function blockingCount(data: RunApprovals, live: boolean, note?: string | null): number {
+  return data.approvals.filter(isOpen).length + (live && note ? 1 : 0);
+}
+
 /** What someone can still act on, for the run's overview. */
 export function WaitingOnYou({
   data,
   live,
   note,
   prompts,
+  canConnectForTeam = false,
 }: {
   data: RunApprovals;
   /** The run is still working (or waiting on an answer): its prompts and stop note are current. */
   live: boolean;
   note?: string | null;
   prompts?: SignInPrompt[];
+  /** The viewer sets up the team's connections (an admin). */
+  canConnectForTeam?: boolean;
 }) {
   const open = data.approvals.filter((a) => isOpen(a) || data.answered.has(a.id));
   const signIns = live && Array.isArray(prompts) ? prompts : [];
   const stopNote = live ? note : null;
-  const count = data.approvals.filter(isOpen).length + signIns.length;
+  const count = data.approvals.filter(isOpen).length;
   if (open.length === 0 && !stopNote && signIns.length === 0) return null;
   return (
-    <section aria-labelledby="agent-asks-heading" className="space-y-3" data-testid="run-agent-asks">
-      <SectionHeading id="agent-asks-heading" count={count > 0 ? count : undefined}>
-        Waiting on you
-      </SectionHeading>
-      {stopNote && <StopNote note={stopNote} />}
-      {open.map((a) => (
-        <ApprovalCard
-          key={a.id}
-          approval={a}
-          can={data.can}
-          via="run_page"
-          onDecided={() => {
-            data.markAnswered(a.id);
-            data.reload();
-          }}
-        />
-      ))}
-      {signIns.map((p) => (
-        <SignInCard key={p.server_id} prompt={p} />
-      ))}
-    </section>
+    <div className="space-y-6">
+      {(open.length > 0 || stopNote) && (
+        <section aria-labelledby="agent-asks-heading" className="space-y-3" data-testid="run-agent-asks">
+          <SectionHeading id="agent-asks-heading" count={count > 0 ? count : undefined}>
+            Waiting on you
+          </SectionHeading>
+          {stopNote && <StopNote note={stopNote} />}
+          {open.map((a) => (
+            <ApprovalCard
+              key={a.id}
+              approval={a}
+              can={data.can}
+              via="run_page"
+              onDecided={() => {
+                data.markAnswered(a.id);
+                data.reload();
+              }}
+            />
+          ))}
+        </section>
+      )}
+      {signIns.length > 0 && (
+        <section aria-labelledby="run-suggestions-heading" className="space-y-3" data-testid="run-suggestions">
+          <SectionHeading id="run-suggestions-heading" count={signIns.length}>
+            Could help this run
+          </SectionHeading>
+          <p className="text-sm text-fg-muted">It goes on without these.</p>
+          {signIns.map((p) => (
+            <SignInCard key={p.server_id} prompt={p} canConnectForTeam={canConnectForTeam} />
+          ))}
+        </section>
+      )}
+    </div>
   );
 }
 
