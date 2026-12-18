@@ -972,6 +972,8 @@ export const api = {
     api_key?: string;
     primary_model: string;
     heavy_model: string;
+    /** The planning model; "" for the default (the best model the key allows). */
+    plan_model?: string;
   }) =>
     request<{ status: string; provider: string; warnings?: KeyWarning[] }>(
       "/api/settings/model-provider",
@@ -3246,6 +3248,47 @@ export interface TeamUser {
   updated_at: string | null;
 }
 
+/** Which models planned and coded a run, and why when one wasn't the one asked (`GET /api/runs/:id`). */
+export interface RunModels {
+  planned_with: string;
+  /** "Sonnet 5.5: your Claude plan doesn't include Opus 5.5"; "" when it ran on the one asked. */
+  plan_model_note: string;
+  coded_with: string;
+  code_model_note: string;
+}
+
+/** Where a run's plan is written, and why (`GET /api/runs/:id`). `on` is "" until decided. */
+export interface RunPlanWhere {
+  on: "mac" | "cloud" | "";
+  /** `runner_api::plan_here::PlanReason`. */
+  reason: string;
+  /** The reason in words: "your Mac was offline". */
+  reason_words?: string;
+  machine: string;
+  /** As the person reads it: "~/code". */
+  folder: string;
+  /** The one-off choice for this run, from the give or the run page. */
+  choice: "mac" | "cloud" | "";
+  state: "waiting" | "running" | "done" | "";
+}
+
+/**
+ * Which models planned and coded a run, and where its plan was written: on
+ * `GET /api/runs/:id` from the platform release that adds them. Kept off
+ * `Run` until the public document has them (src/lib/api-contract.ts holds
+ * `Run` to it); read with `planFieldsOf`.
+ */
+export interface RunPlanFields {
+  models?: RunModels;
+  plan_where?: RunPlanWhere;
+}
+
+/** A run's planning fields, when its server sends them. */
+export function planFieldsOf(run: object): RunPlanFields {
+  const r = run as RunPlanFields;
+  return { models: r.models, plan_where: r.plan_where };
+}
+
 export interface Run {
   run_id: string;
   status: string;
@@ -4210,6 +4253,10 @@ export interface ModelProviderConfig {
   api_key_masked: string | null;
   primary_model: string | null;
   heavy_model: string | null;
+  /** The planning model the team chose; null: the default below. */
+  plan_model?: string | null;
+  /** The planning model when the team chose none (today the top Opus). */
+  plan_model_default?: string;
   /** How this install calls Claude: "bedrock" needs no team key. */
   deployment_provider?: "anthropic" | "bedrock";
 }
@@ -4557,6 +4604,8 @@ export interface JiraConfig {
   add_comment_url: string;
   site_url: string;
   projects: JiraProject[];
+  /** "Bring Jira epics into Voyages": on unless an admin turned it off. */
+  epics_to_voyages?: boolean;
 }
 
 /** A Jira site running an older CoderHelm app than the latest release. */

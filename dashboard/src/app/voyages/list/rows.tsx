@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { WarningIcon } from "@/components/icons";
 import { focusRing } from "@/components/ui";
-import type { VoyageSummary } from "@/lib/voyages";
-import { GripIcon, HealthPill, StateBar, dayText, voyageHref } from "../parts";
+import { epicMark, epicMeta } from "@/lib/jira-epics";
+import type { EpicLine, VoyageSummary } from "@/lib/voyages";
+import { Chip, GripIcon, HealthPill, Pill, StateBar, dayText, voyageHref } from "../parts";
 
 const COLS = "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.9fr)]";
 
@@ -14,6 +15,27 @@ export function moved(ids: string[], id: string, to: number): string[] {
   const rest = ids.filter((x) => x !== id);
   const at = Math.max(0, Math.min(rest.length, to));
   return [...rest.slice(0, at), id, ...rest.slice(at)];
+}
+
+/** A voyage's Jira epic: "Synced with Jira", its key (to Jira), then its status, issues and last read. */
+function EpicRow({ e }: { e: EpicLine }) {
+  const mark = epicMark(e);
+  return (
+    <div className="mt-1.5 text-xs text-fg-muted" data-testid="voyage-epic">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <Chip tone={mark.tone} testId="voyage-epic-mark">{mark.text}</Chip>
+        {e.url ? (
+          <a href={e.url} target="_blank" rel="noreferrer" className={`relative z-10 rounded font-medium text-fg-secondary underline decoration-line-strong underline-offset-4 hover:text-fg ${focusRing}`}>
+            {e.key}
+            <span className="sr-only"> (opens Jira)</span>
+          </a>
+        ) : (
+          <span className="font-medium text-fg-secondary">{e.key}</span>
+        )}
+      </p>
+      <p className="mt-1 text-numeric [overflow-wrap:anywhere]">{epicMeta(e).join(" · ")}</p>
+    </div>
+  );
 }
 
 function Row({
@@ -69,11 +91,20 @@ function Row({
             <Link href={href} draggable={false} className={`rounded text-sm font-medium text-fg [overflow-wrap:anywhere] hover:underline underline-offset-4 after:absolute after:inset-0 ${focusRing}`}>
               {v.title}
             </Link>
-            <HealthPill state={v.state} health={v.health} />
+            {v.state === "breakdown" && v.epic?.from_jira ? <Pill tone="muted" testId="voyage-health">Waits for Start</Pill> : <HealthPill state={v.state} health={v.health} />}
           </div>
-          <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">
-            {[v.owner_name, v.repos.join(", "), v.tracker_text].filter(Boolean).join(" · ")}
-          </p>
+          {v.epic ? (
+            <>
+              {(v.owner_name || v.repos.length > 0) && (
+                <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">{[v.owner_name, v.repos.join(", ")].filter(Boolean).join(" · ")}</p>
+              )}
+              <EpicRow e={v.epic} />
+            </>
+          ) : (
+            <p className="mt-1 text-xs text-fg-muted [overflow-wrap:anywhere]">
+              {[v.owner_name, v.repos.join(", "), v.tracker_text].filter(Boolean).join(" · ")}
+            </p>
+          )}
           {v.needs.length > 0 && (
             <p className="mt-2 flex items-start gap-1.5 text-xs text-warn" data-testid="voyage-needs">
               <span aria-hidden="true" className="mt-0.5 inline-flex h-3 w-3 shrink-0 [&_svg]:h-full [&_svg]:w-full"><WarningIcon /></span>
@@ -90,7 +121,11 @@ function Row({
         </div>
         <div className="min-w-0 self-center text-sm">
           <p className="font-medium text-fg">{v.forecast_text}</p>
-          {v.forecast_sub && <p className="text-xs text-fg-muted">{v.forecast_sub}</p>}
+          {v.forecast_sub ? (
+            <p className="text-xs text-fg-muted">{v.forecast_sub}</p>
+          ) : v.state === "breakdown" && v.epic?.from_jira ? (
+            <p className="text-xs text-fg-muted">Runs when someone starts it</p>
+          ) : null}
         </div>
       </div>
     </li>

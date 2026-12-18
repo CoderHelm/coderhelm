@@ -47,8 +47,7 @@ function ShotFrame({ id, sizes, className = "" }: { id: ShotId; sizes: string; c
 }
 
 const primary = "inline-flex items-center rounded-md bg-text-primary px-5 py-2.5 text-[15px] font-medium text-surface transition-opacity hover:opacity-85";
-// The second button in the hero: local runs, a main feature, one step under
-// Get started.
+// The second button in the hero: what the team shares, the section under it.
 const secondary = "inline-flex items-center rounded-md border border-text-primary/25 px-5 py-2.5 text-[15px] font-medium text-text-primary transition-colors hover:border-text-primary hover:bg-surface-raised";
 const quiet = "inline-flex items-center text-[15px] font-medium text-text-primary underline decoration-text-muted/50 underline-offset-[6px] hover:decoration-text-primary";
 
@@ -87,17 +86,16 @@ function Hero() {
             <p className="max-w-xl text-[17px] leading-relaxed text-text-secondary sm:text-[18px]">
               <Inline text={page.lede} />
             </p>
-            {/* Two buttons side by side, stacked full width on a phone, and
-                self-hosting as a link on its own line under them. */}
+            {/* The headline, one sentence and two buttons, nothing else: side
+                by side, stacked full width on a phone. */}
             <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
               <a href={SITE.appUrl} className={`${primary} justify-center`}>
                 Get started
               </a>
-              <Link href="/run-on-your-machine/" className={`${secondary} justify-center`}>
-                Run it on your own Claude
-              </Link>
+              <a href="#team" className={`${secondary} justify-center`}>
+                See what your team shares
+              </a>
             </div>
-            <p className="mt-5 text-sm text-text-muted">{SITE.ctaNote}</p>
           </div>
         </div>
         <div className={`mt-12 lg:mt-16 ${frame}`}>
@@ -499,14 +497,15 @@ export default function Home() {
   return (
     <Shell page={page}>
       <Hero />
+      <ShotSection id="team" />
       <OnYourMachine />
       <Platform />
+      <HowItWorks />
       <ShotSection id="pull-requests" />
       <ShotSection id="navigator" />
       <ShotSection id="voyages" />
       <ShotSection id="rewards" />
       <ShotSection id="token-limits" />
-      <HowItWorks />
       <ARealOne />
       <AfterThePullRequest />
       <SelfHost />

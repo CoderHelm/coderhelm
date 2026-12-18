@@ -142,16 +142,16 @@ async function dropHolds(holds: Hold[], rules: Rule[]): Promise<Rule[]> {
 }
 
 /** Gives the ticket to CoderHelm with its start. `holds` is what holds it now. */
-export async function giveTicket(key: string, planFirst: boolean, start: Start, ctx: { atOnce: boolean; holds: Hold[]; rules: Rule[]; where?: import("@/components/local/where-choice").WhereTo }): Promise<GiveAnswer> {
-  const { atOnce, holds, rules, where } = ctx;
-  if (start.kind === "keep" || sameAs(start, holds) || (start.kind === "now" && !holds.length)) return foryouApi.give(key, planFirst, {}, where);
+export async function giveTicket(key: string, planFirst: boolean, start: Start, ctx: { atOnce: boolean; holds: Hold[]; rules: Rule[]; where?: import("@/components/local/where-choice").WhereTo; planOn?: "mac" | "cloud" }): Promise<GiveAnswer> {
+  const { atOnce, holds, rules, where, planOn } = ctx;
+  if (start.kind === "keep" || sameAs(start, holds) || (start.kind === "now" && !holds.length)) return foryouApi.give(key, planFirst, {}, where, planOn);
   if (atOnce) {
-    return foryouApi.give(key, planFirst, start.kind === "after" ? { start_after: { ticket: start.ticket, condition: start.condition } } : { start_now: true }, where);
+    return foryouApi.give(key, planFirst, start.kind === "after" ? { start_after: { ticket: start.ticket, condition: start.condition } } : { start_now: true }, where, planOn);
   }
   if (start.kind === "now") {
     const gone = await dropHolds(holds, rules);
     try {
-      return await foryouApi.give(key, planFirst, {}, where);
+      return await foryouApi.give(key, planFirst, {}, where, planOn);
     } catch (e) {
       await putBack(gone);
       throw e;
@@ -159,7 +159,7 @@ export async function giveTicket(key: string, planFirst: boolean, start: Start, 
   }
   const rule = await addAfter(key, start);
   try {
-    const r = await foryouApi.give(key, planFirst, {}, where);
+    const r = await foryouApi.give(key, planFirst, {}, where, planOn);
     const then = planFirst ? "then plans it by itself and asks for your OK before it codes" : "then starts by itself";
     return { ...r, state: "waiting", message: `CoderHelm has ${key}. It waits for ${waitWords(start.ticket, start.condition)}, ${then}.` };
   } catch (e) {

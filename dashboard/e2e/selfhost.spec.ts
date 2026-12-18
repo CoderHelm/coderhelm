@@ -269,7 +269,8 @@ test("on Bedrock the AI models page needs no key and saves the models alone", as
   await page.goto("/settings/models/");
   await expect(page.getByTestId("bedrock-note")).toContainText("Amazon Bedrock");
   await expect(page.getByTestId("key-row")).toHaveCount(0);
-  const primary = page.getByRole("combobox").first();
+  // The lighter model's row (Sonnet by default): its second option, Opus, is a change.
+  const primary = page.getByRole("combobox", { name: "Simple tickets & light steps" });
   const options = await selectLabels(primary);
   await pickOption(primary, options[options.length > 1 ? 1 : 0]);
   const save = page.getByRole("button", { name: /^Save/ });

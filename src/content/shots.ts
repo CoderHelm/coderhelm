@@ -96,5 +96,7 @@ export const SHOTS: Record<ShotId, Shot> = {
   homePhonePrs: phoneScreen("phone-prs", "The Pull requests list on a phone, grouped by whose turn it is, above the bottom bar of For you, Runs, PRs, Chat and Menu.", 1558),
   homePhoneMerge: phoneScreen("phone-merge", "Merging acme/web #812 from a phone: a sheet that says the checks pass and nothing blocks it, with Merge on GitHub.", 1576),
   homePhoneNavigator: { alt: "Navigator on a phone: the sprint forecast with its chart of tickets done by working day and, under Decide, a stuck pull request with a button to ask a reviewer and a ticket that starts after two others.", only: 780, desktop: { src: "/shots/home/phone-navigator.png", width: 780, height: 3178 } },
+  homeTeamRules: home("team-rules", "Rules people stated for team acme, four of them: two kept from Chat by dana@example.com, one from Claude by sam@example.com, and one from a review comment on acme/api#212, each with the repositories it holds in and Edit and Remove.", 1584, 787),
+  homeWhereWorkRuns: home("where-work-runs", "Where work runs for team acme: one row for each kind of work, tickets assigned to someone on the assignee's machine, alerts on Sam's Mac Studio chosen by Dana Ortiz, and the rest in CoderHelm's cloud.", 2080, 1063),
   homeAppMap: { ...home("app-map", "The App map of an online store: the website, API, payments service, background jobs, data stores and outside services as cards joined by lines, with its journeys and screens listed beside them.", 2400), ...narrow("app-map", 1720) },
 };
