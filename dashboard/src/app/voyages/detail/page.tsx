@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Page, PageHeader } from "@/components/page";
 import { Tabs } from "@/components/tabs";
@@ -13,6 +13,7 @@ import { PauseIcon, PlayIcon } from "@/components/icons";
 import { buttonClass, secondaryButton } from "@/components/ui";
 import { errorStatus } from "@/lib/api";
 import { tokenCount } from "@/lib/token-count";
+import { runButtons } from "@/lib/voyage-page";
 import { voyagesApi, type EditOp, type EpicSync, type NeedsYou, type QuestionOption, type Settings, type Tracker, type Voyage } from "@/lib/voyages";
 import { HealthPill } from "../parts";
 import { MadeFromPlanLine } from "../from-plan";
@@ -85,6 +86,20 @@ function VoyageDetail() {
       .catch((e: Error) => setError({ status: errorStatus(e), message: e.message || "The voyage didn’t load." }));
   }, [id]);
   useEffect(load, [load]);
+  // While items run, the page reads the voyage again now and then (only
+  // while the tab is in view), so states, lanes and the forecast move on.
+  const live = v ? ["running", "creating", "reading", "over_budget"].includes(v.state) : false;
+  useEffect(() => {
+    if (!live || !id) return;
+    const t = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      voyagesApi
+        .getVoyage(id)
+        .then((r) => setV(r))
+        .catch(() => {});
+    }, 30_000);
+    return () => clearInterval(t);
+  }, [live, id]);
 
   if (!id || error?.status === 404) {
     return (
@@ -179,7 +194,18 @@ function VoyageDetail() {
   const switchTracker = (t: Tracker) => run("tracker", () => voyagesApi.switchVoyageTracker(v.id, { tracker: t }), "Saved. Nothing was deleted.");
 
   const paused = v.state === "paused";
-  const finished = ["done", "archived", "abandoned"].includes(v.state);
+  const editor = !!v.can?.includes("edit");
+  const buttons = runButtons(v.state, !!v.settings.auto_run);
+  const open = (v.items ?? []).filter((i) => !["merged", "dropped", "draft"].includes(i.state ?? "")).length;
+  const startVoyage = async () => {
+    const ok = await confirm({
+      title: "Start this voyage?",
+      message: `${open === 1 ? "1 open item runs" : `${open} open items run`} in order, ${v.settings.auto_run ? "on their own as the order allows" : "one at a time as someone presses Start next"}. Items someone works on in Jira wait for them.`,
+      confirmLabel: "Start",
+    });
+    if (ok) await run("start", () => voyagesApi.startVoyage(v.id, { note: null }), "Started. Items run in order.");
+  };
+  const startNext = () => run("start-next", () => voyagesApi.startNextVoyageItem(v.id, { note: null }), "Asked for the next item. It starts in a moment.");
   const pause = async () => {
     if (paused) {
       await run("pause", () => voyagesApi.resumeVoyage(v.id, { note: null }), "Resumed. Items start again as their rules are met.");
@@ -213,6 +239,28 @@ function VoyageDetail() {
 
   const tracker = v.settings.tracker;
   const epic = tracker?.jira && v.sync?.parent_key;
+  // Only the parts this voyage has: one brought in from a Jira epic has no
+  // repos or owner until someone sets them.
+  const leadParts: ReactNode[] = [
+    (v.repos ?? []).join(", "),
+    v.owner_name,
+    v.started_at ? `started ${onDay(v.started_at)}` : "",
+  ].filter((p) => p !== "");
+  if (epic) {
+    leadParts.push(
+      <>
+        Jira epic{" "}
+        {v.sync?.parent_url ? (
+          <a href={v.sync.parent_url} target="_blank" rel="noreferrer" className="rounded text-accent underline decoration-accent-line underline-offset-4 hover:text-accent-strong">
+            {v.sync.parent_key}
+          </a>
+        ) : (
+          v.sync?.parent_key
+        )}
+      </>,
+    );
+  }
+  leadParts.push(`${tokenCount(v.tokens ?? 0)} so far`);
   const lead = (
     <span data-testid="voyage-lead">
       {v.made_from_plan ? (
@@ -222,23 +270,13 @@ function VoyageDetail() {
         </>
       ) : null}
       <span className="max-sm:hidden">
-      {(v.repos ?? []).join(", ")} · {v.owner_name}
-      {v.started_at ? ` · started ${onDay(v.started_at)}` : ""}
-      {epic ? (
-        <>
-          {" "}
-          · Jira epic{" "}
-          {v.sync?.parent_url ? (
-            <a href={v.sync.parent_url} target="_blank" rel="noreferrer" className="rounded text-accent underline decoration-accent-line underline-offset-4 hover:text-accent-strong">
-              {v.sync.parent_key}
-            </a>
-          ) : (
-            v.sync?.parent_key
-          )}
-        </>
-      ) : null}
-      {` · ${tokenCount(v.tokens ?? 0)} so far`}
-    </span>
+        {leadParts.map((p, i) => (
+          <span key={i}>
+            {i > 0 ? " · " : ""}
+            {p}
+          </span>
+        ))}
+      </span>
     </span>
   );
 
@@ -247,12 +285,25 @@ function VoyageDetail() {
       <Link href={`/chat?voyage=${encodeURIComponent(v.id)}&title=${encodeURIComponent(v.title.slice(0, 120))}`} className={secondaryButton} data-testid="ask-chat">
         Ask Chat
       </Link>
-      {!finished && v.can?.includes("edit") && (
+      {editor && buttons.startNext && (
+        <button type="button" className={secondaryButton} onClick={startNext} disabled={busy !== null} data-testid="start-next">
+          Start next
+        </button>
+      )}
+      {editor && (buttons.pause || buttons.resume) && (
         <button type="button" className={secondaryButton} onClick={pause} disabled={busy !== null} data-testid="pause">
           <span className="-ml-0.5 mr-1.5 inline-flex" aria-hidden="true">
             {paused ? <PlayIcon /> : <PauseIcon />}
           </span>
           {paused ? "Resume" : "Pause"}
+        </button>
+      )}
+      {editor && buttons.start && (
+        <button type="button" className={buttonClass("primary", "md")} onClick={startVoyage} disabled={busy !== null} data-testid="start-voyage">
+          <span className="-ml-0.5 mr-1.5 inline-flex" aria-hidden="true">
+            <PlayIcon />
+          </span>
+          {busy === "start" ? "Starting…" : "Start"}
         </button>
       )}
     </>
@@ -344,7 +395,7 @@ function VoyageDetail() {
             </div>
             {phoneSync && (
               <div className="md:hidden">
-                <EpicSyncCard v={v} act={syncEpic} busy={busy} />
+                <EpicSyncCard v={v} act={editor ? syncEpic : undefined} busy={busy} />
               </div>
             )}
             <div className="md:hidden">
@@ -352,7 +403,7 @@ function VoyageDetail() {
             </div>
           </div>
           <div className="max-md:hidden">
-            <Rail v={v} onReviewScope={() => setScopeOpen(true)} onEdit={editBreakdown} onSyncEpic={syncEpic} syncBusy={busy} />
+            <Rail v={v} onReviewScope={() => setScopeOpen(true)} onEdit={editBreakdown} onSyncEpic={editor ? syncEpic : undefined} syncBusy={busy} />
           </div>
         </div>
       )}

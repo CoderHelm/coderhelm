@@ -2,7 +2,7 @@
 // docs/api/openapi.json. Do not edit; run `npm run openapi:fields` instead.
 
 /** The platform commit this was generated from. */
-export const OPENAPI_REF = "36e4ae7ae43387abf390006a0966b16a26d9cc98";
+export const OPENAPI_REF = "9719fec140fa8f9d018312d5fc61e6338f3b3eb0";
 
 /** The fields each public API schema has. */
 export interface OpenApiFields {
@@ -59,7 +59,7 @@ export interface OpenApiFields {
   FromTickets: "github_issues" | "github_milestone" | "github_repo" | "jira_epic" | "jira_keys";
   GivenAnswer: "answer" | "question_id";
   Health: never;
-  Item: "accept" | "accept_print" | "added_at" | "aliases" | "answered_at" | "areas" | "assigned_at" | "assigned_by" | "assigned_by_id" | "assignee" | "assignee_id" | "brief" | "covers" | "decline_reason" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "state" | "status_line" | "ticket" | "title" | "tokens" | "told_at" | "touches" | "touches_note" | "tracker";
+  Item: "accept" | "accept_print" | "added_at" | "aliases" | "answered_at" | "areas" | "assigned_at" | "assigned_by" | "assigned_by_id" | "assignee" | "assignee_id" | "brief" | "covers" | "decline_reason" | "depends_on" | "done_when" | "failed_checks" | "failed_runs" | "id" | "key" | "milestone_id" | "n" | "not_in_item" | "open_questions" | "order" | "origin" | "pr_number" | "pr_url" | "readiness" | "repo" | "run_id" | "run_where" | "run_where_by" | "runner" | "size" | "size_note" | "state" | "status_line" | "ticket" | "title" | "tokens" | "told_at" | "touches" | "touches_note" | "tracker" | "tracker_in_progress";
   ItemDetail: "actions" | "branch" | "history" | "item" | "milestone_title" | "now_text" | "order" | "plan_text" | "quotes" | "size_text" | "stages" | "ticket_status" | "touches" | "who" | "who_why";
   ItemPatch: "assignee" | "brief" | "done_when" | "not_in_item" | "repo" | "size" | "title" | "tracker";
   ItemState: never;
@@ -100,6 +100,7 @@ export interface OpenApiFields {
   PlanStep: "files" | "title";
   PlanTask: "acceptance_criteria" | "approved_at" | "approved_by" | "attempts" | "cost_usd" | "covers" | "created_at" | "depends_on" | "description" | "destination" | "drift" | "issue_number" | "issue_url" | "jira_project" | "jira_ticket_key" | "jira_ticket_url" | "last_activity_at" | "needs" | "order" | "plan_id" | "pr_url" | "prs" | "rejected_at" | "rejected_by" | "repo" | "run_id" | "run_tokens" | "runs" | "state" | "state_detail" | "state_reason" | "status" | "task_id" | "ticket_filed" | "title";
   PlanToApprove: "covers_text" | "files" | "item_id" | "item_key" | "position" | "runs_on" | "steps" | "title" | "tokens";
+  PlanWhere: "choice" | "folder" | "machine" | "on" | "reason" | "reason_words" | "state";
   PlanWithTasks: "attempts" | "chat_id" | "cost_usd" | "counts" | "created_at" | "criteria" | "criteria_count" | "criteria_met" | "description" | "destination" | "estimate" | "executed_at" | "executed_by" | "last_activity_at" | "mcp_servers" | "needs" | "needs_count" | "plan_id" | "repo" | "run_tokens" | "state" | "status" | "success_criteria" | "summary" | "task_count" | "tasks" | "title" | "tokens_in" | "tokens_out" | "updated_at" | "voyage_id" | "voyage_suggestion";
   PlansPage: "next" | "next_cursor" | "plans";
   Point: "deliveries" | "end" | "failed" | "ok" | "p50_ms" | "p95_ms" | "previous_deliveries" | "start" | "success_rate";
@@ -135,7 +136,7 @@ export interface OpenApiFields {
   RotateBody: "overlap_hours";
   RotatedSecret: "previous_secret_expires_at" | "secret";
   RoundIncomplete: "at" | "can_resume" | "files" | "kind" | "number" | "pushed" | "reason" | "summary" | "wip_branch";
-  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "no_change" | "outside_change_report" | "own_review" | "pass_history" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "updated_at" | "waiting_line" | "waiting_on";
+  Run: "answers" | "answers_url" | "applied_standards" | "branch" | "branches" | "cache_read_tokens" | "cache_write_tokens" | "checks" | "close_reason" | "closed_at" | "closed_by" | "closed_from" | "codegen_env_missing" | "continued_run_id" | "cost_usd" | "covered_by" | "created_at" | "current_pass" | "draft_hold" | "duration_s" | "error" | "exploration" | "files_modified" | "fix_location" | "github_wait" | "lesson" | "mcp_servers" | "merge_standing" | "models" | "no_change" | "outside_change_report" | "own_review" | "pass_history" | "plan_where" | "policy_approval" | "policy_note" | "pr_number" | "pr_numbers" | "pr_review" | "pr_review_comments" | "pr_url" | "pr_urls" | "preview" | "progress_notes" | "prs" | "questions" | "questions_url" | "repo" | "round_incomplete" | "run_id" | "sign_in_prompts" | "status" | "stop_kind" | "ticket_id" | "ticket_source" | "title" | "tokens_in" | "tokens_out" | "tooling_failure" | "traceability" | "trigger" | "updated_at" | "waiting_line" | "waiting_on";
   RunActionResult: "status";
   RunAnswer: "answer" | "answered_at" | "author" | "question" | "question_id";
   RunAwsGrant: "account" | "button" | "path" | "reads";
@@ -150,6 +151,7 @@ export interface OpenApiFields {
   RunDraftHoldReason: "todo" | "what";
   RunExploration: "code_map" | "coder";
   RunMergeStanding: "approvals" | "code" | "link" | "needs_person" | "next" | "text";
+  RunModels: "code_model_note" | "coded_with" | "plan_model_note" | "planned_with";
   RunNoChange: "checks" | "open_pr" | "reason";
   RunNoChangePr: "closed" | "line" | "number" | "repo" | "title" | "url" | "verdict" | "why";
   RunNote: "message" | "timestamp";

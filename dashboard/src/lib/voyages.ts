@@ -493,6 +493,8 @@ export interface Item {
   /** Why it's ordered or what neighbours touch ("2.3 and 2.4 change it too"). */
   touches_note?: string;
   tracker?: null | Tracker;
+  /** The ticket's status while someone works on it by hand in Jira ("In Progress", "QA"): CoderHelm doesn't start it on its own. */
+  tracker_in_progress?: string;
 }
 
 /** One item, for its side panel. */

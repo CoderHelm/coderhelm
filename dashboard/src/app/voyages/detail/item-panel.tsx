@@ -9,6 +9,7 @@ import { Callout } from "@/components/callout";
 import { CheckIcon, CloudIcon } from "@/components/icons";
 import { buttonClass, focusRing } from "@/components/ui";
 import { runHref } from "@/lib/links";
+import { itemPillLabel, joinParts } from "@/lib/voyage-page";
 import { voyagesApi, type EditOp, type ItemDetail, type QuestionOption, type Voyage } from "@/lib/voyages";
 import { AnswerPanel, AssignPanel, AssigneeChip, HowChip, answerOf } from "../assign";
 import { Chip, ItemStatePill, RunPlaceChip, SIZE_LABEL } from "../parts";
@@ -55,11 +56,14 @@ export function ItemPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const item = (v.items ?? []).find((i) => i.id === itemId);
+  // The item as the voyage has it now: an action, an answer or a sync that
+  // changes it reads its panel again (its stages and actions with it).
+  const stamp = item ? [item.state, item.status_line, item.assignee_id, item.accept, item.run_id, item.pr_number].join("|") : "";
 
   useEffect(() => {
     if (!itemId) return;
     let live = true;
-    setDetail(null);
+    setDetail((d) => (d && d.item.id === itemId ? d : null));
     setError(null);
     voyagesApi
       .getVoyageItem(v.id, itemId)
@@ -68,7 +72,7 @@ export function ItemPanel({
     return () => {
       live = false;
     };
-  }, [v.id, itemId]);
+  }, [v.id, itemId, stamp]);
 
   const it = detail?.item ?? item;
   const msN = v.milestones?.find((m) => m.id === it?.milestone_id)?.n;
@@ -77,9 +81,11 @@ export function ItemPanel({
   const action = (a: QuestionOption) => {
     if (a.id === "open_run") {
       return (
-        <Link key={a.id} href={runHref(it?.run_id)} className={buttonClass("secondary", "sm")}>
-          {a.label}
-        </Link>
+        it?.run_id ? (
+          <Link key={a.id} href={runHref(it.run_id)} className={buttonClass("secondary", "sm")}>
+            {a.label}
+          </Link>
+        ) : null
       );
     }
     if (a.id === "replan") {
@@ -123,11 +129,11 @@ export function ItemPanel({
         it ? (
           <span className="block">
             <span className="block text-xs text-fg-muted">
-              {it.key} · {msWords}
+              {joinParts([it.key, msWords])}
             </span>
             <span className="mt-2 flex flex-wrap gap-2">
-              <ItemStatePill state={it.state ?? "not_started"} />
-              <Chip>{it.repo}</Chip>
+              <ItemStatePill state={it.state ?? "not_started"} label={itemPillLabel(it)} />
+              {it.repo && <Chip>{it.repo}</Chip>}
               {it.size && <Chip>{SIZE_LABEL[it.size]}</Chip>}
             </span>
           </span>
