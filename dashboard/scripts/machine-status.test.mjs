@@ -4,7 +4,7 @@
 // scripts/machine-status.test.mjs`. Invented data.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromVerdict, machineStatus, personStatus, runsTickets } from "../src/lib/machine-status.ts";
+import { fromVerdict, machineStatus, meanwhile, personStatus, runsTickets } from "../src/lib/machine-status.ts";
 
 const mac = (over = {}) => ({ device_id: "dev_mac", machine_name: "Dana's MacBook", os: "macos", state: "ready", readiness: [], repos: [], running: [], last_seen: "", ...over });
 const me = (over = {}) => ({ team: { policy_on: true, paused: false }, settings: { on: true, paused: false, repos: [] }, github_linked: true, machines: [], ...over });
@@ -91,4 +91,16 @@ test("the verdict's os names the machine; its words only when os is absent", () 
   assert.equal(fromVerdict({ ...v, os: "linux" }).short, "Your machine: not ready");
   assert.equal(fromVerdict({ ...v, os: "linux", headline: "Ready: tickets run on this Mac." }).short, "Your machine: not ready");
   assert.equal(fromVerdict(v).short, "Your machine: not ready");
+});
+
+test("where tickets go meanwhile follows the router: a problem is the cloud at once, offline waits by the machine's choice", () => {
+  const mac = (state) => ({ state, short: "Your Mac: x" });
+  assert.equal(meanwhile(mac("ready"), undefined, 10), null);
+  assert.equal(meanwhile(mac("couldnt_check"), undefined, 10), null);
+  assert.equal(meanwhile(mac("not_ready"), "wait", 10), "Tickets run in CoderHelm's cloud until it's fixed.");
+  assert.equal(meanwhile(mac("offline"), undefined, 10), "Tickets wait for this Mac, then run in CoderHelm's cloud after 10 minutes.");
+  assert.equal(meanwhile(mac("offline"), "cloud_now", 10), "Tickets run in CoderHelm's cloud right away.");
+  assert.equal(meanwhile(mac("offline"), "wait", 10), "Tickets wait for this Mac until it's back.");
+  assert.match(meanwhile(mac("paused"), undefined, 10), /while it's paused/);
+  assert.match(meanwhile(mac("off"), undefined, 10), /while runs here are off/);
 });

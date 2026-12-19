@@ -36,7 +36,7 @@ import { githubLinkHref } from "@/lib/foryou";
 import { oneOrg, repoName } from "@/lib/repo-names";
 import { apiBase } from "@/lib/runtime-config";
 import { authWord, localApi, mainMachine, osWord, readinessFix, readinessLine, shortMachine, type Fallback, type Machine, type Me, type RecentRun } from "@/lib/local-runs";
-import { personStatus, type MachineStatus } from "@/lib/machine-status";
+import { meanwhile, personStatus, type MachineStatus } from "@/lib/machine-status";
 import { MachineStatusCard } from "@/components/local/machine-status";
 import { machineChanged } from "@/hooks/use-machine-status";
 
@@ -91,7 +91,7 @@ export default function MachinePage() {
   const header = (
     <PageHeader
       title="Your machine"
-      actions={me && mainMachine(me) && !justConnected && !adding ? <PauseButton me={me} onDone={load} /> : undefined}
+      actions={me && mainMachine(me) && !justConnected && !adding && pausable(me) ? <PauseButton me={me} onDone={load} /> : undefined}
       more={me && mainMachine(me) && !justConnected ? [{ label: "Add a machine", onSelect: () => setAdding(true) }, { label: "All settings", onSelect: () => window.location.assign(`/machine/settings?id=${encodeURIComponent(mainMachine(me)!.device_id)}`) }] : undefined}
     />
   );
@@ -226,6 +226,12 @@ export default function MachinePage() {
   );
 }
 
+/** Pause or Resume makes sense only while there is something to pause, or a pause to undo: not while runs here are off or the machine is offline. */
+function pausable(me: Me): boolean {
+  const st = personStatus(me, mainMachine(me))?.state;
+  return st !== "off" && st !== "offline";
+}
+
 function PauseButton({ me, onDone }: { me: Me; onDone: () => void }) {
   const { toast } = useToast();
   const m = mainMachine(me);
@@ -269,6 +275,8 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
   // One answer, at the top and on the machine's pill: the server's verdict.
   const status = personStatus(me, m)!;
   const stateWord = status.state;
+  // Where tickets go while this machine doesn't take them: the status's line and the empty "Now" say the same.
+  const whileOff = meanwhile(status, me.settings.machine_offline?.[m.device_id], me.team.fallback_minutes);
   const bits = [m.os !== "other" && osWord(m.os), `CoderHelm ${m.runner_version}`, m.claude_version && `Claude Code ${m.claude_version}`, m.auth !== "unknown" && authWord(m.auth)].filter(Boolean);
   const repoProblems = m.repos.filter((r) => !r.ready && r.code);
   const org = m.repos.length > 1 ? oneOrg(m.repos.map((r) => r.repo)) : null;
@@ -309,7 +317,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
     <div className="mt-6 min-w-0 max-w-4xl" data-testid="control-centre">
       {/* Is it working: what stops it first, then the machine itself. */}
       <div className="space-y-6">
-        <MachineStatusCard status={status} action={<StatusAction status={status} me={me} onDone={onChanged} />} />
+        <MachineStatusCard status={status} action={<StatusAction status={status} me={me} />} meanwhile={whileOff} />
         {repoProblems.map((r) => (
           <Callout key={r.repo} variant="warning" title={readinessLine(r.code, repoName(r.repo, org), r.tool).replace(/\.$/, "")} testId="repo-fix">
             <p className="text-fg-secondary">Other repos still run here. {repoName(r.repo, org)} runs in CoderHelm&rsquo;s cloud until it&rsquo;s fixed.</p>
@@ -416,7 +424,7 @@ function ControlCentre({ me, onChanged, onRemove, onAdd }: { me: Me; name: strin
                 ))}
               </ul>
             ) : (
-              <p className="px-4 py-4 text-sm text-fg-muted">Nothing running. The next ticket given to CoderHelm for you starts here.</p>
+              <p className="px-4 py-4 text-sm text-fg-muted" data-testid="machine-now-empty">{whileOff ? `Nothing running. ${whileOff}` : "Nothing running. The next ticket given to CoderHelm for you starts here."}</p>
             )}
             {waitingLine.length > 0 && (
               <>
@@ -544,8 +552,8 @@ function WhenOff({ me, machine: m, saving, onSave }: { me: Me; machine: Machine;
 }
 
 /** The button that does the status's fix from here, when there is one (Resume, Link GitHub). */
-function StatusAction({ status, me, onDone }: { status: MachineStatus; me: Me; onDone: () => void }) {
-  if (status.state === "paused" && !me.team.paused) return <PauseButton me={me} onDone={onDone} />;
+function StatusAction({ status, me }: { status: MachineStatus; me: Me }) {
+  // Resume stays the header's one button.
   if (status.state === "not_ready" && !me.github_linked) return <a href={githubLinkHref(apiBase())} className={buttonClass("secondary", "sm")}>Link GitHub</a>;
   return null;
 }

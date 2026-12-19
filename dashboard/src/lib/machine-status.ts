@@ -96,6 +96,28 @@ export function runsTickets(s: Pick<MachineStatus, "state">): boolean {
   return s.state === "ready" || s.state === "couldnt_check";
 }
 
+/**
+ * Where tickets go while the machine doesn't take them, in one line (the
+ * router's own order: an online machine with a problem sends them to the
+ * cloud at once; an offline one waits by the person's choice for it, else
+ * the team's). Null when tickets run here.
+ */
+export function meanwhile(s: Pick<MachineStatus, "state" | "short">, offlineChoice: "cloud_now" | "wait_then_cloud" | "wait" | undefined, fallbackMinutes: number | undefined): string | null {
+  const w = s.short.startsWith("Your Mac") ? "Mac" : "machine";
+  switch (s.state) {
+    case "paused": return "New tickets run in CoderHelm's cloud while it's paused.";
+    case "off": return "New tickets run in CoderHelm's cloud while runs here are off.";
+    case "not_ready": return "Tickets run in CoderHelm's cloud until it's fixed.";
+    case "offline": {
+      if (offlineChoice === "cloud_now") return "Tickets run in CoderHelm's cloud right away.";
+      if (offlineChoice === "wait") return `Tickets wait for this ${w} until it's back.`;
+      const n = fallbackMinutes ?? 10;
+      return `Tickets wait for this ${w}, then run in CoderHelm's cloud after ${n} minute${n === 1 ? "" : "s"}.`;
+    }
+    default: return null;
+  }
+}
+
 /** One line per readiness reason (the same as readinessLine in lib/local-runs.ts, kept here so Node reads it). */
 function reasonFor(code: Readiness | undefined, w: string): string {
   switch (code) {

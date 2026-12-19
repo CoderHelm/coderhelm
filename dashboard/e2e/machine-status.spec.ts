@@ -61,11 +61,44 @@ test("an older server, offline: wake the Mac, never coderhelm resume", async ({ 
   await expect(page.getByText("coderhelm resume")).toHaveCount(0);
 });
 
-test("paused: Resume is right on the status", async ({ page }) => {
-  await mockLocal(page, { me: me({ machines: [machine({ state: "paused", running: [] })], queue: [] }) });
+test("paused: one Resume, the command without a Fix label, and Now says where tickets go", async ({ page }) => {
+  await mockLocal(page, { me: me({ machines: [machine({ state: "paused", running: [] })], queue: [], recent: [], stats: { runs_30d: 3, merged_30d: 2, first_try: 2 } }) });
   await page.goto("/machine");
-  await expect(page.getByTestId("machine-status")).toHaveAttribute("data-state", "paused");
-  await expect(page.getByTestId("machine-status").getByRole("button", { name: "Resume" })).toBeVisible();
+  const st = page.getByTestId("machine-status");
+  await expect(st).toHaveAttribute("data-state", "paused");
+  await expect(page.getByRole("button", { name: "Resume" })).toHaveCount(1);
+  await expect(st.getByTestId("machine-status-fix")).toHaveCount(0);
+  await expect(st.getByTestId("machine-status-meanwhile")).toHaveCount(0);
+  await expect(st.getByTestId("machine-status-command")).toContainText("coderhelm resume");
+  await expect(page.getByTestId("machine-now-empty")).toHaveText("Nothing running. New tickets run in CoderHelm's cloud while it's paused.");
+});
+
+test("offline: the status and Now say tickets wait for the Mac, by its own choice; no Pause", async ({ page }) => {
+  const base = me();
+  await mockLocal(page, { me: me({ machines: [machine({ state: "offline", last_seen: iso(60 * 48), running: [] })], settings: { ...(base.settings as object), machine_offline: { dev_mac: "wait_then_cloud" } }, team: { policy_on: true, paused: false, fallback_minutes: 15 }, queue: [], recent: [], stats: { runs_30d: 3, merged_30d: 2, first_try: 2 } }) });
+  await page.goto("/machine");
+  const words = "Tickets wait for this Mac, then run in CoderHelm's cloud after 15 minutes.";
+  await expect(page.getByTestId("machine-status-meanwhile")).toHaveText(words);
+  await expect(page.getByTestId("machine-now-empty")).toHaveText(`Nothing running. ${words}`);
+  await expect(page.getByTestId("machine-pause")).toHaveCount(0);
+});
+
+test("not ready and off: each says where tickets go meanwhile", async ({ page }) => {
+  await mockLocal(page, { me: me({ machines: [machine({ verdict: NOT_READY, running: [] })], verdict: NOT_READY, queue: [], recent: [], stats: { runs_30d: 3, merged_30d: 2, first_try: 2 } }) });
+  await page.goto("/machine");
+  await expect(page.getByTestId("machine-status-meanwhile")).toHaveText("Tickets run in CoderHelm's cloud until it's fixed.");
+  const base = me();
+  await mockLocal(page, { me: me({ machines: [machine({ running: [] })], settings: { ...(base.settings as object), on: false }, queue: [], recent: [], stats: { runs_30d: 3, merged_30d: 2, first_try: 2 } }) });
+  await page.goto("/machine");
+  await expect(page.getByTestId("machine-status-meanwhile")).toHaveText("New tickets run in CoderHelm's cloud while runs here are off.");
+  await expect(page.getByTestId("machine-now-empty")).toHaveText("Nothing running. New tickets run in CoderHelm's cloud while runs here are off.");
+  await expect(page.getByTestId("machine-pause")).toHaveCount(0);
+});
+
+test("the repos card never says curl is never allowed while the team allows a curl", async ({ page }) => {
+  await mockLocal(page, { me: me({ machines: [machine({ running: [] })], queue: [] }) });
+  await page.goto("/machine");
+  await expect(page.getByText(/Never allowed:/)).toContainText("curl to any host not allowed above");
 });
 
 test("the menu's Your Mac comes from the bell's inbox on any page, before Your machine was ever opened", async ({ page }) => {

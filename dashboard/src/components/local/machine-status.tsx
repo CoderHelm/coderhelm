@@ -35,7 +35,9 @@ function icon(s: MachineStatus): ReactNode {
 }
 
 /** The large status at the top of Your machine: what, why, and the one fix. */
-export function MachineStatusCard({ status: s, action }: { status: MachineStatus; /** A button that does the fix here (Resume, Link GitHub). */ action?: ReactNode }) {
+export function MachineStatusCard({ status: s, action, meanwhile }: { status: MachineStatus; /** A button that does the fix here (Link GitHub). */ action?: ReactNode; /** Where tickets go meanwhile (lib/machine-status.ts `meanwhile`). */ meanwhile?: string | null }) {
+  // Paused is the person's own choice, not a problem: its command, with no "Fix:".
+  const fixWord = s.state === "paused" ? null : s.fix;
   return (
     <section
       aria-label="Does this machine run your tickets"
@@ -50,11 +52,13 @@ export function MachineStatusCard({ status: s, action }: { status: MachineStatus
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="text-lg font-semibold text-fg-strong [overflow-wrap:anywhere]" data-testid="machine-status-headline">{s.headline}</p>
         {/* The headline often says the reason already ("Not running tickets: <reason>."): never twice. */}
+        {/* Paused says where tickets go in its headline already. */}
+        {meanwhile && s.state !== "paused" && !said(s.headline, meanwhile) && <p className="text-sm text-fg" data-testid="machine-status-meanwhile">{meanwhile}</p>}
         {s.reason && !said(s.headline, s.reason) && <p className="text-sm text-fg-secondary" data-testid="machine-status-reason">{s.reason}</p>}
-        {s.fix && (
+        {fixWord && (
           <p className="text-sm text-fg" data-testid="machine-status-fix">
             <span className="font-medium">Fix: </span>
-            {s.fix}
+            {fixWord}
           </p>
         )}
         {(s.fix_command || action) && (
