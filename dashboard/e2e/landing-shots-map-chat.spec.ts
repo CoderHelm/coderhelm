@@ -222,6 +222,8 @@ test("app map: the system board for acme/web and acme/api", async ({ page }) => 
   await page.getByRole("button", { name: "Full screen" }).click();
   await page.waitForTimeout(1500);
   await capture(page, "app-map");
+  // With LANDING_PHONE set, capture() took the phone picture and nothing else is written.
+  if (process.env.LANDING_PHONE) return;
   // The map draws in its own frame with its own colors: the light picture
   // takes the viewer's own light theme too, over the page capture() mirrored.
   await frame.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));

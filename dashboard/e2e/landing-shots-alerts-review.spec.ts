@@ -192,7 +192,7 @@ test("alert: a checkout 5xx spike, its cause, and the fix PR waiting for approva
   // The home page's picture: the incident's read and its findings alone,
   // with the page's own padding, so no filter row is cut at its top.
   const findings = page.locator('[data-testid^="finding-"]');
-  await captureArea(page, "alert-card", panel, await topOf(panel), await bottomOf(findings.last()), 12);
+  if (!process.env.LANDING_PHONE) await captureArea(page, "alert-card", panel, await topOf(panel), await bottomOf(findings.last()), 12);
 });
 
 // ── Code review: the reviewer on the team's pull requests ───────────────
