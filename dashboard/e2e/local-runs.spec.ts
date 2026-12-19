@@ -180,19 +180,27 @@ test("populated: Now changes tickets at the same time in place, up to 3", async 
   await expect(page.getByTestId("add-machine")).toBeVisible();
 });
 
-test("control centre: when the laptop is off is a choice, the default first, changed in place", async ({ page }) => {
-  const db = await mockLocal(page);
+test("control centre: when the laptop can't take work is a choice, waiting the default, changed in place", async ({ page }) => {
+  // A team that never chose: the server leaves fallback_minutes out (wait).
+  const db = await mockLocal(page, { me: me({ team: { policy_on: true, paused: false } }) });
   await page.goto("/machine");
   const off = page.getByTestId("machine-when-off");
-  await expect(off).toContainText("When this Mac is asleep or off");
-  const select = off.getByRole("combobox", { name: "When this Mac is asleep or off" });
-  await expect(select).toContainText("Cloud after 10 minutes");
-  await expect(off).toContainText("The default: it waits 10 minutes");
+  await expect(off).toContainText("When this Mac is asleep, off, busy or not ready");
+  const select = off.getByRole("combobox", { name: "When this Mac is asleep, off, busy or not ready" });
+  await expect(select).toContainText("Wait for the");
+  await expect(off).toContainText("The default: work waits for this Mac");
   await pickOption(select, "cloud_now");
   await expect.poll(() => db.calls.filter((c) => c.method === "PUT" && c.path === "/api/local-runs/me/settings").map((c) => (c.body as { machine_offline?: Record<string, string> }).machine_offline?.dev_mac)).toEqual(["cloud_now"]);
   await expect(select).toContainText("Cloud right away");
   // The install page's notes say it's a choice, not a rule.
   await expect(page.getByText("has to be awake")).toHaveCount(0);
+});
+
+test("control centre: a team's saved 10 minutes is kept", async ({ page }) => {
+  await mockLocal(page);
+  await page.goto("/machine");
+  const select = page.getByTestId("machine-when-off").getByRole("combobox");
+  await expect(select).toContainText("Cloud after 10 minutes");
 });
 
 test("control centre: the machine, what runs now, the queue, recent runs and Pause", async ({ page }) => {
@@ -311,7 +319,7 @@ test("Give to CoderHelm without a machine offers Run on my machine (set up)", as
 const RUN_CASES: [string, string, string][] = [
   ["r05-running", "Running on Dana's MacBook", "Running"],
   ["r04-queued", "Next on Dana's MacBook, after the run before it", "Queued"],
-  ["r03-offline-at-assign", "Waiting for Dana's MacBook", "Waiting"],
+  ["r03-offline-at-assign", "Waiting for Dana's MacBook: asleep or off", "Waiting"],
   ["r07-needs-answer", "Claude has a question for you", "Needs you"],
   ["r09-moved-to-cloud", "Moved to CoderHelm's cloud", "Running"],
   ["r12-blocked-command", "Claude needed a command that isn't allowed here", "Stopped"],
@@ -350,10 +358,29 @@ test("run page: the live checklist has one live dot, and says the session isn't 
   await expect(page.getByText("Open in terminal")).toHaveCount(0);
 });
 
-test("run page: Run in cloud now asks the server to move it", async ({ page }) => {
+test("run page: Run in the cloud now asks the server to move it", async ({ page }) => {
   const db = await openRunState(page, "r03-offline-at-assign");
-  await page.getByTestId("local-actions").getByRole("button", { name: "Run in cloud now" }).click();
+  await page.getByTestId("local-actions").getByRole("button", { name: "Run in the cloud now" }).click();
   await expect.poll(() => db.calls.find((c) => c.path === "/api/runs/run_412/local/where")?.body).toEqual({ where: "cloud" });
+});
+
+test("run page: waiting for the machine by default says why, with Run in the cloud now and Pick another machine", async ({ page }) => {
+  await openRunState(page, "waits-default-not-ready");
+  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for Dana's MacBook: not ready: disk encryption");
+  await expect(page.getByTestId("local-outcome")).toContainText("Nothing moves to the cloud on its own");
+  await expect(page.getByText("Wait 10 min, then the cloud")).toHaveCount(0);
+  await expect(page.getByTestId("local-actions").getByRole("button", { name: "Run in the cloud now" })).toBeVisible();
+  await expect(page.getByTestId("local-actions").getByRole("link", { name: "Pick another machine" })).toHaveAttribute("href", /\/machine\/settings\/?\?id=dev_mac#which/);
+  const dir = process.env.DATA_SHOTS_DIR;
+  if (dir) {
+    for (const [w, h] of [[1440, 1000], [390, 844]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${dir}/run-waiting-not-ready-${w}.png` });
+    }
+  }
+  await openRunState(page, "waits-default-asleep");
+  await expect(page.getByTestId("local-headline")).toHaveText("Waiting for Dana's MacBook: asleep or off");
 });
 
 test("run page: ask before each start, then Start", async ({ page }) => {

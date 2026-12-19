@@ -2,7 +2,7 @@
 
 // Settings, Local runs, "People's own setup": whether people may let runs
 // use parts of their own Claude setup, which kinds, and which
-// company-network hosts. Off until an admin turns it on. People's own MCP
+// company-network hosts. On unless an admin turns it off. People's own MCP
 // servers have their own block ("People's own MCP servers"); hooks,
 // credentials and shell profiles are never offered.
 
@@ -12,6 +12,8 @@ import { Ico } from "@/components/local/parts";
 import { SettingsRow, SettingsSection, Switch } from "@/components/settings";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { hostPatternOk, SETUP_POLICY_DEFAULT, type SetupKind, type SetupPolicy } from "@/lib/own-setup";
+import { OffMark } from "@/components/local/off-mark";
+import { offRecord, type TurnedOff } from "@/lib/local-runs";
 
 const KINDS: { value: SetupKind; label: string }[] = [
   { value: "skills", label: "Skills" },
@@ -21,7 +23,7 @@ const KINDS: { value: SetupKind; label: string }[] = [
   { value: "memory", label: "Auto memory, read only" },
 ];
 
-export function OwnSetupAdmin({ value, edit, dirty, onChange }: { value: SetupPolicy | undefined; edit: boolean; dirty: boolean; onChange: (v: SetupPolicy) => void }) {
+export function OwnSetupAdmin({ value, edit, dirty, onChange, turnedOff }: { value: SetupPolicy | undefined; edit: boolean; dirty: boolean; onChange: (v: SetupPolicy) => void; turnedOff?: TurnedOff[] }) {
   const p = { ...SETUP_POLICY_DEFAULT, ...(value ?? {}) };
   return (
     <SettingsSection id="own-setup" title="People's own setup">
@@ -31,6 +33,7 @@ export function OwnSetupAdmin({ value, edit, dirty, onChange }: { value: SetupPo
         help="Skills, helper agents and their CLAUDE.md, picked per repo. Their MCP servers have their own switch above. Hooks, credentials and shell profiles never."
         unsaved={dirty}
         testId="admin-own-setup"
+        marks={<OffMark off={offRecord(turnedOff, "own_setup", p.on)} testId="admin-own-setup-off" />}
         control={(ids) => <Switch id={ids.inputId} labelledBy={ids.labelId} describedBy={ids.helpId} checked={p.on} disabled={!edit} onChange={(v) => onChange({ ...p, on: v })} />}
       >
         {p.on ? (

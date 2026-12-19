@@ -49,7 +49,7 @@ const DEFAULT: LocalRunsPolicy = {
   repos: [],
   people: [],
   roles: [],
-  fallback: "wait_then_cloud",
+  fallback: "wait",
   fallback_minutes: 10,
   max_hold_hours: 16,
   fix_rounds: "local_ok",
@@ -337,13 +337,13 @@ function LocalRunsSettings() {
 
         <Radios
           id="fallback"
-          title="When the machine is offline"
+          title="When the machine is asleep, off, busy or not ready"
           value={p.fallback}
           onChange={(v) => edit && form.set("fallback", v)}
           options={[
-            { value: "wait_then_cloud", label: `Wait ${p.fallback_minutes} minutes, then the cloud`, help: "Recommended. A laptop that naps doesn't hold a ticket for long." },
+            { value: "wait", label: "Wait for the machine", help: `The default. Work waits for the person's machine, at most ${p.max_hold_hours} hours, then the cloud. The run page says why it waits, with Run in the cloud now and Pick another machine. Each person can choose otherwise for their own machine.` },
+            { value: "wait_then_cloud", label: `Wait ${p.fallback_minutes} minutes, then the cloud` },
             { value: "cloud_now", label: "Cloud at once" },
-            { value: "wait", label: "Wait for the machine", help: `For at most ${p.max_hold_hours} hours, then the cloud.` },
           ]}
         />
         <SettingsSection id="waits" title="How long">
@@ -427,7 +427,7 @@ function LocalRunsSettings() {
             dirty={form.isDirty("ci_reproduce")}
             onChange={(v) => form.set("ci_reproduce", v)}
           />
-          <JobContainerRow value={p.services} edit={edit} dirty={form.isDirty("services")} onChange={(v) => form.set("services", v)} />
+          <JobContainerRow value={p.services} turnedOff={p.turned_off} edit={edit} dirty={form.isDirty("services")} onChange={(v) => form.set("services", v)} />
         </SettingsSection>
 
         <SettingsSection id="send-back" title="What machines send back" description="Test results and CI reproductions, as notes for people. CI on the pull request still decides.">
@@ -464,9 +464,9 @@ function LocalRunsSettings() {
           {edit && <AddCommand onAdd={(c) => form.set("allowable_commands", [...(p.allowable_commands ?? []), c])} />}
         </SettingsSection>
 
-        <LocalServicesSection value={p.services} edit={edit} dirty={form.isDirty("services")} onChange={(v) => form.set("services", v)} />
+        <LocalServicesSection value={p.services} turnedOff={p.turned_off} edit={edit} dirty={form.isDirty("services")} onChange={(v) => form.set("services", v)} />
 
-        <LocalDataSection value={p.data} edit={edit} dirty={form.isDirty("data")} onChange={(v) => form.set("data", v)} />
+        <LocalDataSection value={p.data} turnedOff={p.turned_off} edit={edit} dirty={form.isDirty("data")} onChange={(v) => form.set("data", v)} />
 
         <SettingsSection
           id="own-mcp"
@@ -499,7 +499,7 @@ function LocalRunsSettings() {
           )}
         </SettingsSection>
 
-        <OwnSetupAdmin value={p.own_setup} edit={edit} dirty={form.isDirty("own_setup")} onChange={(v) => form.set("own_setup", v)} />
+        <OwnSetupAdmin value={p.own_setup} turnedOff={p.turned_off} edit={edit} dirty={form.isDirty("own_setup")} onChange={(v) => form.set("own_setup", v)} />
 
         <Radios
           id="isolation"

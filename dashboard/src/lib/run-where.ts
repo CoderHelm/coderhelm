@@ -49,15 +49,16 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   else if (p.waits) line = `Waiting for ${p.machine_name || theirs}`;
   else line = `Running on ${p.machine_name || theirs}`;
 
-  const waitTail = p.wait_minutes ? `; it waits up to ${p.wait_minutes} minutes, then CoderHelm's cloud` : "; it waits for it, then CoderHelm's cloud";
+  const waitTail = p.wait_minutes ? `; it waits up to ${p.wait_minutes} minutes, then CoderHelm's cloud` : "; it waits for it. Run in the cloud now, or pick another machine";
   const not = (s: string) => (place === "local" && p.waits && !opts.done ? `${s}${waitTail}` : s);
   const REASON: Record<WhereWhy, string | null> = {
     machine_ready: p.mine ? null : `The ticket is assigned to ${first}`,
     machine_offline: not(`${cap(theirs)} is offline`),
     machine_busy: not(`${cap(theirs)} is busy with another ticket`),
     machine_paused: not(`${cap(theirs)} is paused`),
-    machine_not_ready: p.mine && opts.ownReason ? `${cap(theirs)} isn't ready: ${opts.ownReason.replace(/\.$/, "")}` : `${cap(theirs)} reported a problem`,
+    machine_not_ready: not(p.mine && opts.ownReason ? `${cap(theirs)} isn't ready: ${opts.ownReason.replace(/\.$/, "")}` : `${cap(theirs)} isn't ready`),
     not_set_up: `${cap(theirs)} isn't set up`,
+    machine_gone: `${cap(theirs)} hasn't been heard from in a week, so nothing waits for it`,
     switched_off: p.mine ? `"Run my tickets on my machine" is off` : `${first} runs their tickets in the cloud`,
     repo_not_picked: `This repo isn't picked on ${theirs}`,
     not_assigned: "The ticket isn't assigned to you",

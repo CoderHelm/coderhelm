@@ -67,7 +67,7 @@ test("the run page says the viewer's own reason, not 'reported a problem', with 
   assert.equal(w.reason, "Your Mac isn't ready: Your team requires disk encryption, and this Mac's disk isn't encrypted");
   assert.deepEqual(w.fix, { label: "See the fix", href: "/machine" });
   // Someone else's machine: no private reason.
-  assert.equal(whereWords({ ...p, mine: false }).reason, "Dana's Mac reported a problem");
+  assert.equal(whereWords({ ...p, mine: false }).reason, "Dana's Mac isn't ready");
 });
 
 test("the inbox's verdict alone: Mac or machine from its words, and couldn't check still runs tickets", () => {

@@ -19,7 +19,7 @@ export const TEAMMATE_ITEMS = {
   ask: "Ask me each time",
   auto: "Accepted automatically",
   /** What "ask" means, so nobody reads it as "nothing runs". */
-  askHelp: "Items others give you run in CoderHelm's cloud until you accept; then they can run on your machine.",
+  askHelp: "Items others give you never run on your machine until you accept them.",
   autoHelp: "Items others give you are accepted without asking, and can run on your machine. Your settings here still decide where and when.",
 } as const;
 
@@ -41,7 +41,7 @@ export function Choice<T extends string>({ label, help, value, options, onChange
  * ("Mac", "machine"); `onSave` saves the change with its name for the toast.
  */
 export function RunChoices({ settings: s, verb, saving, onSave, extra }: { settings: PersonSettings; verb: string; saving?: boolean; onSave: (patch: Patch, what: string) => void; /** More rows at the end, such as what happens while this machine is off. */ extra?: ReactNode }) {
-  const teammates = s.accept_voyage_items ? "auto" : "ask";
+  const teammates = (s.accept_voyage_items ?? true) ? "auto" : "ask";
   // Notifications on this machine: on when any moment goes to the desktop app.
   const [desktop, setDesktop] = useState<boolean | null>(null);
   useEffect(() => {
