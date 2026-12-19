@@ -245,7 +245,7 @@ test.describe("new voyage: the ways in", () => {
     await expect(page).toHaveURL(/\/voyages\/new\/?\?id=v_new/);
     expect(sent(db, "/api/voyages/v_new/sources/upload").map((c) => (c.body as { name: string }).name)).toEqual(["saved-addresses-spec.md", "checkout-research-nov.pdf"]);
     expect(sent(db, "/api/voyages/v_new/sources/up_saved-addresses-spec.md/uploaded").length).toBe(1);
-    await page.getByPlaceholder(/^Paste a /).fill("https://docs.example.com/checkout-design");
+    await page.getByPlaceholder(/link$/).fill("https://docs.example.com/checkout-design");
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByTestId("source-row")).toHaveCount(3);
     expect(sent(db, "/api/voyages/v_new/sources")[0].body).toEqual({ url: "https://docs.example.com/checkout-design" });
