@@ -226,7 +226,7 @@ test("PW-34: tax before paying where it's collected: the button total is the sum
 
 test("PW-35: no tax where it isn't collected: $99.00", async ({ page }) => {
   await openCheckout(page);
-  await fillAddress(page, { line1: "1 Harbor Way", city: "Austin", state: "Texas", zip: "73301" });
+  await fillAddress(page, { line1: "1 Fernway Lane", city: "Austin", state: "Texas", zip: "73301" });
   await typeCard(page);
   await expect(page.getByTestId("summary-tax").last()).toContainText("$0.00");
   await expect(payButton(page)).toHaveText("Pay $99.00 and upgrade");

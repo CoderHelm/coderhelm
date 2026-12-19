@@ -21,7 +21,7 @@ const built = (over: Card = {}): Card => ({
   last_failed: false,
   note: "",
   repos: 4,
-  coverage: { screens: { "harbor-mobile": 3, web: 1 }, outside_services: 4, cloud_links: 2, repos: 4, journeys: 1 },
+  coverage: { screens: { "fernway-mobile": 3, web: 1 }, outside_services: 4, cloud_links: 2, repos: 4, journeys: 1 },
   href: "/app-map",
   can_rebuild: true,
   embedded: false,
@@ -89,7 +89,7 @@ test("the App map card shows its state, coverage and link, and admins build it a
   await expect(page.getByTestId("app-map-source-built")).toHaveCount(0);
   await expect(page.getByTestId("app-map-source-explain")).toHaveText(EXPLAIN);
   const cov = page.getByTestId("app-map-source-coverage");
-  await expect(cov).toContainText("3 screens in harbor-mobile, 1 screen in web");
+  await expect(cov).toContainText("3 screens in fernway-mobile, 1 screen in web");
   await expect(cov).toContainText("Outside services4");
   await expect(cov).toContainText("Cloud links2");
   await expect(cov).toContainText("Repositories4");
