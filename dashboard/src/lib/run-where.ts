@@ -63,6 +63,8 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
     not_assigned: "The ticket isn't assigned to you",
     jira_not_linked: p.viewer_jira_unlinked ? "Your Jira account isn't linked yet" : "The assignee's Jira account isn't linked yet",
     jira_link_unconfirmed: p.viewer_jira_unlinked ? "Your Jira link isn't confirmed" : "The assignee's Jira link isn't confirmed",
+    jira_link_contested: "Two people claim this Jira account",
+    jira_name_mismatch: "Jira name doesn't match the person who confirmed this account",
     github_not_linked: `${cap(their)} GitHub account isn't linked`,
     no_repo_access: `${cap(their)} GitHub access can't read this repo`,
     team_cloud_repo: "Your team runs this repo in the cloud",
@@ -83,6 +85,8 @@ export function whereWords(p: Placement, opts: { done?: boolean; viewerOnMac?: b
   if (p.why === "jira_not_linked" && p.viewer_jira_unlinked) fix = { label: "Connect", href: "/foryou" };
   // The Jira code flow lives on For you: confirming there routes this run if it still plans.
   else if (p.why === "jira_link_unconfirmed" && p.viewer_jira_unlinked) fix = { label: "Confirm", href: "/foryou", button: true };
+  // Somebody's link names the account but doesn't settle it: the code from a Jira issue does.
+  else if (p.why === "jira_link_contested" || p.why === "jira_name_mismatch") fix = { label: "Confirm it's me", href: "/foryou?jira=code", button: true };
   else if (p.mine && p.why === "not_set_up") fix = { label: "Set it up", href: "/machine" };
   else if (p.mine && (p.why === "switched_off" || p.why === "repo_not_picked")) fix = { label: "Open settings", href: "/machine/settings" };
 

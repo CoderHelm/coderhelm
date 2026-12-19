@@ -7,6 +7,11 @@
 // comes from the voyage's state: describing, reading, the breakdown review
 // (`&tab=order|coverage`), and Create (`&step=create`). A voyage past
 // Create opens on its own page.
+//
+// Describe it keeps one frame for all three ways (the same width, header,
+// steps and tabs, a main card of one minimum height and a side rail), so
+// switching ways, typing or pressing the primary button moves nothing
+// (e2e/voyages-new.spec.ts measures it).
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,6 +21,7 @@ import { Page, PageHeader } from "@/components/page";
 import { Skeleton } from "@/components/skeleton";
 import { Tabs } from "@/components/tabs";
 import { buttonClass } from "@/components/ui";
+import { draftWay, wayOf, type Way } from "@/lib/new-voyage";
 import { voyagesApi, type Voyage, type VoyageTemplate } from "@/lib/voyages";
 import { Breakdown, type BreakdownTab } from "../breakdown/breakdown";
 import { HealthPill } from "../parts";
@@ -25,15 +31,11 @@ import { FromEpic } from "./from-epic";
 import { SpecForm, TicketsForm } from "./describe";
 import { IdeaFlow } from "./idea";
 import { Reading } from "./reading";
-import { Steps, problemText } from "./shared";
+import { Steps, WayFrame, problemText } from "./shared";
 import { TemplateShape } from "./template-shape";
 
-type Way = "idea" | "spec" | "tickets";
-const LEADS: Record<Way, string> = {
-  idea: "Start from a sentence, rough notes or what was said on a call. CoderHelm reads your code first, then asks only what it can’t find out.",
-  spec: "Give CoderHelm what you have. It reads everything together with your code before proposing anything.",
-  tickets: "Start from a Jira epic or tickets, or GitHub issues. They are linked, not copied, and their links become the order.",
-};
+/** The same lead for every way in, so the header never changes height when the way does. */
+const LEAD = "Work bigger than one pull request, broken into milestones and items that run in order.";
 
 export default function NewVoyagePage() {
   return (
@@ -43,23 +45,31 @@ export default function NewVoyagePage() {
   );
 }
 
+/** The page's frame while it loads: the header, steps, tabs and both cards where they will be. */
 function Loading() {
   return (
     <Page>
-      <PageHeader title="New voyage" />
-      <div className="mt-6 space-y-3" aria-busy="true">
-        <Skeleton className="h-6 w-80" />
-        <Skeleton className="h-72 w-full" />
+      <PageHeader title="New voyage" crumb={false} lead={LEAD} />
+      <div className="mt-6" aria-busy="true" data-testid="new-voyage-loading">
+        <Skeleton className="h-5 w-96 max-w-full" />
+        <Skeleton className="mt-6 h-10 w-full" />
+        <div className="mt-6">
+          <FrameSkeleton />
+        </div>
       </div>
     </Page>
   );
+}
+
+function FrameSkeleton() {
+  return <WayFrame main={<Skeleton className="h-full min-h-96 w-full" />} rail={<Skeleton className="h-48 w-full" />} />;
 }
 
 function NewVoyage() {
   const params = useSearchParams();
   const router = useRouter();
   const id = params.get("id");
-  const way = (["idea", "spec", "tickets"].includes(params.get("way") ?? "") ? params.get("way") : "idea") as Way;
+  const way = wayOf(params.get("way"));
   const tab = (["order", "coverage"].includes(params.get("tab") ?? "") ? params.get("tab") : "outline") as BreakdownTab;
   const step = params.get("step");
   const template = params.get("template");
@@ -142,8 +152,7 @@ function NewVoyage() {
 
   // ── Describe it ───────────────────────────────────────────────────
   if (!voyage || voyage.state === "describing") {
-    const draftWay: Way = voyage ? ((voyage.sources ?? []).some((s) => s.kind === "idea") || (voyage.turns ?? []).length ? "idea" : (voyage.sources ?? []).some((s) => s.kind === "jira" || s.kind === "github") ? "tickets" : "spec") : way;
-    const shown = voyage ? draftWay : way;
+    const shown: Way = voyage ? draftWay(voyage) : way;
     // The template goes along to the idea and the spec, not to tickets (their own links are the order).
     const withTemplate = template && !voyage && tpl ? `&template=${encodeURIComponent(template)}` : "";
     const wayTabs = (
@@ -159,8 +168,8 @@ function NewVoyage() {
       />
     );
     return (
-      <Page narrow={shown !== "idea"} testId="new-voyage">
-        <PageHeader title="New voyage" crumb={false} lead={LEADS[shown]} />
+      <Page testId="new-voyage">
+        <PageHeader title="New voyage" crumb={false} lead={LEAD} />
         <div className="mt-6">
           <Steps at={1} />
         </div>
@@ -177,8 +186,17 @@ function NewVoyage() {
             <TemplateShape template={tpl} leave={voyage ? undefined : `/voyages/new?way=${shown}`} />
           </div>
         )}
-        {templateLoading && <Skeleton className="mt-6 h-72 w-full" />}
-        {!unknownTemplate && !templateLoading && shown === "idea" && <IdeaFlow voyage={voyage} template={voyage ? null : tpl} onChange={(v) => (voyage ? setVoyage(v) : adopt(v))} onRead={(v) => adopt(v)} />}
+        {templateLoading && (
+          <div className="mt-6 space-y-6" aria-busy="true" data-testid="template-loading">
+            <Skeleton className="h-40 w-full" />
+            <FrameSkeleton />
+          </div>
+        )}
+        {!unknownTemplate && !templateLoading && shown === "idea" && (
+          <div className="mt-6">
+            <IdeaFlow voyage={voyage} template={voyage ? null : tpl} onChange={(v) => (voyage ? setVoyage(v) : adopt(v))} onRead={(v) => adopt(v)} />
+          </div>
+        )}
         {!unknownTemplate && !templateLoading && shown === "spec" && (
           <div className="mt-6">
             <SpecForm key={tpl?.id ?? "none"} draft={voyage} template={voyage ? null : tpl} onDraft={(v) => adopt(v, "&way=spec")} onRead={(v) => adopt(v)} />

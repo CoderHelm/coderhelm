@@ -638,3 +638,81 @@ test("a large PR's file table starts folded, and nothing scrolls sideways on a p
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+function readingOrderOverview(): Record<string, unknown> {
+  return {
+    summary: "Moves the cart total into a pricing module and adds tax to it.",
+    changes: ["Adds tax to the cart total", "Moves the total into `pricing`"],
+    files: [
+      { path: "src/cart/cart.test.ts", description: "Covers tax on a mixed cart" },
+      { path: "src/cart/cart.ts", description: "Calls `cartTotal` from its new place" },
+      { path: "src/pricing/total.ts", description: "The total, moved here, now adds tax" },
+      { path: "src/pricing/tax.ts", description: "New: the tax rate per region" },
+      { path: "README.md", description: "Mentions the pricing module" },
+    ],
+    files_total: 5,
+    groups: [
+      { title: "Pricing", why: "The change itself: the total adds tax.", files: ["src/pricing/total.ts", "src/pricing/tax.ts"] },
+      { title: "Callers", why: "The cart reads the total from its new place.", files: ["src/cart/cart.ts"] },
+      { title: "Tests", why: "", files: ["src/cart/cart.test.ts", "src/pricing/total.ts"] },
+      { title: "Other changes", why: "", files: ["README.md"] },
+    ],
+    moves: [{ from: "src/cart/cart.ts", to: "src/pricing/total.ts", lines: 24 }],
+  };
+}
+
+test("the overview lists the files in reading order and names moved code", async ({ page }) => {
+  const errors = watchConsole(page);
+  await mockApi(page, { sessions: [session({ status: "done", in_flight: false, finished_at: iso(5), verdict: "APPROVE", findings: 0, overview: readingOrderOverview() })] });
+  await page.goto(`/reviewer/session?id=${ID}`);
+  const card = page.getByTestId("session-overview");
+  await card.getByRole("heading", { name: "What the pull request changes" }).click();
+  await expect(card.getByRole("heading", { name: "Read in this order" })).toBeVisible();
+  await expect(card).toContainText("5 changed files, in 4 groups");
+  const groups = page.getByTestId("overview-groups").locator(":scope > li");
+  await expect(groups).toHaveCount(4);
+  await expect(groups.nth(0)).toContainText("Pricing");
+  await expect(groups.nth(0)).toContainText("The change itself: the total adds tax.");
+  // Each group's files, in the group's order, each with its line.
+  const first = card.getByRole("table", { name: "Pricing" });
+  // The group's title stands in for a header row.
+  await expect(first.getByRole("columnheader")).toHaveCount(0);
+  await expect(first.getByRole("row").nth(0)).toContainText("src/pricing/total.ts");
+  await expect(first.getByRole("row").nth(0)).toContainText("The total, moved here, now adds tax");
+  await expect(first.getByRole("row").nth(1)).toContainText("src/pricing/tax.ts");
+  // A file named in two groups shows once, in the first.
+  await expect(card.getByRole("table", { name: "Tests" }).getByRole("row")).toHaveCount(1);
+  // The groups' columns line up down the page.
+  const left = async (name: string) => (await card.getByRole("table", { name }).getByRole("row").first().getByRole("cell").nth(1).boundingBox())!.x;
+  expect(Math.abs((await left("Pricing")) - (await left("Other changes")))).toBeLessThanOrEqual(1);
+  await expect(card.getByRole("table", { name: "Reviewed changes" })).toHaveCount(0);
+  // Code moved unchanged is named, so a reader knows those lines were already there.
+  await expect(card.getByRole("heading", { name: "Moved without changes" })).toBeVisible();
+  const move = page.getByTestId("overview-moves").getByRole("listitem");
+  await expect(move).toHaveCount(1);
+  for (const part of ["24 lines", "from", "src/cart/cart.ts", "to", "src/pricing/total.ts"]) await expect(move).toContainText(part);
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    if (process.env.SHOTS_DIR) await card.screenshot({ path: `${process.env.SHOTS_DIR}/reading-order-${width}.png` });
+  }
+  expect(errors).toEqual([]);
+});
+
+test("a large PR's reading order starts folded", async ({ page }) => {
+  const big = overview(20);
+  big.groups = [
+    { title: "Limits", why: "The counter", files: ["src/auth/limits.ts"] },
+    { title: "The rest", why: "", files: Array.from({ length: 19 }, (_, i) => `src/auth/file-${i + 1}.ts`) },
+  ];
+  await mockApi(page, { sessions: [session({ status: "done", in_flight: false, finished_at: iso(5), verdict: "APPROVE", overview: big })] });
+  await page.goto(`/reviewer/session?id=${ID}`);
+  const card = page.getByTestId("session-overview");
+  await card.getByRole("heading", { name: "What the pull request changes" }).click();
+  await expect(page.getByTestId("overview-groups")).toBeHidden();
+  await card.getByText("Show the files in reading order").click();
+  await expect(page.getByTestId("overview-groups").locator(":scope > li")).toHaveCount(2);
+  await expect(card.getByRole("table", { name: "The rest" }).getByRole("row")).toHaveCount(19);
+});

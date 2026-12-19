@@ -643,6 +643,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ answers }),
     }),
+  /** Tell a run what to do differently (`POST /api/runs/:id/messages`). */
+  messageRun: (id: string, text: string) =>
+    request<RunSaid>(`/api/runs/${encodeURIComponent(id)}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ text, source: "page" }),
+    }),
   resetRun: (id: string) =>
     request<{ status: string }>(`/api/runs/${id}/reset`, { method: "POST" }),
   reReviewRun: (id: string) =>
@@ -3229,6 +3235,22 @@ export interface OverviewFile {
   description: string;
 }
 
+/** One group of the overview's reading order. */
+export interface ReviewReadingGroup {
+  title: string;
+  /** Why these files go together, or why to read them here. May be empty. */
+  why: string;
+  /** Changed files in this group; each file is in one group only. */
+  files: string[];
+}
+
+/** Code the pull request moved from one file to another unchanged. */
+export interface ReviewMovedCode {
+  from: string;
+  to: string;
+  lines: number;
+}
+
 /** The "PR Overview" a review leads with on GitHub. */
 export interface ReviewOverview {
   /** What the PR does, in one sentence. */
@@ -3237,6 +3259,10 @@ export interface ReviewOverview {
   /** One line per changed file, in the diff's order (at most 100). */
   files: OverviewFile[];
   files_total: number;
+  /** The files in the order to read them. Empty on older reviews, or when the reviewer gave none. */
+  groups?: ReviewReadingGroup[];
+  /** Code moved between files unchanged, largest first. */
+  moves?: ReviewMovedCode[];
 }
 
 export interface GateControlResult {
@@ -3826,6 +3852,17 @@ export interface AnswerRunResult {
 }
 
 /** One thing that happened on a run (`GET /api/runs/:id/activity`). */
+/** What sending a run a message did. */
+export interface RunSaid {
+  /** The run that keeps the message (this one, or the run that continued it). */
+  run_id: string;
+  /** `live`, `fix_round` or `retry`. */
+  route: string;
+  followup_run_id?: string;
+  /** What happens next, in one sentence. */
+  said: string;
+}
+
 export interface RunActivityEntry {
   /** Unique within the run and in time order; the page cursor. */
   id: string;

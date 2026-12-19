@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SITE, featureMenu, featuredPage, menuLines, navPages } from "@/content/site";
+import { SITE, featureMenu, pageBySlug } from "@/content/site";
 import { Logo } from "./Logo";
 import { MenuCloser } from "./MenuCloser";
 
@@ -10,19 +10,18 @@ import { MenuCloser } from "./MenuCloser";
 // selectable: quick repeated clicks on one count as a triple click, which
 // selects the whole <details> block, the open panel's links included.
 //
-// The desktop row: the Product menu, a few plain links and Docs on the left,
-// Sign in and Get started on the right, every item the same size with one gap.
+// The desktop row: Product, Docs, Pricing and Changelog on the left, Sign in
+// and Get started on the right, every item the same size with one gap.
 const linkClass = "whitespace-nowrap text-sm text-text-secondary transition-colors hover:text-text-primary";
 
 export default function Nav() {
-  const links = navPages();
   const groups = featureMenu();
-  const featured = featuredPage();
-  // Two columns of groups: Write and review with Control, then In production
-  // with Context.
-  const columns = [
-    [groups[0], groups[3]],
-    [groups[1], groups[2]],
+  const pricing = pageBySlug("pricing")!;
+  // The plain links after the Product menu, the same on every page and in the docs.
+  const links = [
+    { label: "Docs", href: SITE.docsUrl },
+    { label: "Pricing", href: pricing.path },
+    { label: "Changelog", href: SITE.changelogUrl },
   ];
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-surface/95">
@@ -44,47 +43,31 @@ export default function Nav() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 9l6 6 6-6" />
                 </svg>
               </summary>
-              <div className="absolute -left-4 top-full mt-4 w-[720px] rounded-xl border border-line bg-panel p-3 shadow-[0_12px_32px_-16px_rgba(24,24,27,0.25)]">
-                <Link href={featured.path} className="block rounded-lg bg-surface-raised px-4 py-3 transition-colors hover:bg-line/60">
-                  <span className="block text-sm font-medium text-text-primary">{featured.navLabel}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-text-secondary">{menuLines[featured.slug]}</span>
-                </Link>
-                <div className="mt-2 grid grid-cols-2 gap-x-6 px-4 pb-2">
-                  {columns.map((col, i) => (
-                    <div key={i}>
-                      {col.map((g) => (
-                        <div key={g.title} className="mt-4">
-                          <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{g.title}</p>
-                          <ul className="mt-2 grid gap-2.5">
-                            {g.pages.map((p) => (
-                              <li key={p.slug}>
-                                <Link href={p.path} className="group/item block">
-                                  <span className="block text-sm text-text-primary group-hover/item:text-accent-text">{p.navLabel}</span>
-                                  <span className="block text-[13px] leading-snug text-text-muted">{menuLines[p.slug]}</span>
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
+              <div className="absolute -left-4 top-full mt-4 grid w-[760px] grid-cols-3 gap-x-8 gap-y-6 rounded-xl border border-line bg-panel px-6 py-5 shadow-[0_12px_32px_-16px_rgba(24,24,27,0.25)]">
+                {groups.map((g) => (
+                  <div key={g.title}>
+                    <p className="text-[13px] font-medium text-text-muted">{g.title}</p>
+                    <ul className="mt-2 grid gap-1.5">
+                      {g.pages.map((p) => (
+                        <li key={p.slug}>
+                          <Link href={p.path} className="block py-0.5 text-sm text-text-primary hover:text-accent-text">
+                            {p.navLabel}
+                          </Link>
+                        </li>
                       ))}
-                    </div>
-                  ))}
-                </div>
+                    </ul>
+                  </div>
+                ))}
               </div>
             </details>
           </li>
-          {links.map((p) => (
-            <li key={p.slug}>
-              <Link href={p.path} className={linkClass}>
-                {p.navLabel}
-              </Link>
+          {links.map((l) => (
+            <li key={l.label}>
+              <a href={l.href} className={linkClass}>
+                {l.label}
+              </a>
             </li>
           ))}
-          <li>
-            <a href={SITE.docsUrl} className={linkClass}>
-              Docs
-            </a>
-          </li>
         </ul>
 
         <div className="ml-auto hidden items-center gap-7 lg:flex">
@@ -106,14 +89,18 @@ export default function Nav() {
             </svg>
           </summary>
           <div className="fixed inset-x-0 top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-line bg-surface px-4 pb-6 pt-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-text-muted">Product</p>
-            <Link href={featured.path} className="mt-2 block rounded-lg bg-surface-raised px-4 py-3">
-              <span className="block text-[15px] font-medium text-text-primary">{featured.navLabel}</span>
-              <span className="mt-0.5 block text-[13px] leading-snug text-text-secondary">{menuLines[featured.slug]}</span>
-            </Link>
+            <ul className="flex flex-col">
+              {links.map((l) => (
+                <li key={l.label}>
+                  <a href={l.href} className="block border-b border-line py-3 text-[15px] font-medium text-text-primary">
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
             {groups.map((g) => (
-              <div key={g.title} className="mt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{g.title}</p>
+              <div key={g.title} className="mt-5">
+                <p className="text-[13px] font-medium text-text-muted">{g.title}</p>
                 <ul className="mt-1 grid grid-cols-2 gap-x-4">
                   {g.pages.map((p) => (
                     <li key={p.slug}>
@@ -125,20 +112,6 @@ export default function Nav() {
                 </ul>
               </div>
             ))}
-            <ul className="mt-5 flex flex-col">
-              {links.map((p) => (
-                <li key={p.slug}>
-                  <Link href={p.path} className="block border-b border-line py-3 text-[15px] font-medium text-text-primary">
-                    {p.navLabel}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <a href={SITE.docsUrl} className="block border-b border-line py-3 text-[15px] font-medium text-text-primary">
-                  Docs
-                </a>
-              </li>
-            </ul>
             <div className="mt-5 grid grid-cols-2 gap-3">
               <a href={SITE.appUrl} className="rounded-md border border-line px-4 py-2.5 text-center text-sm text-text-primary">
                 Sign in
