@@ -1,20 +1,20 @@
 import { expect, test } from "@playwright/test";
 
 // Local runs are a main feature: a home section of their own, in the Product
-// menu under Build, in the phone menu and the footer, and a page of their own.
+// menu under Takes on the work, in the phone menu and the footer, and a page of their own.
 
 const PAGE = "/run-on-your-machine/";
 const DOCS = "https://docs.coderhelm.com/run-on-your-machine/";
 
 test("the home page has a section on runs on your machine, on your Claude plan, linking to its page", async ({ page }) => {
   await page.goto("/");
-  const s = page.locator("#on-your-machine");
-  await expect(s.getByRole("heading", { level: 2 })).toHaveText("Tickets coded on your machine, on your Claude plan");
+  const s = page.locator("#machine");
+  await expect(s.getByRole("heading", { level: 2 })).toHaveText("It codes on Dana's Mac, on her own Claude plan");
   await expect(s.getByRole("link")).toHaveAttribute("href", PAGE);
-  await expect(s.locator("img")).toHaveCount(1);
+  await expect(s.locator("figure")).toHaveCount(1);
 });
 
-test("the Product menu lists it under Build", async ({ page }) => {
+test("the Product menu lists it under Takes on the work", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.locator("header summary", { hasText: "Product" }).click();

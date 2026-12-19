@@ -10,18 +10,18 @@ import { MenuCloser } from "./MenuCloser";
 // selectable: quick repeated clicks on one count as a triple click, which
 // selects the whole <details> block, the open panel's links included.
 //
-// The desktop row: Product, Docs, Pricing and Changelog on the left, Sign in
-// and Get started on the right, every item the same size with one gap.
+// The desktop row: Product, Docs and Pricing on the left, Sign in and Get
+// started on the right, every item the same size with one gap. The changelog
+// is linked from the footer.
 const linkClass = "whitespace-nowrap text-sm text-text-secondary transition-colors hover:text-text-primary";
 
 export default function Nav() {
   const groups = featureMenu();
   const pricing = pageBySlug("pricing")!;
-  // The plain links after the Product menu, the same on every page and in the docs.
+  // The plain links after the Product menu, the same on every page and in the docs header.
   const links = [
     { label: "Docs", href: SITE.docsUrl },
     { label: "Pricing", href: pricing.path },
-    { label: "Changelog", href: SITE.changelogUrl },
   ];
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-surface/95">

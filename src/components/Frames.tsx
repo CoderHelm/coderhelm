@@ -9,14 +9,14 @@ import type { FrameId } from "@/content/types";
 function Window({ url, children, label }: { url: string; children: ReactNode; label: string }) {
   return (
     <div className="screen overflow-hidden rounded-xl border border-line bg-panel">
-      <div className="flex items-center gap-3 border-b border-line bg-white/[0.02] px-4 py-2.5">
+      <div className="flex items-center gap-3 border-b border-line bg-text-primary/[0.025] px-4 py-2.5">
         <div className="flex gap-1.5" aria-hidden="true">
-          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-          <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+          <span className="h-2.5 w-2.5 rounded-full bg-text-primary/15" />
+          <span className="h-2.5 w-2.5 rounded-full bg-text-primary/15" />
+          <span className="h-2.5 w-2.5 rounded-full bg-text-primary/15" />
         </div>
         <span className="truncate font-mono text-[11px] text-text-muted">{url}</span>
-        <span className="ml-auto hidden flex-none whitespace-nowrap font-mono text-[10px] uppercase tracking-wider text-text-muted sm:inline">{label}</span>
+        <span className="ml-auto hidden flex-none whitespace-nowrap font-mono text-[11px] text-text-muted sm:inline">{label}</span>
       </div>
       <div className="p-4 text-[13px] sm:p-6">{children}</div>
     </div>
@@ -29,7 +29,7 @@ function Pill({ tone, children }: { tone: "ok" | "warn" | "bad" | "info" | "mute
     warn: "border-warn/30 bg-warn/10 text-warn",
     bad: "border-bad/30 bg-bad/10 text-bad",
     info: "border-accent/40 bg-accent/10 text-accent-text",
-    muted: "border-line bg-white/[0.03] text-text-secondary",
+    muted: "border-line bg-text-primary/[0.03] text-text-secondary",
   } as const;
   return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
 }
@@ -41,7 +41,7 @@ function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "info" }) {
 
 function Bot() {
   return (
-    <span className="inline-flex h-6 w-6 flex-none items-center justify-center rounded-full bg-white text-[10px] font-bold text-black" aria-hidden="true">
+    <span className="inline-flex h-6 w-6 flex-none items-center justify-center rounded-full bg-text-primary text-[10px] font-bold text-panel" aria-hidden="true">
       {"///"}
     </span>
   );
@@ -92,7 +92,7 @@ function ReviewFrame() {
         The new start date reaches 3 callers. One still sends the old field, and the checkout test does not cover the new path.
       </p>
       <div className="mt-4 overflow-hidden rounded-lg border border-line">
-        <div className="flex items-center justify-between border-b border-line bg-white/[0.02] px-3 py-2 font-mono text-[11px] text-text-muted">
+        <div className="flex items-center justify-between border-b border-line bg-text-primary/[0.025] px-3 py-2 font-mono text-[11px] text-text-muted">
           <span>src/checkout/submit.ts</span>
           <span>line 42</span>
         </div>
@@ -133,7 +133,7 @@ function RunFrame() {
       </div>
       <ol className="mt-5 grid gap-2 sm:grid-cols-2">
         {stages.map(([name, detail, tone]) => (
-          <li key={name} className="flex gap-3 rounded-lg border border-line bg-white/[0.015] px-3 py-2.5">
+          <li key={name} className="flex gap-3 rounded-lg border border-line bg-text-primary/[0.02] px-3 py-2.5">
             <Dot tone={tone} />
             <span>
               <span className="block font-medium text-text-primary">{name}</span>
@@ -194,7 +194,7 @@ function TestsFrame() {
     <Window url="app.coderhelm.com/tests" label="Tests">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[460px] text-left">
-          <thead className="text-[11px] uppercase tracking-wider text-text-muted">
+          <thead className="text-[12px] text-text-muted">
             <tr><th className="pb-2 font-medium">Test</th><th className="pb-2 font-medium">Status</th><th className="pb-2 font-medium">Last 10 runs</th></tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -284,7 +284,7 @@ function SecFixFrame() {
         </div>
         <div className="rounded-lg border border-line p-3">
           <p className="text-text-secondary">Why we think <b className="text-text-primary">example/web</b> is affected</p>
-          <div className="mt-2 overflow-x-auto rounded-md bg-white/[0.03] px-3 py-2 font-mono text-[11px] leading-relaxed text-text-secondary">
+          <div className="mt-2 overflow-x-auto rounded-md bg-text-primary/[0.03] px-3 py-2 font-mono text-[11px] leading-relaxed text-text-secondary">
             <div className="whitespace-pre">src/server/proxy.ts:44   fetch(upstream, {"{ dispatcher: agent }"})</div>
             <div className="whitespace-pre">src/server/agent.ts:12   new Agent({"{ pipelining: 1 }"})</div>
           </div>
@@ -383,7 +383,7 @@ function SetupFrame() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-text-primary">Close stale pull requests</span>
             <Pill tone="warn">Preview</Pill>
-            <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[12px] font-medium text-black">Switch on</span>
+            <span className="ml-auto rounded-md bg-text-primary px-2 py-0.5 text-[12px] font-medium text-panel">Switch on</span>
           </div>
           <p className="mt-1 text-[12px] text-text-secondary">Would have marked 6 pull requests stale and closed 2 in the last 14 days</p>
         </div>
@@ -423,7 +423,7 @@ function KnowledgeFrame() {
         </div>
         <div className="rounded-lg border border-line p-3">
           <p className="text-text-primary">Ask this knowledge base</p>
-          <div className="mt-2 rounded-md border border-line bg-white/[0.02] px-3 py-1.5 text-text-secondary">How do we roll back a deploy?</div>
+          <div className="mt-2 rounded-md border border-line bg-text-primary/[0.025] px-3 py-1.5 text-text-secondary">How do we roll back a deploy?</div>
           <p className="mt-2 leading-relaxed text-text-secondary">
             Run the rollback job with the previous release tag, then check the health page <span className="font-mono text-[11px] text-accent-text">[1]</span>. Database changes are never rolled back on their own <span className="font-mono text-[11px] text-accent-text">[2]</span>.
           </p>
@@ -469,7 +469,7 @@ function InfraFrame() {
             </div>
             <p className="mt-1.5 text-[12px] text-text-secondary">{r.note}</p>
             {r.fix === "Runbook" && (
-              <div className="mt-2 overflow-x-auto rounded-md bg-white/[0.03] px-3 py-2 font-mono text-[11px] text-text-secondary">
+              <div className="mt-2 overflow-x-auto rounded-md bg-text-primary/[0.03] px-3 py-2 font-mono text-[11px] text-text-secondary">
                 <div className="whitespace-pre">aws rds apply-pending-maintenance-action --apply-action system-update</div>
               </div>
             )}

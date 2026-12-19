@@ -31,6 +31,8 @@ function block(b: Block): string {
     }
     case "frame":
       return `*Product view: ${b.caption}*`;
+    case "moment":
+      return `*Product view: ${b.caption}*`;
     case "shot":
       return `*Screenshot: ${b.caption}*`;
     case "actions":
