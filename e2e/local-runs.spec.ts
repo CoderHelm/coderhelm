@@ -1,52 +1,26 @@
 import { expect, test } from "@playwright/test";
 
-// Local runs are a main feature: the hero's second button opens the team section, they
-// follow the team section under the hero, the first item of the Product menu
-// with its own line, in the phone menu and the footer, and they have their own page.
+// Local runs are a main feature: a home section of their own, in the Product
+// menu under Build, in the phone menu and the footer, and a page of their own.
 
 const PAGE = "/run-on-your-machine/";
 const DOCS = "https://docs.coderhelm.com/run-on-your-machine/";
 
-test("the hero's second button opens what the team shares, and local runs follow it", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("the home page has a section on runs on your machine, on your Claude plan, linking to its page", async ({ page }) => {
   await page.goto("/");
-  const hero = page.locator("section[aria-labelledby=hero-h]");
-  const button = hero.getByRole("link", { name: "See what your team shares" });
-  await expect(button).toHaveAttribute("href", "#team");
-  // It sits beside Get started, inside the first screen.
-  const box = (await button.boundingBox())!;
-  expect(box.y + box.height).toBeLessThan(900);
-  // The team section names running work on each person's own machine.
-  await expect(page.locator("#team")).toContainText("on the assignee's own machine with their own Claude");
+  const s = page.locator("#on-your-machine");
+  await expect(s.getByRole("heading", { level: 2 })).toHaveText("Tickets coded on your machine, on your Claude plan");
+  await expect(s.getByRole("link")).toHaveAttribute("href", PAGE);
+  await expect(s.locator("img")).toHaveCount(1);
 });
 
-test("on a phone the hero button is in the first screen too", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  const button = page.locator("section[aria-labelledby=hero-h]").getByRole("link", { name: "See what your team shares" });
-  await expect(button).toBeVisible();
-  const box = (await button.boundingBox())!;
-  expect(box.y + box.height).toBeLessThan(844);
-});
-
-test("the local-runs section comes right after what the team shares", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("main > section").nth(1)).toHaveAttribute("id", "team");
-  const next = page.locator("main > section").nth(2);
-  await expect(next).toHaveAttribute("id", "on-your-machine");
-  await expect(next.getByRole("heading", { level: 2 })).toHaveText("Your tickets, coded by your own Claude, on your own machine");
-});
-
-test("the Product menu opens with Your own Claude, with its line", async ({ page }) => {
+test("the Product menu lists it under Build", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.locator("header summary", { hasText: "Product" }).click();
-  const first = page.locator("header details[open] > div a").first();
-  await expect(first).toBeVisible();
-  await expect(first.locator("span").first()).toHaveText("Your own Claude");
-  await expect(first.locator("span").nth(1)).toHaveText("Your own Claude Code writes the code on your machine, on your own Claude plan.");
-  await expect(first).toHaveAttribute("href", PAGE);
-  await first.click();
+  const link = page.locator("header details[open] > div").getByRole("link", { name: "Runs on your machine", exact: true });
+  await expect(link).toHaveAttribute("href", PAGE);
+  await link.click();
   await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
 });
 
@@ -54,11 +28,8 @@ test("the phone menu and the footer list it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator('summary[aria-label="Menu"]').click();
-  // First in the phone menu too, with its line.
-  const first = page.locator("header details[open] > div a").first();
-  await expect(first).toHaveAttribute("href", PAGE);
-  await expect(first).toContainText("on your own Claude plan");
-  await expect(page.locator("footer").getByRole("link", { name: "Your own Claude" })).toHaveAttribute("href", PAGE);
+  await expect(page.locator("header details[open] > div").getByRole("link", { name: "Runs on your machine", exact: true })).toHaveAttribute("href", PAGE);
+  await expect(page.locator("footer").getByRole("link", { name: "Runs on your machine" })).toHaveAttribute("href", PAGE);
 });
 
 test("its page covers setup, what runs where, the laptop off, security and questions", async ({ page }) => {
@@ -103,7 +74,7 @@ test("its page has its own title, description and link preview", async ({ page }
   await page.goto(PAGE);
   await expect(page).toHaveTitle("Run your tickets on your own Claude, on your own machine | CoderHelm");
   const meta = (key: string) => page.locator(`meta[property="${key}"], meta[name="${key}"]`).first().getAttribute("content");
-  expect(await meta("description")).toContain("your own Claude Code writes the code");
+  expect(await meta("description")).toContain("Your own Claude Code codes your tickets");
   expect(await meta("og:url")).toBe(`https://coderhelm.com${PAGE}`);
   expect(await meta("og:title")).toBe("Run your tickets on your own Claude, on your own machine | CoderHelm");
   expect(await meta("twitter:card")).toBe("summary_large_image");
