@@ -44,6 +44,8 @@ A run re-reads the same code and instructions many times, so most of its input i
 - Leave a limit blank (or 0) for no limit.
 - Each limit is checked on its own. The first one reached pauses new work until the next month starts (UTC).
 - CoderHelm sends a warning email when a limit reaches 80%, and again at 95% and 100%.
+- Admins also see a notice at the top of every page at 80% and 95%, with the day the limit runs out at the current pace and a **Raise the limit** button. When a limit is reached, everyone sees it: admins with **Raise the limit**, everyone else asked to have an admin raise it. The notice names the kind in plain words (new tokens, cached reads, cache writes); select the name for a line on what it counts.
+- When other notices are waiting too, **2 more notices** opens them all in place, each with its own button and dismiss; **Show fewer** folds them back to the most urgent one.
 - The status at the top of the page reads **Under the limits**, **Near a limit** or **Limit reached**.
 
 When a limit stops a ticket, CoderHelm comments on it. The comment names the limit that was reached (for example **cache write**), shows how much was used, and points to **Settings**, then **Token Limit**, where an admin can raise or clear it.

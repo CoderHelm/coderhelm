@@ -1,6 +1,5 @@
 - alert:
   - paragraph: A charge was disputed
   - paragraph: While it's open, Acme is on the Free plan. Talk to support to sort it out.
-  - button "Details"
   - link "Contact support":
     - /url: /support/

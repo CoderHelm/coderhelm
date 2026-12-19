@@ -5,6 +5,7 @@
 // newly connected repos. A run itself (pick, analyze, review, apply) is at
 // /setup/run.
 
+import { MoreButton } from "@/components/more-button";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useCan } from "@/hooks/use-can";
@@ -241,7 +242,8 @@ function OpenRun({ run }: { run: RunSummary }) {
 
 /** What a CoderHelm release added: small, one line each, dismissible one by one. */
 function NewPanel({ items, admin, onDismiss }: { items: NewRecommendation[]; admin: boolean; onDismiss: (n: NewRecommendation) => void }) {
-  const shown = items.slice(0, 5);
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, 5);
   return (
     <section aria-labelledby="new-recs-heading" className="mt-6 min-w-0 rounded-lg border border-line bg-surface" data-testid="new-recommendations">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-2.5">
@@ -284,7 +286,11 @@ function NewPanel({ items, admin, onDismiss }: { items: NewRecommendation[]; adm
           </li>
         ))}
       </ul>
-      {items.length > shown.length && <p className="border-t border-line px-4 py-2 text-xs text-fg-muted">and {items.length - shown.length} more</p>}
+      {items.length > 5 && (
+        <p className="border-t border-line px-4 py-1">
+          <MoreButton hidden={items.length - 5} noun="suggestion" open={all} onToggle={() => setAll((v) => !v)} testId="setup-new-more" />
+        </p>
+      )}
     </section>
   );
 }

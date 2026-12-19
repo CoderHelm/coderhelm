@@ -1,6 +1,6 @@
 - alert:
   - paragraph: "Team is paused: payment didn't go through"
   - paragraph: /Acme is on the Free plan's limits until the \$\d+\.\d+ invoice is paid\. Nothing is lost\. Pay by Jan \d+ to keep the same plan\./
-  - button "Details"
+  - button "Show details"
   - link /Pay \$\d+\.\d+/:
     - /url: /settings/billing/?pay=in_TEST_0007

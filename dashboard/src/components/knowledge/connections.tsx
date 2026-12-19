@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { StatusDot } from "@/components/list/status";
 import { Chip, MoreMenu } from "@/components/list";
 import { buttonClass, focusRing } from "@/components/ui";
+import { MoreButton } from "@/components/more-button";
 import { errorMessage } from "@/lib/data-sources";
 import { KIND_LABEL, TOKEN_LIMIT_HREF, fixLabel, itemWord, sourceHealth, syncCount, syncingLabel, truncatedLine, type KnowledgeLimits, type RetryState } from "@/lib/knowledge";
 import {
@@ -302,7 +303,7 @@ function ConnectionPanel({
           {s.last_success_at && s.last_success_at !== s.last_sync_at && <span className="text-fg-muted"> · last worked {relTime(s.last_success_at)}</span>}
         </Row>
         <Row term="Picked" testId="conn-picked">
-          {pickedWords(s)}
+          <Picked s={s} />
         </Row>
         {(s.waiting_items ?? 0) > 0 && (
           <Row term="Waiting to retry" testId="conn-waiting">
@@ -342,5 +343,22 @@ function ConnectionPanel({
         </div>
       )}
     </div>
+  );
+}
+
+/** What was picked: two names, then a "3 more pages" button that lists the rest. */
+function Picked({ s }: { s: Parameters<typeof pickedWords>[0] }) {
+  const [all, setAll] = useState(false);
+  const sel = s.selection ?? [];
+  // A bucket, a file or nothing picked are said in a few words already.
+  if (sel.length <= 2 || (s.kind === "s3" && typeof s.options?.bucket === "string") || (s.kind === "archive" && typeof s.options?.file_name === "string")) return <>{pickedWords(s)}</>;
+  const names = (all ? sel : sel.slice(0, 2)).map((x) => x.title || x.id);
+  const kids = sel.some((x) => x.include_children) ? " · includes new pages inside" : "";
+  return (
+    <>
+      {names.join(", ")}{" "}
+      <MoreButton hidden={sel.length - 2} noun="item" open={all} onToggle={() => setAll((v) => !v)} testId="conn-picked-more" />
+      {kids}
+    </>
   );
 }
