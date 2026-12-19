@@ -102,7 +102,7 @@ export interface SetupInventory {
   mise?: boolean;
 }
 
-export const SETUP_POLICY_DEFAULT: SetupPolicy = { on: false, kinds: ["skills", "agents", "mcp", "claude_md", "toolchains"], mcp_servers: [], private_hosts: [] };
+export const SETUP_POLICY_DEFAULT: SetupPolicy = { on: true, kinds: ["skills", "agents", "mcp", "claude_md", "toolchains"], mcp_servers: [], private_hosts: [] };
 
 /** "4k tokens", "800 tokens". */
 export function tokensWord(n: number): string {

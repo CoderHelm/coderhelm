@@ -18,6 +18,8 @@ import {
   type Machine,
   type RepoServices,
   type ServicesPolicy,
+  offByWords,
+  type TurnedOff,
 } from "@/lib/local-runs";
 
 function Facts({ rows }: { rows: [string, string][] }) {
@@ -49,10 +51,13 @@ export function MachineServicesSection({
   repos,
   mine,
   team,
+  offBy,
   machineWord,
   saving,
   onChange,
 }: {
+  /** Who turned local services off for the team, when an admin did. */
+  offBy?: TurnedOff;
   machine: Machine;
   /** The repos this machine runs. */
   repos: string[];
@@ -67,7 +72,8 @@ export function MachineServicesSection({
   const t: ServicesPolicy = { ...SERVICES_DEFAULTS, ...(team ?? {}) };
   const [picked, setPicked] = useState<string>(() => mine.find((c) => c.on)?.repo ?? repos[0] ?? "");
   const repo = repos.includes(picked) ? picked : repos[0] ?? "";
-  const current: RepoServices = mine.find((c) => c.repo === repo) ?? { repo, on: false, engine: "auto", cpus: 2, memory_gb: 2, disk_gb: 5, pull: "team" };
+  // A repo with no choice is on, as the server grants it.
+  const current: RepoServices = mine.find((c) => c.repo === repo) ?? { repo, on: true, engine: "auto", cpus: 2, memory_gb: 2, disk_gb: 5, pull: "team" };
   const c = {
     ...current,
     cpus: Math.min(current.cpus, t.max_cpus),
@@ -97,7 +103,7 @@ export function MachineServicesSection({
         label="Start this repo's services for tests"
         help={
           teamOff
-            ? `Off for your team. When an admin turns it on, the runner can start ${repo || "a repo"}'s services for tests, and Claude never gets Docker itself.`
+            ? `${offByWords(offBy)}. While it is off, ${repo || "a repo"}'s services don't start for tests. Claude never gets Docker itself.`
             : `The runner starts services from ${repo || "the repo"}'s compose file, checks the file first, and removes everything when the round ends. Claude never gets Docker itself.`
         }
         testId="machine-services-on"
