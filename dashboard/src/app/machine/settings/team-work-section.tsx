@@ -1,8 +1,9 @@
 "use client";
 
 // Your machine, "Run team work here": the kinds of team work an admin may
-// route to this machine ("Where work runs"). Off until the person turns it
-// on, since each run uses their own Claude plan. What runs here now as team
+// route to this machine ("Where work runs"). Each run uses the person's own
+// Claude plan, so only the kinds they allow here come; setup starts a new
+// machine on every kind. What runs here now as team
 // work is listed with who routed it.
 
 import { runHref } from "@/lib/links";
@@ -31,7 +32,7 @@ export function TeamWorkSection({
     <SettingsSection
       id="team-work"
       title="Run team work here"
-      description={`Let an admin route kinds of team work to this ${verb}, such as security fixes and alerts. Off unless you turn it on.`}
+      description={`Let an admin route kinds of team work to this ${verb}, such as security fixes and alerts. Setup turns on every kind for a new ${verb}; turn off any you don't want here.`}
     >
       <SettingsRow
         layout="toggle"
