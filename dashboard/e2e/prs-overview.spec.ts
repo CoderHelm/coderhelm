@@ -192,7 +192,7 @@ test("open pull requests: the count opens the list, each week says its count and
   await expect(prs).toHaveCount(wk.prs!.length);
   await expect(prs.first()).toHaveAttribute("href", wk.prs![0].url);
   await expect(prs.first()).toHaveAttribute("target", "_blank");
-  if (wk.more) await expect(page.getByTestId("open-week-prs")).toContainText(`and ${wk.more} more`);
+  if (wk.more) await expect(page.getByTestId("open-week-prs")).toContainText(`${wk.more} more pull requests aren't listed here.`);
   await card.getByTestId("open-link").click();
   await expect(page).toHaveURL(/\/prs\/?\?org=acme$/);
 });

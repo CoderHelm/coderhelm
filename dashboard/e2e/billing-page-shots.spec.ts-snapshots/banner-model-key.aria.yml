@@ -1,4 +1,3 @@
 - alert:
   - paragraph: Connect your model provider to start
   - paragraph: CoderHelm runs on your team's own Anthropic API key. Ask an admin to connect one; runs start by themselves after that.
-  - button "Details"

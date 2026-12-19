@@ -224,9 +224,9 @@ test.describe("warning admins before the limit runs out", () => {
     const db = await mockApi(page, { usage: usage([AT_80]) });
     await openRun(page, "01RUNPERSON");
     const warn = page.getByTestId("token-limit-warn-banner");
-    await expect(warn).toContainText("New tokens limit is 80% used: 33M of 40M this month");
+    await expect(warn).toContainText("80% of this month's limit on new tokens is used: 33M of 40M");
     await expect(warn.getByTestId("token-limit-projected")).toHaveText(`At this pace it runs out on ${PROJECTED_LOCAL}. `);
-    await expect(warn.getByRole("link", { name: "Token limit settings" })).toHaveAttribute("href", /\/settings\/budget\/?$/);
+    await expect(warn.getByRole("link", { name: "Raise the limit" })).toHaveAttribute("href", /\/settings\/budget\/?$/);
     await warn.getByRole("button", { name: "Dismiss this message" }).click();
     await expect(warn).toHaveCount(0);
     await page.reload();
@@ -236,7 +236,7 @@ test.describe("warning admins before the limit runs out", () => {
     // 95% is a new level: it shows again, louder.
     db.usage = usage([AT_95]);
     await page.reload();
-    await expect(warn).toContainText("New tokens limit is almost used up: 38.5M of 40M this month");
+    await expect(warn).toContainText("This month's limit on new tokens is almost used up: 38.5M of 40M");
     await expect(warn).toContainText(`At this pace it runs out on ${PROJECTED_LOCAL}.`);
     await warn.getByRole("button", { name: "Dismiss this message" }).click();
     await page.reload();
@@ -246,7 +246,7 @@ test.describe("warning admins before the limit runs out", () => {
     // A new month: the 80% warning is news again.
     db.usage = usage([{ ...AT_80, projected_at: null }], "2026-12");
     await page.reload();
-    await expect(warn).toContainText("New tokens limit is 80% used");
+    await expect(warn).toContainText("80% of this month's limit on new tokens is used");
     await expect(warn.getByTestId("token-limit-projected")).toHaveCount(0);
   });
 
@@ -261,7 +261,8 @@ test.describe("warning admins before the limit runs out", () => {
     await mockApi(page, { usage: usage([REACHED]) });
     await openRun(page, "01RUNPAUSE");
     const reached = page.getByTestId("token-limit-banner");
-    await expect(reached).toContainText("New tokens limit reached, so new runs are paused");
+    await expect(reached).toContainText("This month's limit on new tokens is used up, so new runs are paused");
+    await expect(reached).toContainText("Raise the limit to keep runs going.");
     await expect(reached).toContainText("Paused runs resume by themselves as soon as it is raised, or on Dec 1.");
     await expect(page.getByTestId("token-limit-warn-banner")).toHaveCount(0);
   });

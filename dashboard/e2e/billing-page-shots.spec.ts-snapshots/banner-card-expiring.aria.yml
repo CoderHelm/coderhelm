@@ -1,6 +1,5 @@
 - status:
   - paragraph: /Your card ending \d+ expires at the end of December/
   - paragraph: Update it to keep Team running.
-  - button "Details"
   - link "Update card":
     - /url: /settings/billing/card/

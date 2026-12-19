@@ -234,7 +234,7 @@ function BaseCard({ b, onOpen }: { b: BuiltinBase; onOpen: (el: HTMLElement) => 
   const stats = b.counts.filter((c) => c.count > 0).slice(0, 3);
   const roles = AUDIENCE_ROLES.filter((r) => b.audience.roles.includes(r.key)).map((r) => r.label);
   const people = b.audience.people.length;
-  const who = `${roles.length ? roles.join(", ") : "All roles"}${people ? ` +${people}` : ""}`;
+  const who = `${roles.length ? roles.join(", ") : "All roles"}${people ? ` +${plural(people, "person", "people")}` : ""}`;
   const whoSpoken = `${roles.length ? listWords(roles) : "All roles"}${people ? ` and ${plural(people, "person", "people")}` : ""}`;
   // The row says "Live", a stopped sync, or how long ago; the panel has all.
   const fresh = rowFreshness(b);

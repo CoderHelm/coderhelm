@@ -1,6 +1,5 @@
 - status:
   - paragraph: Your bank wants to confirm a payment
   - paragraph: /Confirm the \$\d+\.\d+ payment for Team to keep it running\./
-  - button "Details"
   - link "Confirm payment":
     - /url: /settings/billing/?confirm=in_TEST_0007
