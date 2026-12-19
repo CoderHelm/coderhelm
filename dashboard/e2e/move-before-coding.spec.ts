@@ -59,6 +59,22 @@ async function shot(page: Page, name: string) {
 const posted = (db: { calls: { method: string; path: string; body: unknown }[] }) =>
   db.calls.filter((c) => c.method === "POST" && c.path.endsWith("/local/where")).map((c) => c.body);
 
+/**
+ * The run as the server answers once the move is asked: set when the POST
+ * arrives, never before. The run page polls its placement every few
+ * seconds, so a state set ahead of the click could reach the page first and
+ * take away the button the test is about to press.
+ */
+async function answerMoveWith(page: Page, db: { local?: unknown }, next: unknown) {
+  await page.route(
+    (url) => /^\/api\/runs\/[^/]+\/local\/where$/.test(url.pathname),
+    async (route: Route) => {
+      if (route.request().method() === "POST") db.local = next;
+      await route.fallback();
+    },
+  );
+}
+
 test.describe("moving a cloud run before its coding starts", () => {
   test("the assignee picks one of the machines, and the move is said until it lands", async ({ page }) => {
     const db = await open(page, placement());
@@ -81,10 +97,10 @@ test.describe("moving a cloud run before its coding starts", () => {
     await expect(options.getByTestId("run-where-pick-machine:sam-studio")).toContainText("Busy");
     await shot(page, "move-machine-menu");
 
-    db.local = cloudRun(placement({ can_local: false, can_move: false, moving: { label: "Sam's Mac Studio", by_name: "Dana Ortiz" } }));
+    await answerMoveWith(page, db, cloudRun(placement({ can_local: false, can_move: false, moving: { label: "Sam's Mac Studio", by_name: "Dana Ortiz" } })));
     await options.getByTestId("run-where-pick-machine:sam-studio").click();
     await expect(options).toBeHidden();
-    expect(posted(db)).toEqual([{ where: "machine", machine: "sam-studio" }]);
+    await expect.poll(() => posted(db)).toEqual([{ where: "machine", machine: "sam-studio" }]);
     await expect(page.getByTestId("run-where-line")).toHaveText("Moving to Sam's Mac Studio before coding starts");
     await expect(page.getByTestId("run-where-reason")).toHaveText(/Asked by Dana Ortiz; the cloud stops before writing any code/);
     await expect(page.getByTestId("run-where")).toHaveAttribute("data-place", "local");
@@ -95,9 +111,9 @@ test.describe("moving a cloud run before its coding starts", () => {
 
   test("Run it on my Mac instead sends the assignee's own move", async ({ page }) => {
     const db = await open(page, placement());
-    db.local = cloudRun(placement({ can_local: false, can_move: false, moving: { label: "Dana's machine", by_name: "Dana Ortiz" } }));
+    await answerMoveWith(page, db, cloudRun(placement({ can_local: false, can_move: false, moving: { label: "Dana's machine", by_name: "Dana Ortiz" } })));
     await page.getByTestId("run-where-move").click();
-    expect(posted(db)).toEqual([{ where: "local" }]);
+    await expect.poll(() => posted(db)).toEqual([{ where: "local" }]);
     await expect(page.getByTestId("run-where-line")).toHaveText("Moving to Dana's machine before coding starts");
   });
 
