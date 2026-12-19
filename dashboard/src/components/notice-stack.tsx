@@ -31,9 +31,9 @@ const LOOK: Record<NoticeTone, { box: string; icon: ReactNode; iconClass: string
  * The notices above every page, most urgent first. Folded, the first one
  * shows and a "2 more notices" button opens the rest in place, each with its
  * own actions and its own X; "Show fewer" folds them again. Dismissing one
- * brings up the next and the count follows. Folded text keeps to a line or
- * two (two on a phone) so a page never starts half a screen down; "Show
- * details" appears only when some of it is cut off.
+ * brings up the next and the count follows. The title always shows whole;
+ * folded, the detail keeps to a line (two on a phone) so a page never starts
+ * half a screen down, and "Show details" appears only when some is cut off.
  */
 export function NoticeStack({ items, onDismiss }: { items: Notice[]; onDismiss: (id: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -111,6 +111,8 @@ function NoticeRow({ notice, extra, onDismiss, announce }: { notice: Notice; ext
   // Measured folded; once open it stays offered so it can fold again.
   const cut = useCut(textRef);
   const offerDetails = full || cut;
+  // The title is the news and always shows whole; folded, the detail keeps
+  // to two lines on a phone and one above, and Show details opens it.
   const clamp = full ? "" : "line-clamp-2 md:line-clamp-1";
   return (
     <div
@@ -123,10 +125,12 @@ function NoticeRow({ notice, extra, onDismiss, announce }: { notice: Notice; ext
         <span aria-hidden="true" className={`mt-0.5 shrink-0 ${look.iconClass}`}>
           {look.icon}
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-2 md:flex-row md:items-center md:gap-3">
+        {/* Text and buttons side by side only where both fit (lg:); narrower, the
+            buttons go under the text rather than squeezing it to a sliver. */}
+        <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
           <div ref={textRef} id={textId} className="min-w-0 flex-1">
-            <p className={`text-sm font-medium text-fg-strong [overflow-wrap:anywhere] ${clamp}`}>{notice.title}</p>
-            {notice.detail && <p className={`mt-0.5 text-sm text-fg-secondary [overflow-wrap:anywhere] ${clamp}`}>{notice.detail}</p>}
+            <p className="text-sm font-medium text-fg-strong break-words">{notice.title}</p>
+            {notice.detail && <p className={`mt-0.5 text-sm text-fg-secondary break-words ${clamp}`}>{notice.detail}</p>}
           </div>
           {/* The actions wrap onto their own line rather than being cut off. */}
           <div className="flex flex-wrap items-center gap-2" data-testid="notice-actions">

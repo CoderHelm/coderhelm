@@ -47,7 +47,7 @@ const DIALOGS: DialogCase[] = [
     name: "save-as-template",
     url: `/plans/detail${SAMPLE_QUERY["/plans/detail"]}`,
     open: async (p) => {
-      await p.getByRole("button", { name: "More" }).first().click();
+      await p.getByRole("button", { name: "More", exact: true }).first().click();
       await p.getByRole("menuitem", { name: "Save as template" }).click();
     },
     primary: "Save template",
@@ -64,7 +64,7 @@ const DIALOGS: DialogCase[] = [
     open: async (p) => {
       const direct = p.getByRole("button", { name: "Close run", exact: true });
       if (await direct.isVisible()) return direct.click();
-      await p.getByRole("button", { name: "More" }).first().click();
+      await p.getByRole("button", { name: "More", exact: true }).first().click();
       await p.getByRole("menuitem", { name: "Close run…" }).click();
     },
     primary: "Close run",
