@@ -23,6 +23,7 @@ import { Segmented } from "@/components/segmented";
 import { StatusPill } from "@/components/status-pill";
 import { cardClass, Section } from "@/components/page";
 import { focusRing } from "@/components/ui";
+import { MoreButton } from "@/components/more-button";
 import { ChevronRightIcon } from "@/components/icons";
 import { CHART, TOKENS } from "@/lib/tokens";
 import { tokenCount, tokenShort } from "@/lib/token-count";
@@ -220,7 +221,7 @@ export function lessonsOf(lessons: OutcomeLesson[], changes: LearningChange[], m
       text: l.text,
       from: `${SOURCE[l.source] ?? `Seen in ${plural(l.seen, "outcome")} on ${l.repo}`}.`,
       at: l.created_at,
-      links: links.slice(0, 3),
+      links,
       more: Math.max(0, links.length - 3),
     });
   }
@@ -238,7 +239,7 @@ export function lessonsOf(lessons: OutcomeLesson[], changes: LearningChange[], m
       text: changeSentence(c).now,
       from: c.reason ? `Because ${c.reason.charAt(0).toLowerCase()}${c.reason.slice(1).replace(/[.\s]+$/, "")}.` : `From ${plural(c.evidence.length, "outcome")}.`,
       at: c.at,
-      links: links.slice(0, 3),
+      links,
       more: Math.max(0, links.length - 3),
     });
   }
@@ -305,16 +306,7 @@ function Learned({ data, lessons }: { data: Learning; lessons: OutcomeLesson[] |
                 {l.at ? `${day(l.at)}: ` : ""}
                 <InlineCode text={l.from} />
               </p>
-              {l.links.length > 0 && (
-                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                  {l.links.map((x) => (
-                    <a key={x.href} href={x.href} target="_blank" rel="noreferrer" title={x.title} className={`text-accent underline underline-offset-2 hover:text-accent-strong ${focusRing}`}>
-                      {x.label}
-                    </a>
-                  ))}
-                  {l.more > 0 && <span className="text-fg-muted">and {l.more} more</span>}
-                </p>
-              )}
+              {l.links.length > 0 && <LessonLinks links={l.links} />}
             </li>
           ))}
         </ul>
@@ -459,5 +451,21 @@ export function LearningOverview({ data, controls }: { data: Learning; controls:
       <Trying board={board} reload={reloadBoard} />
       <Cost data={data} />
     </div>
+  );
+}
+
+/** A lesson's pull requests: three links, then a "2 more pull requests" button that shows the rest. */
+function LessonLinks({ links }: { links: Lesson["links"] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? links : links.slice(0, 3);
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      {shown.map((x) => (
+        <a key={x.href} href={x.href} target="_blank" rel="noreferrer" title={x.title} className={`text-accent underline underline-offset-2 hover:text-accent-strong ${focusRing}`}>
+          {x.label}
+        </a>
+      ))}
+      <MoreButton hidden={links.length - 3} noun="pull request" open={all} onToggle={() => setAll((v) => !v)} testId="lesson-links-more" />
+    </p>
   );
 }

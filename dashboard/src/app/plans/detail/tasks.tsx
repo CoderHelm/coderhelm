@@ -10,6 +10,7 @@ import { RepoCombobox } from "@/components/repo-combobox";
 import { buttonClass, focusRing, inputClass, secondaryButton, smallSecondaryButton, smallPrimaryButton } from "@/components/ui";
 import { EmptyState } from "@/components/empty-state";
 import { Select } from "@/components/select";
+import { MoreButton } from "@/components/more-button";
 import { PrChip, TASK_ORDER, taskFinished, taskState, taskStatusLook } from "../status";
 import { tokenCount } from "@/lib/token-count";
 import { runHref } from "@/lib/links";
@@ -288,10 +289,7 @@ function TaskRow({
                 {DRIFT_WORD[d.kind] ?? d.kind}
               </span>
             ))}
-            {prs.slice(0, 3).map((pr) => (
-              <PrChip key={`${pr.repo}#${pr.number}`} pr={pr} />
-            ))}
-            {prs.length > 3 && <span className="text-xs text-fg-muted">+{prs.length - 3}</span>}
+            <PrChips prs={prs} />
           </span>
         )
       }
@@ -624,5 +622,19 @@ function TaskForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** A task's pull requests: three chips, then a "2 more pull requests" button that shows the rest. */
+function PrChips({ prs }: { prs: Parameters<typeof PrChip>[0]["pr"][] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? prs : prs.slice(0, 3);
+  return (
+    <>
+      {shown.map((pr) => (
+        <PrChip key={`${pr.repo}#${pr.number}`} pr={pr} />
+      ))}
+      <MoreButton hidden={prs.length - 3} noun="pull request" open={all} onToggle={() => setAll((v) => !v)} testId="pr-chips-more" />
+    </>
   );
 }

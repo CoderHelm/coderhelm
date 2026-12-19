@@ -63,7 +63,9 @@ test.describe("knowledge base page", () => {
     await expect(panel.getByTestId("conn-scopes")).toContainText("read:confluence-content.all");
     await expect(panel.getByTestId("conn-token")).toContainText("Working. It renews on its own");
     await expect(panel.getByTestId("conn-live")).toContainText("Off: Confluence doesn't send change events here, so it's checked every 1 h, next in 56 min.");
-    await expect(panel.getByTestId("conn-picked")).toContainText("Data Warehouse, Analytics +1 · includes new pages inside");
+    await expect(panel.getByTestId("conn-picked")).toContainText("Data Warehouse, Analytics 1 more item · includes new pages inside");
+    await panel.getByTestId("conn-picked-more").click();
+    await expect(panel.getByTestId("conn-picked-more")).toHaveText("Show fewer");
     await expect(panel.getByTestId("conn-leaves")).toContainText("belongs to the team");
     await expect(panel.getByTestId("source-reconnect")).toBeVisible();
     await shot(page, "healthy-1280");

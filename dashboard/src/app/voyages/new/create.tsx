@@ -10,6 +10,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Callout } from "@/components/callout";
+import { MoreButton } from "@/components/more-button";
 import { CheckIcon, XIcon } from "@/components/icons";
 import { Section, cardClass } from "@/components/page";
 import { Select } from "@/components/select";
@@ -54,6 +55,7 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
   const [result, setResult] = useState<CreateResult | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [issueType, setIssueType] = useState("Story");
+  const [allMade, setAllMade] = useState(false);
   const [epicMode, setEpicMode] = useState<"new" | "existing">(voyage.settings.tracker?.jira_epic ? "existing" : "new");
   const [epic, setEpic] = useState(voyage.settings.tracker?.jira_epic ?? "");
   const [busy, setBusy] = useState<string | null>(null);
@@ -128,7 +130,7 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
     const titleOf = (id: string) => (voyage.items ?? []).find((i) => i.id === id)?.title ?? id;
     const where = result.not_made[0]?.tracker === "github" ? "GitHub" : "Jira";
     const parent = result.voyage.sync?.parent_key ?? voyage.sync?.parent_key;
-    const shown = result.made.slice(0, 3);
+    const shown = allMade ? result.made : result.made.slice(0, 3);
     return (
       <div className="mt-8" data-testid="create-partial">
         <Callout
@@ -172,10 +174,10 @@ export function CreateStep({ voyage, onBack }: { voyage: Voyage; onBack: () => v
                 <Chip tone="good">{x.linked ? "Linked" : "Made"}</Chip>
               </li>
             ))}
-            {(result.made.length > shown.length || parent) && (
-              <li className="px-4 py-2.5 text-xs text-fg-muted">
-                {result.made.length > shown.length ? `and ${result.made.length - shown.length} more` : ""}
-                {parent ? `${result.made.length > shown.length ? ", plus" : "Plus"} the epic ${parent}` : ""}
+            {(result.made.length > 3 || parent) && (
+              <li className="flex flex-wrap items-center gap-x-2 px-4 py-2.5 text-xs text-fg-muted">
+                <MoreButton hidden={result.made.length - 3} noun="ticket" open={allMade} onToggle={() => setAllMade((v) => !v)} testId="made-more" />
+                {parent ? <span>Plus the epic {parent}</span> : null}
               </li>
             )}
           </ul>

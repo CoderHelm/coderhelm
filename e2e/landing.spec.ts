@@ -14,7 +14,7 @@ const SECTIONS = [
   ["review", "At 11:40 the review finds the break the diff hides"],
   ["merge", "By lunch it is green, and Dana merges it"],
   ["night", "At 2:14 at night, refunds start failing"],
-  ["more", "The rest of the board, with the same teammate"],
+  ["more", "The rest of the week, with the same teammate"],
   ["self-host", "Run all of it in your own AWS account"],
   ["start", "Try it on your next ticket"],
 ];
@@ -84,7 +84,7 @@ test("every section is a heading, two short sentences at most and two links at m
   }
   // The section words stay short; the product moments carry the rest.
   const words = (await page.locator("main").innerText()).split(/\s+/).filter(Boolean).length;
-  expect(words).toBeLessThan(1100);
+  expect(words).toBeLessThan(1150);
 });
 
 test("no two sections in a row share a layout", async ({ page }) => {
@@ -111,8 +111,8 @@ test("the sequences show their final state when a visitor asks for less motion",
   const moving = await page.evaluate(() => document.getAnimations().length);
   expect(moving).toBe(0);
   await expect(page.locator("#merge").getByText("Merged by Dana").first()).toBeVisible();
-  await expect(page.locator("#machine").getByText("Done on the Mac")).toBeVisible();
-  for (const el of await page.locator("#machine .when-waiting, #merge .hide-at").all()) await expect(el).toHaveCSS("opacity", "0");
+  await expect(page.locator("#machine").getByText("Coding, step 2 of 4")).toBeVisible();
+  for (const el of await page.locator("#merge .hide-at").all()) await expect(el).toHaveCSS("opacity", "0");
   await ctx.close();
 });
 

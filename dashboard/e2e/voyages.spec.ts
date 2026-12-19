@@ -598,7 +598,9 @@ test.describe("create", () => {
     await expect(page.getByTestId("not-made")).toContainText("3.3 Copy addresses from past orders");
     await expect(page.getByTestId("not-made")).toContainText("Jira said: Component “Jobs” doesn’t exist in ACME.");
     await expect(page.getByTestId("made")).toContainText("ACME-512 Add the saved_addresses table and model");
-    await expect(page.getByTestId("made")).toContainText("and 6 more, plus the epic ACME-511");
+    await expect(page.getByTestId("made")).toContainText("6 more ticketsPlus the epic ACME-511");
+    await page.getByTestId("made-more").click();
+    await expect(page.getByTestId("made-more")).toHaveText("Show fewer");
     await axe(page);
     await partial.getByRole("button", { name: "Try the 3 again" }).click();
     await expect(page).toHaveURL(/\/voyages\/detail\/?\?id=v_saved/);

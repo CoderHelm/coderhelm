@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { iso, LINUX, machine, me, mockLocal, runDetail, runLocal } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // The local-runs pages a person reads to know whether their machine runs
 // tickets, in every state the server can report, at 1440 and 390 wide.
@@ -109,8 +112,9 @@ test("for you", async ({ page }) => {
   await shoot(page, "foryou");
 });
 
-// The docs' picture (docs/public/images/local-runs/machine-status.png): the
-// top of Your machine, not ready, dark, at the docs' size.
+// The docs' pictures (docs/public/images/local-runs/machine-status.png and
+// machine-status-dark.png): the top of Your machine, not ready, at the
+// docs' size; bothThemes saves the light twin beside the dark one.
 test("docs picture: the status at the top of Your machine", async ({ page }) => {
   await mockLocal(page, { me: world("not_ready") });
   await page.emulateMedia({ colorScheme: "dark" });
@@ -119,7 +123,7 @@ test("docs picture: the status at the top of Your machine", async ({ page }) => 
   await expect(page.getByTestId("machine-status")).toBeVisible();
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${DIR}/docs-machine-status.png` });
+  await page.screenshot({ path: `${DIR}/docs-machine-status-dark.png` });
 });
 
 // The menu's "Your Mac" in each state, at 1440 (the sidebar) and 390 (the Menu sheet).
