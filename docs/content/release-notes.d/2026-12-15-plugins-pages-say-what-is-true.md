@@ -1,6 +1,9 @@
 ---
 date: 2026-12-15
 title: The Plugins pages and the audit log say what is true
+area: Settings
+link: /plugins/
+summary: The Plugins pages and the audit log show what really happened, and the log covers the whole team.
 ---
 
 - **The audit log opens whatever the plugins switch.** It is the team's whole log: plugin steps, local runs on people's machines (machines connected and removed, runs offered, claimed, finished or moved to the cloud), agent decisions, setup runs and billing. It no longer says "Plugins are not turned on" and no longer hides local run lines, which **Settings**, **Local runs** points to.

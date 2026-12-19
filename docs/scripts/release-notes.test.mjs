@@ -98,6 +98,14 @@ test('a broken note file is named with what to fix, and the build stops', () => 
   assert.match(problems('2030-03-02-x.md', note('2030-03-02', 'T', '')).join(), /no body/);
   assert.match(problems('2030-03-02-x.md', '---\ndate: 2030-03-02\ntitle: T\nauthor: me\n---\n\n- x\n').join(), /unknown front matter key "author"/);
   assert.match(problems('2030-03-02-x.md', note('2030-03-02', 'T', '- x\n\n## March 1, 2030: sneaky')).join(), /would start another note/);
+  // The What's new email's keys: checked, never needed.
+  const fm = (extra) => `---\ndate: 2030-03-02\ntitle: T\n${extra}\n---\n\n- x\n`;
+  assert.deepEqual(problems('2030-03-02-x.md', fm('short: Faster reviews\narea: Reviews\nsummary: Reviews finish in half the time.\nlink: /reviews/')), []);
+  assert.deepEqual(problems('2030-03-02-x.md', fm('link: https://docs.coderhelm.com/reviews/\nemail: no')), []);
+  assert.match(problems('2030-03-02-x.md', fm('link: https://example.com/x')).join(), /link is an app page/);
+  assert.match(problems('2030-03-02-x.md', fm('link: //example.com/x')).join(), /link is an app page/);
+  assert.match(problems('2030-03-02-x.md', fm(`short: ${'word '.repeat(20)}`)).join(), /at most 60/);
+  assert.match(problems('2030-03-02-x.md', fm('email: maybe')).join(), /email is "no"/);
   const dir = tmp('notes-broken-');
   try {
     fs.writeFileSync(path.join(dir, 'notes.md'), note('2030-03-02', 'T', '- x'));

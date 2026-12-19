@@ -27,6 +27,27 @@ export function releaseNotes(text) {
 export const longDate = (iso) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
+/**
+ * Optional keys for the "What's new" email self-hosted installs send
+ * (coderhelm-platform: .github/scripts/whats_new.py writes them into each
+ * release): each key, and why a value is refused (null when it is fine).
+ */
+export const EMAIL_KEYS = {
+  // A few words for the subject: "Jira epics in Voyages".
+  short: (v) => (v.length > 60 ? 'short is a few words, at most 60 characters' : null),
+  // What it is about, the email's group: "Voyages", "Your machine".
+  area: (v) => (v.length > 40 ? 'area is a name, at most 40 characters' : null),
+  // One sentence on what a person can now do.
+  summary: (v) => (v.length > 240 ? 'summary is one sentence, at most 240 characters' : null),
+  // The page it is on: an app path (/voyages/) or a docs page.
+  link: (v) =>
+    /^\/(?!\/)[A-Za-z0-9/_.#?=-]*$/.test(v) || /^https:\/\/docs\.coderhelm\.com\/[A-Za-z0-9/_.#?=-]*$/.test(v)
+      ? null
+      : 'link is an app page such as /voyages/ or a https://docs.coderhelm.com/ page',
+  // "no" leaves the note out of the email (a docs picture, an internal fix).
+  email: (v) => (v === 'no' ? null : 'email is "no" or left out'),
+};
+
 const isRealDay = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) === iso;
 
 /** A front matter value, without the quotes YAML allows around it. */
@@ -57,7 +78,10 @@ export function parseFragment(name, text) {
     const kv = /^([a-z]+):\s*(.*)$/.exec(line);
     if (!kv) fail(`front matter line "${line}" is not "key: value"`);
     else if (kv[1] === 'date' || kv[1] === 'title') meta[kv[1]] = scalar(kv[2]);
-    else fail(`unknown front matter key "${kv[1]}" (only date and title)`);
+    else if (EMAIL_KEYS[kv[1]]) {
+      const why = EMAIL_KEYS[kv[1]](String(scalar(kv[2])).trim());
+      if (why) fail(why);
+    } else fail(`unknown front matter key "${kv[1]}" (date, title, and for the What's new email ${Object.keys(EMAIL_KEYS).join(', ')})`);
   }
   const date = String(meta.date ?? '');
   const title = String(meta.title ?? '').trim();
