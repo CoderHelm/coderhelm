@@ -9,10 +9,10 @@ import { iso, machine, me, mockLocal, policy } from "./local-runs-mock";
 // suggestions) version of it. Used by machine-page.spec.ts and
 // machine-page-shots.spec.ts.
 
-export const ORG = "Bayside-Marina-Engineering";
+export const ORG = "Fernway-Online-Shop-Engineering";
 
-const NAMES = ["terraform_platform", "slip-reservations-api", "bookings-web", "harbor-mobile-app", "data_pipelines", "fuel-dock-service"];
-const MORE = ["chandlery-store", "tide-tables", "crew-scheduler", "invoice_exports", "dock-sensors", "marina-docs-site"];
+const NAMES = ["terraform_platform", "stock-reservations-api", "checkout-web", "shop-mobile-app", "data_pipelines", "fulfillment-service"];
+const MORE = ["catalog-store", "price-tables", "staff-scheduler", "invoice_exports", "warehouse-sensors", "fernway-docs-site"];
 
 /** The commands a person's own Claude settings allow, as the runner suggests them for each repo. */
 export const GLOBAL_19 = [
@@ -29,15 +29,15 @@ const EXTRA_21 = [
 
 const SCRIPTS: Record<string, [string, string][]> = {
   terraform_platform: [["make plan-local *", "Makefile"], ["make fmt *", "Makefile"], ["make validate *", "Makefile"]],
-  "slip-reservations-api": [["pnpm run test *", "package.json"], ["pnpm run lint *", "package.json"], ["pnpm run db:migrate *", "package.json"]],
-  "bookings-web": [["npm run test *", "package.json"], ["npm run lint *", "package.json"], ["npm run build *", "package.json"]],
-  "harbor-mobile-app": [["yarn test *", "package.json"], ["yarn lint *", "package.json"], ["yarn typecheck *", "package.json"]],
+  "stock-reservations-api": [["pnpm run test *", "package.json"], ["pnpm run lint *", "package.json"], ["pnpm run db:migrate *", "package.json"]],
+  "checkout-web": [["npm run test *", "package.json"], ["npm run lint *", "package.json"], ["npm run build *", "package.json"]],
+  "shop-mobile-app": [["yarn test *", "package.json"], ["yarn lint *", "package.json"], ["yarn typecheck *", "package.json"]],
   data_pipelines: [["make test *", "Makefile"], ["make lint *", "Makefile"], ["make dbt-compile *", "Makefile"]],
-  "fuel-dock-service": [["go test ./... *", "Makefile"], ["make lint *", "Makefile"], ["make build *", "Makefile"]],
+  "fulfillment-service": [["go test ./... *", "Makefile"], ["make lint *", "Makefile"], ["make build *", "Makefile"]],
 };
 
 const NOTES = [
-  { kind: "proxy_not_set_up", detail: "proxy.bayside.dev:3128", line: "Your shell uses an HTTPS proxy (proxy.bayside.dev:3128) that CoderHelm wasn't given.", fix: "Runs pass it on to Claude. To make it the runner's own too, run: coderhelm setup --proxy <url>", warn: true },
+  { kind: "proxy_not_set_up", detail: "proxy.fernway.test:3128", line: "Your shell uses an HTTPS proxy (proxy.fernway.test:3128) that CoderHelm wasn't given.", fix: "Runs pass it on to Claude. To make it the runner's own too, run: coderhelm setup --proxy <url>", warn: true },
   { kind: "keychain_dialog", line: "Claude's sign-in for runs is in your login keychain.", fix: "If macOS asks whether claude may use it, choose Always Allow.", warn: false },
   { kind: "commits_unsigned", line: "You sign your own commits; commits a run makes aren't signed.", fix: "Nothing to do: CoderHelm signs what it pushes as itself.", warn: false },
 ];
@@ -63,12 +63,12 @@ export function machineMe(shape: Shape = "real") {
       ...(base.settings as Record<string, unknown>),
       repos,
       slots: 2,
-      allowed_commands: shape === "sparse" ? {} : { dev_mac: [{ shape: "docker compose up *", repo: repos[1], note: "Removed from the repo's defaults", on: false }, { shape: "just seed *", repo: repos[0], note: "You said Always on Dec 15, from SLIP-88", on: true }] },
-      allowed_domains: shape === "sparse" ? {} : { dev_mac: [{ host: "api.staging.bayside.dev", repo: repos[1], note: "You said Always on Dec 15, from SLIP-91", on: true }] },
+      allowed_commands: shape === "sparse" ? {} : { dev_mac: [{ shape: "docker compose up *", repo: repos[1], note: "Removed from the repo's defaults", on: false }, { shape: "just seed *", repo: repos[0], note: "You said Always on Dec 15, from FWY-88", on: true }] },
+      allowed_domains: shape === "sparse" ? {} : { dev_mac: [{ host: "api.staging.fernway.test", repo: repos[1], note: "You said Always on Dec 15, from FWY-91", on: true }] },
     },
     machines: [
       machine({
-        machine_name: "Avery's MacBook Pro",
+        machine_name: "Dana's MacBook Pro",
         claude_version: "2.4.1",
         runner_version: "0.5.0",
         auth: "org_plan",
@@ -82,7 +82,7 @@ export function machineMe(shape: Shape = "real") {
     queue: [],
     recent: [],
     stats: null,
-    email: "avery@bayside.dev",
+    email: "dana@fernway.test",
   });
 }
 

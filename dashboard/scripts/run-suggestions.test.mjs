@@ -74,12 +74,12 @@ test("a rule on in every repo is shown once", () => {
 });
 
 test("repo names: the shared org said once, breaks only between words", () => {
-  const repos = ["Bayside-Marina-Engineering/terraform_platform", "Bayside-Marina-Engineering/bookings-web"];
+  const repos = ["Fernway-Online-Shop-Engineering/terraform_platform", "Fernway-Online-Shop-Engineering/checkout-web"];
   const org = oneOrg(repos);
-  assert.equal(org, "Bayside-Marina-Engineering");
+  assert.equal(org, "Fernway-Online-Shop-Engineering");
   assert.equal(repoName(repos[0], org), "terraform_platform");
   assert.equal(oneOrg(["a/x", "b/y"]), null);
   assert.equal(repoName("a/x", null), "a/x");
-  assert.deepEqual(breakParts("slip-reservations-api"), ["slip-", "reservations-", "api"]);
+  assert.deepEqual(breakParts("stock-reservations-api"), ["stock-", "reservations-", "api"]);
   assert.deepEqual(breakParts("data_pipelines"), ["data_", "pipelines"]);
 });
