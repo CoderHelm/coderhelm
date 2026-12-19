@@ -1397,20 +1397,36 @@ export interface Voyage {
   viewer?: string;
 }
 
-/** The voyages list. */
+/** The voyages list: one page of a tab. */
 export interface VoyageList {
   /** Whether the caller may reorder voyages and turn on auto-run. */
   can_reorder: boolean;
-  /** Capacity. */
-  capacity: CapacityTile[];
-  /** Counts. */
+  /** Who has room this week, only with `capacity=true` (`GET /api/voyages/capacity` reads it on its own). */
+  capacity?: CapacityTile[];
+  /** How many voyages each tab has (all of them, not this page). */
   counts: ListCounts;
-  /** Done in the last 30 days. */
+  /** Done in the last 30 days (Active, first page, no search only). */
   done_recently: VoyageSummary[];
   /** Bringing the team's open Jira epics into Voyages: whether it is on, reading, done or failing, and why. */
   jira_epics?: EpicDiscovery;
-  /** In priority order. */
+  /** Pass as `cursor` for the next page; missing on the last one. With a search a page can come back short (or empty) and still have more. */
+  next_cursor?: string;
+  /** One page of the tab, in its order: priority on Active and Planning, the newest first on Done and Archived. */
   voyages: VoyageSummary[];
+}
+
+/** Who has room this week. */
+export interface CapacityList {
+  /** The cloud, each laptop, people and tokens. */
+  capacity: CapacityTile[];
+}
+
+/** One page of a voyage's items. */
+export interface ItemPage {
+  /** In the order they are stored (by id); the voyage page sorts them. */
+  items: Item[];
+  /** Pass as `cursor` for the next page; missing on the last one. */
+  next_cursor?: string;
 }
 
 /** A voyage's state. */
@@ -1432,6 +1448,8 @@ export interface VoyageSummary {
   done_at?: string;
   /** Done: "6 items, 1 re-split, 0 reverted" and "2 days later than first forecast". */
   done_note?: string;
+  /** Of `merged`: items done with no CoderHelm run or pull request (done in Jira, before or beside CoderHelm). */
+  done_outside?: number;
   /** The Jira epic the voyage is synced with, when it is. */
   epic?: EpicLine;
   /** "8 in 10 by Wed 30 Dec", "Target was Thu 31 Dec". */
@@ -1456,6 +1474,8 @@ export interface VoyageSummary {
   priority: number;
   /** Repos. */
   repos: string[];
+  /** CoderHelm started the voyage (it left Planning at least once). */
+  started?: boolean;
   /** State. */
   state: VoyageState;
   /** Title. */
@@ -1517,8 +1537,14 @@ export const voyagesApi = {
   turnPlanIntoVoyage: (planId: string, body: FromPlan) =>
     request<Voyage>(`/api/plans/${encodeURIComponent(planId)}/voyage`, { method: "POST", body: JSON.stringify(body) }),
   /** List voyages */
-  listVoyages: (query: { tab?: string } = {}) =>
-    request<VoyageList>(`/api/voyages${queryString(query)}`),
+  listVoyages: (query: { tab?: string; cursor?: string; limit?: string; q?: string } = {}, init?: RequestInit) =>
+    request<VoyageList>(`/api/voyages${queryString(query)}`, init),
+  /** Voyage capacity */
+  voyageCapacity: () =>
+    request<CapacityList>(`/api/voyages/capacity`),
+  /** List a voyage's items */
+  listVoyageItems: (voyageId: string, query: { cursor?: string; limit?: string } = {}) =>
+    request<ItemPage>(`/api/voyages/${encodeURIComponent(voyageId)}/items${queryString(query)}`),
   /** Start a voyage */
   createVoyage: (body: NewVoyage) =>
     request<Voyage>(`/api/voyages`, { method: "POST", body: JSON.stringify(body) }),

@@ -184,7 +184,7 @@ When the review is done, the check ends as neutral if there are findings. It end
 | CI labels | Labels it may add, labels that must go together, guidance |
 | Auto-merge | Merge when it approves, merge method, deploy labels, also require a person's approval |
 | Tags and health check | Tag after merge, tag style and prefix, batch window, health check after merge |
-| Release notes | Where notes go: GitHub, a Confluence page or a webhook. A writing guide |
+| Release notes | The GitHub release, always. A Confluence page and an automation webhook, if you add them. A writing guide |
 | Review reminders | Remind people in Slack or Teams |
 | Stale pull requests | Set on the **Stale PRs** tab under **Code review**. See [Stale pull requests](/getting-started/stale-pull-requests) |
 
@@ -220,7 +220,7 @@ CoderHelm can close the pull requests nobody is working on, with a warning first
 
 ## Release notes
 
-With release notes on, CoderHelm writes notes for every release tag from the merged pull requests. It publishes them to GitHub. If you set them up, it also publishes to Confluence and email. The **Releases** page lists them.
+With release notes on, CoderHelm writes notes for every release tag from the merged pull requests. It always publishes them to the GitHub release for the tag. It can also add them to a Confluence page. It can send them to an automation webhook you set, whose rule can email them. The **Releases** page lists them.
 
 ## Related
 

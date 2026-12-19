@@ -95,6 +95,52 @@ async function mirrorColors(page: Page) {
   }, [ZINC, LIGHT_TOKENS] as const);
 }
 
+// The invented company in the pictures on coderhelm.com. The specs' data says
+// "acme" (shared with the dashboard's own tests); just before each picture the
+// words on the page are renamed, so the site shows a believable company. Ticket
+// keys ACME-123 become FWY-123.
+const RENAME: [RegExp, string][] = [
+  [/ACME-(?=\d)/g, "FWY-"],
+  [/ACME/g, "FERNWAY"],
+  [/Acme/g, "Fernway"],
+  [/acme/g, "fernway"],
+];
+
+/** Renames the made up company in every frame's text and form values. */
+export async function renameCompany(page: Page) {
+  const pairs = RENAME.map(([re, to]) => [re.source, to] as const);
+  for (const frame of page.frames()) {
+    await frame
+      .evaluate((pairs) => {
+        const swap = (t: string) => pairs.reduce((acc, [re, to]) => acc.replace(new RegExp(re, "g"), to), t);
+        const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const t = n.nodeValue ?? "";
+          if (/acme/i.test(t)) n.nodeValue = swap(t);
+        }
+        // The team's avatar shows its first letter beside its name.
+        for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-initial='A']"))) el.setAttribute("data-initial", "F");
+        for (const el of Array.from(document.querySelectorAll<HTMLElement>("span, div"))) {
+          if (el.children.length !== 0 || el.textContent?.trim() !== "A") continue;
+          // Its name is within a few levels, in a short block such as the team switcher.
+          for (let up: HTMLElement | null = el.parentElement, i = 0; up && i < 3; up = up.parentElement, i++) {
+            const t = up.textContent ?? "";
+            if (t.length < 80 && /fernway/i.test(t)) {
+              el.textContent = "F";
+              break;
+            }
+          }
+        }
+        for (const el of Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea"))) {
+          if (/acme/i.test(el.value)) el.value = swap(el.value);
+          if (/acme/i.test(el.placeholder)) el.placeholder = swap(el.placeholder);
+        }
+      }, pairs)
+      .catch(() => {});
+  }
+  await page.waitForTimeout(100);
+}
+
 /** Before the page loads: the system font in place of the test font, no dev overlays. */
 export async function prepare(page: Page) {
   await page.route("**/__e2e/fonts.css", (route) => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
@@ -118,6 +164,7 @@ export async function prepare(page: Page) {
  * or group, never one that cuts through text.
  */
 export async function capture(page: Page, name: string, target?: Locator, endAt?: number) {
+  await renameCompany(page);
   if (PHONE && PHONE_SHOTS.has(name)) return capturePhone(page, `narrow-${name}`);
   if (PHONE) return;
   fs.mkdirSync(SHOTS_DIR!, { recursive: true });
@@ -159,6 +206,7 @@ export async function bottomOf(loc: Locator): Promise<number> {
  * already says.
  */
 export async function captureInside(page: Page, name: string, card: Locator, trimTop = 0) {
+  await renameCompany(page);
   await card.scrollIntoViewIfNeeded();
   const b = await card.evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -181,6 +229,7 @@ export async function captureInside(page: Page, name: string, card: Locator, tri
  * bottom edge), across `box`'s width. Nothing at its edges is cut.
  */
 export async function captureArea(page: Page, name: string, box: Locator, from: number, to: number, pad = 24) {
+  await renameCompany(page);
   const r = await box.evaluate((el) => {
     const b = el.getBoundingClientRect();
     return { x: b.left + window.scrollX, width: b.width };
@@ -230,6 +279,7 @@ export async function capturePhone(page: Page, name: string, max = 860) {
     });
     await page.waitForTimeout(400);
   }
+  await renameCompany(page);
   const cut = await page.evaluate((max) => {
     // Only what shows: a sheet over the page hides the rows behind it.
     const shows = (el: Element, r: DOMRect) => {
