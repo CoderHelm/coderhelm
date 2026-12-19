@@ -218,6 +218,14 @@ test.describe("Team rules", () => {
       const top = await box.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
       const bottom = await box.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
       await captureArea(page, "team-rules", box, top, bottom, 12);
+      // For coderhelm.com on phones: the same list as a phone draws it.
+      if (process.env.LANDING_PHONE) {
+        await page.setViewportSize({ width: 390, height: 1600 });
+        await page.waitForTimeout(300);
+        const r = await box.evaluate((el) => ({ top: el.getBoundingClientRect().top + window.scrollY, bottom: el.getBoundingClientRect().bottom + window.scrollY }));
+        await captureArea(page, "narrow-team-rules", box, r.top, r.bottom, 12);
+        await page.setViewportSize({ width: 1280, height: 1000 });
+      }
     }
 
     // Edit: the words and where it holds.
