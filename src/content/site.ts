@@ -15,6 +15,7 @@ export const SITE = {
   url: "https://coderhelm.com",
   appUrl: "https://app.coderhelm.com",
   docsUrl: "https://docs.coderhelm.com",
+  changelogUrl: "https://docs.coderhelm.com/changelog/",
   installUrl: "https://docs.coderhelm.com/self-host/install/",
   email: "support@coderhelm.com",
   // "Talk to us about moving": the site has no contact form, so moving from
@@ -22,7 +23,7 @@ export const SITE = {
   // with the topic in the subject. A person answers; there is no automatic
   // migration tool.
   moveUrl: "mailto:support@coderhelm.com?subject=Moving%20to%20self-hosted%20CoderHelm",
-  tagline: "Makes engineering teams on GitHub and Jira faster together: one shared memory, rules and map of the code, and help with tickets, review, alerts and releases.",
+  tagline: "CoderHelm helps engineering teams on GitHub and Jira ship together. Your team decides what merges.",
   // The one sentence that defines the product, used word for word in the home
   // page, the meta description, JSON-LD and llms.txt.
   entity:
@@ -41,7 +42,7 @@ export const SITE = {
     "Logs: reads the CloudWatch log groups you choose through a read only role every six hours, lists what it finds, and can open a fix pull request for new findings on its own.",
     "Works with: GitHub (GitHub App), Jira (Forge app), Microsoft Teams, AWS (CloudWatch alarms through SNS, CloudWatch Logs, PostgreSQL, Redshift), GraphQL APIs, Playwright, JUnit and Cucumber reports, and 17 MCP servers.",
     "Starts a run when: a GitHub issue is assigned to CoderHelm, gets the `coderhelm` label, or gets a `/coderhelm` or `@coderhelm` comment; a Jira ticket is assigned to CoderHelm or gets the `coderhelm` label.",
-    "Reviews any pull request that gets the review label (`ch-review` by default) once a repository turns the reviewer on.",
+    "Code review: reviews every pull request on the repositories where an admin turns it on, or only the ones labelled `ch-review`.",
     "Setup: the first item in the dashboard's left menu. Do it for me reads each repository and turns on a recommended value for every setting, labelled detected, inferred or default with its evidence. It keeps settings someone already chose, starts anything that closes or merges as a preview, and any change or a whole run can be undone. New recommendations from a release never turn themselves on.",
     "Infrastructure vulnerabilities: off until an admin switches it on for a connected AWS account. Once a day, and again when the page is opened more than five minutes after the last read, it reads, read only, the AMIs, kernels, EKS node groups, databases, caches and OpenSearch domains running there, and matches them by version against AWS's security bulletins and the Amazon Linux and Bottlerocket advisories, with no model. Findings follow live AWS: they close as fixed when the fix is running and as removed when the resource is gone. Each fix is a pull request in the code that defines the resource, a database update CoderHelm applies in AWS only after an admin approves it, a runbook step in AWS for a person to run, or AWS-managed and never counted as open.",
     "Runtime vulnerabilities: CoderHelm reads which Java version a team runs (from Dockerfile images, version files, build settings, CI setup and Lambda declarations) and matches it against Java's own advisories, so a JDK bug becomes a finding with a fix, not only bugs in libraries.",
@@ -106,444 +107,102 @@ export const SITE = {
   ],
   sameAs: ["https://github.com/CoderHelm"],
   ctaNote: "CoderHelm is in open beta. Sign up and bring your own Anthropic API key.",
-  updated: "2026-11-20",
-  updatedLabel: "December 15, 2026",
+  updated: "2026-12-18",
+  updatedLabel: "December 18, 2026",
   year: 2026,
 } as const;
 
-// The home page makes its claims and links to the page behind each: it makes
-// the team faster together (the shared layer: memories, rules, knowledge, the
-// app map, the team's MCP server, where work runs), your tickets coded by
-// your own Claude on your own machine, it turns a ticket into a pull request
-// and stays on it, people stay in charge, and it runs in your own AWS account.
+// The home page: a headline, one sentence and two buttons, then one section
+// per thing a team gets. Each section is a heading, at most two short
+// sentences, one link and a screenshot of the real product. Everything else
+// lives on the product pages and in the docs.
 const home: Page = {
   slug: "",
   path: "/",
   navLabel: "Home",
   title: "CoderHelm: your engineering team, faster together",
   description:
-    "CoderHelm gives your whole engineering team, and each person's Claude, the same memory, rules and map of your code, then helps with tickets, reviews and alerts on GitHub and Jira. People choose the work and own the merge.",
+    "CoderHelm helps your engineering team ship on GitHub and Jira. It codes tickets, reviews pull requests and fixes alerts, and your team decides what merges.",
   h1: "Your engineering team, faster together.",
-  lede:
-    "CoderHelm gives everyone on your team, and each person's Claude, the same memory, rules and map of your code, then helps with tickets, reviews and alerts while people choose the work and own the merge.",
+  lede: "CoderHelm takes tickets to reviewed pull requests, and your team decides what merges.",
   sections: [
     {
       id: "team",
-      heading: "One shared layer for the whole team",
+      heading: "Everyone starts from what the team knows",
       blocks: [
-        {
-          type: "p",
-          text: "Everyone on the team, and every Claude they work with, starts from what the team already knows. Nobody explains the codebase twice, and what one person teaches CoderHelm, the whole team gets.",
-        },
-        {
-          type: "list",
-          items: [
-            "Memories and team rules. CoderHelm learns from tickets and review feedback, and a rule said once in Chat or in a review comment is kept with one click. Every agent reads them, and a rule speaks only to the changes it is about.",
-            "Knowledge and data sources: Notion, Confluence, Google Drive and more, kept in sync, and read only lookups in your APIs, logs and databases, used by Chat, by runs and through the team's MCP server.",
-            "Work with CoderHelm from your editor, not only read from it. Through the team's MCP server and Claude Code plugin, each person's Claude Code, Cursor or VS Code can ask the planner and attach a plan, give, start or retry a ticket and say where it runs, ask for a review, shape and start a voyage, state or remove a team rule, suggest a memory and query the team's data sources, with the same tickets, rules, memories, app map and knowledge as everyone else. Each person can do only what their role allows.",
-            "Work runs where it fits: in CoderHelm's cloud, on the assignee's own machine with their own Claude, or on a teammate's machine they offered for team work. An admin chooses for each kind of work, and each owner decides what their machine takes.",
-            "People stay in charge. People choose what CoderHelm takes on, a teammate given an item accepts or declines it, and every merge waits for a person's approval. When a run stops to ask, answer it on the run page or on the ticket and it goes on from there; comment on its pull request and it pushes the change.",
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "Connect your team's Claude", href: `${SITE.docsUrl}/mcp/` },
-            { label: "How team rules work", href: `${SITE.docsUrl}/concepts/agents/` },
-          ],
-        },
-        {
-          type: "cards",
-          items: [
-            { title: "One map of the app for everyone", text: "A plain map of how your app fits together across its repositories, kept current with every push. People read it, Chat answers from it, and each person's Claude can look a part up through the team's MCP server.", href: `${SITE.docsUrl}/concepts/app-map/`, shot: "homeAppMap" },
-            { title: "Rules your team states", text: "Rules for an example team: two said in Chat, one kept from Claude through the team's MCP server and one from a review comment. Each holds only in the repositories it names, with who stated it and where.", href: `${SITE.docsUrl}/concepts/agents/`, shot: "homeTeamRules" },
-            { title: "Chat and knowledge", text: "Ask about your code and documents, and the answer cites the files and lines it came from. The same knowledge reaches every run and every connected Claude.", href: "/chat/", shot: "homeChat" },
-            { title: "Where work runs", text: "One row for each kind of work: tickets assigned to someone on the assignee's own machine, alerts on a teammate's Mac Studio offered for team work, the rest in CoderHelm's cloud. A machine that can't take a run hands it to the cloud and says why.", href: `${SITE.docsUrl}/run-on-your-machine/`, shot: "homeWhereWorkRuns" },
-            { title: "Give work to a teammate", text: "In a voyage, items go to people: each teammate with their machine, whether it is online and how much they already have. CoderHelm runs on Ana's machine only after Ana accepts.", href: "/voyages/", shot: "homeVoyageGive" },
-          ],
-        },
+        { type: "p", text: "Rules and memories your team teaches CoderHelm reach every person and every Claude. Nobody explains the codebase twice." },
+        { type: "actions", items: [{ label: "How team rules work", href: `${SITE.docsUrl}/concepts/agents/` }] },
+        { type: "shot", shot: "homeTeamRules", caption: "Team rules for an example team, each with who stated it and where it holds." },
+      ],
+    },
+    {
+      id: "editor",
+      heading: "Work with it from your editor",
+      blocks: [
+        { type: "p", text: "Connect Claude Code, Cursor or VS Code to your team's CoderHelm. Start tickets, ask for reviews and add team rules without leaving it." },
+        { type: "actions", items: [{ label: "Connect your editor", href: `${SITE.docsUrl}/mcp/` }] },
+        { type: "shot", shot: "homeMcpConsent", caption: "Claude Code asking to work with CoderHelm: see runs, start them and ask for reviews." },
       ],
     },
     {
       id: "on-your-machine",
-      heading: "Your tickets, coded by your own Claude, on your own machine",
+      heading: "Tickets coded on your machine, on your Claude plan",
       blocks: [
-        {
-          type: "p",
-          text: "Give a ticket to CoderHelm and, when it's assigned to you, your own Claude Code writes the code on your laptop. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
-        },
-        {
-          type: "list",
-          items: [
-            "Your own toolchain and warm caches.",
-            "The plan and its reasons, your team's rules, lessons and memories, and what the change reaches, as a cloud run has them.",
-            "A failed CI check, run on your laptop the way the job runs it, before Claude fixes it, with your repo's own services such as Postgres and Redis if you allow them.",
-            "A review of each change on your machine before it uploads, and the parts of your own Claude setup you choose.",
-            "Your company network, for the hosts your team allows.",
-          ],
-        },
-        {
-          type: "steps",
-          items: [
-            { title: "Install", text: "One line in your terminal: `curl -fsSL https://coderhelm.com/install | sh`. It installs only signed releases, checked before anything runs." },
-            { title: "Allow", text: "Check that your browser shows the same four digits as your terminal, choose Allow, and sign in to Claude once. One screen then lists the clones of your team's repos it found on your machine, ticked, and how runs use it, each with its default: Enter takes them all." },
-            { title: "Give it a ticket", text: "Running your tickets on your machine is on from the start. Nothing starts until someone adds the CoderHelm label or gives the ticket to CoderHelm." },
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "More about your own Claude", href: "/run-on-your-machine/" },
-            { label: "Read the docs", href: `${SITE.docsUrl}/run-on-your-machine/` },
-          ],
-        },
-        {
-          type: "cards",
-          items: [
-            { title: "Running on Dana's MacBook", text: "The run page says where each part runs and why: CoderHelm plans, Claude Code codes on the laptop, CoderHelm checks it again and opens the pull request. The plan's tasks tick off as the machine reports, with where the run left the plan and why, and the tokens used on Dana's own plan.", href: `${SITE.docsUrl}/run-on-your-machine/#what-the-run-page-shows`, shot: "homeLocalRun" },
-            { title: "Your machine", text: "First the choices that decide what runs there, each changeable in place. Then what runs now, what waits, recent runs and the repos that are ready. Pause sends new tickets to CoderHelm's cloud, you choose what happens while your laptop is off, and when a run needs you a notification reaches your desktop from the CoderHelm app, your phone or your email.", href: `${SITE.docsUrl}/run-on-your-machine/#when-your-laptop-is-off`, shot: "homeLocalMachine" },
-            { title: "Set up in about two minutes", text: "One line for macOS, Linux or Windows (WSL), and the page turns to Connected by itself. Your clones are found for you, and `coderhelm add`, `coderhelm repos` and `coderhelm settings` change what runs there later. Each run works in its own copy of the repo, so your files are never touched, and keys, live databases and log connections never leave CoderHelm.", href: `${SITE.docsUrl}/run-on-your-machine/#set-it-up`, shot: "homeLocalInstall" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "platform",
-      heading: "What it takes on for the team",
-      blocks: [
-        {
-          type: "cards",
-          items: [
-            { title: "Tickets to pull requests", text: "Assign a GitHub issue or Jira ticket and it opens a pull request, fixes its failing checks and answers review comments until a person merges it.", href: "/pull-requests/", shot: "homeRun" },
-            { title: "Alerts and security fixes", text: "A production alarm becomes a read of the likely cause and a fix pull request that a person approves, and vulnerable packages your code actually calls get fix pull requests too.", href: "/alerts/", shot: "homeAlert" },
-            { title: "Releases", text: "After merges it tags the release and writes notes your team can read, in the GitHub release, Confluence or email.", href: "/maintenance/", shot: "homeRelease" },
-          ],
-        },
+        { type: "p", text: "Your own Claude Code writes the code on your laptop. CoderHelm plans the work, checks it again and opens the pull request." },
+        { type: "actions", items: [{ label: "How runs on your machine work", href: "/run-on-your-machine/" }] },
+        { type: "shot", shot: "homeLocalRun", caption: "A ticket running on a teammate's laptop: the plan, each step and the tokens used." },
       ],
     },
     {
       id: "code-review",
       heading: "Code review that reads the whole change",
       blocks: [
-        {
-          type: "p",
-          text: "Label any pull request, a person's, a bot's or CoderHelm's own, and it reviews the whole change with the code around it. It holds the merge only for a problem it can show, and everything else is a suggestion.",
-        },
-        {
-          type: "list",
-          items: [
-            "Before it starts, it knows what the change reaches: the files it touches and their callers from the code graph, the callers in your team's other repositories from the App map, and the contracts other repositories use.",
-            "It judges the whole pull request, every file and commit, not line by line. As it reads, it searches for the callers of what changed, reads the git history and blame, and reads your checks, telling failures the change caused from ones the base branch already has.",
-            "A second, stricter pass checks the findings again and drops the ones it can't back up.",
-            "It blocks only for a concrete bug with an input that breaks it, a security problem, a failing check the change caused or a risk of data loss. A missing test holds the merge only if your team turns on Require tests.",
-            "One thread per issue: a finding raised before updates its own thread instead of starting a new one. A person's reply settles a finding, and when a reply shows the review was wrong, it keeps a lesson for later reviews.",
-            "Each push gets the whole pull request reviewed again, with the reviewer pointed at what changed since its last review. A pull request that hasn't changed gets no new review unless someone asks for one.",
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "More about code review", href: "/reviewer/" },
-            { label: "Read the docs", href: `${SITE.docsUrl}/getting-started/reviewer/` },
-          ],
-        },
-        {
-          type: "cards",
-          items: [
-            { title: "A review on its own page", text: "The CoderHelm review check on the pull request links to its page: the verdict in one line, what holds the merge with the file, the line, what goes wrong and how to fix it, and the review on GitHub one click away.", href: `${SITE.docsUrl}/getting-started/reviewer/#follow-a-review-while-it-runs`, shot: "homeReviewSession" },
-            { title: "Every step it took", text: "The searches it ran, the files and history it read, what it was checking and how many findings the second pass dropped, live while it runs.", href: `${SITE.docsUrl}/getting-started/reviewer/#follow-a-review-while-it-runs`, shot: "homeReviewSteps" },
-            { title: "What the pull request changes", text: "One sentence on what the pull request does, its main changes and a line for every changed file, at the top of the review on GitHub too.", href: `${SITE.docsUrl}/getting-started/reviewer/#what-a-review-looks-like`, shot: "homeReviewOverview" },
-          ],
-        },
+        { type: "p", text: "CoderHelm reviews every pull request on the repos you choose. It blocks a merge only for a problem it can show." },
+        { type: "actions", items: [{ label: "How code review works", href: "/reviewer/" }] },
+        { type: "shot", shot: "homeReviewSession", caption: "A review's page: the verdict in one line, and what holds the merge with the fix." },
       ],
     },
     {
       id: "pull-requests",
-      heading: "Every open pull request, and whose turn it is",
+      heading: "Every open pull request, and who it waits on",
       blocks: [
-        {
-          type: "p",
-          text: "People's, bots' and CoderHelm's, in every repository it is installed on. Each one says what it needs next and from whom.",
-        },
-        {
-          type: "list",
-          items: [
-            "Every open pull request across your repositories in one list, grouped by whose turn it is, with one sentence on what each one waits for and who it waits on.",
-            "The overview opens with one sentence, such as \"5 pull requests can be merged right now. 12 are stuck.\", then each group with its pull requests, who has to act and how long they have waited.",
-            "A merge rate that counts what was dropped, not old pull requests cleaned up or ones replaced by another, with each count opening its pull requests.",
-            "Each pull request shows CoderHelm's review and the state of its checks, and an open one has its path to merge and where its time went.",
-            "Pull requests nobody has touched for a month are folded into one line, with a way to look through them or close old ones together.",
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "More about pull requests", href: "/open-pull-requests/" },
-            { label: "Read the docs", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/` },
-          ],
-        },
-        {
-          type: "cards",
-          items: [
-            { title: "How long they have been open", text: "One row per group and one mark per open pull request at its age, in the group's own shape and colour, with a dashed line at how long most pull requests take to merge here. Hover a mark for its title, or click it to open the pull request.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsAging" },
-            { title: "Pull requests overview", text: "What can be merged right now and what is stuck, in one sentence, then each group with its pull requests, who has to act, how long they have waited and what to do. Below it: what was forgotten, and insights on what changed, why and what would help.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsOverview" },
-            { title: "Merged and kept", text: "The one number to watch: how many pull requests a week merge and stay merged, not reverted or fixed within 21 days, whether that changed, and how much of it CoderHelm wrote. Click a week to see what merged, and what was undone first.", href: `${SITE.docsUrl}/getting-started/pull-requests-overview/`, shot: "homePrsKept" },
-            { title: "Pull requests list", text: "Every open pull request grouped by whose turn it is, with one sentence on what it needs and from whom. Open one for its path to merge, where its time went and its timeline. Saved views and keyboard shortcuts keep it quick.", href: `${SITE.docsUrl}/getting-started/pull-requests/`, shot: "homePrs" },
-            { title: "For you", text: "Your own page, first in the menu and the first screen on a phone. It opens on the one thing to do next and why, then lists what else is yours, your pull requests waiting on teammates with a Nudge, and what CoderHelm is doing for you. Your sprint, with the tickets CoderHelm can take, and numbers only you can see are one click away.", href: `${SITE.docsUrl}/getting-started/for-you/`, shot: "homeForYou" },
-            { title: "From your phone", text: "Answer CoderHelm's questions, approve and merge from your phone, or hand a failing check back to CoderHelm. The bottom bar keeps For you, runs, pull requests and Chat in reach.", href: `${SITE.docsUrl}/concepts/phone/`, shot: "homePhonePrs", also: "homePhoneMerge" },
-          ],
-        },
+        { type: "p", text: "One page shows what can merge right now. Everything else says who has to act." },
+        { type: "actions", items: [{ label: "See the pull requests page", href: "/open-pull-requests/" }] },
+        { type: "shot", shot: "homePrsOverview", caption: "The pull requests overview: what can merge now, what is stuck and on whom." },
       ],
     },
     {
-      id: "navigator",
-      heading: "Your sprint in order, and what is stuck",
+      id: "sprint",
+      heading: "Your sprint in order",
       blocks: [
-        {
-          type: "p",
-          text: "Navigator is CoderHelm as a project manager. It reads your Jira sprint or kanban board, your pull requests and your deploys, and shows where every ticket is and which one must wait for which.",
-        },
-        {
-          type: "list",
-          items: [
-            "What is stuck comes with the fact behind it, such as a pull request that has waited two days for a review, and the next step as a button.",
-            "It opens on Mine: your tickets, your pull requests and what waits on your review. Everyone is one click away, and a switcher lists your active sprints with your team's marked.",
-            "Order rules hold the work: start after a ticket merges, deploy after another. Suggestions come with the files they rest on, and a forecast says how much of the sprint is likely done, from how your past sprints went on from the same point.",
-            "Each ticket that hasn't started says whether it is ready for work, needs a plan, needs a decision or is too big, with the reason. Attach a plan to one: CoderHelm writes it, you upload one, or Claude writes it in your own session.",
-            "Give the sprint to CoderHelm: your tickets in Navigator's order, the ones it recommends ticked with why, run one after the other.",
-            "It matches your Jira sprint or kanban board, and you can ask about it in Chat or from the Navigator tools in Claude and other AI tools.",
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "More about Navigator", href: "/navigator/" },
-            { label: "Read the docs", href: `${SITE.docsUrl}/getting-started/navigator/` },
-          ],
-        },
-        {
-          type: "cards",
-          items: [
-            { title: "Mine, the sprint switcher and what is stuck", text: "The page opens on your own work, with the sprint's forecast and each stuck item with its fact and the next step.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigatorMine" },
-            { title: "Give it after another ticket merges", text: "Give a ticket to CoderHelm and say when to start: now, or after another ticket merges or is in production. CoderHelm waits and starts by itself, and the ticket says what it is waiting for, with Start now, Change and Cancel.", href: `${SITE.docsUrl}/getting-started/navigator/#give-a-ticket-after-another-one-merges`, shot: "homeNavigatorGive" },
-            { title: "The board and the forecast", text: "How much of the sprint is likely to be done: what is finished, plus what your past sprints went on to finish from the same point, yours on Mine and the team's on Everyone. What has stopped moving is listed with the reason and the next step as a button, and each suggestion shows the file it rests on.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigator" },
-            { title: "The order of work", text: "Start after a ticket merges, is on staging or is in production. Deploy after another. Run alongside. A rule holds the work until it is met, saying why, and a rule that would close a loop is refused. Open a ticket to see its rules, who it waits on and what CoderHelm read in the code to say so.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homeNavigatorOrder" },
-            { title: "On a phone, and in Chat", text: "On a phone the items to decide come first. Ask Chat what is stuck, or use the Navigator tools from Claude and other AI tools.", href: `${SITE.docsUrl}/getting-started/navigator/`, shot: "homePhoneNavigator" },
-          ],
-        },
+        { type: "p", text: "CoderHelm reads your Jira sprint, pull requests and deploys. It shows what is stuck and the next step." },
+        { type: "actions", items: [{ label: "How sprint planning works", href: "/navigator/" }] },
+        { type: "shot", shot: "homeNavigatorMine", caption: "Your own work in the sprint, with the forecast and each stuck item." },
       ],
     },
     {
-      id: "voyages",
-      heading: "Projects too big for one run",
+      id: "alerts",
+      heading: "Production alarms become fixes",
       blocks: [
-        {
-          type: "p",
-          text: "A voyage starts from an idea, a spec or a Jira epic, shaped by a template if you like, and a voyage from a Jira epic stays in sync with it both ways. CoderHelm reads your code first, asks only what it can't find out, and breaks the work into milestones and items you review before anything is made. Then it runs them in order and tells you when it is likely done.",
-        },
-        {
-          type: "list",
-          items: [
-            "Tickets in Jira, GitHub Issues, both or neither, chosen for each voyage and each item, and switched later without deleting anything. A voyage synced with a Jira epic follows what people change in Jira, CoderHelm moves each issue there as its run goes, and a clash shows both sides for you to choose.",
-            "Each item runs in CoderHelm's cloud, on its assignee's own machine, or with a person by hand, in the order its rules set.",
-            "Whoever runs the voyage gives items to teammates, who accept or decline with a reason. The People tab shows who answers for what.",
-            "A likely date and an 8 in 10 date, what moved them, what needs you and what is stuck, with the ways on.",
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "More about Voyages", href: "/voyages/" },
-            { label: "Read the docs", href: `${SITE.docsUrl}/getting-started/voyages/` },
-          ],
-        },
-        {
-          type: "cards",
-          items: [
-            { title: "A voyage, as it runs", text: "Saved addresses at checkout for team acme: likely done Tuesday 22 December, a question and a stuck item waiting on a person, and what the cloud, a laptop and a person are working on now.", href: `${SITE.docsUrl}/getting-started/voyages/`, shot: "homeVoyage" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "rewards",
-      heading: "Rewards: more budget for what delivers",
-      blocks: [
-        {
-          type: "p",
-          text: "CoderHelm scores its own work by what happened next, and gives more budget to the ways of working that deliver more for each dollar.",
-        },
-        {
-          type: "list",
-          items: [
-            "It learns from what actually happened: merged and still in place after 14 days, reverted, CI, and what people replied. It never learns from its own claims, and gets no credit when its reviewer agrees with its coder.",
-            "Every agent (coder, reviewer, planner, chat and fixes) has ways of working that compete for budget. The ones whose work the team keeps more of for the tokens they use earn up to twice the base, and the losing ones are retired.",
-            "Each run is told its budget plainly, sees what it has used and what is left after every step, and can stop and ask a person at no penalty.",
-            "A separate model in a clean context checks a random tenth of credited results. If claims and outcomes drift apart, every budget returns to its base and admins are emailed.",
-            "On risky tickets, when the record shows it pays, CoderHelm makes two cheaper attempts, and CI and people pick the winner.",
-            "The Learning page says in plain words whether each agent is getting better, what it learned from your team with the pull requests that taught it, what it is trying and what it costs.",
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "More about rewards", href: "/rewards/" },
-            { label: "Read the docs", href: `${SITE.docsUrl}/concepts/earned-budget/` },
-          ],
-        },
-        {
-          type: "cards",
-          items: [
-            { title: "Is it getting better?", text: "The share of CoderHelm's work your team kept, against the period before, for every agent and every week, with Better, Worse or Too early to say. Then what it learned from your team, linked to the pull requests that taught it, what it is trying now and whether that worked, and what it costs.", href: `${SITE.docsUrl}/concepts/earned-budget/`, shot: "homeLearning" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "token-limits",
-      heading: "You decide what it spends",
-      blocks: [
-        {
-          type: "p",
-          text: "Each kind of automatic work has its own daily limit in dollars, and one page shows where the spend went.",
-        },
-        {
-          type: "list",
-          items: [
-            "When reviews, ticket runs or the app map reach their daily limit, that work pauses until midnight UTC and admins get an email. An admin can change the limit or resume it for the day.",
-            "One run stops and waits for a person at 4 million tokens, or at 2 million in a day. Monthly token limits for the whole team are there when you want them.",
-            "Spend is split by feature and model, with the list prices it is worked out from, and the runs and pull requests that spent most are named. A feature far over its usual day is marked.",
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "More about token limits", href: "/token-limits/" },
-            { label: "Read the docs", href: `${SITE.docsUrl}/concepts/token-limits/` },
-          ],
-        },
-        {
-          type: "cards",
-          items: [
-            { title: "Paused at its limit, resumed in one click", text: "Today for an example team: the app map paused at its daily limit, ticket runs on a limit the team set, and the pull request and ticket that spent most.", href: `${SITE.docsUrl}/concepts/token-limits/`, shot: "homeTokenLimits" },
-          ],
-        },
-      ],
-    },
-    {
-      id: "how-it-works",
-      heading: "From ticket to pull request, with people in charge",
-      blocks: [
-        {
-          type: "steps",
-          items: [
-            { title: "A person gives it the work", text: "Someone assigns the ticket, adds the label or gives it in Navigator, and says where it runs: CoderHelm's cloud or their own machine." },
-            { title: "It reads before it writes", text: "The ticket, your `AGENTS.md` and the code around the change. Then it writes a plan that names the files it will touch." },
-            { title: "It works on its own branch", text: "Every change goes on a `coderhelm/` branch. It never pushes to main." },
-            { title: "It checks its own work", text: "It runs your build, lint and tests in a sandbox that holds no credentials, then reviews its own diff." },
-            { title: "A person merges", text: "The pull request says what changed, why, and how to check it. Merging is your call." },
-          ],
-        },
-        { type: "actions", items: [{ label: "What happens during a run", href: "/pull-requests/" }] },
-      ],
-    },
-    {
-      id: "a-real-one",
-      heading: "An example pull request",
-      blocks: [
-        {
-          type: "p",
-          text: "An early run on this website's own repository. The issue asked for analytics with the ID in an environment variable. The review asked for the opposite, and CoderHelm made the change in the thread.",
-        },
-        {
-          type: "pr",
-          pr: {
-            repo: "CoderHelm/coderhelm",
-            number: 7,
-            title: "Add GA4 gtag.js to Next.js marketing site",
-            href: "https://github.com/CoderHelm/coderhelm/pull/7",
-            facts: "Opened March 30, 2026 from [issue #2](https://github.com/CoderHelm/coderhelm/issues/2). Two files, four commits, checks passing, merged the same day.",
-            thread: [
-              { who: "Developer", file: "src/components/GoogleAnalytics.tsx", text: "this is not a sensitive value it should be G-XTM8Y82LX9 please hardcode" },
-              { who: "coderhelm[bot]", bot: true, file: "src/components/GoogleAnalytics.tsx", text: "Done — hardcoded `G-XTM8Y82LX9` directly and removed the `NEXT_PUBLIC_GA_MEASUREMENT_ID` env var reference and its null guards." },
-              { who: "Developer", file: ".env.example", text: "we should remove this too no?" },
-              { who: "coderhelm[bot]", bot: true, file: ".env.example", text: "Done — deleted `.env.example`." },
-            ],
-            commits: [
-              { sha: "1e64791", time: "19:36", who: "coderhelm[bot]", text: "feat: add GA4 gtag.js to Next.js marketing site (#2)" },
-              { sha: "076b836", time: "19:37", who: "coderhelm[bot]", text: "fix: move GA measurement ID to env variable, guard against missing value" },
-              { sha: "5d56569", time: "19:50", who: "coderhelm[bot]", text: "hardcode GA measurement ID, remove env var guard" },
-              { sha: "5b016f4", time: "19:51", who: "coderhelm[bot]", text: "remove .env.example" },
-            ],
-          },
-        },
-        {
-          type: "p",
-          text: "Its other merged pull requests in that repository are [listed on GitHub](https://github.com/CoderHelm/coderhelm/pulls?q=is%3Apr+author%3Aapp%2Fcoderhelm+is%3Amerged).",
-        },
-      ],
-    },
-    {
-      id: "after-the-pull-request",
-      heading: "After the pull request opens",
-      blocks: [
-        {
-          type: "table",
-          head: ["When", "What it does"],
-          rows: [
-            ["A check fails", "It reads the failing step's log and pushes a fix. A job that failed once and passed on a rerun is left alone. It stops when the same failure repeats, and after eight pushes at most."],
-            ["A reviewer asks for a change", "It replies in the thread, pushes the commit and says what changed, as in the pull request above."],
-            ["The base branch moves on", "It merges the base in, resolves the conflicts and checks that its own change is still the same."],
-            ["Someone merges it", "It follows the change to the deploy it starts and reports only failures that are new since the merge."],
-          ],
-        },
-        { type: "actions", items: [{ label: "Maintenance before and after the merge", href: "/maintenance/" }] },
+        { type: "p", text: "An alarm arrives with its likely cause and a fix pull request. A person approves it before it merges." },
+        { type: "actions", items: [{ label: "How alerts work", href: "/alerts/" }] },
+        { type: "shot", shot: "homeAlertCard", caption: "A production alarm read by CoderHelm, with the likely cause and a fix pull request." },
       ],
     },
     {
       id: "self-host",
       heading: "Run it in your own AWS account",
       blocks: [
-        {
-          type: "p",
-          text: "Self hosted, your code, tickets, logs and model calls stay in your AWS account. The install guide sets it up from your browser and checks each step against your install as it runs.",
-        },
-        {
-          type: "table",
-          head: ["", ""],
-          rows: [
-            ["Install", "One CloudFormation stack"],
-            ["Models", "Claude on Amazon Bedrock in your account, or your Anthropic API key"],
-            ["Updates", "One press of Update, or on their own in your maintenance window. Each release's signature is checked before anything runs."],
-            ["License", "FSL-1.1-ALv2. Each release becomes Apache 2.0 two years after it ships."],
-            ["Releases", "[github.com/CoderHelm/coderhelm-platform](https://github.com/CoderHelm/coderhelm-platform/releases)"],
-          ],
-        },
-        {
-          type: "actions",
-          items: [
-            { label: "Open the install guide", href: SITE.installUrl },
-            { label: "More about self-hosting", href: "/self-host/" },
-          ],
-        },
+        { type: "p", text: "Your code, tickets and model calls stay in your account. You install it from your browser." },
+        { type: "actions", items: [{ label: "Read the install guide", href: SITE.installUrl }] },
       ],
     },
     {
-      id: "more",
-      heading: "What else it does",
+      id: "start",
+      heading: "Try it on your next ticket",
       blocks: [
-        {
-          type: "list",
-          items: [
-            "[Reviews any pull request](/reviewer/) you label, not only its own",
-            "[Turns production alarms into fixes](/alerts/) a person approves",
-            "[Fixes vulnerable packages](/security-fixes/) your code actually calls",
-            "[Keeps flaky tests from failing builds](/tests/)",
-            "[Answers questions about your code](/chat/) with file and line citations",
-            "[Closes stale pull requests](/stale-pull-requests/), with a warning first",
-          ],
-        },
-        { type: "note", text: `Open beta. Bring your own Anthropic API key. [Full documentation](${SITE.docsUrl}).` },
+        { type: "p", text: "CoderHelm is in open beta. Bring your own Anthropic API key." },
+        { type: "actions", items: [{ label: "Get started", href: SITE.appUrl }] },
       ],
     },
   ],
@@ -552,7 +211,7 @@ const home: Page = {
 const setup: Page = {
   slug: "setup",
   path: "/setup/",
-  navLabel: "Setup",
+  navLabel: "Guided setup",
   title: "Set up every repository in one click, with the reason for each setting",
   description:
     "CoderHelm's Setup reads each repository, recommends a value for every setting with the evidence behind it, keeps the settings you already chose, starts anything that closes or merges as a preview, and can undo any change.",
@@ -650,13 +309,13 @@ const setup: Page = {
 const pullRequests: Page = {
   slug: "pull-requests",
   path: "/pull-requests/",
-  navLabel: "Tickets to PRs",
+  navLabel: "Tickets to pull requests",
   title: "GitHub issue and Jira ticket to pull request",
   description:
-    "Assign a GitHub issue or Jira ticket to CoderHelm and it plans the change, writes it on its own branch, runs your build and tests, reviews its own work and opens a pull request.",
+    "Give CoderHelm a GitHub issue or Jira ticket. It plans the change, writes and tests it, and opens a pull request.",
   h1: "Tickets to pull requests",
   lede:
-    "Assign the ticket to CoderHelm or add a label. It reads the repository, plans the change, writes it, runs your build and tests, reviews its own work and opens a pull request your team can review like any other.",
+    "Give a GitHub issue or Jira ticket to CoderHelm. It plans the change, tests it and opens a pull request your team reviews.",
   heroFrame: { id: "run", caption: "A run in the CoderHelm dashboard: each stage from triage to the opened pull request, with the files it changed." },
   sections: [
     {
@@ -725,10 +384,10 @@ const reviewer: Page = {
   navLabel: "Code review",
   title: "AI code review for GitHub pull requests",
   description:
-    "Add a label to any GitHub pull request and CoderHelm reviews it with the context of the whole repository, comments on exact lines with suggested fixes, rates risk and reviews again on every push.",
+    "CoderHelm reviews your team's GitHub pull requests with the whole repository in mind. It blocks a merge only for a problem it can show.",
   h1: "Code review",
   lede:
-    "Turn the reviewer on for a repository and add the review label (`ch-review` by default) to any pull request. CoderHelm reviews it like an engineer who knows the codebase, and keeps reviewing as you push.",
+    "CoderHelm reviews every pull request on the repos you choose. It reads the whole change and reviews again on every push.",
   heroFrame: { id: "review", caption: "A CoderHelm review on GitHub: a risk level with the reason, a line comment with a suggested fix, and earlier comments resolved after they were fixed." },
   sections: [
     {
@@ -900,7 +559,7 @@ const stalePrs: Page = {
 const maintenance: Page = {
   slug: "maintenance",
   path: "/maintenance/",
-  navLabel: "Maintenance",
+  navLabel: "Review and CI fixes",
   title: "AI that fixes failing CI and answers review comments",
   description:
     "CoderHelm stays on the code after the pull request: it answers review comments, fixes failing CI on its pull requests, resolves merge conflicts, checks deploys after merge and writes release notes.",
@@ -963,13 +622,13 @@ const maintenance: Page = {
 const alerts: Page = {
   slug: "alerts",
   path: "/alerts/",
-  navLabel: "Alerts",
+  navLabel: "Production alerts",
   title: "CloudWatch alarm to pull request",
   description:
-    "Route CloudWatch alarms and EventBridge events to CoderHelm through SNS. Matching alerts become analyzed pull requests in the right repository, and recoveries are paired with the alert that raised them.",
+    "CoderHelm turns CloudWatch alarms into fix pull requests in the right repository. A person approves each one.",
   h1: "Alerts to pull requests",
   lede:
-    "Subscribe CoderHelm to the SNS topic that carries your alerts and add rules. An alert a rule takes becomes a run in that rule's repository: CoderHelm analyzes it, makes the change and opens a pull request your team reviews.",
+    "A production alarm becomes a pull request with its likely cause and a fix. Your team reviews it like any other.",
   heroFrame: { id: "alert", caption: "An alarm routed to a repository, the pull request CoderHelm opened for it, and the recovery paired with the original alert." },
   sections: [
     {
@@ -1398,7 +1057,7 @@ const skills: Page = {
 const security: Page = {
   slug: "security",
   path: "/security/",
-  navLabel: "Trust",
+  navLabel: "Security",
   title: "Security and data handling",
   description:
     "How CoderHelm handles your code and data: your own model key, changes on its own branch, builds in a sandbox with no credentials, read only data access, KMS encryption, team roles, and what passes through CoderHelm when you self-host.",
@@ -1711,13 +1370,13 @@ const chat: Page = {
 const selfHost: Page = {
   slug: "self-host",
   path: "/self-host/",
-  navLabel: "Self-host",
+  navLabel: "Self-hosting",
   title: "Self-host CoderHelm in your own AWS account",
   description:
-    "Run all of CoderHelm in your own AWS account, installed from your browser: AWS quick create, your GitHub App in one click, a model access check, your own domain and checks for every step.",
+    "Run all of CoderHelm in your own AWS account. You install it from your browser in one stack.",
   h1: "Self-host",
   lede:
-    "Your code, runs, logs and model calls stay in your AWS account. Fully private, nothing passes through CoderHelm. With hybrid, GitHub and Jira events pass through CoderHelm in transit and are never stored. The install guide sets it up from your browser, and the install keeps checking itself after that.",
+    "Your code, runs, logs and model calls stay in your AWS account. You install it from your browser, and it checks itself after that.",
   heroCta: { label: "Open the install guide", href: SITE.installUrl },
   sections: [
     {
@@ -1813,13 +1472,13 @@ const selfHost: Page = {
 const navigatorPage: Page = {
   slug: "navigator",
   path: "/navigator/",
-  navLabel: "Navigator",
+  navLabel: "Sprint planning",
   title: "Navigator: your sprint in order, and what is stuck",
   description:
-    "Navigator is CoderHelm as a project manager. It reads your Jira sprint or kanban board, your pull requests and your deploys, and shows where every ticket is, the order the work should happen in, and what is stuck and why.",
+    "CoderHelm reads your Jira sprint, pull requests and deploys. It shows where each ticket is, what is stuck and why.",
   h1: "Your sprint in order, and what is stuck",
   lede:
-    "Navigator reads your Jira sprint or kanban board, your pull requests and your deploys. It shows where every ticket is, which one must wait for which, what has stopped moving and what CoderHelm suggests next.",
+    "CoderHelm reads your Jira sprint, pull requests and deploys. It shows where each ticket is, what has stopped and what to do next.",
   heroCta: { label: "Read the Navigator docs", href: `${SITE.docsUrl}/getting-started/navigator/` },
   sections: [
     {
@@ -1942,13 +1601,13 @@ const navigatorPage: Page = {
 const voyagesPage: Page = {
   slug: "voyages",
   path: "/voyages/",
-  navLabel: "Voyages",
+  navLabel: "Large projects",
   title: "Voyages: projects too big for one run",
   description:
-    "A voyage is work too big for one run. Start it from an idea, a spec or a Jira epic, review the milestones and items CoderHelm drafts from your code, give items to people, and CoderHelm runs them in order and says when the work is likely done.",
+    "Plan and run a project too big for one ticket. CoderHelm drafts the steps from your code and runs them in order.",
   h1: "Projects too big for one run",
   lede:
-    "Start a voyage from an idea, a spec or a Jira epic. CoderHelm reads your code first, asks only what it can't find out, and drafts milestones and items you review before anything is made. Then it runs them in order, in the cloud, on people's own machines or with people by hand, and says when the work is likely done.",
+    "Start a large project from an idea, a spec or a Jira epic. CoderHelm drafts the steps from your code, runs them in order and says when it is likely done.",
   heroCta: { label: "Read the Voyages docs", href: `${SITE.docsUrl}/getting-started/voyages/` },
   sections: [
     {
@@ -2096,13 +1755,13 @@ const voyagesPage: Page = {
 const openPullRequests: Page = {
   slug: "open-pull-requests",
   path: "/open-pull-requests/",
-  navLabel: "Open pull requests",
+  navLabel: "Pull requests",
   title: "Every open pull request, and whose turn it is",
   description:
-    "CoderHelm says in plain words what can be merged, what is stuck and on whom across every open pull request in your repositories, people's, bots' and its own, and what changed in how they move, and why.",
+    "See what can merge, what is stuck and who has to act, across every open pull request in your repos.",
   h1: "Every open pull request, and whose turn it is",
   lede:
-    "People's, bots' and CoderHelm's pull requests, in every repository it is installed on, each with what it needs next and from whom. Nothing is narrowed to CoderHelm's own.",
+    "Every open pull request in your repos, from people, bots and CoderHelm. Each one says what it needs next and from whom.",
   heroCta: { label: "Read the pull requests docs", href: `${SITE.docsUrl}/getting-started/pull-requests/` },
   sections: [
     {
@@ -2168,7 +1827,7 @@ const openPullRequests: Page = {
 const rewards: Page = {
   slug: "rewards",
   path: "/rewards/",
-  navLabel: "Rewards",
+  navLabel: "How it learns",
   title: "Rewards: more budget for what delivers",
   description:
     "CoderHelm scores its own work by what happened next, such as a merge that stayed, a revert or CI, and gives more budget to the ways of working whose work is kept more for the tokens they use.",
@@ -2276,7 +1935,7 @@ const rewards: Page = {
 const tokenLimits: Page = {
   slug: "token-limits",
   path: "/token-limits/",
-  navLabel: "Token limits",
+  navLabel: "Spending limits",
   title: "Token limits: you decide what CoderHelm spends",
   description:
     "Daily limits in dollars for each kind of automatic work, limits on a single run, monthly token limits for the team, and spend by feature and model with the prices behind it.",
@@ -2555,13 +2214,13 @@ const LOCAL_DOCS = `${SITE.docsUrl}/run-on-your-machine/`;
 const runOnYourMachine: Page = {
   slug: "run-on-your-machine",
   path: "/run-on-your-machine/",
-  navLabel: "Your own Claude",
+  navLabel: "Runs on your machine",
   title: "Run your tickets on your own Claude, on your own machine",
   description:
-    "Give a ticket to CoderHelm and your own Claude Code writes the code on your Mac or Linux machine. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
+    "Your own Claude Code codes your tickets on your Mac or Linux machine. CoderHelm plans the work, checks it and opens the pull request.",
   h1: "Your tickets, coded by your own Claude, on your own machine",
   lede:
-    "Give a ticket to CoderHelm and, when it's assigned to you, your own Claude Code writes the code on your laptop, with your own toolchain. CoderHelm still plans it, checks the work again in a clean copy and opens the pull request, with you as the author.",
+    "Your own Claude Code writes the code on your laptop, with your own tools. CoderHelm plans the ticket, checks the work and opens the pull request in your name.",
   heroCta: { label: "Set it up in two minutes", href: `${LOCAL_DOCS}#set-it-up` },
   sections: [
     {
@@ -2758,52 +2417,17 @@ export function mdPath(page: Page): string {
   return page.slug === "" ? "/index.md" : `/${page.slug}.md`;
 }
 
-// The header: a Product menu, then a few plain links. The menu opens with
-// Your own Claude (local runs, a main feature) on a row of its own, then every
-// other feature page in groups, each with one short line.
-export const featuredSlug = "run-on-your-machine";
-
+// The header: a Product menu, Docs, Pricing and Changelog. The menu lists
+// every product page by its plain name, in five groups.
 export const featureGroups: { title: string; slugs: string[] }[] = [
-  { title: "Write and review", slugs: ["pull-requests", "reviewer", "navigator", "voyages", "open-pull-requests", "setup", "stale-pull-requests", "maintenance"] },
-  { title: "In production", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
-  { title: "Context", slugs: ["chat", "knowledge", "data-sources", "skills"] },
-  { title: "Control", slugs: ["rewards", "token-limits", "security"] },
+  { title: "Build", slugs: ["pull-requests", "run-on-your-machine", "voyages", "navigator"] },
+  { title: "Review", slugs: ["reviewer", "open-pull-requests", "stale-pull-requests", "maintenance"] },
+  { title: "Production", slugs: ["alerts", "security-fixes", "infrastructure-vulnerabilities", "tests"] },
+  { title: "Team knowledge", slugs: ["chat", "knowledge", "data-sources", "skills"] },
+  { title: "Admin", slugs: ["setup", "token-limits", "rewards", "self-host", "security"] },
 ];
-
-// One short line for each page in the Product menu.
-export const menuLines: Record<string, string> = {
-  "run-on-your-machine": "Your own Claude Code writes the code on your machine, on your own Claude plan.",
-  "pull-requests": "Assign a ticket, get a tested pull request.",
-  reviewer: "Line comments with the whole repository in mind.",
-  navigator: "Your sprint in order, and what is stuck.",
-  voyages: "Projects too big for one run, from an idea, a spec or a Jira epic.",
-  "open-pull-requests": "What can merge, what is stuck and on whom.",
-  setup: "Recommended settings, with the evidence.",
-  "stale-pull-requests": "Warns on idle pull requests, then closes them.",
-  maintenance: "Answers reviews and fixes its own failing CI.",
-  alerts: "Production alarms become fix pull requests.",
-  "security-fixes": "Advisories checked against your code, then fixed.",
-  "infrastructure-vulnerabilities": "AWS bulletins checked against your accounts.",
-  tests: "Tells flaky tests from broken ones, and fixes them.",
-  chat: "Ask about your code and docs, every claim cited.",
-  knowledge: "Notion, Confluence, Drive and more, in sync.",
-  "data-sources": "Read only lookups in your APIs, logs and data.",
-  skills: "Your AGENTS.md, skills and MCP servers.",
-  rewards: "More budget for the work that gets kept.",
-  "token-limits": "Daily and monthly limits on what it spends.",
-  security: "How CoderHelm protects your code and data.",
-};
-
-export function featuredPage(): Page {
-  return pageBySlug(featuredSlug)!;
-}
 
 export function featureMenu(): { title: string; pages: Page[] }[] {
   return featureGroups.map((g) => ({ title: g.title, pages: g.slugs.map((s) => pageBySlug(s)!) }));
 }
 
-// The plain links after the Product menu. Docs follows them.
-export function navPages(): Page[] {
-  const slugs = ["voyages", "self-host", "pricing"];
-  return slugs.map((s) => pageBySlug(s)!);
-}

@@ -1,130 +1,164 @@
 ---
-title: The PR reviewer
-description: Turn on CoderHelm's reviewer for your team's pull requests, and control what it checks, when it merges and what it learns.
+title: Code review
+description: CoderHelm reviews your team's pull requests and holds a merge only for a real problem.
 ---
 
-The reviewer reviews pull requests written by people (and by CoderHelm). It posts a real GitHub review, either **Approve** or **Request changes**, with comments on the lines that matter, and a risk level of low, medium or high. Changes that touch migrations, authentication, secrets or payments are always rated high.
+CoderHelm reviews pull requests from your team and its own. Each one gets a real GitHub review that approves or requests changes. It comments on the lines that matter and rates the risk low, medium or high.
 
 ## What a review looks like
 
-The review opens with a **PR Overview**: one sentence on what the pull request does, a short **Changes** list, and a **Reviewed Changes** table with one line per changed file. When more than 15 files changed, the table is folded so the review stays short. The verdict and the findings follow, and each finding is also a comment on the line it is about.
+Each review opens with a **PR Overview**:
+
+- One sentence on what the pull request does
+- A short **Changes** list
+- Each changed file, with one line on it
+
+Past 15 changed files, the file list is folded to keep the review short. The verdict and the findings come next. Each finding is also a comment on its line. Changes to migrations, authentication, secrets or payments always rate high risk.
+
+GitHub lists files by name, so you often meet a test before the code it tests. With three or more files, the overview lists them under **Read in this order** instead. It sorts them into a few numbered groups. The core of the change comes first. Then come the code it touches, the tests, and config and docs. Each group says why its files go together. Every changed file is in one group. Files the reviewer didn't place go last, under **Other changes**.
+
+Code moved unchanged from one file to another shows under **Moved without changes**. You see both files and the number of lines. You can skim those lines, since they were already in the repository. The reviewer checks the move itself instead of reading the code as new. It checks the imports, what the code can still reach, and callers of the old place. Code moved within one file, or copied and not removed, counts as a normal change.
 
 ## How it reads a pull request
 
-The reviewer judges the whole pull request as one change: every file and every commit, against its title, description and ticket, not one line or one file at a time. A large pull request is read in parts that fit the time a review has, and the parts end in one review with one verdict.
+The reviewer judges the whole pull request as one change. It weighs every file and every commit against the title, description and ticket. A large pull request is read in parts that end in one review with one verdict.
 
-Before the review starts, it is given what the change reaches:
+Before the review starts, the reviewer gets what the change reaches:
 
-- **Callers from the code graph.** The files that import or use what the changed files define, once the repository is indexed, which happens when it is turned on or first worked on.
-- **Callers in your team's other repositories.** For each endpoint the change touches, the [App map](/concepts/app-map) names the code in your other repositories that calls it, with the file and line. A missing or out of date map is skipped.
-- **Contracts other repositories use.** CoderHelm keeps an index of what each repository offers and uses: HTTP endpoints, GraphQL fields, events and queues, packages, and environment variables. The review is told about every contract the change touches that another repository uses, and every one it removes that another repository still uses.
+- **Callers from the code graph.** These are the files that import or use what changed. They show once the repository is indexed. Indexing happens when you turn the repository on or CoderHelm first works on it.
+- **Callers in your team's other repositories.** For each endpoint the change touches, the [App map](/concepts/app-map) names the code in your other repositories that calls it. It gives the file and line. If the map is missing or out of date, the reviewer skips it.
+- **Contracts other repositories use.** CoderHelm indexes what each repository offers and uses, such as HTTP endpoints, events and packages. The reviewer learns about every contract the change touches that another repository uses. It also learns about every one the change removes that another repository still uses.
 
-While it reads, it looks further on its own: it searches the code for the callers of what changed (across your organization's repositories when the change touches something they share), reads the git history and blame, and reads the checks on the pull request with the errors of failing tests, comparing them with the base branch, so a failure that is already on the base branch is not blamed on the change.
+While it reads, the reviewer also looks on its own:
 
-Then a second, stricter pass reads the change again with every finding the review drafted, and drops the ones it can't back up. The session shows how many it kept and dropped.
+- It searches the code for callers of what changed. When the change touches shared code, it searches your organization's other repositories too.
+- It reads the git history and blame.
+- It reads the checks on the pull request and the errors of failing tests.
+
+It compares failures with the base branch. It never blames the change for a failure already on the base branch.
+
+Then a stricter second pass reads the change again with every drafted finding. It drops the findings it can't back up. The session shows how many it kept and dropped.
 
 ## When it requests changes
 
-It requests changes for four reasons, and only these:
+The reviewer requests changes for only four reasons:
 
-1. **A correctness bug with a concrete failing input.** The review names the input and what goes wrong with it, for example "an order with no lines divides by zero".
+1. **A correctness bug with a concrete failing input.** The review names the input and what goes wrong. For example: "an order with no lines divides by zero".
 2. **A security issue.**
 3. **A failing check** that the pull request caused.
 4. **A risk of data loss.**
 
-Each comes with the file and line and the evidence that shows it: the code path, a test or CI result, a data query, or the documentation of the tool involved. If the code is correct, the review approves. It never holds an approval for a problem the pull request didn't cause. A break the change causes in code it didn't edit, such as a caller that now fails, is the change's own bug and can request changes like any other, with its failing input.
+Each one comes with the file, the line and its evidence. Evidence is the code path, a test or CI result, a data query, or the tool's documentation. If the code is correct, the review approves. It never holds an approval for a problem the pull request didn't cause. A break the change causes in code it didn't edit is still the change's own bug. A caller that now fails can request changes like any other bug, with its failing input.
 
-A rule, built in or stated by your team, speaks only to a change in its scope: the reviewer first decides whether the change does what the rule is about, and says nothing from that rule when it doesn't. See [Rules your team states](/concepts/agents#rules-your-team-states).
+A rule speaks only to a change in its scope. This holds for CoderHelm's own rules and for the ones your team states. The reviewer first decides whether the change does what the rule is about. If it doesn't, the reviewer says nothing from that rule. See [Rules your team states](/concepts/agents#rules-your-team-states).
 
-Everything else is a note on the approval. That includes a rule from your instructions written in capitals (MUST, NEVER, ALWAYS), a critical path nothing proves, a main path nobody checked, scope, naming and style. Such a finding becomes a block only when it also comes with one of the four reasons. A critical path with no test is a note until the review can name an input that fails; with that input it is a block.
+Everything else is a note on the approval. That includes scope, naming and style. It includes a critical path nothing proves and a main path nobody checked. It also includes rules in your instructions written in capitals, such as MUST, NEVER or ALWAYS. Such a finding blocks only when it also meets one of the four reasons. A critical path with no test stays a note until the review names an input that fails. With that input, it blocks.
 
-The one exception is your own setting. When **Require tests** is on, a missing test for a behavior change in the pull request may hold the merge, and only that.
+Your own setting is the one exception. With **Require tests** on, a missing test for a behavior change may hold the merge.
 
-Every other finding is a labeled note on the approval:
+Each note carries one of three labels:
 
 | Label | What it is |
 | --- | --- |
 | **Nit** | A style, naming or layout preference |
-| **Suggestion** | An optional improvement, hardening, a refactor, a missing test, or a written team rule the change doesn't follow with no defect shown |
+| **Suggestion** | An optional improvement, hardening, a refactor or a missing test. Also a written team rule the change doesn't follow, when no defect is shown |
 | **FYI** | A question, a fact worth confirming, or a concern nothing in the change could show |
 
-A request for changes lasts only while what it names does: once those threads are fixed or answered, the next review approves.
+A request for changes lasts only while its issues do. Once those threads are fixed or answered, the next review approves.
 
 ## What it reads closely
 
-Some changes are easy to read past in a large pull request, so the reviewer checks them on purpose:
+Some changes are easy to miss in a large pull request. The reviewer checks for them on purpose:
 
-- **A name changed in one place but still used in another.** That includes names written as text, such as routes, job and event names, config keys and test ids.
+- **A name changed in one place but still used in another.** This includes names written as text, such as routes, job and event names, config keys and test ids.
 - **A guard or limit the change removed.** The reviewer checks whether the replacement handles the same inputs.
-- **A changed default, error or status** that another part of the code, a test or an alert relies on.
-- **A tidy-up that changes what the code computes,** such as a flipped boundary or an inverted condition.
+- **A changed default, error or status** that other code, a test or an alert relies on.
+- **A cleanup that changes what the code computes,** such as a flipped boundary or an inverted condition.
 - **A type checker or linter told to look away.**
 - **A test that was skipped, loosened or cut.**
 
-When it finds one of these, it looks for the same kind of problem in the other changed files. None of this adds a reason to block: a finding still holds the merge only for the four reasons above.
+When it finds one, it looks for the same kind of problem in the other changed files. None of this adds a reason to block. A finding still holds the merge only for the four reasons above.
 
-Before the review starts, a quick scan of the diff marks lines worth a second look and hands them to the reviewer with what to check there:
+Before the review starts, a quick scan marks lines in the diff worth a second look. The reviewer gets each mark with what to check there. The scan looks for:
 
-- event text a person writes (an issue title, a branch name) placed straight into a workflow script;
-- a workflow trigger that runs with your repository's secrets on other people's pull requests;
-- an action moved off a pinned commit;
-- a skipped or focused test;
-- assertions removed from a test file;
-- a silenced checker.
+- Text a person writes, such as an issue title or a branch name, placed straight into a workflow script
+- A workflow trigger that runs with your repository's secrets on other people's pull requests
+- An action moved off a pinned commit
+- A skipped or focused test
+- Assertions removed from a test file
+- A silenced checker
 
-A mark is not a finding. The reviewer reads the line and raises something only when the code shows a problem. Most pull requests have no marks.
+A mark is not a finding. The reviewer raises something only when the code shows a problem. Most pull requests have no marks.
 
-Every finding quotes the code it is about. If a blocking finding's quote isn't in the file at that commit or in what the change removed, the finding becomes a note that says which line it couldn't find. A finding about code that isn't there never holds your merge.
+Every finding quotes the code it is about. Sometimes a blocking finding's quote is in neither the file at that commit nor the removed lines. Then the finding becomes a note that names the line it couldn't find. A finding about code that isn't there never holds your merge.
 
 ## Tests and end-to-end specs
 
-It asks for a test only when a behavior in the pull request's diff has none. It never asks you to cut tests, unless two of them repeat each other, and then it says which cases to fold, as a note.
+The reviewer asks for a test only when a behavior in the diff has none. It never asks you to cut tests. The one exception is two tests that repeat each other. Then a note says which cases to fold together.
 
-It suggests an end-to-end spec only when a person sees the change in the browser: page content, layout, navigation, forms, checkout or join flows. Crawler files, sitemaps, headers, metadata, configuration, server-only code and anything a unit test already covers need none, and the review says "No e2e needed" and does not block. A missing spec blocks only where **Require tests** is on.
+It suggests an end-to-end spec only when a person sees the change in the browser. Examples are page content, layout, navigation, forms, and checkout or join flows. Crawler files, sitemaps, headers, metadata, config and server code need none. Neither does anything a unit test already covers. For those, the review says "No e2e needed" and does not block. A missing spec blocks only where **Require tests** is on.
 
 ## One verdict, one thread per issue
 
-A review gives one verdict, and the verdict, the list of what holds the merge and the review's own words agree. Before it posts, a last check compares them. A review that holds on a missing end-to-end spec while saying none is needed is corrected: the hold goes, and when nothing blocking is left, the review approves.
+Each review gives one verdict. The verdict, the list of what holds the merge and the review's own words agree. A last check compares them before the review posts. Say a review holds for a missing end-to-end spec but also says none is needed. The check drops the hold. If nothing blocking is left, the review approves.
 
-A finding is the same finding when it is in the same file, of the same kind and says the same thing, whatever its wording and wherever its line moved. So one issue is one thread across runs:
+Two findings are the same when they share a file, a kind and a meaning. Their wording and line moves don't matter. So one issue keeps one thread across runs:
 
-- When an earlier thread about it is open, that thread is updated (with a reply when the finding now holds the merge or no longer does). A new thread is never started.
-- When the thread is resolved, or the pull request's description already answers it, it is not raised again.
+- If an earlier thread about it is open, the reviewer updates that thread. It never starts a new one. It replies there when the finding starts or stops holding the merge.
+- If the thread is resolved, or the pull request's description already answers it, the reviewer doesn't raise it again.
 - When the code is fixed, the thread is resolved.
 
-A person's answer under a finding settles it when the reason holds on the diff and the tests, and instructions people write on the pull request ("leave this code", "narrowed", "no more tests") hold for every later review.
+Your answer under a finding settles it when the diff and the tests back your reason. Instructions you write on the pull request hold for every later review. Examples are "leave this code", "narrowed" or "no more tests".
 
 ## Reviews after a push
 
-Each new push gets a review of the whole pull request again, not only of the new commits. The reviewer is told what it decided last time and which files changed since, so it looks there first, and it still judges the whole change. A commit that was already reviewed gets no new review from a push, a label or being marked ready; it keeps the verdict it has. A push that only brings in the base branch, by a merge or a rebase, changes nothing in the pull request's own change and keeps the verdict too, and so does a push after an approval that changes only docs, comments or whitespace. A person can always ask for a new review with `@coderhelm re-review` or GitHub's **Re-request review** button.
+Each new push gets a fresh review of the whole pull request. The reviewer knows what it decided last time and which files changed since. It looks there first, then judges the whole change.
+
+A commit that was already reviewed keeps its verdict. A push, a label or marking it ready won't review it again. These pushes keep the verdict too:
+
+- A merge or rebase that only brings in the base branch
+- A push after an approval that changes only docs, comments or whitespace
 
 ## Turn it on
 
-1. Open **Code review**, then **Reviewer**, then **Settings**. Under **Settings for**, pick a repository.
-2. Switch on **Enable reviewer for this repo**.
-3. Under **Review**, pick what starts a review: **When labelled** (the default) or **Every pull request**.
-4. Keep the **Trigger label** `ch-review`, or change it.
+1. Open **Code review**, then **Reviewer**, then **Settings**.
+2. Under **Settings for**, pick a repository.
+3. Switch on **Enable reviewer for this repo**.
+4. Under **Review**, pick what starts a review: **When labelled** or **Every pull request**. **When labelled** is the default.
+5. Keep the **Trigger label** `ch-review`, or change it.
 
-**When labelled:** add the label to a pull request to get a review. Once a pull request has the label, every new push is reviewed again.
+**When labelled:** add the label to a pull request to get a review. Once a pull request has the label, every new push gets a review too.
 
-**Every pull request:** every pull request is reviewed when it is opened, reopened, marked ready for review or pushed to, with no label needed. That includes pull requests from dependency bots, since they change your code too. The label still works: add it to ask for a review by hand. Pull requests CoderHelm opens itself are reviewed once, through the label it adds to them.
+**Every pull request:** CoderHelm reviews each pull request when it is opened, reopened, marked ready for review or pushed to. No label is needed. Pull requests from dependency bots get reviewed too, since they change your code. You can still add the label to ask for a review by hand. Pull requests CoderHelm opens itself get one review, through the label it adds to them.
 
-Either way, draft pull requests are skipped until they are marked ready, each commit is reviewed once, and every review counts against your team's monthly token limit.
+In both modes:
+
+- Draft pull requests wait until they are marked ready.
+- Each commit is reviewed once.
+- Every review counts against your team's monthly token limit.
 
 ## Follow a review while it runs
 
-While a review runs, the pull request shows a **CoderHelm review** check. Its **Details** link opens the review's session in CoderHelm: the steps so far, live while it runs, and the verdict with a link to the posted review once it is done. Each review has its own session, so an older check keeps showing its own review.
+While a review runs, the pull request shows a **CoderHelm review** check. Its **Details** link opens the review's session in CoderHelm. You see the steps live as it runs. When it is done, you see the verdict and a link to the posted review. Each review has its own session, so an older check keeps showing its own review.
 
-The session shows every step the reviewer took, grouped the way it worked: the searches it ran (with each query), the files it read (with the lines), the folders it listed and the other lookups it made, the short notes it wrote on what it was checking, and the comments it kept. Open a group to see its entries; the time beside each one is how far into the review it happened. Only where the reviewer looked is kept, never the contents it read, and secrets are removed before anything is saved. A long review keeps its first 200 steps and says how many more there were. The same page shows the review's PR Overview with its file table.
+The session groups every step the way the reviewer worked:
 
-When the review is done, the check ends as neutral if the review has findings, and as success when it found nothing. The check needs the **Checks** permission on the GitHub App. Without it, reviews work as before, just with no check on the pull request.
+- The searches it ran, with each query
+- The files it read, with the lines
+- The folders it listed and its other lookups
+- Its short notes on what it was checking
+- The comments it kept
+
+Open a group to see its entries. The time beside each one shows how far into the review it happened. CoderHelm keeps only where the reviewer looked, never the contents it read. It removes secrets before saving anything. A long review keeps its first 200 steps and says how many more there were. The same page shows the review's PR Overview, with its files in reading order and any code moved without changes.
+
+When the review is done, the check ends as neutral if there are findings. It ends as success when the review found nothing. The check needs the **Checks** permission on the GitHub App. Without it, reviews still work, with no check on the pull request.
 
 ## What it reads from GitHub
 
-- **CI on the pull request.** Both check runs and commit statuses, so CI that reports through statuses (an external CI server, a preview deploy bot) counts: a red status is a failing check, and a pending one is CI still running. Without **Commit statuses: read**, CoderHelm reads check runs only and says so where it decides, for example "CI was read from check runs only because CoderHelm can't read Commit statuses on this installation; add Commit statuses: read to the GitHub App."
-- **GitHub Code Quality findings.** When a repository runs GitHub Code Quality, the open findings on the files a pull request changes are given to the reviewer, so it never reports one a second time, and it says "fixes N code quality findings" when the change fixes some. This needs **Code quality: read**; without it, or with Code Quality off, reviews work as before.
-- **Deploys.** Analytics counts where CoderHelm's runs deployed from GitHub's deployments when a repository records them, and reads the workflow otherwise. Without **Deployments: read**, the Analytics page says deploys were inferred from workflow names and jobs.
-- **CI logs.** When its own pull request fails CI, CoderHelm reads the failing jobs' logs from the newest attempt, with the step each failed in, and is told which jobs failed once and passed when re-run, so it doesn't chase a flaky one. Without **Actions: read**, it reads check annotations instead and says so.
+- **CI on the pull request.** CoderHelm reads both check runs and commit statuses. So CI that reports through statuses counts too, such as an external CI server or a preview deploy bot. A red status is a failing check. A pending one means CI is still running. Without **Commit statuses: read**, CoderHelm reads check runs only. It then says so where it decides, for example "CI was read from check runs only because CoderHelm can't read Commit statuses on this installation; add Commit statuses: read to the GitHub App."
+- **GitHub Code Quality findings.** If a repository runs GitHub Code Quality, the reviewer gets its open findings on the changed files. It never reports one of them a second time. When the change fixes some, it says "fixes N code quality findings". This needs **Code quality: read**. Without it, or with Code Quality off, reviews still work.
+- **Deploys.** Analytics counts where CoderHelm's runs deployed. It uses GitHub's deployments when a repository records them, and reads the workflow otherwise. Without **Deployments: read**, the Analytics page says it inferred deploys from workflow names and jobs.
+- **CI logs.** When its own pull request fails CI, CoderHelm reads the failing jobs' logs from the newest attempt. It sees the step each job failed in. It also learns which jobs failed once and passed on a rerun, so it doesn't chase a flaky one. Without **Actions: read**, it reads check annotations instead and says so.
 
 ## Talk to it on a pull request
 
@@ -133,51 +167,62 @@ When the review is done, the check ends as neutral if the review has findings, a
 | `@coderhelm re-review` | Reviews the latest commit again. GitHub's **Re-request review** button does the same. |
 | `@coderhelm <question>` | Answers a question about the change, in the thread. |
 | `@coderhelm stop auto-merge` | Stops an automatic merge. The stop holds until someone resumes it. |
-| `@coderhelm resume auto-merge` | Re-arms auto-merge; every check is evaluated again from the start. |
-| `@coderhelm keep open` | Keeps the pull request open: it is never marked stale or closed as stale. From its author or anyone with write access. See [Stale pull requests](/getting-started/stale-pull-requests). |
+| `@coderhelm resume auto-merge` | Turns auto-merge back on. Every check is evaluated again from the start. |
+| `@coderhelm keep open` | The pull request is never marked stale or closed as stale. Its author or anyone with write access can use it. See [Stale pull requests](/getting-started/stale-pull-requests). |
 
 ## Settings
 
-Open **Settings** on the **Reviewer** page. **Settings for** at the top picks what you change: **All repositories** holds the review standards every review follows, and a repository holds the sections below, which are set one repository at a time.
+1. Open **Settings** on the **Reviewer** page.
+2. Under **Settings for**, pick **All repositories** or one repository.
+
+**All repositories** holds the review standards every review follows. Each repository has its own sections, listed below.
 
 | Section | What you can set |
 | --- | --- |
 | Reviews | On or off, when labelled or every pull request, trigger label, what to focus on |
-| Tests | Check the change by running tests (a failing run requests changes); require tests (a missing test for a behavior change in the diff may hold the merge; without it a missing test is a Suggestion; CoderHelm writes tests for its own changes) |
+| Tests | Run tests to check the change; a failing run requests changes. Require tests: a missing test for a behavior change in the diff may hold the merge, and CoderHelm writes tests for its own changes. Without it, a missing test is a Suggestion |
 | CI labels | Labels it may add, labels that must go together, guidance |
 | Auto-merge | Merge when it approves, merge method, deploy labels, also require a person's approval |
 | Tags and health check | Tag after merge, tag style and prefix, batch window, health check after merge |
-| Release notes | Where notes are written: GitHub, a Confluence page, a webhook; a writing guide |
+| Release notes | Where notes go: GitHub, a Confluence page or a webhook. A writing guide |
 | Review reminders | Remind people in Slack or Teams |
-| Stale pull requests | Their own tab under **Code review**: **Stale PRs**. See [Stale pull requests](/getting-started/stale-pull-requests) |
+| Stale pull requests | Set on the **Stale PRs** tab under **Code review**. See [Stale pull requests](/getting-started/stale-pull-requests) |
 
 ## Which model writes reviews
 
-By default a review is written on a lighter model that was measured against the strongest one on the same reviews, and the strongest model then checks it before anything is posted. The part of the review's instructions that is the same for every pull request in a repository (instruction files, team rules and lessons) is cached, so each review pays for it once.
+By default, a lighter model writes each review. That model was measured against the strongest one on the same reviews. The strongest model then checks each review before anything is posted. Instructions that are the same for every pull request in a repository are cached. These are instruction files, team rules and lessons. Each review pays for them once.
 
-A team that wants every review written on the strongest model sets `review_model_route` to `strongest` in its model settings. The dashboard has no switch for it yet: an admin saves the settings with `PUT /api/settings/model-provider`, sending the team's `primary_model` and `heavy_model` with it. `measured_light` is the default and puts it back, and a save that leaves the field out keeps what was set.
+To write every review on the strongest model, an admin sets it through the API. The dashboard has no switch for it yet.
+
+1. Send `PUT /api/settings/model-provider`.
+2. Set `review_model_route` to `strongest`.
+3. Send the team's `primary_model` and `heavy_model` with it.
+
+To go back, set `review_model_route` to `measured_light`, the default. A save that leaves the field out keeps what was set.
 
 ## Auto-merge is careful
 
-When auto-merge is on, CoderHelm merges only the exact commit it reviewed and approved, and only after CI passes. A new push means a new review. If anyone stops it, it stays stopped until a person re-arms it.
+With auto-merge on, CoderHelm merges only the exact commit it reviewed and approved. It merges only after CI passes. A new push means a new review. If anyone stops auto-merge, it stays stopped until a person turns it back on.
 
-The **Waiting** list on the **Reviewer** page shows the pull requests auto-merge is waiting on, with what each needs next. A pull request leaves it as soon as it is merged or closed, however that happened: by auto-merge, by a person on GitHub or through a merge queue. Done shows who merged it. Every few minutes CoderHelm also checks the waiting pull requests against GitHub, so one whose merge or close it never heard about still leaves the list, and a check that passed since shows as passing. The page says when that last happened.
+The **Waiting** list on the **Reviewer** page shows the pull requests auto-merge is waiting on. Each one shows what it needs next. A pull request leaves the list once it is merged or closed, by anyone or a merge queue. Done shows who merged it.
+
+Every few minutes, CoderHelm also checks the waiting pull requests against GitHub. A merge or close it never heard about still clears the list. A check that passed since shows as passing. The page says when it last checked.
 
 ## It learns from pushback
 
-When someone disagrees with a review (replies under a comment, dismisses the review, merges anyway, or closes the pull request unmerged), CoderHelm waits ten quiet minutes and then decides whether the review was wrong. If it was, it writes one general lesson for that repository or the whole team, and uses it in later reviews. Admins can read and delete lessons on the **Reviewer** page. People can also rate any review with a thumbs up or down.
+You can disagree with a review in several ways. You can reply under a comment, dismiss the review, merge anyway, or close the pull request unmerged. CoderHelm then waits ten quiet minutes and decides whether the review was wrong. If it was, it writes one general lesson for that repository or the whole team. Later reviews use that lesson.
+
+Admins can read and delete lessons on the **Reviewer** page. Anyone can also rate a review with a thumbs up or down.
 
 ## Stale pull requests
 
-Off by default. Turned on, CoderHelm marks a pull request stale after 7 days with no activity from a person, warns on it, and closes it 7 days later if nothing happened, with a comment that says how to reopen. Its own comments and other bots never count as activity, exempt labels and drafts are never touched, it starts as Preview only, and the branch is kept. Open it from the **Stale PRs** tab under **Code review**.
-
-How it decides, every setting, Preview only and how to keep one open: [Stale pull requests](/getting-started/stale-pull-requests).
+CoderHelm can close the pull requests nobody is working on, with a warning first. It is off by default, and you turn it on from the **Stale PRs** tab under **Code review**. [Stale pull requests](/getting-started/stale-pull-requests) covers how it decides and every setting.
 
 ## Release notes
 
-With release notes on, every release tag gets notes written from the merged pull requests, published to GitHub and, if you set them up, Confluence and email. They are listed on the **Releases** page.
+With release notes on, CoderHelm writes notes for every release tag from the merged pull requests. It publishes them to GitHub. If you set them up, it also publishes to Confluence and email. The **Releases** page lists them.
 
 ## Related
 
 - [Stale pull requests](/getting-started/stale-pull-requests): close the pull requests nobody is working on, with a warning first.
-- [Security fixes](/getting-started/security-fixes): fix pull requests for the advisories your code actually reaches, reviewed like any other pull request.
+- [Security fixes](/getting-started/security-fixes): pull requests that fix the advisories your code actually reaches. They get reviewed like any other pull request.

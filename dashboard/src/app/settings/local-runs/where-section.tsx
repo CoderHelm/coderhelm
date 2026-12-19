@@ -122,7 +122,7 @@ export function WhereWorkRunsSection({ edit }: { edit: boolean }) {
           </div>
           {allowing === 0 && (
             <p className="mt-2 max-w-prose text-sm text-fg-muted" data-testid="wwr-no-machines">
-              No one allows team work on a machine yet. Each person turns it on for their own machine in Your machine, under Run team work here.
+              No one allows team work on a machine yet. Each person allows it for their own machine in coderhelm setup, or in Your machine under Run team work here.
             </p>
           )}
           {problem && <p className="mt-2 text-sm text-bad" role="alert">{problem}</p>}
