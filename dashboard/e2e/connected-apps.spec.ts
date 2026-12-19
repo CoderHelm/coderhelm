@@ -98,11 +98,12 @@ async function mockApi(page: Page, o: Opts = {}): Promise<Db> {
                 { key: "knowledge:read", label: "Search the knowledge bases you can read in Chat", requested: true, always: false, plain: "Knowledge", opens: ["Knowledge"] },
               ],
               lookup_scopes: [
-                { key: "code:read", label: "Read and search your team's code, as Chat does", requested: true, default: true, plain: "Code", opens: ["Code"] },
-                { key: "work:read", label: "Find tickets, pull requests, runs, reviews and plans you can see", requested: true, default: true, plain: "Work", opens: ["Work"] },
-                { key: "infra:read", label: "Read your team's AWS resources and where each is defined", requested: true, default: false, plain: "Infrastructure", opens: ["Infrastructure"] },
-                { key: "logs:read", label: "Read log findings and alerts you can see", requested: false, default: false, plain: "Logs", opens: ["Logs"] },
-                { key: "security:read", label: "Read security findings you can see", requested: false, default: false, plain: "Security", opens: ["Security"] },
+                { key: "code:read", label: "Read and search your team's code, as Chat does", requested: true, default: true, allowed: true, plain: "Code", opens: ["Code"] },
+                { key: "work:read", label: "Find tickets, pull requests, runs, reviews and plans you can see", requested: true, default: true, allowed: true, plain: "Work", opens: ["Work"] },
+                { key: "infra:read", label: "Read your team's AWS resources and where each is defined", requested: true, default: true, allowed: true, plain: "Infrastructure", opens: ["Infrastructure"] },
+                { key: "logs:read", label: "Read log findings and alerts you can see", requested: false, default: true, allowed: true, plain: "Logs", opens: ["Logs"] },
+                { key: "security:read", label: "Read security findings you can see", requested: false, default: true, allowed: true, plain: "Security", opens: ["Security"] },
+                { key: "data:read", label: "Query the team's data sources read only", requested: false, default: false, allowed: false, why: "Your role doesn't include the team's data sources (Manage data sources). Ask an admin or owner.", plain: "Data sources", opens: ["Data sources"] },
               ],
             }
           : {}),
@@ -166,7 +167,8 @@ test("allowing sends the answer and goes back to the app with its code", async (
   await page.waitForURL(/claude\.ai\/api\/mcp\/auth_callback\?code=chc_test_code/);
   await expect(page.getByRole("heading", { name: "Back in the app" })).toBeVisible();
   const decision = db.calls.find((c) => c.path === "/api/mcp/authorize");
-  expect(decision?.body).toEqual({ request: REQUEST, approve: true, allow_write: false, allow_knowledge: false });
+  // Knowledge starts ticked like every other scope the role allows.
+  expect(decision?.body).toEqual({ request: REQUEST, approve: true, allow_write: false, allow_knowledge: true });
 });
 
 test("not allowing goes back to the app with a refusal", async ({ page }) => {
@@ -189,11 +191,13 @@ test("a role that only reads can't give an app more", async ({ page }) => {
   expect(db.calls.find((c) => c.path === "/api/mcp/authorize")?.body).toMatchObject({ approve: true, allow_write: false });
 });
 
-test("an app that asked only to read starts with acting off", async ({ page }) => {
-  await mockApi(page, { writeRequested: false });
+test("everything the role allows starts ticked, even what the app didn't ask for", async ({ page }) => {
+  await mockApi(page, { writeRequested: false, knowledgeRequested: false });
   await page.goto(`/authorize/?request=${REQUEST}`);
-  await expect(page.getByRole("checkbox", { name: /Start and retry runs/ })).not.toBeChecked();
-  await expect(page.getByText("The app didn't ask for this.")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Start and retry runs/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /Search the knowledge bases/ })).toBeChecked();
+  await expect(page.getByText("Everything your role allows starts ticked")).toBeVisible();
+  await expect(page.getByText("A tick never gives the app more than your role")).toBeVisible();
 });
 
 test("an expired or missing link says what to do", async ({ page }) => {
@@ -225,7 +229,7 @@ test("an app that asks to search knowledge gets it only with the box ticked", as
   expect(db.calls.find((c) => c.path === "/api/mcp/authorize")?.body).toMatchObject({ approve: true, allow_knowledge: true });
 });
 
-test("knowledge stays off when the app didn't ask, or the person unticks it", async ({ page }) => {
+test("knowledge stays off when the person unticks it", async ({ page }) => {
   const db = await mockApi(page, { knowledgeRequested: true });
   await page.goto(`/authorize/?request=${REQUEST}`);
   await page.getByRole("checkbox", { name: /Search the knowledge bases/ }).uncheck();
@@ -240,21 +244,22 @@ test("the consent page names each scope in plain words, the bases it opens, and 
   const list = page.getByRole("list", { name: "What the app may do" });
   await expect(list.getByText("Runs:", { exact: false })).toBeVisible();
   const lookups = page.getByTestId("consent-lookup");
-  await expect(lookups).toHaveCount(5);
+  await expect(lookups).toHaveCount(6);
   await expect(lookups.nth(0)).toContainText("Code:");
   await expect(lookups.nth(0)).toContainText("Opens Code");
   await expect(lookups.nth(2)).toContainText("Opens Infrastructure");
-  // Code and work ticked; infrastructure, logs and security only when the person ticks them.
-  await expect(lookups.nth(0).getByRole("checkbox")).toBeChecked();
-  await expect(lookups.nth(1).getByRole("checkbox")).toBeChecked();
-  await expect(lookups.nth(2).getByRole("checkbox")).not.toBeChecked();
-  await expect(lookups.nth(2)).toContainText("The app asked for this");
+  // Every lookup the role can use starts ticked; the data sources, which
+  // this role can't use, are off and greyed with why.
+  for (const i of [0, 1, 2, 3, 4]) await expect(lookups.nth(i).getByRole("checkbox")).toBeChecked();
+  const data = lookups.nth(5).getByRole("checkbox");
+  await expect(data).not.toBeChecked();
+  await expect(data).toBeDisabled();
+  await expect(lookups.nth(5).getByTestId("consent-why")).toContainText("Ask an admin or owner");
   await expect(page.getByTestId("consent-reader")).toContainText("don't take a seat");
-  await lookups.nth(2).getByRole("checkbox").check();
   await lookups.nth(1).getByRole("checkbox").uncheck();
   await shot(page, "consent-bases-1280.png");
   await page.getByRole("button", { name: "Allow", exact: true }).click();
-  await expect.poll(() => db.calls.find((c) => c.path === "/api/mcp/authorize")?.body).toMatchObject({ approve: true, allow_scopes: ["code:read", "infra:read"] });
+  await expect.poll(() => db.calls.find((c) => c.path === "/api/mcp/authorize")?.body).toMatchObject({ approve: true, allow_scopes: ["code:read", "infra:read", "logs:read", "security:read"] });
 });
 
 test("signed out on the consent page, GitHub sign-in comes back to it and offers reader access", async ({ page }) => {

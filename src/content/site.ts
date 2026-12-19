@@ -140,9 +140,9 @@ const home: Page = {
           items: [
             "Memories and team rules. CoderHelm learns from tickets and review feedback, and a rule said once in Chat or in a review comment is kept with one click. Every agent reads them, and a rule speaks only to the changes it is about.",
             "Knowledge and data sources: Notion, Confluence, Google Drive and more, kept in sync, and read only lookups in your APIs, logs and databases, used by Chat, by runs and through the team's MCP server.",
-            "One MCP server and Claude Code plugin for the team. Each person's Claude Code, Cursor or VS Code gets the same tickets, plans, rules, memories, app map and knowledge, and can do only what that person's role allows.",
+            "Work with CoderHelm from your editor, not only read from it. Through the team's MCP server and Claude Code plugin, each person's Claude Code, Cursor or VS Code can ask the planner and attach a plan, give, start or retry a ticket and say where it runs, ask for a review, shape and start a voyage, state or remove a team rule, suggest a memory and query the team's data sources, with the same tickets, rules, memories, app map and knowledge as everyone else. Each person can do only what their role allows.",
             "Work runs where it fits: in CoderHelm's cloud, on the assignee's own machine with their own Claude, or on a teammate's machine they offered for team work. An admin chooses for each kind of work, and each owner decides what their machine takes.",
-            "People stay in charge. People choose what CoderHelm takes on, a teammate given an item accepts or declines it, and every merge waits for a person's approval.",
+            "People stay in charge. People choose what CoderHelm takes on, a teammate given an item accepts or declines it, and every merge waits for a person's approval. When a run stops to ask, answer it on the run page or on the ticket and it goes on from there; comment on its pull request and it pushes the change.",
           ],
         },
         {
