@@ -16,6 +16,7 @@ import { SettingsRow, Switch } from "@/components/settings";
 import { Code } from "@/components/settings/code";
 import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import type { AllowableCommand, Machine, PersonSettings } from "@/lib/local-runs";
+import { folderBlocked } from "@/lib/folder-access";
 import { current, isOn, kindWord, shellLine, size, teamAllows, withCommand, type ProjectFound, type RepoProject } from "@/lib/projects";
 
 export function ProjectSection({
@@ -73,6 +74,8 @@ export function ProjectSection({
   const cloneValue = draft.copy === "own_copy" || !draft.clone ? "__own" : draft.clone;
   const files = found?.files ?? [];
   const setupAllowed = !draft.setup || teamAllows(draft.setup, allowable, repo);
+  // A folder macOS guards that the runner was checked and refused: one line, only then (never guessed from the path).
+  const blocked = folderBlocked(machine, draft.clone);
 
   return (
     <section id="project" aria-labelledby="project-heading" className="min-w-0 scroll-mt-6" data-testid="project-section">
@@ -110,7 +113,7 @@ export function ProjectSection({
             <SettingsRow
               layout="stacked"
               label="Works in"
-              help={cloneValue === "__own" ? "A fresh clone CoderHelm keeps, at the base branch. Nothing of yours is used." : "A new git worktree of your clone, at origin's base branch. It shares your clone's git objects, LFS files and settings; your branch and uncommitted changes are never touched."}
+              help={cloneValue === "__own" ? `CoderHelm's own copy of ${repo}, kept on this ${verb}. Nothing of yours is used.` : `Your copy at ${cloneValue}. CoderHelm works on a separate copy, so your branch and unsaved changes are never touched.`}
               testId="project-clone"
               control={(ids) => (
                 <Select
@@ -126,10 +129,8 @@ export function ProjectSection({
                 />
               )}
             >
-              {chosenClone?.protected && cloneValue !== "__own" && (
-                <Callout variant="warning" title="macOS asks first" live={false} testId="project-protected">
-                  <p className="text-fg-secondary">This clone is in a folder macOS guards. The first run asks to let CoderHelm read it; allow it, or the run uses CoderHelm&rsquo;s own copy.</p>
-                </Callout>
+              {blocked && cloneValue !== "__own" && (
+                <p className="text-sm text-warn" data-testid="project-folder-access">Allow CoderHelm to read {blocked}: run coderhelm fix</p>
               )}
               {clones.some((c) => c.gone) && <p className="text-xs text-fg-muted">{clones.filter((c) => c.gone).map((c) => c.path).join(", ")}: not there any more, or another repo now.</p>}
             </SettingsRow>
@@ -267,10 +268,10 @@ export function ProjectSection({
             {(found.encrypted || (found.case_clashes ?? 0) > 0 || chosenClone?.submodules || chosenClone?.lfs) && (
               <div className="px-4 py-4 text-sm text-fg-secondary" data-testid="project-notes">
                 <ul className="list-disc space-y-1 pl-5">
-                  {chosenClone?.submodules && <li>Submodules are fetched by the runner with your own git access, before Claude starts.</li>}
-                  {chosenClone?.lfs && <li>Git LFS files come from your clone, or are fetched with your git access.</li>}
+                  {chosenClone?.submodules && <li>Submodules are downloaded with your own git access before Claude starts.</li>}
+                  {chosenClone?.lfs && <li>Large files stored outside git come from your copy, or are downloaded with your git access.</li>}
                   {found.encrypted === "sops" && <li>sops files stay encrypted. Claude never gets your keys.</li>}
-                  {found.encrypted && found.encrypted !== "sops" && <li>{found.encrypted} files open only in a worktree of your clone, where your key already is.</li>}
+                  {found.encrypted && found.encrypted !== "sops" && <li>{found.encrypted} files open only in a copy made from yours, where your key already is.</li>}
                   {(found.case_clashes ?? 0) > 0 && <li>{found.case_clashes} file names differ only by case; a {verb} keeps one of each pair.</li>}
                 </ul>
               </div>

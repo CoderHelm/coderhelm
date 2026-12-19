@@ -62,6 +62,10 @@ export function MachinePill({ state, testId }: { state: string; testId?: string 
       return <Pill tone="waiting" label="Paused by team" icon="pause" testId={testId} />;
     case "not_ready":
       return <Pill tone="danger" label="Not ready" icon="warn" testId={testId} />;
+    case "couldnt_check":
+      return <Pill tone="waiting" label="Couldn't check" icon="warn" testId={testId} />;
+    case "off":
+      return <Pill tone="muted" label="Runs off" testId={testId} />;
     case "removed":
       return <Pill tone="danger" label="Removed" icon="ban" testId={testId} />;
     case "left":

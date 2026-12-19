@@ -1392,3 +1392,22 @@ test("tests: Run on: without a choice the fix sends none", async ({ page }) => {
   await expect(page.getByText("Reproducing the failure")).toBeVisible();
   expect(callsTo(db, "POST", /\/api\/tests\/t_flaky\/fix/)[0].body).toEqual({});
 });
+
+test("tests: Run on: my own machine that is online but not ready says why, before it's picked", async ({ page }) => {
+  await mockApi(page);
+  await mockRunOn(page);
+  const verdict = { state: "not_ready", headline: "Not running tickets: Claude is signed out for CoderHelm runs.", reason: "Claude is signed out for CoderHelm runs.", fix: "Sign Claude in for CoderHelm runs.", fix_command: "coderhelm claude-login" };
+  const mbp = { device_id: "dana-mbp", machine_name: "MacBook Pro", os: "macos", state: "ready", readiness: [], repos: [], running: [], last_seen: ago(0), verdict };
+  await page.route(
+    (u) => u.pathname === "/api/local-runs/me",
+    (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ team: { policy_on: true, paused: false }, settings: { on: true, paused: false, repos: [] }, machines: [mbp], github_linked: true, install_command: "", verdict }) }),
+  );
+  // This browser has seen Dana's machine before (Your machine, or a Give).
+  await page.addInitScript(() => window.localStorage.setItem("coderhelm.has-machine", "1"));
+  await page.goto("/tests/test?id=t_flaky");
+  await page.getByTestId("test-fix-menu").click();
+  const mine = page.getByTestId("test-fix-options").getByTestId("test-fix-option-machine:dana-mbp");
+  await expect(mine).toContainText("Not ready. Claude is signed out for CoderHelm runs.");
+  await mine.click();
+  await expect(page.getByTestId("test-fix-machine-status")).toHaveText("Your Mac: not ready. Claude is signed out for CoderHelm runs.");
+});

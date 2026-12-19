@@ -150,13 +150,28 @@ test.describe("How this repo runs on your machine", () => {
     await open(page);
     await page.getByTestId("project-section").getByRole("combobox", { name: "Repo" }).click();
     await page.getByRole("option", { name: "acme/api" }).click();
-    await expect(page.getByTestId("project-protected")).toContainText("macOS asks first");
+    // A clone in Documents: no guess from the path. Nothing until the runner says it was refused.
+    await expect(page.getByTestId("project-folder-access")).toHaveCount(0);
+    await expect(page.getByTestId("project-clone")).toContainText("Your copy at ~/Documents/github/api. CoderHelm works on a separate copy, so your branch and unsaved changes are never touched.");
     await expect(page.getByTestId("project-files")).toContainText("No gitignored local files found");
     await expect(page.getByTestId("project-shell-note")).toContainText("didn't answer within 15 seconds");
     await expect(page.getByTestId("project-notes")).toContainText("sops files stay encrypted");
     await expect(page.getByTestId("project-notes")).toContainText("2 file names differ only by case");
     await expect(page.getByTestId("project-setup-team")).toContainText("hasn’t allowed this command yet");
     await shot(page, "project-edge");
+  });
+
+  test("a clone in Documents the runner was refused: one line that says what to run, and nothing when it may read it", async ({ page }) => {
+    const db = await mockLocal(page, {
+      me: me({ machines: [machine({ projects: FOUND, folder_access: [{ folder: "Documents", granted: false }] }), LINUX] }),
+      policy: policy(),
+    });
+    void db;
+    await page.goto("/machine/settings?id=dev_mac");
+    await page.getByTestId("project-section").getByRole("combobox", { name: "Repo" }).click();
+    await page.getByRole("option", { name: "acme/api" }).click();
+    await expect(page.getByTestId("project-folder-access")).toHaveText("Allow CoderHelm to read Documents: run coderhelm fix");
+    await expect(page.getByText("macOS asks first")).toHaveCount(0);
   });
 
   test("before the runner has looked", async ({ page }) => {
@@ -182,7 +197,7 @@ async function openRun(page: Page, project: unknown) {
 }
 
 test.describe("the run page says where it worked", () => {
-  test("a worktree of the person's clone, files copied in and never uploaded", async ({ page }) => {
+  test("a separate copy of the person's clone, files copied in and never uploaded", async ({ page }) => {
     await openRun(page, {
       copy: "your_clone",
       clone: "~/code/web",
@@ -196,8 +211,8 @@ test.describe("the run page says where it worked", () => {
       port: 51734,
       fetched: ["submodules"],
     });
-    await expect(page.getByTestId("local-works-in")).toContainText("A new worktree of ~/code/web");
-    await expect(page.getByTestId("local-works-in")).toContainText("From origin's base at 4f2a9c1, working in apps/web");
+    await expect(page.getByTestId("local-works-in")).toContainText("A separate copy of ~/code/web");
+    await expect(page.getByTestId("local-works-in")).toContainText("From the latest code on GitHub at 4f2a9c1, working in apps/web");
     await expect(page.getByTestId("local-your-files")).toContainText("Copied in, never uploaded: .env.local, config/app.local.json");
     const lines = page.getByTestId("local-project-lines");
     await expect(lines).toContainText("Setup pnpm install --frozen-lockfile passed in 41 s");
@@ -230,9 +245,9 @@ test.describe("while the run is going", () => {
     });
     await mockLocal(page, { local: runLocal({ progress: p }) });
     await page.goto("/runs/detail?id=run_412");
-    await expect(page.getByTestId("local-works-in")).toContainText("A new worktree of ~/code/web");
-    await expect(page.getByText("Claude Code works in a new worktree of ~/code/web, on Dana's Claude plan.")).toBeVisible();
-    await expect(page.getByText("Working in a new worktree of ~/code/web, with 2 local files copied in")).toBeVisible();
+    await expect(page.getByTestId("local-works-in")).toContainText("A separate copy of ~/code/web");
+    await expect(page.getByText("Claude Code works in a separate copy of ~/code/web, on Dana's Claude plan.")).toBeVisible();
+    await expect(page.getByText("Working in a separate copy of ~/code/web, with 2 local files copied in")).toBeVisible();
     if (SHOTS) {
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
       await page.setViewportSize({ width: 1440, height: 1000 });

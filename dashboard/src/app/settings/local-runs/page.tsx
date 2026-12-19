@@ -555,8 +555,18 @@ function LocalRunsSettings() {
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <MachinePill state={m.state === "left" ? "left" : m.state} />
-                          {m.state === "not_ready" && m.readiness[0] && <span className="mt-1 block text-xs text-fg-muted">{readinessLine(m.readiness[0])}</span>}
+                          {/* The machine's own answer, in the same words its owner sees (lib/machine-status.ts); removed and left stay as they are. */}
+                          {m.verdict && m.state !== "left" && m.state !== "removed" ? (
+                            <>
+                              <MachinePill state={m.verdict.state} />
+                              {m.verdict.reason && <span className="mt-1 block text-xs text-fg-muted">{m.verdict.reason}</span>}
+                            </>
+                          ) : (
+                            <>
+                              <MachinePill state={m.state === "left" ? "left" : m.state} />
+                              {m.state === "not_ready" && m.readiness[0] && <span className="mt-1 block text-xs text-fg-muted">{readinessLine(m.readiness[0])}</span>}
+                            </>
+                          )}
                           {m.state === "left" && <span className="mt-1 block text-xs text-fg-muted">Not seen since {m.person_name.split(" ")[0]} left</span>}
                         </td>
                         <td className={`px-4 py-3 font-mono text-xs ${old ? "text-bad" : "text-fg-secondary"}`}>{m.claude_version || "None"}</td>

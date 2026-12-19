@@ -208,7 +208,7 @@ test("control centre: the machine, what runs now, the queue, recent runs and Pau
   await page.goto("/machine");
   const card = page.getByTestId("machine-card");
   await expect(card).toContainText("Dana's MacBook");
-  await expect(page.getByTestId("machine-state")).toContainText("Online");
+  await expect(page.getByTestId("machine-state")).toContainText("Ready");
   await expect(page.getByTestId("machine-now")).toContainText("Let shoppers save a cart for later");
   await expect(page.getByTestId("machine-now")).toContainText("ACME-417 Fix the cart badge count");
   // Every repo is under acme: the org said once, the rows show only the names.
@@ -225,10 +225,10 @@ test("control centre: the machine, what runs now, the queue, recent runs and Pau
 test("a machine that can't take tickets says why and the one line that fixes it", async ({ page }) => {
   await mockLocal(page, { me: me({ machines: [machine({ state: "not_ready", readiness: ["claude_signed_out"] }), LINUX] }) });
   await page.goto("/machine");
-  const fix = page.getByTestId("machine-fix");
-  await expect(fix).toContainText("Dana's MacBook can't take tickets");
+  const fix = page.getByTestId("machine-status");
+  await expect(fix).toContainText("Not running tickets");
   await expect(fix).toContainText("Claude is signed out for CoderHelm runs.");
-  await expect(fix.getByTestId("copy-line")).toContainText("coderhelm claude-login");
+  await expect(fix.getByTestId("machine-status-command")).toContainText("coderhelm claude-login");
 });
 
 test("off by team: a member can ask the admin", async ({ page }) => {
@@ -283,12 +283,27 @@ test("Give to CoderHelm says where the ticket runs, and sends the choice", async
   await page.getByTestId("fy-give").click();
   const sheet = page.getByTestId("fy-give-sheet");
   const hint = sheet.getByTestId("give-where-hint");
-  await expect(hint).toHaveText("Runs on Dana's MacBook.");
+  await expect(hint).toHaveText("Runs on Dana's MacBook: it's ready.");
   await sheet.getByTestId("give-where-cloud").click();
   await expect(hint).toHaveText("Runs in CoderHelm's cloud, on the team's token budget.");
   await sheet.getByTestId("give-where-local").click();
   await sheet.getByTestId("fy-give-confirm").click();
   await expect.poll(() => sent.filter((s) => s.path === "/api/foryou/give").map((s) => JSON.parse(s.body).where)).toEqual(["local"]);
+});
+
+test("Give to CoderHelm on a paused or not-ready Mac says it runs in the cloud, and why, before it's sent", async ({ page }) => {
+  for (const [m, words] of [
+    [machine({ state: "paused" }), "Runs in CoderHelm's cloud: your Mac is paused. You paused this Mac."],
+    [machine({ state: "not_ready", readiness: ["disk_not_encrypted"] }), "Runs in CoderHelm's cloud: your Mac isn't ready. Your team requires disk encryption, and this Mac's disk isn't encrypted."],
+  ] as const) {
+    await openForYouLocal(page, [], me({ machines: [m] }));
+    await page.getByTestId("fy-ticket").filter({ hasText: "BOOK-112" }).getByTestId("fy-fit").click();
+    await page.getByTestId("fy-give").click();
+    const sheet = page.getByTestId("fy-give-sheet");
+    await expect(sheet.getByTestId("give-where-cloud").getByRole("radio")).toBeChecked();
+    await sheet.getByTestId("give-where-local").click();
+    await expect(sheet.getByTestId("give-where-hint")).toHaveText(words);
+  }
 });
 
 test("Give to CoderHelm without a machine offers Run on my machine (set up)", async ({ page }) => {

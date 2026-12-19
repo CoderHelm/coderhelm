@@ -30,6 +30,8 @@ import { billingNotice, noticeLink } from "@/lib/billing-team";
 import { isSelfHosted } from "@/lib/runtime-config";
 import { hybridGithubSetupTarget, hybridOAuthHandoff, maybeHybridOAuthCallback } from "@/lib/hybrid";
 import { Menu } from "./menu";
+import { MachineStatusDot } from "./local/machine-status";
+import { useMachineStatus } from "@/hooks/use-machine-status";
 import { AccountMenu } from "./account-menu";
 import { SectionTabs } from "./section-tabs";
 import { inSettings, SettingsPageTabs, SettingsSidebarNav, useRememberSettingsReturn } from "./settings-nav";
@@ -993,6 +995,8 @@ function Sidebar({
   // In Chat the sidebar is the chat menu: the way back, then your chats.
   const chatMode = inChat(pathname);
   const settingsStatus = useSettingsStatus(settingsMode ? user : null);
+  // Beside Your machine: whether it runs this person's tickets now.
+  const machine = useMachineStatus(pathname);
   // The page Settings' "Back to …" returns to.
   useRememberSettingsReturn();
 
@@ -1005,8 +1009,12 @@ function Sidebar({
   const pinnedItems = navGroups(mainSections).filter((g) => g.group.pinned).flatMap((g) => g.items);
   // The menu shows its destinations (not Settings' or Chat's own list, nor search results).
   const showMainNav = !(sheetOpen && !settingsMode && query.trim()) && !((chatMode || settingsMode) && user);
+  // With a machine, its row reads "Your Mac" and its state beside it ("Your Mac · not ready"), with no word cut off.
+  const navLabel = (section: NavSection): string => (section.key === "machine" && machine ? machine.short.split(":")[0] : section.label);
   const navBadge = (section: NavSection): ReactNode =>
-    section.countKey === "securityUrgent" ? (
+    section.key === "machine" && machine ? (
+      <MachineStatusDot status={machine} words="state" testId="nav-machine-status" />
+    ) : section.countKey === "securityUrgent" ? (
       <CountBadge n={securityUrgent} label="urgent security findings" tone="danger" />
     ) : section.countKey === "foryou" ? (
       <CountBadge n={foryou} text={exactCount(foryou)} label={foryou === 1 ? "thing needs you" : "things need you"} tone="danger" />
@@ -1093,7 +1101,7 @@ function Sidebar({
             className={group.pinned ? "md:hidden" : undefined}
           >
             {items.map(({ section, href }) => (
-              <NavItemLink key={section.key} href={href} label={section.label} icon={NAV_ICONS[section.icon]} current={currentSection === section.key} badge={navBadge(section)} />
+              <NavItemLink key={section.key} href={href} label={navLabel(section)} icon={NAV_ICONS[section.icon]} current={currentSection === section.key} badge={navBadge(section)} />
             ))}
           </NavGroupList>
         ))}
@@ -1132,7 +1140,7 @@ function Sidebar({
         {showMainNav && pinnedItems.length > 0 && (
           <ul className="mb-0.5 space-y-0.5 max-md:hidden" data-testid="main-nav-pinned">
             {pinnedItems.map(({ section, href }) => (
-              <NavItemLink key={section.key} href={href} label={section.label} icon={NAV_ICONS[section.icon]} current={currentSection === section.key} badge={navBadge(section)} />
+              <NavItemLink key={section.key} href={href} label={navLabel(section)} icon={NAV_ICONS[section.icon]} current={currentSection === section.key} badge={navBadge(section)} />
             ))}
           </ul>
         )}
