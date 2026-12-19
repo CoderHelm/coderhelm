@@ -188,7 +188,7 @@ export function ItemPanel({
           )}
 
           {detail.touches.length > 0 && (
-            <Block title="Touches">
+            <Block title="Changes">
               <ul className="space-y-1.5">
                 {detail.touches.map((t) => (
                   <li key={t.path} className="flex items-center justify-between gap-2">
@@ -292,7 +292,7 @@ function WhoHasIt({ v, it, onGive, onRunOn, onAnswer }: { v: Voyage; it: NonNull
   else if (a === "pending")
     line = mine
       ? w === "cloud"
-        ? `${by} gave it to you. It runs in CoderHelm’s cloud; you own it and review it.`
+        ? `${by} gave it to you. It runs in the cloud; you own it and review it.`
         : w === "person"
           ? `${by} gave it to you, by hand. CoderHelm wrote the brief; you do the work.`
           : `${by} gave it to you. It runs on your machine, with your Claude plan, only after you accept; your machine settings still decide.`

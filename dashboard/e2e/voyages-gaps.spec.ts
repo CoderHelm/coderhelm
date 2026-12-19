@@ -30,11 +30,11 @@ test.describe("scope proposals", () => {
     await expect(review.getByRole("heading", { name: "2 proposed items" })).toBeVisible();
     const first = review.locator('[data-item="t524"]');
     await expect(first).toContainText("Check international postcodes by country");
-    await expect(first).toContainText("From the spec update · acme/api");
-    await expect(first).toContainText("Joins milestone 2, Pick an address at checkout, after ACME-514.");
+    await expect(first).toContainText("From the spec update · fernway/stock-reservations-api");
+    await expect(first).toContainText("Joins milestone 2, Pick an address at checkout, after FWY-514.");
     await expect(first).toContainText("Covers R5 (§5.1): International postcodes are checked by country.");
     const second = review.locator('[data-item="t525"]');
-    await expect(second).toContainText("Joins milestone 3, Manage addresses in the account, after ACME-519.");
+    await expect(second).toContainText("Joins milestone 3, Manage addresses in the account, after FWY-519.");
     await expect(second).toContainText("shoppers abroad can tell them apart");
     await expect(review.getByTestId("accept-all")).toHaveText("Add all 2");
     await axe(page);
@@ -73,7 +73,7 @@ test.describe("risk actions", () => {
     await expect(risk).toContainText("The spec no longer asks for the help article");
     await risk.getByTestId("risk-action").click();
     const ask = page.getByRole("alertdialog");
-    await expect(ask).toContainText("Drop ACME-523?");
+    await expect(ask).toContainText("Drop FWY-523?");
     await expect(ask).toContainText("Nothing else covers this requirement: R6 (§6): The help center explains saved addresses.");
     await axe(page);
     // Keep it: nothing is sent.

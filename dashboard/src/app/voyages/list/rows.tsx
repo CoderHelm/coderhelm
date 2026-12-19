@@ -137,7 +137,7 @@ export function VoyageRows({
             leading={leading}
             title={v.title}
             titleText={v.title}
-            href={voyageHref(v.id, v.state)}
+            href={voyageHref(v.id, v.state, !!v.epic?.from_jira)}
             meta={metaOf(v)}
             summary={v.needs.length ? <span data-testid="voyage-needs">{v.needs.join(" · ")}</span> : v.paused_note || undefined}
             summaryTone={v.needs.length ? "waiting" : undefined}
@@ -204,7 +204,7 @@ export function DoneRecently({ voyages }: { voyages: VoyageSummary[] }) {
             testId="done-row"
             status={{ tone: "merged" }}
             title={v.title}
-            href={voyageHref(v.id, v.state)}
+            href={voyageHref(v.id, v.state, !!v.epic?.from_jira)}
             meta={[v.owner_name || null, v.repos.join(", ") || null, what || null, ...how]}
             chips={v.done_at ? <span className="text-xs text-fg-muted">Done {dayText(v.done_at)}</span> : undefined}
           />

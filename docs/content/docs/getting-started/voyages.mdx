@@ -7,16 +7,16 @@ A **voyage** is one outcome too big for one run: a feature across two repositori
 
 **Voyages** is in the menu under Navigator. Navigator stays the view of your sprint; a voyage holds work that crosses sprints. When a voyage's items are Jira tickets, they show in Navigator like any other ticket. Use [Plans](/getting-started/plans) for a change that fits in a few tasks; a voyage adds milestones, many waits per item, a forecast and someone keeping watch.
 
-The examples on this page use a made up team, acme, with the repositories `acme/web` and `acme/api`, the Jira project `ACME`, and Dana Ortiz and Sam Lee as the people on it.
+The examples on this page use a made up online shop, Fernway, with the repositories `fernway/checkout-web` and `fernway/stock-reservations-api`, the Jira project `FWY`, and Dana Ortiz and Sam Lee as the people on it.
 
-![The Voyages list for team acme: what the cloud, each laptop and each person is doing, and each voyage with its status, progress, forecast and what needs someone](/images/voyages/portfolio.png)
+![The Voyages list for Fernway: what the cloud, each laptop and each person is doing, and each voyage with its status, progress, forecast and what needs someone](/images/voyages/portfolio.png)
 
 ## The list
 
 The Voyages page lists every voyage on four tabs, **Active**, **Planning**, **Done** and **Archived**, each with how many it holds. Active is in priority order: drag a row, or use the arrow keys on its number, and a higher voyage gets free slots first. Done and Archived show the newest first.
 
-- **One status a row**: **On track**, **At risk** or **Paused** while it runs; **Breakdown to review** for a breakdown CoderHelm wrote; **Not started in CoderHelm** for a voyage brought in from a Jira epic that nobody started yet.
-- **Progress says who did the work.** An item done in Jira without a CoderHelm run reads as done in Jira: an epic that came in with 8 of its 11 issues already done reads **8 of 11 done in Jira, 3 left**. Once it runs, the line says how many CoderHelm merged and how many were done in Jira.
+- **One status a row**: **On track**, **At risk** or **Paused** while it runs; **Plan to review** for a plan CoderHelm wrote; **Not started** for a voyage brought in from a Jira epic that nobody started yet.
+- **Done is done.** An item merged by CoderHelm, merged by a person or closed in Jira counts the same: an epic that came in with 8 of its 11 issues already closed reads **8 of 11 done**.
 - **A forecast once it starts.** Before then there is nothing to forecast, and the row says so.
 - **Search** looks at titles on the tab you're on, across every voyage, not just the ones on screen.
 - **Big teams**: the list comes 25 voyages at a time, with **Load more** for the next ones, so a team with thousands of voyages opens as fast as one with ten.
@@ -76,16 +76,16 @@ Each voyage chooses where its tickets live, and each item can differ:
 
 | Choice | What is made |
 | --- | --- |
-| **CoderHelm only** | Nothing outside CoderHelm. Items get CoderHelm keys: `HELM`, a dash and a number. |
+| **No tickets** | No tickets are made. Items get `HELM` keys: `HELM`, a dash and a number. |
 | **Jira** | An epic (a new one, or one you already have) and a ticket for each item, a Story, Task or Bug as you choose under **Each item becomes**, with **Blocks** links for the order. New tickets go to the backlog; Navigator suggests which fit the current sprint once they exist. |
 | **GitHub Issues** | A parent issue with a sub-issue for each item, each in its own repository, and **blocked by** for the order. |
 | **Both** | Jira for planning and a GitHub issue for the engineering, each story linked to its issue. |
 
-An item can stay in CoderHelm only (a docs item, say) or go to another team's Jira project. Instead of making a new ticket, an item can be linked to one you already have: CoderHelm suggests matches from the title, the text and the files mentioned, and a linked ticket is never rewritten without asking.
+An item can go without a ticket (a docs item, say) or go to another team's Jira project. Instead of making a new ticket, an item can be linked to one you already have: CoderHelm suggests matches from the title, the text and the files mentioned, and a linked ticket is never rewritten without asking.
 
-Before you create, a dry run checks your Jira and GitHub rights and CoderHelm's, shows the fields Jira asks for, and says what it can't set. Then **Create, don’t start** makes the tickets and leaves the voyage waiting for you, and **Create and start** also starts the first items. If some tickets fail, it says which and why, with **Try the 2 again** (the ones that failed), **Keep them in CoderHelm only** or **Change the fields**; trying again never makes a ticket twice. On a public repository it says first that the issues will be public.
+Before you create, a dry run checks your Jira and GitHub rights and CoderHelm's, shows the fields Jira asks for, and says what it can't set. Then **Create, don’t start** makes the tickets and leaves the voyage waiting for you, and **Create and start** also starts the first items. If some tickets fail, it says which and why, with **Try the 2 again** (the ones that failed), **Keep them without a ticket** or **Change the fields**; trying again never makes a ticket twice. On a public repository it says first that the issues will be public.
 
-You can switch later, from the voyage's settings, without deleting anything. Moving to Jira or GitHub makes tickets for the open items. Moving back to CoderHelm only stops syncing and leaves the tickets where they are, with a comment. Each switch is written to the decisions log.
+You can switch later, from the voyage's settings, without deleting anything. Moving to Jira or GitHub makes tickets for the open items. Moving back to no tickets stops syncing and leaves the tickets where they are, with a comment. Each switch is written to the decisions log.
 
 When Jira and CoderHelm both change an item, Jira keeps the status, assignee and sprint, and CoderHelm keeps the checks, the order and where it runs. A description edited on both sides asks you which to keep, in For you.
 
@@ -96,15 +96,15 @@ With Jira connected through the CoderHelm app, each open epic in the projects th
 - **The first read** starts when you open Voyages after connecting Jira. Until it finishes the page says **Reading your Jira epics** instead of offering to start your first voyage, then it opens on **Planning** with a row for each epic: its key, status in Jira, how many issues it has, what Jira already did, and when it was last read. A clash or a failing sync is marked on the row.
 - **New epics** come in as soon as they're made in Jira, and every 15 minutes in case an event didn't arrive. A big backlog comes in 25 epics at a time, oldest first, and the page says it's still reading until all are in.
 - **One epic, one voyage, once.** An epic that already has a voyage (in any state, archived ones too) isn't brought in again, and neither is one whose voyage you stopped syncing.
-- **Closed epics** aren't brought in. An epic closed after it came in follows the sync below: the row shows its status, and nothing is deleted.
-- **Open one** to see its issues in order, with the **Jira** card. **Start** runs it from then on, like any voyage; until then it costs nothing. Whoever starts a voyage brought in from Jira becomes its owner, so plan approvals and stuck notes reach someone.
-- **Issues closed in Jira** count as done and say **Done in Jira**, never merged. **An issue someone is working on in Jira** (In Progress, QA) shows that status and waits for them: CoderHelm starts it only when a person starts that item, or once it's back in To Do.
+- **Closed epics** aren't brought in. An epic closed after it came in follows the sync below: the row shows its status, and nothing is deleted. A voyage that hasn't started yet can't be started while its epic is closed; reopen the epic or stop syncing with it.
+- **Open one** to see its page: where it stands, its issues in steps, and the **Jira** card. Set the order, give issues to people and choose where they run before anything starts. **Start** runs it from then on, like any voyage; until then it costs nothing. Whoever starts a voyage brought in from Jira becomes its owner, so plan approvals and stuck notes reach someone.
+- **Issues closed in Jira** are done, like any done item, in every count, bar and forecast; the item itself says **Closed in Jira** in small words. **An issue someone is working on in Jira** (In Progress, QA) shows that status and waits for them: CoderHelm starts it only when a person starts that item, or once it's back in To Do.
 - **A read that fails** changes nothing, and the page says why above the list (Jira asking CoderHelm to slow down, an older app on your site).
 - **To turn it off**, an admin turns off **Bring Jira epics into Voyages** under **Settings**, **Integrations**, **Jira**. It brings in nothing more and removes nothing.
 
-![Voyages with Jira epics brought in, each not started in CoderHelm, with its key, status, issues, what Jira already did and when it was last read](/images/voyages/jira-epics.png)
+![Voyages with Jira epics brought in, each not started yet, with its key, status, issues, what Jira already did and when it was last read](/images/voyages/jira-epics.png)
 
-![A voyage brought in from a Jira epic: how much is done in Jira already, issues in progress there, and Start](/images/voyages/jira-voyage.png)
+![A voyage brought in from a Jira epic: how much is done already, issues in progress there, and Start](/images/voyages/jira-voyage.png)
 
 ## Synced with a Jira epic
 
@@ -121,7 +121,7 @@ A voyage can be synced with one Jira epic, both ways. Use it when your team plan
 
 ![A voyage synced with a Jira epic: when it was last read, two-way, and Sync now](/images/voyages/epic-sync.png)
 
-When both sides changed the same thing since they last matched, the side that owns it wins at once, and the voyage's **Jira** card shows the clash with both values. **Keep Jira's** or **Keep CoderHelm's** applies your choice: CoderHelm's summary is written back to Jira, keeping Jira's close stops the run. Under **When both sides change**, **Ask each time** applies nothing until you pick.
+When both sides changed the same thing since they last matched, the side that owns it wins at once, and the voyage's **Jira** card shows the clash with both values. **Keep Jira's** or **Keep CoderHelm's** applies your choice: CoderHelm's summary or whole description comes back (and is written to Jira for tickets CoderHelm made), keeping Jira's close stops the run. A read of the epic never undoes a run that started or an answer given while it read, and two reads at once add a new issue once. Under **When both sides change**, **Ask each time** applies nothing until you pick.
 
 ![Two clashes: a summary where Jira's stands, with Keep CoderHelm's, and a description waiting for you](/images/voyages/epic-sync-clash.png)
 
@@ -135,25 +135,25 @@ The sync uses the CoderHelm Jira app's existing permissions, on Jira Cloud. If y
 
 Each item runs in one of three places:
 
-- **CoderHelm's cloud**.
+- **The cloud**.
 - **A person's own machine**, through their CoderHelm runner and their own Claude plan. See [Run on your machine](/run-on-your-machine).
 - **A person, by hand**: CoderHelm writes the brief, the person opens the pull request, and the voyage tracks it like any other item.
 
 The voyage sets the default, and any item can override it. The default is **Where the assignee runs their tickets**: the assignee's machine when it is online and they allow it, the cloud otherwise. The other defaults are **Always the cloud** and **Ask for each item**. Only the assignee can choose their own machine, the same rule as giving a ticket. Who has an item is read when it starts, not when the breakdown was made.
 
-An item runs on someone's machine only when they gave it to CoderHelm themselves, or said yes to it: they own the voyage, assigned the item to themselves, chose their own machine for it, or accepted it (see [Give items to people](#give-items-to-people)). Until then an item someone else gave them runs in CoderHelm's cloud, and its run page says so: "Assigned by Sam Lee, so it runs in CoderHelm's cloud until you accept." If your team's laptops wait for their machine rather than move to the cloud, the item waits for them instead.
+An item runs on someone's machine only when they gave it to CoderHelm themselves, or said yes to it: they own the voyage, assigned the item to themselves, chose their own machine for it, or accepted it (see [Give items to people](#give-items-to-people)). Until then an item someone else gave them runs in the cloud, and its run page says so: "Assigned by Sam Lee, so it runs in the cloud until you accept." If your team's laptops wait for their machine rather than move to the cloud, the item waits for them instead.
 
 Choose a person's machine when the work needs what is only there: their own toolchain and caches, services running locally, their company network, or their own Claude plan's tokens instead of the team's. Everything else runs in the cloud just as well, builds and test suites of any length included. When a machine is asleep, its item waits the team's set time, then moves to the cloud; the voyage shows the countdown. Conflict fixes and reruns always run in the cloud.
 
 ### Run on: a voyage's place, or one item's
 
-**Run on** picks one place for the voyage's items, or for some of them, with the same menu as a fix's **Run on** button: **CoderHelm cloud**, your own machines by name, and teammates' machines that allow Voyages items. Each machine shows whether it is online, busy, paused or offline, and one that can't be picked says why. Your own machine that only lacks your OK has **Allow Voyages items here**. Without a choice, the team's **Where work runs** row decides, and then the assignee rule above.
+**Run on** picks one place for the voyage's items, or for some of them, with the same menu as a fix's **Run on** button: the cloud, your own machines by name, and teammates' machines that allow Voyages items. Each machine shows whether it is online, busy, paused or offline, and one that can't be picked says why. Your own machine that only lacks your OK has **Allow Voyages items here**. Without a choice, the team's **Where work runs** row decides, and then the assignee rule above.
 
-Choose it from **More**, then **Run on…** at the top of a voyage, or from a row's menu on the Voyages list. An item's choice wins over the voyage's: open the item and choose **Change where it runs…**, or select several on the **Items** tab and choose **Run on…**; **Use the voyage's choice** puts it back. Only an admin, or the machine's owner, can pick a machine, and the machine's owner has to allow Voyages items there. When the item starts, the machine is checked again: if it is offline, paused, busy past its limit or no longer allowed, the item runs in CoderHelm's cloud and its run page says why. The voyage's page says where its items run beside its owner.
+Choose it from **More**, then **Run on…** at the top of a voyage, or from a row's menu on the Voyages list. An item's choice wins over the voyage's: open the item and choose **Change where it runs…**, or select several on the **Items** tab and choose **Run on…**; **Use the voyage's choice** puts it back. Only an admin, or the machine's owner, can pick a machine, and the machine's owner has to allow Voyages items there. When the item starts, the machine is checked again: if it is offline, paused, busy past its limit or no longer allowed, the item runs in the cloud and its run page says why. The voyage's page says where its items run beside its owner.
 
-![Run on for a voyage: CoderHelm cloud, your machines and teammates' machines, with why one can't be picked](/images/voyages/run-on.png)
+![Run on for a voyage: the cloud, your machines and teammates' machines, with why one can't be picked](/images/voyages/run-on.png)
 
-**At most at once** caps how many items run together, the cloud and laptops counted together, under the team's own limits. The **Lanes** on the voyage's page show what each place runs now and next, and say when a free lane has nothing ready.
+**At most at once** caps how many items run together, the cloud and laptops counted together, under the team's own limits. The voyage's page says how many run now of that limit, and **Who's on it** shows each place.
 
 ## Give items to people
 
@@ -167,11 +167,11 @@ Select items in the breakdown and choose **Assign…**, use **Give the milestone
 
 ![Giving items to a teammate: who has a machine online, how many items each already has, and how the items get done](/images/voyages/give.png)
 
-**An item that is running now** says what happens to its run before you confirm. The run finishes where it is, and the next round goes to the new person, the way they chose. When the run is on someone's machine and you give the item to the cloud, you can tick **Move it to CoderHelm cloud now** instead: the run on that machine stops at its next step and carries on in the cloud from the same branch.
+**An item that is running now** says what happens to its run before you confirm. The run finishes where it is, and the next round goes to the new person, the way they chose. When the run is on someone's machine and you give the item to the cloud, you can tick **Move it to the cloud now** instead: the run on that machine stops at its next step and carries on in the cloud from the same branch.
 
 **The voyage's owner** answers for it: what needs someone and the daily digest go to them, and their own machine counts as theirs for its items. To change it, choose **More**, then **Change owner** on the voyage, or **Change owner** in a row's menu on the Voyages list. The owner, or someone with the **Auto-run voyages** permission, can change it, to anyone on the team who isn't read-only. It is logged in the voyage's decisions and the team's audit log.
 
-**Giving someone else an item is a request.** They get one email for everything you gave them in the voyage, and a row on [For you](/getting-started/for-you). They **accept**, or **decline** with a reason that comes back to you (Too much on now, Not my area, I'm away, or their own words). Their yes is to the item as it stands: if anyone changes the item afterwards, it waits for their yes again. Until they accept, it never runs on their machine: it waits for their yes and says so (or runs in CoderHelm's cloud, when your team sends work to the cloud after a wait). A teammate who would rather not answer each one can tick **Accept items teammates give me from now on** beside Accept, or set **Items teammates give you** to **Accepted automatically** at the top of [Your machine](/run-on-your-machine); it is on unless they turn it off, and their machine settings still decide where and when. Giving an item to yourself needs no answer.
+**Giving someone else an item is a request.** They get one email for everything you gave them in the voyage, and a row on [For you](/getting-started/for-you). They **accept**, or **decline** with a reason that comes back to you (Too much on now, Not my area, I'm away, or their own words). Their yes is to the item as it stands: if anyone changes the item afterwards, it waits for their yes again. Until they accept, it never runs on their machine: it waits for their yes and says so (or runs in the cloud, when your team sends work to the cloud after a wait). A teammate who would rather not answer each one can tick **Accept items teammates give me from now on** beside Accept, or set **Items teammates give you** to **Accepted automatically** at the top of [Your machine](/run-on-your-machine); it is on unless they turn it off, and their machine settings still decide where and when. Giving an item to yourself needs no answer.
 
 ![Answering items a teammate gave you: accept each one, or decline with a reason](/images/voyages/answer.png)
 
@@ -185,7 +185,21 @@ When the voyage has tickets, the assignee is set there too: in Jira by the perso
 
 ## The order, gates and milestone checks
 
-The order is a set of rules: an item **starts after** another one merges, is on staging, or is in production. They are the same rules [Navigator](/getting-started/navigator#order-rules) uses, so a voyage's order holds there too and a loop is refused with the loop named. Each rule is also written to Jira as a **Blocks** link or to GitHub as **blocked by**. Ready items start in priority order, the longest chain first, and two items that change the same file never run at once.
+The order is a set of rules: an item **starts after** another one merges, is on staging, or is in production. They are the same rules [Navigator](/getting-started/navigator#order-rules) uses, so a voyage's order holds there too and a loop is refused with the loop named. Each rule is also written to Jira as a **Blocks** link or to GitHub as **blocked by**. Ready items start in your order (drag them on the voyage's page), the longest chain first when two are level, and two items that change the same file never run at once.
+
+### Steps, After, and the suggested order
+
+The voyage's page shows its items in **steps**. Step 1 is everything that waits on nothing still open: those items run together, up to the voyage's **At most at once**. Step 2 starts as what it waits on is done, and so on. Done items, however they got done, fold into one **Done** line at the end, and an item closed in Jira counts as done for what waits on it.
+
+Every open item's row has three buttons:
+
+- **After…**: tick the items it waits on. The row then says it plainly, such as **After Show refunds API**. For Jira tickets each one is a **Blocks** link in Jira too; if Jira refuses the link, the rule still holds in the voyage and the page says why.
+- **The assignee**: pick a teammate or **Unassigned**. For a Jira or GitHub ticket the issue's assignee changes too.
+- **Where it runs**: **Cloud**, a machine by name, or **By hand**. It opens **Run on** for that item.
+
+Drag a row to change the order, or focus its handle and use the arrow keys.
+
+When items change the same files and nothing orders them yet, a **Suggested order** sits above the steps with its reason, such as "Run the order tracking page before saved addresses, because both change table.tsx." **Use this order** adds those rules in one click; **Not now** hides it until the suggestion changes. A suggestion only adds rules between items nobody ordered, so your own order always wins.
 
 **Gates** decide where a person says yes:
 
@@ -219,7 +233,7 @@ An item is **stuck** after the voyage's limit of failed checks or runs (3 failed
 
 A new version of the spec is compared with the old one, and the items it adds, changes or removes are proposed, never applied without a yes. The voyage keeps the items it started with against what it has now, so growth is dated and visible, and it can ask before it grows past a number you set.
 
-![A voyage's page: the forecast with its likely and 8 in 10 dates, what needs you, the lanes, since yesterday and the milestones](/images/voyages/voyage.png)
+![A voyage's page: where it stands and when it is likely done, what needs you, and the plan in steps with who has each item and where it runs](/images/voyages/voyage.png)
 
 ![Replanning a stuck item: what it holds up, what failed, and five ways on](/images/voyages/replan.png)
 

@@ -9,7 +9,7 @@ bothThemes();
 // teammate from the People tab and the item panel, choosing how they get
 // done, and sees who still owes a yes and who declined. Dana answers: Accept,
 // or Decline with a reason, in a side panel. Nothing someone else gave runs on
-// a laptop before its owner says yes. Invented team acme; see
+// a laptop before its owner says yes. Invented team fernway; see
 // voyages-page-data.ts.
 
 test.use({ timezoneId: "America/New_York", locale: "en-US" });
@@ -94,7 +94,7 @@ test.describe("the assignee answers", () => {
     await expect(panel).toContainText("Answer Priya");
     const rows = panel.getByTestId("answer-item");
     await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0)).toContainText("CoderHelm on your machine, with your Claude plan");
+    await expect(rows.nth(0)).toContainText("On your machine, with your Claude plan");
     await rows.nth(1).getByTestId("answer-no").click();
     // A no needs a reason before it can be sent.
     await expect(panel.getByTestId("answer-submit")).toBeDisabled();

@@ -67,7 +67,7 @@ export function itemsById(v: Voyage): Map<string, Item> {
   return new Map((v.items ?? []).map((i) => [i.id, i]));
 }
 
-/** "ACME-517 and ACME-518": the keys an item waits on. */
+/** "FWY-517 and FWY-518": the keys an item waits on. */
 export function waitKeys(item: Item, byId: Map<string, Item>): string[] {
   return (item.depends_on ?? []).map((d) => byId.get(d.item)?.key ?? d.item);
 }

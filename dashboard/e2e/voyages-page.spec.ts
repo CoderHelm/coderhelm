@@ -6,7 +6,7 @@ import { DECISIONS, VOYAGE_ID, mockVoyage, type VoyageDb } from "./voyages-page-
 // a desktop and a phone, every state the voyage can be in, each one-click way
 // on, the item panel, every setting, pause and resume, approving a plan or
 // asking for changes, each way on for a stuck item, and the decisions search.
-// Invented team acme, Dana Ortiz and Sam Lee; see voyages-page-data.ts.
+// Invented team fernway, Dana Ortiz and Sam Lee; see voyages-page-data.ts.
 
 test.use({ timezoneId: "America/New_York", locale: "en-US" });
 
@@ -30,30 +30,31 @@ const sideways = (page: Page) => page.evaluate(() => document.documentElement.sc
 const posted = (db: VoyageDb, path: string) => db.calls.filter((c) => c.method !== "GET" && c.path === `/api/voyages/${VOYAGE_ID}${path}`);
 
 test.describe("the voyage page on a desktop", () => {
-  test("on track: the forecast, its range, the slip, lanes, since yesterday, milestones and the rail", async ({ page }) => {
+  test("on track: the line on top, its range, the slip, the plan in steps, since yesterday and the rail", async ({ page }) => {
     await open(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Saved addresses at checkout");
     await expect(page.getByTestId("voyage-health")).toHaveText("On track");
-    await expect(page.getByTestId("voyage-lead")).toContainText("acme/web, acme/api · Dana Ortiz · started Mon 7 Dec · Jira epic ACME-511 · 2.1M tokens so far");
+    await expect(page.getByTestId("voyage-lead")).toContainText("fernway/checkout-web, fernway/stock-reservations-api · Dana Ortiz · started Mon 7 Dec · Jira epic FWY-511 · 2.1M tokens so far");
     const card = page.getByTestId("forecast-card").first();
-    await expect(card).toContainText("7 of 12 merged · working day 6");
+    await expect(card.getByTestId("progress-headline")).toHaveText("7 of 12 done");
+    await expect(card.getByTestId("fact-needs")).toHaveText("2 items need you");
     await expect(card.getByTestId("forecast-head")).toHaveText("Likely done Tuesday 22 December");
     await expect(card).toContainText("8 in 10 by Wednesday 30 December, from this voyage’s own pace: 7 items in 6 working days. 24 to 31 December count as quiet days.");
     await expect(card.getByTestId("state-legend")).toContainText("1 needs an answer");
     await expect(card.getByRole("img", { name: /7 of 12 so far; likely all by Tuesday 22 December, 8 in 10 by Wednesday 30 December/ })).toBeVisible();
-    await expect(page.getByTestId("likely-to-slip")).toContainText("ACME-518 Quote shipping and tax again · on the longest chain");
-    await expect(page.getByTestId("lane")).toHaveCount(3);
-    await expect(page.getByTestId("lane").nth(0)).toContainText("Stuck 26 h");
-    await expect(page.getByTestId("lane").nth(0)).toContainText("Starts when Dana answers");
-    await expect(page.getByTestId("lane").nth(0)).toContainText("After ACME-517 and ACME-518");
-    await expect(page.getByTestId("lane").nth(2)).toContainText("Free. Nothing is ready for this lane.");
+    await expect(page.getByTestId("likely-to-slip")).toContainText("FWY-518 Quote shipping and tax again · on the longest chain");
+    // The plan: open items in steps, what each waits on said plainly, done items folded.
+    await expect(page.locator("#plan").getByTestId("plan-step").first()).toBeVisible();
+    await expect(page.locator('#plan [data-testid="plan-row"][data-key="FWY-522"]').getByTestId("after")).toHaveText("After FWY-517 and FWY-518");
+    await expect(page.locator("#plan").getByTestId("plan-done")).toContainText("7 items");
     await expect(page.getByTestId("since-row")).toHaveCount(5);
+    await page.locator("#plan").getByRole("button", { name: "Milestones" }).click();
     await expect(page.getByTestId("milestone")).toHaveCount(3);
     await expect(page.getByTestId("milestone").nth(0)).toContainText("Done Wed 9 Dec · requests suite on staging passed");
-    await expect(page.locator('#milestones [data-testid="item-row"][data-key="ACME-522"]')).toContainText("Waits on 2");
+    await expect(page.locator('#plan [data-testid="item-row"][data-key="FWY-522"]')).toContainText("Waits on 2");
     await expect(page.getByTestId("rail-who")).toContainText("1 slot is free; the next item waits on an order rule.");
     await expect(page.getByTestId("rail-tokens")).toHaveText("2.1M of 4M budget");
-    await expect(page.getByTestId("rail-sync")).toContainText("Synced with ACME-511");
+    await expect(page.getByTestId("rail-sync")).toContainText("Synced with FWY-511");
     await expect(page.getByTestId("rail-sync")).toContainText("Two-way · 12 child issues · read 3 min ago");
     await expect(page.getByTestId("rail-decisions")).toContainText("All 9");
     // Tokens, never dollars, on the voyage page.
@@ -105,9 +106,9 @@ test.describe("the voyage page on a desktop", () => {
     await expect(page.getByTestId("voyage-health")).toHaveText("Done");
     await expect(page.getByTestId("forecast-head").first()).toHaveText("Done Tuesday 22 December");
     await expect(page.getByTestId("need")).toHaveCount(0);
-    await expect(page.getByTestId("lane")).toHaveCount(0);
     await expect(page.getByTestId("pause")).toHaveCount(0);
-    await expect(page.locator('#milestones [data-testid="item-row"][data-state="merged"]')).toHaveCount(12);
+    await expect(page.getByTestId("plan-step")).toHaveCount(0);
+    await expect(page.locator("#plan").getByTestId("plan-done")).toContainText("12 items");
     await axe(page);
   });
 });
@@ -144,7 +145,7 @@ test.describe("needs you, one click each", () => {
   test("Give it to Sam", async ({ page }) => {
     const db = await open(page);
     await page.locator('[data-testid="need"][data-kind="stuck"]').getByRole("button", { name: "Give it to Sam" }).click();
-    await expect(page.getByText("Give it to Sam: done for ACME-518.")).toBeVisible();
+    await expect(page.getByText("Give it to Sam: done for FWY-518.")).toBeVisible();
     expect(posted(db, "/items/t518/act")[0].body).toEqual({ choice: "person" });
   });
 
@@ -167,19 +168,19 @@ test.describe("needs you, one click each", () => {
 test.describe("the item panel", () => {
   test("a running item: where it is, done when, the spec, touches, order and who", async ({ page }) => {
     const db = await open(page);
-    await page.locator('#milestones [data-testid="item-row"][data-key="ACME-517"]').getByRole("link").click();
+    await page.locator('#plan [data-testid="plan-row"][data-key="FWY-517"]').getByTestId("plan-title").click();
     await expect(page).toHaveURL(/item=t517/);
     const panel = page.getByTestId("item-panel");
     await expect(panel.getByRole("heading", { name: "Preselect the default address" })).toBeVisible();
-    await expect(panel).toContainText("ACME-517 · Milestone 2");
+    await expect(panel).toContainText("FWY-517 · Milestone 2");
     await expect(panel.locator('[aria-current="step"]')).toContainText("Code");
     await expect(panel.getByTestId("item-now")).toContainText("212K tokens on Dana’s Claude plan");
     await expect(panel.locator('[data-testid="done-when"][data-met="true"]')).toHaveCount(2);
     await expect(panel).toContainText("saved-addresses-spec.md §3.2 · quoted as written");
-    await expect(panel.locator('[data-testid="order-line"][data-met="true"]')).toContainText("Starts after ACME-515 merges");
+    await expect(panel.locator('[data-testid="order-line"][data-met="true"]')).toContainText("Starts after FWY-515 merges");
     await expect(panel.getByTestId("item-who")).toContainText("Dana's MacBook because Dana is the assignee");
     await panel.getByRole("button", { name: "Send to the cloud" }).click();
-    await expect(page.getByText("Send to the cloud: done for ACME-517.")).toBeVisible();
+    await expect(page.getByText("Send to the cloud: done for FWY-517.")).toBeVisible();
     expect(posted(db, "/items/t517/act")[0].body).toEqual({ choice: "send_to_cloud" });
     await axe(page, '[data-testid="item-panel"]');
     await page.keyboard.press("Escape");
@@ -305,7 +306,7 @@ test.describe("the other tabs", () => {
     await expect(page.getByText("No decision mentions “nothing like this”.")).toBeVisible();
     await page.getByTestId("decisions-search").fill("split");
     await expect(page.getByTestId("decision")).toHaveCount(1);
-    await expect(page.getByTestId("decision")).toContainText("ACME-515");
+    await expect(page.getByTestId("decision")).toContainText("FWY-515");
     await axe(page);
   });
 
@@ -326,20 +327,19 @@ test.describe("the other tabs", () => {
 });
 
 test.describe("on a phone", () => {
-  test("the forecast, needs you, since yesterday with chips below, and what's not merged", async ({ page }) => {
+  test("the line on top, needs you, the plan and since yesterday with chips below", async ({ page }) => {
     await open(page, "on_track", PAGE, PHONE);
     const card = page.getByTestId("forecast-card").last();
     await expect(card.getByTestId("forecast-head")).toHaveText("Likely done Tue 22 Dec");
     await expect(card).toContainText("8 in 10 by Wed 30 Dec.");
     await expect(page.getByTestId("burnup").last()).toBeHidden();
     await expect(page.getByTestId("rail")).toBeHidden();
-    await expect(page.getByTestId("lane").first()).toBeHidden();
     // The chip sits under the words, so the words keep the row's width.
     const row = page.getByTestId("since-row").first();
-    const words = await row.getByText("ACME-520 merged").boundingBox();
+    const words = await row.getByText("FWY-520 merged").boundingBox();
     const chip = await row.getByTestId("since-chip-below").boundingBox();
     expect(chip!.y).toBeGreaterThan(words!.y + words!.height - 1);
-    await expect(page.locator("#not-merged").getByTestId("item-row")).toHaveCount(5);
+    await expect(page.locator("#plan").getByTestId("plan-step").first().getByTestId("plan-row").first()).toBeVisible();
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await axe(page);
   });
@@ -358,7 +358,7 @@ test.describe("approve a plan", () => {
     test(`approve, at ${size.width} wide`, async ({ page }) => {
       const db = await open(page, "on_track", `/voyages/approve?id=${VOYAGE_ID}`, size);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Approve a plan");
-      await expect(page.getByTestId("plan-card")).toContainText("ACME-519 · first item of milestone 3");
+      await expect(page.getByTestId("plan-card")).toContainText("FWY-519 · first item of milestone 3");
       await expect(page.getByTestId("covers")).toHaveText("Your yes covers the 4 later items in milestone 3 too, as long as their plans keep this shape.");
       await expect(page.getByTestId("plan-card")).toContainText("About 260K tokens");
       await expect(page.getByText("If nobody answers, it waits. Nothing runs without a yes.")).toBeVisible();
@@ -383,10 +383,10 @@ test.describe("approve a plan", () => {
 test.describe("replan a stuck item", () => {
   test("impact first, then the five ways on, the suggested one picked", async ({ page }) => {
     await open(page, "on_track", `/voyages/replan?id=${VOYAGE_ID}&item=t518`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("ACME-518 failed 3 times");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("FWY-518 failed 3 times");
     const impact = page.getByTestId("impact");
     await expect(impact).toContainText("2 items");
-    await expect(impact).toContainText("ACME-522, ACME-523");
+    await expect(impact).toContainText("FWY-522, FWY-523");
     await expect(impact).toContainText("Tue 22 Dec");
     await expect(impact).toContainText("It’s on the longest chain");
     const top = await impact.boundingBox();

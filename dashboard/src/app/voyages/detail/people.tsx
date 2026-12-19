@@ -88,7 +88,7 @@ export function PeopleTab({ v, onEdit, onVoyage }: { v: Voyage; onEdit: (ops: Ed
                 testId="people-mine"
                 actions={<button type="button" onClick={() => setAnswering(mine)} className={buttonClass("primary", "sm")} data-testid="people-answer">Answer</button>}
               >
-                Until you accept, they run in CoderHelm&rsquo;s cloud; then they can run on your machine, as your machine settings decide.
+                Until you accept, they run in the cloud; then they can run on your machine, as your machine settings decide.
               </Callout>
             )}
             {waiting.map((n) => {
@@ -130,7 +130,7 @@ export function PeopleTab({ v, onEdit, onVoyage }: { v: Voyage; onEdit: (ops: Ed
           </div>
         </Section>
       )}
-      <Section title="People" description="Each person answers for their items, CoderHelm’s too: they review them. Nothing someone else gave runs on a laptop until its owner says yes." className="mt-8">
+      <Section title="People" description="Each person answers for their items, the ones that run in the cloud too: they review them. Nothing someone else gave runs on a laptop until its owner says yes." className="mt-8">
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="people-rows">
           {rows.map((r) => {
             const open = r.items.filter(OPEN);

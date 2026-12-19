@@ -145,7 +145,7 @@ export function EditDialog({
         <fieldset className="space-y-1.5">
           <legend className="mb-2 text-sm text-fg-muted">The assignee decides by default. Any item can run somewhere else.</legend>
           <Choice name="run-on" value="assignee" checked={where === "assignee"} onChange={setWhere} title="Where the assignee runs their tickets" sub="Their MacBook when it’s online, the cloud otherwise" />
-          <Choice name="run-on" value="cloud" checked={where === "cloud"} onChange={setWhere} title="CoderHelm’s cloud" sub="Nobody’s laptop has to stay awake" testId="run-cloud" />
+          <Choice name="run-on" value="cloud" checked={where === "cloud"} onChange={setWhere} title="The cloud" sub="Nobody’s laptop has to stay awake" testId="run-cloud" />
           {people.map((p) => (
             <Choice key={`m:${p}`} name="run-on" value={`machine:${p}`} checked={where === `machine:${p}`} onChange={setWhere} title={machineName(p)} sub={`On ${p.split(" ")[0]}’s own Claude Code, with their toolchain and caches`} testId={`run-machine-${p.split(" ")[0]}`} />
           ))}

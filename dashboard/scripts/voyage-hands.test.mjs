@@ -37,10 +37,10 @@ test("the row menu offers owner, items and Run on until the voyage is finished",
 
 test("Run on words for the voyage and an item that follows it", () => {
   assert.equal(voyageRunOnWords({}), "The team's default");
-  assert.equal(voyageRunOnWords({ run_on: "cloud" }), "CoderHelm cloud");
+  assert.equal(voyageRunOnWords({ run_on: "cloud" }), "The cloud");
   assert.equal(voyageRunOnWords({ run_on: "machine:dev-desk:Priya", run_on_label: "Sam's workstation" }), "Sam's workstation");
-  assert.equal(itemRunOnWords({}, { run_on: "cloud", run_on_label: "CoderHelm cloud" }), "The voyage's choice (CoderHelm cloud)");
-  assert.equal(itemRunOnWords({ run_on: "cloud" }, {}), "CoderHelm cloud");
+  assert.equal(itemRunOnWords({}, { run_on: "cloud", run_on_label: "CoderHelm cloud" }), "Same as the voyage: The cloud");
+  assert.equal(itemRunOnWords({ run_on: "cloud" }, {}), "The cloud");
 });
 
 test("finished items can't move; running ones say so first", () => {

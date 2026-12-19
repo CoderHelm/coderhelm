@@ -27,7 +27,6 @@ import { Breakdown, type BreakdownTab } from "../breakdown/breakdown";
 import { HealthPill } from "../parts";
 import { MadeFromPlanLine } from "../from-plan";
 import { CreateStep } from "./create";
-import { FromEpic } from "./from-epic";
 import { SpecForm, TicketsForm } from "./describe";
 import { IdeaFlow } from "./idea";
 import { Reading } from "./reading";
@@ -123,8 +122,11 @@ function NewVoyage() {
     return () => clearInterval(t);
   }, [moving, voyage]);
 
-  // Past Create, the voyage has its own page.
-  const past = voyage && !["describing", "reading", "breakdown", "creating"].includes(voyage.state) && step !== "create";
+  // Past Create, the voyage has its own page. So does a voyage brought in
+  // from a Jira epic: its issues already exist, so its page is where the
+  // team plans the order, gives items out and presses Start.
+  const fromEpic = !!voyage && voyage.state === "breakdown" && !!voyage.from_jira_epic && !!voyage.settings.tracker?.jira_epic;
+  const past = voyage && (fromEpic || !["describing", "reading", "breakdown", "creating"].includes(voyage.state)) && step !== "create";
   useEffect(() => {
     if (past && voyage) router.replace(`/voyages/detail?id=${encodeURIComponent(voyage.id)}`);
   }, [past, voyage, router]);
@@ -239,7 +241,7 @@ function NewVoyage() {
       ? `${items} items become an epic and ${items} stories in ${t.jira_project ?? "Jira"}, with ${links} “blocks” ${links === 1 ? "link" : "links"} for the order.`
       : t.github
         ? `${items} items become sub-issues of one parent issue, with ${links} “blocked by” ${links === 1 ? "link" : "links"} for the order.`
-        : `${items} items stay in CoderHelm, with their order.`;
+        : `${items} items, with their order. No tickets are made.`;
     return (
       <Page narrow testId="new-voyage">
         <PageHeader eyebrow="New voyage · Create" title={voyage.title} crumb={false} lead={lead} />
@@ -251,12 +253,8 @@ function NewVoyage() {
     );
   }
 
-  // ── A voyage CoderHelm brought in from a Jira epic ────────────────
-  // Its items are the epic's issues, kept in step with Jira; nothing was
-  // made and nothing runs until someone presses Start.
-  if (voyage.state === "breakdown" && voyage.from_jira_epic && voyage.settings.tracker?.jira_epic) {
-    return <FromEpic voyage={voyage} tab={tab} onChange={setVoyage} onStarted={(v) => router.push(`/voyages/detail?id=${encodeURIComponent(v.id)}`)} />;
-  }
+  // ── A voyage brought in from a Jira epic: on its way to its own page ──
+  if (fromEpic) return <FrameSkeleton />;
 
   // ── Review the breakdown ──────────────────────────────────────────
   const ms = (voyage.milestones ?? []).length;
@@ -267,7 +265,7 @@ function NewVoyage() {
   const lead =
     tab === "order"
       ? `Drag from one item to another to add an order, or pick one and then the other. Click a line to remove it. Each line becomes an order rule${lines ? `, and ${lines}` : ""}.`
-      : `${ms} ${ms === 1 ? "milestone" : "milestones"} and ${its} items from ${srcs} ${srcs === 1 ? "source" : "sources"}. Edit anything; nothing exists outside CoderHelm until you press Create.`;
+      : `${ms} ${ms === 1 ? "milestone" : "milestones"} and ${its} items from ${srcs} ${srcs === 1 ? "source" : "sources"}. Edit anything; no ticket is made until you press Create.`;
   const reread = () => voyagesApi.readVoyage(voyage.id).then(setVoyage).catch((e) => setError(problemText(e, "Reading didn't start.")));
   return (
     <Page testId="new-voyage">

@@ -420,7 +420,7 @@ export function IdeaFlow({ voyage, template, onChange, onRead }: { voyage: Voyag
       >
         <label className="block">
           <span className="text-sm font-medium text-fg">Link</span>
-          <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://acme.atlassian.net/browse/ACME-500" className={`${inputClass} mt-1.5`} />
+          <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://fernway.atlassian.net/browse/FWY-500" className={`${inputClass} mt-1.5`} />
         </label>
       </Modal>
     </>

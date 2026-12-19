@@ -10,7 +10,7 @@ bothThemes();
 // Who answers for a voyage and where its items run, from the voyage page:
 // change the owner, give one item or several selected ones to a teammate,
 // and "Run on" for the voyage and for one item. A change that reaches an
-// item running now says first what happens to its run. Invented team acme;
+// item running now says first what happens to its run. Invented team fernway;
 // see voyages-page-data.ts. VOYAGE_HANDS_SHOTS_DIR pictures each at 1440 and
 // 390, dark and light.
 
@@ -87,10 +87,10 @@ test("a refused owner change says why and keeps the dialog", async ({ page }) =>
 test("give one item from its panel, and several selected from the Items tab", async ({ page }) => {
   const db = await open(page, "assigning", `${PAGE}&tab=items`);
   // Several: select two open items; merged ones can't be picked.
-  await expect(page.locator('[data-testid="item-row"][data-key="ACME-512"]').getByTestId("item-select")).toBeDisabled();
+  await expect(page.locator('[data-testid="item-row"][data-key="FWY-512"]').getByTestId("item-select")).toBeDisabled();
   await expect(page.getByTestId("items-give")).toBeDisabled();
-  await page.locator('[data-testid="item-row"][data-key="ACME-521"]').getByTestId("item-select").check();
-  await page.locator('[data-testid="item-row"][data-key="ACME-522"]').getByTestId("item-select").check();
+  await page.locator('[data-testid="item-row"][data-key="FWY-521"]').getByTestId("item-select").check();
+  await page.locator('[data-testid="item-row"][data-key="FWY-522"]').getByTestId("item-select").check();
   await expect(page.getByTestId("items-selected")).toHaveText("2 selected");
   await page.getByTestId("items-give").click();
   const panel = page.getByTestId("assign-panel");
@@ -156,7 +156,7 @@ test("Run on for the voyage, from the More menu, with the shared Run on menu", a
 
 test("Run on for one item, over the voyage's choice, and back", async ({ page }) => {
   const db = await open(page, "on_track", `${PAGE}&tab=items&item=t518`);
-  await expect(page.getByTestId("item-run-on")).toContainText("The voyage's choice (The team's default)");
+  await expect(page.getByTestId("item-run-on")).toContainText("Same as the voyage: The team's default");
   await page.getByTestId("item-run-on-open").click();
   const dialog = page.getByTestId("run-on-dialog");
   await expect(dialog).toContainText("Run on for 2.4");
@@ -166,7 +166,7 @@ test("Run on for one item, over the voyage's choice, and back", async ({ page })
   await shot(page, "voyage-item-run-on");
   await dialog.getByTestId("run-on-save").click();
   expect(writes(db, "/run-on").at(-1)?.body).toEqual({ where: "cloud", items: ["t518"], move_now: false });
-  await expect(page.getByTestId("item-run-on")).toContainText("Run on: CoderHelm cloud");
+  await expect(page.getByTestId("item-run-on")).toContainText("Run on: The cloud");
   // Back to the voyage's choice.
   await page.getByTestId("item-run-on-open").click();
   await page.getByTestId("run-on-clear").click();

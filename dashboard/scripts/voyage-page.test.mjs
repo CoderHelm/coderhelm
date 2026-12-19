@@ -1,17 +1,16 @@
 // Unit tests for the voyage page's words on a voyage brought in from a Jira
-// epic: items done in Jira, items someone works on there, no forecast yet,
+// epic: done is done (closed in Jira or merged), items someone works on there, no forecast yet,
 // and the run buttons for each state. Invented data.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DONE_IN_JIRA, doneInJira, everyoneOn, itemPillLabel, joinParts, progress, runButtons } from "../src/lib/voyage-page.ts";
+import { DONE_IN_JIRA, doneInJira, everyoneOn, itemPillLabel, joinParts, progress, runButtons, statusLine } from "../src/lib/voyage-page.ts";
 
 const jiraDone = { state: "merged", pr_number: 0, status_line: DONE_IN_JIRA };
-const ours = { state: "merged", pr_number: 846, pr_url: "https://github.com/acme/web/pull/846" };
+const ours = { state: "merged", pr_number: 846, pr_url: "https://github.com/fernway/checkout-web/pull/846" };
 
-test("an item closed in Jira is done there, never merged", () => {
+test("an item closed in Jira is told apart only in its detail", () => {
   assert.equal(doneInJira(jiraDone), true);
   assert.equal(doneInJira(ours), false);
-  assert.equal(itemPillLabel(jiraDone), "Done in Jira");
   assert.equal(itemPillLabel(ours), undefined);
 });
 
@@ -22,20 +21,21 @@ test("an item someone works on in Jira says so, with Jira's word", () => {
   assert.equal(itemPillLabel({ state: "running", tracker_in_progress: "In Progress" }), undefined);
 });
 
-test("with no forecast yet, progress comes from the items", () => {
-  const items = [jiraDone, jiraDone, { state: "waiting" }, { state: "waiting" }, { state: "dropped" }];
-  const p = progress(items, { merged: 0, total: 0, counts: null });
-  assert.equal(p.total, 4);
-  assert.equal(p.done, 2);
-  assert.equal(p.headline, "2 of 4 done · 2 closed in Jira");
-  assert.deepEqual(p.counts, { merged: 2, running: 0, stuck: 0, needs_answer: 0, waiting: 2, not_started: 0, dropped: 1 });
+test("progress comes from the items, and done is done however it got done", () => {
+  const items = [jiraDone, jiraDone, ours, { state: "waiting" }, { state: "waiting" }, { state: "dropped" }];
+  const p = progress(items);
+  assert.equal(p.total, 5);
+  assert.equal(p.done, 3);
+  assert.equal(p.headline, "3 of 5 done");
+  assert.deepEqual(p.counts, { merged: 3, running: 0, stuck: 0, needs_answer: 0, waiting: 2, not_started: 0, dropped: 1 });
+  assert.equal(progress([]).headline, "No items yet");
 });
 
-test("a forecast with items keeps its own numbers and words", () => {
-  const counts = { merged: 7, running: 2, stuck: 1, needs_answer: 1, waiting: 1, not_started: 0, dropped: 0 };
-  const p = progress([ours], { merged: 7, total: 12, counts });
-  assert.equal(p.headline, "7 of 12 merged");
-  assert.deepEqual(p.counts, counts);
+test("an item closed in Jira, under the old or the new words, is done and its pill says Done", () => {
+  assert.ok(doneInJira({ state: "merged", status_line: "Done in Jira: no pull request from CoderHelm" }));
+  assert.ok(doneInJira(jiraDone));
+  assert.equal(itemPillLabel(jiraDone), undefined);
+  assert.equal(statusLine({ state: "merged", status_line: "Done in Jira: no pull request from CoderHelm" }), "");
 });
 
 test("the header offers Start before the voyage runs, Pause while it runs, Resume when paused", () => {
@@ -49,12 +49,17 @@ test("the header offers Start before the voyage runs, Pause while it runs, Resum
 
 test("lines skip the parts a voyage from Jira doesn't have", () => {
   assert.equal(joinParts(["", "", "0 so far"]), "0 so far");
-  assert.equal(joinParts(["acme/web", "Dana Ortiz", undefined, "2.1M tokens so far"]), "acme/web · Dana Ortiz · 2.1M tokens so far");
-  assert.equal(joinParts(["", DONE_IN_JIRA]), DONE_IN_JIRA);
+  assert.equal(joinParts(["fernway/checkout-web", "Dana Ortiz", undefined, "2.1M tokens so far"]), "fernway/checkout-web · Dana Ortiz · 2.1M tokens so far");
+  assert.equal(joinParts(["", "Medium"]), "Medium");
 });
 
 test("everyone on the voyage is member ids, never Jira names or an empty owner", () => {
   const v = { owner: "", items: [{ assignee: "Sam Lee" }, { assignee: "Dana Ortiz", assignee_id: "USER#dana" }, { runner: { user: "USER#sam" } }] };
   assert.deepEqual(everyoneOn(v), ["USER#dana", "USER#sam"]);
   assert.deepEqual(everyoneOn({ owner: "USER#dana", items: [] }), ["USER#dana"]);
+});
+
+test("a voyage whose epic is closed in Jira offers no Start", () => {
+  assert.equal(runButtons("breakdown", false, true).start, false);
+  assert.equal(runButtons("breakdown", false, false).start, true);
 });

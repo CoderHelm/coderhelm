@@ -28,10 +28,10 @@ function EpicLink({ v }: { v: Voyage }) {
 
 function Clash({ c, act, busy }: { c: SyncConflict; act: SyncEpic; busy: string | null }) {
   const keep = (side: "jira" | "coderhelm") =>
-    act({ action: "keep", conflict: c.id, keep: side }, side === "jira" ? `Kept Jira’s for ${c.key}.` : `Kept CoderHelm’s for ${c.key}.`);
+    act({ action: "keep", conflict: c.id, keep: side }, side === "jira" ? `Kept Jira’s for ${c.key}.` : `Kept the voyage’s for ${c.key}.`);
   const epicStatus = c.field === "epic_status";
   const jiraLabel = epicStatus ? "Pause the voyage" : c.field === "status" || c.field === "epic" ? "Keep Jira’s (stops the run)" : "Keep Jira’s";
-  const oursLabel = epicStatus ? "Keep going" : "Keep CoderHelm’s";
+  const oursLabel = epicStatus ? "Keep going" : "Keep the voyage’s";
   const waiting = !c.kept;
   return (
     <li className="py-3 first:pt-0 last:pb-0" data-testid="sync-clash">
@@ -39,7 +39,7 @@ function Clash({ c, act, busy }: { c: SyncConflict; act: SyncEpic; busy: string 
       <dl className="mt-1.5 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-xs">
         <dt className="text-fg-muted">Jira</dt>
         <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">{c.jira}</dd>
-        <dt className="text-fg-muted">CoderHelm</dt>
+        <dt className="text-fg-muted">This voyage</dt>
         <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">{c.coderhelm}</dd>
       </dl>
       <p className="mt-1.5 text-xs text-fg-muted">{keptLine(c)}</p>
@@ -109,7 +109,7 @@ export function EpicSettings({ v, editable, act, busy }: { v: Voyage; editable: 
           Synced with <EpicLink v={v} />
           {v.sync?.epic_title ? <> “{v.sync.epic_title}”</> : null}.
         </p>
-        <p className="text-xs text-fg-muted">Jira owns each issue’s summary, description, assignee, rank and estimate, and which issues are in the epic. CoderHelm owns run state and its order links. Nothing is ever deleted on either side.</p>
+        <p className="text-xs text-fg-muted">Jira owns each issue’s summary, description, assignee, rank and estimate, and which issues are in the epic. The voyage keeps run state and its order links. Nothing is ever deleted on either side.</p>
         <button
           type="button"
           className={buttonClass("secondary", "sm")}
@@ -134,7 +134,7 @@ export function EpicSettings({ v, editable, act, busy }: { v: Voyage; editable: 
       <p className="text-xs text-fg-muted">Its child issues become this voyage’s items, in rank order with their “blocks” links, and changes on either side follow. An epic syncs with one voyage.</p>
       <div className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="epic-key">Epic key</label>
-        <input id="epic-key" className={`${inputClass} w-36`} placeholder="ACME-511" value={key} onChange={(e) => setKey(e.target.value)} disabled={!editable} autoComplete="off" />
+        <input id="epic-key" className={`${inputClass} w-36`} placeholder="FWY-511" value={key} onChange={(e) => setKey(e.target.value)} disabled={!editable} autoComplete="off" />
         <button type="submit" className={buttonClass("primary", "sm")} disabled={!editable || !valid || busy === "epic"} data-testid="epic-link">
           {busy === "epic" ? "Syncing…" : "Sync with the epic"}
         </button>

@@ -90,7 +90,7 @@ test.describe("new voyage: one frame, nothing moves", () => {
     await page.goto("/voyages/new?way=tickets");
     await expect(page.getByTestId("panel-note")).toHaveText("Add an epic or ticket keys.");
     const t0 = await boxes(page, [...FRAME, "panel-footer", "read-tickets"]);
-    await page.getByTestId("jira-epic").fill("ACME-500");
+    await page.getByTestId("jira-epic").fill("FWY-500");
     await expect(page.getByTestId("read-tickets")).toBeEnabled();
     same(t0, await boxes(page, [...FRAME, "panel-footer", "read-tickets"]));
   });
@@ -222,7 +222,7 @@ test.describe("new voyage: errors say so and can be tried again", () => {
       return route.fallback();
     });
     await page.goto("/voyages/new?way=tickets");
-    await page.getByTestId("jira-epic").fill("ACME-500");
+    await page.getByTestId("jira-epic").fill("FWY-500");
     await page.getByTestId("read-tickets").click();
     await expect(page.getByTestId("tickets-error")).toBeVisible();
     await page.getByTestId("tickets-error").getByRole("button", { name: "Try again" }).click();

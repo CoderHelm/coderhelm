@@ -16,8 +16,8 @@ import type {
   VoyageTemplate,
 } from "../src/lib/voyages";
 
-// Voyages, mocked: the invented team acme, Dana Ortiz and Sam Lee, repos
-// acme/web and acme/api, Jira project ACME. The data matches the Voyages
+// Voyages, mocked: the invented team fernway, Dana Ortiz and Sam Lee, repos
+// fernway/checkout-web and fernway/stock-reservations-api, Jira project FWY. The data matches the Voyages
 // mockups (the list, the first voyage, the three ways in, reading, the
 // breakdown, its order and Create). Shaped as the platform's contract
 // (dashboard/src/lib/voyages.ts).
@@ -41,24 +41,24 @@ export function summaries(): VoyageSummary[] {
   return [
     {
       id: "v_saved_run", priority: 1, title: "Saved addresses at checkout", state: "running", health: "on_track", owner: "u_dana", owner_name: "Dana Ortiz",
-      repos: ["acme/web", "acme/api"], tracker_text: "Jira ACME-511", total: 12, merged: 7,
+      repos: ["fernway/checkout-web", "fernway/stock-reservations-api"], tracker_text: "Jira FWY-511", total: 12, merged: 7,
       counts: { ...zero, merged: 7, running: 1, stuck: 1, needs_answer: 1, waiting: 1, not_started: 1 },
-      needs: ["ACME-521 needs your answer", "ACME-518 stuck 26 h"], waits_on: [], forecast_text: "Likely Tue 22 Dec", forecast_sub: "8 in 10 by Wed 30 Dec",
+      needs: ["FWY-521 needs your answer", "FWY-518 stuck 26 h"], waits_on: [], forecast_text: "Likely Tue 22 Dec", forecast_sub: "8 in 10 by Wed 30 Dec",
     },
     {
       id: "v_search", priority: 2, title: "Faster search results", state: "running", health: "at_risk", owner: "u_sam", owner_name: "Sam Lee",
-      repos: ["acme/web", "acme/search"], tracker_text: "GitHub issues", total: 9, merged: 3,
+      repos: ["fernway/checkout-web", "fernway/search"], tracker_text: "GitHub issues", total: 9, merged: 3,
       counts: { ...zero, merged: 3, running: 1, waiting: 3, not_started: 2 },
-      needs: [], waits_on: ["Waits on Saved addresses: ACME-513 (merged), ACME-522 for the shared checkout header"], forecast_text: "Likely Fri 8 Jan", forecast_sub: "Target was Thu 31 Dec",
+      needs: [], waits_on: ["Waits on Saved addresses: FWY-513 (merged), FWY-522 for the shared checkout header"], forecast_text: "Likely Fri 8 Jan", forecast_sub: "Target was Thu 31 Dec",
     },
     {
       id: "v_refund", priority: 3, title: "Refund status emails", state: "breakdown", health: "none", owner: "u_dana", owner_name: "Dana Ortiz",
-      repos: ["acme/api"], tracker_text: "CoderHelm only", total: 0, merged: 0, counts: { ...zero },
+      repos: ["fernway/stock-reservations-api"], tracker_text: "CoderHelm only", total: 0, merged: 0, counts: { ...zero },
       needs: ["Review the breakdown before it can start"], waits_on: [], forecast_text: "Not started", forecast_sub: "9 items, 2 questions to answer",
     },
     {
       id: "v_gift", priority: 4, title: "Gift cards v2", state: "paused", health: "none", owner: "u_sam", owner_name: "Sam Lee",
-      repos: ["acme/api", "acme/web"], tracker_text: "Jira and GitHub", total: 8, merged: 2, counts: { ...zero, merged: 2, waiting: 6 },
+      repos: ["fernway/stock-reservations-api", "fernway/checkout-web"], tracker_text: "Jira and GitHub", total: 8, merged: 2, counts: { ...zero, merged: 2, waiting: 6 },
       needs: [], waits_on: [], forecast_text: "Paused 3 days", forecast_sub: "By Sam: waiting on finance sign-off", paused_note: "By Sam: waiting on finance sign-off",
     },
   ];
@@ -66,12 +66,12 @@ export function summaries(): VoyageSummary[] {
 
 export const DONE_RECENTLY: VoyageSummary[] = [
   {
-    id: "v_csv", priority: 0, title: "Order export to CSV", state: "done", health: "none", owner: "u_dana", owner_name: "Dana Ortiz", repos: ["acme/api"], tracker_text: "CoderHelm only",
+    id: "v_csv", priority: 0, title: "Order export to CSV", state: "done", health: "none", owner: "u_dana", owner_name: "Dana Ortiz", repos: ["fernway/stock-reservations-api"], tracker_text: "CoderHelm only",
     total: 6, merged: 6, counts: { ...zero, merged: 6 }, needs: [], waits_on: [], forecast_text: "Done", forecast_sub: "", done_at: "2026-12-04T17:00:00Z",
     done_note: "6 items, 1 re-split, 0 reverted · 2 days later than first forecast",
   },
   {
-    id: "v_dark", priority: 0, title: "Dark mode for receipts", state: "done", health: "none", owner: "u_sam", owner_name: "Sam Lee", repos: ["acme/web"], tracker_text: "CoderHelm only",
+    id: "v_dark", priority: 0, title: "Dark mode for receipts", state: "done", health: "none", owner: "u_sam", owner_name: "Sam Lee", repos: ["fernway/checkout-web"], tracker_text: "CoderHelm only",
     total: 4, merged: 4, counts: { ...zero, merged: 4 }, needs: [], waits_on: [], forecast_text: "Done", forecast_sub: "", done_at: "2026-11-24T17:00:00Z",
     done_note: "4 items, 0 re-split, 0 reverted · on the forecast day",
   },
@@ -148,10 +148,10 @@ function item(n: string, title: string, repo: string, size: "small" | "medium" |
 
 export function items(): Item[] {
   return [
-    item("1.1", "Add the saved_addresses table and model", "acme/api", "small", [], "cloud", { covers: ["R1"] }),
-    item("1.2", "Addresses API: list, add, edit, remove", "acme/api", "medium", ["1.1"], "dana", { covers: ["R2"] }),
-    item("1.3", "Check new addresses with the geocoder client", "acme/api", "small", ["1.1"], "cloud", { covers: ["R3"] }),
-    item("2.1", "Address picker on the shipping step", "acme/web", "medium", ["1.2"], "dana", {
+    item("1.1", "Add the saved_addresses table and model", "fernway/stock-reservations-api", "small", [], "cloud", { covers: ["R1"] }),
+    item("1.2", "Addresses API: list, add, edit, remove", "fernway/stock-reservations-api", "medium", ["1.1"], "dana", { covers: ["R2"] }),
+    item("1.3", "Check new addresses with the geocoder client", "fernway/stock-reservations-api", "small", ["1.1"], "cloud", { covers: ["R3"] }),
+    item("2.1", "Address picker on the shipping step", "fernway/checkout-web", "medium", ["1.2"], "dana", {
       covers: ["R4"],
       done_when: [
         { text: "Signed-in shoppers see their saved addresses", source: "spec §3.2" },
@@ -162,13 +162,13 @@ export function items(): Item[] {
       touches_note: "2.3 and 2.4 change ShippingStep.tsx too, so they run after this one.",
       not_in_item: "Saving a new address (2.2), the re-quote (2.4).",
     }),
-    item("2.2", "Save a new address from checkout", "acme/web", "small", ["2.1"], "cloud", { covers: ["R5"] }),
-    item("2.3", "Preselect the default address", "acme/web", "small", ["2.1"], "dana", { covers: ["R6"] }),
-    item("2.4", "Quote shipping and tax again when the address changes", "acme/web", "large", ["2.1", "2.2"], "cloud", { size_note: "Large: 9 files in 2 areas. Split it?", covers: ["R7"] }),
-    item("3.1", "Addresses page in account settings", "acme/web", "medium", ["1.2"], "sam", { readiness: "for_person", covers: ["R8"] }),
-    item("3.2", "Edit and remove an address, with undo", "acme/web", "small", ["3.1"], "dana", { covers: ["R8"] }),
-    item("3.3", "Copy addresses from past orders", "acme/api", "medium", ["1.1"], "cloud", { readiness: "needs_answer", open_questions: ["q_copy"] }),
-    item("3.4", "End-to-end: check out with a saved address", "acme/web", "small", ["2.3", "2.4", "3.2"], "cloud", { covers: ["R4"] }),
+    item("2.2", "Save a new address from checkout", "fernway/checkout-web", "small", ["2.1"], "cloud", { covers: ["R5"] }),
+    item("2.3", "Preselect the default address", "fernway/checkout-web", "small", ["2.1"], "dana", { covers: ["R6"] }),
+    item("2.4", "Quote shipping and tax again when the address changes", "fernway/checkout-web", "large", ["2.1", "2.2"], "cloud", { size_note: "Large: 9 files in 2 areas. Split it?", covers: ["R7"] }),
+    item("3.1", "Addresses page in account settings", "fernway/checkout-web", "medium", ["1.2"], "sam", { readiness: "for_person", covers: ["R8"] }),
+    item("3.2", "Edit and remove an address, with undo", "fernway/checkout-web", "small", ["3.1"], "dana", { covers: ["R8"] }),
+    item("3.3", "Copy addresses from past orders", "fernway/stock-reservations-api", "medium", ["1.1"], "cloud", { readiness: "needs_answer", open_questions: ["q_copy"] }),
+    item("3.4", "End-to-end: check out with a saved address", "fernway/checkout-web", "small", ["2.3", "2.4", "3.2"], "cloud", { covers: ["R4"] }),
     item("3.5", "Help article for saved addresses", "docs", "small", ["3.4"], "sam", { readiness: "for_person" }),
   ];
 }
@@ -207,19 +207,19 @@ export const REQUIREMENTS: Requirement[] = [
   { id: "R9", source_id: "s4", anchor: "row 22", text: "A PO box can't be the default shipping address.", covered_by: [] },
 ];
 
-const SETTINGS = { tracker: { jira: true, jira_project: "ACME", github: false }, run_where: "assignee" as const, parallel: 3, plan_approval: "milestone_first" as const };
+const SETTINGS = { tracker: { jira: true, jira_project: "FWY", github: false }, run_where: "assignee" as const, parallel: 3, plan_approval: "milestone_first" as const };
 
 /** The voyage at the review: 3 milestones, 12 items, 2 questions, its rail. */
 export function breakdownVoyage(over: Partial<Voyage> = {}): Voyage {
   return {
     id: "v_saved", title: "Saved addresses at checkout", state: "breakdown", owner: "u_dana", owner_name: "Dana Ortiz", created_at: iso(40),
-    goal: "Signed-in shoppers check out without typing an address they used before.", repos: ["acme/web", "acme/api"],
+    goal: "Signed-in shoppers check out without typing an address they used before.", repos: ["fernway/checkout-web", "fernway/stock-reservations-api"],
     settings: SETTINGS, milestones: MILESTONES, items: items(), questions: QUESTIONS, sources: SOURCES, requirements: REQUIREMENTS,
     can: ["edit", "autorun"],
     shape: { items: 12, parallel: 3, days_low: 7, days_high: 11, tokens: 2_400_000, text: "From this team’s last 40 merged items. About 2.4M tokens. 9 ready to run, 1 needs an answer, 2 for Sam." },
     risks: [
       { kind: "shared_files", title: "3 items change ShippingStep.tsx", text: "They run one after the other to avoid conflicts.", tone: "warn" },
-      { kind: "other_voyage", title: "Faster search results edits the checkout header too", text: "Its ACME-488 is open. Start 2.1 after it merges?", tone: "warn", action: { id: "add_rule:i21:v_search/ACME-488", label: "Add the rule" } },
+      { kind: "other_voyage", title: "Faster search results edits the checkout header too", text: "Its FWY-488 is open. Start 2.1 after it merges?", tone: "warn", action: { id: "add_rule:i21:v_search/FWY-488", label: "Add the rule" } },
       { kind: "not_in_spec", title: "Not in the spec: removing a default address", text: "Added to 3.2’s checks. Remove it if you don’t want it.", tone: "info" },
     ],
     waves: [
@@ -241,7 +241,7 @@ export function ideaVoyage(over: Partial<Voyage> = {}): Voyage {
       { at: iso(10), by: "person", text: "let people save addresses so checkout is faster. maybe also manage them in account. not sure about importing old ones" },
       {
         at: iso(9), by: "coderhelm", text: "Four questions shape the size of this:",
-        found: ["I looked at checkout in acme/web and the orders table in acme/api. Today every order stores its own address; nothing is saved per shopper."],
+        found: ["I looked at checkout in fernway/checkout-web and the orders table in fernway/stock-reservations-api. Today every order stores its own address; nothing is saved per shopper."],
         question_ids: ["q_who", "q_default", "q_past", "q_keep"],
       },
     ],
@@ -252,7 +252,7 @@ export function ideaVoyage(over: Partial<Voyage> = {}): Voyage {
       { id: "q_keep", text: "Anything it must not change?", options: [{ id: "guest", label: "Guest checkout stays as it is" }, { id: "tax", label: "The tax service" }] },
     ],
     so_far: {
-      goal: "Signed-in shoppers check out without typing an address they used before.", repos: ["acme/web", "acme/api"],
+      goal: "Signed-in shoppers check out without typing an address they used before.", repos: ["fernway/checkout-web", "fernway/stock-reservations-api"],
       milestones: ["Store saved addresses", "Pick an address at checkout", "Manage them in the account"],
       out_of_scope: ["Guest checkout", "the tax service"], still_open: ["Copy past addresses?"], can_draft: true,
       draft_text: "Enough to draft about 10 items. More answers make it sharper, not slower.",
@@ -274,7 +274,7 @@ export function readingVoyage(over: Partial<Voyage> = {}): Voyage {
       passes: [
         { pass: "sources", status: "done", lines: ["saved-addresses-spec.md, checkout-research-nov.pdf, 7 Figma frames, address-edge-cases.csv · 24 pages in all"] },
         { pass: "app_map", status: "done", lines: ["Screens: Checkout · Shipping, Account · Addresses, Order confirmation · Flow: Guest to signed-in checkout"] },
-        { pass: "code", status: "done", lines: ["23 files in acme/web and acme/api, the busiest src/checkout/ShippingStep.tsx (edited 31 times this quarter)"] },
+        { pass: "code", status: "done", lines: ["23 files in fernway/checkout-web and fernway/stock-reservations-api, the busiest src/checkout/ShippingStep.tsx (edited 31 times this quarter)"] },
         { pass: "drafting", status: "running", lines: ["Milestone 3 of 3 · item 10 of about 12 · each item names its files and acceptance checks"] },
         { pass: "order", status: "waiting" },
         { pass: "questions", status: "waiting" },
@@ -287,7 +287,7 @@ export function readingVoyage(over: Partial<Voyage> = {}): Voyage {
 /** Reading stopped: the spec changes a repo CoderHelm can't open. */
 export function repoMissingVoyage(): Voyage {
   const v = readingVoyage();
-  v.reading!.stopped = { kind: "repo_missing", repo: "acme/ios", at: "§5", text: "Section 5 changes the iOS app (acme/ios). Connect it, or keep those 2 items for a person." };
+  v.reading!.stopped = { kind: "repo_missing", repo: "fernway/ios", at: "§5", text: "Section 5 changes the iOS app (fernway/ios). Connect it, or keep those 2 items for a person." };
   return v;
 }
 
@@ -313,10 +313,10 @@ export function problemsVoyage(): Voyage {
 export function dryRun(v: Voyage): CreateResult {
   return {
     dry_run: true, voyage: { ...v }, made: [], not_made: [], links_made: 0,
-    summary: "12 items become an epic and 12 stories in ACME, with 14 “blocks” links for the order.",
+    summary: "12 items become an epic and 12 stories in FWY, with 14 “blocks” links for the order.",
     checks: [
-      { ok: true, text: "CoderHelm can create issues and links in ACME" },
-      { ok: true, text: "Dana can create epics in ACME" },
+      { ok: true, text: "CoderHelm can create issues and links in FWY" },
+      { ok: true, text: "Dana can create epics in FWY" },
       { ok: true, text: "No ticket with these titles exists already" },
     ],
     fields: [
@@ -324,12 +324,12 @@ export function dryRun(v: Voyage): CreateResult {
       { id: "components", name: "Component", required: true, options: ["Web", "API", "Jobs"], value: "Web" },
       { id: "labels", name: "Labels", required: false },
     ],
-    warnings: ["Story points can’t be set: the field isn’t on ACME’s create screen. CoderHelm keeps sizes in the voyage and leaves the field empty. A Jira admin can add it to the screen."],
+    warnings: ["Story points can’t be set: the field isn’t on FWY’s create screen. CoderHelm keeps sizes in the voyage and leaves the field empty. A Jira admin can add it to the screen."],
   };
 }
 
-const KEYS: Record<string, string> = { i11: "ACME-512", i12: "ACME-513", i13: "ACME-514", i21: "ACME-515", i22: "ACME-516", i23: "ACME-517", i24: "ACME-518", i31: "ACME-519", i32: "ACME-520", i33: "ACME-521", i34: "ACME-522", i35: "ACME-523" };
-const made = (ids: string[]) => ids.map((id) => ({ item_id: id, key: KEYS[id], linked: false, tracker: "jira", url: `https://acme.atlassian.net/browse/${KEYS[id]}` }));
+const KEYS: Record<string, string> = { i11: "FWY-512", i12: "FWY-513", i13: "FWY-514", i21: "FWY-515", i22: "FWY-516", i23: "FWY-517", i24: "FWY-518", i31: "FWY-519", i32: "FWY-520", i33: "FWY-521", i34: "FWY-522", i35: "FWY-523" };
+const made = (ids: string[]) => ids.map((id) => ({ item_id: id, key: KEYS[id], linked: false, tracker: "jira", url: `https://fernway.atlassian.net/browse/${KEYS[id]}` }));
 
 export function createdAll(v: Voyage): CreateResult {
   return { ...dryRun(v), dry_run: false, voyage: { ...v, state: "running" }, made: made(Object.keys(KEYS)), links_made: 14 };
@@ -337,10 +337,10 @@ export function createdAll(v: Voyage): CreateResult {
 
 export function createdPartial(v: Voyage): CreateResult {
   return {
-    ...dryRun(v), dry_run: false, voyage: { ...v, state: "running", sync: { status: "in_sync", parent_key: "ACME-511", parent_url: "https://acme.atlassian.net/browse/ACME-511" } }, links_made: 11,
+    ...dryRun(v), dry_run: false, voyage: { ...v, state: "running", sync: { status: "in_sync", parent_key: "FWY-511", parent_url: "https://fernway.atlassian.net/browse/FWY-511" } }, links_made: 11,
     made: made(["i11", "i12", "i13", "i21", "i22", "i23", "i24", "i31", "i32"]),
     not_made: [
-      { item_id: "i33", title: "Copy addresses from past orders", tracker: "jira", reason: "Component “Jobs” doesn’t exist in ACME." },
+      { item_id: "i33", title: "Copy addresses from past orders", tracker: "jira", reason: "Component “Jobs” doesn’t exist in FWY." },
       { item_id: "i34", title: "End-to-end: check out with a saved address", tracker: "jira", reason: "Rate limit, try again in 40 s." },
       { item_id: "i35", title: "Help article for saved addresses", tracker: "jira", reason: "Dana can’t create issues in DOCS." },
     ],
@@ -429,7 +429,7 @@ function applyEdit(v: Voyage, op: EditOp): string[] {
     case "add_item": {
       const m = (v.milestones ?? []).find((x) => x.id === op.milestone)!;
       const n = its.filter((i) => i.milestone_id === m.id).length + 1;
-      its.push({ id: `inew${its.length}`, n: `${m.n}.${n}`, key: `HELM-8${its.length}`, title: op.title, repo: op.repo ?? "acme/web", milestone_id: m.id, order: n, state: "draft", readiness: "ready", run_where: "cloud", size: "small", origin: "by_hand" });
+      its.push({ id: `inew${its.length}`, n: `${m.n}.${n}`, key: `HELM-8${its.length}`, title: op.title, repo: op.repo ?? "fernway/checkout-web", milestone_id: m.id, order: n, state: "draft", readiness: "ready", run_where: "cloud", size: "small", origin: "by_hand" });
       break;
     }
     case "add_milestone": {
@@ -515,10 +515,10 @@ export async function mockVoyages(page: Page, init: Partial<VoyageDb> = {}): Pro
     try { body = req.postDataJSON(); } catch { body = null; }
     db.calls.push({ method, path: p, body });
     if (db.delayMs) await new Promise((r) => setTimeout(r, db.delayMs));
-    if (p === "/api/me") return json(route, { user_id: "u_dana", team_id: "t_acme", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@acme.dev", avatar_url: "", role: "admin", platform_admin: false, flags: {} });
+    if (p === "/api/me") return json(route, { user_id: "u_dana", team_id: "t_fernway", github_login: "dana-ortiz", name: "Dana Ortiz", email: "dana@fernway.dev", avatar_url: "", role: "admin", platform_admin: false, flags: {} });
     if (p === "/api/usage") return json(route, { month: "2026-12", total_tokens: 0, tokens_in: 0, tokens_out: 0, total_runs: 0, max_tokens: 0 });
     if (p === "/api/banners") return json(route, { banners: [] });
-    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_acme", org: "acme", status: "active", current: true }] });
+    if (p === "/api/teams") return json(route, { teams: [{ team_id: "t_fernway", org: "fernway", status: "active", current: true }] });
     if (p === "/api/notifications") return json(route, { email_token_warning: true, email_weekly_summary: true, email_run_complete: false, email_run_failed: true });
 
     if (p === "/api/voyages" && method === "GET") {
@@ -548,7 +548,7 @@ export async function mockVoyages(page: Page, init: Partial<VoyageDb> = {}): Pro
       // Like the server: a template that isn't a voyage template is refused.
       if (b.template && !TEMPLATES.some((t) => t.id === b.template)) return json(route, { error: "Unknown template" }, 400);
       const id = b.from ? "v_tickets" : b.text ? "v_idea" : "v_new";
-      const base = b.from ? { ...readingVoyage(), id, state: "describing" as VoyageState, sources: [{ id: "sj", kind: "jira" as const, name: "ACME-500", status: "read", added_at: iso(0), added_by: "u_dana" }] } : id === "v_idea" ? ideaVoyage({ turns: ideaVoyage().turns!.slice(0, 2), ...(b.title ? { title: b.title } : {}) }) : { ...breakdownVoyage(), id, state: "describing" as VoyageState, sources: [], items: [], title: b.title ?? "New voyage" };
+      const base = b.from ? { ...readingVoyage(), id, state: "describing" as VoyageState, sources: [{ id: "sj", kind: "jira" as const, name: "FWY-500", status: "read", added_at: iso(0), added_by: "u_dana" }] } : id === "v_idea" ? ideaVoyage({ turns: ideaVoyage().turns!.slice(0, 2), ...(b.title ? { title: b.title } : {}) }) : { ...breakdownVoyage(), id, state: "describing" as VoyageState, sources: [], items: [], title: b.title ?? "New voyage" };
       db.voyages[id] = { ...base, ...(b.template ? { template: b.template } : {}) } as Voyage;
       return json(route, db.voyages[id]);
     }

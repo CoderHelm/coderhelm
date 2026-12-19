@@ -100,7 +100,7 @@ function Repos({ repos, onChange }: { repos: string[]; onChange: (r: string[]) =
             <input
               autoFocus
               aria-label="Repository, owner/name"
-              placeholder="acme/web"
+              placeholder="fernway/checkout-web"
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -470,12 +470,12 @@ export function TicketsForm({ onRead }: { onRead: (v: Voyage) => void }) {
           {/* Every field has a line of help, so the two sources are the same height from sm: up. */}
           {from === "jira" ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {field("An epic", "Its children become the items.", epic, setEpic, "ACME-500", "jira-epic")}
-              {field("Or tickets", "Keys, separated by commas or spaces.", keys, setKeys, "ACME-501, ACME-502")}
+              {field("An epic", "Its children become the items.", epic, setEpic, "FWY-500", "jira-epic")}
+              {field("Or tickets", "Keys, separated by commas or spaces.", keys, setKeys, "FWY-501, FWY-502")}
             </div>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              {field("Repository", "As owner/name.", repo, setRepo, "acme/web", "github-repo")}
+              {field("Repository", "As owner/name.", repo, setRepo, "fernway/checkout-web", "github-repo")}
               {field("A milestone", "Its issues become the items.", milestone, setMilestone, "Saved addresses")}
               {field("Or issues", "Numbers, separated by commas.", issues, setIssues, "212, 214, 219")}
             </div>

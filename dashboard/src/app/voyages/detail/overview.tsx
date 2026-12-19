@@ -8,9 +8,12 @@ import { buttonClass, focusRing, inputClass } from "@/components/ui";
 import { Code } from "@/components/settings";
 import { CheckIcon } from "@/components/icons";
 import { runHref } from "@/lib/links";
-import { doneInJira, itemPillLabel, joinParts, progress } from "@/lib/voyage-page";
+import { itemPillLabel, joinParts, progress, statusLine } from "@/lib/voyage-page";
+import { isDone, milestoneRank, nextUp } from "@/lib/voyage-plan";
 import { tokenShort } from "@/lib/token-count";
 import { ItemStatePill, PlusIcon, RunPlaceChip, StateBar, StateLegend, andList } from "../parts";
+import { PlanSteps, Suggestion } from "../plan";
+import { Segmented } from "@/components/segmented";
 import { BurnUp } from "./burnup";
 import { RiskList } from "../risks";
 import { EpicSyncCard, type SyncEpic } from "./epic-sync";
@@ -51,49 +54,101 @@ export function WithCode({ text }: { text: string }) {
 
 // ── The forecast card ────────────────────────────────────────────────
 
+/** The voyage's one line: where it stands, in words a lead reads in a glance. */
+export function statusSentence(v: Voyage, compact = false): { head: string; sub: string } {
+  const f = v.forecast;
+  const p = progress(v.items ?? []);
+  const left = p.total - p.done;
+  const day = compact ? shortDay : longDay;
+  const range = f?.p80 ? `8 in 10 by ${day(f.p80)}` : "";
+  if (v.state === "done") return { head: `Done ${day(v.done_at)}`, sub: `All ${p.total} items done.${f?.likely ? ` First forecast ${longDay(f.likely)}.` : ""}` };
+  if (["describing", "reading", "breakdown", "creating"].includes(v.state)) {
+    return {
+      head: "Not started",
+      sub: p.total ? `${left === 1 ? "1 item" : `${left} items`} to do${p.done ? `, ${p.done} already done` : ""}. Press Start when the plan looks right.` : "No items yet.",
+    };
+  }
+  // The pill beside the title says the health; this line says when.
+  if (f?.likely) {
+    // The server's basis reads on from a comma ("from this voyage's own pace: ...").
+    const basis = compact ? "" : f.basis_text ?? "";
+    const first = range && basis ? `${range}, ${basis}` : range ? `${range}.` : basis.charAt(0).toUpperCase() + basis.slice(1);
+    return { head: `Likely done ${day(f.likely)}`, sub: [first, compact ? "" : f.quiet_text ?? ""].filter(Boolean).join(" ") };
+  }
+  return { head: "No date yet", sub: `${left === 1 ? "1 item" : `${left} items`} to do. A date shows once a few items are done.` };
+}
+
+/** "Needs you 2 · Running now 3 of 4 · Next up FWY-12 Show refunds API". */
+function Facts({ v }: { v: Voyage }) {
+  const items = v.items ?? [];
+  const needs = new Set((v.needs_you ?? []).map((n) => n.item_id)).size;
+  const running = items.filter((i) => i.state === "running" || i.state === "in_review").length;
+  const next = nextUp(items, milestoneRank(v.milestones));
+  const live = ["running", "paused", "over_budget"].includes(v.state);
+  const facts: ReactNode[] = [];
+  if (needs) {
+    facts.push(
+      <a key="needs" href="#needs-you" className={`rounded font-medium text-warn underline decoration-warn-line underline-offset-4 ${focusRing}`} data-testid="fact-needs">
+        {needs === 1 ? "1 item needs you" : `${needs} items need you`}
+      </a>,
+    );
+  }
+  if (live) facts.push(<span key="run" data-testid="fact-running">Running now: <span className="text-numeric text-fg">{running}</span> of {v.settings.parallel ?? 3} at a time</span>);
+  if (next && v.state !== "done") {
+    facts.push(
+      <span key="next" className="min-w-0" data-testid="fact-next">
+        Next up:{" "}
+        <Link href={voyagePageHref(v.id, undefined, next.id)} scroll={false} className={`rounded text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg ${focusRing}`}>
+          {next.key} {next.title}
+        </Link>
+      </span>,
+    );
+  }
+  if (!facts.length) return null;
+  return (
+    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted" data-testid="status-facts">
+      {facts.map((f, i) => (
+        <span key={i} className="inline-flex min-w-0 items-center">
+          {f}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/**
+ * The top of the voyage: one line on where it stands and when it is
+ * likely done, how far it is (done is done, however an item got done),
+ * then what needs someone, what runs now and what is next.
+ */
 export function ForecastCard({ v, compact = false }: { v: Voyage; compact?: boolean }) {
   const f = v.forecast;
-  if (!f) return null;
-  // A voyage brought in from an epic has no forecast until it runs: its
-  // items say how far it is (some may be closed in Jira already).
-  const p = progress(v.items ?? [], f);
-  const counts = p.counts;
-  const done = v.state === "done";
+  const p = progress(v.items ?? []);
+  if (["describing", "reading", "breakdown", "creating"].includes(v.state)) {
+    // Before Start nothing waits on anything yet: it is all not started.
+    p.counts = { ...p.counts, not_started: p.counts.not_started + p.counts.waiting, waiting: 0 };
+  }
   const legendHref = (state: string) => (["running", "stuck", "needs_answer"].includes(state) ? voyagePageHref(v.id, "items", undefined) + `&state=${state}` : undefined);
-  const day = compact ? shortDay : longDay;
-  const head = done
-    ? `Done ${day(v.done_at)}`
-    : f.likely
-      ? `Likely done ${day(f.likely)}`
-      : ["running", "paused", "over_budget"].includes(v.state)
-        ? "No forecast yet"
-        : "Not started";
-  const sub = done
-    ? f.likely
-      ? `First forecast ${longDay(f.likely)}.`
-      : ""
-    : compact
-      ? f.p80
-        ? `8 in 10 by ${shortDay(f.p80)}.`
-        : ""
-      : [f.p80 ? `8 in 10 by ${longDay(f.p80)}, ${f.basis_text ?? ""}`.trim() : f.basis_text, f.quiet_text].filter(Boolean).join(" ");
-  const slip = f.likely_to_slip;
+  const { head, sub } = statusSentence(v, compact);
+  const slip = f?.likely_to_slip;
+  const curve = !compact && !!f?.curve?.some((c) => c.merged != null || c.likely != null);
   return (
-    <div className={`${cardClass} grid gap-x-10 gap-y-4 sm:p-5 ${compact ? "" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"}`} data-testid="forecast-card">
+    <div className={`${cardClass} grid gap-x-10 gap-y-4 sm:p-5 ${curve ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]" : ""}`} data-testid="forecast-card">
       <div className="min-w-0">
-        <p className="text-xs text-fg-muted text-numeric">
-          {p.headline}{f.working_day ? ` · ${compact ? "day" : "working day"} ${f.working_day}` : ""}
-        </p>
-        <h2 className="mt-1 text-lg font-semibold text-fg-strong" data-testid="forecast-head">{head}</h2>
-        {sub && <p className="mt-1 text-sm text-fg-secondary">{sub}</p>}
-        <div className="mt-4">
-          <StateBar counts={counts} total={p.total} />
+        <h2 className="text-lg font-semibold text-fg-strong" data-testid="forecast-head">{head}</h2>
+        {sub && <p className="mt-1 text-sm text-fg-secondary" data-testid="forecast-sub">{sub}</p>}
+        <div className="mt-4 flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <StateBar counts={p.counts} total={p.total} />
+          </div>
+          <span className="shrink-0 text-sm font-medium text-fg text-numeric" data-testid="progress-headline">{p.headline}</span>
         </div>
         <div className="mt-3">
-          <StateLegend counts={counts} hrefFor={legendHref} mergedWord={p.inJira ? "done" : undefined} />
+          <StateLegend counts={p.counts} hrefFor={legendHref} />
         </div>
+        <Facts v={v} />
       </div>
-      {!compact && <BurnUp forecast={f} />}
+      {curve && f && <BurnUp forecast={f} />}
       {slip && !compact && (
         <div className="border-t border-line pt-3 text-sm lg:col-span-2" data-testid="likely-to-slip">
           <p className="text-xs text-fg-muted">Most likely to slip</p>
@@ -245,103 +300,6 @@ function NeedCard({ v, need, actions }: { v: Voyage; need: NeedsYou; actions: Ne
   );
 }
 
-// ── Lanes ────────────────────────────────────────────────────────────
-
-const LEFT: Partial<Record<string, string>> = {
-  stuck: "border-l-severe-solid",
-  failed: "border-l-bad-solid",
-  running: "border-l-info-solid",
-  in_review: "border-l-accent-solid",
-  needs_answer: "border-l-warn-solid",
-  awaiting_approval: "border-l-warn-solid",
-};
-
-function laneLine(item: Item, v: Voyage, byId: Map<string, Item>): { text: string; strong: boolean } {
-  if (item.state === "needs_answer") {
-    const who = (v.needs_you ?? []).find((n) => n.item_id === item.id)?.waits_on;
-    return { text: who ? `Starts when ${firstName(who)} answers` : "Starts when someone answers", strong: true };
-  }
-  if (item.state === "stuck") {
-    const h = item.status_line?.match(/^(\d+ ?h)/)?.[1];
-    return { text: h ? `Stuck ${h}` : "Stuck", strong: true };
-  }
-  if ((item.state === "waiting" || item.state === "not_started") && item.depends_on?.length) {
-    return { text: `After ${andList(waitKeys(item, byId))}`, strong: false };
-  }
-  return { text: item.status_line ?? "", strong: true };
-}
-
-function LaneCard({ item, v, byId }: { item: Item; v: Voyage; byId: Map<string, Item> }) {
-  const line = laneLine(item, v, byId);
-  return (
-    <li className={`rounded-md border border-line border-l-2 bg-raised ${LEFT[item.state ?? ""] ?? "border-l-line-strong"}`}>
-      <Link href={voyagePageHref(v.id, undefined, item.id)} className={`block rounded-md px-3 py-2.5 hover:bg-hover ${focusRing}`} data-testid="lane-item">
-        <span className="block text-xs text-fg-muted text-numeric">
-          {item.key} · {item.repo}
-        </span>
-        <span className="mt-0.5 block text-sm font-medium text-fg">{item.title}</span>
-        {line.text && <span className={`mt-1 block text-xs ${line.strong ? "text-fg-secondary" : "text-fg-muted"}`}>{line.text}</span>}
-      </Link>
-    </li>
-  );
-}
-
-function OneLane({ lane, v, byId }: { lane: Lane; v: Voyage; byId: Map<string, Item> }) {
-  const now = (lane.now ?? []).map((id) => byId.get(id)).filter((i): i is Item => !!i);
-  const next = (lane.next ?? []).map((id) => byId.get(id)).filter((i): i is Item => !!i);
-  return (
-    <section className="min-w-0 rounded-lg border border-line bg-inset p-3" data-testid="lane" aria-label={lane.runner.label}>
-      <div className="flex items-center justify-between gap-2">
-        <RunPlaceChip runner={lane.runner} pill />
-        <span className="text-xs text-fg-muted">{lane.capacity}</span>
-      </div>
-      <p className="mt-3 text-xs font-medium text-fg-muted">Now</p>
-      <ul className="mt-1.5 space-y-2">
-        {now.length ? (
-          now.map((i) => <LaneCard key={i.id} item={i} v={v} byId={byId} />)
-        ) : (
-          <li className="rounded-md border border-line bg-surface px-3 py-2.5 text-xs text-fg-muted" data-testid="lane-free">{lane.free_note || "Free."}</li>
-        )}
-      </ul>
-      {lane.cloud_at && <p className="mt-2 text-xs text-warn">Goes to the cloud at {clock(lane.cloud_at)} if the laptop stays asleep.</p>}
-      {next.length > 0 && (
-        <>
-          <p className="mt-3 text-xs font-medium text-fg-muted">Next</p>
-          <ul className="mt-1.5 space-y-2">
-            {next.map((i) => (
-              <LaneCard key={i.id} item={i} v={v} byId={byId} />
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
-  );
-}
-
-export function Lanes({ v }: { v: Voyage }) {
-  const lanes = v.lanes ?? [];
-  if (!lanes.length) return null;
-  const byId = itemsById(v);
-  return (
-    <Section
-      title="Lanes"
-      description={`At most ${v.settings.parallel ?? 3} at once. Items that change the same file never share a time slot.`}
-      actions={
-        <Link href={voyagePageHref(v.id, "settings")} className={buttonClass("ghost", "sm")}>
-          Change limits
-        </Link>
-      }
-      id="lanes"
-    >
-      <div className={`grid gap-3 ${lanes.length >= 3 ? "md:grid-cols-3" : lanes.length === 2 ? "md:grid-cols-2" : ""}`}>
-        {lanes.map((l) => (
-          <OneLane key={l.runner.label} lane={l} v={v} byId={byId} />
-        ))}
-      </div>
-    </Section>
-  );
-}
-
 // ── Since yesterday ──────────────────────────────────────────────────
 
 const EVENT_DOT: Record<string, string> = {
@@ -416,7 +374,7 @@ function unmet(item: Item, byId: Map<string, Item>): number {
 
 function itemSub(item: Item, byId: Map<string, Item>): string {
   if ((item.state === "waiting" || item.state === "not_started") && item.depends_on?.length) return `after ${waitKeys(item, byId).join(", ")}`;
-  return item.status_line ?? "";
+  return statusLine(item);
 }
 
 export function ItemRow({ item, v, byId, tab, select }: { item: Item; v: Voyage; byId: Map<string, Item>; tab?: string; select?: { checked: boolean; onChange: (on: boolean) => void; disabled?: boolean } }) {
@@ -445,8 +403,8 @@ export function ItemRow({ item, v, byId, tab, select }: { item: Item; v: Voyage;
         {joinParts([item.repo, sub]) && <p className="mt-0.5 text-xs text-fg-muted">{joinParts([item.repo, sub])}</p>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        {/* Closed in Jira, or worked there by hand: nothing of CoderHelm's runs it. */}
-        {!(doneInJira(item) || item.tracker_in_progress) && <RunPlaceChip item={item} runner={item.runner} pill />}
+        {/* Done, or worked by hand in Jira: where it runs says nothing. */}
+        {!(isDone(item) || item.tracker_in_progress) && <RunPlaceChip item={item} runner={item.runner} pill />}
         <span className="min-w-32 text-right max-sm:min-w-0">
           <ItemStatePill state={item.state ?? "not_started"} label={itemPillLabel(item, n)} />
         </span>
@@ -503,21 +461,29 @@ function MilestoneCard({ m, items, v, byId }: { m: Milestone; items: Item[]; v: 
   );
 }
 
-export function Milestones({ v }: { v: Voyage }) {
-  const byId = itemsById(v);
-  const ms = [...(v.milestones ?? [])].sort((a, b) => a.n - b.n);
-  const canEdit = v.can?.includes("edit") && v.state !== "done";
+/**
+ * The plan: what runs when. Steps by default (items of a step run
+ * together; a step starts when what it waits on is done), or the
+ * milestones the plan was written in. CoderHelm's suggested order sits on
+ * top when it would add something; a person's own order always wins.
+ */
+export function PlanSection({ v, canEdit, onEdit, onVoyage }: { v: Voyage; canEdit: boolean; onEdit: (ops: EditOp[]) => Promise<boolean>; onVoyage: (v: Voyage) => void }) {
+  const [view, setView] = useState<"steps" | "milestones">("steps");
+  const many = (v.milestones ?? []).length > 1;
   return (
     <Section
-      title="Milestones"
-      id="milestones"
+      title="Plan"
+      id="plan"
+      description={canEdit ? (
+        <>
+          Items in a step run together; a step starts when what it waits on is done.<span className="max-sm:hidden"> Drag a row to change the order.</span>
+        </>
+      ) : "Items in a step run together; a step starts when what it waits on is done."}
       actions={
         <>
-          <Link href={voyagePageHref(v.id, "order")} className={buttonClass("ghost", "sm")}>
-            Order
-          </Link>
+          {many && <Segmented label="Show the plan by" options={[{ value: "steps", label: "Steps" }, { value: "milestones", label: "Milestones" }]} value={view} onChange={setView} />}
           {canEdit && (
-            <Link href={voyagePageHref(v.id, "items")} className={buttonClass("secondary", "sm")}>
+            <Link href={voyagePageHref(v.id, "items")} className={buttonClass("ghost", "sm")}>
               <span className="-ml-0.5 mr-1.5 inline-flex" aria-hidden="true">
                 <PlusIcon />
               </span>
@@ -528,34 +494,28 @@ export function Milestones({ v }: { v: Voyage }) {
       }
     >
       <div className="space-y-4">
-        {ms.map((m) => (
-          <MilestoneCard
-            key={m.id}
-            m={m}
-            v={v}
-            byId={byId}
-            items={(v.items ?? []).filter((i) => i.milestone_id === m.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.n.localeCompare(b.n, undefined, { numeric: true }))}
-          />
-        ))}
+        <Suggestion v={v} onEdit={canEdit ? onEdit : undefined} />
+        {view === "steps" ? <PlanSteps v={v} onEdit={onEdit} canEdit={canEdit} hrefFor={(id) => voyagePageHref(v.id, undefined, id)} onVoyage={onVoyage} /> : <MilestoneList v={v} />}
       </div>
     </Section>
   );
 }
 
-/** A phone's list instead of the milestones: what's left, most urgent first. */
-export function NotMergedYet({ v }: { v: Voyage }) {
+function MilestoneList({ v }: { v: Voyage }) {
   const byId = itemsById(v);
-  const rank: Record<string, number> = { running: 0, in_review: 0, stuck: 1, failed: 1, needs_answer: 2, awaiting_approval: 2, waiting: 3, ready: 4, not_started: 5 };
-  const left = (v.items ?? []).filter((i) => !["merged", "dropped"].includes(i.state ?? "")).sort((a, b) => (rank[a.state ?? ""] ?? 9) - (rank[b.state ?? ""] ?? 9));
-  if (!left.length) return null;
+  const ms = [...(v.milestones ?? [])].sort((a, b) => a.n - b.n);
   return (
-    <Section title="Not merged yet" id="not-merged">
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-        {left.map((i) => (
-          <ItemRow key={i.id} item={i} v={v} byId={byId} />
-        ))}
-      </ul>
-    </Section>
+    <div className="space-y-4">
+      {ms.map((m) => (
+        <MilestoneCard
+          key={m.id}
+          m={m}
+          v={v}
+          byId={byId}
+          items={(v.items ?? []).filter((i) => i.milestone_id === m.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.n.localeCompare(b.n, undefined, { numeric: true }))}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -614,7 +574,7 @@ export function Rail({
     free === 0
       ? `At most ${s.parallel ?? 3} at once. Every slot is in use.`
       : `At most ${s.parallel ?? 3} at once. ${free} slot${free === 1 ? " is" : "s are"} free; ${ready ? "the next item starts in the next minute." : "the next item waits on an order rule."}`;
-  const budget = s.token_budget ? `${tokenShort(v.tokens ?? 0)} of ${tokenShort(s.token_budget)} budget` : `${tokenShort(v.tokens ?? 0)} so far`;
+  const budget = s.token_budget ? `${tokenShort(v.tokens ?? 0)} of ${tokenShort(s.token_budget)} budget` : v.tokens ? `${tokenShort(v.tokens)} so far` : "None used yet";
   const tracker = s.tracker;
   const decisions = v.recent_decisions ?? [];
   return (
@@ -644,7 +604,7 @@ export function Rail({
           <dd className="min-w-0 text-fg [overflow-wrap:anywhere]" data-testid="rail-tokens">{budget}</dd>
         </dl>
       </RailCard>
-      {v.scope && (
+      {v.scope && (v.scope.at_start > 0 || v.scope.now > 0) && (
         <RailCard title="Scope" testId="rail-scope">
           <p className="text-sm text-fg">
             <span className="font-medium text-numeric">{v.scope.at_start}</span> items at the start, <span className="font-medium text-numeric">{v.scope.now}</span> now

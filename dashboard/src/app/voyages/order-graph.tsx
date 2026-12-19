@@ -110,7 +110,7 @@ function layout(items: Item[], groupBy: GroupBy, milestones: Milestone[], critic
     if (groupBy === "where") {
       const p = runPlace(it);
       const rank = p.kind === "cloud" ? 0 : p.kind === "machine" ? 1 : p.kind === "person" ? 2 : 3;
-      const label = p.kind === "cloud" ? "CoderHelm cloud" : p.kind === "person" ? `${p.label} by hand` : p.label;
+      const label = p.kind === "cloud" ? "Cloud" : p.kind === "person" ? `${p.label} by hand` : p.label;
       return { key: `${p.kind}:${p.label}`, label, rank };
     }
     return { key: "all", label: "", rank: 0 };
@@ -211,7 +211,7 @@ export function OrderGraph({
   onAddRule?: (item: string, after: string) => void;
   onRemoveRule?: (item: string, after: string) => void;
   onOpenItem?: (id: string) => void;
-  /** The number or key a node shows: "2.1" in the breakdown, "ACME-517" once made. */
+  /** The number or key a node shows: "2.1" in the breakdown, "FWY-517" once made. */
   labelOf?: (i: Item) => string;
   /** Under the graph: the gate chips. */
   footer?: ReactNode;
