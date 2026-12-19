@@ -302,7 +302,7 @@ export function pickedWords(s: Pick<PageSource, "selection" | "kind" | "options"
   if (s.kind === "archive" && typeof s.options?.file_name === "string") return String(s.options.file_name);
   if (!sel.length) return "Nothing picked yet";
   const names = sel.slice(0, 2).map((x) => x.title || x.id);
-  const more = sel.length > 2 ? ` +${sel.length - 2}` : "";
+  const more = sel.length > 2 ? ` and ${sel.length - 2} more` : "";
   const kids = sel.some((x) => x.include_children) ? " · includes new pages inside" : "";
   return `${names.join(", ")}${more}${kids}`;
 }

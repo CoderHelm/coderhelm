@@ -44,6 +44,7 @@ import {
 import { usePermissionChecks, type AccountPermissions } from "@/hooks/use-permission-checks";
 import type { AwsPermissions } from "@/lib/api";
 import { TierPill } from "../parts";
+import { RunOnButton, type RunOnPick } from "@/components/local/run-on";
 import { AccessNeeded, ExposureText, FindingDetails, FixChip, InspectorChips, MissingReads, dayWords } from "./parts";
 
 export default function SecurityInfrastructurePage() {
@@ -451,16 +452,19 @@ function FindingRow({
     }
     setApproving(null);
   };
-  const askFix = async () => {
+  const askFix = async (pick?: RunOnPick) => {
     setAsking(true);
     try {
-      const r = await infraApi.fix(f.id);
+      const r = await infraApi.fix(f.id, pick?.where);
       const words =
-        r.status === "started" ? "Fix run started. The pull request shows here when it opens." : r.status === "queued" ? `Queued: ${r.reason ?? "it starts when today's limits allow."}` : r.reason ?? "Nothing to start.";
+        r.status === "started" || (r.status === "queued" && !r.reason && !!pick?.label)
+          ? `Fix run started${pick?.label ? ` on ${pick.label}` : ""}. The pull request shows here when it opens.`
+          : r.status === "queued" ? `Queued: ${r.reason ?? "it starts when today's limits allow."}` : r.reason ?? "Nothing to start.";
       setAsked(words);
       toast(words);
     } catch (e) {
-      toast(e instanceof Error && /\b403\b/.test(e.message) ? "Only admins can open fix pull requests." : "Could not start the fix. Try again.", "error");
+      const said = e instanceof Error ? e.message : "";
+      toast(/\b403\b/.test(said) ? "Only admins can open fix pull requests." : said && !/^The request was not accepted/.test(said) ? said : "Could not start the fix. Try again.", "error");
     }
     setAsking(false);
   };
@@ -523,9 +527,9 @@ function FindingRow({
       }
       actions={
         canAsk ? (
-          <button type="button" className={smallSecondaryButton} onClick={askFix} disabled={asking} data-testid="infra-fix" title={dryRun ? "Opens one now, even in a dry run" : undefined}>
-            {asking ? "Starting…" : "Open fix PR"}
-          </button>
+          <span title={dryRun ? "Opens one now, even in a dry run" : undefined}>
+            <RunOnButton kind="aws_vulnerability" repo={f.fix.location?.repo} verb="Open fix PR" onRun={askFix} busy={asking} busyLabel="Starting…" variant="secondary" size="sm" testId="infra-fix" />
+          </span>
         ) : canApprove ? (
           <span className="inline-flex flex-wrap gap-1.5">
             <button

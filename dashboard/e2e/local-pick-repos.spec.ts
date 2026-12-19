@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { machine, me, mockLocal } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Your machine right after connecting: "Pick the repos this machine runs".
 // The clones the runner found on the machine come ticked, with their
@@ -57,7 +60,7 @@ const saves = (db: Awaited<ReturnType<typeof mockLocal>>) =>
 
 test("found clones come ticked with their folder, the rest follow unticked, and the defaults save in one click", async ({ page }) => {
   const db = await open(page, {
-    team: ["acme/web", "acme/api", "acme/billing", "acme/mobile", "harbor/infra"],
+    team: ["acme/web", "acme/api", "acme/billing", "acme/mobile", "fernway/infra"],
     found: [
       { repo: "acme/web", path: "~/code/web" },
       { repo: "acme/api", path: "~/code/api" },
@@ -77,7 +80,7 @@ test("found clones come ticked with their folder, the rest follow unticked, and 
   for (const box of await others.getByTestId("pick-repo").all()) await expect(box).not.toBeChecked();
   // Two orgs: full names, no org line.
   await expect(pick.getByTestId("pick-org")).toHaveCount(0);
-  await expect(others.getByText("harbor/infra", { exact: true })).toBeVisible();
+  await expect(others.getByText("fernway/infra", { exact: true })).toBeVisible();
   // The defaults, saved with one click.
   const save = page.getByTestId("pick-repos-save");
   await expect(save).toHaveText("Run these 2 here");

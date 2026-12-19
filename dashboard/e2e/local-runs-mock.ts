@@ -141,6 +141,11 @@ export const RUN_STATES: Record<string, { local: Record<string, unknown>; run?: 
   "awaiting-start": { local: runLocal({ state: "awaiting_start", progress: [], fallback_at: iso(-2) }) },
   "r04-queued": { local: runLocal({ state: "queued", progress: [] }) },
   "r03-offline-at-assign": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: iso(-8) }), me: { machines: [machine({ state: "offline", last_seen: iso(22), running: [] }), LINUX] } },
+  "waits-default-not-ready": {
+    local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: undefined }),
+    me: { team: { policy_on: true, paused: false }, machines: [machine({ state: "not_ready", readiness: ["disk_not_encrypted"], running: [] }), LINUX] },
+  },
+  "waits-default-asleep": { local: runLocal({ state: "waiting_for_machine", progress: [], fallback_at: undefined }), me: { team: { policy_on: true, paused: false }, machines: [machine({ state: "offline", last_seen: iso(40), running: [] }), LINUX] } },
   "r06-stalled": { local: runLocal({ state: "stopped_reporting", progress: progress(1, 2, 6), fallback_at: iso(-4) }) },
   "r07-needs-answer": {
     local: runLocal({ state: "needs_answer", progress: [...progress(2, 3, 3), ev(30, 3, "waiting", { questions: 1 })] }),

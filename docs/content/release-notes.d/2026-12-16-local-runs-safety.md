@@ -1,6 +1,10 @@
 ---
 date: 2026-12-16
 title: Runs on your machine keep your local secrets home and stop before touching production
+short: Local secrets stay home
+area: Your machine
+link: /machine/
+summary: Runs on your machine keep your local secrets out of what they send, and stop before touching production.
 ---
 
 - **Your local secrets stay on your machine.** Every value in the `.env` and local config files your setup brings into a run, and in the run's environment, that could be a secret is hidden from everything your machine sends CoderHelm, whatever it looks like. A change that would put one of those values into the repository isn't uploaded: the run goes to the cloud and `coderhelm logs` names the file and line.

@@ -175,7 +175,7 @@ export function UsageStats({ stats }: { stats: SkillStats }) {
                   </li>
                 ))}
                 {stats.unused_count > stats.unused.length && (
-                  <li className="px-2 py-1 text-xs text-fg-muted">and {stats.unused_count - stats.unused.length} more</li>
+                  <li className="px-2 py-1 text-xs text-fg-muted">{stats.unused_count - stats.unused.length === 1 ? "1 more isn't listed here." : `${stats.unused_count - stats.unused.length} more aren't listed here.`}</li>
                 )}
               </ul>
             </div>

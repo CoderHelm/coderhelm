@@ -270,11 +270,11 @@ test("banners are announced and the dismiss button has a name", async ({ page })
     usage: { total_tokens: 2_000_000, max_tokens: 0, limits: [{ kind: "new_tokens", max: 1_000_000, used: 2_000_000 }] },
   });
   await page.goto("/");
-  // One banner at a time, the most urgent first: the reached limit, with "1 more" waiting.
-  const limit = page.getByRole("alert").filter({ hasText: "New tokens limit reached" });
+  // One banner at a time, the most urgent first: the reached limit, with "1 more notice" waiting.
+  const limit = page.getByRole("alert").filter({ hasText: "This month's limit on new tokens is used up" });
   // An admin can set the token limit, so is told to raise it.
   await expect(limit.getByRole("link", { name: "Raise the limit" })).toHaveAttribute("href", /\/settings\/budget/);
-  await expect(limit).toContainText("1 more");
+  await expect(limit.getByRole("button", { name: "1 more notice" })).toHaveAttribute("aria-expanded", "false");
   await shot(page, "shell-banners");
   // Without the limit, the site banner shows, announced, and can be dismissed.
   await page.route((url) => url.pathname === "/api/usage", (r) =>
@@ -302,9 +302,9 @@ test("token limit banner: only someone who can set the limit is told to raise it
     },
   });
   await page.goto("/");
-  const limit = page.getByRole("alert").filter({ hasText: "Cache read limit reached" });
-  await expect(limit).toContainText("51M of your 50M cache read limit");
-  await expect(limit.getByText(/Ask an admin or the owner to raise the limit/)).toBeVisible();
+  const limit = page.getByRole("alert").filter({ hasText: "This month's limit on cached reads is used up" });
+  await expect(limit).toContainText("51M of 50M used.");
+  await expect(limit.getByText(/Ask an admin to raise it\./)).toBeVisible();
   await expect(limit.getByRole("link", { name: "See usage" })).toBeVisible();
   db.role = "owner";
   await page.reload();
@@ -315,11 +315,11 @@ test("token limit banner: only someone who can set the limit is told to raise it
 test("token limit banner: an older gateway's single limit still shows, and no banner under every limit", async ({ page }) => {
   const db = await mockApi(page, { usage: { total_tokens: 2_000_000, max_tokens: 1_000_000 } });
   await page.goto("/");
-  await expect(page.getByRole("alert").filter({ hasText: "limit reached" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "is used up, so new runs are paused" })).toBeVisible();
   db.usage = { total_tokens: 2_000_000, max_tokens: 0, limits: [{ kind: "cache_write", max: 9_000_000, used: 2_000_000 }] };
   await page.reload();
   await expect(page.getByTestId("sidebar-token-meter")).toBeVisible();
-  await expect(page.getByRole("alert").filter({ hasText: "limit reached" })).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ hasText: "is used up, so new runs are paused" })).toHaveCount(0);
 });
 
 test("sign in screen: every field has a name", async ({ page }) => {

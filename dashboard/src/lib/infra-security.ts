@@ -438,8 +438,8 @@ export const infraApi = {
     return res.text();
   },
   check: () => request<{ status: string }>("/api/security/infrastructure/check", json("POST")),
-  fix: (id: string) =>
-    request<{ status: "started" | "queued" | "skipped"; reason: string | null }>(`/api/security/infrastructure/findings/${encodeURIComponent(id)}/fix`, json("POST")),
+  fix: (id: string, where?: string) =>
+    request<{ status: "started" | "queued" | "skipped"; reason: string | null }>(`/api/security/infrastructure/findings/${encodeURIComponent(id)}/fix`, json("POST", where ? { where } : {})),
   /** Approve a pending action CoderHelm applies in AWS. */
   apply: (id: string, when: ApplyWhen) =>
     request<{ status: "queued" | "skipped"; reason?: string | null; when?: ApplyWhen }>(

@@ -1,5 +1,6 @@
 "use client";
 
+import { RunOnButton, type RunOnPick } from "@/components/local/run-on";
 import { useCan } from "@/hooks/use-can";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -1198,20 +1199,23 @@ function CreateFixForm({
   const saved = resolution?.source === "saved" ? resolution.repo : (resolution?.saved ?? null);
   const showRemember = canRemember && !!repo && repo !== saved;
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const start = async (pick?: RunOnPick) => {
     if (!repo) return;
     setSending(true);
     setError("");
     try {
-      await api.createLogFix(finding.rec_id, { repo, remember: showRemember && remember });
-      toast(`Fix run started in ${repo}`);
+      await api.createLogFix(finding.rec_id, { repo, remember: showRemember && remember, ...(pick?.where ? { where: pick.where } : {}) });
+      toast(pick?.label ? `Fix run started in ${repo}, on ${pick.label}` : `Fix run started in ${repo}`);
       onDone();
     } catch (err) {
       setError(errorText(err, "Could not start the fix run. Try again."));
     } finally {
       setSending(false);
     }
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void start();
   };
 
   return (
@@ -1245,9 +1249,7 @@ function CreateFixForm({
         <button type="button" onClick={onCancel} className={secondaryButton}>
           Cancel
         </button>
-        <button type="submit" form="create-fix-form" disabled={!repo || sending} className={primaryButton}>
-          {sending ? "Starting…" : "Start fix run"}
-        </button>
+        <RunOnButton kind="alert" repo={repo || undefined} verb="Start fix run" onRun={start} disabled={!repo} busy={sending} busyLabel="Starting…" testId="log-fix-start" />
       </ModalFooter>
     </form>
   );

@@ -1,10 +1,23 @@
 import { expect, test } from "@playwright/test";
 
-// The home page: the headline beside the product itself, the parts of the
-// platform each with its own screen, the real pull request, and links that all
-// lead somewhere. It has to read at phone and desktop width.
+// The home page: one ticket's day at Fernway, an invented shop, told in
+// sections that each move the clock on. It has to read at phone and desktop
+// width, and its product moments are drawn in HTML, never screenshots.
 
 const widths = [390, 1440];
+
+const SECTIONS = [
+  ["rule", "Last Tuesday, Priya taught it one rule"],
+  ["plan", "At 9:14 it plans the ticket the way Priya would"],
+  ["machine", "It codes on Dana's Mac, on her own Claude plan"],
+  ["steer", "At 10:05 Sam steers it from his editor"],
+  ["review", "At 11:40 the review finds the break the diff hides"],
+  ["merge", "By lunch it is green, and Dana merges it"],
+  ["night", "At 2:14 at night, refunds start failing"],
+  ["more", "The rest of the week, with the same teammate"],
+  ["self-host", "Run all of it in your own AWS account"],
+  ["start", "Try it on your next ticket"],
+];
 
 for (const width of widths) {
   test.describe(`home at ${width}px`, () => {
@@ -12,69 +25,28 @@ for (const width of widths) {
 
     test("shows each section in order with no sideways scroll", async ({ page }) => {
       await page.goto("/");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your engineering team, faster together.");
-      const headings = await page.locator("main h2").allTextContents();
-      expect(headings).toEqual([
-        "One shared layer for the whole team",
-        "Your tickets, coded by your own Claude, on your own machine",
-        "What it takes on for the team",
-        "From ticket to pull request, with people in charge",
-        "Code review that reads the whole change",
-        "Every open pull request, and whose turn it is",
-        "Your sprint in order, and what is stuck",
-        "Projects too big for one run",
-        "Rewards: more budget for what delivers",
-        "You decide what it spends",
-        "An example pull request",
-        "After the pull request opens",
-        "Run it in your own AWS account",
-        "What else it does",
-      ]);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pull requests your team would have written.");
+      await expect(page.locator("main h2")).toHaveText(SECTIONS.map(([, h]) => h));
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(sideways).toBeLessThanOrEqual(0);
     });
 
-    test("the Navigator section shows its five screens, each linking to the Navigator docs", async ({ page }) => {
+    test("the hero is a headline, one sentence and two buttons, then the ticket and its day", async ({ page }) => {
       await page.goto("/");
-      const section = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Your sprint in order, and what is stuck" }) });
-      await expect(section).toBeVisible();
-      for (const title of ["Mine, the sprint switcher and what is stuck", "Give it after another ticket merges", "The board and the forecast", "The order of work", "On a phone, and in Chat"]) {
-        await expect(section.getByText(title, { exact: true })).toBeVisible();
+      const hero = page.locator("section[aria-labelledby=hero-h]");
+      await expect(hero.locator("h1 + p")).toHaveCount(1);
+      await expect(hero.getByRole("link", { name: "Get started" })).toHaveAttribute("href", /app\.coderhelm\.com/);
+      await expect(hero.getByRole("link", { name: "Read the docs" })).toBeVisible();
+      await expect(hero).toContainText("Show refunds in the order history");
+      // The day's stops each lead to their section.
+      const stops = hero.getByRole("navigation", { name: "One ticket's day" }).getByRole("link");
+      await expect(stops).toHaveCount(7);
+      for (const href of await stops.evaluateAll((as) => as.map((a) => a.getAttribute("href")!))) {
+        expect(await page.locator(href).count(), href).toBe(1);
       }
-      // Its pitch has six points (readiness and giving the sprint among them), and links to its own page and its docs.
-      await expect(section.locator("ul").first().locator("li")).toHaveCount(6);
-      await expect(section.getByRole("link", { name: "More about Navigator" })).toHaveAttribute("href", "/navigator/");
-      await expect(section.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/navigator/");
-      const links = section.locator('a[href*="/getting-started/navigator/"]');
-      expect(await links.count()).toBeGreaterThanOrEqual(3);
-      const imgs = section.locator("img");
-      expect(await imgs.count()).toBeGreaterThanOrEqual(3);
-      for (let i = 0; i < 3; i++) {
-        const img = imgs.nth(i);
-        await img.scrollIntoViewIfNeeded();
-        expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(20);
-        await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-      }
-    });
-
-    test("the Voyages section links to its own page and its docs", async ({ page }) => {
-      await page.goto("/");
-      const section = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Projects too big for one run" }) });
-      await expect(section.getByRole("link", { name: "More about Voyages" })).toHaveAttribute("href", "/voyages/");
-      await expect(section.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/voyages/");
-    });
-
-    test("shows the product in the hero, loaded first, with alt text", async ({ page }) => {
-      await page.goto("/");
-      const img = page.locator("section[aria-labelledby=hero-h] img");
-      await expect(img).toHaveCount(1);
-      await expect(img).toBeVisible();
-      expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(30);
-      await expect(img).toHaveAttribute("loading", "eager");
-      await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-      const box = (await img.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      // Both buttons are in the first screen.
+      const last = (await hero.getByRole("link", { name: "Read the docs" }).boundingBox())!;
+      expect(last.y + last.height).toBeLessThan(900);
     });
 
     test("keeps the sign in and get started buttons", async ({ page }) => {
@@ -85,160 +57,91 @@ for (const width of widths) {
       await expect(header.getByRole("link", { name: "Get started" }).locator("visible=true")).toHaveAttribute("href", /app\.coderhelm\.com/);
       await expect(page.locator("main").getByRole("link", { name: "Get started" }).first()).toBeVisible();
     });
+
+    test("every product moment fits the screen", async ({ page }) => {
+      await page.goto("/");
+      for (const fig of await page.locator("main figure").all()) {
+        const box = (await fig.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+    });
   });
 }
 
-test("each part of the platform has its own screenshot, sized and lazy", async ({ page }) => {
-  await page.goto("/");
-  const parts = page.locator("#platform li");
-  await expect(parts).toHaveCount(3);
-  await expect(page.locator("#platform h3")).toHaveText(["Tickets to pull requests", "Alerts and security fixes", "Releases"]);
-  const imgs = await page.locator("#platform img").evaluateAll((els) =>
-    els.map((el) => ({ alt: el.getAttribute("alt") ?? "", loading: el.getAttribute("loading"), width: el.getAttribute("width"), height: el.getAttribute("height") })),
-  );
-  expect(imgs).toHaveLength(3);
-  for (const i of imgs) {
-    expect(i.alt.length).toBeGreaterThan(30);
-    expect(i.loading).toBe("lazy");
-    expect(Number(i.width)).toBeGreaterThan(0);
-    expect(Number(i.height)).toBeGreaterThan(0);
-  }
-  // Every picture loads, in AVIF or WebP where the browser takes them.
-  for (const img of await page.locator("main img").all()) {
-    await img.scrollIntoViewIfNeeded();
-    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  }
-});
-
-test("code review is a section of its own: six points, a review's page, its steps and its overview, each linked", async ({ page }) => {
-  await page.goto("/");
-  const s = page.locator("#code-review");
-  await expect(s.locator("h2")).toHaveText("Code review that reads the whole change");
-  await expect(s.locator("ul").first().locator("li")).toHaveCount(6);
-  await expect(s.locator("h3")).toHaveText(["A review on its own page", "Every step it took", "What the pull request changes"]);
-  await expect(s.getByRole("link", { name: "More about code review" })).toHaveAttribute("href", "/reviewer/");
-  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/reviewer/");
-  await expect(s.getByRole("link", { name: "Every step it took" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/reviewer/#follow-a-review-while-it-runs");
-  // The short card it replaces is gone, so code review is told once.
-  await expect(page.locator("#platform").getByText("Code review", { exact: true })).toHaveCount(0);
-  const imgs = s.locator("img");
-  await expect(imgs).toHaveCount(3);
-  for (const img of await imgs.all()) {
-    expect((await img.getAttribute("alt"))!.length).toBeGreaterThan(30);
-    await img.scrollIntoViewIfNeeded();
-    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  }
-});
-
-test("every open pull request: the overview, the list and the phone, each linked to its docs", async ({ page }) => {
-  await page.goto("/");
-  const s = page.locator("#pull-requests");
-  // Every screen is titled under its picture, the first one too, and no
-  // caption repeats its title as a sentence.
-  await expect(s.locator("h3")).toHaveText(["How long they have been open", "Pull requests overview", "Merged and kept", "Pull requests list", "For you", "From your phone"]);
-  await expect(s.locator("figcaption")).toHaveCount(0);
-  await expect(s.locator("ul").first().locator("li")).toHaveCount(5);
-  await expect(s.getByRole("link", { name: "Merged and kept" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
-  await expect(s.getByRole("link", { name: "More about pull requests" })).toHaveAttribute("href", "/open-pull-requests/");
-  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
-  await expect(s.getByRole("link", { name: "For you" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/for-you/");
-  await expect(s.getByRole("link", { name: "Pull requests overview" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests-overview/");
-  await expect(s.getByRole("link", { name: "Pull requests list" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/pull-requests/");
-  await expect(s.getByRole("link", { name: "From your phone" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/phone/");
-  // How long they have been open, four desktop screens and two phone screens, each described and loading.
-  const imgs = s.locator("img");
-  await expect(imgs).toHaveCount(7);
-  for (const img of await imgs.all()) {
-    expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(30);
-    await expect(img).toHaveAttribute("loading", "lazy");
-    await img.scrollIntoViewIfNeeded();
-    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  }
-  // The retired Inbox is not named on the page.
-  expect(await s.innerText()).not.toMatch(/\bInbox\b/);
-});
-
-test("the Pull requests pictures keep their own height, and fade only where the page goes on", async ({ page }) => {
+test("every section is a heading, two short sentences at most and two links at most", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const pics = page.locator("#pull-requests picture");
-  await expect(pics).toHaveCount(7);
-  const info = await pics.evaluateAll((els) =>
-    els.map((el) => {
-      const img = el.querySelector("img")!;
-      const mask = getComputedStyle(el.parentElement!).maskImage || getComputedStyle(el.parentElement!).webkitMaskImage || "none";
-      return { alt: img.alt.slice(0, 20), fades: mask.includes("gradient"), attr: Number(img.getAttribute("height")) / Number(img.getAttribute("width")), shown: img.getBoundingClientRect().height / img.getBoundingClientRect().width };
-    }),
-  );
-  // How long they have been open, merged and kept, For you and the two phone screens end on a
-  // whole card, so they do not fade; the overview and the list go on below their frame, so they do.
-  expect(info.map((i) => i.fades)).toEqual([false, true, false, true, false, false, false]);
-  for (const i of info) {
-    // Shown at the size the file has, never cropped to a fixed shape.
-    expect(Math.abs(i.shown - i.attr), i.alt).toBeLessThan(0.02);
+  for (const [id] of SECTIONS) {
+    if (id === "more") continue;
+    const s = page.locator(`#${id}`);
+    const text = (await s.locator("p:not(figure p)").first().innerText()).trim();
+    const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+    expect(sentences.length, id).toBeLessThanOrEqual(2);
+    for (const sentence of sentences) expect(sentence.split(/\s+/).length, `${id}: ${sentence}`).toBeLessThanOrEqual(20);
+    expect(text, id).not.toMatch(/[()]/);
+    expect(await s.locator("a:not(figure a)").count(), id).toBeLessThanOrEqual(2);
   }
+  // The section words stay short; the product moments carry the rest.
+  const words = (await page.locator("main").innerText()).split(/\s+/).filter(Boolean).length;
+  expect(words).toBeLessThan(1150);
 });
 
-test("Voyages is a section: four points, a voyage's page, and the docs link", async ({ page }) => {
+test("no two sections in a row share a layout", async ({ page }) => {
   await page.goto("/");
-  const s = page.locator("#voyages");
-  await expect(s.getByRole("heading", { level: 2, name: "Projects too big for one run" })).toBeVisible();
-  await expect(s.locator("ul").first().locator("li")).toHaveCount(4);
-  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/getting-started/voyages/");
-  const img = s.locator("img");
-  await expect(img).toHaveCount(1);
-  await img.scrollIntoViewIfNeeded();
-  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const layouts = await page.locator("main > section").evaluateAll((els) => els.map((e) => e.getAttribute("data-layout")));
+  expect(layouts.every(Boolean), layouts.join(",")).toBe(true);
+  for (let n = 1; n < layouts.length; n++) expect(layouts[n], `${layouts[n - 1]} then ${layouts[n]}`).not.toBe(layouts[n - 1]);
 });
 
-test("Rewards is a major section: six points, the strategy board, and links to its page and docs", async ({ page }) => {
+test("the product is drawn in HTML: no screenshots, no admin chrome, a caption for screen readers", async ({ page }) => {
   await page.goto("/");
-  const s = page.locator("#rewards");
-  await expect(s.getByRole("heading", { level: 2, name: "Rewards: more budget for what delivers" })).toBeVisible();
-  await expect(s.locator("ul").first().locator("li")).toHaveCount(6);
-  await expect(s.getByRole("link", { name: "More about rewards" })).toHaveAttribute("href", "/rewards/");
-  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/earned-budget/");
-  const img = s.locator("img");
-  await expect(img).toHaveCount(1);
-  expect((await img.getAttribute("alt"))?.length ?? 0).toBeGreaterThan(30);
-  await img.scrollIntoViewIfNeeded();
-  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator("main img")).toHaveCount(0);
+  const figures = page.locator("main figure");
+  expect(await figures.count()).toBe(7);
+  for (const f of await figures.all()) expect(((await f.locator("figcaption").textContent()) ?? "").length).toBeGreaterThan(30);
+  const text = await page.locator("main").innerText();
+  expect(text).not.toMatch(/example\.com|\bEdit\b|\bRemove\b|\(\d+\)/);
 });
 
-test("Token limits is a major section: three points, the panel with a paused feature, and links to its page and docs", async ({ page }) => {
+test("the sequences show their final state when a visitor asks for less motion", async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await ctx.newPage();
   await page.goto("/");
-  const s = page.locator("#token-limits");
-  await expect(s.getByRole("heading", { level: 2, name: "You decide what it spends" })).toBeVisible();
-  await expect(s.locator("ul").first().locator("li")).toHaveCount(3);
-  await expect(s.getByRole("link", { name: "More about token limits" })).toHaveAttribute("href", "/token-limits/");
-  await expect(s.getByRole("link", { name: "Read the docs" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/token-limits/");
-  const img = s.locator("img");
-  await expect(img).toHaveCount(1);
-  expect(await img.getAttribute("alt")).toContain("paused");
-  // A phone gets the page as a phone shows it, so its words can be read.
-  await page.setViewportSize({ width: 390, height: 900 });
-  await img.scrollIntoViewIfNeeded();
-  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).currentSrc)).toContain("phone-token-limits");
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await img.scrollIntoViewIfNeeded();
-  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const moving = await page.evaluate(() => document.getAnimations().length);
+  expect(moving).toBe(0);
+  await expect(page.locator("#merge").getByText("Merged by Dana").first()).toBeVisible();
+  await expect(page.locator("#machine").getByText("Coding, step 2 of 4")).toBeVisible();
+  for (const el of await page.locator("#merge .hide-at").all()) await expect(el).toHaveCSS("opacity", "0");
+  await ctx.close();
 });
 
-test("the Product menu fits a small laptop, Your own Claude first, every item with one line", async ({ page }) => {
+test("the sections each link to their page or docs", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#steer").getByRole("link", { name: "Connect your editor" })).toHaveAttribute("href", "https://docs.coderhelm.com/mcp/");
+  await expect(page.locator("#machine").getByRole("link", { name: "How runs on your machine work" })).toHaveAttribute("href", "/run-on-your-machine/");
+  await expect(page.locator("#review").getByRole("link", { name: "How code review works" })).toHaveAttribute("href", "/reviewer/");
+  await expect(page.locator("#rule").getByRole("link", { name: "How team rules work" })).toHaveAttribute("href", "https://docs.coderhelm.com/concepts/agents/");
+  await expect(page.locator("#start").getByRole("link", { name: "Get started" })).toHaveAttribute("href", /app\.coderhelm\.com/);
+  await expect(page.locator("#start").getByRole("link", { name: "See pricing" })).toHaveAttribute("href", "/pricing/");
+});
+
+test("the Product menu fits a small laptop: five groups named by what a team gets, no group name repeated in its items", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/");
   await page.locator("header summary", { hasText: "Product" }).click();
   const panel = page.locator("header details[open] > div");
-  // Two columns of groups: Write and review over Control, In production over Context.
-  await expect(panel.locator("p")).toHaveText(["Write and review", "Control", "In production", "Context"]);
-  const first = panel.locator("a").first();
-  await expect(first).toHaveAttribute("href", "/run-on-your-machine/");
-  await expect(first).toContainText("Your own Claude");
-  await expect(first).toContainText("on your own Claude plan");
-  for (const label of ["Code review", "Security fixes", "Chat", "Trust"]) {
-    const link = panel.getByRole("link", { name: new RegExp(`^${label}`) });
-    await expect(link).toHaveCount(1);
-    expect((await link.locator("span").nth(1).textContent())?.length ?? 0, label).toBeGreaterThan(10);
+  const groups = ["Takes on the work", "Gets work merged", "Keeps things healthy", "Knows your team", "For admins"];
+  await expect(panel.locator("p")).toHaveText(groups);
+  for (const g of groups) {
+    const items = await panel.locator("div", { has: page.locator("p", { hasText: g }) }).last().locator("a").allTextContents();
+    expect(items.length, g).toBeGreaterThan(0);
+    const words = g.toLowerCase().split(" ").filter((w) => w.length > 3 && !["your", "work", "things"].includes(w));
+    for (const item of items) for (const w of words) expect(item.toLowerCase(), `${g}: ${item}`).not.toContain(w);
+  }
+  await expect(panel.locator("a").first()).toHaveText("Tickets to pull requests");
+  for (const [label, href] of [["Runs on your machine", "/run-on-your-machine/"], ["Code review", "/reviewer/"], ["Sprint planning", "/navigator/"], ["Security", "/security/"]]) {
+    await expect(panel.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
   }
   const box = (await panel.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -246,12 +149,14 @@ test("the Product menu fits a small laptop, Your own Claude first, every item wi
   expect(box.y + box.height).toBeLessThanOrEqual(768);
 });
 
-test("the desktop nav is five plain items with one gap, then Sign in and one Get started", async ({ page }) => {
+test("the desktop nav is Product, Docs and Pricing with one gap, then Sign in and one Get started; the changelog is in the footer", async ({ page }) => {
   for (const width of [1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const items = page.locator("header nav > ul > li");
-    await expect(page.locator("header nav > ul > li > details > summary, header nav > ul > li > a")).toHaveText(["Product", "Voyages", "Self-host", "Pricing", "Docs"]);
+    await expect(page.locator("header nav > ul > li > details > summary, header nav > ul > li > a")).toHaveText(["Product", "Docs", "Pricing"]);
+    await expect(page.locator("header").getByRole("link", { name: "Changelog" })).toHaveCount(0);
+    await expect(page.locator("footer").getByRole("link", { name: "Changelog" })).toHaveAttribute("href", "https://docs.coderhelm.com/changelog/");
     const rects = await items.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
     const gaps = rects.slice(1).map((r, i) => Math.round(r.left - rects[i].right));
     expect(new Set(gaps).size, gaps.join(",")).toBe(1);
@@ -259,15 +164,24 @@ test("the desktop nav is five plain items with one gap, then Sign in and one Get
     await expect(right).toHaveText(["Sign in", "Get started"]);
     const [signIn, start] = await right.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
     expect(Math.round(start.left - signIn.right)).toBe(gaps[0]);
-    // Sign in matches the links: same size, same line.
     const docs = page.locator("header nav > ul").getByRole("link", { name: "Docs" });
     const size = (l: typeof docs) => l.evaluate((el) => getComputedStyle(el).fontSize);
-    const signInLink = right.first();
-    expect(await size(signInLink)).toBe(await size(docs));
+    expect(await size(right.first())).toBe(await size(docs));
     const docsBox = (await docs.boundingBox())!;
     expect(Math.abs(signIn.top + signIn.height / 2 - (docsBox.y + docsBox.height / 2))).toBeLessThanOrEqual(1);
     await expect(page.locator("header").getByRole("link", { name: "Get started" }).locator("visible=true")).toHaveCount(1);
   }
+});
+
+test("no Read as Markdown button or For agents links on the pages people read", async ({ page, request }) => {
+  for (const path of ["/", "/reviewer/", "/run-on-your-machine/"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "Read as Markdown" })).toHaveCount(0);
+    await expect(page.locator("footer")).not.toContainText("For agents");
+    await expect(page.locator("footer")).not.toContainText("llms.txt");
+  }
+  // The files stay published for the tools that read them.
+  for (const path of ["/llms.txt", "/index.md", "/reviewer.md"]) expect((await request.get(path)).status(), path).toBe(200);
 });
 
 test("every section shares one container width", async ({ page }) => {
@@ -280,23 +194,21 @@ test("every section shares one container width", async ({ page }) => {
 test("the footer and nav describe the platform", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.locator("footer")).toContainText("faster together");
+  await expect(page.locator("footer")).toContainText("ship together");
   await expect(page.locator("footer")).not.toContainText("AI engineer");
-  // Trust is in the Product menu and under Company in the footer.
+  // Security is in the Product menu and under Company in the footer.
   const nav = page.locator("header nav > ul");
-  await expect(nav.locator(":scope > li > a", { hasText: "Trust" })).toHaveCount(0);
   await nav.locator("summary", { hasText: "Product" }).click();
-  await expect(nav.locator("details[open]").getByRole("link", { name: /^Trust/ })).toHaveAttribute("href", "/security/");
-  await expect(nav.getByRole("link", { name: "Security", exact: true })).toHaveCount(0);
+  await expect(nav.locator("details[open]").getByRole("link", { name: "Security", exact: true })).toHaveAttribute("href", "/security/");
   const company = page.locator("footer div", { has: page.locator("h2", { hasText: "Company" }) }).last();
-  await expect(company.getByRole("link", { name: "Trust" })).toHaveAttribute("href", "/security/");
+  await expect(company.getByRole("link", { name: "Security" })).toHaveAttribute("href", "/security/");
 });
 
 test("the link preview shows the platform headline", async ({ page, request }) => {
   await page.goto("/");
   const meta = (key: string) => page.locator(`meta[property="${key}"], meta[name="${key}"]`).first().getAttribute("content");
   for (const key of ["og:image:alt", "twitter:image:alt"]) {
-    expect(await meta(key), key).toContain("Your engineering team, faster together.");
+    expect(await meta(key), key).toContain("Pull requests your team would have written.");
   }
   expect(await meta("og:image:width")).toBe("1200");
   expect(await meta("og:image:height")).toBe("630");
@@ -305,26 +217,12 @@ test("the link preview shows the platform headline", async ({ page, request }) =
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
 });
 
-test("the generated text versions name no account in the thread", async ({ request }) => {
+test("the generated text versions name no account", async ({ request }) => {
   for (const path of ["/llms.txt", "/llms-full.txt", "/index.md"]) {
     const res = await request.get(path);
     expect(res.status(), path).toBe(200);
     expect((await res.text()).toLowerCase(), path).not.toContain("nambok");
   }
-  expect(await (await request.get("/index.md")).text()).toContain("**Developer** on `.env.example`: we should remove this too no?");
-});
-
-test("quotes the real pull request and links to it", async ({ page }) => {
-  await page.goto("/");
-  const pr = page.locator("#a-real-one");
-  await expect(pr.getByRole("link", { name: "Add GA4 gtag.js to Next.js marketing site" })).toHaveAttribute("href", "https://github.com/CoderHelm/coderhelm/pull/7");
-  await expect(pr.getByText("we should remove this too no?")).toBeVisible();
-  await expect(pr.getByRole("link", { name: "5b016f4" })).toHaveAttribute("href", "https://github.com/CoderHelm/coderhelm/commit/5b016f4");
-  // The person in the thread is labelled by role, never by account name.
-  await expect(pr.getByText("Developer", { exact: true })).toHaveCount(2);
-  await expect(pr.getByText("coderhelm[bot]", { exact: true })).toHaveCount(2);
-  expect((await page.locator("body").innerText()).toLowerCase()).not.toContain("nambok");
-  expect((await page.content()).toLowerCase()).not.toContain("nambok");
 });
 
 test("has no eyebrow labels, gradient text or decorative grid", async ({ page }) => {
@@ -355,12 +253,12 @@ test("every link on the page leads to a page or anchor that exists", async ({ pa
 // The three feature pages: in the Product menu, in the sitemap and llms.txt,
 // each with a screenshot that loads, and a link to its docs.
 const featurePages = [
-  { path: "/navigator/", h1: "Your sprint in order, and what is stuck", docs: "https://docs.coderhelm.com/getting-started/navigator/", label: "Navigator" },
-  { path: "/voyages/", h1: "Projects too big for one run", docs: "https://docs.coderhelm.com/getting-started/voyages/", label: "Voyages" },
-  { path: "/open-pull-requests/", h1: "Every open pull request, and whose turn it is", docs: "https://docs.coderhelm.com/getting-started/pull-requests/", label: "Open pull requests" },
-  { path: "/rewards/", h1: "Rewards: more budget for what delivers", docs: "https://docs.coderhelm.com/concepts/earned-budget/", label: "Rewards" },
-  { path: "/token-limits/", h1: "You decide what it spends", docs: "https://docs.coderhelm.com/concepts/token-limits/", label: "Token limits" },
-  { path: "/run-on-your-machine/", h1: "Your tickets, coded by your own Claude, on your own machine", docs: "https://docs.coderhelm.com/run-on-your-machine/", label: "Your own Claude" },
+  { path: "/navigator/", h1: "Your sprint in order, and what is stuck", docs: "https://docs.coderhelm.com/getting-started/navigator/", label: "Sprint planning" },
+  { path: "/voyages/", h1: "Projects too big for one run", docs: "https://docs.coderhelm.com/getting-started/voyages/", label: "Large projects" },
+  { path: "/open-pull-requests/", h1: "Every open pull request, and whose turn it is", docs: "https://docs.coderhelm.com/getting-started/pull-requests/", label: "Pull requests" },
+  { path: "/rewards/", h1: "Rewards: more budget for what delivers", docs: "https://docs.coderhelm.com/concepts/earned-budget/", label: "How it learns" },
+  { path: "/token-limits/", h1: "You decide what it spends", docs: "https://docs.coderhelm.com/concepts/token-limits/", label: "Spending limits" },
+  { path: "/run-on-your-machine/", h1: "Your tickets, coded by your own Claude, on your own machine", docs: "https://docs.coderhelm.com/run-on-your-machine/", label: "Runs on your machine" },
 ];
 
 for (const f of featurePages) {
@@ -391,7 +289,7 @@ for (const f of featurePages) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await page.locator("header summary", { hasText: "Product" }).click();
-    await expect(page.locator("header details[open]").getByRole("link", { name: new RegExp(`^${f.label}`) })).toHaveAttribute("href", f.path);
+    await expect(page.locator("header details[open]").getByRole("link", { name: f.label, exact: true })).toHaveAttribute("href", f.path);
     expect(await (await request.get("/llms.txt")).text()).toContain(`https://coderhelm.com${f.path.replace(/\/$/, "")}.md`);
     expect(await (await request.get("/sitemap.xml")).text()).toContain(`https://coderhelm.com${f.path}`);
     const md = await request.get(`${f.path.replace(/\/$/, "")}.md`);
@@ -407,18 +305,16 @@ test("/voyages/ shows each of its five screenshots, two in one section included"
   await expect(page.locator("section#people img")).toHaveCount(2);
 });
 
-test("the Product menu lists Voyages right after Navigator, as the dashboard does", async ({ page }) => {
+test("the Product menu lists Large projects right before Sprint planning, under Takes on the work", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.locator("header summary", { hasText: "Product" }).click();
   const labels = await page.locator("header details[open] ul a").allTextContents();
-  const nav = labels.findIndex((l) => l.startsWith("Navigator"));
-  expect(nav).toBeGreaterThanOrEqual(0);
-  expect(labels[nav + 1]).toMatch(/^Voyages/);
+  expect(labels.slice(0, 4)).toEqual(["Tickets to pull requests", "Runs on your machine", "Large projects", "Sprint planning"]);
 });
 
 test("the new copy follows the style rules", async ({ request }) => {
-  for (const path of ["/navigator.md", "/voyages.md", "/open-pull-requests.md", "/rewards.md", "/token-limits.md", "/run-on-your-machine.md"]) {
+  for (const path of ["/index.md", "/navigator.md", "/voyages.md", "/open-pull-requests.md", "/rewards.md", "/token-limits.md", "/run-on-your-machine.md"]) {
     const text = await (await request.get(path)).text();
     expect(text, path).not.toMatch(/[\u2192\u21d2\u279c\u2014]/);
     expect(text.toLowerCase(), path).not.toMatch(/\bphases?\b/);

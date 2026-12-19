@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/icons";
 import { SectionHeading, cardClass } from "@/components/page";
+import { buttonClass, type ButtonVariant } from "@/components/ui";
 
 const STEPS = ["Describe it", "Review the breakdown", "Create"];
 
@@ -77,3 +78,83 @@ export function Words({ text, repos = [] }: { text: string; repos?: string[] }) 
   );
 }
 
+
+/** A small spinning ring, in the text's color; still when motion is reduced. */
+export function Spinner() {
+  return <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-fg-secondary motion-reduce:animate-none" />;
+}
+
+/**
+ * A button that says what it is doing while busy without changing its width:
+ * both labels sit in one grid cell and the wider one sets the size, so the
+ * buttons beside it never move when it is pressed.
+ */
+export function BusyButton({
+  busy,
+  busyLabel,
+  children,
+  variant = "primary",
+  size = "md",
+  className = "",
+  ...rest
+}: { busy: boolean; busyLabel: string; children: ReactNode; variant?: ButtonVariant; size?: "sm" | "md" } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
+  return (
+    <button type="button" aria-busy={busy || undefined} className={`${buttonClass(variant, size)} ${className}`.trim()} {...rest}>
+      <span className="grid">
+        <span className={`col-start-1 row-start-1 ${busy ? "invisible" : ""}`}>{children}</span>
+        <span aria-hidden={!busy} className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 ${busy ? "" : "invisible"}`}>
+          <Spinner />
+          {busyLabel}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The bottom of a way's card: why the primary button is off, or what is
+ * happening now, on the left (one line kept for it, so nothing moves when it
+ * changes), and the buttons on the right.
+ */
+export function PanelFooter({ note, busy = false, children }: { note?: ReactNode; busy?: boolean; children: ReactNode }) {
+  return (
+    <div className="mt-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-4" data-testid="panel-footer">
+      <p className="mr-auto flex min-h-6 min-w-0 flex-1 basis-48 items-center gap-2 text-xs text-fg-muted" aria-live="polite" data-testid="panel-note">
+        {busy && <Spinner />}
+        {note}
+      </p>
+      <div className="flex shrink-0 items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+/** What happens after this step, in order: the side rail of each way in before there is a draft. */
+export function NextSteps({ title = "What happens next", steps, children, testId = "next-steps" }: { title?: string; steps: ReactNode[]; children?: ReactNode; testId?: string }) {
+  return (
+    <SideCard title={title} testId={testId}>
+      <ol className="space-y-3">
+        {steps.map((s, i) => (
+          <li key={i} className="flex gap-3 text-sm text-fg-secondary">
+            <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-strong text-xs text-fg-muted text-numeric">{i + 1}</span>
+            <span className="min-w-0">{s}</span>
+          </li>
+        ))}
+      </ol>
+      {children && <div className="mt-4 border-t border-line pt-4">{children}</div>}
+    </SideCard>
+  );
+}
+
+/**
+ * Every way in shares one frame, so switching ways moves nothing: the same
+ * width, the main card at least `min-h-112` tall with its footer at the
+ * bottom, and the side rail the same width at the same place.
+ */
+export function WayFrame({ main, rail, testId }: { main: ReactNode; rail: ReactNode; testId?: string }) {
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" data-testid={testId}>
+      <div className={`${cardClass} flex min-h-112 flex-col sm:p-5`} data-testid="way-panel">{main}</div>
+      <aside className="min-w-0 space-y-4" data-testid="way-rail">{rail}</aside>
+    </div>
+  );
+}

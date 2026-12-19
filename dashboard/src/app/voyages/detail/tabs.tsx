@@ -6,12 +6,14 @@ import { Section, cardClass } from "@/components/page";
 import { EmptyState } from "@/components/empty-state";
 import { Callout } from "@/components/callout";
 import { Skeleton } from "@/components/skeleton";
-import { inputClass } from "@/components/ui";
+import { buttonClass, inputClass } from "@/components/ui";
 import { voyagesApi, type Decision, type Voyage } from "@/lib/voyages";
 import { OrderGraph, type GroupBy } from "../order-graph";
 import { Chip } from "../parts";
 import { DECISION_WORDS, ItemRow } from "./overview";
 import { itemsById, onDay, voyagePageHref } from "./words";
+import { VoyageHands, type HandsWhat } from "../voyage-menu";
+import { openItems } from "@/lib/voyage-hands";
 
 // The voyage page's other tabs: every item with a filter, the order graph,
 // the decisions log (searchable) and the spec it was made from.
@@ -24,10 +26,16 @@ const FILTERS: { value: string; label: string; match: (s: string) => boolean }[]
   { value: "merged", label: "Done", match: (s) => s === "merged" },
 ];
 
-export function ItemsTab({ v, initial }: { v: Voyage; initial?: string | null }) {
+export function ItemsTab({ v, initial, onVoyage }: { v: Voyage; initial?: string | null; onVoyage?: (v: Voyage) => void }) {
   const start = initial === "stuck" || initial === "needs_answer" ? "needs" : initial === "running" ? "running" : "all";
   const [filter, setFilter] = useState(start);
   const [q, setQ] = useState("");
+  // Selected items, for giving several to someone or choosing where they run.
+  const [sel, setSel] = useState<string[]>([]);
+  const [hands, setHands] = useState<HandsWhat | null>(null);
+  const canEdit = !!v.can?.includes("edit") && !["done", "archived", "abandoned"].includes(v.state);
+  const movable = new Set(openItems(v.items).map((i) => i.id));
+  const chosen = (v.items ?? []).filter((i) => sel.includes(i.id) && movable.has(i.id));
   const byId = itemsById(v);
   const f = FILTERS.find((x) => x.value === filter) ?? FILTERS[0];
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -56,15 +64,46 @@ export function ItemsTab({ v, initial }: { v: Voyage; initial?: string | null })
         </div>
         <input type="search" aria-label="Find an item" placeholder="Find an item" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputClass} sm:ml-auto sm:w-56`} />
       </div>
+      {canEdit && (
+        <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-inset px-3 py-2" role="toolbar" aria-label="Change the selected items" data-testid="items-toolbar">
+          <p className="text-sm text-fg" aria-live="polite" data-testid="items-selected">{chosen.length ? `${chosen.length} selected` : "Select items to give them to someone or choose where they run"}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!chosen.length} onClick={() => setHands("items")} className={`${buttonClass("secondary", "sm")} whitespace-nowrap`} data-testid="items-give">
+              Give to someone…
+            </button>
+            <button type="button" disabled={!chosen.length} onClick={() => setHands("run_on")} className={`${buttonClass("secondary", "sm")} whitespace-nowrap`} data-testid="items-run-on">
+              Run on…
+            </button>
+          </div>
+        </div>
+      )}
       {shown.length ? (
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface" data-testid="items-list">
           {shown.map((i) => (
-            <ItemRow key={i.id} item={i} v={v} byId={byId} tab="items" />
+            <ItemRow
+              key={i.id}
+              item={i}
+              v={v}
+              byId={byId}
+              tab="items"
+              select={canEdit ? { checked: sel.includes(i.id), disabled: !movable.has(i.id), onChange: (on) => setSel((s) => (on ? [...s, i.id] : s.filter((x) => x !== i.id))) } : undefined}
+            />
           ))}
         </ul>
       ) : (
         <EmptyState title="No items match">{"Try another filter, or clear the search."}</EmptyState>
       )}
+      <VoyageHands
+        voyageId={v.id}
+        voyage={v}
+        what={hands}
+        items={chosen}
+        onClose={() => setHands(null)}
+        onVoyage={(next) => {
+          onVoyage?.(next);
+          setSel([]);
+        }}
+      />
     </Section>
   );
 }

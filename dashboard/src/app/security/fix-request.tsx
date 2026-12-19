@@ -15,6 +15,7 @@ import Link from "next/link";
 import { Drawer } from "@/components/drawer";
 import { Chip } from "@/components/list";
 import { focusRing, linkButton, primaryButton, secondaryButton } from "@/components/ui";
+import { MoreButton } from "@/components/more-button";
 import { AlertCircleIcon, CheckIcon, ChevronRightIcon } from "@/components/icons";
 import {
   VERDICT_LOOK,
@@ -33,6 +34,7 @@ import {
 } from "@/lib/security";
 import { TierPill, VerdictPill } from "./parts";
 import { runHref } from "@/lib/links";
+import { RunOnButton, type RunOnPick } from "@/components/local/run-on";
 
 /** How long the undo for a removed package stays up. */
 const UNDO_MS = 8000;
@@ -67,6 +69,7 @@ export function FixRequest({
   const [error, setError] = useState<string | null>(null);
   const [raise, setRaise] = useState(false);
   const [sending, setSending] = useState(false);
+  const [sentTo, setSentTo] = useState("");
   const [result, setResult] = useState<FixResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -104,16 +107,18 @@ export function FixRequest({
     return () => clearTimeout(t);
   }, [undo]);
 
-  const send = async () => {
+  const send = async (pick?: RunOnPick) => {
     setSending(true);
     setError(null);
     setUndo(null);
     try {
-      const r = await securityApi.fix(ask, raise, combine);
+      const r = await securityApi.fix(ask, raise, combine, pick?.where);
+      setSentTo(pick?.label ?? "");
       setResult(r);
       onDone?.(r);
     } catch (e) {
-      setError(e instanceof Error && /\b403\b/.test(e.message) ? "Only admins can open fix PRs." : "Could not start the fixes. Try again.");
+      const said = e instanceof Error ? e.message : "";
+      setError(/\b403\b/.test(said) ? "Only admins can open fix PRs." : said && !/^The request was not accepted/.test(said) ? said : "Could not start the fixes. Try again.");
     }
     setSending(false);
   };
@@ -162,6 +167,11 @@ export function FixRequest({
           </div>
         }
       >
+        {sentTo && result.started.length > 0 && (
+          <p className="mb-3 text-sm text-fg-secondary" data-testid="fix-where">
+            {result.started.length === 1 ? "Fix" : "Fixes"} started on {sentTo}.
+          </p>
+        )}
         <FixResults r={result} plan={plan} />
       </Drawer>
     );
@@ -297,14 +307,21 @@ export function FixRequest({
         ) : (
           <span />
         )}
-        <div className="flex shrink-0 justify-end gap-2">
+        <div className="flex min-w-0 flex-wrap justify-end gap-2">
           <button type="button" className={secondaryButton} onClick={dismiss} disabled={sending} data-testid="fix-cancel">
             Cancel
           </button>
           {runs > 0 && (
-            <button type="button" className={primaryButton} onClick={send} disabled={sending} data-testid="fix-confirm">
-              {sending ? "Starting…" : confirm}
-            </button>
+            <RunOnButton
+              kind="security"
+              repo={repos.length === 1 ? repos[0] : undefined}
+              verb={confirm}
+              onRun={send}
+              busy={sending}
+              busyLabel="Starting…"
+              testId="fix-confirm"
+              hint={false}
+            />
           )}
         </div>
       </div>
@@ -661,7 +678,8 @@ function UnitSection({
 function BumpRow({ b, onRemove, disabled }: { b: PlanBump; onRemove: (b: PlanBump) => void; disabled: boolean }) {
   const ids = uniqueAdvisories(b.advisories);
   const n = ids.length || b.finding_ids.length;
-  const shown = ids.slice(0, 3);
+  const [allIds, setAllIds] = useState(false);
+  const shown = allIds ? ids : ids.slice(0, 3);
   return (
     <li className="flex min-w-0 items-start gap-3 px-3 py-2.5" data-testid="fix-bump" data-package={b.package}>
       <div className="min-w-0 flex-1">
@@ -681,8 +699,8 @@ function BumpRow({ b, onRemove, disabled }: { b: PlanBump; onRemove: (b: PlanBum
           <span className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]" data-testid="fix-advisories" title={ids.join(", ")}>
             {n} advisor{n === 1 ? "y" : "ies"}
             {shown.length > 0 && `: ${shown.join(", ")}`}
-            {ids.length > shown.length && ` +${ids.length - shown.length}`}
           </span>
+          <MoreButton hidden={ids.length - 3} noun="advisory" plural="advisories" open={allIds} onToggle={() => setAllIds((v) => !v)} testId="fix-advisories-more" />
         </div>
       </div>
       <button

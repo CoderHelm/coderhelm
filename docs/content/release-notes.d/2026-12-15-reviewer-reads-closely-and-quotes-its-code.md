@@ -1,6 +1,10 @@
 ---
 date: 2026-12-15
 title: The reviewer reads risky lines closely and shows the code it blocks on
+short: Reviews quote the code
+area: Code review
+link: /reviewer/
+summary: The reviewer reads risky lines closely and quotes the code a finding is about.
 ---
 
 - **Every blocking finding shows its code.** A finding now quotes the line it is about. If that line isn't in the file at the commit or in what the change removed, the finding becomes a note naming the line, so a finding about code that isn't there never holds a merge ([#1160](https://github.com/CoderHelm/coderhelm-platform/pull/1160)).

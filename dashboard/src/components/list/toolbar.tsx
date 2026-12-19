@@ -239,7 +239,7 @@ export function StatusToggles({
               {o.tone && !on && <StatusDot tone={o.tone} live={false} className="!h-1.5 !w-1.5" />}
               {o.label}
               {o.count !== undefined && (
-                <span className={`tabular-nums text-xs ${on ? "text-fg-muted" : "text-fg-muted"}`}>{o.count}</span>
+                <span className={`tabular-nums text-xs ${on ? "text-fg-inverse opacity-75" : "text-fg-muted"}`}>{o.count}</span>
               )}
             </button>
           );

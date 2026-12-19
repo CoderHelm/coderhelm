@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { ForYou } from "../src/lib/foryou";
 import { mockForYou, openForYou, pickFromMenu, SIGNALS as S, ON_IT, withSignals, ago, type Sent } from "./foryou-data";
 import { hideDevOverlay, skipLanding } from "./needs-data";
+import { mockRunOn, pickSam } from "./run-on-mock";
 
 // The For you signals, one test each, with the invented bookstore team
 // (acme/api, acme/web, acme/billing, @mara, @theo, Dana Ortiz). The server
@@ -172,4 +173,33 @@ test("no sideways scroll at 375 with every signal", async ({ page }) => {
   await openForYou(page, "busy", { width: 375, height: 760 }, [], { mutate: (b) => withSignals(b, [S.mainRed, S.deployFailed, S.securitySla, S.sprintRisk, S.reReview as Need, S.needsMergeMain, S.readyToMerge, S.approvalDismissed, S.updateHeld]) });
   await expect(page.getByTestId("fy-need").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("Run on: a red main's fix and a failing check's fix go to the machine picked on their buttons", async ({ page }) => {
+  const sent: Sent[] = [];
+  await mockForYou(page, "busy", sent, { mutate: (b) => withSignals(b, [S.mainRed, { ...S.checksFailing, more: [{ label: "Ask CoderHelm to fix", op: "fix" }] }]) });
+  const asked = await mockRunOn(page);
+  await page.route((u) => u.pathname === "/api/foryou/act", (r) => {
+    sent.push({ method: "POST", path: "/api/foryou/act", body: r.request().postData() ?? "" });
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ effect: "CoderHelm is working on a fix.", href: "/runs" }) });
+  });
+  await hideDevOverlay(page);
+  await skipLanding(page);
+  await page.goto("/foryou");
+  await ready(page);
+  const red = kind(page, "main_red");
+  await expect(red.getByTestId("fy-act")).toHaveText("Ask CoderHelm to fix on CoderHelm cloud");
+  await pickSam(page, red, "fy-act", "foryou-run-on");
+  await red.getByTestId("fy-act").click();
+  await expect(page.getByText("CoderHelm is working on a fix. It runs on Sam's Mac Studio.")).toBeVisible();
+  const acts = sent.filter((s) => s.path === "/api/foryou/act").map((s) => JSON.parse(s.body));
+  expect(acts[0]).toEqual({ key: "main_red:acme/api", op: "fix", where: "machine:sam-studio" });
+  expect(asked.some((a) => a.kind === "alert")).toBe(true);
+  // Failing checks on your pull request: a CI fix, on its own button in the row.
+  const checks = kind(page, "checks_failing");
+  await expect(checks.getByTestId("fy-act")).toHaveText("Ask CoderHelm to fix on CoderHelm cloud");
+  await checks.getByTestId("fy-act").click();
+  await expect.poll(() => sent.filter((s) => s.path === "/api/foryou/act").length).toBe(2);
+  expect(JSON.parse(sent.filter((s) => s.path === "/api/foryou/act")[1].body)).toEqual({ key: "pr:acme/api#479", op: "fix" });
+  expect(asked.some((a) => a.kind === "ci_and_review" && a.repo === "acme/api")).toBe(true);
 });

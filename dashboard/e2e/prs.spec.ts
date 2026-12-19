@@ -3,6 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type { PrDetail, PrsPage } from "../src/lib/api";
 import { detail, many, page as prsPage, ROWS } from "./prs-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // The Pull requests page (/prs): every open pull request grouped by whose
 // turn it is, the sentence of what each needs and from whom, the detail with

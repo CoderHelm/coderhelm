@@ -12,6 +12,8 @@ import { runHref } from "@/lib/links";
 import { itemPillLabel, joinParts } from "@/lib/voyage-page";
 import { voyagesApi, type EditOp, type ItemDetail, type QuestionOption, type Voyage } from "@/lib/voyages";
 import { AnswerPanel, AssignPanel, AssigneeChip, HowChip, answerOf } from "../assign";
+import { VoyageHands } from "../voyage-menu";
+import { itemRunOnWords } from "@/lib/voyage-hands";
 import { Chip, ItemStatePill, RunPlaceChip, SIZE_LABEL } from "../parts";
 import { WithCode } from "./overview";
 import { clock, onDay } from "./words";
@@ -51,6 +53,7 @@ export function ItemPanel({
   onVoyage?: (v: Voyage) => void;
 }) {
   const [giving, setGiving] = useState(false);
+  const [runOn, setRunOn] = useState(false);
   const [answering, setAnswering] = useState(false);
   const [detail, setDetail] = useState<ItemDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +155,7 @@ export function ItemPanel({
         </div>
       ) : (
         <div className="space-y-6" data-testid="item-panel-body">
-          {(item ?? it) && <WhoHasIt v={v} it={(item ?? it)!} onGive={onEdit && v.can?.includes("edit") ? () => setGiving(true) : undefined} onAnswer={() => setAnswering(true)} />}
+          {(item ?? it) && <WhoHasIt v={v} it={(item ?? it)!} onGive={onEdit && v.can?.includes("edit") ? () => setGiving(true) : undefined} onRunOn={v.can?.includes("edit") ? () => setRunOn(true) : undefined} onAnswer={() => setAnswering(true)} />}
           <Block title="Where it is">
             <ol className="grid grid-cols-5 gap-1.5" aria-label="Stages">
               {detail.stages.map((s) => (
@@ -266,7 +269,8 @@ export function ItemPanel({
           )}
         </div>
       )}
-      {(item ?? it) && onEdit && <AssignPanel open={giving} onOpenChange={setGiving} items={[(item ?? it)!]} onEdit={onEdit} />}
+      {(item ?? it) && onEdit && <AssignPanel open={giving} onOpenChange={setGiving} items={[(item ?? it)!]} onEdit={onEdit} voyageId={v.id} />}
+      {(item ?? it) && <VoyageHands voyageId={v.id} voyage={v} what={runOn ? "run_on" : null} items={[(item ?? it)!]} onClose={() => setRunOn(false)} onVoyage={onVoyage} />}
       {(item ?? it) && <AnswerPanel open={answering} onOpenChange={setAnswering} voyage={v} items={[(item ?? it)!]} onDone={(nv) => onVoyage?.(nv)} />}
     </Drawer>
   );
@@ -277,7 +281,7 @@ export function ItemPanel({
  * request here (Accept, or Decline with a reason); an editor gives it to
  * someone else.
  */
-function WhoHasIt({ v, it, onGive, onAnswer }: { v: Voyage; it: NonNullable<Voyage["items"]>[number]; onGive?: () => void; onAnswer: () => void }) {
+function WhoHasIt({ v, it, onGive, onRunOn, onAnswer }: { v: Voyage; it: NonNullable<Voyage["items"]>[number]; onGive?: () => void; onRunOn?: () => void; onAnswer: () => void }) {
   const mine = !!v.viewer && it.assignee_id === v.viewer;
   const a = answerOf(it);
   const w = it.run_where ?? v.settings?.run_where ?? "assignee";
@@ -302,6 +306,7 @@ function WhoHasIt({ v, it, onGive, onAnswer }: { v: Voyage; it: NonNullable<Voya
         <HowChip item={it} />
       </div>
       <p className="text-sm text-fg-secondary" data-testid="who-line">{line}</p>
+      <p className="text-sm text-fg-secondary" data-testid="item-run-on">Run on: {itemRunOnWords(it, v.settings)}</p>
       <div className="flex flex-wrap gap-2">
         {mine && a === "pending" && (
           <button type="button" onClick={onAnswer} className={buttonClass("primary", "sm")} data-testid="answer-open">
@@ -316,6 +321,11 @@ function WhoHasIt({ v, it, onGive, onAnswer }: { v: Voyage; it: NonNullable<Voya
         {onGive && (
           <button type="button" onClick={onGive} className={buttonClass("secondary", "sm")} data-testid="give-open">
             {it.assignee ? "Give to someone else" : "Give to someone"}
+          </button>
+        )}
+        {onRunOn && !["merged", "dropped", "reverted"].includes(it.state ?? "") && (
+          <button type="button" onClick={onRunOn} className={buttonClass("ghost", "sm")} data-testid="item-run-on-open">
+            Change where it runs…
           </button>
         )}
       </div>

@@ -26,6 +26,9 @@ import { SectionHeading, cardClass } from "@/components/page";
 import { SettingsTab } from "./settings-tab";
 import { EpicSyncCard } from "./epic-sync";
 import { DecisionsTab, ItemsTab, OrderTab, SpecTab } from "./tabs";
+import { MoreMenu } from "@/components/list";
+import { VoyageHands, voyageRowMenu, type HandsWhat } from "../voyage-menu";
+import { voyageRunOnWords } from "@/lib/voyage-hands";
 import { onDay, voyagePageHref } from "./words";
 
 // The voyage page (screen 09): where it stands in five seconds (the forecast
@@ -74,6 +77,7 @@ function VoyageDetail() {
   const [busy, setBusy] = useState<string | null>(null);
   const [undone, setUndone] = useState<string[] | null>(null);
   const [scopeOpen, setScopeOpen] = useState(false);
+  const [hands, setHands] = useState<HandsWhat | null>(null);
 
   const load = useCallback(() => {
     if (!id) return;
@@ -196,6 +200,7 @@ function VoyageDetail() {
   const paused = v.state === "paused";
   const editor = !!v.can?.includes("edit");
   const buttons = runButtons(v.state, !!v.settings.auto_run, !!v.sync?.epic_closed);
+  const finished = ["done", "archived", "abandoned"].includes(v.state);
   const open = (v.items ?? []).filter((i) => !["merged", "dropped", "draft"].includes(i.state ?? "")).length;
   const startVoyage = async () => {
     const ok = await confirm({
@@ -261,6 +266,7 @@ function VoyageDetail() {
     );
   }
   leadParts.push(`${tokenCount(v.tokens ?? 0)} so far`);
+  if (v.settings.run_on) leadParts.push(`Runs on ${voyageRunOnWords(v.settings)}`);
   const lead = (
     <span data-testid="voyage-lead">
       {v.made_from_plan ? (
@@ -306,6 +312,7 @@ function VoyageDetail() {
           {busy === "start" ? "Starting…" : "Start"}
         </button>
       )}
+      {!finished && v.can?.includes("edit") && <MoreMenu label="More" items={voyageRowMenu(v, setHands)} buttonLabel="More: owner, items, Run on" />}
     </>
   );
 
@@ -414,7 +421,7 @@ function VoyageDetail() {
           </div>
         </div>
       )}
-      {tab === "items" && <ItemsTab v={v} initial={params.get("state")} />}
+      {tab === "items" && <ItemsTab v={v} initial={params.get("state")} onVoyage={setV} />}
       {tab === "people" && <PeopleTab v={v} onEdit={editBreakdown} onVoyage={setV} />}
       {tab === "order" && <OrderTab v={v} />}
       {tab === "decisions" && <DecisionsTab v={v} />}
@@ -423,6 +430,7 @@ function VoyageDetail() {
 
       <ItemPanel v={v} itemId={itemId} onClose={closePanel} onAct={actOnItem} onEdit={editBreakdown} onVoyage={setV} />
       <ScopeReview v={v} open={scopeOpen} onOpenChange={setScopeOpen} onDecide={decideScope} />
+      <VoyageHands voyageId={v.id} voyage={v} what={hands} onClose={() => setHands(null)} onVoyage={setV} />
     </Page>
   );
 }

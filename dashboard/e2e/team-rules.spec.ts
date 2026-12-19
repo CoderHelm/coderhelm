@@ -5,6 +5,9 @@ import { openForYou } from "./foryou-data";
 import { mockWideApi } from "./wide-data/index";
 import { RUN_ID } from "./wide-data/ids";
 import { captureArea, prepare, SHOTS_DIR as LANDING } from "./landing-shots-kit";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Rules people state, kept where they say them: a list pasted into Chat is
 // split into rules, each scoped to the repositories it names, and kept with
@@ -46,9 +49,9 @@ type Rule = {
 };
 
 const KEPT: Rule[] = [
-  { id: "r1", text: "Vendor records that should not show anywhere are excluded in the data-sync repo by program ID.", repos: ["acme/data-sync"], status: "kept", source: { kind: "chat", by: "dana@example.com", place: "Chat", link: "/chat?thread=th_rules" }, created_at: "2026-12-09T15:02:00Z" },
-  { id: "r2", text: "The web repo only filters records when the ticket is about how the website shows something.", repos: ["acme/web"], status: "kept", source: { kind: "chat", by: "dana@example.com", place: "Chat", link: "/chat?thread=th_rules" }, created_at: "2026-12-09T15:02:00Z" },
-  { id: "r3", text: "Never add a dependency without saying why in the pull request.", repos: [], status: "kept", source: { kind: "mcp", by: "sam@example.com", place: "Claude", link: "" }, created_at: "2026-12-08T10:00:00Z" },
+  { id: "r1", text: "Vendor records that should not show anywhere are excluded in the data-sync repo by program ID.", repos: ["acme/data-sync"], status: "kept", source: { kind: "chat", by: "Dana", place: "Chat", link: "/chat?thread=th_rules" }, created_at: "2026-12-09T15:02:00Z" },
+  { id: "r2", text: "The web repo only filters records when the ticket is about how the website shows something.", repos: ["acme/web"], status: "kept", source: { kind: "chat", by: "Dana", place: "Chat", link: "/chat?thread=th_rules" }, created_at: "2026-12-09T15:02:00Z" },
+  { id: "r3", text: "Never add a dependency without saying why in the pull request.", repos: [], status: "kept", source: { kind: "mcp", by: "Sam", place: "Claude", link: "" }, created_at: "2026-12-08T10:00:00Z" },
   { id: "r4", text: "Use the shared `Money` type for prices, never plain numbers.", repos: ["acme/api"], status: "kept", source: { kind: "review", by: "lee-park", place: "acme/api#212", link: "https://github.com/acme/api/pull/212#discussion_r9001" }, created_at: "2026-12-05T09:30:00Z" },
 ];
 
@@ -75,7 +78,7 @@ async function rulesRoutes(page: Page, db: Db) {
     if (p === "/api/team-rules" && m === "GET") return json(route, { rules: db.rules });
     if (p === "/api/team-rules" && m === "POST") {
       db.posted.push(body);
-      const added: Rule[] = body.rules.map((r: { text: string; repos: string[] }, i: number) => ({ id: `n${db.rules.length + i}`, ...r, status: "kept", source: { ...body.source, by: "dana@example.com" }, created_at: iso }));
+      const added: Rule[] = body.rules.map((r: { text: string; repos: string[] }, i: number) => ({ id: `n${db.rules.length + i}`, ...r, status: "kept", source: { ...body.source, by: "Dana" }, created_at: iso }));
       db.rules.push(...added);
       return json(route, { added, already: [] });
     }
@@ -208,9 +211,9 @@ test.describe("Team rules", () => {
     await page.goto("/settings/instructions/");
     const list = page.getByTestId("team-rules-list");
     await expect(list.getByRole("listitem")).toHaveCount(4);
-    await expect(list).toContainText("dana@example.com in Chat");
+    await expect(list).toContainText("Dana in Chat");
     await expect(list).toContainText("lee-park on acme/api#212");
-    await expect(list).toContainText("sam@example.com from Claude");
+    await expect(list).toContainText("Sam from Claude");
     await expect(list.getByRole("link", { name: /lee-park on acme\/api#212/ })).toHaveAttribute("href", "https://github.com/acme/api/pull/212#discussion_r9001");
     await shot(page, "instructions-rules", page.getByTestId("team-rules"));
     if (LANDING) {
@@ -218,6 +221,14 @@ test.describe("Team rules", () => {
       const top = await box.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
       const bottom = await box.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
       await captureArea(page, "team-rules", box, top, bottom, 12);
+      // For coderhelm.com on phones: the same list as a phone draws it.
+      if (process.env.LANDING_PHONE) {
+        await page.setViewportSize({ width: 390, height: 1600 });
+        await page.waitForTimeout(300);
+        const r = await box.evaluate((el) => ({ top: el.getBoundingClientRect().top + window.scrollY, bottom: el.getBoundingClientRect().bottom + window.scrollY }));
+        await captureArea(page, "narrow-team-rules", box, r.top, r.bottom, 12);
+        await page.setViewportSize({ width: 1280, height: 1000 });
+      }
     }
 
     // Edit: the words and where it holds.
@@ -277,7 +288,7 @@ test.describe("Team rules", () => {
     await page.goto("/learning");
     const learned = page.getByTestId("learned-list");
     await expect(learned.getByRole("listitem").first()).toContainText("Vendor records that should not show anywhere");
-    await expect(learned).toContainText("Stated by dana@example.com in Chat, for data-sync.");
+    await expect(learned).toContainText("Stated by Dana in Chat, for data-sync.");
     await shot(page, "learning-stated-rules", learned);
     await page.goto(`/runs/detail?id=${RUN_ID}`);
     const box = page.getByTestId("rule-proposals");

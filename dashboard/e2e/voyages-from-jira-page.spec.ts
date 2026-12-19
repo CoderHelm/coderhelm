@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 import type { Item, Voyage } from "../src/lib/voyages";
 import { VOYAGE_ID, mockVoyage, voyage } from "./voyages-page-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // The voyage page for a voyage CoderHelm brought in from a Jira epic, shaped
 // like the ones a real team gets: no repos, no owner and no forecast yet, one
@@ -15,7 +18,7 @@ const PHONE = { width: 390, height: 844 };
 const PAGE = `/voyages/detail?id=${VOYAGE_ID}`;
 const SHOTS = process.env.VOYAGE_SHOTS_DIR;
 const DONE = "Done in Jira: no pull request from CoderHelm";
-const TOPICS = ["Members report", "Bookings report", "Classes report", "Payments report", "Refunds export", "Waitlist export", "Coach schedule", "Locker rentals", "Guest passes", "Front desk view"];
+const TOPICS = ["Orders report", "Returns report", "Stock report", "Payments report", "Refunds export", "Wishlist export", "Courier schedule", "Gift cards", "Store credit", "Support desk view"];
 
 function importedItems(n: number): Item[] {
   return Array.from({ length: n }, (_, k) => {
@@ -44,7 +47,7 @@ function importedItems(n: number): Item[] {
 function imported(n = 40): Voyage {
   const items = importedItems(n);
   return voyage({
-    title: "Reports for the new front desk",
+    title: "Reports for the new support desk",
     goal: "",
     owner: "",
     owner_name: "",
@@ -60,10 +63,10 @@ function imported(n = 40): Voyage {
     needs_you: [],
     lanes: [],
     since_yesterday: [],
-    milestones: [{ id: "m1", n: 1, title: "Reports for the new front desk", state: "not_started", end_check: { kind: "person", detail: "", status: "" } }],
+    milestones: [{ id: "m1", n: 1, title: "Reports for the new support desk", state: "not_started", end_check: { kind: "person", detail: "", status: "" } }],
     items,
     scope: { at_start: 0, now: 0, changes: [], proposal_waiting: false },
-    sync: { status: "in_sync", mode: "two_way", children: n + 3, last_synced_at: new Date().toISOString(), parent_key: "ACME-699", parent_url: "https://acme.atlassian.net/browse/ACME-699", epic_title: "Reports for the new front desk", epic_status: "To Do" },
+    sync: { status: "in_sync", mode: "two_way", children: n + 3, last_synced_at: new Date().toISOString(), parent_key: "ACME-699", parent_url: "https://acme.atlassian.net/browse/ACME-699", epic_title: "Reports for the new support desk", epic_status: "To Do" },
     recent_decisions: [{ id: "d1", kind: "tracker", text: `${n} issues of the epic ACME-699 joined the voyage as items; ${items.filter((i) => i.state === "merged").length} were already done in Jira.`, by: "coderhelm", by_name: "CoderHelm", at: new Date().toISOString(), affects: [] }],
     sources: [],
     requirements: [],

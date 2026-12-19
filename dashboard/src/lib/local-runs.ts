@@ -145,7 +145,9 @@ export type MachineNoteKind =
   | "privacy_folder"
   | "ssh_passphrase"
   | "commits_unsigned"
-  | "kept_awake";
+  | "kept_awake"
+  /** A check the runner couldn't make: the line says which and why. */
+  | "unchecked";
 
 export interface MachineNote {
   kind: MachineNoteKind;
@@ -176,7 +178,7 @@ export interface PersonSettings {
   version: number;
   /** a notification asks before each start; no answer in 2 minutes and the offline choice decides. */
   ask_before_start?: boolean;
-  /** "Accept items teammates give me": a standing yes to items a teammate assigns, so each isn't asked. The machine settings still decide where and when. */
+  /** "Accept items teammates give me": a standing yes to items a teammate assigns, so each isn't asked. On unless turned off. The machine settings still decide where and when. */
   accept_voyage_items?: boolean;
   /** each machine's own choice when it is off (device_id to choice); the team's when absent. */
   machine_offline?: Record<string, Fallback>;
@@ -186,11 +188,11 @@ export interface PersonSettings {
   allowed_domains?: Record<string, AllowedDomain[]>;
   /** which machine gets new tickets: the one used last, or these in order. */
   preferred_machine?: { pick: "last_used" } | { pick: "in_order"; order: string[] };
-  /** "Docker and local services" on each machine (device_id to one choice per repo), clamped to the team's bounds. */
+  /** "Docker and local services" on each machine (device_id to one choice per repo), clamped to the team's bounds; a repo with no choice is on. */
   services?: Record<string, RepoServices[]>;
   /** "Follow-ups on my runs"; where the run started when absent. */
   follow_ups?: FollowUps;
-  /** "My own dev database" on each machine (device_id to on), within what the team allows. */
+  /** "My own dev database" on each machine (device_id to on), within what the team allows; on when absent. */
   my_dev_database?: Record<string, boolean>;
   /** "Review my change before it uploads": on unless turned off. */
   local_review?: boolean;
@@ -234,13 +236,14 @@ export interface DataPolicy {
   engines: ("postgres" | "mysql")[];
 }
 
+/** On unless an admin turns each off (CoderHelm's defaults since capabilities came on by default). */
 export const DATA_DEFAULTS: DataPolicy = {
-  team_sources: false,
+  team_sources: true,
   sources: [],
-  infra_tools: false,
-  team_tools: false,
+  infra_tools: true,
+  team_tools: true,
   team_tool_connections: [],
-  own_databases: false,
+  own_databases: true,
   allowed_hosts: ["localhost"],
   never_hosts: ["prod"],
   engines: [],
@@ -250,6 +253,10 @@ export const DATA_DEFAULTS: DataPolicy = {
 export interface DataSide {
   team_sources: boolean;
   own_databases: boolean;
+  /** Who turned "Team data sources in local runs" off, and when; absent while it is on. */
+  team_sources_off?: TurnedOff;
+  /** Who turned "People's own dev databases" off, and when. */
+  own_databases_off?: TurnedOff;
   allowed_hosts?: string[];
   never_hosts?: string[];
 }
@@ -334,6 +341,37 @@ export interface ConsentView {
 }
 
 export type Mode = "off" | "allow" | "prefer";
+
+/** A switch that lets runs do more: on unless an admin turns it off (`runner_api::policy::Capability`). */
+export type Capability = "team_sources" | "infra_tools" | "team_tools" | "own_databases" | "services" | "service_builds" | "job_container" | "own_setup" | "own_mcp";
+
+/** Who turned a capability off, and when (set by the server on save). */
+export interface TurnedOff {
+  what: Capability;
+  by: string;
+  by_id?: string;
+  /** RFC 3339. */
+  at: string;
+}
+
+/** The team's choice for a machine that can't take work now, read from `TeamSide.fallback_minutes`: absent is "wait" (the default), 0 the cloud at once. */
+export function teamFallback(minutes: number | undefined | null): Fallback {
+  if (minutes == null) return "wait";
+  return minutes === 0 ? "cloud_now" : "wait_then_cloud";
+}
+
+/** The record of who turned `what` off, while it is off. */
+export function offRecord(list: TurnedOff[] | undefined, what: Capability, on: boolean): TurnedOff | undefined {
+  return on ? undefined : (list ?? []).find((t) => t.what === what);
+}
+
+/** "Off, turned off by Dana Reyes on Dec 3." */
+export function offByWords(t: TurnedOff | undefined): string {
+  if (!t) return "Off, set by your team";
+  const d = new Date(t.at);
+  const when = Number.isNaN(d.getTime()) ? "" : ` on ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+  return `Off, turned off by ${t.by || "an admin"}${when}`;
+}
 export type Fallback = "cloud_now" | "wait_then_cloud" | "wait";
 
 /** The team's block, `GET/PUT /api/local-runs/policy`. */
@@ -365,13 +403,13 @@ export interface LocalRunsPolicy {
   isolation?: "sandbox" | "container";
   /** The command shapes people may allow on their machines; they bound each person's allowed_commands. */
   allowable_commands?: AllowableCommand[];
-  /** Local services with Docker, owned by the runner. Off until an admin turns it on. */
+  /** Local services with Docker, owned by the runner. On unless an admin turns it off. */
   services?: ServicesPolicy;
-  /** Team data sources, infra tools and team connections in local runs, and people's own dev databases. All off by default. */
+  /** Team data sources, infra tools and team connections in local runs, and people's own dev databases. All on unless an admin turns them off. */
   data?: DataPolicy;
   /** The local self-review before upload; on by default. Advisory. */
   local_review?: boolean;
-  /** "People's own setup": off until an admin turns it on. */
+  /** "People's own setup": on unless an admin turns it off. */
   own_setup?: SetupPolicy;
   /** "People's own MCP servers": on unless an admin turns it off or names the only servers allowed. */
   own_mcp?: OwnMcpPolicy;
@@ -383,6 +421,8 @@ export interface LocalRunsPolicy {
   follow_through?: "origin_machine" | "assignee_rule";
   /** "A round waiting behind another ticket goes to the cloud after", in minutes (30 by default). */
   busy_wait_minutes?: number;
+  /** Capabilities an admin turned off, with who and when. Set by the server; what a client sends is ignored. */
+  turned_off?: TurnedOff[];
 }
 
 export type Executor = "cloud" | "local";
@@ -394,6 +434,8 @@ export type RouteReason =
   | "runner_not_ready"
   | "policy_denied"
   | "unassigned"
+  | "jira_link_contested"
+  | "jira_name_mismatch"
   | "override_cloud"
   | "override_local"
   | "coderhelm_assignee"
@@ -548,7 +590,8 @@ export interface FollowView {
 /** `POST /api/runs/{run_id}/local/follow-up`, the run's person only. */
 export type FollowAction = "cloud_now" | "wait_for_machine" | "follow_ups_to_cloud" | "follow_ups_to_machine" | "next_on_my_machine";
 
-export type Where = "local" | "cloud" | "wait_for_machine";
+/** `machine`: one machine of the team, named by its id (a run in the cloud, before its coding starts). */
+export type Where = "local" | "cloud" | "wait_for_machine" | "machine";
 
 /** Why a run codes where it does: the router's own reason (`route::decide`). */
 export type WhereWhy =
@@ -558,11 +601,14 @@ export type WhereWhy =
   | "machine_paused"
   | "machine_not_ready"
   | "not_set_up"
+  | "machine_gone"
   | "switched_off"
   | "repo_not_picked"
   | "not_assigned"
   | "jira_not_linked"
   | "jira_link_unconfirmed"
+  | "jira_link_contested"
+  | "jira_name_mismatch"
   | "github_not_linked"
   | "no_repo_access"
   | "team_cloud_repo"
@@ -575,6 +621,8 @@ export type WhereWhy =
   | "assigned_by_other"
   | "too_many_waiting"
   | "cloud_only_work"
+  /** Something the preview needs couldn't be read just now: the place is a guess. */
+  | "not_checked"
   | "other";
 
 /**
@@ -604,6 +652,12 @@ export interface Placement {
   can_local: boolean;
   /** "Run it in the cloud instead" is open. */
   can_cloud: boolean;
+  /** A run in the cloud whose coding hasn't started: the viewer may move it to a machine they can pick ("Run on", for `kind`). */
+  can_move?: boolean;
+  /** The kind of work, for the machines the viewer may pick. */
+  kind?: string;
+  /** A move to a machine asked and on its way. */
+  moving?: { label: string; by_name: string } | null;
 }
 
 /** `GET /api/runs/{id}/local`, read once: the local side (null for a run local runs never touched) and where it codes. */
@@ -822,7 +876,8 @@ export const localApi = {
         return { local: runLocalOf(full), placement: full.placement ?? null };
       }),
     ),
-  where: (runId: string, where: Where) => request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify({ where }) }),
+  where: (runId: string, where: Where, machine?: string) =>
+    request<RunLocal>(`/api/runs/${enc(runId)}/local/where`, { method: "POST", body: JSON.stringify(machine ? { where, machine } : { where }) }),
   /** The run's person acts on its follow-ups (403 for anyone else). */
   followUp: (runId: string, action: FollowAction) =>
     request<RunLocal>(`/api/runs/${enc(runId)}/local/follow-up`, { method: "POST", body: JSON.stringify({ action }) }),
@@ -967,16 +1022,16 @@ export interface ServicesPolicy {
 }
 
 export const SERVICES_DEFAULTS: ServicesPolicy = {
-  on: false,
+  on: true,
   registries: ["docker.io/library/*"],
-  builds: false,
+  builds: true,
   max_cpus: 4,
   max_memory_gb: 4,
   max_disk_gb: 10,
   max_minutes: 30,
   engines: ["docker_desktop", "colima", "orbstack", "podman"],
   require_isolated_engine: false,
-  job_container: false,
+  job_container: true,
 };
 
 /** A person's choice for one repo on one machine. */

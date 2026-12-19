@@ -1,6 +1,9 @@
 import { test, expect, type Locator, type Page, type Route } from "@playwright/test";
 import { iso, machine, me, mockLocal, runDetail, runLocal } from "./local-runs-mock";
 import { captureArea, prepare, SHOTS_DIR as LANDING } from "./landing-shots-kit";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // "Where work runs": the admin's table, a person's "Run team work here" on
 // Your machine, and the run page's team work line. Invented data: team acme,

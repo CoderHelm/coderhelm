@@ -2,6 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 import { VOYAGE_ID, mockVoyage, type VoyageDb } from "./voyages-page-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // A voyage synced with a Jira epic: the rail's card in each state (synced,
 // a clash, one-way on an older app, failing), Sync now, keeping a side, and

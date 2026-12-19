@@ -1,6 +1,10 @@
 ---
 date: 2026-12-17
 title: Your machine reads top to bottom in one column
+short: Your machine in one column
+area: Your machine
+link: /machine/
+summary: Your machine reads top to bottom: what stops it, its choices, what it runs now, what it asked you and its repos.
 ---
 
 - **One column, in the order you ask.** Your machine now reads as one column: what stops it, the machine with its choices and what it runs now, what runs here asked you, its repos, then About this Mac and the commands for a terminal. No narrow side column, so a page with many repos is a screen or two instead of many.

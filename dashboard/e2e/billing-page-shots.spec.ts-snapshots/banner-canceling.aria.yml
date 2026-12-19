@@ -1,7 +1,6 @@
 - status:
   - paragraph: /Team ends on Jan \d+, \d+/
   - paragraph: After that, the Free plan. Nothing is deleted.
-  - button "Details"
   - link "Keep Team":
     - /url: /settings/billing/?keep=1
   - button "Dismiss this message":
