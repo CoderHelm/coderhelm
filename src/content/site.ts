@@ -1447,7 +1447,7 @@ const selfHost: Page = {
           type: "p",
           text: "The same install checks run in three places: the install guide, the `doctor` command on your machine and the Setup page in the dashboard. Each failing check says what is wrong, why it matters and how to fix it.",
         },
-        { type: "shot", shot: "setup", caption: "The Setup page of a self hosted install. Example data." },
+        { type: "shot", shot: "setup", caption: "Install checks on a self hosted install: what passed, and one that needs a fix with how to fix it. Example data." },
       ],
     },
     {
