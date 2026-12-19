@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 import { VOYAGE_ID, mockVoyage } from "./voyages-page-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Screenshots of the voyage page, its item panel, its settings, approve and
 // replan, next to the mockups (09, 10, 11, 13, 14, 16). Only when

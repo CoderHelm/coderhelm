@@ -1,6 +1,9 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import * as path from "node:path";
 import { pickOption, selectLabels } from "./select";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // A self-hosted install: the dashboard reads where its API is from
 // /runtime-config.js (written by the platform's web stack), not from the
@@ -374,7 +377,7 @@ test("hosted: no System or Setup, no banner, and no install calls", async ({ pag
   expect(calls.filter((c) => c.includes("/api/system/"))).toEqual([]);
 });
 
-const SHOTS = "test-results/selfhost-checks";
+const SHOTS = process.env.E2E_SHOTS_DIR || "test-results/selfhost-checks";
 
 for (const [name, viewport] of [["1440", { width: 1440, height: 1000 }], ["390", { width: 390, height: 844 }]] as const) {
   test.describe(`install checks at ${name}px`, () => {

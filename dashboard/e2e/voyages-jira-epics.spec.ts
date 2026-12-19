@@ -3,6 +3,9 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import path from "node:path";
 import type { EpicDiscovery, Item, Voyage, VoyageList, VoyageSummary } from "../src/lib/voyages";
 import { MILESTONES, breakdownVoyage, iso, mockVoyages } from "./voyages-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // The team's open Jira epics in Voyages: while CoderHelm reads them the
 // page says so (never "Start your first voyage"), then each epic is a row

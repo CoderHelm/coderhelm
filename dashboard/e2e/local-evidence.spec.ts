@@ -2,6 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import { skipLanding } from "./needs-data";
 import { openEvidenceState } from "./local-evidence-data";
 import { mockLocal, policy } from "./local-runs-mock";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // A CI fix round on a person's machine: reproducing the failed check, the
 // proof after the fix (a note, never a pass), a check that can't run on a

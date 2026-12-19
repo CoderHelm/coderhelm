@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { VOYAGE_ID, mockVoyage, type VoyageDb } from "./voyages-page-data";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Giving voyage items to people. Priya runs the voyage: she gives items to a
 // teammate from the People tab and the item panel, choosing how they get

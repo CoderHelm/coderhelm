@@ -5,6 +5,9 @@ import { mockKnowledge, newBackend } from "./knowledge-page-data";
 import { autoDoneRun, mockSetup } from "./setup-mock";
 import { INFRA_FEEDS, INFRA_INSIGHTS, INFRA_RESOURCES, infraOverview } from "./infra-data";
 import { prepare, renameCompany } from "./landing-shots-kit";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // The screenshots on coderhelm.com's feature pages (public/shots at the repo
 // root), taken from the same made up data as the other specs. Only runs with

@@ -5,6 +5,9 @@ import { mockForYou, type Sent } from "./foryou-data";
 import { skipLanding } from "./needs-data";
 import { iso, LINUX, machine, me, mockLocal, runDetail, runLocal, type LocalDb } from "./local-runs-mock";
 import { pickOption, expectSelectValue } from "./select";
+import { bothThemes } from "./theme-shots";
+
+bothThemes();
 
 // Planning on the person's own Mac, and the models a run uses: Your machine's
 // Planning rows (plan here, where plans run, the planning and coding
