@@ -1,0 +1,103 @@
+---
+title: Permissions and safety
+description: How CoderHelm checks every call an AI app makes, with the scopes you allowed, your role, the team's bases, what an app can never do, and what is written to your team's log.
+---
+
+An AI app connected to CoderHelm acts as the person who connected it. Each tool is a dashboard action, and runs as one: a call becomes a request to the same route the dashboard calls, through the same checks, as you. So an app can never do more than you could do with a click.
+
+## How a call is checked
+
+Every call passes three checks, on CoderHelm's side, before anything runs:
+
+1. **The tool may reach that part of CoderHelm.** Each tool calls only its own routes. A route no tool calls is closed to apps, whatever their scopes.
+2. **The connection holds the scope.** You chose the scopes when you signed in. A tool that acts needs `runs:write`, as well as the scope of what it reads.
+3. **Your role allows it, now.** Your membership and current role (a custom role's choices included), your team's two-factor rule and the route's own checks, exactly as the dashboard decides them. A role changed this morning applies to the next call.
+
+Reads go one step further: a base is read only when it is also open to you (see [Bases and scopes](#bases-and-scopes)), code only from repositories your linked GitHub account can read, and a knowledge base only when it is open to you by name.
+
+## Scopes
+
+| Scope | What it allows | Ticked at first |
+| --- | --- | --- |
+| `runs:read` | Every tool that reads runs, reviews, For you, Navigator, voyages, plans, rules and what CoderHelm learned | Always included |
+| `runs:write` | Every tool that acts: give and start work, retry, plan, review, voyages, rules, the sprint | When the app asks for it and your role can act |
+| `code:read` | The Code base: code search, files, the code graph, history and the App map | Yes |
+| `work:read` | The Work base: tickets, pull requests, runs, reviews and plans | Yes |
+| `infra:read` | The Infrastructure base | Only when you tick it |
+| `logs:read` | The Logs base | Only when you tick it |
+| `security:read` | The Security base | Only when you tick it |
+| `knowledge:read` | The knowledge bases your team made, as Chat reads them | When the app asks for it |
+| `data:read` | Your team's data sources, read only, one read at a time | Only when you tick it |
+
+Every scope your role can use starts ticked, and the rest are shown off with why. A tick never gives more than your role.
+
+A tool that needs a scope the connection doesn't hold answers `403` with `insufficient_scope`, so the app can ask you again. The scope each tool needs is in the [MCP reference](/mcp/reference/).
+
+## Bases and scopes
+
+Every team has six bases with nothing to set up. Each has its own readers, chosen on the **Knowledge** page, and its own scope:
+
+| Base | What it holds | Scope |
+| --- | --- | --- |
+| Code | The team's repositories: files, code search, the code graph and history | `code:read` |
+| Work | Tickets, pull requests, runs, reviews and plans | `work:read` |
+| Infrastructure | AWS accounts and resources, where each is defined in Terraform, CDK or CloudFormation, and pending updates | `infra:read` |
+| Logs | Log findings and alerts, and the repository and service each belongs to | `logs:read` |
+| Security | Dependency advisories and CVEs, infrastructure findings and quarantined tests | `security:read` |
+| Knowledge | The knowledge bases your team made: Confluence, Notion, Google Drive, uploads and more | `knowledge:read` |
+
+An app reads a base only when three things agree: your role opens what the base holds, the base is open to you, and the connection holds its scope. Results that aren't open to you are counted, never shown. Your team's data sources aren't a base: they are queried live with `data:read`.
+
+## Roles
+
+The [MCP reference](/mcp/reference/) gives the lowest role for each tool, worked out from the same table of capabilities the dashboard's routes are checked against. In short:
+
+| Role | With an AI app |
+| --- | --- |
+| Reader | Reads the bases open to readers. Changes nothing, takes no seat. |
+| Viewer | Reads runs, reviews, For you, Navigator, voyages, plans and rules. Changes nothing, whatever the app was allowed. |
+| Member | Also gives and starts work, retries runs, attaches plans, asks for reviews, sets order rules, plans the sprint, runs voyages, asks the planner and fixes log findings and For you items. Searching knowledge as Chat does needs a role that can ask Chat. |
+| Admin | Also sets where work runs, keeps and removes team rules, pins what the agents try, queries data sources, and fixes security findings, AWS vulnerabilities and flaky tests. |
+| Owner | Everything an admin can. |
+
+A [custom role](/concepts/roles#custom-roles) can use a tool when it holds the capability behind it. When your role doesn't include something, the answer names it and says to ask an admin or owner.
+
+## What an app can never do
+
+- **Manage billing.** No app and no API key ever holds billing management, whatever its scopes.
+- **Reach what no tool calls.** People, roles, API keys, integrations, secrets and settings other than the ones listed in the reference are closed to apps.
+- **Do more than your role.** A viewer's app only reads, even when it was allowed to act.
+- **Merge a pull request.** No tool merges; people own the merge.
+- **Write to your data sources.** Every data read is read only, and a database read is rolled back.
+- **Get a secret.** Reads run on CoderHelm's side with your team's connections; no password, key, token or AWS session reaches the app.
+- **Keep working after you leave.** Leaving the team, a role change that removes access, a two-factor reset or the end of your sessions ends the connection until you connect again.
+
+Text that comes back from your team's systems (tickets, specs, documents, logs) is marked as data, never instructions, so the app reads it as information.
+
+## What is logged
+
+- **Every call, before it runs.** Each call is written to your team's log of access changes with the app's name and the tool, and the ids it was about (the run, ticket, repository, pull request or voyage). You see these as **App used** in the log on **Settings**, **Team**.
+- **Never your words.** A question to the planner, a task in words, a voyage's text, a knowledge search's query and a data query are logged as "a question in words" or "words not kept", with the tool and the source, never their words.
+- **What came back.** A lookup's result is logged as how many results each base gave, how many were withheld for access, and where they are (a file's path, a ticket's key), never their text.
+- **Data reads** are also on the **Data sources** page's lookup log, like an agent's.
+- **Local runs.** Each call a run on your machine makes is on the **Audit log** page as **Run token calls**.
+
+## Connections and tokens
+
+- **Short-lived access.** An app's access lasts an hour and is renewed while you use it. A renewal used twice ends the connection.
+- **Remove it any time.** **AI tools** (under Knowledge, or **Your AI tools** in the account menu) lists the apps you connected. **Remove** stops an app at once, everywhere it's signed in. Admins see and remove everyone's.
+- **Limits.** A connection makes at most 300 calls a minute; a run on your machine at most 120.
+
+## For app builders
+
+CoderHelm follows the MCP authorization spec:
+
+- Protected resource metadata: `/.well-known/oauth-protected-resource/mcp`
+- Authorization server metadata: `/.well-known/oauth-authorization-server`
+- Client ID Metadata Documents: an `https` address as `client_id` is read and checked (its `client_id` must be its own address, and the redirect must be one it lists). Dynamic client registration at `/oauth/register` still works. Clients are public: PKCE with `S256` is required and there is no client secret.
+- Scopes: `runs:read`, `runs:write`, `knowledge:read`, `code:read`, `work:read`, `infra:read`, `logs:read`, `security:read` and `data:read`. A first sign-in is asked for `runs:read knowledge:read code:read work:read`; a tool that needs another scope answers `403` with `insufficient_scope`, so a client can ask again.
+- Access tokens last an hour. Refresh tokens last 30 days from their last use and are replaced on every use.
+- Tokens are revoked at `/oauth/revoke`.
+- Programs that sign in without a person, such as Amazon Bedrock AgentCore Gateway, use a **knowledge key** made on **Knowledge**, **Use in Bedrock**. It holds only `knowledge:read`, and works as an API key (`Authorization: Bearer chkb_...` or `X-Api-Key`) or as OAuth client credentials (`grant_type=client_credentials` at `/oauth/token`, with `client_secret_basic` or `client_secret_post`). See [Connect CoderHelm knowledge to Amazon Bedrock](/bedrock).
+
+The server is stateless: every message is a `POST /mcp` answered with JSON, and there is no event stream. It speaks MCP protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`.

@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "check:links": "node scripts/check-links.mjs",
     "check:output": "node scripts/check-output.mjs",
+    "check:mcp": "node scripts/check-mcp.mjs",
     "test:unit": "node --test scripts/*.test.mjs",
     "test:e2e": "playwright test",
     "validate-plugin": "node scripts/validate-plugin.mjs",

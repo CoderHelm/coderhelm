@@ -1,0 +1,51 @@
+---
+title: Troubleshooting
+description: What to do when an AI app can't connect to CoderHelm, has no CoderHelm tools, or a tool is refused, with what each message means.
+---
+
+## The app can't connect or sign in
+
+- **Check the address.** It is `https://api.coderhelm.com/mcp` on CoderHelm's cloud, or `https://<your CoderHelm address>/mcp` on a self-hosted install, with `/mcp` at the end. The **AI tools** page in CoderHelm has the right one for your team.
+- **The app must support remote servers with OAuth sign-in** over Streamable HTTP. An app that only runs local servers can't reach CoderHelm.
+- **No sign-in page opened.** In Claude Code, run `/mcp` and choose CoderHelm; in Cursor, choose **Connect** under **Settings**, **MCP**; VS Code asks the first time a chat uses CoderHelm.
+- **The page said this page needs the link the app opened.** Go back to the app and connect again, so it opens a fresh link.
+- **A self-hosted install in the plugin.** Set **Self-hosted CoderHelm MCP address** in the plugin's options; the plugin's own address always points to CoderHelm's cloud. See [On a self-hosted install](/mcp/plugin/#on-a-self-hosted-install).
+
+## The app has no CoderHelm tools, or fewer than the reference lists
+
+- **The scope decides what is listed.** The lookups for a base appear only when the connection holds its scope, and the data source tools only with `data:read`. Connect again and tick what you need.
+- **Some apps ask for only `search` and `fetch`.** ChatGPT's connectors use `/mcp?tools=search`, which offers those two.
+- **A knowledge key** (Bedrock and other programs) sees only `knowledge_search` and `knowledge_list`.
+- **The tool may be coming.** Tools marked **Coming** in the [reference](/mcp/reference/) aren't on the server yet.
+- **A self-hosted install on an older release** has the tools of its release. Update it, or compare with the [changelog](/changelog/).
+
+## A tool is refused
+
+Each refusal says why. What each one means, and what to do:
+
+| The answer says | Why | What to do |
+| --- | --- | --- |
+| This connection wasn't allowed to do this. Connect the app again and allow ... | The connection doesn't hold the scope (`insufficient_scope`). | Connect again and tick the scope it names. Many apps ask you by themselves. |
+| Your role doesn't include this (...). Ask an admin or owner if you need it. | Your role doesn't have the capability behind the tool (`missing_capability`). | Ask an admin or owner for a role that has it. The [reference](/mcp/reference/) shows the role each tool needs. |
+| Your role doesn't include the team's data sources ... | Data sources are for roles that open **Data sources**. | Ask an admin or owner to give your role that access on **Settings**, **Roles**. |
+| Connected apps can't call this part of CoderHelm. | That part of CoderHelm is only in the dashboard (`not_available_to_apps`), such as billing. | Do it in the dashboard. |
+| The access token has expired. | Access lasts an hour. | The app renews it by itself; if it doesn't, connect again. |
+| This connection was removed in CoderHelm. Sign in again. | Someone removed the app on **AI tools**, or the connection ended. | Connect again. |
+| A base's results are counted but not shown | The base isn't open to you, or the connection lacks its scope. | Ask an admin to open the base to you on **Knowledge**, or connect again with its scope. |
+
+A tool that worked yesterday and is refused today usually means your role changed, you left and rejoined the team, or your two-factor sign-in was reset: each ends the connection until you connect again.
+
+## A read comes back empty or partial
+
+- **Code** is read only from repositories your linked GitHub account can read. Link your GitHub account in CoderHelm, or ask for access to the repository.
+- **A Jira key** works with `start_run` only for tickets CoderHelm has received before. Start a new ticket from Jira, or give `start_run` a task in words and its repository.
+- **A data source** answers only for the repositories it is kept to, and within its own limits on rows and time windows.
+- **AWS reads** that your team's AWS role refuses say what is missing and who adds it.
+
+## Too many calls
+
+A connection makes at most 300 calls a minute, and a run on your machine at most 120. Past that, calls are refused for the rest of the minute; slow the app down or wait.
+
+## Still stuck
+
+Every call is in your team's log as **App used** on **Settings**, **Team**, with the tool and what it was about, so an admin can see whether a call reached CoderHelm and when. For runs on your machine, see [Run on your machine: Troubleshooting](/run-on-your-machine#troubleshooting).

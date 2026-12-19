@@ -1,0 +1,184 @@
+---
+title: What you can do
+description: The tasks people do with CoderHelm from Claude, Cursor or VS Code, grouped, each with a prompt to try and what happens. Tickets and runs, plans, reviews, voyages, For you and Navigator, memories and rules, knowledge, the App map, data sources, security fixes and local runs.
+---
+
+You don't call tools by name: say what you want and the app picks them. Each task below has a prompt to try, what happens, and the tools behind it, so you can read what the app did in its log. Every tool, with its inputs, scope and role: [MCP reference](/mcp/reference/).
+
+The app acts as you. A task that changes something (starting work, attaching a plan, keeping a rule) needs the `runs:write` scope and a role that can do the same thing in the dashboard. Apps that ask before they act show you each change first; the plugin's skills also ask for your yes in words. Examples use an invented team, `acme`.
+
+## Tickets and runs
+
+### Give a ticket to CoderHelm
+
+> Give ACME-412 to CoderHelm. Plan it first, and run it on my machine.
+
+CoderHelm takes the ticket as **Give to CoderHelm** does on [For you](/getting-started/for-you): it plans, codes and opens a pull request. `for_you_give` takes one of your own sprint tickets: start now, after another ticket merges (`start_after`), with a plan for your yes first (`plan_first`), and where it runs (`where`: your machine, the cloud or a team machine). In Claude Code, `/coderhelm:handoff ACME-412` does the same and asks where it should run.
+
+### Start work from anything
+
+> Start a run on acme/web#42.
+>
+> Fix the date picker's time zone in acme/web: dates in the booking form show a day early in Sydney.
+
+`start_run` starts from a GitHub issue (its address or `acme/web#42`), a Jira key CoderHelm has seen before, or a task in plain words with its repository. CoderHelm opens a pull request when it is done. A new Jira ticket starts from Jira the way your team does, or as a task in words.
+
+### Follow a run
+
+> What are my runs doing? Why is the cart run waiting?
+
+`list_runs` lists runs, newest first, by status, repository or start time; `get_run` reads one in full: its steps, pull requests, what it waits on, its error and its latest notes, with a link to its page.
+
+`run_progress` follows a run live, with what it did since your last look and every message people sent it with its reply.
+
+### Steer a run
+
+> Tell the cart run not to touch the migration and to use the existing date helper instead.
+
+`message_run` tells a run what to do differently in plain words. A working run reads it at its next step and goes on without starting again; a finished run with an open pull request starts a round on it; a run that ended with nothing to work on starts its ticket again with it. A message never changes the run's permissions, rules or checks. `answer_run` answers the questions a run asked, the same as on the run page, and `retry_run` takes `instructions` to retry with words for the run.
+
+### Retry a run
+
+> Retry the failed run on ACME-398 in the cloud.
+
+`retry_run` starts a stopped run again, the same as **Retry** on its page: a run that failed, needs input, was cancelled or closed. `where` sends this one retry to the cloud, the assignee's machine or a team machine.
+
+### Choose where work runs
+
+> Where does work run for our team? Send flaky test fixes to Robin's Mac Studio.
+>
+> Move the cart run to my machine before the cloud starts coding.
+
+`where_work_runs` shows where each kind of work runs (tickets assigned to someone, unassigned tickets, security fixes, AWS vulnerabilities, alerts, flaky tests, CI fixes and review rounds, maintenance, voyage items) and the machines whose owners allow team work. `set_where_work_runs` changes one kind; admins only, and a team machine only where its owner allows that kind of work. `run_on` lists where one fix may run, with each machine's status and why one can't be picked. See [Where work runs](/run-on-your-machine#where-work-runs-each-kind-of-work-by-your-team).
+
+`move_run` moves a run the cloud is about to code to your machine or a team machine, until the cloud writes its first change, or a run waiting for a machine to the cloud. The run's Activity says who moved it where.
+
+## Plans
+
+### Read a ticket in full
+
+> Read ACME-412 and tell me how CoderHelm would do it.
+
+`ticket_details` reads the ticket as it is, never inferred: its description, acceptance criteria, newest comments, linked tickets, pull requests and runs, where it is on the board and how well it fits CoderHelm. `ticket_approach` says how CoderHelm would do it: a summary, the steps, the files it expects to change, the tests, the risks and questions for you. An approach uses tokens and counts against your team's daily limit for approaches, so it is made only when you ask, then saved; `refresh` makes it again. In Claude Code, `/coderhelm:ticket ACME-412` does both and writes `.coderhelm/plan.md`.
+
+### Make a ticket ready, and attach the plan
+
+> Is ACME-412 ready for work? Plan it with me and attach the plan.
+
+`ticket_readiness` says whether a ticket is ready, and why not: **Ready**, **Needs a plan**, **Needs a decision** or **Too big**, each reason with the fact behind it, and the plan already attached. Without a ticket, the whole sprint. After your yes, `plan_attach` attaches the plan you agreed as the ticket's newest version; every version is kept, and the ticket's next run starts from it. If someone attached a newer one since you read it, it is refused and says who. In Claude Code: `/coderhelm:plan ACME-412`. See [Attach a plan to a ticket](/getting-started/navigator#attach-a-plan-to-a-ticket).
+
+### Ask the planner
+
+> Ask CoderHelm's planner how we should split the billing export so it can ship in two pull requests.
+
+`ask_planner` asks CoderHelm's planner, answered the way the plan chat in the dashboard answers: with your team's repositories, instructions, skills, team agents and read-only data sources. `history` goes on with a conversation. It uses your team's model tokens, and the question's words are never kept in the log. A plan it writes is attached with `plan_attach` after your yes.
+
+### Read the plan a run works from
+
+> Why is the cart run's plan shaped this way?
+
+`get_plan` reads the plan a run works from: its tasks, the planner's reasons and where the run left the plan. `get_decisions` reads what people decided on the ticket.
+
+## Reviews
+
+> Review acme/web#318 now. Then show me what it found.
+
+`request_review` asks CoderHelm's [reviewer](/getting-started/reviewer) to review a pull request's current head now, the same as **Re-review**; the review is posted on the pull request in a few minutes. `list_reviews` and `get_review` read reviews and their findings, by review or by pull request.
+
+To review in your own session instead, `/coderhelm:review --here` uses `get_pr_review_brief`: the changed files, your team's review rules, the reviewer's lessons, CoderHelm's own review and the files worth asking the App map about. Your notes go back with `person_review_note`, which CoderHelm's reviewer reads as your notes the next time it reviews; they never approve or block anything.
+
+## For you and Navigator
+
+### What to do next
+
+> What should I do first?
+
+`for_you` answers in the order your [For you](/getting-started/for-you) page shows: the one thing to do first, why it is first and its action, then what is yours now, what waits on others and what CoderHelm is doing. Each action is a tool to call, such as `for_you_give` or `for_you_nudge`, or a link. `for_you_nudge` reminds whoever your pull request waits on, once a day per pull request. In Claude Code: `/coderhelm:next`.
+
+### Is the sprint on track
+
+> Is the sprint on track? What's stuck, and what does Navigator suggest?
+
+`navigator_overview` gives the sprint as [Navigator](/getting-started/navigator) sees it: the forecast, tickets by stage, and the waves of work that can go side by side. `navigator_item` gives one ticket with every order rule about it; `navigator_stuck` the stuck work with since when and why; `navigator_suggestions` what Navigator suggests, each with its evidence. `navigator_accept_suggestion` does what a suggestion says, as you, and `navigator_dismiss_suggestion` hides it until its facts change.
+
+### Set the order of work
+
+> Don't start ACME-415 until ACME-412 is on staging.
+
+`navigator_add_rule` sets an order rule: start after another ticket merges, is on staging or in production, deploy after, run side by side, or wait until the sprint is out. A rule that could never be met is refused, with the loop it would make. `navigator_remove_rule` removes one.
+
+### Plan the sprint
+
+> Plan next sprint for acme/web: give Robin the search tickets and move the export work out.
+
+`sprint_get` reads the sprint and the backlog; `sprint_propose` checks your changes against Jira and shows a preview without saving; `sprint_apply` saves the preview after your yes, all or nothing; `sprint_undo` puts it back. In Claude Code: `/coderhelm:sprint`. See [Plan the sprint from Claude](/getting-started/navigator#plan-the-sprint-from-claude).
+
+## Voyages
+
+> Start a voyage from docs/specs/checkout.md for acme/web and acme/api.
+>
+> Where are we on the checkout voyage?
+
+A [voyage](/getting-started/voyages) carries a project too big for one run, in milestones and items that run in order. `voyage_new` starts one from an idea, notes or a spec; CoderHelm reads the code and the App map first and answers with its questions, which you answer with `voyage_answer`. `voyage_add_file` adds a spec from your machine; `voyage_from_plan` turns a plan that grew too big into a voyage. `voyage_breakdown` reads or edits the outline (split, merge, move, where each item runs, who it is for, its order). `voyage_create` makes the tickets in Jira or GitHub; `voyage_start` starts it. While it runs, `voyage_list` and `voyage_status` say where it stands, `voyage_approve` approves a plan waiting for you, `voyage_pause` and `voyage_resume` hold it, `voyage_replan` decides what happens to a stuck item, and `voyage_accept` answers items a teammate gave you. In Claude Code: `/coderhelm:voyage`.
+
+## Memories and team rules
+
+### Keep a rule every agent follows
+
+> From now on, always link the ticket in the pull request description.
+
+`add_team_rules` keeps the rules you state, one per item, for the repositories they name or every repository. The planner, the coder and the reviewer follow them from their next run. `list_team_rules` lists them, and `remove_team_rule` removes one. Keeping and removing rules needs a role that can edit agent settings. In Claude Code: `/coderhelm:rule`. See [Rules your team states](/concepts/agents#rules-your-team-states).
+
+### Recall what the team learned
+
+> What do we know about the flaky checkout tests in acme/web?
+
+`recall` gives a repository's [memories](/concepts/memories) closest to a question: what CoderHelm learned on earlier work and what your team wrote down. `propose_memory` suggests a new one; nobody recalls it until an admin keeps it on the **Memory** page. `team_instructions` reads what your team wrote for the agents, `review_lessons` what the reviewer learned from your corrections, `learned_lessons` what the coder learned from what became of its pull requests, and `list_skills` and `get_skill` your team's skills.
+
+### See what the agents are trying
+
+> What is the coder trying right now, and is it working?
+
+`learning_trying` shows what each agent is trying now, as the **Learning** page does, with how much of its work was kept. Admins can pin a way of working or a model with `learning_pin`, stop an experiment with `learning_stop` and bring it back with `learning_restore`. See [Strategies and earned budget](/concepts/earned-budget#what-its-trying-now).
+
+## Knowledge and search
+
+> How do refunds work for annual plans? Check our docs and the tickets.
+
+`search` searches every base you and the connection can read, or one of them, and `fetch` reads a result in full, checking access again and reading it again now. `list_bases` lists the six bases and whether you may read each. `knowledge_search` and `knowledge_list` search the [knowledge bases](/concepts/knowledge) your team made (Confluence, Notion, Google Drive, uploads and more) exactly as Chat would for you. `find_tickets`, `find_pull_requests`, `find_runs` and `find_findings` find the team's work, and `infra_resources` its AWS resources. `coderhelm_docs` reads these docs.
+
+## Code and the App map
+
+> What calls POST /carts/:id/save, and what breaks if I change its response?
+
+`map_impact` says what changing a file, an endpoint or a part reaches: its callers in other repositories, the screens and journeys that use it, the outside services and cloud resources behind it and the tables it touches, each with the file and line it rests on. The server tells connected agents to call it before changing shared code. `map_overview`, `map_find`, `map_part`, `map_screen`, `map_file` and `map_flow` read the [App map](/concepts/app-map); `code_search`, `read_file`, `code_symbol` and `history` search code, read files at a commit, ask the code graph and read a repository's history, only in repositories your GitHub account can read.
+
+## Data sources
+
+> How many bookings failed with a card error yesterday? Use the bookings database.
+
+`data_sources` lists the [data sources](/concepts/data-sources) you may query (databases and warehouses, logs, REST APIs, metrics, New Relic, Airflow, WAF, your connected AWS accounts and your team's approved tools), each with its tool name and inputs. `data_query` runs one read on CoderHelm's side with your team's connection:
+
+- **Read only.** A database read is one `SELECT` in a read-only transaction that is rolled back; hidden fields come back replaced; each source's limits on rows and time windows hold.
+- **Your role decides.** Only roles that open **Data sources** (admins and owners, or a custom role given it) can query, and a source kept to some repositories answers only for those.
+- **No secret leaves CoderHelm.** The app gets the answer, never a password, key or AWS session.
+- **When access is missing, it says so.** If your team's AWS role or the source refuses a read, the answer names what is missing and who adds it.
+- **Every read is logged**, with the tool, the source and the repository, never the query's words, and is on the **Data sources** page's lookup log like an agent's.
+
+## Security fixes and alerts
+
+> What security findings are open in acme/api? Fix the critical one on my machine.
+
+`find_findings` finds security and infrastructure findings, quarantined tests, alerts and log findings. `start_fix` starts a fix the same as the **Fix** button on its page: a [security finding](/getting-started/security-fixes), an [AWS vulnerability](/getting-started/infrastructure-vulnerabilities), a log finding or alert, a flaky test (fix it, or remove a quarantined one), or a For you item such as a red main branch. `run_on` says where that fix may run; pass its choice as `where`. Fixing security findings and tests needs an admin; fixing a log finding or a For you item, a member.
+
+## Local runs and your own session
+
+When CoderHelm runs a ticket [on your machine](/run-on-your-machine), your own Claude does the work, and reaches CoderHelm through the runner with a token for that one run. It reads the plan, the ticket, the team's rules, memories and skills, the run's repository and the App map; reports each plan task's progress with `report_step`; asks you questions only you can answer with `ask`; and suggests memories. Every tool it has, and what each is cut down to: [Tools a run on your machine uses](/mcp/reference/#tools-a-run-on-your-machine-uses).
+
+From your own session, the plugin adds three more:
+
+- `/coderhelm:ci 1287` reproduces a pull request's failed check here, the way the job runs it, from `ci_repro_brief`; with your yes, `send_evidence` sends the before and after of the commands you ran to the run, shown as reported by Claude in your session, never as a pass.
+- `/coderhelm:takeover` takes one of your runs over with `takeover`: its round stops at the next checkpoint and the run waits on you. Press **Retry** (or ask for `retry_run`) when CoderHelm should carry on.
+- `/coderhelm:runs` and `/coderhelm:runner` read the runner on your machine, never the network.
+
+See [The Claude Code plugin](/mcp/plugin/).

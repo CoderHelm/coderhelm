@@ -88,4 +88,4 @@ Teams that try new skills first can add the `coderhelm-beta` marketplace instead
 
 `python3 plugins/build.py` writes the same plugin's manifests for other tools from this one: `mcp.json` and `plugin.json` (Agent Plugins), `.codex-plugin/`, `.cursor-plugin/` and `gemini-extension.json`. They share the skills and the one CoderHelm address; hooks, helpers and the monitor are for Claude Code.
 
-Docs: [Claude Code plugin](https://docs.coderhelm.com/mcp#the-claude-code-plugin) and [Run on your machine](https://docs.coderhelm.com/run-on-your-machine). License: FSL-1.1-ALv2, in `LICENSE.md`.
+Docs: [Claude Code plugin](https://docs.coderhelm.com/mcp/plugin/), [what you can do](https://docs.coderhelm.com/mcp/tasks/), [every tool](https://docs.coderhelm.com/mcp/reference/) and [Run on your machine](https://docs.coderhelm.com/run-on-your-machine). License: FSL-1.1-ALv2, in `LICENSE.md`.
