@@ -80,7 +80,8 @@ function said(headline: string, reason: string): boolean {
 /** A dot and "Your Mac: ready", for the menu and the places a ticket's machine is picked. */
 export function MachineStatusDot({ status: s, words = "short", testId }: { status: MachineStatus; words?: "short" | "state" | "none"; testId?: string }) {
   const tone = s.tone === "success" ? "success" : s.tone === "danger" ? "danger" : s.tone === "warning" ? "waiting" : "muted";
-  const label = words === "state" ? s.short.replace(/^Your [^:]+: /, "") : s.short;
+  // In the menu's narrow row the word must leave "Your Mac" whole: couldn't check (still runs tickets) reads "check it" there; its title and the page say the rest.
+  const label = words === "state" ? (s.state === "couldnt_check" ? "check it" : s.short.replace(/^Your [^:]+: /, "")) : s.short;
   return (
     <span data-testid={testId ?? "machine-status-dot"} data-state={s.state} className="inline-flex shrink-0 items-center gap-1.5 text-xs text-fg-muted" title={[s.short, s.reason].filter(Boolean).join(". ")}>
       <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${TONES[tone].dot}`} />

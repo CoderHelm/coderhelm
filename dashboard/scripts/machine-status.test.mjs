@@ -73,7 +73,7 @@ test("the run page says the viewer's own reason, not 'reported a problem', with 
 test("the inbox's verdict alone: Mac or machine from its words, and couldn't check still runs tickets", () => {
   const v = { state: "couldnt_check", headline: "Ready: tickets run on this Mac, but CoderHelm couldn't check disk encryption.", reason: "", fix: "", fix_command: "" };
   const s = fromVerdict(v);
-  assert.equal(s.short, "Your Mac: ready, not all checked");
+  assert.equal(s.short, "Your Mac: ready, check");
   assert.ok(runsTickets(s));
   assert.ok(!runsTickets(fromVerdict({ ...v, state: "paused", headline: "Paused: new tickets run in CoderHelm's cloud." })));
   assert.equal(fromVerdict({ ...v, state: "offline", headline: "Not running tickets: this machine isn't connected." }).short, "Your machine: offline");
@@ -83,4 +83,12 @@ test("an older server's words match the server's: offline, off and not ready", (
   assert.equal(machineStatus(mac({ state: "offline" }), me()).headline, "Not running tickets: this Mac isn't connected.");
   assert.equal(machineStatus(mac(), me({ settings: { on: false, paused: false, repos: [] } })).fix_command, "coderhelm settings set run-here on");
   assert.match(machineStatus(mac({ state: "not_ready", readiness: ["claude_signed_out"] }), me()).headline, /^Not running tickets: claude is signed out/i);
+});
+
+test("the verdict's os names the machine; its words only when os is absent", () => {
+  const v = { state: "not_ready", headline: "Not running tickets: Claude is signed out for CoderHelm runs.", reason: "", fix: "", fix_command: "" };
+  assert.equal(fromVerdict({ ...v, os: "macos" }).short, "Your Mac: not ready");
+  assert.equal(fromVerdict({ ...v, os: "linux" }).short, "Your machine: not ready");
+  assert.equal(fromVerdict({ ...v, os: "linux", headline: "Ready: tickets run on this Mac." }).short, "Your machine: not ready");
+  assert.equal(fromVerdict(v).short, "Your machine: not ready");
 });

@@ -28,12 +28,12 @@ async function shoot(page: Page, name: string) {
 }
 
 const V = {
-  ready: { state: "ready", headline: "Ready: tickets run on this Mac.", reason: "", fix: "", fix_command: "" },
-  not_ready: { state: "not_ready", headline: "Not running tickets: Disk encryption is off on this Mac.", reason: "Disk encryption is off on this Mac.", fix: "Turn on FileVault in System Settings, then run coderhelm fix.", fix_command: "coderhelm fix" },
-  couldnt_check: { state: "couldnt_check", headline: "Ready: tickets run on this Mac, but CoderHelm couldn't check disk encryption.", reason: "The disk encryption check didn't answer.", fix: "Run coderhelm fix in a terminal.", fix_command: "coderhelm fix" },
-  offline: { state: "offline", headline: "Not running tickets: this Mac isn't connected.", reason: "Last heard from 2 days ago. It may be asleep or the runner stopped.", fix: "Open the Mac, then run coderhelm status.", fix_command: "coderhelm status" },
-  paused: { state: "paused", headline: "Paused: new tickets run in CoderHelm's cloud.", reason: "You paused this Mac.", fix: "Press Resume, or run coderhelm resume.", fix_command: "coderhelm resume" },
-  off: { state: "off", headline: "Not running tickets: Run my tickets here is off.", reason: "Run my tickets here is off.", fix: "Turn it on below, or in a terminal.", fix_command: "coderhelm settings set run-here on" },
+  ready: { state: "ready", headline: "Ready: tickets run on this Mac.", reason: "", fix: "", fix_command: "", os: "macos" },
+  not_ready: { state: "not_ready", headline: "Not running tickets: Disk encryption is off on this Mac.", reason: "Disk encryption is off on this Mac.", fix: "Turn on FileVault in System Settings, then run coderhelm fix.", fix_command: "coderhelm fix", os: "macos" },
+  couldnt_check: { state: "couldnt_check", headline: "Ready: tickets run on this Mac, but CoderHelm couldn't check disk encryption.", reason: "The disk encryption check didn't answer.", fix: "Run coderhelm fix in a terminal.", fix_command: "coderhelm fix", os: "macos" },
+  offline: { state: "offline", headline: "Not running tickets: this Mac isn't connected.", reason: "Last heard from 2 days ago. It may be asleep, or the runner stopped.", fix: "Open the Mac. If it's awake, run coderhelm status there.", fix_command: "coderhelm status", os: "macos" },
+  paused: { state: "paused", headline: "Paused: new tickets run in CoderHelm's cloud.", reason: "You paused this Mac.", fix: "Press Resume, or run coderhelm resume.", fix_command: "coderhelm resume", os: "macos" },
+  off: { state: "off", headline: "Not running tickets: Run my tickets here is off.", reason: "Run my tickets here is off.", fix: "Turn it on below, or in a terminal.", fix_command: "coderhelm settings set run-here on", os: "macos" },
 } as const;
 
 type K = keyof typeof V;
@@ -121,3 +121,20 @@ test("docs picture: the status at the top of Your machine", async ({ page }) => 
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${DIR}/docs-machine-status.png` });
 });
+
+// The menu's "Your Mac" in each state, at 1440 (the sidebar) and 390 (the Menu sheet).
+for (const k of Object.keys(V) as K[]) {
+  test(`menu, ${k}`, async ({ page }) => {
+    await mockLocal(page, { me: world(k) });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/machine");
+    const dot = page.getByTestId("nav-machine-status").first();
+    await expect(dot).toHaveAttribute("data-state", V[k].state);
+    const row = page.getByTestId("main-nav").getByRole("link", { name: /^Your/ }).first();
+    await row.screenshot({ path: `${DIR}/menu-${k}-1440.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: /Menu/ }).last().click().catch(() => {});
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${DIR}/menu-${k}-390.png` });
+  });
+}

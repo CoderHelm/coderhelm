@@ -73,14 +73,14 @@ test("the menu's Your Mac comes from the bell's inbox on any page, before Your m
   // Answered after mockLocal, so this inbox wins: the person's verdict rides with it.
   await page.route(
     (u) => u.pathname === "/api/local-runs/inbox",
-    (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], unread: 0, on: true, verdict: NOT_READY }) }),
+    (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], unread: 0, on: true, verdict: { ...NOT_READY, os: "macos" } }) }),
   );
   await page.goto("/machine/connect?request=req_1");
   const dot = page.getByTestId("nav-machine-status").first();
   await expect(dot).toHaveAttribute("data-state", "not_ready");
   await expect(dot).toContainText("not ready");
-  // The inbox's words don't always name the kind of machine: "Your machine" then, never a guess.
-  await expect(page.getByTestId("main-nav")).toContainText(/Your (Mac|machine)not ready/);
+  // The verdict's os names it: a Mac.
+  await expect(page.getByTestId("main-nav")).toContainText("Your Macnot ready");
 });
 
 test("an inbox without a verdict (an older server) shows no status in the menu", async ({ page }) => {
@@ -98,5 +98,5 @@ test("couldn't check still runs tickets here: Give keeps it on the Mac and says 
   await mockLocal(page, { me: me({ machines: [machine({ verdict: COULDNT })], verdict: COULDNT, queue: [] }) });
   await page.goto("/machine");
   await expect(page.getByTestId("machine-status-headline")).toHaveText(COULDNT.headline);
-  await expect(page.getByTestId("nav-machine-status").first()).toContainText("ready, not all checked");
+  await expect(page.getByTestId("nav-machine-status").first()).toContainText("check it");
 });

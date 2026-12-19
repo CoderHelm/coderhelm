@@ -23,6 +23,8 @@ export interface Verdict {
   fix: string;
   /** The command that does it, when there is one ("coderhelm fix"). */
   fix_command: string;
+  /** The machine's kind, for "Your Mac" or "Your machine"; absent from an older server. */
+  os?: "macos" | "linux" | "wsl" | "other";
 }
 
 /** The answer as the page shows it. */
@@ -37,7 +39,7 @@ export interface MachineStatus extends Verdict {
 const SHORT: Record<VerdictState, string> = {
   ready: "ready",
   not_ready: "not ready",
-  couldnt_check: "ready, not all checked",
+  couldnt_check: "ready, check",
   offline: "offline",
   paused: "paused",
   off: "off",
@@ -85,7 +87,8 @@ function fixFor(code: Readiness | undefined, w: string): { fix: string; fix_comm
 
 /** The server's answer alone (the bell's inbox carries the person's): "Mac" when its words say so. */
 export function fromVerdict(v: Verdict): MachineStatus {
-  return finish(v, { os: /\bMac\b/.test(`${v.headline} ${v.reason}`) ? "macos" : "linux" }, false);
+  const os = v.os ?? (/\bMac\b/.test(`${v.headline} ${v.reason}`) ? "macos" : "linux");
+  return finish(v, { os }, false);
 }
 
 /** The machine runs tickets in this state: ready, or ready with a check that didn't answer. */
